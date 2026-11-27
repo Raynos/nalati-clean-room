@@ -1482,6 +1482,9 @@ export class Encounters {
       }
     }
 
+    // a foe the story wants brought down from the saddle (the Storm Walker, the Khan's last ride) holds at
+    // the edge of death against a rider on foot: killed afoot he never counted and the step could not finish
+    if (a.hp <= 0 && !this.player.mounted && this.owedToSaddle(a.def.id)) a.hp = 1;
     if (a.hp <= 0) {
       a.hp = 0;
       hit.killed = true;
@@ -1492,6 +1495,19 @@ export class Encounters {
       this.withActor(a, () => rec.brain.onHit(a, this.world, ev));
     }
     return hit;
+  }
+
+  /** Whether an active quest step still owes a mounted kill of this enemy. */
+  private owedToSaddle(enemyId: string): boolean {
+    for (const p of this.logic.active()) {
+      const step = this.logic.data.quests[p.id]?.steps[p.step];
+      if (!step) continue;
+      for (let k = 0; k < step.objectives.length; k++) {
+        const o = step.objectives[k];
+        if (o.type === 'kill' && o.mounted && o.enemy === enemyId && (p.counts[k] ?? 0) < (o.count ?? 1)) return true;
+      }
+    }
+    return false;
   }
 
   private withActor(a: Actor, fn: () => void): void {

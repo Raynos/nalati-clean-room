@@ -322,6 +322,26 @@ test('falling in battle (clear) keeps the dead dead until their respawn; the liv
   assert.equal(inGroup(r, 'wm_pack').length, pack.length, 'respawned on its timer');
 });
 
+test('a foe owed to the saddle cannot be finished on foot (the step would never complete)', () => {
+  const r = rig('day');
+  let guard = 0;
+  while ((r.logic.progress('mq_storm')?.step ?? -1) !== 2 && guard++ < 80) r.logic.debugStep();
+  assert.equal(r.logic.progress('mq_storm')?.step, 2, 'at the Storm Walker step');
+  const sw = r.enc.spawn('storm_walker', QUIET.x, QUIET.z + 6, { group: 't_saddle' })!;
+  r.enc.player.mounted = false;
+  r.enc.damage(sw, 1e7, 'sabre', QUIET.x, QUIET.z, 0.5);
+  assert.ok(sw.alive && sw.hp >= 1, 'holds at the edge of death against a rider on foot');
+  r.enc.player.mounted = true;
+  r.enc.damage(sw, 1e7, 'spear', QUIET.x, QUIET.z, 0.5);
+  assert.ok(!sw.alive, 'falls to the mounted blow');
+  assert.ok(r.logic.progress('mq_storm')?.step !== 2 || r.logic.questState('mq_storm') === 'done', 'and the step counts it');
+  // anyone else dies on foot as before
+  const w = r.enc.spawn('wolf', QUIET.x + 8, QUIET.z, { group: 't_saddle2' })!;
+  r.enc.player.mounted = false;
+  r.enc.damage(w, 1e6, 'sabre', QUIET.x, QUIET.z, 0.5);
+  assert.ok(!w.alive);
+});
+
 // ------------------------------------------------------------ projectiles
 
 test('a player arrow hits a distant wolf and sticks in it; aimTarget finds it', () => {
