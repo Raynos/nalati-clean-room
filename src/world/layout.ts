@@ -1,0 +1,758 @@
+// The zone, as data. One 500 x 500 m square (x east, z south, y up, road level
+// y = 0) designed by hand: a braided river in the south, the herders' camp on
+// the valley floor, tall-grass wolf meadows to the south-west, a field of
+// burial mounds to the south-east, Panlong valley winding north between the
+// spruce-dark Snow Lotus massif (north-west) and the Sky Grasslands plateau
+// (north-east), under the snow range.
+//
+// Pure TypeScript, no three.js: gameplay, AI and tests import this directly.
+
+import {
+  type P2,
+  catmull,
+  clamp,
+  clamp01,
+  distToPolyline,
+  fbm,
+  lerp,
+  ridged,
+  smoothstep,
+  vnoise,
+} from '../core/math.ts';
+
+export const ZONE = 500;
+export const HALF = 250;
+/** Height grid: 2 m cells over the zone plus a margin so the edge is seamless. */
+export const CELL = 2;
+export const MARGIN = 60;
+export const GRID_MIN = -(HALF + MARGIN);
+export const GRID_N = (ZONE + MARGIN * 2) / CELL + 1; // 311
+export const WATER_Y = -7.6;
+export const LAKE_Y = 70;
+export const LAKE = { x: -170, z: -184, r: 25 };
+
+// ------------------------------------------------------------ Polylines
+
+/** Polyline bucketed into a coarse grid for fast nearest-distance queries. */
+export class LineField {
+  readonly pts: P2[];
+  readonly reach: number;
+  private cells = new Map<number, number[]>();
+  private readonly cs = 24;
+  constructor(pts: P2[], reach: number) {
+    this.pts = pts;
+    this.reach = reach;
+    for (let i = 0; i < pts.length - 1; i++) {
+      const a = pts[i];
+      const b = pts[i + 1];
+      const x0 = Math.floor((Math.min(a.x, b.x) - reach) / this.cs);
+      const x1 = Math.floor((Math.max(a.x, b.x) + reach) / this.cs);
+      const z0 = Math.floor((Math.min(a.z, b.z) - reach) / this.cs);
+      const z1 = Math.floor((Math.max(a.z, b.z) + reach) / this.cs);
+      for (let cz = z0; cz <= z1; cz++)
+        for (let cx = x0; cx <= x1; cx++) {
+          const k = cx * 4096 + cz;
+          let arr = this.cells.get(k);
+          if (!arr) this.cells.set(k, (arr = []));
+          arr.push(i);
+        }
+    }
+  }
+  /** Nearest distance (Infinity beyond `reach`) and fractional segment index. */
+  query(x: number, z: number, out: { d: number; s: number }): boolean {
+    const arr = this.cells.get(Math.floor(x / this.cs) * 4096 + Math.floor(z / this.cs));
+    out.d = Infinity;
+    out.s = 0;
+    if (!arr) return false;
+    let best = Infinity;
+    let bs = 0;
+    for (let k = 0; k < arr.length; k++) {
+      const i = arr[k];
+      const a = this.pts[i];
+      const b = this.pts[i + 1];
+      const abx = b.x - a.x;
+      const abz = b.z - a.z;
+      const l2 = abx * abx + abz * abz;
+      let t = l2 > 0 ? ((x - a.x) * abx + (z - a.z) * abz) / l2 : 0;
+      t = t < 0 ? 0 : t > 1 ? 1 : t;
+      const dx = a.x + abx * t - x;
+      const dz = a.z + abz * t - z;
+      const d = dx * dx + dz * dz;
+      if (d < best) {
+        best = d;
+        bs = i + t;
+      }
+    }
+    out.d = Math.sqrt(best);
+    out.s = bs;
+    return out.d <= this.reach;
+  }
+}
+
+// ------------------------------------------------------------ Roads
+
+export interface Road {
+  id: string;
+  name: string;
+  /** Half width of the trodden surface, metres. */
+  half: number;
+  pts: P2[];
+  /** Smoothed centreline height per point (filled by the bake). */
+  y: Float32Array;
+  field: LineField;
+  /** Ranges of point indices carried by a bridge (terrain is not flattened). */
+  bridges: Array<[number, number]>;
+  kind: 'road' | 'trail';
+}
+
+const P = (x: number, z: number): P2 => ({ x, z });
+
+function road(id: string, name: string, kind: 'road' | 'trail', half: number, ctrl: P2[]): Road {
+  const pts = catmull(ctrl, 12);
+  return { id, name, half, pts, y: new Float32Array(pts.length), field: new LineField(pts, half + 14), bridges: [], kind };
+}
+
+export const ROADS: Road[] = [
+  road('south', 'River Road', 'road', 2.6, [P(0, 312), P(0, 250), P(3, 222), P(0, 186), P(-5, 150), P(-9, 118), P(-7, 82), P(-3, 42), P(0, 0)]),
+  road('north', 'Panlong Road', 'road', 2.6, [
+    P(0, 0), P(13, -27), P(-5, -56), P(-21, -86), P(-2, -114), P(21, -140), P(9, -170), P(-11, -198), P(-4, -226), P(0, -250), P(0, -312),
+  ]),
+  road('east', 'Kings Road', 'road', 2.6, [P(0, 0), P(42, 5), P(92, -5), P(142, 4), P(198, -3), P(250, 0), P(312, 0)]),
+  road('west', 'Wolf Road', 'road', 2.6, [P(0, 0), P(-31, 2), P(-82, -6), P(-140, 6), P(-198, -3), P(-250, 0), P(-312, 0)]),
+  road('sky', 'Coiling Dragon Climb', 'road', 2.2, [
+    P(21, -140), P(44, -128), P(66, -104), P(84, -82), P(98, -84), P(88, -108), P(76, -134), P(86, -152), P(104, -140), P(120, -122), P(138, -120),
+  ]),
+  road('lotus', 'Snow Lotus Trail', 'trail', 1.5, [
+    P(-31, 2), P(-30, -22), P(-44, -44), P(-62, -68), P(-82, -92), P(-100, -112), P(-116, -136), P(-112, -156), P(-124, -170), P(-140, -176), P(-152, -180),
+  ]),
+  road('camp', 'Camp Path', 'trail', 1.8, [P(-8, 100), P(14, 98), P(36, 94), P(62, 100), P(86, 104)]),
+  road('kurgan', 'Mound Path', 'trail', 1.6, [P(92, -5), P(104, 26), P(122, 52), P(132, 80), P(128, 106)]),
+  road('ridge', 'Shepherds Ramp', 'trail', 1.6, [P(198, -3), P(206, -34), P(196, -66), P(176, -92), P(160, -112), P(138, -120)]),
+  road('plateau', 'Herd Track', 'trail', 1.5, [P(138, -120), P(160, -146), P(188, -168), P(214, -196), P(232, -226)]),
+  road('meadow', 'Hunters Trail', 'trail', 1.3, [P(-9, 118), P(-48, 112), P(-92, 96), P(-134, 104), P(-172, 92)]),
+];
+const roadById = new Map(ROADS.map((r) => [r.id, r]));
+export const getRoad = (id: string): Road => roadById.get(id)!;
+
+// ------------------------------------------------------------ Water
+
+/** Braided river: three channels that part around gravel bars and rejoin. */
+function riverZ(x: number, braid: number): number {
+  const main = 188 + 13 * Math.sin(x / 74 + 1.1) + 5 * Math.sin(x / 29 + 0.4);
+  if (braid === 0) return main;
+  if (braid === 1) return main + 17 * Math.sin(x / 47 + 0.3) + 4;
+  return main - 15 * Math.sin(x / 58 + 2.2) - 5;
+}
+export const RIVER: P2[][] = [0, 1, 2].map((b) => {
+  const pts: P2[] = [];
+  for (let x = -330; x <= 330; x += 6) pts.push(P(x, riverZ(x, b)));
+  return pts;
+});
+const riverFields = RIVER.map((r) => new LineField(r, 64));
+/** Distance to the nearest river channel centreline. */
+export function braidDist(x: number, z: number): number {
+  let dmin = 99;
+  for (let b = 0; b < 3; b++) if (riverFields[b].query(x, z, tmp) && tmp.d < dmin) dmin = tmp.d;
+  return dmin;
+}
+export const riverCentreZ = (x: number): number => riverZ(x, 0);
+
+export const STREAM: P2[] = catmull(
+  [
+    P(-152, -166), P(-140, -153), P(-132, -134), P(-112, -122), P(-102, -98), P(-80, -80), P(-68, -54), P(-46, -34),
+    P(-36, 0), P(-40, 34), P(-52, 70), P(-56, 108), P(-46, 142), P(-40, 172),
+  ],
+  10,
+);
+const streamField = new LineField(STREAM, 30);
+/** Valley axis of Snow Lotus Valley (stream source side first is not needed). */
+const LOTUS_AXIS: P2[] = catmull([P(-24, -10), P(-46, -34), P(-68, -54), P(-80, -80), P(-102, -98), P(-112, -122), P(-132, -134), P(-140, -153), P(-166, -180)], 8);
+const lotusField = new LineField(LOTUS_AXIS, 140);
+
+// ------------------------------------------------------------ Places
+
+export interface Mound {
+  x: number;
+  z: number;
+  r: number;
+  h: number;
+  great?: boolean;
+}
+export const GREAT_MOUND: Mound = { x: 168, z: 88, r: 40, h: 19, great: true };
+export const DUNGEON_MOUND: Mound = { x: 112, z: 46, r: 17, h: 6.5 };
+export const MOUNDS: Mound[] = [
+  GREAT_MOUND,
+  DUNGEON_MOUND,
+  { x: 84, z: 62, r: 10, h: 3.6 },
+  { x: 98, z: 96, r: 12, h: 4.4 },
+  { x: 136, z: 28, r: 11, h: 4.0 },
+  { x: 210, z: 36, r: 13, h: 4.8 },
+  { x: 222, z: 116, r: 12, h: 4.2 },
+  { x: 118, z: 132, r: 9, h: 3.2 },
+  { x: 176, z: 22, r: 8, h: 2.8 },
+  { x: 232, z: 76, r: 9, h: 3.0 },
+];
+
+/** Flat pads pressed into the terrain (camp floor, yurts, arenas). */
+interface Pad {
+  x: number;
+  z: number;
+  r: number;
+  /** Blend distance outside r. */
+  soft: number;
+  /** Fixed height, or undefined to level at the local terrain height. */
+  y?: number;
+}
+const PADS: Pad[] = [
+  { x: 36, z: 96, r: 30, soft: 22, y: 0.4 }, // camp
+  { x: -74, z: 126, r: 30, soft: 16, y: -0.6 }, // kokpar field
+  { x: -84, z: -108, r: 10, soft: 10 }, // eagle hunter's clearing
+  { x: 150, z: -150, r: 12, soft: 14 }, // herders' summer yurt on the plateau
+  { x: 0, z: 0, r: 9, soft: 10, y: 0 }, // crossroads
+];
+
+export type PoiKind =
+  | 'entrance' | 'camp' | 'npc' | 'landmark' | 'vista' | 'arena' | 'den' | 'dungeon' | 'activity' | 'cache' | 'secret';
+
+export interface Poi {
+  id: string;
+  name: string;
+  kind: PoiKind;
+  x: number;
+  z: number;
+  /** Trigger radius for "entered" events. */
+  r: number;
+  /** Shown on the map from the start (others are discovered). */
+  known?: boolean;
+  desc?: string;
+}
+
+export const POIS: Poi[] = [
+  { id: 'gate_south', name: 'South Road', kind: 'entrance', x: 0, z: 244, r: 8, known: true },
+  { id: 'gate_north', name: 'Pass of Winds', kind: 'entrance', x: 0, z: -244, r: 8, known: true },
+  { id: 'gate_east', name: 'Kings Road', kind: 'entrance', x: 244, z: 0, r: 8, known: true },
+  { id: 'gate_west', name: 'Wolf Road', kind: 'entrance', x: -244, z: 0, r: 8, known: true },
+  { id: 'start', name: 'The Ford', kind: 'landmark', x: 1.5, z: 228, r: 8, known: true, desc: 'Where the road from the lowlands meets the Künes river.' },
+  { id: 'bridge', name: 'Künes Bridge', kind: 'landmark', x: 0, z: 187, r: 12, known: true },
+  { id: 'camp', name: 'Aq Bulaq Camp', kind: 'camp', x: 36, z: 96, r: 34, known: true, desc: 'White felt yurts of the summer aul.' },
+  { id: 'ribbon_pole', name: 'Ribbon Pole', kind: 'landmark', x: 34, z: 92, r: 5 },
+  { id: 'elder_yurt', name: "Elder's Yurt", kind: 'npc', x: 46, z: 80, r: 6 },
+  { id: 'corral', name: 'Corral', kind: 'landmark', x: 70, z: 108, r: 12 },
+  { id: 'bounty_board', name: 'Bounty Board', kind: 'activity', x: 20, z: 90, r: 4 },
+  { id: 'smith', name: 'Tack & Blades', kind: 'npc', x: 26, z: 112, r: 5 },
+  { id: 'healer_yurt', name: "Healer's Yurt", kind: 'npc', x: 54, z: 112, r: 5 },
+  { id: 'campfire', name: 'Camp Fire', kind: 'activity', x: 38, z: 100, r: 5, desc: 'Rest here to pass the hours.' },
+  { id: 'kokpar_field', name: 'Kokpar Field', kind: 'activity', x: -74, z: 126, r: 30 },
+  { id: 'race_valley', name: 'Valley Sprint', kind: 'activity', x: -9, z: 62, r: 6 },
+  { id: 'race_dragon', name: 'Coiling Dragon Run', kind: 'activity', x: 26, z: -136, r: 6 },
+  { id: 'race_sky', name: 'Sky Circuit', kind: 'activity', x: 146, z: -124, r: 6 },
+  { id: 'crossroads', name: 'Crossroads Cairn', kind: 'landmark', x: 0, z: 0, r: 12, known: true },
+  { id: 'wolf_meadows', name: 'Wolf Meadows', kind: 'landmark', x: -120, z: 70, r: 60, desc: 'Grass taller than a saddle. The packs hunt here.' },
+  { id: 'wolf_den', name: 'Den of the Grey Mother', kind: 'den', x: -196, z: 122, r: 16 },
+  { id: 'lone_tree', name: 'The Wishing Elm', kind: 'landmark', x: -128, z: 44, r: 8 },
+  { id: 'poplar_grove', name: 'Poplar Shallows', kind: 'landmark', x: -150, z: 168, r: 30 },
+  { id: 'reed_marsh', name: 'Heron Marsh', kind: 'landmark', x: 150, z: 172, r: 30 },
+  { id: 'kurgan_field', name: 'Field of Kings', kind: 'landmark', x: 150, z: 70, r: 80, desc: 'Burial mounds of riders older than any song.' },
+  { id: 'stone_ring', name: 'Circle of the Watchers', kind: 'arena', x: 190, z: 138, r: 16 },
+  { id: 'barrow_door', name: 'Barrow of the Forty', kind: 'dungeon', x: 112, z: 64, r: 6 },
+  { id: 'great_mound', name: 'The Golden Mound', kind: 'landmark', x: 168, z: 88, r: 42 },
+  { id: 'mound_crown', name: 'Crown of the Mound', kind: 'vista', x: 168, z: 88, r: 6 },
+  { id: 'panlong', name: 'Panlong Valley', kind: 'landmark', x: -4, z: -100, r: 40 },
+  { id: 'dragon_climb', name: 'Coiling Dragon Climb', kind: 'landmark', x: 84, z: -110, r: 30 },
+  { id: 'sky_rim', name: 'Rim of the Sky', kind: 'vista', x: 112, z: -84, r: 7 },
+  { id: 'sky_grasslands', name: 'Sky Grasslands', kind: 'landmark', x: 172, z: -150, r: 80, desc: 'A meadow lifted into the clouds.' },
+  { id: 'herd_yurt', name: "Horse-Master's Yurt", kind: 'npc', x: 150, z: -150, r: 8 },
+  { id: 'herd_range', name: 'The Running Ground', kind: 'arena', x: 186, z: -128, r: 50 },
+  { id: 'storm_ground', name: "Tengri's Table", kind: 'arena', x: 190, z: -186, r: 40 },
+  { id: 'eagle_rock', name: 'Eagle Rock', kind: 'vista', x: 230, z: -78, r: 7 },
+  { id: 'tarn', name: 'Mirror Tarn', kind: 'landmark', x: 118, z: -196, r: 12 },
+  { id: 'lotus_mouth', name: 'Snow Lotus Valley', kind: 'landmark', x: -62, z: -54, r: 20 },
+  { id: 'eagle_hut', name: "Eagle Hunter's Hut", kind: 'npc', x: -84, z: -108, r: 9 },
+  { id: 'waterfall', name: 'Veil of the Snow Maiden', kind: 'landmark', x: -138, z: -150, r: 12 },
+  { id: 'veil_cave', name: 'Behind the Veil', kind: 'secret', x: -144, z: -158, r: 4 },
+  { id: 'glacier_lake', name: 'Lake of the Sleeping Sky', kind: 'vista', x: -152, z: -176, r: 12 },
+  { id: 'leopard_crags', name: 'Leopard Crags', kind: 'den', x: -104, z: -196, r: 34 },
+  { id: 'lotus_ledge', name: 'Lotus Ledge', kind: 'secret', x: -212, z: -150, r: 10 },
+  { id: 'riders_ridge', name: 'Ridge of Riders', kind: 'landmark', x: -150, z: -62, r: 40, desc: 'At night, do not stand on the skyline.' },
+  { id: 'ridge_cairn', name: 'Cairn of the Nine Tails', kind: 'vista', x: -186, z: -78, r: 7 },
+  { id: 'pass_shrine', name: 'Shrine of the Pass', kind: 'landmark', x: 6, z: -172, r: 8 },
+];
+const poiById = new Map(POIS.map((p) => [p.id, p]));
+export const getPoi = (id: string): Poi => {
+  const p = poiById.get(id);
+  if (!p) throw new Error(`unknown poi ${id}`);
+  return p;
+};
+
+/** Ghost riders gallop these crest lines at night. */
+export const GHOST_PATHS: P2[][] = [
+  catmull([P(-70, -34), P(-104, -46), P(-150, -60), P(-190, -76), P(-236, -84)], 8),
+  catmull([P(112, -74), P(150, -68), P(190, -62), P(232, -70)], 8),
+];
+
+// ------------------------------------------------------------ Height
+
+const tmp = { d: 0, s: 0 };
+const smin = (a: number, b: number, k: number): number => {
+  const h = clamp01(0.5 + (0.5 * (b - a)) / k);
+  return lerp(b, a, h) - k * h * (1 - h);
+};
+const smax = (a: number, b: number, k: number): number => -smin(-a, -b, k);
+
+/** Snow Lotus valley floor height along its axis (s = fractional point index). */
+function lotusFloor(t: number): number {
+  // gentle climb, a rock step (the waterfall), then the lake shelf
+  const climb = 2 + 43 * smoothstep(0.02, 0.84, t);
+  const step = 24 * smoothstep(0.865, 0.9, t);
+  return climb + step;
+}
+
+/** Distance from the lake centre, warped so the shore is not a circle. */
+export function lakeDist(x: number, z: number): number {
+  const dx = x - LAKE.x;
+  const dz = z - LAKE.z;
+  const a = Math.atan2(dz, dx);
+  const warp = 1 + 0.16 * Math.sin(a * 2 + 0.6) + 0.1 * Math.sin(a * 3 + 2.1) + 0.06 * Math.sin(a * 5);
+  return Math.hypot(dx * 0.86, dz * 1.1) / warp;
+}
+
+/** Plateau membership: 0 valley, 1 on the Sky Grasslands. */
+function plateauMask(x: number, z: number): number {
+  const w = (fbm(x * 0.018 + 3, z * 0.018 + 9, 3, 11) - 0.5) * 30;
+  const w2 = (vnoise(x * 0.06, z * 0.06, 12) - 0.5) * 7;
+  const ex = (x - 78 + w + w2) / 38; // west escarpment
+  const ez = (-z - 72 + w * 0.8 - w2) / 34; // south escarpment
+  // a grassy ramp on the east side lets the shepherds' trail walk up
+  const ramp = smoothstep(170, 215, x) * 0.55;
+  const e = smin(ex, ez + ramp, 0.45);
+  return smoothstep(-1, 1, e);
+}
+
+/**
+ * Analytic terrain height before roads are cut in. Defined everywhere, so the
+ * same function builds the distant backdrop beyond the zone.
+ */
+export function baseHeight(x: number, z: number): number {
+  // --- valley floor: tilts down toward the river in the south
+  let h = lerp(1.2, -2.6, smoothstep(40, 150, z));
+  h += (fbm(x * 0.012, z * 0.012, 3, 1) - 0.5) * 5;
+  h += (fbm(x * 0.05, z * 0.05, 3, 2) - 0.5) * 1.4;
+
+  // --- south-west wolf meadows: long rolling swells
+  const sw = smoothstep(-20, -80, x) * smoothstep(8, 40, z) * smoothstep(150, 120, z);
+  h += sw * ((fbm(x * 0.022 + 5, z * 0.022, 3, 3) - 0.35) * 16 + Math.sin(x * 0.045 + z * 0.02) * 2.2);
+
+  // --- south-east kurgan terrace
+  const se = smoothstep(52, 96, x) * smoothstep(-2, 22, z) * smoothstep(158, 132, z);
+  h = lerp(h, 5.5 + (fbm(x * 0.03, z * 0.03, 3, 4) - 0.5) * 3.5, se * 0.9);
+
+  // --- Sky Grasslands plateau (north-east)
+  const pm = plateauMask(x, z);
+  if (pm > 0) {
+    const roll = (fbm(x * 0.016 + 20, z * 0.016, 4, 5) - 0.5) * 20 + Math.sin(x * 0.05) * Math.cos(z * 0.043) * 2.5;
+    const rise = 30 * smoothstep(-150, -330, z) + 24 * smoothstep(185, 320, x);
+    h = lerp(h, 50 + roll * smoothstep(0.5, 1, pm) + rise, pm);
+    // escarpment gullies
+    h -= pm * (1 - pm) * 4 * (ridged(x * 0.03, z * 0.03, 3, 6) * 7 - 2);
+  }
+
+  // --- Snow Lotus massif (north-west) with its valley cut through it
+  {
+    const w = (fbm(x * 0.02 + 40, z * 0.02 + 3, 3, 7) - 0.5) * 26;
+    const ue = -34 - x + w + 9 * Math.sin(z / 33); // distance inside from the Panlong wall
+    const us = -24 - z + w * 0.7; // distance inside from the Wolf Road
+    const u = smin(ue, us, 22);
+    if (u > -30) {
+      let m = 40 * smoothstep(-12, 64, u) + 58 * smoothstep(52, 180, u) + 150 * smoothstep(175, 520, u);
+      const crag = smoothstep(46, 130, u);
+      m += crag * (ridged(x * 0.017 + 2, z * 0.017, 5, 8) * 58 - 14);
+      m += smoothstep(-8, 40, u) * (fbm(x * 0.04, z * 0.04, 3, 9) - 0.5) * 12;
+      // the summit: Ak-Tash, the White Stone
+      const pd = Math.hypot(x + 214, z + 226);
+      m += 66 * Math.exp(-(pd * pd) / (2 * 34 * 34));
+      // the valley
+      if (lotusField.query(x, z, tmp)) {
+        const t = tmp.s / (LOTUS_AXIS.length - 1);
+        const floor = lotusFloor(t);
+        const width = lerp(20, 30, smoothstep(0.1, 0.9, t));
+        const wall = Math.pow(Math.max(0, tmp.d - 6) / width, 1.6) * 24;
+        const valley = floor + wall + (fbm(x * 0.07, z * 0.07, 2, 10) - 0.5) * 2.4;
+        m = smin(m, valley, 9);
+      }
+      // the lake cirque: a level bowl
+      const ld = lakeDist(x, z);
+      if (ld < LAKE.r + 24) {
+        const bowl = LAKE_Y - 2.8 + smoothstep(LAKE.r - 10, LAKE.r + 5, ld) * 4.6;
+        m = lerp(bowl, m, smoothstep(LAKE.r + 1, LAKE.r + 24, ld));
+      }
+      h = smax(h, lerp(h, m, smoothstep(-30, -4, u)), 3);
+    }
+  }
+
+  // --- the snow range: mostly beyond the zone, the wall on the horizon
+  {
+    const n = smoothstep(-205, -470, z + (fbm(x * 0.006, 0.5, 2, 13) - 0.5) * 130);
+    if (n > 0) {
+      const r = ridged(x * 0.0058 + 7, z * 0.0058, 5, 14);
+      const peaks = 170 + r * 420 + (fbm(x * 0.02, z * 0.02, 3, 15) - 0.5) * 55;
+      // keep the Pass of Winds open where the north road leaves
+      const pass = 1 - Math.exp(-(x * x) / (2 * 30 * 30)) * smoothstep(-330, -250, z);
+      h = lerp(h, Math.max(h, peaks), n * pass);
+    }
+    // far ranges east and west too, lower, so the valley feels held
+    const e = smoothstep(285, 620, Math.abs(x) + (fbm(z * 0.006, 2.5, 2, 16) - 0.5) * 120) * smoothstep(330, 120, z);
+    if (e > 0) h = lerp(h, Math.max(h, 60 + ridged(x * 0.005, z * 0.005 + 3, 4, 17) * 300), e * (1 - Math.exp(-(z * z) / (2 * 34 * 34)) * smoothstep(330, 250, Math.abs(x))));
+    // southern foothills beyond the river
+    const s = smoothstep(290, 560, z);
+    if (s > 0) h = lerp(h, Math.max(h, 20 + fbm(x * 0.006 + 1, z * 0.006, 4, 18) * 170), s * (1 - Math.exp(-(x * x) / (2 * 30 * 30)) * smoothstep(340, 250, z)));
+  }
+
+  // --- north-east corner crag inside the zone: Eagle's Tooth
+  {
+    const d = Math.hypot(x - 244, z + 242);
+    h += 70 * Math.exp(-(d * d) / (2 * 21 * 21)) * (0.6 + 0.6 * ridged(x * 0.03, z * 0.03, 4, 19));
+  }
+
+  // --- Panlong pass: the north road crests between the massifs
+  {
+    const along = Math.exp(-((z + 150) * (z + 150)) / (2 * 60 * 60));
+    const inValley = smoothstep(70, 20, Math.abs(x - 2));
+    h += 11 * along * inValley * (1 - pm);
+  }
+
+  // --- burial mounds
+  for (let i = 0; i < MOUNDS.length; i++) {
+    const m = MOUNDS[i];
+    const d = Math.hypot(x - m.x, z - m.z);
+    if (d < m.r) {
+      const k = 1 - (d / m.r) * (d / m.r);
+      h += m.h * Math.pow(k, 1.35) + (m.great ? (fbm(x * 0.12, z * 0.12, 2, 20) - 0.5) * 0.8 * k : 0);
+    }
+  }
+
+  // --- south bank: low poplar hills climbing back to road level
+  const sb = smoothstep(212, 250, z);
+  h = lerp(h, 0.6 + (fbm(x * 0.02, z * 0.02 + 8, 3, 21) - 0.45) * 9 * smoothstep(30, 110, Math.abs(x)), sb);
+
+  // --- the braided river
+  {
+    const zc = riverZ(x, 0);
+    const dz = Math.abs(z - zc - 1);
+    if (dz < 62) {
+      const dmin = braidDist(x, z);
+      const reach = 17 + (fbm(x * 0.03, z * 0.03, 3, 25) - 0.5) * 16;
+      const corridor = smoothstep(reach + 12, reach, dmin); // gravel flats
+      const flats = -6.9 + (fbm(x * 0.09, z * 0.09, 2, 22) - 0.5) * 0.9 + vnoise(x * 0.5, z * 0.5, 23) * 0.12;
+      h = lerp(h, flats, corridor);
+      const cw = 6.5 + 2.5 * Math.sin(x * 0.05);
+      h -= 2.5 * smoothstep(cw, cw * 0.35, dmin);
+    }
+  }
+
+  // --- the stream down Snow Lotus Valley, past the crossroads to the river
+  if (streamField.query(x, z, tmp)) {
+    h -= 1.25 * smoothstep(3.4, 0.9, tmp.d) * smoothstep(175, 160, z);
+  }
+
+  // --- tarn on the plateau
+  {
+    const d = Math.hypot(x - 118, z + 196);
+    if (d < 22) h = lerp(h, 57.2 + smoothstep(4, 13, d) * 2.2, smoothstep(22, 11, d));
+  }
+
+  // --- pads
+  for (let i = 0; i < PADS.length; i++) {
+    const p = PADS[i];
+    const d = Math.hypot(x - p.x, z - p.z);
+    if (d < p.r + p.soft) {
+      const y = p.y ?? padY[i];
+      if (y !== undefined && !Number.isNaN(y)) h = lerp(y + (fbm(x * 0.1, z * 0.1, 2, 24) - 0.5) * 0.25, h, smoothstep(p.r, p.r + p.soft, d));
+    }
+  }
+  return h;
+}
+const padY: number[] = [];
+
+export const TARN = { x: 118, z: -196, r: 12.5, y: 58.4 };
+
+// ------------------------------------------------------------ The baked zone
+
+export interface SurfaceSample {
+  /** 0..1 weights. */
+  road: number;
+  gravel: number;
+  wet: number;
+  tall: number;
+  forest: number;
+  alpine: number;
+  rock: number;
+  snow: number;
+  flower: number;
+  pad: number;
+  mound: number;
+  /** -1 none, else flower palette index hint 0..1 */
+  hue: number;
+}
+
+export class Zone {
+  readonly n = GRID_N;
+  readonly heights = new Float32Array(GRID_N * GRID_N);
+  /** Nearest road distance per cell (metres, capped). */
+  readonly roadDist = new Float32Array(GRID_N * GRID_N);
+  minY = Infinity;
+  maxY = -Infinity;
+
+  bake(): void {
+    const n = this.n;
+    // pads that level at local height
+    padY.length = 0;
+    for (let i = 0; i < PADS.length; i++) padY.push(Number.NaN);
+    PADS.forEach((p, i) => {
+      if (p.y === undefined) padY[i] = baseHeight(p.x, p.z);
+    });
+    const raw = new Float32Array(n * n);
+    for (let j = 0; j < n; j++) {
+      const z = GRID_MIN + j * CELL;
+      for (let i = 0; i < n; i++) raw[j * n + i] = baseHeight(GRID_MIN + i * CELL, z);
+    }
+    const sampleRaw = (x: number, z: number): number => bilinear(raw, n, x, z);
+
+    // road centreline profiles: sample, pin the zone gates to road level, smooth
+    for (const r of ROADS) {
+      const m = r.pts.length;
+      const ys = new Float32Array(m);
+      for (let i = 0; i < m; i++) ys[i] = sampleRaw(r.pts[i].x, r.pts[i].z);
+      if (r.id === 'south') {
+        // bridge over the river: hold a gentle arc between the banks
+        let a = -1;
+        let b = -1;
+        for (let i = 0; i < m; i++) {
+          const wet = ys[i] < WATER_Y + 2.2;
+          if (wet && a < 0) a = i;
+          if (wet) b = i;
+        }
+        if (a > 0) {
+          a = Math.max(1, a - 3);
+          b = Math.min(m - 2, b + 3);
+          r.bridges.push([a, b]);
+          const ya = ys[a];
+          const yb = ys[b];
+          for (let i = a; i <= b; i++) {
+            const t = (i - a) / (b - a);
+            ys[i] = lerp(ya, yb, t) + Math.sin(t * Math.PI) * 1.5 + 0.2;
+          }
+        }
+      }
+      const win = r.kind === 'road' ? 9 : 6;
+      const out = r.y;
+      for (let pass = 0; pass < 3; pass++) {
+        for (let i = 0; i < m; i++) {
+          let s = 0;
+          let c = 0;
+          for (let k = -win; k <= win; k++) {
+            const q = clamp(i + k, 0, m - 1);
+            s += ys[q];
+            c++;
+          }
+          out[i] = s / c;
+        }
+        // re-pin bridge decks after smoothing so they stay proud of the water
+        for (const [a, b] of r.bridges) for (let i = a; i <= b; i++) out[i] = Math.max(out[i], WATER_Y + 3.4 + Math.sin(((i - a) / (b - a)) * Math.PI) * 1.2);
+        ys.set(out);
+      }
+      // gates sit exactly at road level
+      for (let i = 0; i < m; i++) {
+        const p = r.pts[i];
+        const edge = Math.max(Math.abs(p.x), Math.abs(p.z));
+        if (edge > 215 && r.kind === 'road') out[i] = lerp(out[i], 0, smoothstep(215, 246, edge));
+      }
+    }
+
+    // cut the roads into the terrain
+    const q = { d: 0, s: 0 };
+    for (let j = 0; j < n; j++) {
+      const z = GRID_MIN + j * CELL;
+      for (let i = 0; i < n; i++) {
+        const x = GRID_MIN + i * CELL;
+        let h = raw[j * n + i];
+        let rd = 99;
+        for (const r of ROADS) {
+          if (!r.field.query(x, z, q)) continue;
+          const si = Math.floor(q.s);
+          let onBridge = false;
+          for (const [a, b] of r.bridges) if (si >= a && si < b) onBridge = true;
+          if (onBridge) continue;
+          if (q.d < rd) rd = q.d;
+          const ry = lerp(r.y[si], r.y[Math.min(si + 1, r.y.length - 1)], q.s - si);
+          const shoulder = r.kind === 'road' ? 9 : 6;
+          const k = 1 - smoothstep(r.half + 0.4, r.half + shoulder, q.d);
+          h = lerp(h, ry, k);
+        }
+        this.roadDist[j * n + i] = rd;
+        this.heights[j * n + i] = h;
+        if (Math.abs(x) <= HALF && Math.abs(z) <= HALF) {
+          if (h < this.minY) this.minY = h;
+          if (h > this.maxY) this.maxY = h;
+        }
+      }
+    }
+  }
+
+  /** Terrain height (bilinear on the 2 m grid). Valid over the zone + margin. */
+  heightAt(x: number, z: number): number {
+    return bilinear(this.heights, this.n, x, z);
+  }
+
+  /** Unit normal by central differences. */
+  normalAt(x: number, z: number, out: { x: number; y: number; z: number }): void {
+    const e = 1.2;
+    const dx = this.heightAt(x + e, z) - this.heightAt(x - e, z);
+    const dz = this.heightAt(x, z + e) - this.heightAt(x, z - e);
+    const inv = 1 / Math.hypot(dx, 2 * e, dz);
+    out.x = -dx * inv;
+    out.y = 2 * e * inv;
+    out.z = -dz * inv;
+  }
+
+  /** Slope in radians (0 flat). */
+  slopeAt(x: number, z: number): number {
+    const e = 1.5;
+    const dx = (this.heightAt(x + e, z) - this.heightAt(x - e, z)) / (2 * e);
+    const dz = (this.heightAt(x, z + e) - this.heightAt(x, z - e)) / (2 * e);
+    return Math.atan(Math.hypot(dx, dz));
+  }
+
+  roadDistAt(x: number, z: number): number {
+    return bilinear(this.roadDist, this.n, x, z);
+  }
+
+  /** True where standing water covers the ground. */
+  waterDepthAt(x: number, z: number): number {
+    const h = this.heightAt(x, z);
+    if (z > 120 && h < WATER_Y) return WATER_Y - h;
+    const ld = lakeDist(x, z);
+    if (ld < LAKE.r + 8 && h < LAKE_Y) return LAKE_Y - h;
+    const td = Math.hypot(x - TARN.x, z - TARN.z);
+    if (td < TARN.r + 4 && h < TARN.y) return TARN.y - h;
+    return 0;
+  }
+
+  /** Biome weights for texturing, vegetation and gameplay. */
+  surfaceAt(x: number, z: number, out: SurfaceSample): SurfaceSample {
+    const h = this.heightAt(x, z);
+    const e = 2;
+    const gx = (this.heightAt(x + e, z) - this.heightAt(x - e, z)) / (2 * e);
+    const gz = (this.heightAt(x, z + e) - this.heightAt(x, z - e)) / (2 * e);
+    const slope = Math.hypot(gx, gz);
+    // aspect: +1 faces north (shady side, where Schrenk spruce grows)
+    const north = slope > 0.001 ? gz / slope : 0;
+
+    const rd = this.roadDistAt(x, z);
+    const n1 = fbm(x * 0.035, z * 0.035, 3, 31);
+    const n2 = fbm(x * 0.11, z * 0.11, 2, 32);
+
+    out.road = 1 - smoothstep(1.4, 3.4, rd + (n2 - 0.5) * 1.6);
+
+    // pads: trodden earth in camp
+    let pad = 0;
+    {
+      const d = Math.hypot(x - 36, z - 96);
+      pad = Math.max(pad, (1 - smoothstep(14, 30, d + (n2 - 0.5) * 12)) * 0.75);
+      const k = Math.hypot(x + 74, z - 126);
+      pad = Math.max(pad, (1 - smoothstep(20, 30, k + (n2 - 0.5) * 10)) * 0.45);
+    }
+    out.pad = pad;
+
+    // river gravel and wet margins
+    const dr = z > 110 ? braidDist(x, z) : 99;
+    out.gravel = smoothstep(-5.0, -6.4, h + (n2 - 0.5) * 0.8) * smoothstep(60, 44, dr);
+    let wet = smoothstep(52, 22, dr + (n1 - 0.5) * 20) * (1 - out.gravel);
+    if (streamField.query(x, z, tmp)) {
+      wet = Math.max(wet, smoothstep(9, 2, tmp.d) * 0.8);
+      out.gravel = Math.max(out.gravel, smoothstep(2.6, 1.2, tmp.d) * smoothstep(176, 160, z));
+    }
+    const ld = lakeDist(x, z);
+    out.gravel = Math.max(out.gravel, smoothstep(LAKE.r + 3, LAKE.r - 3, ld));
+    wet = Math.max(wet, smoothstep(LAKE.r + 14, LAKE.r, ld));
+    const td = Math.hypot(x - TARN.x, z - TARN.z);
+    out.gravel = Math.max(out.gravel, smoothstep(TARN.r + 1.5, TARN.r - 2, td) * 0.8);
+    wet = Math.max(wet, smoothstep(TARN.r + 10, TARN.r, td));
+    out.wet = wet;
+
+    // rock on steep ground, snow up high
+    const rockN = (n2 - 0.5) * 0.25;
+    out.rock = smoothstep(0.86, 1.2, slope + rockN) + smoothstep(96, 132, h + n1 * 30) * smoothstep(0.35, 0.7, slope + rockN);
+    out.rock = clamp01(out.rock);
+    out.snow = clamp01(smoothstep(104, 128, h + (n1 - 0.5) * 34 - slope * 9) * (1 - smoothstep(1.3, 1.9, slope)));
+
+    out.alpine = smoothstep(34, 50, h) * (1 - out.snow);
+
+    // spruce: shady aspects, moderate slopes, between valley floor and treeline
+    const band = smoothstep(6, 18, h) * (1 - smoothstep(92, 112, h + (n1 - 0.5) * 20));
+    const stand = fbm(x * 0.021 + 80, z * 0.021 + 60, 3, 37);
+    const shade = smoothstep(-0.5, 0.3, north + (stand - 0.5) * 1.6);
+    const steepOk = smoothstep(0.08, 0.2, slope) * (1 - smoothstep(1.0, 1.3, slope));
+    let forest = smoothstep(0.3, 0.42, band * shade * steepOk * (0.45 + stand));
+    // Snow Lotus Valley is thick with it on both walls
+    if (lotusField.query(x, z, tmp)) forest = Math.max(forest, smoothstep(0.25, 0.4, band * smoothstep(0.05, 0.16, slope) * (1 - smoothstep(1.0, 1.3, slope)) * smoothstep(95, 40, tmp.d) * (0.35 + stand)) * smoothstep(7, 12, tmp.d));
+    forest *= 1 - out.road;
+    out.forest = clamp01(forest);
+
+    // tall grass: the wolf meadows, plus drifts elsewhere on the valley floor
+    const sw = smoothstep(-26, -70, x) * smoothstep(10, 36, z) * smoothstep(156, 136, z);
+    const drift = smoothstep(0.58, 0.72, fbm(x * 0.02 + 9, z * 0.02 + 4, 3, 33)) * smoothstep(40, 10, h) * 0.8;
+    out.tall = clamp01(Math.max(sw * smoothstep(0.28, 0.5, n1 + 0.12), drift)) * (1 - out.road) * (1 - pad) * (1 - out.gravel) * (1 - out.forest * 0.8);
+
+    // burial mounds: short dry turf
+    let mound = 0;
+    for (let i = 0; i < MOUNDS.length; i++) {
+      const m = MOUNDS[i];
+      const d = Math.hypot(x - m.x, z - m.z);
+      if (d < m.r * 1.15) mound = Math.max(mound, 1 - smoothstep(m.r * 0.75, m.r * 1.15, d));
+    }
+    out.mound = mound;
+
+    // wildflower drifts
+    const f1 = fbm(x * 0.03 + 50, z * 0.03, 3, 34);
+    const f2 = fbm(x * 0.013, z * 0.013 + 70, 2, 35);
+    let flower = smoothstep(0.52, 0.7, f1) * (0.35 + 0.65 * smoothstep(0.35, 0.6, f2));
+    flower = Math.max(flower, out.alpine * smoothstep(0.42, 0.62, f1) * 0.9);
+    flower *= (1 - out.rock) * (1 - out.snow) * (1 - out.road) * (1 - pad) * (1 - out.gravel) * (1 - out.forest) * (1 - out.tall * 0.7);
+    out.flower = clamp01(flower);
+    out.hue = fbm(x * 0.008 + 3, z * 0.008 + 1, 2, 36);
+    return out;
+  }
+}
+
+function bilinear(a: Float32Array, n: number, x: number, z: number): number {
+  let fx = (x - GRID_MIN) / CELL;
+  let fz = (z - GRID_MIN) / CELL;
+  fx = fx < 0 ? 0 : fx > n - 1.001 ? n - 1.001 : fx;
+  fz = fz < 0 ? 0 : fz > n - 1.001 ? n - 1.001 : fz;
+  const ix = fx | 0;
+  const iz = fz | 0;
+  const tx = fx - ix;
+  const tz = fz - iz;
+  const i = iz * n + ix;
+  const h00 = a[i];
+  const h10 = a[i + 1];
+  const h01 = a[i + n];
+  const h11 = a[i + n + 1];
+  return (h00 + (h10 - h00) * tx) * (1 - tz) + (h01 + (h11 - h01) * tx) * tz;
+}
+
+export function newSurface(): SurfaceSample {
+  return { road: 0, gravel: 0, wet: 0, tall: 0, forest: 0, alpine: 0, rock: 0, snow: 0, flower: 0, pad: 0, mound: 0, hue: 0 };
+}
+
+let zoneSingleton: Zone | null = null;
+/** The baked zone. First call does the (~0.5 s) bake. */
+export function getZone(): Zone {
+  if (!zoneSingleton) {
+    zoneSingleton = new Zone();
+    zoneSingleton.bake();
+  }
+  return zoneSingleton;
+}
+
+export { distToPolyline };
