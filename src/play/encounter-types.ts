@@ -127,6 +127,8 @@ export interface ActorHit {
   headshot: boolean;
   /** The actor could not be hurt (statue, boss transition): amount 0, play a clang. */
   immune: boolean;
+  /** The actor's guard (wight 'block' pose) caught a light blow from the front: amount already reduced. */
+  blocked?: boolean;
   /** World point of the hit, for sparks and numbers. */
   x: number;
   y: number;
