@@ -62,6 +62,8 @@ export class Game {
   private phase: TimePhase = 'day';
   private deadT = 0;
   private enclosed = false;
+  private fireT = 0;
+  private readonly fireGain = [0, 0, 0, 0];
   private thicket = 0;
   private thicketT = 0;
   /** Weapon skills on the slots beside the attack button. */
@@ -1274,6 +1276,33 @@ export class Game {
     const perchY = player.pos.y + (player.mounted ? 2.52 : 1.56) - (player.crouching ? 0.4 : 0);
     this.skyViews.update(rawDt, engine.camera.position, player.pos.x, perchY, player.pos.z, player.yaw, under, rig.fp);
     this.worldViews.update(rawDt, engine.camera.position, player.pos.x, player.pos.z, under, phase === 'dusk' || phase === 'night', world.props.fires, world.props.smokes, this.barrow.fires);
+    // firelight: the four lit flames nearest the camera warm what stands round them, strongest after dark
+    {
+      const slots = G.uFires.value;
+      for (const v of slots) v.w = 0;
+      if (!under) {
+        const torches = phase === 'dusk' || phase === 'night';
+        const dark = 0.14 + 0.86 * Math.max(G.uWeather.value.z, phase === 'dusk' ? 0.55 : 0, this.weather.storm * 0.6);
+        const cx = engine.camera.position.x;
+        const cz = engine.camera.position.z;
+        const fs = world.props.fires;
+        for (let i = 0; i < fs.length; i++) {
+          const f = fs[i];
+          if (f.kind === 'torch' && !torches) continue;
+          const d2 = (f.x - cx) ** 2 + (f.z - cz) ** 2;
+          if (d2 > 70 * 70) continue;
+          // keep the four nearest: w holds the squared distance while sorting
+          let worst = 0;
+          for (let k = 1; k < 4; k++) if (slots[k].w === 0 ? slots[worst].w !== 0 : slots[worst].w !== 0 && slots[k].w > slots[worst].w) worst = k;
+          if (slots[worst].w !== 0 && slots[worst].w <= d2) continue;
+          const fl = 0.86 + 0.09 * Math.sin(this.fireT * 9.1 + i * 2.1) + 0.06 * Math.sin(this.fireT * 17.3 + i * 5.3);
+          slots[worst].set(f.x, f.y + 0.5, f.z, d2);
+          this.fireGain[worst] = f.size * 2.4 * dark * fl;
+        }
+        for (let k = 0; k < 4; k++) if (slots[k].w !== 0) slots[k].w = this.fireGain[k];
+      }
+      this.fireT += rawDt;
+    }
     audio.loop('fire', clamp(1 - this.worldViews.fireDist / 15, 0, 1) * 0.7);
     audio.loop('rain', under ? 0 : this.weather.rain * 0.8);
     audio.loop('storm_rumble', under ? 0 : this.weather.storm * 0.55);

@@ -45,6 +45,8 @@ export const G = {
   uWorld: { value: new THREE.Vector4(-310, 1 / 620, 311, 2) },
   /** Up to 4 things that push grass aside: xyz position, w radius. */
   uPushers: { value: [new THREE.Vector4(), new THREE.Vector4(), new THREE.Vector4(), new THREE.Vector4()] },
+  /** The four flames nearest the camera: xyz where, w how strong (0 = out). They warm what stands round them. */
+  uFires: { value: [new THREE.Vector4(), new THREE.Vector4(), new THREE.Vector4(), new THREE.Vector4()] },
   /** Local storm cell: xz centre, z radius, w intensity. Darkens what it covers. */
   uStorm: { value: new THREE.Vector4(0, 0, 150, 0) },
 };
@@ -79,6 +81,7 @@ uniform vec4 uWind;
 uniform vec4 uWeather;
 uniform vec4 uWorld;
 uniform vec4 uStorm;
+uniform vec4 uFires[4];
 
 #define saturate(x) clamp(x, 0.0, 1.0)
 vec3 srgb(vec3 c) { return c * (c * (c * 0.305306011 + 0.682171111) + 0.012522878); }
@@ -113,6 +116,22 @@ float windGust(vec2 xz) {
   float a = texture2D(uCloudTex, p).a;
   float b = texture2D(uCloudTex, p * 3.3 + 0.37 - d * uTime * 0.03 * uWind.w).b;
   return smoothstep(0.34, 0.82, a * 0.72 + b * 0.42);
+}
+
+// Firelight: warm pools round the nearest flames, the one warm thing in a blue night.
+vec3 fireLight(vec3 wp, vec3 N, float wrap) {
+  vec3 sum = vec3(0.0);
+  for (int i = 0; i < 4; i++) {
+    float w = uFires[i].w;
+    if (w < 0.001) continue;
+    vec3 L = uFires[i].xyz - wp;
+    float d2 = dot(L, L);
+    float d = sqrt(d2);
+    float fall = w / (1.0 + d2 * 0.06) * (1.0 - smoothstep(14.0, 24.0, d));
+    float nl = dot(N, L / max(d, 0.01));
+    sum += vec3(1.9, 0.82, 0.3) * fall * mix(max(nl, 0.0) * 0.8 + 0.2, 1.0, wrap * 0.7);
+  }
+  return sum;
 }
 
 // Sky-blue aerial perspective. Thicker low in the valleys, warmer toward the sun.
@@ -189,6 +208,7 @@ vec3 paintLight(Paint s, vec3 wp) {
     float sp = pow(saturate(dot(s.N, H)), mix(24.0, 180.0, s.gloss));
     col += uSunColor * sp * s.gloss * 1.4 * s.shadow;
   }
+  col += s.albedo * fireLight(wp, s.N, s.wrap);
   // lightning: a flat, cold, shadowless flash
   col += s.albedo * vec3(0.75, 0.82, 1.0) * uWeather.y * 2.2 * (0.4 + 0.6 * up);
   return col;
