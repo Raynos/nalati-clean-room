@@ -80,6 +80,8 @@ export class Combat implements EncounterHost {
   onPlayerDeath: (() => void) | null = null;
   /** Seconds since the player last dealt or took damage. */
   calm = 99;
+  /** A minigame owns the rider (set by the game each frame): enemies do not engage. */
+  away = false;
 
   private engine: Engine;
   private world: World;
@@ -161,6 +163,7 @@ export class Combat implements EncounterHost {
     s.alive = p.alive;
     s.mounted = p.mounted;
     s.concealed = p.concealed;
+    s.away = this.away;
     s.room = p.room;
     s.radius = p.mounted ? 0.62 : 0.32;
     s.height = p.mounted ? 2.5 : 1.76;

@@ -947,6 +947,8 @@ export class Game {
       } else steed.roam(dt, steed.x, steed.z, 0);
     }
 
+    // breaking a horse, racing, at kokpar: the rider cannot answer a blow, so nobody starts a fight with him
+    combat.away = this.riding.busy;
     combat.update(dt, this.time, phase);
     physics.step(dt);
 

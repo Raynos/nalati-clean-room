@@ -95,6 +95,8 @@ export interface AiPlayer {
   mounted: boolean;
   /** Crouched or still inside tall grass: wolves and leopards lose sight beyond a few metres. */
   concealed: boolean;
+  /** Owned by a minigame (breaking a horse, a race, kokpar): nobody picks a fight with a rider who cannot answer. */
+  away?: boolean;
   /** Underground room id, '' on the surface. */
   room: string;
 }

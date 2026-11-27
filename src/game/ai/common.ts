@@ -95,7 +95,7 @@ export function stop(a: Actor): void {
 
 /** Can the actor engage the player at all (alive, same room)? */
 export function canEngage(a: Actor, w: AiWorld): boolean {
-  return w.player.alive && w.player.room === a.room;
+  return w.player.alive && !w.player.away && w.player.room === a.room;
 }
 
 /** Notice the player within `range`; inside tall grass only within `concealed`. */

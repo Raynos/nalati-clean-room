@@ -490,6 +490,20 @@ for (const mounted of [false, true]) {
   sim2.player.x = 4;
   for (let k = 0; k < 60; k++) sim2.step();
   assert.ok(w3.aggro, 'concealed at 4 m: seen');
+  // a rider breaking a horse or racing cannot answer a blow: nobody starts a fight with him, and a fight in hand is dropped
+  const sim3 = new Sim(9);
+  const w4 = sim3.spawn('wolf', 0, 0, { group: 'r5' });
+  sim3.phase = 'night';
+  sim3.player.away = true;
+  sim3.player.x = 4;
+  for (let k = 0; k < 120; k++) sim3.step();
+  assert.ok(!w4.aggro, 'a rider in a minigame is left alone');
+  sim3.player.away = false;
+  for (let k = 0; k < 60; k++) sim3.step();
+  assert.ok(w4.aggro, 'and fought once he is his own man again');
+  sim3.player.away = true;
+  for (let k = 0; k < 240; k++) sim3.step();
+  assert.ok(!w4.aggro, 'a fight in hand is dropped when the minigame takes him');
   results.push('reactions: flinch 0.25-0.5 s, anti-stun-lock armour, heavy interrupts normals only, grass hides');
 }
 
