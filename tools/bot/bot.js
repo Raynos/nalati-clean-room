@@ -524,6 +524,7 @@ function passFrame(a) {
   }
 }
 B.passOut = 0;
+B.avoid = {};
 
 let drawT = 0;
 /** One frame of shooting at `a` with the bow (first person). */
@@ -818,6 +819,7 @@ function* hunt(o, where, opt = {}) {
       const d = dist(a.x, a.z);
       if (d > bd) continue;
       if (a.invulnerable && !a.def.tier.startsWith('boss') && d > 6) continue;
+      if ((B.avoid[a.id] ?? -1) > B.t) continue;
       const sc = d * (a.aggro ? 0.6 : 1) * (0.5 + 0.5 * (a.hp / a.maxHp));
       if (sc < bs) {
         bs = sc;
@@ -930,6 +932,18 @@ function* hunt(o, where, opt = {}) {
           B.passOut = 1.6;
           const away = Math.atan2(P().x - tgt.x, P().z - tgt.z) + (stalls % 2 ? 1.2 : -1.2);
           B.passYaw = yawTo(Math.sin(away), Math.cos(away));
+          if (stalls >= 3) {
+            // he sits among trunks the horse cannot pass: leave him, ride back to open ground and take another
+            B.avoid[tgt.id] = B.t + 25;
+            const sp = spots[0];
+            if (stalls === 3) note(`mounted fight wedged at ${P().x.toFixed(0)},${P().y.toFixed(0)},${P().z.toFixed(0)} (${tgt.def.id} at ${bd.toFixed(0)} m among trees): back to open ground`);
+            B.passOut = 0;
+            const was = B.doing;
+            yield* travelTo(sp.x, sp.z, { tol: 6, mount: 'yes', timeout: 30 });
+            B.doing = was;
+            stalls = 0;
+            continue;
+          }
           if (stalls === 6) note(`mounted fight wedged at ${P().x.toFixed(0)},${P().y.toFixed(0)},${P().z.toFixed(0)} (${tgt.def.id} at ${bd.toFixed(0)} m)`);
         }
       }
