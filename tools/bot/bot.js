@@ -886,6 +886,7 @@ function* hunt(o, where, opt = {}) {
 
 function* archery() {
   const key = keyNow();
+  B.doing = 'archery at the butts';
   yield* travelTo(SHOOTING_LINE.x, SHOOTING_LINE.z, { tol: 1.2, foot: true, mount: 'no' });
   yield* swapTo('ranged');
   let shots = 0;
