@@ -1183,6 +1183,15 @@ export class Game {
     combat.present(dt, rawDt);
     this.logic.update(dt);
     if (input.hit('potion')) this.drink();
+    {
+      // enemy plates keep out from under the boss bar, the minimap and the menu column
+      const fl = this.combat.floaters;
+      const lay = this.hud.layout;
+      const bossOn = combat.enc.boss !== null;
+      fl.safeTop = lay === 'portrait' ? (bossOn ? 240 : 64) : lay === 'landscape' ? (bossOn ? 92 : 0) : bossOn ? 118 : 0;
+      fl.cornerLeft = lay === 'portrait' ? window.innerWidth - 64 : 1e9;
+      fl.cornerBottom = lay === 'portrait' ? 300 : 0;
+    }
     this.combat.floaters.setTags(this.people.tags, engine.camera);
     menus.update(rawDt);
     this.fillHud(rawDt);

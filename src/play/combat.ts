@@ -210,8 +210,10 @@ export class Combat implements EncounterHost {
     for (const pl of this.plates) this.platePool.push(pl);
     this.plates.length = 0;
     const pp = this.player.pos;
+    const onBar = this.enc.boss;
     for (const a of this.enc.actors) {
-      if (!a.alive || a.hidden || a.def.tier === 'boss') continue;
+      // whoever has the big bar at the top of the screen needs no plate of their own
+      if (!a.alive || a.hidden || a.def.tier === 'boss' || a === onBar) continue;
       const seen = this.touched.get(a.id);
       const recent = seen !== undefined && this.time - seen < 6;
       if (!a.aggro && !recent) continue;

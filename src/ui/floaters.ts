@@ -110,6 +110,11 @@ export class Floaters {
   private nums: Num[] = [];
   private plates: Plate[] = [];
   private tags: Tag[] = [];
+  /** Plates above this screen line (CSS px) are hidden: the HUD's own bars live there. */
+  safeTop = 0;
+  /** Plates right of this line and above `cornerBottom` are hidden (minimap and menu column). */
+  cornerLeft = 1e9;
+  cornerBottom = 0;
   private readonly boxX = new Float32Array(16);
   private readonly boxY = new Float32Array(16);
   private readonly tagX = new Float32Array(16);
@@ -192,9 +197,14 @@ export class Floaters {
       if (_v.z > 1 || _v.z < -1 || Math.abs(_v.x) > 1.1 || Math.abs(_v.y) > 1.1) {
         p.el.style.opacity = '0';
       } else {
-        p.el.style.opacity = '1';
         const sx = (_v.x * 0.5 + 0.5) * this.w;
         let sy = (0.5 - _v.y * 0.5) * this.h - 22;
+        if (sy < this.safeTop || (sx + 48 > this.cornerLeft && sy < this.cornerBottom)) {
+          // under the HUD's own furniture: say nothing rather than write over it
+          p.el.style.opacity = '0';
+          continue;
+        }
+        p.el.style.opacity = '1';
         // a pack on top of itself: one name is enough, and the bars stack instead of merging
         let bare = false;
         for (let k = 0; k < placed; k++) {
