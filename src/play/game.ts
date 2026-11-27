@@ -65,6 +65,8 @@ export class Game {
   private titleT = 0;
   private readonly titleCam = { pos: new THREE.Vector3(), look: new THREE.Vector3(), fov: 46, blend: 1 };
   private endPending = false;
+  /** Seconds until the next note of where the rider is goes into the save. */
+  private whereT = 2;
   /** The khan's end: seconds since he fell (0 = none) and where. */
   private fallenT = 0;
   private readonly fallen = new THREE.Vector3();
@@ -459,6 +461,30 @@ export class Game {
     if (this.params.has('hour')) world.sky.hour = Number(this.params.get('hour'));
     if (this.params.has('freeze')) world.sky.rate = 0;
 
+    // ---- pick the journey up where it was left
+    this.director.load(this.logic.getBlob('director'));
+    const w = loaded && !this.params.has('hour') && !this.params.has('level') ? this.logic.getBlob<{ x: number; z: number; yaw: number; hour: number; hp: number }>('where') : undefined;
+    if (w && Number.isFinite(w.x) && Number.isFinite(w.z) && Math.abs(w.x) < 249 && Math.abs(w.z) < 249) {
+      const yaw = Number.isFinite(w.yaw) ? w.yaw : 0;
+      this.player.teleport(w.x, world.ground(w.x, w.z) + 0.1, w.z, yaw);
+      this.rig.yaw = yaw + Math.PI;
+      this.steed.x = w.x + Math.cos(yaw) * 2.4;
+      this.steed.z = w.z - Math.sin(yaw) * 2.4;
+      this.steed.y = world.ground(this.steed.x, this.steed.z);
+      this.steed.yaw = yaw;
+      if (Number.isFinite(w.hour)) world.sky.hour = ((w.hour % 24) + 24) % 24;
+      if (Number.isFinite(w.hp) && w.hp > 0) this.player.hp = Math.min(this.player.maxHp, Math.max(this.player.maxHp * 0.3, w.hp));
+      this.phase = world.sky.phase;
+    }
+    const keep = (): void => {
+      this.notePlace();
+      this.logic.save();
+    };
+    window.addEventListener('pagehide', keep);
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden') keep();
+    });
+
     // ---- title, death and ending cards
     this.front = new Front(ui);
     this.bus.on('flag:set', (e) => {
@@ -686,6 +712,19 @@ export class Game {
       this.fadeEl.style.opacity = '0';
       setTimeout(() => (this.fading = false), 250);
     }, 380);
+  }
+
+  /** Write where the rider stands (and the eagle, and what the director remembers) into the save's blobs. */
+  private notePlace(): void {
+    const { player, logic } = this;
+    if (!player.alive || this.fading) return;
+    // never wake inside the barrow: outside its door instead
+    const deep = player.room !== '';
+    const x = deep ? SURFACE_OUT.x : player.pos.x;
+    const z = deep ? SURFACE_OUT.z : player.pos.z;
+    logic.setBlob('where', { x, z, yaw: deep ? SURFACE_OUT.yaw : player.yaw, hour: this.world.sky.hour, hp: player.hp });
+    logic.setBlob('eagle', this.eagle.save());
+    logic.setBlob('director', this.director.save());
   }
 
   /** Sit by the fire until the sky reaches `phase`. */
@@ -998,6 +1037,11 @@ export class Game {
       if (t1 > 4.5) this.burstT = 0;
     }
 
+    // ---- remember the place for the next autosave
+    if ((this.whereT -= rawDt) <= 0) {
+      this.whereT = 4;
+      if (this.front.open !== 'title' && !combat.enc.actors.some((a) => a.alive && a.aggro && a.def.tier === 'boss')) this.notePlace();
+    }
     // ---- the title card: a slow drift behind the rider, looking north to the snow range
     if (this.front.open === 'title') {
       const t = (this.titleT += rawDt);
