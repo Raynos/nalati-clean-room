@@ -1,0 +1,1350 @@
+// The playthrough bot: plays the real game in the page like a phone player.
+// It moves with the stick (input.script), turns the camera (rig.yaw/pitch),
+// taps and holds HUD buttons (input.press/release), taps the dialogue box and
+// its option buttons in the DOM, and drives the simulation itself
+// (g.paused + g.frame(1/60) several times per animation frame) so a run is
+// faster than real time.
+//
+// Loaded by tools/bot/run.sh through the Vite dev server:
+//   import('/tools/bot/bot.js').then((m) => m.start({ skip: true }))
+// Honest mode: no teleport, no debugStep, no ?dev. --skip: when a step stalls
+// past its watchdog the bot logs BLOCKED, takes a screenshot and calls
+// logic.debugStep() so one run surveys the whole chain.
+
+import { POIS } from '/src/world/layout.ts';
+import { NPC_SPOTS, BUTTS, BUTT_Y, SHOOTING_LINE, CAMPFIRE } from '/src/play/placements.ts';
+import { CHASM, GOLD_DOOR, BARROW_DOOR } from '/src/play/dungeon-plan.ts';
+import { gearScore } from '/src/game/progression.ts';
+import { WAKING_STONES } from '/src/play/skylife.ts';
+import { buildSurface, buildBarrow } from './nav.js';
+
+const DT = 1 / 60;
+const TAU = Math.PI * 2;
+const hyp = Math.hypot;
+const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+const poi = (id) => POIS.find((p) => p.id === id);
+/** Camera yaw that looks along (dx, dz). */
+const yawTo = (dx, dz) => Math.atan2(-dx, -dz);
+
+let g = null;
+const B = {
+  opts: { skip: false, speed: 16, stepTimeout: 900 },
+  running: false,
+  t: 0, // game seconds the bot has played
+  frames: 0,
+  lines: [],
+  cursor: 0,
+  shots: [],
+  steps: [],
+  cur: null,
+  task: null,
+  taskKey: '',
+  taskRuns: 0,
+  want: { choice: null, shop: null },
+  deaths: 0,
+  potions: 0,
+  dmg: 0,
+  lastHp: 0,
+  done: false,
+  error: '',
+  doing: '',
+  notes: [],
+};
+window.__bot = B;
+
+// ------------------------------------------------------------------ logging
+
+function stepLabel() {
+  return B.cur ? B.cur.key : '-';
+}
+function log(msg) {
+  const line = `[${B.t.toFixed(1)}s ${stepLabel()} L${g ? g.logic.level : 0}] ${msg}`;
+  B.lines.push(line);
+}
+function note(msg) {
+  if (B.cur) {
+    if (B.cur.notes.includes(msg)) return;
+    B.cur.notes.push(msg);
+  } else B.notes.push(msg);
+  log('NOTE ' + msg);
+}
+let shotWanted = null;
+function shot(name) {
+  shotWanted = name;
+}
+B.poll = () => {
+  const out = { lines: B.lines.slice(B.cursor), shots: B.shots.splice(0), status: status() };
+  B.cursor = B.lines.length;
+  return JSON.stringify(out);
+};
+function status() {
+  if (!g) return {};
+  const p = g.player;
+  return {
+    running: B.running, done: B.done, error: B.error, t: +B.t.toFixed(1), step: stepLabel(), doing: B.doing,
+    pos: [+p.pos.x.toFixed(1), +p.pos.y.toFixed(1), +p.pos.z.toFixed(1)], room: p.room, hp: Math.round(p.hp), maxHp: p.maxHp,
+    lvl: g.logic.level, mounted: p.mounted, deaths: B.deaths, hour: +g.world.sky.hour.toFixed(2), fps: Math.round(B.fps || 0),
+  };
+}
+
+// ------------------------------------------------------------------ the controls (one frame)
+
+let C = null;
+const newCtl = () => ({ mx: 0, my: 0, yaw: null, pitch: null, hold: new Set(), tap: new Set() });
+const ours = new Set(); // buttons the bot is holding down
+const tapRelease = new Set();
+
+function applyCtl() {
+  const input = g.input;
+  input.touch = true; // a phone: the touch aim assist
+  for (const b of tapRelease) {
+    input.release(b);
+    ours.delete(b);
+  }
+  tapRelease.clear();
+  for (const b of [...ours]) if (!C.hold.has(b)) {
+    input.release(b);
+    ours.delete(b);
+  }
+  for (const b of C.hold) {
+    input.press(b);
+    ours.add(b);
+  }
+  for (const b of C.tap) {
+    if (input.down.has(b)) continue;
+    input.press(b);
+    ours.add(b);
+    tapRelease.add(b);
+  }
+  input.script = { moveX: C.mx, moveY: C.my };
+  if (C.yaw !== null) g.rig.yaw = wrap(C.yaw);
+  if (C.pitch !== null) g.rig.pitch = C.pitch;
+}
+
+/** Push the stick toward world direction (dx, dz) by turning the camera there. */
+function steerDir(dx, dz, speed = 1) {
+  C.yaw = yawTo(dx, dz);
+  C.my = speed;
+  if (g.rig.fp > 0.5) C.pitch = -0.05;
+}
+
+// ------------------------------------------------------------------ world queries
+
+const P = () => g.player.pos;
+const dist = (x, z) => hyp(x - P().x, z - P().z);
+const mainQuest = () => g.logic.active().find((q) => g.logic.data.quests[q.id].kind === 'main');
+const keyNow = () => {
+  const q = mainQuest();
+  return q ? `${q.id}:${q.step}` : 'none';
+};
+const objectives = () => {
+  const q = mainQuest();
+  if (!q) return [];
+  return g.logic.data.quests[q.id].steps[q.step].objectives.map((o, i) => ({ o, have: q.counts[i] ?? 0 }));
+};
+const enemies = () => g.combat.enc.actors;
+const sameRoom = (a) => (a.room || '') === (g.player.room || '');
+function potionCount() {
+  let n = 0;
+  for (const e of g.logic.list()) if (e.item.kind === 'consumable' && e.item.heal) n += e.count;
+  return n;
+}
+function npcSpot(id) {
+  const it = g.director.interactables.find((i) => i.id === id);
+  return it ? { x: it.x, z: it.z, y: it.y } : NPC_SPOTS[id];
+}
+
+// ------------------------------------------------------------------ navigation
+
+let surf = null;
+let under = null;
+function gridFor() {
+  return g.player.room ? under : surf;
+}
+
+/** Drive toward (x, z) along a planned path. Returns when within tol. */
+function* travelTo(x, z, o = {}) {
+  const tol = o.tol ?? 2.5;
+  let path = null;
+  let idx = 0;
+  let planned = '';
+  let lastX = P().x;
+  let lastZ = P().z;
+  let stuckClock = 0;
+  let stuckN = 0;
+  let escape = 0;
+  let escDir = 1;
+  let noPath = 0;
+  for (;;) {
+    const p = P();
+    const d = dist(x, z);
+    if (d < tol) return true;
+    if (o.until && o.until()) return true;
+    if (o.timeout !== undefined && (o.timeout -= DT) < 0) return false;
+    if (!g.player.alive) return false;
+    // the horse: ride anything long when we have one, walk the last bit when asked
+    const room = g.player.room;
+    if (!room && g.player.canRide && o.mount !== 'no' && !g.player.mounted && (o.mount === 'yes' || d > 45)) {
+      yield* mountUp();
+      path = null;
+      continue;
+    }
+    if (g.player.mounted && (o.mount === 'no' || (o.foot && d < 10))) {
+      yield* dismount();
+      path = null;
+      continue;
+    }
+    const key = (room || 'surf') + (g.player.mounted ? 'M' : 'F');
+    if (!path || planned !== key) {
+      const grid = gridFor();
+      path = grid ? grid.path(p.x, p.z, x, z) : null;
+      planned = key;
+      idx = 0;
+      if (!path) {
+        noPath++;
+        if (noPath === 1) log(`no path from ${p.x.toFixed(0)},${p.z.toFixed(0)} to ${x.toFixed(0)},${z.toFixed(0)} (${key}): going straight`);
+        path = [{ x, z, jump: false }];
+      }
+    }
+    // pick the next waypoint
+    const look = g.player.mounted ? 5 : 1.6;
+    while (idx < path.length - 1 && hyp(path[idx].x - p.x, path[idx].z - p.z) < look) idx++;
+    // skip ahead when the next one is in sight (cheap: every few frames)
+    if (B.frames % 8 === 0 && idx < path.length - 1) {
+      const grid = gridFor();
+      if (grid && !path[idx].jump && !path[idx + 1].jump && grid.los(p.x, p.z, path[idx + 1].x, path[idx + 1].z)) idx++;
+    }
+    const w = path[idx];
+    let dx = w.x - p.x;
+    let dz = w.z - p.z;
+    // stuck: barely moved for a second and a half while pushing
+    stuckClock += DT;
+    if (stuckClock > 1.5) {
+      const moved = hyp(p.x - lastX, p.z - lastZ);
+      lastX = p.x;
+      lastZ = p.z;
+      stuckClock = 0;
+      const busy = g.director.dialogue || g.menus.open || g.player.act;
+      if (moved < 0.8 && !busy) {
+        stuckN++;
+        escape = 0.7;
+        escDir = -escDir;
+        if (stuckN === 3 || stuckN === 6) {
+          // a wall the grid did not know: block the cell ahead and plan again
+          const grid = gridFor();
+          const l = hyp(dx, dz) || 1;
+          if (grid) grid.block(p.x + (dx / l) * 1.5, p.z + (dz / l) * 1.5, grid.cs * 0.8);
+          path = null;
+        }
+        if (stuckN === 10) {
+          note(`stuck near ${p.x.toFixed(0)},${p.y.toFixed(0)},${p.z.toFixed(0)} going to ${x.toFixed(0)},${z.toFixed(0)}`);
+          shot(`stuck_${stepLabel().replace(':', '_')}`);
+        }
+        if (stuckN > 14) return false;
+      } else if (moved > 3) stuckN = Math.max(0, stuckN - 1);
+    }
+    if (escape > 0) {
+      escape -= DT;
+      steerDir(dx, dz, 0.6);
+      C.mx = escDir;
+      if (!g.player.mounted && escape > 0.6) C.tap.add('jump');
+      yield;
+      continue;
+    }
+    const far = hyp(x - p.x, z - p.z);
+    let sp = 1;
+    if (!g.player.mounted && far < 4 && tol < 2) sp = 0.5;
+    steerDir(dx, dz, sp);
+    // run: on foot when the stamina allows, at the gallop on long straights
+    if (!g.player.mounted) {
+      if (far > 12 && g.player.stamina > g.player.maxStamina * 0.35 && !o.walk) C.hold.add('sprint');
+    } else if (far > 25 && !o.canter && g.steed.stamina > 20) C.hold.add('sprint');
+    // the gap in the span: run and jump
+    if (w.jump || (idx + 1 < path.length && path[idx + 1].jump && hyp(path[idx].x - p.x, path[idx].z - p.z) < 3)) {
+      C.hold.add('sprint');
+      if (p.x > CHASM.gap.x0 - 1.4 && p.x < CHASM.gap.x0 + 0.2) C.tap.add('jump');
+    }
+    yield;
+  }
+}
+
+function* mountUp() {
+  B.doing = 'mounting';
+  let whistled = -99;
+  let tries = 0;
+  for (let k = 0; k < 60 * 40; k++) {
+    if (g.player.mounted || !g.player.canRide || g.player.room) return;
+    const s = g.steed;
+    const d = hyp(s.x - P().x, s.z - P().z);
+    if (d < 3.0) {
+      // the horse button beside the horse mounts (even next to an NPC's prompt)
+      if (k % 20 === 0) {
+        C.tap.add('whistle');
+        tries++;
+        if (tries > 8) {
+          note('could not mount the horse beside it');
+          return;
+        }
+      }
+    } else {
+      if (B.t - whistled > 8 && d > 6) {
+        C.tap.add('whistle');
+        whistled = B.t;
+      }
+      if (d < 14) steerDir(s.x - P().x, s.z - P().z, d < 5 ? 0.5 : 1);
+    }
+    yield;
+  }
+  note('horse never came to the whistle');
+}
+
+function* dismount() {
+  B.doing = 'dismounting';
+  for (let k = 0; k < 60 * 8; k++) {
+    if (!g.player.mounted) return;
+    if (Math.abs(g.steed.speed) > 7) {
+      C.my = 0;
+    } else if (k % 15 === 0) C.tap.add('whistle');
+    yield;
+  }
+  note('could not dismount');
+}
+
+function* wait(sec) {
+  for (let t = sec; t > 0; t -= DT) yield;
+}
+
+// ------------------------------------------------------------------ fighting
+
+let lastPot = -99;
+let lastDodge = -99;
+function reach(a) {
+  return 1.6 + g.combat.enc.body(a).radius;
+}
+function drinkIfLow() {
+  const p = g.player;
+  if (p.hp < p.maxHp * 0.38 && B.t - lastPot > 2.5 && potionCount() > 0) {
+    C.tap.add('potion');
+    lastPot = B.t;
+    B.potions++;
+    if (B.cur) B.cur.potions++;
+  }
+}
+
+/** One frame of fighting `a` on foot with the sabre. */
+function meleeFrame(a) {
+  const p = P();
+  const dx = a.x - p.x;
+  const dz = a.z - p.z;
+  const d = hyp(dx, dz);
+  if (g.player.hand === 'ranged') {
+    if (B.frames % 20 === 0) C.tap.add('swap');
+    return;
+  }
+  drinkIfLow();
+  C.yaw = yawTo(dx, dz);
+  // a telegraphed blow at arm's length: roll out of it
+  if ((a.pose === 'windup' || a.pose === 'aim') && d < 5.5 && g.player.stamina >= 22 && B.t - lastDodge > 1.4 && a.def.tier !== 'normal') {
+    lastDodge = B.t;
+    C.mx = Math.random() < 0.5 ? 1 : -1;
+    C.my = -0.3;
+    C.tap.add('dodge');
+    return;
+  }
+  const r = reach(a);
+  if (d > r) {
+    C.my = 1;
+    if (d > 9 && g.player.stamina > 30) C.hold.add('sprint');
+  } else {
+    C.my = d > r * 0.6 ? 0.25 : 0.08;
+    if (B.frames % 9 === 0 && g.player.stamina >= 7) C.tap.add('attack');
+  }
+}
+
+/** One frame of fighting `a` from the saddle. */
+function mountedFrame(a) {
+  const p = P();
+  const dx = a.x - p.x;
+  const dz = a.z - p.z;
+  const d = hyp(dx, dz);
+  drinkIfLow();
+  if (g.player.hand === 'ranged' && B.frames % 20 === 0) C.tap.add('swap');
+  const big = a.def.archetype === 'giant' || a.def.archetype === 'khan';
+  // ride at him, a little to the side, then swing as he comes into the arc
+  const side = d > 6 ? 0.25 : 0;
+  const yaw = Math.atan2(dx, dz);
+  C.yaw = yawTo(Math.sin(yaw + side), Math.cos(yaw + side));
+  C.my = 1;
+  if (d > 14 && g.steed.stamina > 15) C.hold.add('sprint');
+  const r = 3.4 + g.combat.enc.body(a).radius;
+  const ahead = Math.abs(wrap(yaw - g.player.yaw)) < 1.1;
+  if (d < r && ahead && B.frames % 8 === 0) C.tap.add('attack');
+  if (big && d < 3) C.hold.add('sprint');
+}
+
+let drawT = 0;
+/** One frame of shooting at `a` with the bow (first person). */
+function bowFrame(a, keep = true) {
+  if (!g.player.canRanged) return meleeFrame(a);
+  if (g.player.hand !== 'ranged') {
+    if (B.frames % 20 === 0 && !g.player.act) C.tap.add('swap');
+    return;
+  }
+  drinkIfLow();
+  const cam = g.engine.camera.position;
+  const b = g.combat.enc.body(a);
+  const tx = a.x;
+  const ty = a.y + b.aimY;
+  const tz = a.z;
+  const dh = hyp(tx - cam.x, tz - cam.z);
+  C.yaw = yawTo(tx - cam.x, tz - cam.z);
+  C.pitch = Math.atan2(ty - cam.y, dh);
+  const d = dist(a.x, a.z);
+  if (keep) {
+    if (d < 7) C.my = -1;
+    else if (d > 38) C.my = 1;
+  }
+  if (g.player.draw < 0.97 && drawT < 1.2) {
+    C.hold.add('fire');
+    drawT += DT;
+  } else drawT = 0; // release: the arrow flies on the frame fire goes up
+}
+
+function* swapTo(hand) {
+  for (let k = 0; k < 120; k++) {
+    const h = g.player.hand;
+    if (hand === 'ranged' ? h === 'ranged' : h !== 'ranged') return;
+    if (k % 20 === 0 && !g.player.act) C.tap.add('swap');
+    yield;
+  }
+}
+
+function threat(range = 14) {
+  let best = null;
+  let bd = range;
+  for (const a of enemies()) {
+    if (!a.alive || a.hidden || !a.aggro || !sameRoom(a) || a.invulnerable) continue;
+    const d = dist(a.x, a.z);
+    if (d < bd) {
+      bd = d;
+      best = a;
+    }
+  }
+  return best;
+}
+
+// ------------------------------------------------------------------ talking, resting, shopping
+
+function* talkTo(npc, choice = null) {
+  B.doing = 'talk ' + npc;
+  const sp = npcSpot(npc);
+  if (!sp) {
+    note('no spot for npc ' + npc);
+    return false;
+  }
+  const before = keyNow();
+  for (let attempt = 0; attempt < 6; attempt++) {
+    yield* travelTo(sp.x, sp.z, { tol: 2.0 });
+    // close enough: face him and wait for the prompt
+    let ok = false;
+    for (let k = 0; k < 60 * 4; k++) {
+      const pr = g.director.prompt;
+      if (pr && pr.id === npc) {
+        B.want.choice = choice;
+        C.tap.add('interact');
+        ok = true;
+        break;
+      }
+      steerDir(sp.x - P().x, sp.z - P().z, dist(sp.x, sp.z) > 1.2 ? 0.4 : 0.06);
+      if (g.player.mounted && dist(sp.x, sp.z) < 2 && Math.abs(g.steed.speed) > 0.5) C.my = 0;
+      yield;
+    }
+    if (!ok) {
+      const pr = g.director.prompt;
+      note(`prompt for ${npc} never appeared at ${dist(sp.x, sp.z).toFixed(1)} m (prompt: ${pr ? pr.id : 'none'})`);
+      continue;
+    }
+    yield; // the tap lands on the next frame
+    yield;
+    // the conversation is handled by the dialogue layer; wait for it to end
+    for (let k = 0; k < 60 * 60 && (g.director.dialogue || g.menus.open); k++) yield;
+    return true;
+  }
+  void before;
+  return false;
+}
+
+function* restUntil(phase) {
+  B.doing = 'rest until ' + phase;
+  const ok = (ph) => (phase === 'dusk' ? ph === 'dusk' || ph === 'night' : ph === phase);
+  for (let attempt = 0; attempt < 5 && !ok(g.world.sky.phase); attempt++) {
+    yield* travelTo(CAMPFIRE.x + 2.2, CAMPFIRE.z + 1.2, { tol: 1.0, foot: true });
+    if (g.player.mounted) yield* dismount();
+    let ok2 = false;
+    for (let k = 0; k < 60 * 4; k++) {
+      const pr = g.director.prompt;
+      if (pr && pr.id === 'campfire') {
+        B.want.choice = 'rest:' + phase;
+        C.tap.add('interact');
+        ok2 = true;
+        break;
+      }
+      steerDir(CAMPFIRE.x - P().x, CAMPFIRE.z - P().z, dist(CAMPFIRE.x, CAMPFIRE.z) > 2.2 ? 0.4 : 0.06);
+      yield;
+    }
+    if (!ok2) {
+      note('campfire rest prompt never appeared');
+      continue;
+    }
+    for (let k = 0; k < 60 * 30 && (g.director.dialogue || !ok(g.world.sky.phase)); k++) yield;
+    yield* wait(1);
+  }
+}
+
+/** Buy what helps at a vendor: potions up to a stock, then gear upgrades. */
+function* shopAt(npc) {
+  B.doing = 'shop ' + npc;
+  B.want.shop = npc;
+  yield* talkTo(npc, 'vendor');
+  B.want.shop = null;
+}
+
+function shopFrame() {
+  const L = g.logic;
+  const npc = g.director.shop.npc;
+  const def = L.data.npcs[npc];
+  const bought = [];
+  if (B.want.shop === npc && def && def.vendor) {
+    // gear: the best affordable upgrade per slot
+    for (const v of def.vendor) {
+      const it = L.data.items[v.item];
+      if (!it || !it.slot || (it.level ?? 1) > L.level) continue;
+      if (L.stockLeft(npc, it.id) <= 0) continue;
+      const slot = it.weaponClass ? (it.weaponClass === 'bow' || it.weaponClass === 'javelin' ? 'ranged' : 'melee') : it.slot;
+      if (slot === 'melee' && it.weaponClass !== (L.equipped('melee')?.weaponClass ?? 'sabre')) continue;
+      if (slot === 'ranged' && it.weaponClass !== 'bow') continue;
+      const cur = L.equipped(slot);
+      if (cur && gearScore(it) <= gearScore(cur) * 1.05) continue;
+      const price = L.price(it.id, 'buy');
+      if (price > L.tenge - 20) continue;
+      if (L.buy(npc, it.id).ok) {
+        bought.push(it.id);
+        L.equip(it.id);
+      }
+    }
+    // potions: keep six heals, the best we can afford
+    const heals = def.vendor.map((v) => L.data.items[v.item]).filter((it) => it && it.kind === 'consumable' && (it.heal ?? 0) >= 0.3).sort((a, b) => b.heal - a.heal);
+    for (let guard = 0; guard < 12 && potionCount() < 6; guard++) {
+      const it = heals.find((h) => L.price(h.id, 'buy') <= L.tenge && L.stockLeft(npc, h.id) > 0 && L.price(h.id, 'buy') <= 30);
+      if (!it || !L.buy(npc, it.id).ok) break;
+      bought.push(it.id);
+    }
+    if (bought.length) log(`bought at ${npc}: ${bought.join(', ')} (tenge left ${L.tenge})`);
+  }
+  B.want.shop = null;
+  g.menus.close();
+}
+
+/** Equip the best gear in the bag (the bag panel's equip button). */
+function equipBest() {
+  const L = g.logic;
+  for (const e of L.list()) {
+    const it = e.item;
+    if (!it.slot || (it.level ?? 1) > L.level) continue;
+    const slot = it.weaponClass ? (it.weaponClass === 'bow' || it.weaponClass === 'javelin' ? 'ranged' : 'melee') : it.slot;
+    if (slot === 'ranged' && it.weaponClass !== 'bow') continue;
+    const cur = L.equipped(slot);
+    if (!cur || gearScore(it) > gearScore(cur)) {
+      if (L.equip(it.id)) log(`equipped ${it.id} (${slot})`);
+    }
+  }
+}
+
+// ------------------------------------------------------------------ dialogue, names, panels
+
+let tapT = 0;
+function dialogueFrame() {
+  const dv = g.director.dialogue;
+  tapT -= DT;
+  if (tapT > 0) return;
+  tapT = 0.12;
+  const box = document.querySelector('.mn .tk');
+  const btns = box ? [...box.querySelectorAll('button[data-o]')] : [];
+  if (dv.options.length) {
+    if (!btns.length) {
+      // still typing: a tap finishes the line
+      if (box) box.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+      else g.menus.next();
+      return;
+    }
+    const ids = btns.map((b) => b.dataset.o);
+    let pick = B.want.choice && ids.includes(B.want.choice) ? B.want.choice : null;
+    if (!pick) pick = ids.includes('bye') ? 'bye' : ids[ids.length - 1];
+    if (pick === B.want.choice) B.want.choice = null;
+    const el = btns.find((b) => b.dataset.o === pick);
+    log(`dialogue option: ${pick} (of ${ids.join(', ')})`);
+    el.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+    return;
+  }
+  if (box) box.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+  else g.menus.next();
+}
+
+function nameFrame() {
+  const sug = document.querySelector('.mn .pn [data-a="sugg"]');
+  const ok = document.querySelector('.mn .pn [data-a="named"]');
+  if (sug) sug.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+  if (ok) {
+    ok.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+    log('named the horse ' + (g.steed.name || '?'));
+  } else note('name panel open without a confirm button');
+}
+
+// ------------------------------------------------------------------ quest steps
+
+/** Matching live enemies for a kill objective. */
+function matches(o, a) {
+  if (o.enemy && a.def.id !== o.enemy) return false;
+  if (o.archetype && a.def.archetype !== o.archetype) return false;
+  if (o.group && a.group !== o.group) return false;
+  return true;
+}
+
+function* hunt(o, where, opt = {}) {
+  const key = keyNow();
+  const spots = Array.isArray(where) ? where : [where];
+  let si = 0;
+  let wanderA = 0;
+  let engaged = 0;
+  let tgtId = -1;
+  let tgtSeen = 0;
+  while (keyNow() === key) {
+    if (opt.phases && !opt.phases.includes(g.world.sky.phase)) {
+      log(`hunt: the sky is ${g.world.sky.phase}, resting until ${opt.phases[0]}`);
+      yield* restUntil(opt.phases[0]);
+      continue;
+    }
+    if (!g.player.alive) {
+      yield;
+      continue;
+    }
+    // the nearest matching enemy
+    let tgt = null;
+    let bd = opt.range ?? 140;
+    for (const a of enemies()) {
+      if (!a.alive || !sameRoom(a) || !matches(o, a)) continue;
+      const d = dist(a.x, a.z);
+      if (d < bd) {
+        bd = d;
+        tgt = a;
+      }
+    }
+    if (opt.mounted && !g.player.mounted && g.player.canRide && !g.player.room) {
+      yield* mountUp();
+      continue;
+    }
+    if (!tgt) {
+      // walk the hunting ground until something shows
+      const s = spots[si % spots.length];
+      if (dist(s.x, s.z) > (s.r ?? 12)) {
+        B.doing = `to hunting ground ${s.x},${s.z}`;
+        yield* travelTo(s.x, s.z, { tol: s.r ?? 12, until: () => enemies().some((a) => a.alive && sameRoom(a) && matches(o, a) && dist(a.x, a.z) < 60), mount: opt.mounted ? 'yes' : undefined });
+      } else {
+        B.doing = 'searching';
+        wanderA += DT * 0.35;
+        const R = (s.r ?? 12) * 0.8;
+        const wx = s.x + Math.cos(wanderA) * R;
+        const wz = s.z + Math.sin(wanderA) * R;
+        steerDir(wx - P().x, wz - P().z, 0.8);
+        if (wanderA > TAU * 1.5) {
+          si++;
+          wanderA = 0;
+        }
+        yield;
+      }
+      continue;
+    }
+    if (tgt.id !== tgtId) {
+      tgtId = tgt.id;
+      tgtSeen = 0;
+    }
+    tgtSeen += DT;
+    B.doing = `fight ${tgt.def.id} hp ${Math.round(tgt.hp)}/${tgt.maxHp} at ${bd.toFixed(0)}m`;
+    if (bd > 30 && !opt.bow) {
+      // close in along the ground
+      yield* travelTo(tgt.x, tgt.z, { tol: 18, timeout: 6, mount: opt.mounted ? 'yes' : undefined });
+      continue;
+    }
+    if (tgtSeen > 45 && !tgt.aggro && bd < 10) note(`${tgt.def.id} stays passive at ${bd.toFixed(0)} m for 45 s`);
+    if (tgt.invulnerable && tgtSeen > 40 && tgtSeen < 40 + DT * 1.5) note(`${tgt.def.id} invulnerable for 40 s while fought (pose ${tgt.pose}, attack ${tgt.attack})`);
+    // other things biting us while we shoot or ride: deal with them first on foot
+    const th = threat(4);
+    if (opt.bow) {
+      if (th && th !== tgt && !matches(o, th)) bowFrame(th, false);
+      else bowFrame(tgt);
+    } else if (g.player.mounted) mountedFrame(tgt);
+    else meleeFrame(tgt);
+    engaged += DT;
+    yield;
+  }
+}
+
+function* archery() {
+  const key = keyNow();
+  yield* travelTo(SHOOTING_LINE.x, SHOOTING_LINE.z, { tol: 1.2, foot: true, mount: 'no' });
+  yield* swapTo('ranged');
+  let shots = 0;
+  let bi = 0;
+  const hits0 = g.logic.progress('mq_bow')?.counts[0] ?? 0;
+  while (keyNow() === key) {
+    const b = BUTTS[bi % BUTTS.length];
+    const cam = g.engine.camera.position;
+    const ty = g.world.ground(b.x, b.z) + BUTT_Y;
+    const dh = hyp(b.x - cam.x, b.z - cam.z);
+    C.yaw = yawTo(b.x - cam.x, b.z - cam.z);
+    C.pitch = Math.atan2(ty - cam.y, dh);
+    if (g.player.hand !== 'ranged') {
+      yield* swapTo('ranged');
+      continue;
+    }
+    if (g.player.draw < 0.97 && drawT < 1.3) {
+      C.hold.add('fire');
+      drawT += DT;
+    } else {
+      drawT = 0;
+      shots++;
+      if (shots % 3 === 0) bi++;
+      if (shots === 25) {
+        const now = g.logic.progress('mq_bow')?.counts[0] ?? 0;
+        note(`25 arrows at the butts, ${now - hits0} counted (targets wired: ${g.director.targets.length} butts; arrowHit counted ${now - hits0})`);
+      }
+      // let the arrow land
+      for (let k = 0; k < 30; k++) {
+        C.yaw = yawTo(b.x - cam.x, b.z - cam.z);
+        yield;
+      }
+    }
+    yield;
+  }
+  yield* swapTo('melee');
+}
+
+function* tame() {
+  const key = keyNow();
+  const R = g.riding;
+  let thrown = 0;
+  let lastPhase = R.phase;
+  while (keyNow() === key) {
+    const ph = R.phase;
+    if (ph !== lastPhase) {
+      log(`taming: ${lastPhase} -> ${ph} (tries ${R.tries}, calm ${R.calm.toFixed(2)})`);
+      if (ph === 'thrown') thrown++;
+      lastPhase = ph;
+    }
+    if (ph === 'riding') {
+      B.doing = `bronc ride: balance ${R.balance.toFixed(2)} calm ${R.calm.toFixed(2)}`;
+      // lean against the fall, and against the coming buck; grip the big ones
+      const bv = (R.balance - (B.prevBal ?? R.balance)) / DT;
+      B.prevBal = R.balance;
+      let lean = -1.9 * R.balance - 0.55 * bv;
+      if (R.buckT < 0.35) lean += -0.6 * R.buckDir;
+      C.mx = clamp(lean, -1, 1);
+      if (R.bigBuck && R.buckT < 0.5 && R.grip > 0.3) C.hold.add('block');
+      yield;
+      continue;
+    }
+    if (ph === 'thrown') {
+      B.doing = 'thrown: waiting for him to come back';
+      yield;
+      continue;
+    }
+    if (ph === 'naming' || ph === 'done') {
+      yield;
+      continue;
+    }
+    // approach: come up behind his shoulder, slowly
+    const st = R.stallion;
+    const d = dist(st.x, st.z);
+    B.doing = `stalking the stallion: ${d.toFixed(1)} m, ${st.state}, wary ${R.wary.toFixed(2)}`;
+    if (R.canLeap) {
+      C.tap.add('interact');
+      yield;
+      continue;
+    }
+    if (d > 30) {
+      yield* travelTo(st.x, st.z, { tol: 24, timeout: 8 });
+      continue;
+    }
+    // aim for a point beside his flank, a little behind
+    const side = Math.sin(st.yaw + Math.PI / 2) * 1.6;
+    const sideZ = Math.cos(st.yaw + Math.PI / 2) * 1.6;
+    const back = 1.2;
+    const tx = st.x + side - Math.sin(st.yaw) * back;
+    const tz = st.z + sideZ - Math.cos(st.yaw) * back;
+    const dd = hyp(tx - P().x, tz - P().z);
+    let sp = 1;
+    if (R.wary > 0.45) sp = 0.15;
+    else if (d < 8) sp = st.speed > 3 ? 1 : 0.35;
+    steerDir(tx - P().x, tz - P().z, dd < 0.5 ? 0.1 : sp);
+    if (d > 10 && R.wary < 0.2 && g.player.stamina > 30) C.hold.add('sprint');
+    yield;
+  }
+  log(`tamed after ${thrown} throws`);
+}
+
+function* courier() {
+  const key = keyNow();
+  const R = g.riding;
+  for (let attempt = 0; attempt < 4 && keyNow() === key; attempt++) {
+    if (!R.race) {
+      if (!g.player.mounted) yield* mountUp();
+      yield* talkTo('elder', 'activity:courier_lotus');
+      for (let k = 0; k < 120 && !R.race; k++) yield;
+      if (!R.race) {
+        note('courier ride did not start from the elder');
+        continue;
+      }
+    }
+    log('courier ride started');
+    let last = -1;
+    while (R.race) {
+      const v = R.race;
+      if (v.state === 'countdown') {
+        yield;
+        continue;
+      }
+      if (v.state === 'done') {
+        if (last !== -2) log(`courier finished: ${v.result ? v.result.score + ' s, ' + v.result.medal : '?'}`);
+        last = -2;
+        yield;
+        continue;
+      }
+      if (v.index !== last) {
+        last = v.index;
+        B.doing = `courier gate ${v.index + 1}/${v.total} t=${v.t.toFixed(0)}`;
+      }
+      if (!g.player.mounted) {
+        yield* mountUp();
+        continue;
+      }
+      // ride through the gate center; look ahead to the one after for a smoother line
+      const p = P();
+      const dx = v.next.x - p.x;
+      const dz = v.next.z - p.z;
+      steerDir(dx, dz, 1);
+      if (g.steed.stamina > 10) C.hold.add('sprint');
+      yield;
+    }
+    log('courier ride ended');
+    yield* wait(1);
+  }
+}
+
+function* eagleMarks() {
+  const key = keyNow();
+  const E = g.eagle;
+  const order = [0, 1, 2, 3, 4].map((i) => WAKING_STONES[i]);
+  let i = 0;
+  while (keyNow() === key) {
+    const s = order[i % order.length];
+    if (E.isMarked(s.id)) {
+      i++;
+      yield;
+      continue;
+    }
+    // stand ~45 m off the stone, look at it, and cast her up
+    const p = P();
+    const ax = p.x - s.x;
+    const az = p.z - s.z;
+    const l = hyp(ax, az) || 1;
+    const sx = s.x + (ax / l) * 45;
+    const sz = s.z + (az / l) * 45;
+    if (dist(sx, sz) > 15) {
+      yield* travelTo(sx, sz, { tol: 12 });
+      continue;
+    }
+    B.doing = `eagle over ${s.id}`;
+    if (!E.perched) {
+      // let her finish or call her back
+      for (let k = 0; k < 60 * 12 && !E.isMarked(s.id) && !E.perched; k++) {
+        C.yaw = yawTo(s.x - P().x, s.z - P().z);
+        C.pitch = 0.05;
+        yield;
+      }
+      if (!E.perched && !E.isMarked(s.id)) C.tap.add('eagle');
+      yield* wait(1);
+      continue;
+    }
+    // stop and face the stone
+    for (let k = 0; k < 40; k++) {
+      C.yaw = yawTo(s.x - P().x, s.z - P().z);
+      C.pitch = 0.05;
+      yield;
+    }
+    C.yaw = yawTo(s.x - P().x, s.z - P().z);
+    C.tap.add('eagle');
+    yield;
+    let t = 0;
+    while (!E.isMarked(s.id) && t < 25 && keyNow() === key) {
+      C.yaw = yawTo(s.x - P().x, s.z - P().z);
+      t += DT;
+      yield;
+    }
+    if (!E.isMarked(s.id)) {
+      note(`eagle cast at ${s.id} did not mark it in 25 s (state ${E.state})`);
+      i++;
+    } else log(`eagle marked ${s.id}`);
+  }
+}
+
+function* useDoor(id, x, z) {
+  const key = keyNow();
+  for (let attempt = 0; attempt < 6 && keyNow() === key; attempt++) {
+    yield* travelTo(x, z, { tol: 1.6, foot: true, mount: 'no' });
+    if (g.player.mounted) yield* dismount();
+    let ok = false;
+    for (let k = 0; k < 60 * 4; k++) {
+      const pr = g.director.prompt;
+      if (pr && pr.id === id) {
+        log(`door prompt: ${pr.text}`);
+        C.tap.add('interact');
+        ok = true;
+        break;
+      }
+      yield;
+    }
+    if (!ok) note(`no prompt at ${id} (${dist(x, z).toFixed(1)} m; prompt ${g.director.prompt ? g.director.prompt.id : 'none'})`);
+    yield* wait(2);
+  }
+}
+
+function* enterBarrow() {
+  if (g.player.room) return;
+  yield* travelTo(BARROW_DOOR.x, BARROW_DOOR.z + 2.2, { tol: 1.6, foot: true, mount: 'no' });
+  if (g.player.mounted) yield* dismount();
+  for (let k = 0; k < 60 * 6 && !g.player.room; k++) {
+    const pr = g.director.prompt;
+    if (pr && pr.id === 'barrow_door' && k % 30 === 0) C.tap.add('interact');
+    C.yaw = yawTo(BARROW_DOOR.x - P().x, BARROW_DOOR.z - P().z);
+    yield;
+  }
+  if (!g.player.room) note('could not enter the barrow through its door');
+  else log('entered the barrow: ' + g.player.room);
+}
+
+/** The barrow rooms in order, as waypoints. */
+const BARROW_WAY = {
+  hall: { x: 141, z: 44 },
+  chasmWest: { x: 152, z: 44 },
+  chasmEast: { x: 173, z: 44 },
+  vault: { x: 168, z: 62 },
+  gold: { x: 168, z: 84 },
+};
+
+function* barrowHall() {
+  const key = keyNow();
+  yield* enterBarrow();
+  // the antechamber's dead first, then the hall's
+  while (keyNow() === key) {
+    const th = threat(18);
+    if (th) {
+      yield* fightUntilClear(18, 6);
+      continue;
+    }
+    const kills = objectives()[0];
+    if (kills && kills.have < kills.o.count) {
+      yield* hunt(kills.o, [{ x: 112, z: 46, r: 3 }, { x: 133, z: 44, r: 5 }, { x: 133, z: 26, r: 4 }], { range: 60 });
+      continue;
+    }
+    yield* travelTo(BARROW_WAY.hall.x + 4, BARROW_WAY.hall.z, { tol: 1.2 });
+    yield;
+  }
+}
+
+function* fightUntilClear(range, maxSec) {
+  for (let t = 0; t < maxSec; t += DT) {
+    const th = threat(range);
+    if (!th) return;
+    B.doing = `fight ${th.def.id} (clear)`;
+    if (g.player.mounted) mountedFrame(th);
+    else meleeFrame(th);
+    yield;
+  }
+}
+
+function* barrowChasm() {
+  const key = keyNow();
+  if (!g.player.room) yield* enterBarrow();
+  let falls = 0;
+  let wasLow = false;
+  while (keyNow() === key) {
+    if (P().y < CHASM.fallY + 1) wasLow = true;
+    else if (wasLow) {
+      wasLow = false;
+      falls++;
+      log(`fell into the chasm (${falls})`);
+    }
+    yield* travelTo(BARROW_WAY.chasmEast.x, BARROW_WAY.chasmEast.z, { tol: 1.5, timeout: 40 });
+    yield;
+  }
+  if (falls) note(`fell into the chasm ${falls} time(s) before crossing`);
+}
+
+function* barrowGuardian() {
+  if (!g.player.room) yield* enterBarrow();
+  yield* travelTo(BARROW_WAY.chasmEast.x, BARROW_WAY.chasmEast.z, { tol: 2 });
+  yield* hunt({ enemy: 'tomb_guardian' }, [{ x: 168, z: 64, r: 4 }], { range: 60 });
+}
+
+function* khanGate() {
+  if (!g.player.room) yield* enterBarrow();
+  if (g.player.room !== 'guardian_vault' && g.player.room !== 'gold_chamber') yield* travelTo(BARROW_WAY.vault.x, BARROW_WAY.vault.z, { tol: 2 });
+  yield* useDoor('gold_door', GOLD_DOOR.x, GOLD_DOOR.z - 2.4);
+}
+
+function* khanFight() {
+  const key = keyNow();
+  if (!g.player.room) yield* enterBarrow();
+  yield* travelTo(BARROW_WAY.gold.x, BARROW_WAY.gold.z - 4, { tol: 2, until: () => !!g.combat.enc.actors.find((a) => a.alive && a.def.archetype === 'khan' && sameRoom(a) && dist(a.x, a.z) < 14) });
+  yield* hunt({ archetype: 'khan' }, [{ x: 168, z: 88, r: 4 }], { range: 60 });
+  void key;
+}
+
+function* khanRide() {
+  const key = keyNow();
+  while (keyNow() === key) {
+    if (g.player.room) {
+      // the burst should carry us up; wait for it
+      B.doing = 'waiting for the burst';
+      const th = threat(10);
+      if (th) meleeFrame(th);
+      yield;
+      continue;
+    }
+    if (!g.player.mounted) {
+      yield* mountUp();
+      continue;
+    }
+    yield* hunt({ archetype: 'khan' }, [{ x: 168, z: 88, r: 40 }], { range: 200, mounted: true });
+  }
+}
+
+/** What to do for each main-quest step. */
+function planFor(key) {
+  const [id, s] = key.split(':');
+  const step = Number(s);
+  const o = objectives();
+  const first = o[0] ? o[0].o : null;
+  switch (key) {
+    case 'mq_arrival:0': return (function* () {
+      yield* travelTo(poi('camp').x, poi('camp').z + 20, { tol: 6 });
+    })();
+    case 'mq_wolves:0': return hunt(first, [{ x: -62, z: 84, r: 10 }]);
+    case 'mq_bow:1': return archery();
+    case 'mq_bow:2': return hunt(first, [{ x: -70, z: 74, r: 12 }, { x: -120, z: 70, r: 18 }, { x: -150, z: 100, r: 14 }], { bow: true });
+    case 'mq_horse:0': return (function* () {
+      yield* travelTo(poi('sky_rim').x, poi('sky_rim').z, { tol: 4, mount: 'no' });
+    })();
+    case 'mq_horse:2': return tame();
+    case 'mq_horse:3': return (function* () {
+      for (;;) {
+        B.doing = 'waiting for the name panel';
+        yield;
+      }
+    })();
+    case 'mq_courier:1': return courier();
+    case 'mq_courier:2': return hunt(first, [{ x: poi('lotus_mouth').x, z: poi('lotus_mouth').z, r: 14 }], { mounted: true });
+    case 'mq_eagle:0': return (function* () {
+      yield* travelTo(poi('leopard_crags').x, poi('leopard_crags').z, { tol: 20 });
+    })();
+    case 'mq_eagle:1': return hunt(first, [{ x: -104, z: -196, r: 16 }, { x: -128, z: -214, r: 10 }, { x: -84, z: -220, r: 8 }]);
+    case 'mq_eagle:3': return eagleMarks();
+    case 'mq_stones:0': return restUntil('dusk');
+    case 'mq_stones:1': return hunt(first, [{ x: 130, z: 50, r: 18 }, { x: 204, z: 64, r: 12 }, { x: 150, z: 124, r: 8 }], { phases: ['dusk', 'night'] });
+    case 'mq_stones:2': return hunt(first, [{ x: 190, z: 138, r: 6 }], { phases: ['dusk', 'night'] });
+    case 'mq_riders:0': return restUntil('night');
+    case 'mq_riders:1': return (function* () {
+      if (g.world.sky.phase !== 'night') yield* restUntil('night');
+      yield* travelTo(-150, -62, { tol: 20, mount: 'yes' });
+      if (!g.player.mounted) yield* mountUp();
+      yield* wait(1);
+    })();
+    case 'mq_riders:2': return hunt(first, [{ x: -150, z: -62, r: 24 }, { x: -196, z: -80, r: 18 }], { mounted: true, phases: ['night'] });
+    case 'mq_riders:3': return hunt(first, [{ x: -150, z: -62, r: 6 }], { mounted: true, phases: ['night'] });
+    case 'mq_storm:1': return (function* () {
+      yield* travelTo(poi('storm_ground').x, poi('storm_ground').z, { tol: 25, mount: 'yes' });
+    })();
+    case 'mq_storm:2': return hunt(first, [{ x: 190, z: -186, r: 20 }], { mounted: true, range: 200 });
+    case 'mq_barrow:0': return useDoor('barrow_door', BARROW_DOOR.x, BARROW_DOOR.z + 2.2);
+    case 'mq_barrow:1': return barrowHall();
+    case 'mq_barrow:2': return barrowChasm();
+    case 'mq_barrow:3': return barrowGuardian();
+    case 'mq_khan:0': return khanGate();
+    case 'mq_khan:1': return khanFight();
+    case 'mq_khan:2': return khanRide();
+    case 'mq_khan:3': return khanRide();
+    default:
+      if (first && first.type === 'talk') return (function* () {
+        // visit the shops when passing through camp
+        if (dist(36, 96) < 70 && B.lastShop < B.t - 240) {
+          B.lastShop = B.t;
+          yield* shopAt('healer');
+          yield* shopAt('smith');
+        }
+        yield* talkTo(first.npc);
+      })();
+      if (first && first.type === 'reach') return (function* () {
+        const pp = poi(first.poi);
+        yield* travelTo(pp.x, pp.z, { tol: Math.min(pp.r * 0.6, 6), mount: first.mounted ? 'yes' : undefined });
+      })();
+      return (function* () {
+        note(`no plan for ${id}:${step}`);
+        for (;;) yield;
+      })();
+  }
+}
+B.lastShop = -999;
+
+// ------------------------------------------------------------------ step bookkeeping, watchdog
+
+function gearLine() {
+  const L = g.logic;
+  return ['melee', 'ranged', 'coat', 'hat', 'boots', 'charm', 'saddle'].map((s) => L.equipped(s)?.id).filter(Boolean).join(',');
+}
+
+function beginStep(key) {
+  if (B.cur) endStep('done');
+  const [id, s] = key.split(':');
+  const q = g.logic.data.quests[id];
+  B.cur = {
+    key, title: q ? q.title + ' / ' + (q.steps[Number(s)]?.text ?? '') : key, qlevel: q ? q.level : 0,
+    t0: B.t, secs: 0, deaths: 0, lvl0: g.logic.level, lvl1: g.logic.level, dmg: 0, potions: 0, gear: gearLine(), notes: [], result: '', tenge: g.logic.tenge,
+    xp0: g.logic.xp,
+  };
+  if (Number(s) === 0 && q && q.level > g.logic.level) note(`quest level ${q.level} but player level ${g.logic.level}`);
+  log(`STEP ${key}: ${B.cur.title}`);
+  B.task = null;
+  B.taskRuns = 0;
+  B.progressT = B.t;
+  B.lastCounts = JSON.stringify(mainQuest()?.counts ?? []);
+}
+
+function endStep(result) {
+  const c = B.cur;
+  if (!c) return;
+  c.secs = +(B.t - c.t0).toFixed(1);
+  c.lvl1 = g.logic.level;
+  c.result = c.result || result;
+  c.gearEnd = gearLine();
+  c.tenge1 = g.logic.tenge;
+  B.steps.push(c);
+  B.cur = null;
+}
+
+function watchdog() {
+  const counts = JSON.stringify(mainQuest()?.counts ?? []);
+  if (counts !== B.lastCounts) {
+    B.lastCounts = counts;
+    B.progressT = B.t;
+  }
+  const limit = B.opts.stepTimeout;
+  if (B.t - B.progressT < limit) return;
+  const p = P();
+  const near = enemies().filter((a) => a.alive && dist(a.x, a.z) < 60).map((a) => `${a.def.id}${a.hidden ? '(hidden)' : ''}${a.aggro ? '!' : ''}@${dist(a.x, a.z).toFixed(0)}m`).slice(0, 8);
+  log(`BLOCKED ${B.cur.key}: no progress for ${limit}s. doing="${B.doing}" pos=${p.x.toFixed(1)},${p.y.toFixed(1)},${p.z.toFixed(1)} room=${g.player.room || '-'} mounted=${g.player.mounted} hp=${Math.round(g.player.hp)}/${g.player.maxHp} phase=${g.world.sky.phase} counts=${counts} prompt=${g.director.prompt ? g.director.prompt.id : '-'} enemies=[${near.join(' ')}]`);
+  B.cur.result = 'BLOCKED';
+  B.cur.notes.push(`BLOCKED after ${limit}s: ${B.doing}`);
+  shot('blocked_' + B.cur.key.replace(':', '_'));
+  if (B.opts.skip) {
+    const now = g.logic.debugStep();
+    B.cur.result = 'BLOCKED-skipped';
+    log(`--skip: debugStep -> ${now}`);
+    B.progressT = B.t;
+  } else {
+    B.running = false;
+    B.done = true;
+    endStep('BLOCKED');
+    log('honest run stops here');
+  }
+}
+
+let lastAlive = true;
+function observe() {
+  const p = g.player;
+  // damage taken
+  if (p.hp < B.lastHp && p.alive) {
+    B.dmg += B.lastHp - p.hp;
+    if (B.cur) B.cur.dmg += B.lastHp - p.hp;
+  }
+  B.lastHp = p.hp;
+  if (lastAlive && !p.alive) {
+    B.deaths++;
+    if (B.cur) B.cur.deaths++;
+    const th = threat(30);
+    log(`DIED (${B.deaths}) at ${p.pos.x.toFixed(0)},${p.pos.z.toFixed(0)}${th ? ' to ' + th.def.id : ''}`);
+    B.task = null; // after the respawn, plan again from the ford
+  }
+  lastAlive = p.alive;
+  // under the floor on the surface
+  if (!p.room && p.alive) {
+    const gy = g.world.ground(p.pos.x, p.pos.z);
+    if (p.pos.y < gy - 2.5 && !B.fellNoted) {
+      B.fellNoted = true;
+      note(`below the ground at ${p.pos.x.toFixed(0)},${p.pos.y.toFixed(1)},${p.pos.z.toFixed(0)} (ground ${gy.toFixed(1)})`);
+      shot('under_ground');
+    }
+  }
+  const key = keyNow();
+  if (!B.cur || B.cur.key !== key) {
+    if (key === 'none') {
+      if (B.cur) endStep('done');
+      if (g.logic.hasFlag('game:complete') || g.logic.questState('mq_khan') === 'done') {
+        log('MAIN QUEST COMPLETE');
+        B.done = true;
+        B.running = false;
+      }
+    } else beginStep(key);
+  }
+}
+
+// ------------------------------------------------------------------ the frame
+
+function brain() {
+  const p = g.player;
+  if (!p.alive) {
+    B.doing = 'dead';
+    return;
+  }
+  if (g.menus.open === 'name') {
+    if (B.frames % 10 === 0) nameFrame();
+    return;
+  }
+  if (g.director.shop) {
+    shopFrame();
+    return;
+  }
+  if (g.director.board) {
+    g.menus.close();
+    return;
+  }
+  if (g.director.dialogue) {
+    dialogueFrame();
+    return;
+  }
+  if (g.menus.open) {
+    g.menus.close();
+    return;
+  }
+  if (B.frames % 300 === 0) equipBest();
+  // rest a moment when hurt and nothing is near (health comes back on its own)
+  if (p.hp < p.maxHp * 0.45 && !threat(25) && !g.riding.busy && !g.player.room) {
+    B.doing = 'catching breath';
+    return;
+  }
+  // defend: something is biting, and the task is not already a fight
+  const th = threat(9);
+  const fighting = B.doing.startsWith('fight') || B.doing.startsWith('bronc') || B.doing.startsWith('courier');
+  if (th && !fighting && !g.riding.busy) {
+    if (p.mounted) mountedFrame(th);
+    else meleeFrame(th);
+    B.doing = 'fight (defend) ' + th.def.id;
+    return;
+  }
+  if (!B.task) {
+    B.task = planFor(B.cur ? B.cur.key : 'none');
+    B.taskRuns++;
+    if (B.taskRuns > 1) log(`re-planning ${B.cur ? B.cur.key : ''} (#${B.taskRuns})`);
+  }
+  const r = B.task.next();
+  if (r.done) B.task = null;
+}
+
+function frame() {
+  C = newCtl();
+  observe();
+  if (!B.running) return;
+  try {
+    brain();
+  } catch (e) {
+    B.error = String(e && e.stack ? e.stack : e);
+    log('BOT ERROR ' + B.error);
+    B.task = null;
+  }
+  applyCtl();
+  g.frame(DT);
+  B.t += DT;
+  B.frames++;
+  if (shotWanted) {
+    try {
+      const url = document.getElementById('game').toDataURL('image/jpeg', 0.8);
+      B.shots.push({ name: shotWanted, data: url });
+    } catch (e) {
+      log('screenshot failed ' + e);
+    }
+    shotWanted = null;
+  }
+  if (B.cur) watchdog();
+}
+
+function pump() {
+  if (!B.running) return;
+  const t0 = performance.now();
+  const n = Math.max(1, Math.round(B.opts.speed));
+  for (let i = 0; i < n && B.running; i++) {
+    frame();
+    if (performance.now() - t0 > 60) break;
+  }
+  const el = performance.now() - t0;
+  B.fps = B.fps ? B.fps * 0.95 + (n / Math.max(1, el)) * 1000 * 0.05 : 60;
+  if (B.running) requestAnimationFrame(pump);
+  else finish();
+}
+
+function finish() {
+  if (B.cur && B.done) endStep(B.cur.result || 'stopped');
+  g.paused = false;
+  g.input.script = null;
+  for (const b of ours) g.input.release(b);
+  ours.clear();
+  log('bot stopped');
+}
+
+B.report = () => {
+  const rows = [...B.steps];
+  if (B.cur) rows.push({ ...B.cur, secs: +(B.t - B.cur.t0).toFixed(1), lvl1: g.logic.level, result: B.cur.result || 'in progress' });
+  return JSON.stringify({
+    t: +B.t.toFixed(1), deaths: B.deaths, potions: B.potions, dmg: Math.round(B.dmg), level: g.logic.level, xp: g.logic.xp, tenge: g.logic.tenge,
+    gear: gearLine(), done: B.done, complete: g.logic.hasFlag('game:complete'), notes: B.notes, steps: rows.map((r) => ({
+      key: r.key, secs: r.secs, deaths: r.deaths, qlevel: r.qlevel, lvl0: r.lvl0, lvl1: r.lvl1, dmg: Math.round(r.dmg), potions: r.potions, gear: r.gearEnd || r.gear,
+      result: r.result, notes: r.notes,
+    })),
+  });
+};
+B.stop = () => {
+  B.running = false;
+};
+
+export async function start(opts = {}) {
+  g = window.__game;
+  if (!g) throw new Error('no window.__game');
+  Object.assign(B.opts, opts);
+  const t0 = performance.now();
+  surf = buildSurface(g);
+  under = buildBarrow();
+  log(`nav grids built in ${(performance.now() - t0).toFixed(0)} ms (surface ${surf.nx}x${surf.nz}, barrow ${under.nx}x${under.nz})`);
+  if (B.opts.from) {
+    // test setup (not an honest run): jump the main quest to a step
+    let guard = 0;
+    while (keyNow() !== B.opts.from && keyNow() !== 'none' && guard++ < 80) g.logic.debugStep();
+    if (B.opts.hour !== undefined) g.world.sky.hour = B.opts.hour;
+    log(`SETUP: jumped to ${keyNow()} with debugStep (test run, not honest)`);
+  }
+  B.lastHp = g.player.hp;
+  g.paused = true;
+  B.running = true;
+  observe();
+  requestAnimationFrame(pump);
+  return 'started';
+}
+B.start = start;

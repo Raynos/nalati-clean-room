@@ -1,0 +1,167 @@
+#!/usr/bin/env node
+// Runs the playthrough bot (tools/bot/bot.js) in its own agent-browser
+// session against the Vite dev server, streams its log, saves screenshots and
+// the final report into tools/bot/out/, and always closes the browser.
+//
+// usage: node tools/bot/run.mjs [--skip] [--speed N] [--timeout S] [--minutes M]
+//                               [--resume] [--url http://localhost:5183]
+//   --skip      on a stalled step: log BLOCKED, screenshot, logic.debugStep(), go on
+//   --speed     simulation frames per animation frame (default 16)
+//   --timeout   game seconds without quest progress before BLOCKED (default 900)
+//   --minutes   wall-clock limit for the whole run (default 60)
+//   --resume    keep the save in this session's browser (default: ?fresh)
+//   --from      test setup: debugStep to this main step first (e.g. mq_bow:2)
+//   --hour      test setup: set the sky hour
+//   --query     extra URL query (e.g. "hour=19&freeze") appended as is
+
+import { execFileSync } from 'node:child_process';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const here = dirname(fileURLToPath(import.meta.url));
+const OUT = join(here, 'out');
+mkdirSync(OUT, { recursive: true });
+const args = process.argv.slice(2);
+const flag = (n) => args.includes(n);
+const val = (n, d) => {
+  const i = args.indexOf(n);
+  return i >= 0 && i + 1 < args.length ? args[i + 1] : d;
+};
+const opts = {
+  skip: flag('--skip'),
+  speed: Number(val('--speed', 16)),
+  stepTimeout: Number(val('--timeout', 900)),
+};
+if (val('--from', '')) opts.from = val('--from', '');
+if (val('--hour', '')) opts.hour = Number(val('--hour', ''));
+const minutes = Number(val('--minutes', 60));
+const base = val('--url', 'http://localhost:5183');
+const query = val('--query', '');
+const env = { ...process.env, AGENT_BROWSER_SESSION: 'nalati-bot' };
+const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
+const logPath = join(OUT, `run-${stamp}.log`);
+const logLines = [];
+
+function ab(...a) {
+  return execFileSync('agent-browser', a, { env, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, timeout: 120000 }).trim();
+}
+function evalJs(js) {
+  const out = ab('eval', js);
+  try {
+    return JSON.parse(out);
+  } catch {
+    return out;
+  }
+}
+function say(s) {
+  console.log(s);
+  logLines.push(s);
+}
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+async function inject(fresh) {
+  const q = [fresh ? 'fresh' : '', query].filter(Boolean).join('&');
+  ab('open', `${base}/?${q}`);
+  ab('set', 'viewport', '402', '874', '2');
+  for (let i = 0; i < 60; i++) {
+    const ok = evalJs('typeof window.__game');
+    if (ok === 'object') break;
+    await sleep(500);
+  }
+  await sleep(1500);
+  const r = evalJs(`import('/tools/bot/bot.js?v=${Date.now()}').then((m) => m.start(${JSON.stringify(opts)})).catch((e) => 'ERR ' + e.stack)`);
+  say(`bot: ${typeof r === 'string' ? r : JSON.stringify(r)}`);
+}
+
+async function main() {
+  try {
+    ab('close');
+  } catch {
+    // no session yet
+  }
+  for (let i = 0; ; i++) {
+    await sleep(1500);
+    try {
+      ab('open', 'about:blank');
+      break;
+    } catch (e) {
+      if (i > 5) throw e;
+    }
+  }
+  try {
+    // no hot reload in this session: a save in the editor must not restart the run
+    ab('network', 'route', '**/@vite/client', '--abort');
+  } catch (e) {
+    say('could not block the Vite client: ' + e.message);
+  }
+  await inject(!flag('--resume'));
+  const t0 = Date.now();
+  let last = null;
+  let reloads = 0;
+  for (;;) {
+    await sleep(2500);
+    let poll;
+    try {
+      poll = evalJs('window.__bot ? window.__bot.poll() : "NOBOT"');
+    } catch (e) {
+      say('poll failed: ' + e.message);
+      continue;
+    }
+    if (poll === 'NOBOT') {
+      // the page reloaded under us: carry on from the save
+      reloads++;
+      say(`page reloaded (${reloads}); re-injecting from the save`);
+      if (reloads > 5) break;
+      await inject(false);
+      continue;
+    }
+    const p = typeof poll === 'string' ? JSON.parse(poll) : poll;
+    for (const l of p.lines) say(l);
+    for (const s of p.shots) {
+      const file = join(OUT, `${stamp}-${s.name}.jpg`);
+      writeFileSync(file, Buffer.from(s.data.split(',')[1], 'base64'));
+      say(`screenshot ${file}`);
+    }
+    last = p.status;
+    const st = p.status;
+    process.stdout.write(`  .. t=${st.t}s ${st.step} ${st.doing} pos=${st.pos} hp=${st.hp}/${st.maxHp} L${st.lvl} h=${st.hour} fps=${st.fps}\n`);
+    if (st.done || !st.running) break;
+    if (Date.now() - t0 > minutes * 60000) {
+      say('wall-clock limit reached');
+      evalJs('window.__bot.stop()');
+      await sleep(500);
+      break;
+    }
+  }
+  let report = null;
+  try {
+    report = evalJs('window.__bot ? window.__bot.report() : null');
+    if (typeof report === 'string') report = JSON.parse(report);
+  } catch (e) {
+    say('report failed: ' + e.message);
+  }
+  if (report) {
+    writeFileSync(join(OUT, `report-${stamp}.json`), JSON.stringify(report, null, 2));
+    say('');
+    say(`game time ${report.t}s, deaths ${report.deaths}, potions ${report.potions}, damage taken ${report.dmg}, level ${report.level}, complete ${report.complete}`);
+    say('step                  secs  qL  L0>L1 deaths  dmg  pots result');
+    for (const s of report.steps) {
+      say(`${s.key.padEnd(20)} ${String(Math.round(s.secs)).padStart(5)} ${String(s.qlevel).padStart(3)} ${String(s.lvl0).padStart(3)}>${String(s.lvl1).padEnd(3)} ${String(s.deaths).padStart(5)} ${String(s.dmg).padStart(5)} ${String(s.potions).padStart(4)} ${s.result}`);
+      for (const n of s.notes) say(`    - ${n}`);
+    }
+  }
+  void last;
+}
+
+main()
+  .catch((e) => say('runner error: ' + (e.stack || e)))
+  .finally(() => {
+    try {
+      ab('close');
+    } catch {
+      // already closed
+    }
+    writeFileSync(logPath, logLines.join('\n') + '\n');
+    console.log('log: ' + logPath);
+  });

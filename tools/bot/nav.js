@@ -1,0 +1,352 @@
+// Navigation for the playthrough bot: a cost grid over the surface (2 m cells,
+// built from the real zone, its colliders and the bridge) and a fine grid for
+// the barrow under the mounds (0.5 m cells from the dungeon plan). A* with
+// octile moves, then greedy line-of-sight smoothing.
+//
+// Plain browser JS, imported by tools/bot/bot.js through the Vite dev server.
+
+import { BOXES, OBSTACLES, CHASM } from '/src/play/dungeon-plan.ts';
+
+const SQ2 = Math.SQRT2;
+
+class Heap {
+  constructor() {
+    this.k = [];
+    this.v = [];
+  }
+  get size() {
+    return this.k.length;
+  }
+  push(key, val) {
+    const k = this.k;
+    const v = this.v;
+    k.push(key);
+    v.push(val);
+    let i = k.length - 1;
+    while (i > 0) {
+      const p = (i - 1) >> 1;
+      if (k[p] <= k[i]) break;
+      [k[p], k[i]] = [k[i], k[p]];
+      [v[p], v[i]] = [v[i], v[p]];
+      i = p;
+    }
+  }
+  pop() {
+    const k = this.k;
+    const v = this.v;
+    const top = v[0];
+    const lk = k.pop();
+    const lv = v.pop();
+    if (k.length) {
+      k[0] = lk;
+      v[0] = lv;
+      let i = 0;
+      for (;;) {
+        const l = i * 2 + 1;
+        const r = l + 1;
+        let m = i;
+        if (l < k.length && k[l] < k[m]) m = l;
+        if (r < k.length && k[r] < k[m]) m = r;
+        if (m === i) break;
+        [k[m], k[i]] = [k[i], k[m]];
+        [v[m], v[i]] = [v[i], v[m]];
+        i = m;
+      }
+    }
+    return top;
+  }
+}
+
+/** A grid of walk costs (0 = blocked). */
+export class Grid {
+  constructor(x0, z0, cs, nx, nz) {
+    this.x0 = x0;
+    this.z0 = z0;
+    this.cs = cs;
+    this.nx = nx;
+    this.nz = nz;
+    this.cost = new Float32Array(nx * nz);
+    this.flag = new Uint8Array(nx * nz); // 1 = jump here
+    this.dyn = new Uint8Array(nx * nz); // cells blocked at run time (stuck spots)
+  }
+  ix(x) {
+    return Math.floor((x - this.x0) / this.cs);
+  }
+  iz(z) {
+    return Math.floor((z - this.z0) / this.cs);
+  }
+  cx(i) {
+    return this.x0 + (i + 0.5) * this.cs;
+  }
+  cz(j) {
+    return this.z0 + (j + 0.5) * this.cs;
+  }
+  at(i, j) {
+    if (i < 0 || j < 0 || i >= this.nx || j >= this.nz) return 0;
+    const k = j * this.nx + i;
+    return this.dyn[k] ? 0 : this.cost[k];
+  }
+  costAt(x, z) {
+    return this.at(this.ix(x), this.iz(z));
+  }
+  block(x, z, r) {
+    const n = Math.ceil(r / this.cs);
+    const i0 = this.ix(x);
+    const j0 = this.iz(z);
+    for (let j = j0 - n; j <= j0 + n; j++)
+      for (let i = i0 - n; i <= i0 + n; i++) {
+        if (i < 0 || j < 0 || i >= this.nx || j >= this.nz) continue;
+        if (Math.hypot(this.cx(i) - x, this.cz(j) - z) <= r) this.dyn[j * this.nx + i] = 1;
+      }
+  }
+  /** Nearest open cell to (x, z) within `maxR` cells, or -1. */
+  nearestOpen(x, z, maxR = 12) {
+    const i0 = this.ix(x);
+    const j0 = this.iz(z);
+    if (this.at(i0, j0) > 0) return j0 * this.nx + i0;
+    let best = -1;
+    let bd = Infinity;
+    for (let r = 1; r <= maxR; r++) {
+      for (let j = j0 - r; j <= j0 + r; j++)
+        for (let i = i0 - r; i <= i0 + r; i++) {
+          if (Math.max(Math.abs(i - i0), Math.abs(j - j0)) !== r) continue;
+          if (this.at(i, j) <= 0) continue;
+          const d = Math.hypot(this.cx(i) - x, this.cz(j) - z);
+          if (d < bd) {
+            bd = d;
+            best = j * this.nx + i;
+          }
+        }
+      if (best >= 0) return best;
+    }
+    return -1;
+  }
+  /** Straight walk from a to b stays on cheap open cells. */
+  los(ax, az, bx, bz, maxCost = 2.6) {
+    const d = Math.hypot(bx - ax, bz - az);
+    const step = this.cs * 0.4;
+    const n = Math.max(1, Math.ceil(d / step));
+    for (let s = 0; s <= n; s++) {
+      const t = s / n;
+      const c = this.costAt(ax + (bx - ax) * t, az + (bz - az) * t);
+      if (c <= 0 || c > maxCost) return false;
+    }
+    return true;
+  }
+  /** A* from (sx, sz) to (gx, gz): world points, smoothed; null if none. */
+  path(sx, sz, gx, gz, maxIter = 400000) {
+    const nx = this.nx;
+    const s = this.nearestOpen(sx, sz, 6);
+    const g = this.nearestOpen(gx, gz, 14);
+    if (s < 0 || g < 0) return null;
+    const N = nx * this.nz;
+    const gs = new Float32Array(N).fill(Infinity);
+    const par = new Int32Array(N).fill(-1);
+    const closed = new Uint8Array(N);
+    const gi = g % nx;
+    const gj = (g / nx) | 0;
+    const h = (k) => {
+      const di = Math.abs((k % nx) - gi);
+      const dj = Math.abs(((k / nx) | 0) - gj);
+      return (Math.max(di, dj) + (SQ2 - 1) * Math.min(di, dj)) * 0.62;
+    };
+    const open = new Heap();
+    gs[s] = 0;
+    open.push(h(s), s);
+    let it = 0;
+    let found = false;
+    while (open.size && it++ < maxIter) {
+      const k = open.pop();
+      if (closed[k]) continue;
+      closed[k] = 1;
+      if (k === g) {
+        found = true;
+        break;
+      }
+      const i = k % nx;
+      const j = (k / nx) | 0;
+      for (let dj = -1; dj <= 1; dj++)
+        for (let di = -1; di <= 1; di++) {
+          if (!di && !dj) continue;
+          const ni = i + di;
+          const nj = j + dj;
+          const c = this.at(ni, nj);
+          if (c <= 0) continue;
+          if (di && dj && (this.at(i + di, j) <= 0 || this.at(i, j + dj) <= 0)) continue;
+          const nk = nj * nx + ni;
+          if (closed[nk]) continue;
+          const ng = gs[k] + c * (di && dj ? SQ2 : 1);
+          if (ng < gs[nk]) {
+            gs[nk] = ng;
+            par[nk] = k;
+            open.push(ng + h(nk), nk);
+          }
+        }
+    }
+    if (!found) return null;
+    const cells = [];
+    for (let k = g; k >= 0; k = par[k]) cells.push(k);
+    cells.reverse();
+    const pts = cells.map((k) => ({ x: this.cx(k % nx), z: this.cz((k / nx) | 0), jump: this.flag[k] === 1 }));
+    pts[pts.length - 1] = { x: gx, z: gz, jump: false };
+    return this.smooth(pts);
+  }
+  smooth(pts) {
+    if (pts.length <= 2) return pts;
+    const out = [pts[0]];
+    let i = 0;
+    while (i < pts.length - 1) {
+      let j = Math.min(pts.length - 1, i + 30);
+      // never smooth across a jump: keep its cells
+      for (let k = i + 1; k <= j; k++) if (pts[k].jump) {
+        j = k;
+        break;
+      }
+      while (j > i + 1 && !this.los(pts[i].x, pts[i].z, pts[j].x, pts[j].z)) j--;
+      out.push(pts[j]);
+      i = j;
+    }
+    return out;
+  }
+}
+
+/** The surface: 2 m cells over the playable zone. */
+export function buildSurface(g) {
+  const t0 = performance.now();
+  const H = 246;
+  const cs = 2;
+  const n = (H * 2) / cs;
+  const grid = new Grid(-H, -H, cs, n, n);
+  const zone = g.world.zone;
+  const world = g.world;
+  for (let j = 0; j < n; j++)
+    for (let i = 0; i < n; i++) {
+      const x = grid.cx(i);
+      const z = grid.cz(j);
+      let c = 1;
+      const h = zone.heightAt(x, z);
+      const sl = Math.max(
+        Math.abs(zone.heightAt(x + 1, z) - h), Math.abs(zone.heightAt(x - 1, z) - h),
+        Math.abs(zone.heightAt(x, z + 1) - h), Math.abs(zone.heightAt(x, z - 1) - h),
+      );
+      const wade = world.wade(x, z);
+      if (sl > 1.1 || wade > 0.85) c = 0;
+      else {
+        c += sl * 1.6 + wade * 5;
+        const s = world.surface(x, z);
+        if (s.road > 0.5) c -= 0.38;
+      }
+      grid.cost[j * n + i] = c;
+    }
+  // the bridge deck is walkable over the water
+  const mesh = world.props.colliders.find((c) => c.kind === 'mesh');
+  if (mesh && mesh.verts) {
+    const v = mesh.verts;
+    let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+    for (let k = 0; k < v.length; k += 3) {
+      x0 = Math.min(x0, v[k]);
+      x1 = Math.max(x1, v[k]);
+      z0 = Math.min(z0, v[k + 2]);
+      z1 = Math.max(z1, v[k + 2]);
+    }
+    for (let j = grid.iz(z0); j <= grid.iz(z1); j++)
+      for (let i = grid.ix(x0); i <= grid.ix(x1); i++) if (i >= 0 && j >= 0 && i < n && j < n) grid.cost[j * n + i] = 0.7;
+    grid.bridge = { x0, x1, z0, z1 };
+  }
+  // trunks, boulders, yurts, fences
+  const solid = [];
+  for (const p of world.flora.placed) solid.push({ x: p.x, z: p.z, r: p.kind === 'rock' ? p.r : p.r });
+  for (const c of world.props.colliders) {
+    if (c.kind === 'cyl') solid.push({ x: c.x, z: c.z, r: c.r });
+    else if (c.kind === 'box') {
+      // sample the box footprint as small discs
+      const cy = Math.cos(c.yaw || 0);
+      const sy = Math.sin(c.yaw || 0);
+      const nx = Math.max(1, Math.ceil(c.hx / 0.7));
+      const nz = Math.max(1, Math.ceil(c.hz / 0.7));
+      for (let a = -nx; a <= nx; a++)
+        for (let b = -nz; b <= nz; b++) {
+          const lx = (a / nx) * c.hx;
+          const lz = (b / nz) * c.hz;
+          solid.push({ x: c.x + lx * cy + lz * sy, z: c.z - lx * sy + lz * cy, r: 0.5 });
+        }
+    }
+  }
+  for (const s of solid) {
+    const rb = s.r + 0.7;
+    const rn = s.r + 2.2;
+    const m = Math.ceil(rn / cs);
+    const i0 = grid.ix(s.x);
+    const j0 = grid.iz(s.z);
+    for (let j = j0 - m; j <= j0 + m; j++)
+      for (let i = i0 - m; i <= i0 + m; i++) {
+        if (i < 0 || j < 0 || i >= n || j >= n) continue;
+        const k = j * n + i;
+        if (grid.cost[k] <= 0) continue;
+        const d = Math.hypot(grid.cx(i) - s.x, grid.cz(j) - s.z);
+        if (d <= rb) grid.cost[k] = 0;
+        else if (d <= rn) grid.cost[k] += 1.2 * (1 - (d - rb) / (rn - rb));
+      }
+  }
+  grid.ms = performance.now() - t0;
+  return grid;
+}
+
+/** The barrow: 0.5 m cells over the dungeon plan's floor boxes. */
+export function buildBarrow() {
+  const cs = 0.5;
+  const x0 = 100;
+  const z0 = 16;
+  const nx = Math.ceil((185 - x0) / cs);
+  const nz = Math.ceil((106 - z0) / cs);
+  const grid = new Grid(x0, z0, cs, nx, nz);
+  const m = 0.45;
+  for (let j = 0; j < nz; j++)
+    for (let i = 0; i < nx; i++) {
+      const x = grid.cx(i);
+      const z = grid.cz(j);
+      let ok = false;
+      for (const b of BOXES) {
+        if (x >= b.x - b.w / 2 + m && x <= b.x + b.w / 2 - m && z >= b.z - b.d / 2 + m && z <= b.z + b.d / 2 - m) ok = true;
+      }
+      // doorways join boxes edge to edge: the margin would close them
+      if (!ok) {
+        for (const b of BOXES) {
+          const inx = x >= b.x - b.w / 2 - 0.01 && x <= b.x + b.w / 2 + 0.01;
+          const inz = z >= b.z - b.d / 2 - 0.01 && z <= b.z + b.d / 2 + 0.01;
+          if (!inx || !inz) continue;
+          for (const c of BOXES) {
+            if (c === b) continue;
+            const cinx = x >= c.x - c.w / 2 - 0.01 && x <= c.x + c.w / 2 + 0.01;
+            const cinz = z >= c.z - c.d / 2 - 0.01 && z <= c.z + c.d / 2 + 0.01;
+            if (cinx && cinz) {
+              // on the shared edge: open if well inside both boxes along the edge
+              const ex = Math.min(b.x + b.w / 2, c.x + c.w / 2) - Math.max(b.x - b.w / 2, c.x - c.w / 2);
+              const ez = Math.min(b.z + b.d / 2, c.z + c.d / 2) - Math.max(b.z - b.d / 2, c.z - c.d / 2);
+              if (ex > ez) {
+                const lo = Math.max(b.x - b.w / 2, c.x - c.w / 2) + m;
+                const hi = Math.min(b.x + b.w / 2, c.x + c.w / 2) - m;
+                if (x >= lo && x <= hi) ok = true;
+              } else {
+                const lo = Math.max(b.z - b.d / 2, c.z - c.d / 2) + m;
+                const hi = Math.min(b.z + b.d / 2, c.z + c.d / 2) - m;
+                if (z >= lo && z <= hi) ok = true;
+              }
+            }
+          }
+        }
+      }
+      if (ok) for (const o of OBSTACLES) if (Math.hypot(x - o.x, z - o.z) < o.r + 0.45) ok = false;
+      let c = ok ? 1 : 0;
+      // the gap in the span: a jump
+      const sp = CHASM.span;
+      if (x >= CHASM.gap.x0 - 0.01 && x <= CHASM.gap.x1 + 0.01 && Math.abs(z - sp.z) <= sp.w / 2 - m) {
+        c = 1.5;
+        grid.flag[j * nx + i] = 1;
+      }
+      // keep to the middle of the span
+      if (ok && x > sp.x0 && x < sp.x1 && Math.abs(z - sp.z) > 0.3) c += 3;
+      grid.cost[j * nx + i] = c;
+    }
+  return grid;
+}
