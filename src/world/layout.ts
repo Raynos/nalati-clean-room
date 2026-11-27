@@ -794,6 +794,8 @@ export class Zone {
     if (onRidge) pad = Math.max(pad, (1 - smoothstep(0.7, 2.4, ridgeD + (n2 - 0.5) * 1.8)) * 0.6);
     // before the Grey Mother's den the grass is worn to earth by the pack's coming and going
     pad = Math.max(pad, (1 - smoothstep(5, 9.5, Math.hypot(x + 201, z - 104) + (n2 - 0.5) * 5)) * 0.85);
+    // the heart of Tengri's Table: where the storm is called down nothing grows
+    pad = Math.max(pad, (1 - smoothstep(3.4, 7, Math.hypot(x - STORM_TABLE.x, z - STORM_TABLE.z) + (n2 - 0.5) * 3.5)) * 0.75);
     out.pad = pad;
 
     // river gravel and wet margins

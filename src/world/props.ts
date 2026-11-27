@@ -7,7 +7,7 @@
 import * as THREE from 'three';
 import type { Engine } from '../core/engine.ts';
 import { MeshBuilder, col, paintMaterial } from '../gfx/materials.ts';
-import { DUNGEON_MOUND, GREAT_MOUND, MOUNDS, getPoi, type Zone } from './layout.ts';
+import { DUNGEON_MOUND, GREAT_MOUND, MOUNDS, STORM_TABLE, getPoi, type Zone } from './layout.ts';
 import { hash2 } from '../core/math.ts';
 
 export interface PropCollider {
@@ -1095,6 +1095,69 @@ export class Props {
     {
       const sr = getPoi('sky_rim');
       this.cairn(sr.x + 4.6, sr.z + 3.4, 1.3, 1.2, 0);
+    }
+
+    // ---- Tengri's Table: the sky's own ground. Standing stones ring the rim, a tall pole flying the sky's blue
+    // between each pair; three ovoo among them; a circle of flat stones at the heart where the storm is called
+    // down; and under the crag the Table itself, a slab on four stones with the tallest pole behind it. The floor
+    // between is left clear to ride.
+    {
+      const T = STORM_TABLE;
+      const fy = this.y(T.x, T.z);
+      const flat = (x: number, z: number): boolean => Math.abs(this.y(x, z) - fy) < 0.5 && Math.abs(this.y(x + 1.5, z) - this.y(x - 1.5, z)) < 0.5 && Math.abs(this.y(x, z + 1.5) - this.y(x, z - 1.5)) < 0.5;
+      const skyPole = (x: number, z: number, h: number, big: number): void => {
+        const y = this.y(x, z);
+        k.cyl(x, y - 0.3, z, 0.07, 0.12, h + 0.3, k.tone(WOOD_D, 0.1), 6);
+        k.b.push().translate(x, y + h + 0.08, z).add(new THREE.SphereGeometry(0.15, 6, 5), col(OCHRE)).pop();
+        // the banner streams downwind; white and pale tails hang under it
+        this.cloth.ribbon(x, y + h - 0.6 * big, z, 2.3 * big, -0.12, 0.6 * big, 0.95 * big, col(BLUE), 7, 0.9);
+        this.cloth.ribbon(x, y + h - 1.35 * big, z, 1.5 * big, -0.3, 0.4 * big, 0.34 * big, col(0xe8e2d4), 6, 0.9);
+        for (let i = 0; i < 4; i++) {
+          const a = i * 2.4 + x;
+          this.cloth.ribbon(x, y + h - 1.7 * big - i * 0.22, z, Math.sin(a) * 0.5, -1.1, Math.cos(a) * 0.5, 0.22, col(i % 2 ? 0x5c9ad8 : 0xe8e2d4), 6, 0.6);
+        }
+        this.cylCol(x, y, z, 0.18, h);
+      };
+      const N = 36;
+      const R = T.r - 2.4;
+      for (let i = 0; i < N; i++) {
+        const a = (i / N) * Math.PI * 2 + 0.2;
+        const x = T.x + Math.sin(a) * R;
+        const z = T.z + Math.cos(a) * R;
+        if (!flat(x, z) || this.zone.roadDistAt(x, z) < 6) continue;
+        const y = this.y(x, z);
+        if (i % 12 === 5) this.cairn(x, z, 2.2, 1.9, 0);
+        else if (i % 3 === 1) skyPole(x, z, 6.6 + k.rnd() * 1.2, 1);
+        else {
+          const h = 2.9 + k.rnd() * 1.1;
+          k.monolith(x, y - 0.3, z, 1.05 + k.rnd() * 0.3, h + 0.3, 0.62, k.tone(i % 4 ? STONE : STONE_D, 0.1), a, (k.rnd() - 0.5) * 0.16);
+          k.stone(x + Math.cos(a) * 0.9, y + 0.1, z - Math.sin(a) * 0.9, 0.5, 0.3, 0.42, k.tone(STONE_L, 0.1), a * 3, 0.1);
+          this.boxCol(x, y + h / 2, z, 0.6, h / 2, 0.4, a);
+        }
+      }
+      // the circle at the heart: flat stones laid in the bare earth
+      for (let i = 0; i < 9; i++) {
+        const a = (i / 9) * Math.PI * 2 + 0.3;
+        const x = T.x + Math.sin(a) * 5.6;
+        const z = T.z + Math.cos(a) * 5.6;
+        k.stone(x, this.y(x, z) + 0.1, z, 0.75 + k.rnd() * 0.25, 0.24, 0.5 + k.rnd() * 0.2, k.tone(i % 2 ? STONE : STONE_L, 0.1), a, 0.04);
+      }
+      // the Table, toward the crag
+      const tx = T.x + 0.6 * 31;
+      const tz = T.z - 0.8 * 31;
+      const ty = this.y(tx, tz);
+      const yaw = Math.atan2(0.6, -0.8) + Math.PI / 2;
+      const ax = Math.sin(yaw);
+      const az = Math.cos(yaw);
+      for (const [o, w] of [[-2.9, 0.9], [2.9, 0.8], [-2.6, -0.9], [2.7, -1.0]] as const) {
+        k.stone(tx + ax * o - az * w, ty + 0.8, tz + az * o + ax * w, 1.0, 1.0, 0.95, k.tone(STONE_D, 0.1), o, 0.1);
+      }
+      k.stone(tx, ty + 2.05, tz, 2.3, 0.42, 4.4, k.tone(STONE_L, 0.06), yaw, 0.03);
+      this.boxCol(tx, ty + 1.2, tz, 2.0, 1.2, 4.0, yaw);
+      // what has been left on it: a bowl, a horse skull
+      k.cyl(tx + ax * 1.2, ty + 2.42, tz + az * 1.2, 0.3, 0.18, 0.17, col(OCHRE), 8);
+      k.stone(tx - ax * 1.4, ty + 2.55, tz - az * 1.4, 0.2, 0.17, 0.38, col(0xe4dcc8), yaw + 0.5, 0.1);
+      skyPole(tx + 0.6 * 4.2, tz - 0.8 * 4.2, 10.5, 1.5);
     }
 
     // ---- the horse-master's yurt on the plateau, with a rail and saddle racks
