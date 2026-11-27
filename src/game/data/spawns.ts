@@ -37,7 +37,7 @@ export const SPAWNS: SpawnGroup[] = [
 
   // ---------------------------------------------------------------- crags (6-8)
   { id: 'crag_leopards', enemy: 'leopard', count: 4, poi: 'leopard_crags', radius: 18, respawn: 150 },
-  { id: 'crag_snow', enemy: 'leopard_snow', count: 2, x: -128, z: -214, radius: 10, respawn: 150, phases: LIGHT },
+  { id: 'crag_snow', enemy: 'leopard_snow', count: 1, x: -128, z: -214, radius: 10, respawn: 150, phases: LIGHT },
   { id: 'ledge_leopard', enemy: 'leopard_snow', count: 1, poi: 'lotus_ledge', radius: 10, respawn: 150 },
   { id: 'ledge_ak_bars', enemy: 'ak_bars', count: 1, poi: 'lotus_ledge', radius: 4, respawn: 1200 },
   { id: 'crag_smoke', enemy: 'leopard_rare', count: 1, x: -84, z: -220, radius: 8, respawn: 900 },
