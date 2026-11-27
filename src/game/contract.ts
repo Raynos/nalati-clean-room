@@ -138,6 +138,8 @@ export interface SpawnGroup {
   /** Only present once this flag is set / not set. */
   whenFlag?: string;
   unlessFlag?: string;
+  /** Only present once this quest has been completed. */
+  afterQuest?: string;
   /** Underground (inside the barrow). Presentation places these by room id. */
   room?: string;
 }

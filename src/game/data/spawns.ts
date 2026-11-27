@@ -57,7 +57,8 @@ export const SPAWNS: SpawnGroup[] = [
   { id: 'ridge_host', enemy: 'ghost', count: 3, poi: 'riders_ridge', radius: 24, respawn: 150, phases: NIGHT },
   { id: 'ridge_lancers', enemy: 'ghost_lancer', count: 3, x: -196, z: -80, radius: 18, respawn: 150, phases: NIGHT },
   { id: 'rim_host', enemy: 'ghost', count: 2, x: 170, z: -100, radius: 16, respawn: 150, phases: NIGHT },
-  { id: 'ridge_faceless', enemy: 'ghost_rare', count: 1, x: -214, z: -86, radius: 10, respawn: 1200, phases: NIGHT },
+  // he rides only once the Host's horn is taken: three levels over the rider the elder sends up, he joined that fight uninvited and ended it
+  { id: 'ridge_faceless', enemy: 'ghost_rare', count: 1, x: -214, z: -86, radius: 10, respawn: 1200, phases: NIGHT, afterQuest: 'mq_riders' },
   // like the Captain: he rides out when the story calls him (felled in the host fight at step 2 he did not count, and step 3 waited out his respawn or met him whole after a rest)
   { id: 'ridge_bek', enemy: 'ghost_bek', count: 1, x: -150, z: -62, radius: 6, respawn: 1200, phases: NIGHT, whenStep: 'mq_riders:3' },
   { id: 'ridge_bek_again', enemy: 'ghost_bek', count: 1, x: -150, z: -62, radius: 6, respawn: 1200, phases: NIGHT, whenStep: 'b_kara_bek:0' },

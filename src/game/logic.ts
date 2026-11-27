@@ -851,6 +851,7 @@ export function createLogic(bus: Bus, world: WorldQuery, storage?: StorageLike, 
     if (g.phases && !g.phases.includes(phase)) return false;
     if (g.whenFlag && !flags.has(g.whenFlag)) return false;
     if (g.unlessFlag && flags.has(g.unlessFlag)) return false;
+    if (g.afterQuest && !S.quests[g.afterQuest]?.done) return false;
     if (g.whenStep) {
       const [qid, s] = g.whenStep.split(':');
       const p = S.quests[qid];

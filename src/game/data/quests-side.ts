@@ -267,7 +267,7 @@ export const BOUNTIES: QuestDef[] = [
   bounty('b_mossbeard', 'Moss-Beard', 9, 'The oldest balbal in the field wakes only after dusk, and nothing grows where it walks.',
     { type: 'kill', enemy: 'stone_rare', count: 1 }, 'Break Moss-Beard in the Field of Kings', 'field_mossbeard', 1000, 140, { requires: ['mq_eagle'] }),
   bounty('b_faceless', 'The Rider Without a Face', 11, 'Herders have seen a rider on the far end of the ridge with nothing under his hood.',
-    { type: 'kill', enemy: 'ghost_rare', count: 1 }, 'Unhorse the Rider Without a Face at night', 'ridge_faceless', 1400, 180, { requires: ['mq_stones'] }),
+    { type: 'kill', enemy: 'ghost_rare', count: 1 }, 'Unhorse the Rider Without a Face at night', 'ridge_faceless', 1400, 180, { requires: ['mq_riders'] }),
   bounty('b_kara_bek', 'The Standard Returns', 11, 'Kara Bek rides again on moonless nights. The horn must not sound twice.',
     { type: 'kill', enemy: 'ghost_bek', count: 1 }, 'Defeat Kara Bek on the Ridge of Riders', 'ridge_bek', 1600, 200, { requires: ['mq_riders'] }),
   bounty('b_tolagai', 'Tolagai of the Forty', 14, 'One of the Forty walks the ossuary still wearing his name in gold.',
