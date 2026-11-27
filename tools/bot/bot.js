@@ -1054,6 +1054,11 @@ function* hunt(o, where, opt = {}) {
         }
         passFrame(tgt);
       }
+    } else if (g.player.mounted && B.brinkNavT > B.t && bd > 4) {
+      // a brink between us and him (the horse held at it twice): go round by the planner, not straight at him
+      B.doing = `round the brink to ${tgt.def.id} at ${bd.toFixed(0)}m`;
+      yield* travelTo(tgt.x, tgt.z, { tol: 4, timeout: 4, mount: 'yes' });
+      continue;
     } else if (g.player.mounted) {
       // wedged on a slope or against rocks while the foe stays out of reach: wheel away and come again
       stallT += DT;
@@ -1088,7 +1093,24 @@ function* hunt(o, where, opt = {}) {
         C.my = 1;
         C.hold.add('sprint');
       } else mountedFrame(tgt);
-    } else meleeFrame(tgt);
+    } else {
+      // on foot and not getting closer (a rock step or a bank between): walk round by the planner a while
+      if (bd > reach(tgt) + 1 && !g.player.room) {
+        if (B.footT === undefined || hyp(P().x - B.footX, P().z - B.footZ) > 1) {
+          B.footX = P().x;
+          B.footZ = P().z;
+          B.footT = B.t;
+        } else if (B.t - B.footT > 3) {
+          B.footT = undefined;
+          log(`on foot held ${bd.toFixed(0)} m from ${tgt.def.id} at ${P().x.toFixed(0)},${P().y.toFixed(0)},${P().z.toFixed(0)} (it at ${tgt.x.toFixed(0)},${tgt.y.toFixed(0)},${tgt.z.toFixed(0)}): going round`);
+          const was = B.doing;
+          yield* travelTo(tgt.x, tgt.z, { tol: 2.5, timeout: 6, foot: true, mount: 'no' });
+          B.doing = was;
+          continue;
+        }
+      } else B.footT = undefined;
+      meleeFrame(tgt);
+    }
     engaged += DT;
     yield;
   }
@@ -1740,6 +1762,9 @@ function brinkGuard() {
   const at = pushing && brinkAhead(p.pos.x, p.pos.z, yaw) && Math.abs(g.steed.speed) < 2;
   if (at) {
     if (B.brinkT === undefined) {
+      // held at a brink again close to the last one: let the planner take the next few seconds
+      if (B.lastBrink && B.t - B.lastBrink.t < 15 && hyp(p.pos.x - B.lastBrink.x, p.pos.z - B.lastBrink.z) < 8) B.brinkNavT = B.t + 10;
+      B.lastBrink = { t: B.t, x: p.pos.x, z: p.pos.z };
       B.brinkT = B.t;
       B.brinkPos = `${p.pos.x.toFixed(0)},${p.pos.y.toFixed(0)},${p.pos.z.toFixed(0)}`;
       B.brinkDoing = B.doing;
