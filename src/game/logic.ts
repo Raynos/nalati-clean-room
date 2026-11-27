@@ -309,8 +309,16 @@ export function createLogic(bus: Bus, world: WorldQuery, storage?: StorageLike, 
     if (S.level >= MAX_LEVEL || amount <= 0) return;
     // the story pulls a rider up: behind the main quest's level, everything teaches faster, so
     // someone who only follows the story still meets each chapter near its level
-    const behind = Math.min(3, Math.max(0, storyLevel() - S.level));
-    const gained = Math.round(amount * (1 + xpBonus(gearItems())) * (1 + 0.5 * behind));
+    const base = Math.round(amount * (1 + xpBonus(gearItems())));
+    const story = storyLevel();
+    let bonus = Math.round(base * 0.5 * Math.min(3, Math.max(0, story - S.level)));
+    if (bonus > 0) {
+      // the pull stops at the story's level: it never carries a rider past the chapter in hand
+      let need = -S.xp;
+      for (let l = S.level; l < story; l++) need += XP_TO_NEXT[l];
+      bonus = Math.max(0, Math.min(bonus, need - base));
+    }
+    const gained = base + bonus;
     S.xp += gained;
     let levelled = false;
     while (S.level < MAX_LEVEL && S.xp >= XP_TO_NEXT[S.level]) {
