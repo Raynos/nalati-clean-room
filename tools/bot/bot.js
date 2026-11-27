@@ -372,6 +372,8 @@ function reach(a) {
 }
 function drinkIfLow() {
   const p = g.player;
+  // test only (--nodrink-once <step>): no flask in that step until the first fall, to see what a boss carries over
+  if (B.opts.noDrinkOnce && B.cur && B.cur.key === B.opts.noDrinkOnce && B.cur.deaths === 0) return;
   if (p.hp < p.maxHp * 0.38 && B.t - lastPot > 2.5 && potionCount() > 0) {
     C.tap.add('potion');
     lastPot = B.t;

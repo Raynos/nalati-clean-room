@@ -42,6 +42,7 @@ if (val('--from', '')) opts.from = val('--from', '');
 if (flag('--patch-bow')) opts.patchBow = true;
 if (flag('--grind')) opts.grind = true;
 if (flag('--trace')) opts.trace = true;
+if (val('--nodrink-once', '')) opts.noDrinkOnce = val('--nodrink-once', '');
 if (val('--grind-slack', '')) opts.grindSlack = Number(val('--grind-slack', '1'));
 if (val('--hour', '')) opts.hour = Number(val('--hour', ''));
 const minutes = Number(val('--minutes', 60));
