@@ -2051,7 +2051,7 @@ export async function start(opts = {}) {
   const t0 = performance.now();
   surf = buildSurface(g);
   under = buildBarrow();
-  log(`nav grids built in ${(performance.now() - t0).toFixed(0)} ms (surface ${surf.nx}x${surf.nz}, barrow ${under.nx}x${under.nz})`);
+  log(`nav grids built in ${(performance.now() - t0).toFixed(0)} ms (surface ${surf.nx}x${surf.nz}, ${surf.brinkEdges} brink edges, barrow ${under.nx}x${under.nz})`);
   if (B.opts.from) {
     // test setup (not an honest run): jump the main quest to a step
     let guard = 0;

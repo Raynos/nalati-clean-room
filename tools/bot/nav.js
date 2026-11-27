@@ -155,10 +155,26 @@ export class Grid {
     const d = Math.hypot(bx - ax, bz - az);
     const step = this.cs * 0.4;
     const n = Math.max(1, Math.ceil(d / step));
+    // the brink bit for this heading (nearest of the 8 grid directions)
+    let bit = -1;
+    if (this.brink && d > 1e-3) {
+      const a = Math.atan2(bz - az, bx - ax);
+      const o = Math.round(a / (Math.PI / 4));
+      const di = Math.round(Math.cos(o * (Math.PI / 4)));
+      const dj = Math.round(Math.sin(o * (Math.PI / 4)));
+      bit = (dj + 1) * 3 + di + 1;
+    }
     for (let s = 0; s <= n; s++) {
       const t = s / n;
-      const c = this.costAt(ax + (bx - ax) * t, az + (bz - az) * t);
+      const x = ax + (bx - ax) * t;
+      const z = az + (bz - az) * t;
+      const c = this.costAt(x, z);
       if (c <= 0 || c > maxCost) return false;
+      if (bit >= 0) {
+        const i = this.ix(x);
+        const j = this.iz(z);
+        if (i >= 0 && j >= 0 && i < this.nx && j < this.nz && (this.brink[j * this.nx + i] >> bit) & 1) return false;
+      }
     }
     return true;
   }
@@ -202,6 +218,8 @@ export class Grid {
           const c = this.at(ni, nj);
           if (c <= 0) continue;
           if (di && dj && (this.at(i + di, j) <= 0 || this.at(i, j + dj) <= 0)) continue;
+          // a horse will not go over a brink: no step down where the ground falls away like a cliff
+          if (this.brink && (this.brink[k] >> ((dj + 1) * 3 + di + 1)) & 1) continue;
           const nk = nj * nx + ni;
           if (closed[nk]) continue;
           const ng = gs[k] + c * (di && dj ? SQ2 : 1);
@@ -317,6 +335,34 @@ export function buildSurface(g) {
         else if (d <= rn) grid.cost[k] += 1.2 * (1 - (d - rb) / (rn - rb));
       }
   }
+  // the horse's brink rule (5df2c08): where the ground 2.5, 4 or 6 m ahead lies more than 1.2 x that + 0.6 m
+  // below, it refuses; mark that heading out of the cell as closed (one bit per grid direction)
+  const brink = new Uint16Array(n * n);
+  let nb = 0;
+  for (let j = 0; j < n; j++)
+    for (let i = 0; i < n; i++) {
+      const k = j * n + i;
+      if (grid.cost[k] <= 0) continue;
+      const x = grid.cx(i);
+      const z = grid.cz(j);
+      const h = zone.heightAt(x, z);
+      for (let dj = -1; dj <= 1; dj++)
+        for (let di = -1; di <= 1; di++) {
+          if (!di && !dj) continue;
+          const L = Math.hypot(di, dj);
+          const ux = di / L;
+          const uz = dj / L;
+          for (const far of [2.5, 4, 6]) {
+            if (h - zone.heightAt(x + ux * far, z + uz * far) >= far * 1.2 + 0.6) {
+              brink[k] |= 1 << ((dj + 1) * 3 + di + 1);
+              nb++;
+              break;
+            }
+          }
+        }
+    }
+  grid.brink = brink;
+  grid.brinkEdges = nb;
   grid.label();
   grid.ms = performance.now() - t0;
   return grid;
