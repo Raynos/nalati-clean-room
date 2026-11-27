@@ -130,6 +130,11 @@ function applyCtl() {
   if (C.pitch !== null) g.rig.pitch = C.pitch;
 }
 
+/** Test only (--khan-fall): after the burst, until the rider has fallen once, no flasks, no dodging, no blows. */
+function offering() {
+  return !!(B.opts.khanFall && !B.khanFell && B.cur && /^mq_khan:[23]$/.test(B.cur.key));
+}
+
 /** Push the stick toward world direction (dx, dz) by turning the camera there. */
 function steerDir(dx, dz, speed = 1) {
   C.yaw = yawTo(dx, dz);
@@ -374,6 +379,7 @@ function drinkIfLow() {
   const p = g.player;
   // test only (--nodrink-once <step>): no flask in that step until the first fall, to see what a boss carries over
   if (B.opts.noDrinkOnce && B.cur && B.cur.key === B.opts.noDrinkOnce && B.cur.deaths === 0) return;
+  if (offering()) return;
   if (p.hp < p.maxHp * 0.38 && B.t - lastPot > 2.5 && potionCount() > 0) {
     C.tap.add('potion');
     lastPot = B.t;
@@ -877,6 +883,7 @@ function* hunt(o, where, opt = {}) {
       }
     }
     if (tgt) bd = dist(tgt.x, tgt.z);
+    B.huntTgt = tgt;
     if (opt.mounted && !g.player.mounted && g.player.canRide && !g.player.room) {
       yield* mountUp();
       continue;
@@ -1695,6 +1702,47 @@ function watchBosses() {
   }
 }
 
+/** A horse holds at a brink (5df2c08): log every hold of 1 s or more, and after 1 s turn the way that is not a drop. */
+function brinkAhead(x, z, yaw) {
+  const fx = -Math.sin(yaw);
+  const fz = -Math.cos(yaw);
+  const here = g.world.ground(x, z);
+  for (const far of [2.5, 4, 6]) if (here - g.world.ground(x + fx * far, z + fz * far) >= far * 1.2 + 0.6) return true;
+  return false;
+}
+function brinkGuard() {
+  const p = g.player;
+  const yaw = C.yaw ?? g.rig.yaw;
+  const pushing = p.mounted && !p.room && p.alive && C.my > 0.3;
+  const at = pushing && brinkAhead(p.pos.x, p.pos.z, yaw) && Math.abs(g.steed.speed) < 2;
+  if (at) {
+    if (B.brinkT === undefined) {
+      B.brinkT = B.t;
+      B.brinkPos = `${p.pos.x.toFixed(0)},${p.pos.y.toFixed(0)},${p.pos.z.toFixed(0)}`;
+      B.brinkDoing = B.doing;
+    }
+  } else if (B.brinkT !== undefined && !(B.brinkTurnT > B.t)) {
+    const held = B.t - B.brinkT;
+    if (held >= 1) log(`BRINK hold ${held.toFixed(1)} s at ${B.brinkPos} doing ${B.brinkDoing}${held >= 3 ? ' (3 s or more)' : ''}`);
+    B.brinkT = undefined;
+  }
+  // a rider turns from the edge: the side without a drop, for a second
+  if (B.brinkTurnT > B.t) {
+    C.yaw = B.brinkYaw;
+    C.my = 1;
+    C.mx = 0;
+    return;
+  }
+  if (at && B.t - B.brinkT > 1) {
+    const left = yaw + 1.3;
+    const right = yaw - 1.3;
+    const lOk = !brinkAhead(p.pos.x, p.pos.z, left);
+    const rOk = !brinkAhead(p.pos.x, p.pos.z, right);
+    B.brinkYaw = lOk && !rOk ? left : rOk && !lOk ? right : (B.brinkSide = !B.brinkSide) ? left : yaw + Math.PI;
+    B.brinkTurnT = B.t + 1.2;
+  }
+}
+
 /** Watch only: standing within 2 m for 10 s or more with no foe close and nothing to wait for (a wedge or a stall). */
 function watchStill() {
   const p = g.player;
@@ -1712,7 +1760,9 @@ function watchStill() {
   if (/talk|dialogue|rest|wait|dead|catching|shop|healer|door/.test(B.doing || '')) return;
   for (const a of enemies()) if (a.alive && a.aggro && dist(a.x, a.z) < 8) return;
   B.stillLogged = true;
-  log(`STILL 10 s at ${x.toFixed(0)},${p.pos.y.toFixed(0)},${z.toFixed(0)} ${p.mounted ? 'mounted' : 'on foot'} room=${p.room || '-'} doing ${B.doing}`);
+  const t = B.huntTgt && B.huntTgt.alive && /^fight /.test(B.doing || '') ? B.huntTgt : null;
+  const ts = t ? ` | it ${t.def.id} at ${t.x.toFixed(0)},${t.y.toFixed(0)},${t.z.toFixed(0)} (ground ${g.world.ground(t.x, t.z).toFixed(0)}) pose ${t.pose} mode ${t.mem?.mode ?? '-'} aggro ${!!t.aggro} invulnerable ${!!t.invulnerable}` : '';
+  log(`STILL 10 s at ${x.toFixed(0)},${p.pos.y.toFixed(0)},${z.toFixed(0)} ${p.mounted ? 'mounted' : 'on foot'} room=${p.room || '-'} doing ${B.doing}${ts}`);
 }
 
 /** Elites and bosses: how long from the first blow either way to the kill. */
@@ -1739,6 +1789,12 @@ function observe() {
   B.lastHp = p.hp;
   if (lastAlive && !p.alive) {
     B.deaths++;
+    if (B.cur && /^mq_khan:[23]$/.test(B.cur.key) && B.opts.khanFall && !B.khanFell) {
+      B.khanFell = true;
+      const k = g.combat.enc.actors.find((a) => a.alive && a.def.archetype === 'khan');
+      log(`KHAN-FALL test: rider fell; khan ${k ? `hp ${Math.round(k.hp)} phase ${k.phase} at ${k.x.toFixed(0)},${k.z.toFixed(0)} room ${k.room || 'field'}` : 'not found'}`);
+      B.khanFallWatch = B.t;
+    }
     if (B.cur) B.cur.deaths++;
     const th = threat(30);
     log(`DIED (${B.deaths}) at ${p.pos.x.toFixed(0)},${p.pos.z.toFixed(0)}${th ? ' to ' + th.def.id : ''}`);
@@ -1750,6 +1806,14 @@ function observe() {
   if (B.frames % 15 === 0) watchElites();
   watchBosses();
   if (B.frames % 30 === 0) watchStill();
+  // test (--khan-fall): where and how the Khan stands when the fight resumes
+  if (B.khanFallWatch && g.player.alive && B.t - B.khanFallWatch > 4 && B.frames % 30 === 0) {
+    const k = g.combat.enc.actors.find((a) => a.alive && a.def.archetype === 'khan');
+    if (k) {
+      B.khanFallWatch = 0;
+      log(`KHAN-FALL test: fight resumes; khan hp ${Math.round(k.hp)} phase ${k.phase} mounted ${!!k.mounted} at ${k.x.toFixed(0)},${k.y.toFixed(0)},${k.z.toFixed(0)} room ${k.room || 'field'}; rider at ${P().x.toFixed(0)},${P().z.toFixed(0)} room ${g.player.room || 'field'}`);
+    }
+  }
   // under the floor on the surface
   if (!p.room && p.alive) {
     const gy = g.world.ground(p.pos.x, p.pos.z);
@@ -1832,6 +1896,17 @@ function brain() {
     return;
   }
   // a warning on the ground under us: get out first
+  if (offering() && g.player.alive && !g.player.room) {
+    // ride beside him and take what comes
+    const k = g.combat.enc.actors.find((a) => a.alive && a.def.archetype === 'khan');
+    B.doing = 'KHAN-FALL test: offering';
+    if (k) {
+      const d = dist(k.x, k.z);
+      if (d > 2) steerDir(k.x - P().x, k.z - P().z, 1);
+    }
+    B.interrupted = true;
+    return;
+  }
   if (!g.riding.busy && !B.doing.startsWith('courier') && escapeTelegraph()) {
     B.interrupted = true;
     return;
@@ -1914,6 +1989,7 @@ function frame() {
     log('BOT ERROR ' + B.error);
     B.task = null;
   }
+  brinkGuard();
   applyCtl();
   g.frame(DT);
   B.t += DT;
@@ -2021,6 +2097,13 @@ export async function start(opts = {}) {
   g.combat.onPlayerHurt = (amount, fx, fz) => {
     prevHurt?.(amount, fx, fz);
     recordHit(amount, fx, fz);
+  };
+  // watch only: the horse rearing at a brink (5df2c08)
+  const prevBrink = g.player.onBrink;
+  g.player.onBrink = () => {
+    prevBrink?.();
+    const pp = g.player.pos;
+    log(`REAR at brink ${pp.x.toFixed(0)},${pp.y.toFixed(0)},${pp.z.toFixed(0)} doing ${B.doing}`);
   };
   // watch only: the horse balking at ground it cannot take (1d2c9e5)
   g.bus?.on?.('toast', (e) => {
