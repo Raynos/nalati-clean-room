@@ -1029,6 +1029,7 @@ void main() {
   s.sheen = 0.32;
   s.gloss = 0.07 + uWeather.x * 0.3;
   vec3 col = paintLight(s, vWorld);
+  col += moonRim(s.albedo, N, vWorld);
   col = mix(col, vec3(2.4, 2.2, 1.9), vFlash);
   float alpha = 1.0;
   if (uSpirit.a > 0.0) {

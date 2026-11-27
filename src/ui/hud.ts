@@ -585,14 +585,17 @@ export class Hud {
     if (this.bannerT > 0) this.bannerT -= dt;
     else if (this.banners.length) {
       const n = this.banners.shift() as { kind: string; text: string; sub: string; big: boolean };
-      const e = this.el.banner;
-      (e.querySelector('.kind') as HTMLElement).textContent = n.kind;
-      (e.querySelector('.text') as HTMLElement).textContent = n.text;
-      (e.querySelector('.sub') as HTMLElement).textContent = n.sub;
-      e.className = 'h-banner' + (n.big ? ' big' : '');
-      void e.offsetWidth;
-      e.classList.add('go');
-      this.bannerT = 3.5;
+      // a place card that waited in the queue until a boss rode out is dropped: nothing talks over his name
+      if (!(n.kind === 'Discovered' && this.root.hasAttribute('data-boss'))) {
+        const e = this.el.banner;
+        (e.querySelector('.kind') as HTMLElement).textContent = n.kind;
+        (e.querySelector('.text') as HTMLElement).textContent = n.text;
+        (e.querySelector('.sub') as HTMLElement).textContent = n.sub;
+        e.className = 'h-banner' + (n.big ? ' big' : '');
+        void e.offsetWidth;
+        e.classList.add('go');
+        this.bannerT = 3.5;
+      }
     }
 
     // ---- pain

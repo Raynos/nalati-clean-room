@@ -634,7 +634,7 @@ export class Game {
       this.prompt.icon = 'horse';
       this.prompt.text = this.riding.offer.name;
       hs.prompt = this.prompt;
-    } else if (player.canRide && !player.mounted && hd < 3.6 && player.alive) {
+    } else if (player.canRide && !player.mounted && hd < 3.6 && player.alive && !combat.inCombat) {
       this.prompt.icon = 'horse';
       this.prompt.text = 'Mount ' + (steed.name || 'your horse');
       hs.prompt = this.prompt;

@@ -183,6 +183,13 @@ struct Paint {
   float sheen;    // rim/sheen amount
   float gloss;    // wet/specular amount
 };
+/** Moonlight on the edge of a body, so a figure reads against a dark hillside at night (bodies only). */
+vec3 moonRim(vec3 albedo, vec3 N, vec3 wp) {
+  vec3 V = normalize(uCamPos - wp);
+  float rim = pow(1.0 - saturate(dot(N, V)), 2.4);
+  float up = N.y * 0.5 + 0.5;
+  return (albedo * 0.7 + 0.1) * vec3(0.4, 0.54, 0.95) * (rim * 0.6 + up * 0.07) * uWeather.z;
+}
 vec3 paintLight(Paint s, vec3 wp) {
   vec3 V = normalize(uCamPos - wp);
   float brush = texture2D(uNoiseTex, wp.xz * 0.037 + wp.y * 0.021).g - 0.5;
