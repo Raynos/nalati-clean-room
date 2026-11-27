@@ -226,7 +226,10 @@ void main() {
   // crowns: a stipple the size of a tree, lit tops over dark gaps, and it frays the edge of the stand
   float tops = texture2D(uNoiseTex, xz * 0.043 + 0.5).r;
   float forest = smoothstep(0.26, 0.46, vForest + (rag - 0.5) * 0.3 + (nFine - 0.5) * 0.2 + (tops - 0.5) * 0.22);
-  vec3 col = mix(grass, mix(hex(22., 50., 42.), hex(56., 98., 66.), smoothstep(0.3, 0.72, tops) * 0.75 + nFine * 0.25), forest);
+  // far off the single crowns blur away: there the stand is painted in clumps of trees, lit shoulders over dark hollows
+  float clump = texture2D(uNoiseTex, xz * 0.0105 + 0.77).r;
+  float crown = mix(smoothstep(0.3, 0.72, tops), smoothstep(0.34, 0.66, clump), smoothstep(350., 1000., distance(xz, cameraPosition.xz)));
+  vec3 col = mix(grass, mix(hex(22., 50., 42.), hex(56., 98., 66.), crown * 0.75 + nFine * 0.25), forest);
   float blot = texture2D(uNoiseTex, xz * 0.003 + y * 0.004).r;
   float nEdge = texture2D(uNoiseTex, xz * 0.011).b;
   float rockLine = 330. + (nBig - 0.5) * 120. + (nEdge - 0.5) * 60.;
@@ -240,7 +243,7 @@ void main() {
   col = mix(col, hex(246., 249., 255.), snowW);
   Paint s;
   s.albedo = col;
-  s.N = normalize(N + vec3(nFine - 0.5, 0.0, nMid - 0.5) * 0.3 * rockW);
+  s.N = normalize(N + vec3(nFine - 0.5, 0.0, nMid - 0.5) * 0.3 * rockW + vec3(clump - 0.5, 0.0, rag - 0.5) * 0.45 * forest * (1.0 - rockW));
   s.shadow = cloudShadow(vWorld);
   s.ao = 1.0 - forest * 0.3;
   s.wrap = mix(0.5, 0.1, rockW);

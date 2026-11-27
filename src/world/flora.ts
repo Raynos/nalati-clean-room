@@ -438,33 +438,38 @@ export class Flora {
       far.push([]);
       groves.push([]);
     }
-    const fstep = 9 / Math.sqrt(q.trees);
-    const reach = 760;
-    for (let z = -reach; z < reach; z += fstep) {
-      for (let x = -reach; x < reach; x += fstep) {
-        const ix = Math.round(x / fstep);
-        const iz = Math.round(z / fstep);
-        const jx = x + (hash2(ix, iz, 81) - 0.5) * fstep * 0.95;
-        const jz = z + (hash2(ix, iz, 82) - 0.5) * fstep * 0.95;
-        const dsq = Math.max(Math.abs(jx), Math.abs(jz));
-        if (dsq < lim + 5) continue;
-        const y = baseHeight(jx, jz);
-        const thin = 1 - smoothstep(640, 760, dsq);
-        const sec = Math.min(SECTORS - 1, Math.floor(((Math.atan2(jx, jz) + Math.PI) / (Math.PI * 2)) * SECTORS));
-        const r = hash2(ix, iz, 83);
-        const f = farForest(jx, jz, y) * thin;
-        if (f >= 0.45 && r < f * 0.94) {
-          const h = lerp(15, 27, hash2(ix, iz, 84));
-          far[sec].push({ x: jx, y: y - 1.4, z: jz, rot: hash2(ix, iz, 85) * 6.28, sx: h * (1 + hash2(ix, iz, 86) * 0.45), sy: h, tilt: (hash2(ix, iz, 87) - 0.5) * 0.08 });
-          continue;
-        }
-        const gv = farGrove(jx, jz, y) * thin;
-        if (gv > 0.3 && r < gv * 0.6) {
-          const h = lerp(11, 19, hash2(ix, iz, 84));
-          groves[sec].push({ x: jx, y: y - 0.8, z: jz, rot: hash2(ix, iz, 85) * 6.28, sx: h * (0.9 + hash2(ix, iz, 86) * 0.4), sy: h, tilt: (hash2(ix, iz, 87) - 0.5) * 0.05 });
+    // two rings: trees one by one out to 760 m, then beyond that every mark stands for a clump (twice the spacing,
+    // half again the size) so the stands on the far hills keep a toothed skyline out to 1.4 km for a fifth of the count
+    const ring = (from: number, reach: number, fade: number, fstep: number, big: number): void => {
+      for (let z = -reach; z < reach; z += fstep) {
+        for (let x = -reach; x < reach; x += fstep) {
+          const ix = Math.round(x / fstep);
+          const iz = Math.round(z / fstep);
+          const jx = x + (hash2(ix, iz, 81) - 0.5) * fstep * 0.95;
+          const jz = z + (hash2(ix, iz, 82) - 0.5) * fstep * 0.95;
+          const dsq = Math.max(Math.abs(jx), Math.abs(jz));
+          if (dsq < from) continue;
+          const y = baseHeight(jx, jz);
+          const thin = 1 - smoothstep(fade, reach, dsq);
+          const sec = Math.min(SECTORS - 1, Math.floor(((Math.atan2(jx, jz) + Math.PI) / (Math.PI * 2)) * SECTORS));
+          const r = hash2(ix, iz, 83);
+          const f = farForest(jx, jz, y) * thin;
+          if (f >= 0.45 && r < f * 0.94) {
+            const h = lerp(15, 27, hash2(ix, iz, 84)) * big;
+            far[sec].push({ x: jx, y: y - 1.4 * big, z: jz, rot: hash2(ix, iz, 85) * 6.28, sx: h * (1 + hash2(ix, iz, 86) * 0.45), sy: h, tilt: (hash2(ix, iz, 87) - 0.5) * 0.08 });
+            continue;
+          }
+          const gv = farGrove(jx, jz, y) * thin;
+          if (gv > 0.3 && r < gv * 0.6) {
+            const h = lerp(11, 19, hash2(ix, iz, 84)) * big;
+            groves[sec].push({ x: jx, y: y - 0.8 * big, z: jz, rot: hash2(ix, iz, 85) * 6.28, sx: h * (0.9 + hash2(ix, iz, 86) * 0.4), sy: h, tilt: (hash2(ix, iz, 87) - 0.5) * 0.05 });
+          }
         }
       }
-    }
+    };
+    const fstep = 9 / Math.sqrt(q.trees);
+    ring(lim + 5, 760, 759, fstep, 1);
+    ring(760, 1400, 1150, fstep * 2, 1.5);
 
     this.stampShade();
 
