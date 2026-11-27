@@ -1125,6 +1125,9 @@ export class Props {
         const x = T.x + Math.sin(a) * R;
         const z = T.z + Math.cos(a) * R;
         if (!flat(x, z) || this.zone.roadDistAt(x, z) < 6) continue;
+        // two gates: the Sky Circuit is ridden in through the ring from the Running Ground (crossing at 202,-144)
+        // and out by the south (its checkpoint is at 182,-224)
+        if (Math.hypot(x - 182, z + 224) < 9 || Math.hypot(x - 201.8, z + 144.1) < 5) continue;
         const y = this.y(x, z);
         if (i % 12 === 5) this.cairn(x, z, 2.2, 1.9, 0);
         else if (i % 3 === 1) skyPole(x, z, 6.6 + k.rnd() * 1.2, 1);
