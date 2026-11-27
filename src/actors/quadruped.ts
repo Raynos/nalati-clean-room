@@ -968,6 +968,19 @@ uniform vec3 uTack;   // saddle leather
 uniform vec3 uCloth;  // blanket
 uniform vec4 uSpirit; // rgb glow colour, a amount (ghost horses)
 void main() {
+  {
+    // a beast between the lens and the rider opens up, and one the lens is pressed against dissolves
+    // (never the part of a horse under its own rider: the cut stops short of the rider's seat)
+    vec3 cf = uFocus.xyz - uCamPos;
+    float fl = length(cf);
+    vec3 cd = cf / max(fl, 0.001);
+    vec3 rel = vWorld - uCamPos;
+    float along = dot(rel, cd);
+    float off = length(rel - cd * along);
+    float hole = uFocus.w * (1.0 - smoothstep(0.7, 1.5 + along * 0.1, off)) * step(0.0, along) * (1.0 - smoothstep(fl - 2.6, fl - 1.7, along));
+    hole = max(hole, uNearFade * (1.0 - smoothstep(0.5, 1.6, length(rel))));
+    if (hole > fract(dot(gl_FragCoord.xy, vec2(0.7548777, 0.5698403)))) discard;
+  }
   vec3 N = normalize(vNormal);
   // hair cards are lit as a soft mass, not as flat planes
   if (vData.y > 0.001) N = normalize(vec3(N.x * 0.45, abs(N.y) + 0.75, N.z * 0.45));
