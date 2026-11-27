@@ -147,12 +147,12 @@ function poplarGeo(detail: number, seed: number): THREE.BufferGeometry {
   const light = col(0xb4d455);
   // a tall, narrow, slightly lumpy column
   const lumps = detail > 1 ? 5 : detail > 0 ? 4 : 2;
-  const per = detail > 1 ? 120 : detail > 0 ? 54 : 16;
+  const per = detail > 1 ? 210 : detail > 0 ? 54 : 16;
   for (let i = 0; i < lumps; i++) {
     const f = lumps > 1 ? i / (lumps - 1) : 0.5;
     const y = lerp(0.36, 0.84, f);
     const r = lerp(0.085, 0.045, f) * (0.9 + rng() * 0.25);
-    dabCrown(b, rng, (rng() - 0.5) * 0.03, y, (rng() - 0.5) * 0.03, r, detail > 1 ? 0.15 : detail > 0 ? 0.17 : 0.3, per, detail > 1 ? 0.03 : detail > 0 ? 0.05 : 0.11, dark, light, 0.6);
+    dabCrown(b, rng, (rng() - 0.5) * 0.03, y, (rng() - 0.5) * 0.03, r, detail > 1 ? 0.15 : detail > 0 ? 0.17 : 0.3, per, detail > 1 ? 0.021 : detail > 0 ? 0.05 : 0.11, dark, light, 0.6);
   }
   return b.build();
 }
