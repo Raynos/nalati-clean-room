@@ -223,8 +223,10 @@ void main() {
   grass = mix(grass, hex(186., 182., 100.), smoothstep(0.5, 0.8, ripe + (nBig - 0.5) * 0.3) * 0.42 * (1.0 - smoothstep(150., 260., y)));
   // spruce stands (laid out with the far trees that stand in them), the edge ragged so it reads as trees
   float rag = texture2D(uNoiseTex, xz * 0.0127 + 0.2).r;
-  float forest = smoothstep(0.26, 0.46, vForest + (rag - 0.5) * 0.3 + (nFine - 0.5) * 0.2);
-  vec3 col = mix(grass, mix(hex(28., 60., 46.), hex(44., 82., 58.), nFine), forest);
+  // crowns: a stipple the size of a tree, lit tops over dark gaps, and it frays the edge of the stand
+  float tops = texture2D(uNoiseTex, xz * 0.043 + 0.5).r;
+  float forest = smoothstep(0.26, 0.46, vForest + (rag - 0.5) * 0.3 + (nFine - 0.5) * 0.2 + (tops - 0.5) * 0.22);
+  vec3 col = mix(grass, mix(hex(22., 50., 42.), hex(56., 98., 66.), smoothstep(0.3, 0.72, tops) * 0.75 + nFine * 0.25), forest);
   float blot = texture2D(uNoiseTex, xz * 0.003 + y * 0.004).r;
   float nEdge = texture2D(uNoiseTex, xz * 0.011).b;
   float rockLine = 330. + (nBig - 0.5) * 120. + (nEdge - 0.5) * 60.;
