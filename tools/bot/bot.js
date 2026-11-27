@@ -261,7 +261,8 @@ function* travelTo(x, z, o = {}) {
           // a wall the grid did not know: block the cell ahead and plan again
           const grid = gridFor();
           const l = hyp(dx, dz) || 1;
-          if (grid) grid.block(p.x + (dx / l) * 1.5, p.z + (dz / l) * 1.5, grid.cs * 0.8);
+          // under the mound the jam is mostly bodies in a doorway: forget it soon
+          if (grid) grid.block(p.x + (dx / l) * 1.5, p.z + (dz / l) * 1.5, grid.cs * 0.8, room ? 15 : 90);
           path = null;
         }
         if (stuckN === 7 && g.player.mounted && !room) {
@@ -1659,6 +1660,8 @@ function brain() {
 
 function frame() {
   C = newCtl();
+  if (surf) surf.now = B.t;
+  if (under) under.now = B.t;
   observe();
   if (!B.running) return;
   try {

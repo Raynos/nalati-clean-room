@@ -67,7 +67,8 @@ export class Grid {
     this.nz = nz;
     this.cost = new Float32Array(nx * nz);
     this.flag = new Uint8Array(nx * nz); // 1 = jump here
-    this.dyn = new Uint8Array(nx * nz); // cells blocked at run time (stuck spots)
+    this.dyn = new Float64Array(nx * nz); // cells blocked at run time (stuck spots) until this time
+    this.now = 0; // the bot's clock, set every frame
   }
   ix(x) {
     return Math.floor((x - this.x0) / this.cs);
@@ -84,19 +85,20 @@ export class Grid {
   at(i, j) {
     if (i < 0 || j < 0 || i >= this.nx || j >= this.nz) return 0;
     const k = j * this.nx + i;
-    return this.dyn[k] ? 0 : this.cost[k];
+    return this.dyn[k] > this.now ? 0 : this.cost[k];
   }
   costAt(x, z) {
     return this.at(this.ix(x), this.iz(z));
   }
-  block(x, z, r) {
+  /** Block a disc for `ttl` seconds (a wall the grid did not know, or a crowd in a doorway). */
+  block(x, z, r, ttl = 90) {
     const n = Math.ceil(r / this.cs);
     const i0 = this.ix(x);
     const j0 = this.iz(z);
     for (let j = j0 - n; j <= j0 + n; j++)
       for (let i = i0 - n; i <= i0 + n; i++) {
         if (i < 0 || j < 0 || i >= this.nx || j >= this.nz) continue;
-        if (Math.hypot(this.cx(i) - x, this.cz(j) - z) <= r) this.dyn[j * this.nx + i] = 1;
+        if (Math.hypot(this.cx(i) - x, this.cz(j) - z) <= r) this.dyn[j * this.nx + i] = this.now + ttl;
       }
   }
   /** Label 4-connected open regions (call after the costs are filled). */
