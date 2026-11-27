@@ -45,10 +45,11 @@ export const SPAWNS: SpawnGroup[] = [
   // ---------------------------------------------------------------- Field of Kings (7-9), dusk and night
   { id: 'field_stones', enemy: 'stone', count: 4, x: 130, z: 50, radius: 18, respawn: 150, phases: DUSK_NIGHT },
   { id: 'field_stones_e', enemy: 'stone', count: 2, x: 204, z: 64, radius: 12, respawn: 150, phases: DUSK_NIGHT },
-  { id: 'field_spears', enemy: 'stone_spear', count: 2, x: 196, z: 112, radius: 12, respawn: 150, phases: DUSK_NIGHT },
-  { id: 'ring_guard', enemy: 'stone_spear', count: 2, poi: 'stone_ring', radius: 12, respawn: 180, phases: DUSK_NIGHT },
+  { id: 'field_spears', enemy: 'stone_spear', count: 2, x: 216, z: 96, radius: 10, respawn: 150, phases: DUSK_NIGHT },
+  // the Captain's guard stands on the way in, not in his circle: you break them first, then meet him alone
+  { id: 'ring_guard', enemy: 'stone_spear', count: 2, x: 166, z: 138, radius: 5, respawn: 180, phases: DUSK_NIGHT },
   { id: 'ring_captain', enemy: 'stone_captain', count: 1, poi: 'stone_ring', radius: 3, respawn: 1200, phases: DUSK_NIGHT },
-  { id: 'field_mossbeard', enemy: 'stone_rare', count: 1, x: 150, z: 124, radius: 8, respawn: 1200, phases: DUSK_NIGHT },
+  { id: 'field_mossbeard', enemy: 'stone_rare', count: 1, x: 132, z: 118, radius: 8, respawn: 1200, phases: DUSK_NIGHT },
 
   // ---------------------------------------------------------------- ridges (9-11), night
   { id: 'ridge_host', enemy: 'ghost', count: 3, poi: 'riders_ridge', radius: 24, respawn: 150, phases: NIGHT },

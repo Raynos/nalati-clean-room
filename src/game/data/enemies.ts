@@ -25,7 +25,7 @@ const ARCH: Record<Archetype, { hp: number; dmg: number; armor: number; speed: n
 const TIER: Record<Tier, { hp: number; dmg: number; xp: number; tenge: number; scale: number }> = {
   normal: { hp: 1, dmg: 1, xp: 1, tenge: 1, scale: 1 },
   rare: { hp: 2.6, dmg: 1.3, xp: 3, tenge: 4, scale: 1.3 },
-  elite: { hp: 6, dmg: 1.6, xp: 8, tenge: 8, scale: 1.5 },
+  elite: { hp: 5, dmg: 1.4, xp: 8, tenge: 8, scale: 1.5 },
   boss: { hp: 1, dmg: 1, xp: 25, tenge: 20, scale: 1 },
 };
 
