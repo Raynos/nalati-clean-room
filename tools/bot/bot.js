@@ -519,8 +519,17 @@ function passFrame(a) {
   drinkIfLow();
   if (g.player.hand === 'ranged' && B.frames % 20 === 0) C.tap.add('swap');
   if (B.passOut > 0) {
-    // riding out: keep the heading until well clear
+    // riding out: keep the heading until well clear, but never over a drop (the Circle of the Watchers
+    // ends in a 60 degree bank to the river on its north side: a pass that rides off it lands below the
+    // captain with no way back up)
     B.passOut -= DT;
+    const fy = g.player.yaw;
+    const ax = p.x + Math.sin(fy) * 6;
+    const az = p.z + Math.cos(fy) * 6;
+    if (g.world.ground(ax, az) < g.world.ground(p.x, p.z) - 1.5) {
+      B.passOut = 0;
+      return;
+    }
     C.yaw = B.passYaw;
     C.my = 1;
     if (g.steed.stamina > 10) C.hold.add('sprint');
@@ -960,6 +969,23 @@ function* hunt(o, where, opt = {}) {
         C.hold.add('sprint');
       } else {
         B.doing = `passes at ${tgt.def.id} hp ${Math.round(tgt.hp)}/${tgt.maxHp} at ${bd.toFixed(0)}m`;
+        // wedged (fallen down a bank below him, against rocks): ride round by the nav grid to his ground
+        stallT += DT;
+        if (stallT > 3) {
+          const moved = hyp(P().x - stallX, P().z - stallZ);
+          stallX = P().x;
+          stallZ = P().z;
+          stallT = 0;
+          if (moved < 1) {
+            const sp = spots[0];
+            note(`passes wedged at ${P().x.toFixed(0)},${P().y.toFixed(1)},${P().z.toFixed(0)} (${tgt.def.id} at ${bd.toFixed(0)} m, ground ${g.world.ground(tgt.x, tgt.z).toFixed(1)}): riding round to ${sp.x},${sp.z}`);
+            B.passOut = 0;
+            const was = B.doing;
+            yield* travelTo(sp.x, sp.z, { tol: 4, mount: 'yes', timeout: 40 });
+            B.doing = was;
+            continue;
+          }
+        }
         passFrame(tgt);
       }
     } else if (g.player.mounted) {
@@ -1591,6 +1617,7 @@ let lastAlive = true;
 /** Credit a blow to the living foe nearest its origin (per step: count, total, largest). */
 function recordHit(amount, fx, fz) {
   const c = B.cur;
+  if (amount > 0) B.lastHurtT = B.t;
   if (!c || amount <= 0) return;
   let best = null;
   let bd = 40;
@@ -1741,7 +1768,8 @@ function brain() {
   }
   if (B.frames % 300 === 0) equipBest();
   // rest a moment when hurt and nothing is near (health comes back on its own)
-  if (p.hp < p.maxHp * 0.45 && !threat(25) && !g.riding.busy && !g.player.room) {
+  // (never while blows are still landing: one we gave up on as untouchable may still reach us)
+  if (p.hp < p.maxHp * 0.45 && !threat(25) && B.t - (B.lastHurtT ?? -99) > 3 && !g.riding.busy && !g.player.room) {
     B.doing = 'catching breath';
     B.interrupted = true;
     return;
