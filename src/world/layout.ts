@@ -778,6 +778,8 @@ export class Zone {
     if (ridgeQuery(x, z)) forest *= smoothstep(RQ.half + 1, RQ.half + 11, RQ.d);
     // nothing grows on Tengri's Table
     forest *= smoothstep(STORM_TABLE.r + 2, STORM_TABLE.r + 12, Math.hypot(x - STORM_TABLE.x, z - STORM_TABLE.z));
+    // the eyrie shelf on the Leopard Crags is a glade: the leopards are fought in the open, not among boughs
+    forest *= smoothstep(13, 23, Math.hypot(x + 121, z + 191));
     // no trees on the burial mounds or crowding them: the dead lie under open sky, and the khan needs room to ride
     for (let i = 0; i < MOUNDS.length; i++) {
       const m = MOUNDS[i];
