@@ -546,6 +546,8 @@ export function createLogic(bus: Bus, world: WorldQuery, storage?: StorageLike, 
     const phase = world.phase();
     st.objectives.forEach((o, k) => {
       if (o.type === 'phase' && PHASE_OK[o.phase].includes(phase)) p.counts[k] = 1;
+      // side quests ("stand in the five high places") honour places already found
+      if (o.type === 'reach' && !o.mounted && q.kind === 'side' && S.discovered.includes(o.poi)) p.counts[k] = 1;
     });
     recompute(p);
     bus.emit('quest:step', { quest: q, step: i });
@@ -565,7 +567,6 @@ export function createLogic(bus: Bus, world: WorldQuery, storage?: StorageLike, 
   function completeStep(p: QuestProgress): void {
     const q = QUESTS[p.id];
     const st = q.steps[p.step];
-    for (const o of st.objectives) if (o.type === 'collect') remove(o.item, o.count);
     for (const f of st.setOnDone ?? []) setFlag(f);
     say(st.outro);
     if (p.step + 1 < q.steps.length) startStep(p, p.step + 1);
@@ -583,6 +584,8 @@ export function createLogic(bus: Bus, world: WorldQuery, storage?: StorageLike, 
     const q = QUESTS[p.id];
     p.done = true;
     S.completions[q.id] = (S.completions[q.id] ?? 0) + 1;
+    // collected goods are handed over at turn-in
+    for (const st of q.steps) for (const o of st.objectives) if (o.type === 'collect') remove(o.item, Math.min(o.count, count(o.item)));
     delete S.happenings[q.id];
     grantReward(q.reward);
     bus.emit('quest:done', { quest: q });
@@ -646,7 +649,7 @@ export function createLogic(bus: Bus, world: WorldQuery, storage?: StorageLike, 
       const st = QUESTS[p.id].steps[p.step];
       let changed = false;
       st.objectives.forEach((o, i) => {
-        if (!('type' in o) || p.counts[i] >= need(o) || !match(o)) return;
+        if (p.counts[i] >= need(o) || !match(o)) return;
         p.counts[i]++;
         changed = true;
       });

@@ -7,7 +7,7 @@ import { isRanged } from './contract.ts';
 export const MAX_LEVEL = 15;
 
 /** XP needed to go from level L to L+1 (index L; [0] unused, [15] = 0 at cap). */
-export const XP_TO_NEXT: number[] = [0, 110, 260, 480, 700, 1000, 1400, 1700, 2100, 2600, 3200, 3900, 4600, 5400, 6200, 0];
+export const XP_TO_NEXT: number[] = [0, 300, 550, 850, 1200, 1600, 2000, 2400, 2800, 3200, 3600, 4000, 4400, 4800, 4800, 0];
 
 /** Total XP from level 1 to reach `level`. */
 export function xpForLevel(level: number): number {

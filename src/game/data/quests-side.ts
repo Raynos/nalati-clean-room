@@ -51,7 +51,7 @@ export const SIDE_QUESTS: QuestDef[] = [
         outro: [{ who: 'child_aruzhan', text: 'All nine! The blue one is mine. No, I will not tell you the wish. Then it will not come true.' }],
       },
     ],
-    reward: { xp: 450, tenge: 40, items: [{ item: 'honey', count: 2 }, { item: 'baursak', count: 3 }] },
+    reward: { xp: 350, tenge: 40, items: [{ item: 'honey', count: 2 }, { item: 'baursak', count: 3 }] },
   },
   {
     id: 'sq_tusks', title: 'Tusks for the Smith', kind: 'side', level: 4, giver: 'smith', requires: ['mq_wolves'],
@@ -67,7 +67,7 @@ export const SIDE_QUESTS: QuestDef[] = [
         outro: [{ who: 'smith', text: 'Four, and yellow as old butter. As promised, an aybalta. Lean into it and it does the rest.' }],
       },
     ],
-    reward: { xp: 380, tenge: 30, items: [{ item: 'axe_bronze' }] },
+    reward: { xp: 300, tenge: 30, items: [{ item: 'axe_bronze' }] },
   },
   {
     id: 'sq_grey_mother', title: 'The Grey Mother', kind: 'side', level: 4, giver: 'shepherd', requires: ['mq_wolves'],
@@ -83,7 +83,7 @@ export const SIDE_QUESTS: QuestDef[] = [
         outro: [{ who: 'shepherd', text: 'She is dead? Then the pack will scatter and squabble all summer. Good. Let them squabble.' }],
       },
     ],
-    reward: { xp: 550, tenge: 80, items: [{ item: 'kumis_old', count: 2 }] },
+    reward: { xp: 450, tenge: 80, items: [{ item: 'kumis_old', count: 2 }] },
   },
   {
     id: 'sq_race', title: 'First Baiga', kind: 'side', level: 4, giver: 'race_steward', requires: ['mq_horse'],
@@ -98,7 +98,7 @@ export const SIDE_QUESTS: QuestDef[] = [
         outro: [{ who: 'race_steward', text: 'Not bad! Not good, but not bad. Come back when he has learned to listen to you.' }],
       },
     ],
-    reward: { xp: 300, tenge: 40, items: [{ item: 'kazy', count: 2 }] },
+    reward: { xp: 200, tenge: 40, items: [{ item: 'kazy', count: 2 }] },
   },
   {
     id: 'sq_kokpar', title: 'Kokpar Debut', kind: 'side', level: 5, giver: 'kokpar_master', requires: ['mq_horse'],
@@ -114,7 +114,7 @@ export const SIDE_QUESTS: QuestDef[] = [
         outro: [{ who: 'kokpar_master', text: 'Jigit! Somebody find this one a better whip. And some cold water for those ribs.' }],
       },
     ],
-    reward: { xp: 450, tenge: 60, items: [{ item: 'kumis', count: 3 }] },
+    reward: { xp: 300, tenge: 60, items: [{ item: 'kumis', count: 3 }] },
   },
   {
     id: 'sq_petroglyphs', title: 'What the Rocks Remember', kind: 'side', level: 5, giver: 'bard', requires: ['mq_horse'],

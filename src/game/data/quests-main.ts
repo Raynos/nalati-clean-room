@@ -188,7 +188,7 @@ export const MAIN_QUESTS: QuestDef[] = [
         ],
       },
     ],
-    reward: { xp: 900, tenge: 90, items: [{ item: 'charm_owl' }, { item: 'kumis_old', count: 2 }], unlock: ['unlock:eagle'] },
+    reward: { xp: 800, tenge: 90, items: [{ item: 'charm_owl' }, { item: 'kumis_old', count: 2 }], unlock: ['unlock:eagle'] },
   },
   {
     id: 'mq_stones', title: 'When the Stones Wake', kind: 'main', level: 7, giver: 'elder', requires: ['mq_eagle'],

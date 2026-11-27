@@ -1,0 +1,489 @@
+// Systems + a scripted full playthrough of the main quest.
+// Run: node tests/logic.test.ts
+
+import assert from 'node:assert/strict';
+import { Emitter } from '../src/core/events.ts';
+import type { GameEvents, HitInfo, Medal, TimePhase, WeaponClass } from '../src/game/contract.ts';
+import { DATA } from '../src/game/data/index.ts';
+import { type Logic, SAVE_KEY, createLogic } from '../src/game/logic.ts';
+import { XP_TO_NEXT, xpForLevel } from '../src/game/progression.ts';
+
+// ------------------------------------------------------------ harness
+
+class MemStorage {
+  map = new Map<string, string>();
+  getItem(k: string): string | null { return this.map.get(k) ?? null; }
+  setItem(k: string, v: string): void { this.map.set(k, v); }
+  removeItem(k: string): void { this.map.delete(k); }
+}
+
+interface Rig {
+  bus: Emitter<GameEvents>;
+  logic: Logic;
+  world: { ph: TimePhase; mounted: boolean };
+  storage: MemStorage;
+  log: Array<keyof GameEvents>;
+  kills: number;
+}
+
+function rig(seed = 7, storage = new MemStorage()): Rig {
+  const bus = new Emitter<GameEvents>();
+  const world = { ph: 'day' as TimePhase, mounted: false };
+  const log: Array<keyof GameEvents> = [];
+  for (const k of ['quest:started', 'quest:step', 'quest:done', 'quest:removed', 'level:up', 'dialogue', 'discover', 'save', 'flag:set'] as const) {
+    bus.on(k, () => log.push(k));
+  }
+  const logic = createLogic(bus, { phase: () => world.ph, playerPos: () => ({ x: 0, y: 0, z: 0 }), isMounted: () => world.mounted }, storage, { seed });
+  const r: Rig = { bus, logic, world, storage, log, kills: 0 };
+  // the presentation re-announces the POI the player stands in on each new step
+  bus.on('quest:step', () => {
+    if (r.here) bus.emit('poi:enter', { poi: r.here });
+  });
+  return r;
+}
+interface Rig { here?: string }
+
+function kill(r: Rig, enemy: string, n = 1, o: { group?: string; mounted?: boolean; weapon?: WeaponClass } = {}): void {
+  const def = DATA.enemies[enemy];
+  assert.ok(def, `unknown enemy ${enemy}`);
+  for (let i = 0; i < n; i++) {
+    r.kills++;
+    r.bus.emit('enemy:killed', { def, group: o.group, x: 0, y: 0, z: 0, mounted: o.mounted ?? r.world.mounted, weaponClass: o.weapon ?? 'sabre' });
+  }
+  r.logic.autoEquip();
+}
+function killGroup(r: Rig, group: string, n: number, o: { mounted?: boolean; weapon?: WeaponClass } = {}): void {
+  const g = DATA.spawns.find((s) => s.id === group);
+  assert.ok(g, `unknown group ${group}`);
+  kill(r, g.enemy, n, { ...o, group });
+}
+const enter = (r: Rig, poi: string): void => {
+  r.here = poi;
+  r.bus.emit('poi:enter', { poi });
+};
+const talk = (r: Rig, npc: string) => r.logic.talk(npc);
+const phase = (r: Rig, ph: TimePhase): void => {
+  r.world.ph = ph;
+  r.bus.emit('time:phase', { phase: ph });
+};
+const pickup = (r: Rig, kind: string, n: number): void => {
+  const have = r.logic.pickupCount(kind);
+  for (let i = 0; i < n; i++) r.bus.emit('world:pickup', { kind, id: `${kind}_${have + i}` });
+};
+const activity = (r: Rig, id: string, score: number, medal: Medal): void => r.bus.emit('activity:done', { activity: id, score, medal });
+const acceptFrom = (r: Rig, npc: string, quest: string): void => {
+  const t = r.logic.talk(npc);
+  assert.ok(t.options.some((o) => o.id === `accept:${quest}`), `${npc} should offer ${quest}; has ${t.options.map((o) => o.id)}`);
+  const res = r.logic.choose(npc, `accept:${quest}`);
+  assert.ok(res && res.lines.length > 0, `accepting ${quest} plays its intro`);
+  assert.equal(r.logic.questState(quest), 'active');
+};
+const expectDone = (r: Rig, q: string): void => assert.ok(r.logic.completions(q) > 0 && r.logic.questState(q) !== 'active',`${q} should be done (step ${r.logic.progress(q)?.step}: ${JSON.stringify(r.logic.objectiveLines(q))})`);
+
+let passed = 0;
+function test(name: string, fn: () => void): void {
+  fn();
+  passed++;
+  console.log(`ok - ${name}`);
+}
+
+// ------------------------------------------------------------ unit-ish
+
+test('fresh game starts on the summer road', () => {
+  const r = rig();
+  assert.equal(r.logic.level, 1);
+  assert.equal(r.logic.questState('mq_arrival'), 'active');
+  assert.equal(r.logic.tracked, 'mq_arrival');
+  assert.equal(r.logic.marker(), 'camp');
+  assert.equal(r.storage.getItem(SAVE_KEY), null, 'constructing logic must not overwrite a save');
+  r.logic.reset();
+  assert.ok(r.log.includes('quest:started') && r.log.includes('dialogue'), 'reset plays the opening');
+  assert.ok(r.storage.getItem(SAVE_KEY), 'reset writes a new save');
+});
+
+test('damage maths: level, lance at the gallop, headshots, armour', () => {
+  const r = rig(1);
+  r.logic.add('spear_boar');
+  r.logic.equip('spear_boar');
+  const wolf = DATA.enemies.wolf;
+  const avg = (hit: HitInfo, n = 400): number => {
+    let s = 0;
+    for (let i = 0; i < n; i++) s += r.logic.damageToEnemy(wolf, hit).amount;
+    return s / n;
+  };
+  const foot = avg({ weaponClass: 'spear', power: 1, mounted: false, gallop: 0 });
+  const gallop = avg({ weaponClass: 'spear', power: 1, mounted: true, gallop: 1 });
+  const trot = avg({ weaponClass: 'spear', power: 1, mounted: true, gallop: 0.3 });
+  assert.ok(gallop > foot * 1.8 && gallop > trot * 1.3, `lance scales with gallop: ${foot} / ${trot} / ${gallop}`);
+  const head = avg({ weaponClass: 'bow', power: 1, mounted: false, gallop: 0, headshot: true });
+  const body = avg({ weaponClass: 'bow', power: 1, mounted: false, gallop: 0 });
+  assert.ok(head > body * 1.6, 'headshot');
+  const stone = { ...DATA.enemies.stone, level: 1 };
+  assert.ok(avg({ weaponClass: 'spear', power: 1, mounted: false, gallop: 0 }) > r.logic.damageToEnemy(stone, { weaponClass: 'spear', power: 1, mounted: false, gallop: 0 }).amount * 0.9, 'armour reduces');
+  const low = r.logic.damageToPlayer(DATA.enemies.wolf_yearling, 1);
+  const high = r.logic.damageToPlayer(DATA.enemies.wight, 1);
+  assert.ok(high > low * 5, 'higher-level enemies hit much harder');
+  assert.ok(r.logic.eagleDamage(wolf) > 0);
+});
+
+test('inventory: stacks, equip, use, buffs expire, vendor', () => {
+  const r = rig(2);
+  r.logic.add('kumis', 150);
+  const kumisStacks = r.logic.list().filter((e) => e.item.id === 'kumis');
+  assert.deepEqual(kumisStacks.map((e) => e.count), [99, 53]);
+  assert.equal(r.logic.equipped('coat')?.id, 'coat_felt');
+  r.logic.add('sabre_iron');
+  assert.equal(r.logic.equipped('melee')?.id, 'sabre_iron', 'empty slot auto-fills');
+  r.logic.add('bow_recurve');
+  assert.equal(r.logic.equip('bow_recurve'), false, 'level 2 bow at level 1');
+  const atk = r.logic.stats().attack;
+  r.logic.add('kazy');
+  const eff = r.logic.use('kazy');
+  assert.ok(eff && eff.buff?.stat === 'attack');
+  assert.equal(r.logic.stats().attack, atk + 6);
+  r.logic.update(301);
+  assert.equal(r.logic.stats().attack, atk, 'buff expired');
+  assert.equal(r.logic.use('wolf_pelt'), null);
+  r.logic.addTenge(1000);
+  const t0 = r.logic.tenge;
+  assert.ok(r.logic.buy('healer', 'draught').ok);
+  assert.equal(r.logic.tenge, t0 - DATA.items.draught.value);
+  assert.equal(r.logic.stockLeft('healer', 'draught'), 2);
+  assert.equal(r.logic.buy('healer', 'sabre_steppe').ok, false, 'healer sells no swords');
+  assert.ok(r.logic.sell('kumis', 10).ok);
+  assert.equal(r.logic.sell('golden_key').ok, false);
+  r.logic.addXp(XP_TO_NEXT[1] + XP_TO_NEXT[2]);
+  assert.equal(r.logic.level, 3);
+  assert.deepEqual(r.logic.skillsFor('sabre').map((s) => s.move), ['whirlwind']);
+  assert.deepEqual(r.logic.skillsFor('bow').map((s) => s.move), ['volley']);
+});
+
+test('happenings time out; bounties fill the board', () => {
+  const r = rig(3);
+  talk(r, 'elder'); // nothing: player not in camp yet; mq_arrival needs reach first
+  enter(r, 'camp');
+  talk(r, 'elder');
+  expectDone(r, 'mq_arrival');
+  assert.ok(r.logic.startHappening('hap_wolf_raid'));
+  assert.equal(r.logic.startHappening('hap_wolf_raid'), false, 'one at a time');
+  assert.ok(r.logic.spawnActive(DATA.spawns.find((g) => g.id === 'hap_wolf_raid')!));
+  r.logic.update(121);
+  assert.equal(r.logic.questState('hap_wolf_raid'), 'available');
+  assert.ok(r.log.includes('quest:removed'));
+  assert.equal(r.logic.spawnActive(DATA.spawns.find((g) => g.id === 'hap_wolf_raid')!), false);
+  const board = r.logic.bountyBoard();
+  assert.ok(board.length >= 1 && board.every((q) => q.kind === 'bounty'));
+  assert.equal(r.logic.abandon('mq_wolves'), false, 'main quests stay');
+});
+
+test('save / load round trip mid-quest', () => {
+  const storage = new MemStorage();
+  const a = rig(4, storage);
+  a.logic.reset();
+  enter(a, 'camp');
+  talk(a, 'elder');
+  killGroup(a, 'q_wolves', 6);
+  talk(a, 'elder');
+  talk(a, 'hunter');
+  for (let i = 0; i < 5; i++) a.bus.emit('target:hit', {});
+  kill(a, 'wolf', 1, { weapon: 'bow' });
+  a.logic.setBlob('player.pos', { x: 12, y: 1, z: 40 });
+  a.logic.setFlag('test:flag');
+  assert.equal(a.logic.progress('mq_bow')?.step, 2);
+  assert.ok(a.logic.save());
+  const snapshot = {
+    level: a.logic.level, xp: a.logic.xp, tenge: a.logic.tenge, list: a.logic.list().map((e) => `${e.item.id}x${e.count}`),
+    melee: a.logic.equipped('melee')?.id, ranged: a.logic.equipped('ranged')?.id, progress: a.logic.progress('mq_bow'),
+    tracked: a.logic.tracked, discovered: a.logic.discovered(),
+  };
+  a.logic.dispose();
+
+  const b = rig(5, storage);
+  assert.ok(b.logic.load());
+  assert.deepEqual({
+    level: b.logic.level, xp: b.logic.xp, tenge: b.logic.tenge, list: b.logic.list().map((e) => `${e.item.id}x${e.count}`),
+    melee: b.logic.equipped('melee')?.id, ranged: b.logic.equipped('ranged')?.id, progress: b.logic.progress('mq_bow'),
+    tracked: b.logic.tracked, discovered: b.logic.discovered(),
+  }, snapshot);
+  assert.deepEqual(b.logic.getBlob('player.pos'), { x: 12, y: 1, z: 40 });
+  assert.ok(b.logic.hasFlag('unlock:bow') && b.logic.hasFlag('test:flag'));
+  assert.equal(b.logic.questState('mq_wolves'), 'done');
+  kill(b, 'wolf', 2, { weapon: 'bow' });
+  assert.equal(b.logic.progress('mq_bow')?.step, 3, 'quest continues after load');
+  storage.setItem(SAVE_KEY, '{"v":99}');
+  assert.equal(b.logic.load(), false, 'unknown version rejected');
+  b.logic.update(31);
+  assert.ok(JSON.parse(storage.getItem(SAVE_KEY)!).v === 1, 'autosave after 30 s');
+});
+
+// ------------------------------------------------------------ the playthrough
+
+test('full playthrough: arrival to the Sleeper in Gold', () => {
+  const r = rig(11);
+  const L = r.logic;
+  L.reset();
+  const rows: Array<{ quest: string; level: number; xp: number; total: number; kills: number }> = [];
+  let hit15: string | undefined;
+  r.bus.on('level:up', (e) => {
+    if (e.level === 15) hit15 = L.tracked;
+  });
+  const done = (q: string): void => {
+    expectDone(r, q);
+    rows.push({ quest: q, level: L.level, xp: L.xp, total: xpForLevel(L.level) + L.xp, kills: r.kills });
+  };
+
+  // 1. The Summer Road
+  enter(r, 'start');
+  enter(r, 'bridge');
+  enter(r, 'camp');
+  talk(r, 'elder');
+  done('mq_arrival');
+  assert.equal(L.equipped('melee')?.id, 'sabre_iron');
+  acceptFrom(r, 'shepherd', 'sq_lambs');
+  acceptFrom(r, 'healer', 'sq_pelts');
+  acceptFrom(r, 'child_aruzhan', 'sq_ribbons');
+
+  // 2. Wolves in the tall grass
+  assert.equal(L.marker(), 'q_wolves');
+  enter(r, 'wolf_meadows');
+  killGroup(r, 'wm_yearlings', 3);
+  killGroup(r, 'q_wolves', 6);
+  killGroup(r, 'wm_yearlings', 2);
+  pickup(r, 'lamb', 2);
+  pickup(r, 'ribbon', 3);
+  enter(r, 'camp');
+  talk(r, 'elder');
+  done('mq_wolves');
+  assert.ok(L.hasFlag('unlock:bow'));
+  assert.equal(L.equipped('ranged')?.id, 'bow_recurve');
+
+  // 3. The still moment
+  talk(r, 'hunter');
+  for (let i = 0; i < 5; i++) r.bus.emit('target:hit', {});
+  enter(r, 'wolf_meadows');
+  killGroup(r, 'wm_pack', 3, { weapon: 'bow' });
+  killGroup(r, 'wm_hunters', 2, { weapon: 'bow' });
+  pickup(r, 'lamb', 3);
+  for (let i = 0; i < 6 && L.count('wolf_pelt') < 5; i++) kill(r, 'wolf_hunter', 1);
+  if (L.count('wolf_pelt') < 5) L.add('wolf_pelt', 5 - L.count('wolf_pelt')); // bought off a herder
+  enter(r, 'camp');
+  talk(r, 'shepherd');
+  done('sq_lambs');
+  const pelts = L.count('wolf_pelt');
+  talk(r, 'healer');
+  done('sq_pelts');
+  assert.equal(L.count('wolf_pelt'), pelts - 5, 'pelts handed over at turn-in');
+  talk(r, 'hunter');
+  done('mq_bow');
+  // a happening at the flock
+  assert.ok(L.startHappening('hap_wolf_raid'));
+  killGroup(r, 'hap_wolf_raid', 4);
+  done('hap_wolf_raid');
+
+  // 4. A horse is the wind: the long climb on foot
+  enter(r, 'crossroads');
+  killGroup(r, 'cross_raiders', 2);
+  enter(r, 'panlong');
+  killGroup(r, 'pass_wolves', 2);
+  killGroup(r, 'pass_wolves', 2);
+  enter(r, 'pass_shrine');
+  enter(r, 'dragon_climb');
+  enter(r, 'sky_rim');
+  talk(r, 'horsemaster');
+  r.bus.emit('horse:tamed', {});
+  assert.ok(L.hasFlag('unlock:horse'));
+  r.world.mounted = true;
+  r.bus.emit('player:mount', { mounted: true });
+  r.bus.emit('horse:named', { name: 'Tulpar' });
+  done('mq_horse');
+  assert.equal(L.getBlob('horse.name'), 'Tulpar');
+
+  // 5. The Lotus Ride
+  enter(r, 'camp');
+  talk(r, 'elder');
+  assert.ok(talk(r, 'elder').options.some((o) => o.id === 'activity:courier_lotus'));
+  killGroup(r, 'cross_raiders', 2, { mounted: true });
+  activity(r, 'courier_lotus', 92, 'silver');
+  enter(r, 'lotus_mouth');
+  killGroup(r, 'q_courier_raiders', 4, { mounted: true, weapon: 'sabre' });
+  enter(r, 'eagle_hut');
+  talk(r, 'eagle_hunter');
+  done('mq_courier');
+  // side: first race, kokpar, the smith's tusks, the Grey Mother, ribbons
+  enter(r, 'race_valley');
+  acceptFrom(r, 'race_steward', 'sq_race');
+  activity(r, 'race_valley', 66, 'bronze');
+  done('sq_race');
+  enter(r, 'kokpar_field');
+  acceptFrom(r, 'kokpar_master', 'sq_kokpar');
+  activity(r, 'kokpar', 3, 'bronze');
+  done('sq_kokpar');
+  acceptFrom(r, 'smith', 'sq_tusks');
+  enter(r, 'reed_marsh');
+  for (let i = 0; i < 8 && L.count('boar_tusk') < 4; i++) killGroup(r, i % 2 ? 'marsh_tuskers' : 'marsh_boars', 1);
+  if (L.count('boar_tusk') < 4) L.add('boar_tusk', 4 - L.count('boar_tusk'));
+  talk(r, 'smith');
+  done('sq_tusks');
+  acceptFrom(r, 'shepherd', 'sq_grey_mother');
+  enter(r, 'wolf_den');
+  killGroup(r, 'den_guard', 1);
+  killGroup(r, 'den_mother', 1);
+  talk(r, 'shepherd');
+  done('sq_grey_mother');
+  enter(r, 'poplar_grove');
+  assert.ok(L.accept('b_kaban') || L.questState('b_kaban') === 'active');
+  killGroup(r, 'poplar_boars', 2);
+  killGroup(r, 'poplar_kaban', 1);
+  done('b_kaban');
+  pickup(r, 'ribbon', 6);
+  r.bus.emit('world:interact', { target: 'ribbon_pole' });
+  done('sq_ribbons');
+  killGroup(r, 'wolfroad_raiders', 2, { mounted: true });
+
+  // 6. Wings over the Field
+  enter(r, 'lotus_mouth');
+  killGroup(r, 'wolfroad_raiders', 2, { mounted: true });
+  enter(r, 'leopard_crags');
+  r.world.mounted = false;
+  killGroup(r, 'crag_leopards', 3);
+  killGroup(r, 'crag_snow', 2);
+  talk(r, 'eagle_hunter');
+  assert.ok(L.hasFlag('unlock:eagle'));
+  enter(r, 'kurgan_field');
+  r.world.mounted = true;
+  killGroup(r, 'kings_raiders', 2);
+  killGroup(r, 'mound_robbers', 2);
+  for (let i = 0; i < 3; i++) r.bus.emit('eagle:mark', { tag: 'waking_stones' });
+  enter(r, 'camp');
+  talk(r, 'elder');
+  done('mq_eagle');
+  // side: snow lotus, a bounty, a caravan
+  acceptFrom(r, 'healer', 'sq_lotus');
+  pickup(r, 'snow_lotus', 6);
+  talk(r, 'healer');
+  done('sq_lotus');
+  const board = L.bountyBoard();
+  assert.equal(board.length, 3);
+  const raiders = board.find((q) => q.id === 'b_cull_raiders') ? 'b_cull_raiders' : board[0].id;
+  assert.ok(L.accept(raiders));
+  if (raiders === 'b_cull_raiders') {
+    assert.ok(L.startHappening('hap_caravan'));
+    killGroup(r, 'hap_caravan', 4);
+    killGroup(r, 'kings_raiders', 2);
+    done('hap_caravan');
+    done('b_cull_raiders');
+  } else {
+    L.abandon(raiders);
+  }
+
+  // 7. When the stones wake
+  enter(r, 'campfire');
+  phase(r, 'dusk');
+  enter(r, 'kurgan_field');
+  killGroup(r, 'field_stones', 4);
+  killGroup(r, 'field_stones_e', 2);
+  killGroup(r, 'field_spears', 2);
+  enter(r, 'stone_ring');
+  killGroup(r, 'ring_guard', 2);
+  killGroup(r, 'ring_captain', 1);
+  phase(r, 'night');
+  enter(r, 'camp');
+  talk(r, 'elder');
+  done('mq_stones');
+  assert.equal(L.count('seal_watchers'), 1);
+
+  // 8. The host on the ridge (already night)
+  r.world.mounted = true;
+  enter(r, 'riders_ridge');
+  killGroup(r, 'ridge_host', 3, { mounted: true });
+  killGroup(r, 'ridge_lancers', 2, { mounted: true });
+  killGroup(r, 'ridge_lancers', 2, { mounted: true });
+  killGroup(r, 'ridge_bek', 1, { mounted: true, weapon: 'spear' });
+  enter(r, 'ridge_cairn');
+  killGroup(r, 'ridge_host', 2, { mounted: true });
+  phase(r, 'dawn');
+  enter(r, 'campfire');
+  talk(r, 'bard');
+  done('mq_riders');
+
+  // 9. Tengri's Table, plus the vistas and the White Leopard on the way
+  phase(r, 'day');
+  acceptFrom(r, 'eagle_hunter', 'sq_vistas');
+  acceptFrom(r, 'eagle_hunter', 'sq_ak_bars');
+  enter(r, 'glacier_lake');
+  enter(r, 'lotus_ledge');
+  killGroup(r, 'ledge_leopard', 1);
+  killGroup(r, 'ledge_ak_bars', 1);
+  talk(r, 'eagle_hunter');
+  done('sq_ak_bars');
+  enter(r, 'herd_range');
+  killGroup(r, 'plateau_thieves', 2, { mounted: true });
+  enter(r, 'herd_yurt');
+  talk(r, 'horsemaster');
+  assert.ok(L.hasFlag('storm:summon'), 'the storm builds as you ride out');
+  enter(r, 'storm_ground');
+  assert.ok(L.spawnActive(DATA.spawns.find((g) => g.id === 'q_storm_walker')!));
+  killGroup(r, 'q_storm_walker', 1, { mounted: true, weapon: 'spear' });
+  assert.ok(!L.spawnActive(DATA.spawns.find((g) => g.id === 'q_storm_walker')!), 'storm is broken');
+  enter(r, 'sky_rim');
+  enter(r, 'eagle_rock');
+  enter(r, 'mound_crown');
+  enter(r, 'camp');
+  talk(r, 'elder');
+  done('mq_storm');
+  enter(r, 'eagle_hut');
+  talk(r, 'eagle_hunter');
+  done('sq_vistas');
+
+  // 10. The Barrow of the Forty
+  enter(r, 'barrow_door');
+  r.world.mounted = false;
+  r.bus.emit('world:interact', { target: 'barrow_door' });
+  killGroup(r, 'b_ante', 3);
+  killGroup(r, 'b_hall', 3);
+  killGroup(r, 'b_hall_bows', 2);
+  L.setFlag('barrow:hall');
+  assert.equal(L.progress('mq_barrow')?.step, 2);
+  killGroup(r, 'b_ossuary', 3);
+  killGroup(r, 'b_chasm', 3);
+  L.setFlag('barrow:chasm');
+  killGroup(r, 'b_guardian', 1);
+  done('mq_barrow');
+  assert.equal(L.count('golden_key'), 1);
+
+  // 11. The Sleeper in Gold
+  r.bus.emit('world:interact', { target: 'gold_door' });
+  assert.ok(L.spawnActive(DATA.spawns.find((g) => g.id === 'b_khan')!), 'the khan wakes');
+  assert.equal(L.objectiveLines('mq_khan')[0].text, 'The Sleeper roused');
+  L.setFlag('khan:phase2');
+  assert.equal(L.objectiveLines('mq_khan')[0].text, 'Riding him down');
+  r.world.mounted = true;
+  L.setFlag('khan:phase3');
+  phase(r, 'dawn');
+  const levelAtKhan = L.level;
+  killGroup(r, 'b_khan', 1, { mounted: true, weapon: 'spear' });
+  enter(r, 'camp');
+  talk(r, 'elder');
+  done('mq_khan');
+
+  // ---- verdict
+  console.log('\n  quest              level  total xp  kills');
+  for (const row of rows) console.log(`  ${row.quest.padEnd(18)} ${String(row.level).padStart(5)} ${String(row.total).padStart(9)} ${String(row.kills).padStart(6)}`);
+  console.log(`  level 15 reached during: ${hit15}\n`);
+
+  for (const q of DATA.mainOrder) expectDone(r, q);
+  assert.ok(L.hasFlag('game:complete'));
+  assert.equal(L.equipped('melee')?.id === 'sabre_dawn' || L.count('sabre_dawn') === 1, true, 'final legendary');
+  assert.equal(levelAtKhan, 15, 'level 15 for the final boss');
+  assert.ok(hit15 === 'mq_barrow' || hit15 === 'mq_khan', `level 15 should arrive late, not during ${hit15}`);
+  const at = (q: string): number => rows.find((x) => x.quest === q)!.level;
+  assert.ok(at('mq_storm') <= 13, `not long before: level ${at('mq_storm')} after the storm`);
+  assert.ok(r.kills <= 160, `kills ${r.kills}`);
+  assert.ok(L.active().every((p) => DATA.quests[p.id].kind !== 'main'), 'no main quest left');
+  // level rises steadily with the story
+  const mains = rows.filter((x) => x.quest.startsWith('mq_'));
+  for (let i = 1; i < mains.length; i++) assert.ok(mains[i].level >= mains[i - 1].level);
+  assert.ok(at('mq_eagle') >= 6 && at('mq_eagle') <= 8, `level after mq_eagle: ${at('mq_eagle')}`);
+});
+
+console.log(`\n${passed} tests passed`);

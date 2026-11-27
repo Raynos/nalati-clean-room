@@ -10,7 +10,7 @@ export const ACTIVITIES: Record<string, ActivityDef> = {
     desc: 'A flat-out baiga from the crossroads cairn down the valley to the camp and back. Pure speed.',
     medals: { gold: 45, silver: 55, bronze: 70 },
     rewards: {
-      bronze: { xp: 120, tenge: 30, items: [{ item: 'bridle_rope' }] },
+      bronze: { xp: 80, tenge: 30, items: [{ item: 'bridle_rope' }] },
       silver: { xp: 180, tenge: 60, items: [{ item: 'blanket_felt' }] },
       gold: { xp: 260, tenge: 120, items: [{ item: 'saddle_red' }] },
     },
@@ -40,7 +40,7 @@ export const ACTIVITIES: Record<string, ActivityDef> = {
     desc: 'Snatch the goat from the scrum and carry it to the kazan. Points per goal. Ranks: Jigit, Batyr, Champion.',
     medals: { gold: 6, silver: 4, bronze: 2 },
     rewards: {
-      bronze: { xp: 200, tenge: 50, items: [{ item: 'charm_kamshy' }] },
+      bronze: { xp: 120, tenge: 50, items: [{ item: 'charm_kamshy' }] },
       silver: { xp: 380, tenge: 120, items: [{ item: 'bridle_kokpar' }] },
       gold: { xp: 600, tenge: 250, items: [{ item: 'blanket_snow' }] },
     },
@@ -50,8 +50,8 @@ export const ACTIVITIES: Record<string, ActivityDef> = {
     desc: 'Carry word from Aq Bulaq up Snow Lotus Valley to the eagle hunter\'s hut. Speed is respect.',
     medals: { gold: 75, silver: 95, bronze: 125 },
     rewards: {
-      bronze: { xp: 150, tenge: 40, items: [{ item: 'kumis', count: 3 }] },
-      silver: { xp: 250, tenge: 80, items: [{ item: 'boots_riding' }] },
+      bronze: { xp: 100, tenge: 40, items: [{ item: 'kumis', count: 3 }] },
+      silver: { xp: 150, tenge: 80, items: [{ item: 'boots_riding' }] },
       gold: { xp: 400, tenge: 160, items: [{ item: 'bridle_wind' }] },
     },
   },
