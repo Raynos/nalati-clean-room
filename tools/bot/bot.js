@@ -609,6 +609,7 @@ function bowFrame(a, keep = true) {
   } else if (B.t - B.bowT > 12) {
     B.bowT = B.t;
     B.bowClose = B.t + 20;
+    log(`BOW walk-in: 12 s of arrows without a hit on ${a.def.id} at ${d.toFixed(0)} m (it at ${a.x.toFixed(0)},${a.y.toFixed(0)},${a.z.toFixed(0)}, me ${P().x.toFixed(0)},${P().y.toFixed(0)},${P().z.toFixed(0)}): closing to 18 m`);
   }
   const far = B.bowClose > B.t ? 18 : 38;
   if (keep) {
