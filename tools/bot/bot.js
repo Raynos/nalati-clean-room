@@ -52,6 +52,10 @@ const B = {
   notes: [],
   engaged: new Map(),
   bossHp: new Map(),
+  noDefend: new Map(),
+  defTarget: null,
+  defHp: 0,
+  defT: 0,
   bossPos: new Map(),
 };
 window.__bot = B;
@@ -580,6 +584,7 @@ function threat(range = 14) {
   let bd = range;
   for (const a of enemies()) {
     if (!a.alive || a.hidden || !a.aggro || !sameRoom(a) || a.invulnerable) continue;
+    if ((B.noDefend.get(a) ?? 0) > B.t) continue; // found untouchable a moment ago
     const d = dist(a.x, a.z);
     if (d < bd) {
       bd = d;
@@ -1284,9 +1289,18 @@ function* barrowHall() {
 }
 
 function* fightUntilClear(range, maxSec) {
+  B.clearT = null;
   for (let t = 0; t < maxSec; t += DT) {
     const th = threat(range);
     if (!th) return;
+    if (th !== B.clearT || th.hp < B.clearHp - 1) {
+      B.clearT = th;
+      B.clearHp = th.hp;
+      B.clearT0 = t;
+    } else if (t - B.clearT0 > 6) {
+      B.noDefend.set(th, B.t + 20);
+      continue;
+    }
     B.doing = `fight ${th.def.id} (clear)`;
     if (g.player.mounted) mountedFrame(th);
     else meleeFrame(th);
@@ -1727,7 +1741,19 @@ function brain() {
     return;
   }
   // defend: something is biting, and the task is not already a fight
-  const th = threat(9);
+  let th = threat(9);
+  // one we cannot touch (an archer up on a ledge, a foe across the chasm): stop squaring up to it after 6 s
+  if (th) {
+    if (B.defTarget !== th || th.hp < B.defHp - 1) {
+      B.defTarget = th;
+      B.defHp = th.hp;
+      B.defT = B.t;
+    } else if (B.t - B.defT > 6) {
+      B.noDefend.set(th, B.t + 20);
+      B.defTarget = null;
+      th = null;
+    }
+  } else B.defTarget = null;
   // judge by the task's own label: the defend label itself must not count, or defending and the task
   // take turns frame by frame (the bot stood a minute in the hall's east door, half turning to a wight
   // and half walking away, never landing a blow)
