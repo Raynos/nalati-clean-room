@@ -380,10 +380,13 @@ test('full playthrough: arrival to the Sleeper in Gold', () => {
   enter(r, 'campfire');
   phase(r, 'dusk');
   enter(r, 'kurgan_field');
+  const captain = DATA.spawns.find((g) => g.id === 'ring_captain')!;
+  assert.ok(!L.spawnActive(captain), 'the Captain sleeps until the balbals are broken');
   killGroup(r, 'field_stones', 4);
   killGroup(r, 'field_stones_e', 2);
   killGroup(r, 'field_spears', 2);
   enter(r, 'stone_ring');
+  assert.ok(L.spawnActive(captain), 'and wakes for his own step');
   killGroup(r, 'ring_guard', 2);
   killGroup(r, 'ring_captain', 1);
   phase(r, 'night');
