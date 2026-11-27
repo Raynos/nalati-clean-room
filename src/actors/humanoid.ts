@@ -124,6 +124,8 @@ interface Ring {
   c: THREE.Color;
   bone: [number, number, number];
   em?: number;
+  /** Radius multiplier by angle (0 = front): jaws, flat faces. */
+  f?: (a: number) => number;
 }
 /** Written to aData.x: 1 = not drawn in first person (everything but the arms). */
 let fpHide = 1;
@@ -137,12 +139,24 @@ function tube(b: MeshBuilder, rings: Ring[], sides: number, capLo: boolean, capH
   const starts: number[] = [];
   rings.forEach((r, ri) => {
     starts.push(b.count);
+    // how fast the profile widens here: the normal tips up or down with it, so the form reads as round
+    let lo = ri;
+    let hi = ri;
+    while (lo > 0 && Math.abs(r.y - rings[lo].y) < 0.018) lo--;
+    while (hi < rings.length - 1 && Math.abs(rings[hi].y - r.y) < 0.018) hi++;
+    const dy = rings[hi].y - rings[lo].y;
+    const dr = (rings[hi].rx + rings[hi].rz - rings[lo].rx - rings[lo].rz) / 2;
+    const ny = Math.abs(dy) < 1e-4 ? 0 : Math.max(-2.6, Math.min(2.6, -dr / dy));
     for (let k = 0; k < n; k++) {
       const a = a0 + ((a1 - a0) * k) / sides;
       const sa = Math.sin(a);
       const ca = Math.cos(a);
+      const f = r.f ? r.f(a) : 1;
+      const hx = sa / r.rx;
+      const hz = ca / r.rz;
+      const hl = Math.hypot(hx, hz) || 1;
       b.bone = boneFn?.(ri, k, a, r) ?? r.bone;
-      b.vert(r.x + sa * r.rx, r.y, r.z + ca * r.rz, sa / r.rx, 0, ca / r.rz, paint?.(ri, k, a, r) ?? r.c, fpHide, r.em ?? 0);
+      b.vert(r.x + sa * r.rx * f, r.y, r.z + ca * r.rz * f, hx / hl, ny, hz / hl, paint?.(ri, k, a, r) ?? r.c, fpHide, r.em ?? 0);
     }
   });
   const asc = rings[rings.length - 1].y >= rings[0].y;
@@ -209,6 +223,14 @@ function box(b: MeshBuilder, cx: number, cy: number, cz: number, sx: number, sy:
   b.pop();
 }
 
+const _ico = new THREE.IcosahedronGeometry(1, 1);
+function blob(b: MeshBuilder, cx: number, cy: number, cz: number, sx: number, sy: number, sz: number, c: THREE.Color, bone: number, em = 0, rx = 0, ry = 0): void {
+  b.bone = [bone, bone, 0];
+  b.push().translate(cx, cy, cz).rotate(rx, ry, 0).scale(sx, sy, sz);
+  b.add(_ico, c, [fpHide, em]);
+  b.pop();
+}
+
 export function buildHumanGeometry(L: HumanLook): THREE.BufferGeometry {
   const b = new MeshBuilder();
   const k = L.bulk ?? 1;
@@ -223,7 +245,7 @@ export function buildHumanGeometry(L: HumanLook): THREE.BufferGeometry {
   const boots = col(L.boots);
   const armor = L.armor !== undefined ? col(L.armor) : null;
   const armorD = L.armor !== undefined ? col(L.armor, 0.72) : null;
-  const S = 12;
+  const S = 16;
 
   // ---- legs and boots
   for (const s of [1, -1]) {
@@ -243,10 +265,11 @@ export function buildHumanGeometry(L: HumanLook): THREE.BufferGeometry {
       { x: 0.097 * s, y: 0.9, z: 0, rx: 0.092 * k, rz: 0.1 * k, c: trous, bone: [th, B.hips, 0.35] },
       { x: 0.085 * s, y: 0.98, z: 0, rx: 0.09 * k, rz: 0.1 * k, c: trous, bone: [th, B.hips, 0.8] },
     ];
-    tube(b, leg, 8, true, true);
-    // foot with an upturned toe
-    box(b, x, 0.036, 0.04, 0.084 * k, 0.072, 0.22, boots, ft);
-    box(b, x, 0.05, 0.158, 0.064 * k, 0.05, 0.07, boots, ft, 0, -0.55);
+    tube(b, leg, 10, true, true);
+    // a soft boot with an upturned toe
+    blob(b, x, 0.042, 0.04, 0.05 * k, 0.042, 0.128, boots, ft);
+    blob(b, x, 0.03, -0.03, 0.046 * k, 0.03, 0.05, col(L.boots, 0.8), ft);
+    blob(b, x, 0.062, 0.158, 0.034 * k, 0.026, 0.05, boots, ft, 0, -0.6);
   }
 
   // ---- torso
@@ -322,10 +345,16 @@ export function buildHumanGeometry(L: HumanLook): THREE.BufferGeometry {
       { x: 0.194 * s, y: 1.45, z: 0, rx: 0.056 * k, rz: 0.066 * k, c: coat, bone: [up, B.chest, 0.55] },
       { x: 0.178 * s, y: 1.488, z: 0, rx: 0.03 * k, rz: 0.046 * k, c: coat, bone: [up, B.chest, 0.7] },
     ];
-    tube(b, arm, 8, false, true);
-    // hand: a mitt with a thumb
-    box(b, 0.228 * s, 0.862, 0.004, 0.036 * k, 0.11, 0.07 * k, skin, ha);
-    box(b, 0.224 * s, 0.875, 0.046, 0.026 * k, 0.05, 0.026, skin, ha);
+    tube(b, arm, 10, false, true);
+    // hand: palm tapering to the fingers, thumb forward
+    const hb2: [number, number, number] = [ha, ha, 0];
+    tube(b, [
+      { x: 0.229 * s, y: 0.802, z: 0.008, rx: 0.011 * k, rz: 0.026 * k, c: skin, bone: hb2 },
+      { x: 0.229 * s, y: 0.832, z: 0.008, rx: 0.018 * k, rz: 0.038 * k, c: skin, bone: hb2 },
+      { x: 0.228 * s, y: 0.874, z: 0.005, rx: 0.021 * k, rz: 0.041 * k, c: skin, bone: hb2 },
+      { x: 0.227 * s, y: 0.918, z: 0.002, rx: 0.024 * k, rz: 0.034 * k, c: skin, bone: hb2 },
+    ], 8, true, false);
+    blob(b, 0.224 * s, 0.866, 0.05, 0.013 * k, 0.03, 0.015, skin, ha, 0, 0.5);
   }
 
   fpHide = 1;
@@ -335,28 +364,62 @@ export function buildHumanGeometry(L: HumanLook): THREE.BufferGeometry {
   const HS = 1.12;
   const stone = !!L.stone;
   const headPaint: Paint = (_ri, _k, a, r) => (!stone && ((Math.cos(a) < 0.12 && r.y > 1.62) || r.y > 1.765) ? hair : undefined);
+  const hbn: [number, number, number] = [B.head, B.head, 0];
+  // an egg, not a can: the jaw narrows and comes forward, the face is a little flat, the crown closes
+  const jaw = (a: number): number => 1 - 0.07 * (1 - Math.cos(a));
+  const face = (a: number): number => 1 - 0.05 * Math.pow(Math.max(0, Math.cos(a)), 6);
+  const skinAt = (y: number): THREE.Color => col(L.skin, y > 1.74 ? 0.82 : y < 1.6 ? 0.86 : y < 1.64 ? 0.95 : 1);
+  const hd = (y: number, z: number, rx: number, rz: number, f?: (a: number) => number, c = skinAt(y)): Ring => ({ x: 0, y, z: hz + z, rx: rx * HS, rz: rz * HS, c, bone: hbn, f });
   const head: Ring[] = [
-    { x: 0, y: 1.578, z: hz + 0.022, rx: 0.046 * HS, rz: 0.056 * HS, c: skin, bone: [B.head, B.head, 0] },
-    { x: 0, y: 1.612, z: hz + 0.008, rx: 0.074 * HS, rz: 0.09 * HS, c: skin, bone: [B.head, B.head, 0] },
-    { x: 0, y: 1.66, z: hz, rx: 0.09 * HS, rz: 0.104 * HS, c: skin, bone: [B.head, B.head, 0] },
-    { x: 0, y: 1.715, z: hz, rx: 0.094 * HS, rz: 0.108 * HS, c: skin, bone: [B.head, B.head, 0] },
-    { x: 0, y: 1.77, z: hz - 0.004, rx: 0.084 * HS, rz: 0.098 * HS, c: skin, bone: [B.head, B.head, 0] },
-    { x: 0, y: 1.808, z: hz - 0.006, rx: 0.05 * HS, rz: 0.06 * HS, c: stone ? skin : hair, bone: [B.head, B.head, 0] },
+    hd(1.572, 0.03, 0.03, 0.036, jaw),
+    hd(1.59, 0.022, 0.056, 0.068, jaw),
+    hd(1.618, 0.012, 0.074, 0.088, jaw),
+    hd(1.655, 0.004, 0.087, 0.101, face),
+    hd(1.695, 0, 0.093, 0.107, face),
+    hd(1.735, 0, 0.094, 0.108, face),
+    hd(1.772, -0.003, 0.088, 0.102),
+    hd(1.8, -0.005, 0.072, 0.085, undefined, stone ? skin : hair),
+    hd(1.822, -0.006, 0.044, 0.053, undefined, stone ? skin : hair),
   ];
-  tube(b, head, 10, true, true, headPaint);
+  tube(b, head, 16, true, true, headPaint);
   const eyeC = L.eyes !== undefined ? col(L.eyes) : col(0x140e0c);
   const eyeEm = L.eyes !== undefined ? 1 : 0;
+  const fz = hz + 0.115;
   for (const s of [1, -1]) {
-    box(b, 0.04 * s, 1.703, hz + 0.1 * HS, 0.03, eyeEm ? 0.016 : 0.012, 0.014, eyeC, B.head, eyeEm);
-    if (!stone) box(b, 0.041 * s, 1.724, hz + 0.101 * HS, 0.04, 0.008, 0.012, hair, B.head);
-    box(b, 0.096 * HS * s, 1.68, hz, 0.014, 0.04, 0.03, col(L.skin, 0.9), B.head);
+    // almond eyes under a brow; ears
+    blob(b, 0.04 * s, 1.704, fz - 0.004, 0.0145, eyeEm ? 0.011 : 0.0072, 0.007, eyeC, B.head, eyeEm, 0, 0.3 * s);
+    if (!stone) {
+      b.bone = hbn;
+      b.push().translate(0.042 * s, 1.727, fz - 0.001).rotate(0, 0.3 * s, -0.12 * s);
+      b.add(new THREE.BoxGeometry(0.04, 0.007, 0.01), hair, [fpHide, 0]);
+      b.pop();
+    }
+    blob(b, 0.1 * HS * s, 1.684, hz - 0.004, 0.011, 0.028, 0.019, col(L.skin, 0.9), B.head);
   }
-  box(b, 0, 1.672, hz + 0.112 * HS, 0.026, 0.05, 0.03, col(L.skin, 0.93), B.head, 0, -0.25);
-  if (!stone) box(b, 0, 1.628, hz + 0.094 * HS, 0.04, 0.007, 0.01, col(L.skin, 0.55), B.head);
+  {
+    // nose: a wedge from the bridge to the tip
+    b.bone = hbn;
+    const nc = col(L.skin, 0.95);
+    const nd = col(L.skin, 0.82);
+    const br = b.vert(0, 1.722, fz - 0.002, 0, 0.3, 1, nc, fpHide, 0);
+    const tip = b.vert(0, 1.672, fz + 0.03, 0, -0.2, 1, nc, fpHide, 0);
+    const nl = b.vert(0.018, 1.664, fz - 0.002, 0.8, -0.1, 0.5, nd, fpHide, 0);
+    const nr = b.vert(-0.018, 1.664, fz - 0.002, -0.8, -0.1, 0.5, nd, fpHide, 0);
+    b.tri(br, tip, nl);
+    b.tri(br, nr, tip);
+    b.tri(tip, nr, nl);
+  }
+  if (!stone) box(b, 0, 1.63, hz + 0.111, 0.04, 0.006, 0.01, col(L.skin, 0.55), B.head);
   if (L.beard) {
     const long = L.beard > 1;
-    box(b, 0, long ? 1.56 : 1.59, hz + 0.075 * HS, long ? 0.085 : 0.1, long ? 0.15 : 0.06, 0.05, hair, B.head, 0, 0.12);
-    box(b, 0, 1.636, hz + 0.1 * HS, 0.075, 0.014, 0.014, hair, B.head);
+    blob(b, 0, 1.59, hz + 0.088, 0.056, 0.04, 0.034, hair, B.head, 0, 0.1);
+    if (long) blob(b, 0, 1.535, hz + 0.092, 0.03, 0.062, 0.024, hair, B.head, 0, 0.16);
+    for (const s of [1, -1]) {
+      b.bone = hbn;
+      b.push().translate(0.022 * s, 1.639, hz + 0.113).rotate(0, 0.35 * s, -0.28 * s).scale(0.026, 0.008, 0.009);
+      b.add(_ico, hair, [fpHide, 0]);
+      b.pop();
+    }
   }
 
   // ---- headgear
@@ -366,19 +429,19 @@ export function buildHumanGeometry(L: HumanLook): THREE.BufferGeometry {
   const hr = (y: number, rx: number, rz: number, c: THREE.Color, z = hz): Ring => ({ x: 0, y, z, rx: rx * HS, rz: rz * HS, c, bone: hb });
   switch (L.hat) {
     case 'kalpak':
-      tube(b, [hr(1.752, 0.104, 0.118, ht), hr(1.8, 0.136, 0.148, ht), hr(1.802, 0.104, 0.116, hc), hr(1.9, 0.088, 0.098, hc), hr(1.975, 0.04, 0.045, hc)], 10, false, true);
+      tube(b, [hr(1.752, 0.104, 0.118, ht), hr(1.8, 0.136, 0.148, ht), hr(1.802, 0.104, 0.116, hc), hr(1.9, 0.088, 0.098, hc), hr(1.975, 0.04, 0.045, hc)], 16, false, true);
       break;
     case 'fur':
-      tube(b, [hr(1.725, 0.108, 0.122, ht), hr(1.75, 0.128, 0.142, ht), hr(1.8, 0.126, 0.14, ht), hr(1.815, 0.104, 0.116, hc), hr(1.875, 0.08, 0.09, hc), hr(1.905, 0.035, 0.04, hc)], 10, false, true);
+      tube(b, [hr(1.725, 0.108, 0.122, ht), hr(1.75, 0.128, 0.142, ht), hr(1.8, 0.126, 0.14, ht), hr(1.815, 0.104, 0.116, hc), hr(1.875, 0.08, 0.09, hc), hr(1.905, 0.035, 0.04, hc)], 16, false, true);
       // ear and neck flaps
-      tube(b, [hr(1.6, 0.11, 0.115, ht, hz - 0.012), hr(1.67, 0.112, 0.122, ht, hz - 0.01), hr(1.74, 0.11, 0.124, ht, hz - 0.006)], 6, false, false, undefined, undefined, Math.PI * 0.42, Math.PI * 1.58);
+      tube(b, [hr(1.6, 0.11, 0.115, ht, hz - 0.012), hr(1.67, 0.112, 0.122, ht, hz - 0.01), hr(1.74, 0.11, 0.124, ht, hz - 0.006)], 10, false, false, undefined, undefined, Math.PI * 0.42, Math.PI * 1.58);
       break;
     case 'helmet':
-      tube(b, [hr(1.735, 0.103, 0.117, ht), hr(1.752, 0.108, 0.122, hc), hr(1.82, 0.094, 0.106, hc), hr(1.885, 0.055, 0.062, hc), hr(1.92, 0.016, 0.016, hc), hr(2.0, 0.008, 0.008, ht)], 10, false, true);
-      tube(b, [hr(1.56, 0.118, 0.12, col(L.hatColor, 0.7), hz - 0.012), hr(1.65, 0.11, 0.12, col(L.hatColor, 0.8), hz - 0.008), hr(1.745, 0.105, 0.12, col(L.hatColor, 0.7), hz - 0.004)], 6, false, false, undefined, undefined, Math.PI * 0.38, Math.PI * 1.62);
+      tube(b, [hr(1.735, 0.103, 0.117, ht), hr(1.752, 0.108, 0.122, hc), hr(1.82, 0.094, 0.106, hc), hr(1.885, 0.055, 0.062, hc), hr(1.92, 0.016, 0.016, hc), hr(2.0, 0.008, 0.008, ht)], 16, false, true);
+      tube(b, [hr(1.56, 0.118, 0.12, col(L.hatColor, 0.7), hz - 0.012), hr(1.65, 0.11, 0.12, col(L.hatColor, 0.8), hz - 0.008), hr(1.745, 0.105, 0.12, col(L.hatColor, 0.7), hz - 0.004)], 10, false, false, undefined, undefined, Math.PI * 0.38, Math.PI * 1.62);
       break;
     case 'scarf':
-      tube(b, [hr(1.735, 0.104, 0.118, hc), hr(1.78, 0.118, 0.13, ht), hr(1.782, 0.118, 0.13, hc), hr(1.85, 0.1, 0.112, hc), hr(1.89, 0.045, 0.05, hc)], 10, false, true);
+      tube(b, [hr(1.735, 0.104, 0.118, hc), hr(1.78, 0.118, 0.13, ht), hr(1.782, 0.118, 0.13, hc), hr(1.85, 0.1, 0.112, hc), hr(1.89, 0.045, 0.05, hc)], 16, false, true);
       tube(b, [
         { x: 0, y: 1.42, z: -0.01, rx: 0.2 * k, rz: 0.15 * k, c: hc, bone: [B.chest, B.chest, 0] },
         { x: 0, y: 1.52, z: -0.006, rx: 0.14, rz: 0.125, c: hc, bone: [B.chest, B.head, 0.5] },
@@ -386,15 +449,15 @@ export function buildHumanGeometry(L: HumanLook): THREE.BufferGeometry {
       ], 8, false, false, undefined, undefined, Math.PI * 0.3, Math.PI * 1.7);
       break;
     case 'cap':
-      tube(b, [hr(1.755, 0.098, 0.112, ht), hr(1.785, 0.094, 0.108, hc), hr(1.83, 0.07, 0.08, hc), hr(1.85, 0.02, 0.024, hc)], 10, false, true);
+      tube(b, [hr(1.755, 0.098, 0.112, ht), hr(1.785, 0.094, 0.108, hc), hr(1.83, 0.07, 0.08, hc), hr(1.85, 0.02, 0.024, hc)], 16, false, true);
       break;
     case 'crown': {
-      tube(b, [hr(1.735, 0.104, 0.118, hc), hr(1.8, 0.1, 0.112, hc), hr(1.9, 0.07, 0.078, hc), hr(2.02, 0.03, 0.032, hc), hr(2.16, 0.006, 0.006, ht)], 10, false, true);
+      tube(b, [hr(1.735, 0.104, 0.118, hc), hr(1.8, 0.1, 0.112, hc), hr(1.9, 0.07, 0.078, hc), hr(2.02, 0.03, 0.032, hc), hr(2.16, 0.006, 0.006, ht)], 16, false, true);
       for (let i = 0; i < 6; i++) {
         const a = (i / 6) * Math.PI * 2;
         box(b, Math.sin(a) * 0.105 * HS, 1.83, hz + Math.cos(a) * 0.118 * HS, 0.022, 0.13, 0.022, hc, B.head, 0.4);
       }
-      tube(b, [hr(1.56, 0.118, 0.12, col(L.hatColor, 0.7), hz - 0.012), hr(1.745, 0.105, 0.12, col(L.hatColor, 0.8), hz - 0.004)], 6, false, false, undefined, undefined, Math.PI * 0.38, Math.PI * 1.62);
+      tube(b, [hr(1.56, 0.118, 0.12, col(L.hatColor, 0.7), hz - 0.012), hr(1.745, 0.105, 0.12, col(L.hatColor, 0.8), hz - 0.004)], 10, false, false, undefined, undefined, Math.PI * 0.38, Math.PI * 1.62);
       break;
     }
     case 'hood':
@@ -402,7 +465,7 @@ export function buildHumanGeometry(L: HumanLook): THREE.BufferGeometry {
         { x: 0, y: 1.44, z: -0.01, rx: 0.19 * k, rz: 0.14 * k, c: hc, bone: [B.chest, B.chest, 0] },
         { x: 0, y: 1.53, z: 0, rx: 0.125, rz: 0.12, c: hc, bone: [B.chest, B.head, 0.5] },
         hr(1.6, 0.108, 0.125, ht), hr(1.602, 0.108, 0.125, hc), hr(1.7, 0.112, 0.128, hc), hr(1.79, 0.1, 0.116, hc), hr(1.845, 0.05, 0.06, hc),
-      ], 10, false, true, undefined, undefined);
+      ], 16, false, true, undefined, undefined);
       // the face shows through an opening: paint it back in front
       box(b, 0, 1.7, hz + 0.118 * HS, 0.11, 0.05, 0.02, skin, B.head);
       for (const s of [1, -1]) box(b, 0.034 * s, 1.703, hz + 0.13 * HS, 0.03, 0.012, 0.01, eyeC, B.head, eyeEm);
