@@ -377,6 +377,9 @@ function escapeTelegraph() {
   for (const tl of tels) {
     const left = tl.dur - tl.t;
     if (left > 1.1) continue;
+    // only the big blows: archers' lines come all the time and stepping aside from each one gets nowhere
+    const ad = tl.actor && tl.actor.def;
+    if (!ad || ad.tier === 'normal' || ad.archetype === 'wightArcher') continue;
     const dx = p.x - tl.x;
     const dz = p.z - tl.z;
     const sy = Math.sin(tl.yaw);
