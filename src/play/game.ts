@@ -241,6 +241,7 @@ export class Game {
         audio.stinger('discover');
       },
       onKhanBurst: (k) => {
+        this.combat.enc.hush();
         this.rig.shake(1);
         engine.fx.flash.setRGB(1.6, 1.3, 0.8);
         audio.play('giant_slam');

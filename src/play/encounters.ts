@@ -443,6 +443,12 @@ export class Encounters {
     return this.addActor(def, x, z, opts.group ?? '', opts.room ?? '', 6, null, null, false);
   }
 
+  /** Drop every warning and shot in the air (the fight just moved somewhere else). Actors stay. */
+  hush(): void {
+    while (this.projs.length) this.dropProj(this.projs.length - 1);
+    while (this.tels.length) this.dropTel(this.tels.length - 1);
+  }
+
   /** Remove everything (zone reset, player death respawn far away). */
   clear(): void {
     while (this.recs.length) this.removeRec(this.recs.length - 1);

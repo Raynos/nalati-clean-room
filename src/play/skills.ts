@@ -228,11 +228,15 @@ export class Skills {
       }
       case 'volley': {
         // three arrows in a fan
-        for (let i = -1; i <= 1; i++) c.skillShot('bow', { power: P, yaw: i * 0.075, speed: 70, force: 0.5 });
+        p.drawFor(0.14);
+        this.at(0.14, () => {
+          for (let i = -1; i <= 1; i++) c.skillShot('bow', { power: P, yaw: i * 0.075, speed: 70, force: 0.5 });
+        });
         break;
       }
       case 'piercing': {
         // one breath, one arrow through everything
+        p.drawFor(0.32);
         this.audio.play('bow_full', { vol: 0.9 });
         this.at(0.32, () => c.skillShot('bow', { power: P, speed: 120, force: 0.9, pierce: 6 }));
         break;

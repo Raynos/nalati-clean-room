@@ -111,6 +111,7 @@ export class Player {
   private dashT = 0;
   /** Forward speed of a skill's rush (0: an ordinary dodge). */
   private rushSpeed = 0;
+  private skillDraw = 0;
   /** A skill move is playing: the body commits like a swing but strikes when the skill says. */
   private skilling = false;
   /** Whole-body spin for a whirling cut: seconds left, length, turns. */
@@ -222,6 +223,11 @@ export class Player {
   /** True when a skill move may start: alive, not mid-swing, not dashing, not being broken in. */
   get canAct(): boolean {
     return this.alive && !this.frozen && !this.act && this.dashT <= 0 && !this.bronc;
+  }
+
+  /** Skill: pull the bow to full over `dur` seconds, then let the string go (the skill looses the arrow). */
+  drawFor(dur: number): void {
+    this.skillDraw = dur;
   }
 
   /** Pay stamina for a skill; breath comes back after the usual pause. False (and nothing spent) if there is not enough. */
@@ -538,7 +544,12 @@ export class Player {
     const cls = this.rangedClass;
     const firing = input.held('fire');
     if (cls === 'bow') {
-      if (firing && !this.act) {
+      if (this.skillDraw > 0) {
+        // a skill is drawing the bow: the string comes back fast and lets go on its own
+        this.skillDraw -= dt;
+        this.draw = this.skillDraw > 0 ? Math.min(1, this.draw + dt / 0.22) : 0;
+        this.fireHeld = false;
+      } else if (firing && !this.act) {
         if (!this.fireHeld) {
           if (this.stamina < 6) {
             this.staminaWarn = 0.6;
