@@ -989,9 +989,16 @@ function* enterBarrow() {
   if (g.player.room) return;
   yield* travelTo(BARROW_DOOR.x, BARROW_DOOR.z + 2.2, { tol: 1.6, foot: true, mount: 'no' });
   if (g.player.mounted) yield* dismount();
-  for (let k = 0; k < 60 * 6 && !g.player.room; k++) {
+  // the game moves you through the door after a real-time fade (setTimeout), which fast-forward outruns:
+  // after each tap give it a couple of wall-clock seconds
+  const t0 = performance.now();
+  let tapped = -1e9;
+  for (let k = 0; k < 60 * 120 && !g.player.room && performance.now() - t0 < 12000; k++) {
     const pr = g.director.prompt;
-    if (pr && pr.id === 'barrow_door' && k % 30 === 0) C.tap.add('interact');
+    if (pr && pr.id === 'barrow_door' && performance.now() - tapped > 2500) {
+      C.tap.add('interact');
+      tapped = performance.now();
+    }
     C.yaw = yawTo(BARROW_DOOR.x - P().x, BARROW_DOOR.z - P().z);
     yield;
   }

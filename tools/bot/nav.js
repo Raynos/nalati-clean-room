@@ -340,13 +340,15 @@ export function buildBarrow() {
       // doorways join boxes edge to edge: the margin would close them
       if (!ok) {
         for (const b of BOXES) {
-          const inx = x >= b.x - b.w / 2 - 0.01 && x <= b.x + b.w / 2 + 0.01;
-          const inz = z >= b.z - b.d / 2 - 0.01 && z <= b.z + b.d / 2 + 0.01;
+          // within a margin of both boxes: the cells either side of the shared edge
+          const e = m + 0.01;
+          const inx = x >= b.x - b.w / 2 - e && x <= b.x + b.w / 2 + e;
+          const inz = z >= b.z - b.d / 2 - e && z <= b.z + b.d / 2 + e;
           if (!inx || !inz) continue;
           for (const c of BOXES) {
             if (c === b) continue;
-            const cinx = x >= c.x - c.w / 2 - 0.01 && x <= c.x + c.w / 2 + 0.01;
-            const cinz = z >= c.z - c.d / 2 - 0.01 && z <= c.z + c.d / 2 + 0.01;
+            const cinx = x >= c.x - c.w / 2 - e && x <= c.x + c.w / 2 + e;
+            const cinz = z >= c.z - c.d / 2 - e && z <= c.z + c.d / 2 + e;
             if (cinx && cinz) {
               // on the shared edge: open if well inside both boxes along the edge
               const ex = Math.min(b.x + b.w / 2, c.x + c.w / 2) - Math.max(b.x - b.w / 2, c.x - c.w / 2);
@@ -368,7 +370,7 @@ export function buildBarrow() {
       let c = ok ? 1 : 0;
       // the gap in the span: a jump
       const sp = CHASM.span;
-      if (x >= CHASM.gap.x0 - 0.01 && x <= CHASM.gap.x1 + 0.01 && Math.abs(z - sp.z) <= sp.w / 2 - m) {
+      if (x >= CHASM.gap.x0 - m - 0.01 && x <= CHASM.gap.x1 + m + 0.01 && Math.abs(z - sp.z) <= sp.w / 2 - m) {
         c = 1.5;
         grid.flag[j * nx + i] = 1;
       }
