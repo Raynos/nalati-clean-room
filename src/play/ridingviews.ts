@@ -77,7 +77,7 @@ function beamMaterial(hex: number): THREE.ShaderMaterial {
       uniform float uTime; uniform vec3 uColor; uniform float uPower; varying vec2 vUv;
       void main() {
         float rise = fract(vUv.y * 3.0 - uTime * 0.35);
-        float a = pow(1.0 - vUv.y, 1.6) * (0.5 + 0.5 * smoothstep(0.0, 0.3, rise) * smoothstep(1.0, 0.5, rise)) * uPower;
+        float a = pow(clamp(1.0 - vUv.y, 0.0, 1.0), 1.6) * (0.5 + 0.5 * smoothstep(0.0, 0.3, rise) * smoothstep(1.0, 0.5, rise)) * uPower;
         gl_FragColor = vec4(uColor * a * 2.4, a);
       }`,
     transparent: true,
@@ -171,8 +171,9 @@ export class RidingViews {
       }
       const stones = new THREE.Mesh(kb.build(), paintMaterial({ brush: 0.3 }));
       const beam = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1, 32, 1, true), beamMaterial(k ? 0xff7a5a : 0x7ae89a));
-      beam.scale.set(1, 9, 1);
-      beam.position.y = 4.5;
+      beam.scale.set(1, 5, 1);
+      beam.position.y = 2.5;
+      (beam.material as THREE.ShaderMaterial).uniforms.uPower.value = 0.4;
       g.add(stones, beam);
       g.visible = false;
       this.kazans.push(g);
