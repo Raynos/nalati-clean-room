@@ -51,6 +51,8 @@ const B = {
   doing: '',
   notes: [],
   engaged: new Map(),
+  bossHp: new Map(),
+  bossPos: new Map(),
 };
 window.__bot = B;
 
@@ -1492,7 +1494,7 @@ function beginStep(key) {
   const q = g.logic.data.quests[id];
   B.cur = {
     key, title: q ? q.title + ' / ' + (q.steps[Number(s)]?.text ?? '') : key, qlevel: q ? q.level : 0,
-    t0: B.t, secs: 0, deaths: 0, lvl0: g.logic.level, lvl1: g.logic.level, dmg: 0, potions: 0, gear: gearLine(), notes: [], result: '', tenge: g.logic.tenge, hits: {}, dodges: 0,
+    t0: B.t, secs: 0, deaths: 0, lvl0: g.logic.level, lvl1: g.logic.level, dmg: 0, potions: 0, gear: gearLine(), notes: [], result: '', tenge: g.logic.tenge, hits: {}, dodges: 0, landed: {},
     xp0: g.logic.xp,
   };
   if (Number(s) === 0 && q && q.level > g.logic.level) note(`quest level ${q.level} but player level ${g.logic.level}`);
@@ -1516,6 +1518,10 @@ function endStep(result) {
   const hs = Object.entries(c.hits).sort((x, y) => y[1].sum - x[1].sum);
   const big = hs.filter(([id, h]) => c.deaths > 0 || (g.logic.data.enemies[id]?.tier ?? 'normal') !== 'normal' || h.sum > 150);
   if (big.length) c.notes.push('hits taken (hp ' + g.player.maxHp + '): ' + big.slice(0, 4).map(([id, h]) => `${id} ${h.n}x avg ${Math.round(h.sum / h.n)} max ${Math.round(h.max)}`).join('; ') + (c.dodges ? `; ${c.dodges} telegraph escapes` : ''));
+  for (const [id, h] of Object.entries(c.landed)) {
+    if (h.n < 3) continue;
+    c.notes.push(`blows landed on ${id}: ${h.n} (${(h.n / Math.max(c.secs, 1) * 60).toFixed(1)}/min), avg ${Math.round(h.sum / h.n)} max ${Math.round(h.max)}, ${Math.round(h.sum)} in all`);
+  }
   B.steps.push(c);
   B.cur = null;
 }
@@ -1572,6 +1578,29 @@ function recordHit(amount, fx, fz) {
   h.max = Math.max(h.max, amount);
 }
 
+/** Blows landed on elites and bosses this step (from their health, every frame), and a trace line every 3 s. */
+function watchBosses() {
+  const c = B.cur;
+  for (const a of g.combat.enc.actors) {
+    if (!a.def || a.def.tier === 'normal' || !a.alive) continue;
+    const lh = B.bossHp.get(a);
+    if (lh !== undefined && a.hp < lh - 0.5 && c) {
+      const h = (c.landed[a.def.id] ??= { n: 0, sum: 0, max: 0 });
+      h.n++;
+      h.sum += lh - a.hp;
+      h.max = Math.max(h.max, lh - a.hp);
+    }
+    B.bossHp.set(a, a.hp);
+    if (B.opts.trace && a.def.tier === 'boss' && a.aggro && B.frames % 180 === 0) {
+      const pv = B.bossPos.get(a);
+      const sp = pv ? Math.hypot(a.x - pv.x, a.z - pv.z) / Math.max(1e-3, B.t - pv.t) : 0;
+      B.bossPos.set(a, { x: a.x, z: a.z, t: B.t });
+      const st = g.steed;
+      log(`TRACE ${a.def.id} ph${a.phase ?? '-'} hp ${Math.round(a.hp)} d ${dist(a.x, a.z).toFixed(1)} his speed ${sp.toFixed(1)} mine ${g.player.mounted ? st.speed.toFixed(1) : 'foot'} stam ${st.stamina !== undefined ? Math.round(st.stamina) : '-'} pose ${a.pose} doing ${B.doing}`);
+    }
+  }
+}
+
 /** Elites and bosses: how long from the first blow either way to the kill. */
 function watchElites() {
   for (const a of g.combat.enc.actors) {
@@ -1605,6 +1634,7 @@ function observe() {
   }
   lastAlive = p.alive;
   if (B.frames % 15 === 0) watchElites();
+  watchBosses();
   // under the floor on the surface
   if (!p.room && p.alive) {
     const gy = g.world.ground(p.pos.x, p.pos.z);

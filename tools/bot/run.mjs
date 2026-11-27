@@ -16,6 +16,7 @@
 //   --grind-slack N  levels under the quest level that are fine (default 1)
 //   --session S  browser session (default nalati-bot; must start with nalati-bot)
 //   --patch-bow survey: chain player.onShoot to the arrow simulation (missing in game.ts)
+//   --trace     a line every 3 s on a boss fight (distance, speeds, stamina, pose)
 //   --query     extra URL query (e.g. "hour=19&freeze") appended as is
 
 import { execFileSync } from 'node:child_process';
@@ -40,6 +41,7 @@ const opts = {
 if (val('--from', '')) opts.from = val('--from', '');
 if (flag('--patch-bow')) opts.patchBow = true;
 if (flag('--grind')) opts.grind = true;
+if (flag('--trace')) opts.trace = true;
 if (val('--grind-slack', '')) opts.grindSlack = Number(val('--grind-slack', '1'));
 if (val('--hour', '')) opts.hour = Number(val('--hour', ''));
 const minutes = Number(val('--minutes', 60));
