@@ -392,6 +392,11 @@ export class Player {
 
     // ---- attacks
     this.blocking = live && !first && input.held('block') && !this.act && this.dashT <= 0;
+    // a guard is raised with steel: the blade comes out if it was at the hip
+    if (this.blocking && this.hand !== 'melee') {
+      this.hand = 'melee';
+      this.human.hold('melee');
+    }
     this.blockT = this.blocking ? this.blockT + dt : 0;
     if (live && !first) {
       if (input.hit('attack')) {

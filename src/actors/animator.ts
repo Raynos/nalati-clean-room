@@ -458,12 +458,13 @@ export class HumanAnimator {
 
     // ---------------- block
     if (s.block > 0.001) {
+      // an open guard: hilt out before the chest, the blade up and outward, the off hand tucked in behind it
       const w = s.block;
-      this.set(J.aR, -72, 42, 0, w);
-      this.set(J.fR, -84, 0, 0, w);
-      this.set(J.hR, -34, 0, 0, w);
-      this.set(J.aL, -58, -30, 0, w);
-      this.set(J.fL, -92, 0, 0, w);
+      this.set(J.aR, -64, 36, 0, w);
+      this.set(J.fR, -78, 0, 0, w);
+      this.set(J.hR, -20, 0, -40, w);
+      this.set(J.aL, -34, -22, 0, w);
+      this.set(J.fL, -96, 0, 0, w);
       this.add(J.sp, 8 * w);
     }
 
