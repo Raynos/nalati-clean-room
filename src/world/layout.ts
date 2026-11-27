@@ -165,6 +165,10 @@ export const STREAM: P2[] = catmull(
   10,
 );
 const streamField = new LineField(STREAM, 30);
+/** Distance to the Snow Lotus stream (99 beyond 30 m, and where it has joined the river). */
+export function streamDist(x: number, z: number): number {
+  return z < 150 && streamField.query(x, z, tmp) ? tmp.d : 99;
+}
 /** Valley axis of Snow Lotus Valley (stream source side first is not needed). */
 const LOTUS_AXIS: P2[] = catmull([P(-24, -10), P(-46, -34), P(-68, -54), P(-80, -80), P(-102, -98), P(-112, -122), P(-132, -134), P(-140, -153), P(-166, -180)], 8);
 const lotusField = new LineField(LOTUS_AXIS, 140);

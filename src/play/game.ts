@@ -33,7 +33,7 @@ import { Front } from '../ui/front.ts';
 import { Skills } from './skills.ts';
 import { Menus } from '../ui/menus.ts';
 import { paintMap } from '../ui/mappaint.ts';
-import { HALF, POIS } from '../world/layout.ts';
+import { HALF, POIS, braidDist, streamDist } from '../world/layout.ts';
 
 const _f = new THREE.Vector3();
 const _aimAt = { x: 0, y: 0, z: 0 };
@@ -432,6 +432,7 @@ export class Game {
     this.skyViews = new SkyViews(engine, this.eagle, this.weather, this.wildlife, this.birds, ground);
     engine.scene.add(this.skyViews.group);
     this.worldViews = new WorldViews(engine, physics, this.director, this.combat.fx);
+    this.worldViews.fall = { top: this.world.water.fallTop, foot: this.world.water.fallFoot };
     engine.scene.add(this.worldViews.group);
     this.combat.onShotRest = (x, y, z) => {
       if (!this.director.arrowHit(x, y, z)) return false;
@@ -1262,6 +1263,18 @@ export class Game {
     }
     audio.loop('cave_drone', below ? 0.55 : 0);
     audio.loop('wind', below ? 0 : 0.35 + world.sky.storm * 0.5 + this.weather.wind.gust * 0.25, 0.4);
+    // water is heard before it is seen: the braided river, the stream down the valley, the fall
+    {
+      const px = player.pos.x;
+      const pz = player.pos.z;
+      const river = below || pz < 60 ? 0 : clamp(1 - braidDist(px, pz) / 48, 0, 1);
+      const stream = below ? 0 : clamp(1 - streamDist(px, pz) / 20, 0, 1);
+      const foot = world.water.fallFoot;
+      const fall = below ? 0 : clamp(1 - Math.hypot(px - foot.x, pz - foot.z, (player.pos.y - foot.y) * 0.5) / 75, 0, 1);
+      audio.loop('river', river * river * 0.7);
+      audio.loop('stream', stream * (1 - fall) * 0.8);
+      audio.loop('waterfall', fall * fall * 1.1);
+    }
     audio.loop('gallop_wind', player.mounted ? clamp(Math.abs(steed.speed) / GAITS.gallop, 0, 1) * 0.8 : 0);
     audio.loop('grass_rustle', below ? 0 : clamp(player.speed / 8, 0, 1) * (player.inTallGrass ? 0.9 : 0.25));
     audio.loop('birds_day', !below && (phase === 'day' || phase === 'dawn') ? 0.4 : 0);

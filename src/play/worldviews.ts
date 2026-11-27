@@ -182,6 +182,9 @@ export class WorldViews {
   private m = new THREE.Matrix4();
   private acc = new Float32Array(256);
   private time = 0;
+  /** The waterfall's lip and foot (set by the game): mist boils where it strikes and drifts off the pool. */
+  fall: { top: THREE.Vector3; foot: THREE.Vector3 } | null = null;
+  private fallAcc = 0;
 
   constructor(engine: Engine, physics: Physics, director: Director, fx: Fx) {
     this.director = director;
@@ -330,7 +333,35 @@ export class WorldViews {
       slot++;
     }
 
-    // ---- pickups and their beacons
+    // ---- the waterfall: spray thrown from the strike, mist rolling off the pool and climbing the face
+    if (this.fall) {
+      const f = this.fall.foot;
+      const t = this.fall.top;
+      const d = Math.hypot(f.x - cam.x, f.z - cam.z);
+      if (d < 170) {
+        const run = Math.hypot(f.x - t.x, f.z - t.z) || 1;
+        const ux = (f.x - t.x) / run;
+        const uz = (f.z - t.z) / run;
+        this.fallAcc += dt * (d < 70 ? 16 : 8);
+        while (this.fallAcc >= 1) {
+          this.fallAcc -= 1;
+          const side = rnd(2.6);
+          const k = r01();
+          if (k < 0.55) {
+            // the pool
+            P0.emit(P.puff, f.x - uz * side + ux * (0.5 + rnd(1.2)), f.y + 0.2 + r01() * 0.6, f.z + ux * side + uz * (0.5 + rnd(1.2)), ux * (0.5 + r01() * 0.9) + rnd(0.3), 0.5 + r01() * 1.1, uz * (0.5 + r01() * 0.9) + rnd(0.3), 2.8 + r01() * 2.2, 0.5, 2.6 + r01() * 1.4, 0.78, 0.85, 0.94, -0.05, 0.35);
+          } else if (k < 0.8) {
+            // where the fall strikes the face, a third of the way up
+            const h = 0.25 + r01() * 0.2;
+            P0.emit(P.puff, f.x - ux * run * h * 0.75 - uz * side * 0.7, f.y + (t.y - f.y) * h, f.z - uz * run * h * 0.75 + ux * side * 0.7, ux * (0.8 + r01()) + rnd(0.3), 0.3 + r01() * 0.9, uz * (0.8 + r01()) + rnd(0.3), 1.8 + r01() * 1.4, 0.35, 1.8 + r01(), 0.84, 0.9, 0.97, 0.1, 0.4);
+          } else if (d < 70) {
+            // drops flung out of the pool
+            P0.emit(P.streak, f.x - uz * side * 0.8, f.y + 0.3, f.z + ux * side * 0.8, ux * (1 + r01() * 2.5) + rnd(1.2), 2.5 + r01() * 3.5, uz * (1 + r01() * 2.5) + rnd(1.2), 0.6 + r01() * 0.5, 0.05, 0.02, 0.9, 0.95, 1, 9, 0.1);
+          }
+        }
+      }
+    }
+
     let nb = 0;
     let nl = 0;
     const tint = this.tint.array as Float32Array;

@@ -10,7 +10,7 @@ const VERT = /* glsl */ `
 varying vec3 vWorld;
 varying vec2 vFlow;
 varying float vAlong;
-attribute vec3 aFlow; // xz flow direction, y distance along
+attribute vec3 aFlow; // xz flow direction, y distance along (the fall: x across -1..1, y metres fallen, z 0 at the lip to 1 at the foot)
 void main() {
   vWorld = (modelMatrix * vec4(position, 1.0)).xyz;
   vFlow = aFlow.xz;
@@ -48,16 +48,24 @@ void main() {
   float dist = length(uCamPos - vWorld);
 
   if (uMode > 1.5) {
-    // falling water: stretched streaks of white with veils of blue shadow
-    float y = vWorld.y * 0.18 + uTime * 1.6;
-    float a = texture2D(uNoiseTex, vec2(vAlong * 0.31, y * 0.6)).b;
-    float b = texture2D(uNoiseTex, vec2(vAlong * 0.83 + 0.3, y * 1.3)).b;
-    float w = a * 0.6 + b * 0.5;
-    vec3 col = mix(hex(120., 168., 214.), hex(250., 252., 255.), smoothstep(0.35, 0.75, w));
+    // falling water: a veil of white strands over blue shadow, each layer dropping at its own pace,
+    // thin and frayed at its edges, torn open where the rock shows through, boiling white where it strikes
+    float u = vFlow.x;
+    float down = vFlow.y;
+    float v = vAlong;
+    float a = texture2D(uNoiseTex, vec2(u * 0.9 + 0.13, (v - uTime * 7.0) * 0.013)).b;
+    float b = texture2D(uNoiseTex, vec2(u * 2.1 + 0.37, (v - uTime * 10.5) * 0.021)).g;
+    float c = texture2D(uNoiseTex, vec2(u * 0.33 + 0.6, (v - uTime * 4.5) * 0.008)).r;
+    float w = a * 0.45 + b * 0.35 + c * 0.3;
+    float strike = smoothstep(0.78, 1.0, down);
+    float body = smoothstep(0.36, 0.6, w + strike * 0.3);
+    vec3 col = mix(hex(104., 156., 208.), hex(250., 252., 255.), body);
     float sh = cloudShadow(vWorld);
-    col *= uAmbSky * 0.9 + uSunColor * 0.55 * sh;
-    float alpha = smoothstep(0.2, 0.5, w + 0.25);
-    gl_FragColor = vec4(applyHaze(col, vWorld), alpha);
+    col *= uAmbSky * 0.95 + uSunColor * 0.6 * sh * saturate(uSunDir.y * 2.0 + 0.2);
+    float fray = 1.0 - smoothstep(0.5, 1.0, abs(u) + (b - 0.5) * 0.5 + (c - 0.5) * 0.3);
+    float alpha = fray * smoothstep(0.3, 0.52, w + 0.14 + strike * 0.3 + (1.0 - smoothstep(0.0, 0.12, down)) * 0.3);
+    alpha *= smoothstep(0.0, 0.03, down) * (1.0 - smoothstep(0.96, 1.0, down));
+    gl_FragColor = vec4(applyHaze(col, vWorld), alpha * 0.96);
     return;
   }
 
@@ -159,14 +167,20 @@ export function buildWater(zone: Zone): WaterBuild {
   const flow: number[] = [];
   const idx: number[] = [];
   let along = 0;
-  let fallFoot = new THREE.Vector3();
-  let fallTop = new THREE.Vector3();
-  let steepest = 0;
   let count = 0;
   const ys: number[] = [];
   for (let i = 0; i < n; i++) ys.push(zone.heightAt(pts[i].x, pts[i].z) + 0.5);
   // water never runs uphill
   for (let i = 1; i < n; i++) ys[i] = Math.min(ys[i], ys[i - 1] - 0.002);
+  // the fall: the steepest step of the bed and every point of the same plunge either side of it
+  let steep = 1;
+  for (let i = 2; i < n && pts[i].z < 150; i++) if (ys[i - 1] - ys[i] > ys[steep - 1] - ys[steep]) steep = i;
+  let lip = steep - 1;
+  let foot = steep;
+  while (lip > 0 && ys[lip - 1] - ys[lip] > 1) lip--;
+  while (foot < n - 1 && ys[foot] - ys[foot + 1] > 1) foot++;
+  const fallTop = new THREE.Vector3(pts[lip].x, ys[lip], pts[lip].z);
+  const fallFoot = new THREE.Vector3(pts[foot].x, ys[foot], pts[foot].z);
   for (let i = 0; i < n; i++) {
     const p = pts[i];
     if (p.z > 150) break; // meets the river
@@ -183,13 +197,8 @@ export function buildWater(zone: Zone): WaterBuild {
     flow.push(dx, along, dz, dx, along, dz);
     if (i > 0) {
       const k = (count - 1) * 2;
-      idx.push(k, k + 1, k + 2, k + 1, k + 3, k + 2);
-      const drop = ys[i - 1] - ys[i];
-      if (drop > steepest) {
-        steepest = drop;
-        fallTop.set(pts[i - 1].x, ys[i - 1], pts[i - 1].z);
-        fallFoot.set(p.x, ys[i], p.z);
-      }
+      // over the rock step the water leaves the bed: the fall sheet below carries it, not the ribbon
+      if (i <= lip || i > foot) idx.push(k, k + 1, k + 2, k + 1, k + 3, k + 2);
     }
     count++;
   }
@@ -200,6 +209,51 @@ export function buildWater(zone: Zone): WaterBuild {
   const stream = new THREE.Mesh(sg, waterMaterial(1, 1.5, 0xa8e4dc, 0x3f98a8));
   stream.renderOrder = 5;
   group.add(stream);
+
+  // ---- the Veil of the Snow Maiden: the stream leaps from the lip, falls clear of the rock, strikes the face
+  // two thirds of the way down and fans out over it to the pool
+  {
+    const run = Math.hypot(fallFoot.x - fallTop.x, fallFoot.z - fallTop.z) || 1;
+    const dx = (fallFoot.x - fallTop.x) / run;
+    const dz = (fallFoot.z - fallTop.z) / run;
+    const ROWS = 44;
+    const COLS = 9;
+    const fp: number[] = [];
+    const ff: number[] = [];
+    const fi: number[] = [];
+    let fallen = 0;
+    let py = 0;
+    let ps = 0;
+    for (let r = 0; r < ROWS; r++) {
+      const s0 = -0.8 + (r / (ROWS - 1)) * (run + 2.2);
+      const cx = fallTop.x + dx * s0;
+      const cz = fallTop.z + dz * s0;
+      const arc = fallTop.y - 0.42 * Math.max(0, s0) * Math.max(0, s0);
+      const half = 1.4 + 2.3 * Math.min(1, Math.max(0, s0 / run)) ** 1.5;
+      const cy = Math.max(arc, zone.heightAt(cx, cz) + 0.45);
+      if (r > 0) fallen += Math.hypot(s0 - ps, cy - py);
+      py = cy;
+      ps = s0;
+      for (let c = 0; c < COLS; c++) {
+        const u = (c / (COLS - 1)) * 2 - 1;
+        const x = cx - dz * u * half;
+        const z = cz + dx * u * half;
+        fp.push(x, Math.max(arc - 0.2 * u * u, zone.heightAt(x, z) + 0.45), z);
+        ff.push(u, fallen, r / (ROWS - 1));
+        if (r > 0 && c > 0) {
+          const k = r * COLS + c;
+          fi.push(k - COLS - 1, k - COLS, k - 1, k - COLS, k, k - 1);
+        }
+      }
+    }
+    const fg = new THREE.BufferGeometry();
+    fg.setAttribute('position', new THREE.Float32BufferAttribute(fp, 3));
+    fg.setAttribute('aFlow', new THREE.Float32BufferAttribute(ff, 3));
+    fg.setIndex(fi);
+    const fall = new THREE.Mesh(fg, waterMaterial(2, 1, 0xa8e4dc, 0x3f98a8));
+    fall.renderOrder = 6;
+    group.add(fall);
+  }
 
   return { group, fallFoot, fallTop };
 }
