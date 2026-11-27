@@ -485,6 +485,9 @@ export class Combat implements EncounterHost {
     this.audio.play(sfx, { x: p.x, y: p.y, z: p.z, vol: 0.8 });
   }
 
+  /** A player's shot stuck in something solid. True if the host made its own noise about it. */
+  onShotRest: ((x: number, y: number, z: number) => boolean) | null = null;
+
   onImpact(p: Projectile, what: 'ground' | 'static' | 'actor' | 'player' | 'expired', actor: Actor | null): void {
     void actor;
     if (what === 'expired') {
@@ -511,6 +514,7 @@ export class Combat implements EncounterHost {
       else if (s.tall > 0.3 || s.road + s.rock + s.gravel + s.snow < 0.4) this.fx.cuttings(p.x, p.y, p.z, 4);
       else this.fx.dust(p.x, p.y, p.z, 0.5);
     } else if (what === 'static') {
+      if (p.owner === null && this.onShotRest?.(p.x, p.y, p.z)) return;
       this.audio.play('arrow_hit_wood', at);
       this.fx.dust(p.x, p.y, p.z, 0.3, 0.5, 0.4, 0.3, 0.1);
     }

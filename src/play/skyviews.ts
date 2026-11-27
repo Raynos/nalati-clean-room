@@ -214,6 +214,9 @@ function buildEagle(mat: THREE.Material): EagleModel {
   return { root, arms, hands, feet, meshes };
 }
 
+/** The sheep's frame (lost lambs use it too). */
+export const SHEEP: QuadSpec = KINDS[0].spec;
+
 const RAIN = 4400;
 const BOX = new THREE.Vector3(26, 18, 26);
 

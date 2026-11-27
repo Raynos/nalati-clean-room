@@ -27,6 +27,7 @@ import { Riding } from './riding.ts';
 import { RidingViews } from './ridingviews.ts';
 import { Birds, EAGLE, Eagle, Happenings, Weather, Wildlife } from './skylife.ts';
 import { SkyViews } from './skyviews.ts';
+import { WorldViews } from './worldviews.ts';
 import { G } from '../gfx/globals.ts';
 import { Menus } from '../ui/menus.ts';
 import { paintMap } from '../ui/mappaint.ts';
@@ -72,6 +73,7 @@ export class Game {
   readonly wildlife: Wildlife;
   readonly birds: Birds;
   readonly skyViews: SkyViews;
+  readonly worldViews: WorldViews;
   private wolfXZ = new Float32Array(32);
   private frozen = false;
   private rider = { x: 0, y: 0, z: 0, yaw: 0, vx: 0, vz: 0, speed: 0, mounted: false, alive: true, concealed: false };
@@ -379,6 +381,16 @@ export class Game {
     });
     this.skyViews = new SkyViews(engine, this.eagle, this.weather, this.wildlife, this.birds, ground);
     engine.scene.add(this.skyViews.group);
+    this.worldViews = new WorldViews(engine, physics, this.director, this.combat.fx);
+    engine.scene.add(this.worldViews.group);
+    this.combat.onShotRest = (x, y, z) => {
+      if (!this.director.arrowHit(x, y, z)) return false;
+      audio.play('arrow_hit_wood', { x, y, z, vol: 1 });
+      audio.play('quest_tick', { vol: 0.7 });
+      this.worldViews.strawBurst(x, y, z);
+      this.combat.floaters.number('Hit!', x, y + 0.9, z, 'crit');
+      return true;
+    };
     engine.scene.add(this.barrow.group);
     if (this.director.goldOpen()) this.barrow.setGoldOpen(true, true);
     this.people = new People(engine, this.logic, this.director);
@@ -961,6 +973,8 @@ export class Game {
     }
     const perchY = player.pos.y + (player.mounted ? 2.52 : 1.56) - (player.crouching ? 0.4 : 0);
     this.skyViews.update(rawDt, engine.camera.position, player.pos.x, perchY, player.pos.z, player.yaw, under, rig.fp);
+    this.worldViews.update(rawDt, engine.camera.position, player.pos.x, player.pos.z, under, phase === 'dusk' || phase === 'night', world.props.fires, world.props.smokes, this.barrow.fires);
+    audio.loop('fire', clamp(1 - this.worldViews.fireDist / 15, 0, 1) * 0.7);
     audio.loop('rain', under ? 0 : this.weather.rain * 0.8);
     audio.loop('storm_rumble', under ? 0 : this.weather.storm * 0.55);
     this.barrow.update(dt, player.pos.x, player.pos.y, player.pos.z, player.room);
