@@ -2,6 +2,7 @@
 // real brains and a flat fake host; one section with real Rapier colliders.
 // Run: node tests/encounters.test.ts
 
+import { BURST_KHAN } from '../src/play/dungeon-plan.ts';
 import assert from 'node:assert/strict';
 import { Emitter } from '../src/core/events.ts';
 import { GROUP, Physics } from '../src/core/physics.ts';
@@ -361,6 +362,28 @@ test('the Khan keeps half his wounds through the challenger\'s fall (zone clear)
   run(r, 0.5);
   const again = r.enc.actors.find((a) => a.def.archetype === 'khan' && a.alive)!;
   assert.ok(Math.abs(again.hp - (again.maxHp - 1000)) < 1, `and half again (${again.hp})`);
+});
+
+test('the Khan stays out of his mound when the rider falls in the chase', () => {
+  const r = rig('night');
+  r.host.anchors.gold_chamber = { x: QUIET.x, y: 0, z: QUIET.z, r: 12 };
+  r.logic.setFlag('khan:wake');
+  r.enc.player.room = 'gold_chamber';
+  run(r, 0.5);
+  const kh = r.enc.actors.find((a) => a.def.archetype === 'khan' && a.alive)!;
+  // he has burst out and ridden: phase 2, on the surface, wounded
+  kh.phase = 2;
+  kh.room = '';
+  kh.hp = 6000;
+  r.enc.player.room = '';
+  r.enc.clear();
+  run(r, 0.5);
+  const back = r.enc.actors.find((a) => a.def.archetype === 'khan' && a.alive)!;
+  assert.ok(back && back !== kh, 'he is back after the clear');
+  assert.equal(back.room, '', 'on the surface, not under the mound');
+  assert.ok(back.phase >= 2 && back.mounted, `in the saddle (phase ${back.phase})`);
+  assert.ok(back.hp <= 6000 && back.hp > 5000, `with the wounds he carried (${back.hp})`);
+  assert.ok(Math.hypot(back.x - BURST_KHAN.x, back.z - BURST_KHAN.z) < 30, 'by the broken mound');
 });
 
 // ------------------------------------------------------------ projectiles

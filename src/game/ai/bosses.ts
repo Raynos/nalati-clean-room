@@ -469,6 +469,24 @@ function khanRun(a: Actor, w: AiWorld, dt: number): void {
   ride(a, w, wp.x, wp.z, a.def.speed * m.band, dt, 6);
 }
 
+/**
+ * The Khan out of his mound and in the saddle (phase 2). Used at the burst, and when he is brought back after the
+ * rider fell with the mound already broken: he does not go back to sleep in a chamber that no longer holds him.
+ */
+export function khanAbroad(a: Actor, time: number): void {
+  const m = a.mem;
+  a.phase = 2;
+  a.mounted = true;
+  a.invulnerable = false;
+  m.awake = 1;
+  m.hd = a.yaw;
+  m.spd = 0;
+  m.p2T = time;
+  m.nextAtk = time + 2;
+  m.mode = MODE.combat;
+  loco(a, 'run');
+}
+
 function khanSummon(a: Actor, w: AiWorld, id: string, n: number, bound: number): void {
   const py = a.mem.hd;
   for (let k = 0; k < n; k++) {
@@ -507,14 +525,7 @@ function khanAction(a: Actor, w: AiWorld, dt: number): void {
           loco(a, 'walk');
         } else if (a.attack === 'burst') {
           // the mound is broken; we are outside now, on a golden horse
-          a.phase = 2;
-          a.mounted = true;
-          m.hd = a.yaw;
-          m.spd = 0;
-          m.p2T = w.time;
-          m.nextAtk = w.time + 2;
-          m.mode = MODE.combat;
-          loco(a, 'run');
+          khanAbroad(a, w.time);
         }
       }
       return;

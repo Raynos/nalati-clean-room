@@ -32,11 +32,13 @@
 import { angleDelta, hashStr, makeRng, wrapAngle } from '../core/math.ts';
 import type { ActorCollider, Physics } from '../core/physics.ts';
 import { createBrain, newActor, resetAi } from '../game/ai/brains.ts';
+import { khanAbroad } from '../game/ai/bosses.ts';
 import { MODE } from '../game/ai/common.ts';
 import type { Actor, AiWorld, Brain, HitEvent, ShotSpec, StrikeSpec, TelegraphSpec } from '../game/ai/types.ts';
 import type { Archetype, Bus, EnemyDef, HitInfo, SpawnGroup, TimePhase } from '../game/contract.ts';
 import type { Logic, LootRoll } from '../game/logic.ts';
 import { getPoi } from '../world/layout.ts';
+import { BURST_KHAN } from './dungeon-plan.ts';
 import type {
   ActorHit, BodySize, EncounterHost, LiveTelegraph, MeleeSweep, PlayerHit, PlayerShot, PlayerState, Projectile,
 } from './encounter-types.ts';
@@ -117,6 +119,8 @@ interface Slot {
   cleared: boolean;
   /** Health the next actor in this slot starts with (-1 = full): the Khan keeps half his wounds through a fall. */
   carryHp: number;
+  /** The Khan had already broken out of his mound (phase 2 or 3) when the zone was cleared: he comes back outside, mounted. */
+  carryAbroad: boolean;
 }
 
 interface Rec {
@@ -363,7 +367,7 @@ export class Encounters {
         g, cx, cz, anchorR: 0, anchored: !g.room, activeNow: false, wasActive: false, inactiveSince: 0,
         boss: def.tier === 'boss', slots: [],
       };
-      for (let i = 0; i < g.count; i++) st.slots.push({ st, index: i, actor: null, deadAt: -1, cleared: false, carryHp: -1 });
+      for (let i = 0; i < g.count; i++) st.slots.push({ st, index: i, actor: null, deadAt: -1, cleared: false, carryHp: -1, carryAbroad: false });
       this.groups.push(st);
       this.groupById.set(g.id, st);
     }
@@ -465,6 +469,12 @@ export class Encounters {
       // challenger leaves (bosses.ts); a fall clears the zone and used to bring him back whole every time
       const a = rec.a;
       if (a.def.archetype === 'khan' && (a.phase ?? 1) <= 1 && a.hp < a.maxHp) rec.slot.carryHp = a.hp + (a.maxHp - a.hp) * 0.5;
+      // once he has broken out he stays out, with every wound he carries: a fall in the chase must not put him
+      // back to sleep under a mound the story says is broken (the rider came back to an empty field)
+      if (a.def.archetype === 'khan' && (a.phase ?? 1) >= 2) {
+        rec.slot.carryHp = a.hp;
+        rec.slot.carryAbroad = true;
+      }
     }
     while (this.recs.length) this.removeRec(this.recs.length - 1);
     while (this.projs.length) this.dropProj(this.projs.length - 1);
@@ -530,6 +540,16 @@ export class Encounters {
     if (slot && slot.carryHp > 0) {
       a.hp = Math.min(a.maxHp, slot.carryHp);
       slot.carryHp = -1;
+    }
+    if (slot && slot.carryAbroad) {
+      slot.carryAbroad = false;
+      a.room = '';
+      a.x = BURST_KHAN.x;
+      a.z = BURST_KHAN.z;
+      a.y = this.host.heightAt(a.x, a.z, '');
+      a.yaw = BURST_KHAN.yaw;
+      a.faceYaw = a.yaw;
+      khanAbroad(a, this.world.time);
     }
     this.computeBody(a, rec.body);
     if (this.physics) {
