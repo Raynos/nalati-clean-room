@@ -1674,6 +1674,26 @@ function watchBosses() {
   }
 }
 
+/** Watch only: standing within 2 m for 10 s or more with no foe close and nothing to wait for (a wedge or a stall). */
+function watchStill() {
+  const p = g.player;
+  const x = p.pos.x;
+  const z = p.pos.z;
+  if (B.stillT === undefined || Math.hypot(x - B.stillX, z - B.stillZ) > 2 || !p.alive) {
+    if (B.stillLogged) log(`STILL ended after ${(B.t - B.stillT).toFixed(0)} s at ${B.stillX.toFixed(0)},${B.stillZ.toFixed(0)}`);
+    B.stillX = x;
+    B.stillZ = z;
+    B.stillT = B.t;
+    B.stillLogged = false;
+    return;
+  }
+  if (B.stillLogged || B.t - B.stillT < 10) return;
+  if (/talk|dialogue|rest|wait|dead|catching|shop|healer|door/.test(B.doing || '')) return;
+  for (const a of enemies()) if (a.alive && a.aggro && dist(a.x, a.z) < 8) return;
+  B.stillLogged = true;
+  log(`STILL 10 s at ${x.toFixed(0)},${p.pos.y.toFixed(0)},${z.toFixed(0)} ${p.mounted ? 'mounted' : 'on foot'} room=${p.room || '-'} doing ${B.doing}`);
+}
+
 /** Elites and bosses: how long from the first blow either way to the kill. */
 function watchElites() {
   for (const a of g.combat.enc.actors) {
@@ -1708,6 +1728,7 @@ function observe() {
   lastAlive = p.alive;
   if (B.frames % 15 === 0) watchElites();
   watchBosses();
+  if (B.frames % 30 === 0) watchStill();
   // under the floor on the surface
   if (!p.room && p.alive) {
     const gy = g.world.ground(p.pos.x, p.pos.z);
@@ -1977,6 +1998,13 @@ export async function start(opts = {}) {
     prevHurt?.(amount, fx, fz);
     recordHit(amount, fx, fz);
   };
+  // watch only: the horse balking at ground it cannot take (1d2c9e5)
+  g.bus?.on?.('toast', (e) => {
+    if (e && /balks/.test(e.text || '')) {
+      const pp = g.player.pos;
+      log(`BALK at ${pp.x.toFixed(0)},${pp.y.toFixed(0)},${pp.z.toFixed(0)} doing ${B.doing}`);
+    }
+  });
   B.lastHp = g.player.hp;
   g.paused = true;
   B.running = true;
