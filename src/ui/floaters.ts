@@ -21,6 +21,8 @@ const CSS = `
   font: 600 11px/1.1 "Avenir Next", "Segoe UI", system-ui, sans-serif; color: #f4efe6; text-shadow: 0 1px 2px #000, 0 0 3px rgba(0,0,0,0.7); }
 .fl-plate .nm { white-space: nowrap; display: block; margin-bottom: 3px; }
 .fl-plate .lv { color: #e8c874; margin-right: 4px; font-weight: 700; }
+.fl-plate.bare .nm { display: none; }
+.fl-tag.bare .nm, .fl-tag.bare .ti { display: none; }
 .fl-plate.rare .nm { color: #7fc4ff; }
 .fl-plate.elite .nm { color: #ffb44a; }
 .fl-plate .bar { height: 5px; border-radius: 3px; background: rgba(10, 8, 12, 0.72); box-shadow: 0 0 0 1px rgba(0,0,0,0.6), 0 0 0 2px rgba(255,255,255,0.14); overflow: hidden; position: relative; }
@@ -60,6 +62,8 @@ interface Plate {
   used: boolean;
   frac: number;
   label: string;
+  /** Name hidden: another plate already says it right here. */
+  bare: boolean;
 }
 
 export interface PlateInfo {
@@ -95,6 +99,8 @@ interface Tag {
   key: string;
   used: boolean;
   label: string;
+  /** Words hidden: another tag stands in the same spot. */
+  bare: boolean;
 }
 
 const _v = new THREE.Vector3();
@@ -104,6 +110,10 @@ export class Floaters {
   private nums: Num[] = [];
   private plates: Plate[] = [];
   private tags: Tag[] = [];
+  private readonly boxX = new Float32Array(16);
+  private readonly boxY = new Float32Array(16);
+  private readonly tagX = new Float32Array(16);
+  private readonly tagY = new Float32Array(16);
   private w = 1;
   private h = 1;
 
@@ -145,6 +155,7 @@ export class Floaters {
   /** Call every frame with the enemies that should show a plate this frame. */
   setPlates(list: readonly PlateInfo[], cam: THREE.Camera): void {
     for (const p of this.plates) p.used = false;
+    let placed = 0;
     for (const info of list) {
       let p = this.plates.find((q) => q.key === info.key);
       if (!p) {
@@ -154,7 +165,7 @@ export class Floaters {
           const el = document.createElement('div');
           el.innerHTML = '<span class="nm"></span><div class="bar"><div class="lag"></div><div class="hp"></div></div>';
           this.layer.appendChild(el);
-          p = { el, nm: el.querySelector('.nm') as HTMLSpanElement, hp: el.querySelector('.hp') as HTMLDivElement, lag: el.querySelector('.lag') as HTMLDivElement, key: -1, used: false, frac: -1, label: '' };
+          p = { el, nm: el.querySelector('.nm') as HTMLSpanElement, hp: el.querySelector('.hp') as HTMLDivElement, lag: el.querySelector('.lag') as HTMLDivElement, key: -1, used: false, frac: -1, label: '', bare: false };
           this.plates.push(p);
         }
         p.key = info.key;
@@ -168,7 +179,7 @@ export class Floaters {
       const label = info.level + '|' + info.name + '|' + info.tier;
       if (label !== p.label) {
         p.label = label;
-        p.el.className = 'fl-plate ' + info.tier;
+        p.el.className = 'fl-plate ' + info.tier + (p.bare ? ' bare' : '');
         p.nm.innerHTML = `<span class="lv">${info.level}</span>${info.name}`;
       }
       if (info.frac !== p.frac) {
@@ -182,7 +193,26 @@ export class Floaters {
         p.el.style.opacity = '0';
       } else {
         p.el.style.opacity = '1';
-        p.el.style.transform = `translate3d(${((_v.x * 0.5 + 0.5) * this.w).toFixed(1)}px, ${((0.5 - _v.y * 0.5) * this.h - 22).toFixed(1)}px, 0)`;
+        const sx = (_v.x * 0.5 + 0.5) * this.w;
+        let sy = (0.5 - _v.y * 0.5) * this.h - 22;
+        // a pack on top of itself: one name is enough, and the bars stack instead of merging
+        let bare = false;
+        for (let k = 0; k < placed; k++) {
+          const dx = Math.abs(sx - this.boxX[k]);
+          const dy = Math.abs(sy - this.boxY[k]);
+          if (dx < 98 && dy < 24) bare = true;
+          if (dx < 80 && dy < 9) sy = this.boxY[k] - 10;
+        }
+        if (placed < 16) {
+          this.boxX[placed] = sx;
+          this.boxY[placed] = sy;
+          placed++;
+        }
+        if (bare !== p.bare) {
+          p.bare = bare;
+          p.el.classList.toggle('bare', bare);
+        }
+        p.el.style.transform = `translate3d(${sx.toFixed(1)}px, ${sy.toFixed(1)}px, 0)`;
       }
     }
     for (const p of this.plates) {
@@ -196,6 +226,7 @@ export class Floaters {
   /** Names and quest marks over people and things. Call every frame. */
   setTags(list: readonly TagInfo[], cam: THREE.Camera): void {
     for (const t of this.tags) t.used = false;
+    let placed = 0;
     for (const info of list) {
       _v.set(info.x, info.y, info.z).project(cam);
       if (_v.z > 1 || _v.z < -1 || Math.abs(_v.x) > 1.15 || Math.abs(_v.y) > 1.15) continue;
@@ -207,7 +238,7 @@ export class Floaters {
           const el = document.createElement('div');
           el.innerHTML = '<span class="mk"></span><span class="nm"></span><span class="ti"></span>';
           this.layer.appendChild(el);
-          t = { el, mk: el.children[0] as HTMLSpanElement, nm: el.children[1] as HTMLSpanElement, ti: el.children[2] as HTMLSpanElement, key: '', used: false, label: '' };
+          t = { el, mk: el.children[0] as HTMLSpanElement, nm: el.children[1] as HTMLSpanElement, ti: el.children[2] as HTMLSpanElement, key: '', used: false, label: '', bare: false };
           this.tags.push(t);
         }
         t.key = info.key;
@@ -217,7 +248,7 @@ export class Floaters {
       const label = info.name + '|' + info.title + '|' + info.mark + '|' + (info.near ? 1 : 0);
       if (label !== t.label) {
         t.label = label;
-        t.el.className = 'fl-tag' + (info.item ? ' item' : '');
+        t.el.className = 'fl-tag' + (info.item ? ' item' : '') + (t.bare ? ' bare' : '');
         t.mk.textContent = info.mark;
         t.mk.className = 'mk' + (info.mark === '?' ? ' turn' : info.mark === '…' ? ' wait' : '');
         t.mk.style.display = info.mark ? '' : 'none';
@@ -225,7 +256,23 @@ export class Floaters {
         t.ti.textContent = info.near ? info.title : '';
       }
       t.el.style.opacity = '1';
-      t.el.style.transform = `translate3d(${((_v.x * 0.5 + 0.5) * this.w).toFixed(1)}px, ${((0.5 - _v.y * 0.5) * this.h).toFixed(1)}px, 0) translateY(-100%)`;
+      const sx = (_v.x * 0.5 + 0.5) * this.w;
+      const sy = (0.5 - _v.y * 0.5) * this.h;
+      // two people in a line of sight: the one listed first keeps the words
+      let bare = false;
+      if (info.near) {
+        for (let k = 0; k < placed; k++) if (Math.abs(sx - this.tagX[k]) < 120 && Math.abs(sy - this.tagY[k]) < 30) bare = true;
+        if (!bare && placed < 16) {
+          this.tagX[placed] = sx;
+          this.tagY[placed] = sy;
+          placed++;
+        }
+      }
+      if (bare !== t.bare) {
+        t.bare = bare;
+        t.el.classList.toggle('bare', bare);
+      }
+      t.el.style.transform = `translate3d(${sx.toFixed(1)}px, ${sy.toFixed(1)}px, 0) translateY(-100%)`;
     }
     for (const t of this.tags) {
       if (!t.used && t.key !== '') {

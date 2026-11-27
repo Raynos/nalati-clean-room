@@ -182,7 +182,7 @@ export const HUD_CSS = `
 .hud[data-layout="portrait"] .h-quest { left: calc(var(--sl) + 14px); top: calc(var(--st) + 66px); }
 .hud[data-layout="portrait"] .h-boss { top: calc(var(--st) + 168px); width: 74%; }
 .hud[data-layout="portrait"] .h-prompt { bottom: calc(var(--sb) + 300px); }
-.hud[data-layout="portrait"] .h-feed { left: calc(var(--sl) + 12px); bottom: calc(var(--sb) + 286px); }
+.hud[data-layout="portrait"] .h-feed { left: calc(var(--sl) + 12px); bottom: calc(var(--sb) + 342px); }
 .hud[data-layout="portrait"] .h-banner { top: 24%; }
 .hud[data-layout="portrait"][data-boss] .h-banner { top: calc(var(--st) + 252px); }
 
