@@ -612,6 +612,28 @@ for (const mounted of [false, true]) {
       assert.equal(sim4.actors.filter((a) => a.group === 'ridge_bek+' && a.aggro).length, 2, 'his two escorts ride with him');
     } else assert.ok(fought, 'without him the line fights');
   }
+  // a ghost that gives up the chase fades home: it is never ridden beside, untouchable
+  {
+    const sim5 = new Sim(13, true);
+    sim5.phase = 'night';
+    sim5.player.x = -150;
+    sim5.player.z = -50;
+    const g = sim5.spawn('ghost', -150, -62, { group: 'ridge_host', homeR: 24 });
+    for (let k = 0; k < 60 * 4; k++) sim5.step();
+    assert.ok(g.aggro, 'the ghost fights');
+    sim5.player.x = 120;
+    sim5.player.z = 120;
+    let faded = false;
+    let seenUntouchable = 0;
+    for (let k = 0; k < 60 * 24; k++) {
+      sim5.step();
+      if (g.hidden) faded = true;
+      else if (g.invulnerable) seenUntouchable++;
+    }
+    assert.ok(faded, 'it faded when the rider left');
+    assert.ok(seenUntouchable < 30, `seen and untouchable for no more than a moment (${seenUntouchable} steps)`);
+    assert.ok(!g.hidden && !g.invulnerable && !g.aggro && g.hp === g.maxHp, 'back on its line, whole and in the open');
+  }
   results.push('day/night: balbals wake at dusk and petrify at dawn; wights rise in their own room only; the host rides its ridge and dissolves at dawn');
 }
 

@@ -96,16 +96,23 @@ function initCommon(a: Actor, arch: Arch): void {
   fill(m, 'despawn', 0);
   fill(m, 'exposed', 0);
   fill(m, 'useAnc', 0);
+  fill(m, 'retT', 0);
   fill(m, 'ancX', a.homeX);
   fill(m, 'ancZ', a.homeZ);
   m.inited = 1;
 }
 
-function startReturn(a: Actor): void {
+function startReturn(a: Actor, w: AiWorld): void {
   a.mem.mode = MODE.ret;
+  a.mem.retT = w.time;
   a.invulnerable = true;
   dropToken(a);
   loco(a, 'run');
+  if (a.def.archetype === 'ghostRider') {
+    // a spirit does not ride home under the rider's blade, untouchable for a hundred metres: it fades, and is back on its line
+    a.hidden = true;
+    w.cue(a, 'fade', a.x, a.z);
+  }
 }
 
 function returnHome(a: Actor, w: AiWorld, dt: number): void {
@@ -115,10 +122,22 @@ function returnHome(a: Actor, w: AiWorld, dt: number): void {
   a.invulnerable = true;
   const d = Math.hypot(hx - a.x, hz - a.z);
   const spd = a.def.speed * 0.85;
-  if (a.mounted) ride(a, w, hx, hz, Math.min(spd, d * 0.6 + 1.5), dt);
+  const faded = a.hidden && a.def.archetype === 'ghostRider';
+  if (faded) {
+    const v = Math.min(28, d / Math.max(dt, 0.05));
+    a.vx = d > 0.01 ? ((hx - a.x) / d) * v : 0;
+    a.vz = d > 0.01 ? ((hz - a.z) / d) * v : 0;
+    m.hd = Math.atan2(hx - a.x, hz - a.z);
+    m.spd = 4;
+  } else if (a.mounted) ride(a, w, hx, hz, Math.min(spd, d * 0.6 + 1.5), dt);
   else goTo(a, w, hx, hz, spd);
   loco(a, 'run');
-  if (d < Math.max(1.5, Math.min(a.homeR * 0.5, 4))) {
+  // home, or near enough for long enough: nothing circles its home untouchable because someone is standing on it
+  if (d < Math.max(1.5, Math.min(a.homeR * 0.5, 4)) || (d < 12 && w.time - m.retT > 8)) {
+    if (faded) {
+      a.hidden = false;
+      w.cue(a, 'appear', a.x, a.z);
+    }
     a.hp = a.maxHp;
     a.invulnerable = false;
     m.mode = MODE.idle;
@@ -187,7 +206,7 @@ export function createBrain(def: EnemyDef): Brain {
         if (!arch.boss && engaged) {
           const hx = m.useAnc ? m.ancX : a.homeX;
           const hz = m.useAnc ? m.ancZ : a.homeZ;
-          if (Math.hypot(a.x - hx, a.z - hz) > a.def.leash || !canEngage(a, w)) startReturn(a);
+          if (Math.hypot(a.x - hx, a.z - hz) > a.def.leash || !canEngage(a, w)) startReturn(a, w);
         }
         if (m.mode === MODE.ret) returnHome(a, w, dt);
         else arch.think(a, w, dt);
