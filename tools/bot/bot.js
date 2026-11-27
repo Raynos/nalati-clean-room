@@ -405,6 +405,15 @@ function escapeTelegraph() {
       oz = -sy * sgn;
     }
     if (!inside) continue;
+    // never step off something to get out of the way (the span over the chasm, a cliff): try the other side, else take it
+    const grid = gridFor();
+    const okAt = (sx, sz) => !grid || (grid.costAt(p.x + sx * 1.6, p.z + sz * 1.6) > 0 && grid.costAt(p.x + sx * 3, p.z + sz * 3) > 0);
+    if (!okAt(ox, oz)) {
+      if (tl.shape !== 'circle' && okAt(-ox, -oz)) {
+        ox = -ox;
+        oz = -oz;
+      } else continue;
+    }
     B.doing = 'out of the ' + tl.shape + ' warning';
     if (g.player.mounted) {
       C.yaw = yawTo(ox, oz);
