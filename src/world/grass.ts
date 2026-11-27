@@ -89,6 +89,8 @@ void main() {
   hgt *= 0.62 + r2 * 0.76;
   if (kind > 0.5) hgt = hgt * 0.75 + 0.12 + r2 * 0.14;
   hgt *= vis;
+  // no blade stands across the lens: within arm's reach of the camera, and tall enough to reach it, the grass lies down
+  hgt *= max(smoothstep(0.45, 1.5, length(xz - uCamPos.xz)), smoothstep(hgt + 0.25, hgt + 0.9, uCamPos.y - gy));
   float wid = uWidth * (0.75 + r1 * 0.6) * mix(1.0, 1.5, tall) * smoothstep(0.0, 0.4, vis) * (1.0 + dist * 0.012);
 
   // facing: mostly toward the camera so no blade ever turns edge-on and vanishes

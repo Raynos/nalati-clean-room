@@ -229,7 +229,7 @@ export function paintMaterial(o: PaintOpts = {}): THREE.ShaderMaterial {
         float alpha = uOpacity;
         #ifdef NEARFADE
           // a body the third-person camera is pressed against dissolves instead of filling the screen
-          if (mix(1.0, smoothstep(0.8, 1.7, length(vWorld - uCamPos)), uNearFade) < fract(dot(gl_FragCoord.xy, vec2(0.7548777, 0.5698403)))) discard;
+          if (mix(1.0, smoothstep(1.15, 2.0, length(vWorld - uCamPos)), uNearFade) < fract(dot(gl_FragCoord.xy, vec2(0.7548777, 0.5698403)))) discard;
         #endif
         #ifdef STORM
           // he is the weather, not something standing in it: the storm's own murk only half hides him, so he looms from far off
