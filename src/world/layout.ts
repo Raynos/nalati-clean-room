@@ -216,6 +216,7 @@ const PADS: Pad[] = [
   // Tengri's Table: a level floor cut into the foot of Eagle's Tooth, wide enough to ride rings round a giant
   // (half the ground the Storm Walker strode was the crag's own flank, where no horse would go)
   { x: STORM_TABLE.x, z: STORM_TABLE.z, r: STORM_TABLE.r, soft: 14, y: 52 },
+  { x: -212, z: -150, r: 8, soft: 7 }, // Lotus Ledge: a ledge (the White Leopard's mark stood on a 65 degree face)
 ];
 
 /** True within `margin` metres of a levelled pad (camp, arenas, clearings). */

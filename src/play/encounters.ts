@@ -671,16 +671,24 @@ export class Encounters {
     PL.x = st.cx;
     PL.z = st.cz;
     if (st.g.count === 1 && R < 4) return; // bosses and lone elites stand on their mark
-    for (let k = 0; k < 16; k++) {
+    // a member stands where it can walk to the group's mark: not over a wall from it, on a ledge nobody reaches
+    // (leopards paced a crag four minutes, a cliff between them and the rider)
+    const open = !this.host.blocked(st.cx, st.cz, room);
+    for (let k = 0; k < 24; k++) {
       const ang = rnd() * TAU;
       const rad = Math.sqrt(rnd()) * R;
       const x = st.cx + Math.sin(ang) * rad;
       const z = st.cz + Math.cos(ang) * rad;
-      if (!this.host.blocked(x, z, room)) {
-        PL.x = x;
-        PL.z = z;
-        return;
+      if (this.host.blocked(x, z, room)) continue;
+      let walk = true;
+      if (open && k < 18) {
+        const n = Math.ceil(rad / 1.5);
+        for (let i = 1; i < n && walk; i++) walk = !this.host.blocked(st.cx + ((x - st.cx) * i) / n, st.cz + ((z - st.cz) * i) / n, room);
       }
+      if (!walk) continue;
+      PL.x = x;
+      PL.z = z;
+      return;
     }
   }
 
