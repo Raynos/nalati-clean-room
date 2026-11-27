@@ -869,6 +869,18 @@ export class Props {
         k.b.push().translate((x + x2) / 2, y + 3.3, (z + z2) / 2).rotate(0, Math.atan2(x2 - x, z2 - z), 0).add(new THREE.BoxGeometry(0.95, 0.6, Math.hypot(x2 - x, z2 - z) + 1.2, 1, 1, 3), k.tone(STONE_L, 0.08)).pop();
       }
     }
+    // a kerb of low stones round the river side of the bluff: the bank below is too steep to climb back up,
+    // and a horse at the charge must not go over it (open to the north, where the terrace runs on)
+    const kerbN = 36;
+    for (let i = 0; i < kerbN; i++) {
+      const a = -1.65 + (i / (kerbN - 1)) * 3.3;
+      const x = r.x + Math.sin(a) * 16.2;
+      const z = r.z + Math.cos(a) * 16.2;
+      const s = 0.85 + k.rnd() * 0.35;
+      const y = this.y(x, z);
+      k.monolith(x, y, z, 1.5 * s, 1.15 * s, 0.6 * s, k.tone(i % 4 === 0 ? STONE_L : i % 3 ? STONE : STONE_D, 0.1), a, (k.rnd() - 0.5) * 0.2);
+      this.boxCol(x, y + 0.55, z, 0.82, 0.6, 0.38, a);
+    }
     const ry = this.y(r.x, r.z);
     k.box(r.x, ry + 0.45, r.z, 2.6, 0.5, 1.5, col(STONE_D), 0.3);
     k.box(r.x, ry + 0.15, r.z, 3.1, 0.3, 2.0, col(STONE), 0.3);
