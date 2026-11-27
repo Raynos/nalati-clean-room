@@ -18,6 +18,11 @@ import { createLogic, type Logic } from '../game/logic.ts';
 import { Combat } from './combat.ts';
 import { Hud, newHudState } from '../ui/hud.ts';
 import { ViewModel } from '../actors/viewmodel.ts';
+import { Director } from './director.ts';
+import type { Spot } from './director-types.ts';
+import { roomAt } from './dungeon-plan.ts';
+import { People } from './people.ts';
+import { Menus } from '../ui/menus.ts';
 import { paintMap } from '../ui/mappaint.ts';
 import { POIS } from '../world/layout.ts';
 
@@ -49,12 +54,22 @@ export class Game {
   private calling = 0;
   readonly hud: Hud;
   readonly view: ViewModel;
+  readonly director: Director;
+  readonly people: People;
+  readonly menus: Menus;
+  private fadeEl: HTMLDivElement;
+  private fading = false;
+  private volume = 1;
   private viewLook = '';
   private hs = newHudState();
   private hudT = 0;
   private poi = '';
   private zoneName = '';
   private questMark: { x: number; z: number } | null = null;
+  private prompt = { icon: 'talk', text: '' };
+  private talkWith = '';
+  private talkCam = { pos: new THREE.Vector3(), look: new THREE.Vector3(), fov: 40, blend: 1 };
+  private dp = { x: 0, y: 0, z: 0, yaw: 0, mounted: false, room: null as string | null, alive: true };
 
   private constructor(engine: Engine, world: World, physics: Physics, input: Input, audio: AudioEngine) {
     this.engine = engine;
@@ -140,6 +155,75 @@ export class Game {
     for (const ev of ['quest:started', 'quest:progress', 'quest:step', 'quest:done', 'quest:removed'] as const) this.bus.on(ev, () => (this.hudT = 0));
     setTimeout(() => (this.hud.mapImage = paintMap(zone, 384)), 50);
 
+    // ---- the world's people, doors, pickups and conversations
+    this.fadeEl = document.createElement('div');
+    this.fadeEl.style.cssText = 'position:absolute;inset:0;background:#07070b;opacity:0;pointer-events:none;transition:opacity 0.35s ease';
+    ui.appendChild(this.fadeEl);
+    this.director = new Director(this.logic, this.bus, {
+      travel: (to) => this.travel(to),
+      restUntil: (phase) => this.restUntil(phase),
+      onDoor: (id) => {
+        if (id === 'barrow_door') world.props.setBarrowOpen(true);
+        audio.play('stone_slam', { vol: 0.9 });
+        this.rig.shake(0.5);
+      },
+      onPickup: (p) => {
+        audio.play('quest_tick');
+        this.combat.fx.sparkle(p.x, p.y + 0.6, p.z);
+      },
+      onFall: (respawn, damage) => {
+        this.player.hp = Math.max(1, this.player.hp - damage * this.player.maxHp);
+        this.travel(respawn);
+      },
+      onVista: (poi) => {
+        const p = POIS.find((q) => q.id === poi);
+        this.hud.banner('Vista', p?.name ?? '', p?.desc ?? 'The whole steppe lies open below you.', true);
+        audio.stinger('discover');
+      },
+      onKhanBurst: () => {
+        this.rig.shake(1);
+        engine.fx.flash.setRGB(1.6, 1.3, 0.8);
+        audio.play('giant_slam');
+      },
+      heightAt: (x, z) => world.ground(x, z),
+    }, { actors: this.combat.enc.actors });
+    this.combat.rooms = this.director;
+    if (this.director.barrowOpen()) world.props.setBarrowOpen(true, true);
+    this.people = new People(engine, this.logic, this.director);
+    engine.scene.add(this.people.group);
+    this.menus = new Menus(ui, {
+      logic: this.logic,
+      bus: this.bus,
+      director: this.director,
+      input,
+      map: () => this.hud.mapImage,
+      where: () => ({ x: this.player.pos.x, z: this.player.pos.z, yaw: this.player.yaw, mark: this.questMark }),
+      onUse: (eff) => this.applyUse(eff),
+      sound: (id) => audio.play(id === 'open' ? 'ui_open' : id === 'close' ? 'ui_close' : id === 'buy' ? 'ui_buy' : id === 'equip' ? 'ui_equip' : id === 'deny' ? 'ui_error' : id === 'page' ? 'ui_tab' : 'ui_tap'),
+      setVolume: (v) => {
+        this.volume = v;
+        audio.setVolumes({ master: v });
+      },
+      volume: () => this.volume,
+      restart: () => {
+        this.logic.reset();
+        try {
+          window.localStorage.clear();
+        } catch {
+          // nothing stored
+        }
+        window.location.reload();
+      },
+    });
+    this.hud.onMenu = (which) => this.menus.toggle(which);
+    this.bus.on('discover', (e) => {
+      const p = POIS.find((q) => q.id === e.poi);
+      if (p && p.kind !== 'entrance') {
+        this.hud.banner('Discovered', p.name, p.desc ?? '');
+        audio.stinger('discover');
+      }
+    });
+
     this.wireAudio();
     if (this.params.has('hour')) world.sky.hour = Number(this.params.get('hour'));
     if (this.params.has('freeze')) world.sky.rate = 0;
@@ -216,7 +300,17 @@ export class Game {
     hs.camYaw = rig.yaw;
     hs.bodyYaw = player.yaw;
     hs.inCombat = combat.inCombat;
-    hs.hidden = this.params.has('nohud');
+    hs.hidden = this.params.has('nohud') || !!this.director.dialogue || this.fading;
+    const pr = this.director.prompt;
+    if (pr) {
+      this.prompt.icon = pr.icon === 'hand' || pr.icon === 'pick' ? 'interact' : pr.icon === 'board' ? 'scroll' : pr.icon;
+      this.prompt.text = pr.text;
+      hs.prompt = this.prompt;
+    } else if (player.canRide && !player.mounted && hd < 3.6 && player.alive) {
+      this.prompt.icon = 'horse';
+      this.prompt.text = 'Mount ' + (steed.name || 'your horse');
+      hs.prompt = this.prompt;
+    } else hs.prompt = null;
     const boss = combat.enc.boss;
     hs.boss = boss ? { name: boss.def.name, title: boss.def.title ?? '', frac: boss.hp / boss.maxHp, phase: boss.phase, phases: boss.def.tier === 'boss' ? 3 : 1 } : null;
 
@@ -236,26 +330,7 @@ export class Game {
       const hh = Math.floor(h) % 24;
       const mm = Math.floor((h % 1) * 6) * 10;
       hs.clock = (hh < 10 ? '0' : '') + hh + ':' + (mm < 10 ? '0' : '') + mm;
-      // the place we are standing in
-      let here = '';
-      let name = '';
-      let best = 1e9;
-      for (const p of POIS) {
-        const d = Math.hypot(p.x - player.pos.x, p.z - player.pos.z);
-        if (d < p.r && d < best) {
-          best = d;
-          here = p.id;
-          name = p.name;
-        }
-      }
-      if (here !== this.poi) {
-        this.poi = here;
-        if (here) {
-          this.zoneName = name;
-          this.bus.emit('poi:enter', { poi: here });
-        }
-      }
-      hs.zone = this.zoneName || 'Nalati Grasslands';
+      hs.zone = this.director.place || 'Nalati Grasslands';
       const id = logic.tracked ?? logic.active()[0]?.id;
       const q = id ? logic.data.quests[id] : undefined;
       if (q && id) {
@@ -283,6 +358,50 @@ export class Game {
     if (player.canRide && !player.mounted) mk.push({ x: steed.x, z: steed.z, kind: 'horse' });
     for (const a of combat.enc.actors) if (a.alive && a.aggro && !a.hidden) mk.push({ x: a.x, z: a.z, kind: 'enemy' });
     this.hud.update(rawDt, hs);
+  }
+
+  /** Fade to black, move the rider, fade back. */
+  private travel(to: Spot): void {
+    if (this.fading) return;
+    this.fading = true;
+    this.fadeEl.style.opacity = '1';
+    setTimeout(() => {
+      const { player, rig } = this;
+      if (player.mounted) player.dismount();
+      player.room = to.room ?? '';
+      const y = to.room ? to.y : this.world.ground(to.x, to.z);
+      player.teleport(to.x, y + 0.1, to.z, to.yaw);
+      rig.yaw = to.yaw + Math.PI;
+      rig.pitch = -0.1;
+      this.fadeEl.style.opacity = '0';
+      setTimeout(() => (this.fading = false), 250);
+    }, 380);
+  }
+
+  /** Sit by the fire until the sky reaches `phase`. */
+  private restUntil(phase: TimePhase): void {
+    if (this.fading) return;
+    this.fading = true;
+    this.fadeEl.style.opacity = '1';
+    setTimeout(() => {
+      this.world.sky.hour = phase === 'dawn' ? 5.05 : phase === 'day' ? 8 : phase === 'dusk' ? 19.05 : 21.2;
+      this.player.hp = this.player.maxHp;
+      this.player.stamina = this.player.maxStamina;
+      this.logic.save();
+      this.fadeEl.style.opacity = '0';
+      this.hud.banner('You rest by the fire', phase === 'dawn' ? 'Dawn' : phase === 'day' ? 'Morning' : phase === 'dusk' ? 'Dusk' : 'Night', '');
+      setTimeout(() => (this.fading = false), 250);
+    }, 600);
+  }
+
+  private applyUse(eff: { heal: number }): void {
+    const { player } = this;
+    if (eff.heal > 0) {
+      player.hp = Math.min(player.maxHp, player.hp + eff.heal * player.maxHp);
+      this.combat.floaters.number('+' + Math.round(eff.heal * player.maxHp), player.pos.x, player.pos.y + 2, player.pos.z, 'heal');
+    }
+    this.audio.play('flask_drink');
+    this.hudT = 0;
   }
 
   /** Drink the best thing in the bag. */
@@ -372,6 +491,33 @@ export class Game {
     this.time += dt;
     input.update();
 
+    // ---- menus: keys open them; a panel pauses the world, a conversation only holds the rider still
+    const menus = this.menus;
+    const director = this.director;
+    if (input.hit('pause')) menus.open ? menus.close() : menus.toggle('pause');
+    if (input.hit('bag')) menus.toggle('bag');
+    if (input.hit('quests')) menus.toggle('quests');
+    if (input.hit('map')) menus.toggle('map');
+    const held = menus.blocking || this.fading;
+    if (held && !input.blocked && document.pointerLockElement) document.exitPointerLock();
+    input.blocked = held;
+    if (menus.open && menus.open !== 'shop' && menus.open !== 'board' && menus.open !== 'name') {
+      menus.update(rawDt);
+      this.fillHud(rawDt);
+      engine.render(0);
+      input.endFrame();
+      return;
+    }
+    // use what is in front of you; the horse answers the whistle button when it is beside you
+    if (!held && input.hit('interact') && director.prompt && player.alive) {
+      director.interact();
+      input.pressed.delete('interact');
+    }
+    if (!held && input.hit('whistle') && player.canRide && (player.mounted || Math.hypot(steed.x - player.pos.x, steed.z - player.pos.z) < 3.6)) {
+      input.pressed.delete('whistle');
+      input.pressed.add('interact');
+    }
+
     // ---- the turning day
     const phase = world.sky.phase;
     if (phase !== this.phase) {
@@ -408,6 +554,46 @@ export class Game {
 
     player.update(dt, input, rig);
     steed.update(dt, !player.mounted && this.calling <= 0);
+    if (player.room) player.room = roomAt(player.pos.x, player.pos.y, player.pos.z) ?? player.room;
+    this.dp.x = player.pos.x;
+    this.dp.y = player.pos.y;
+    this.dp.z = player.pos.z;
+    this.dp.yaw = player.yaw;
+    this.dp.mounted = player.mounted;
+    this.dp.room = player.room || null;
+    this.dp.alive = player.alive;
+    director.update(dt, this.dp);
+    // a conversation frames the speaker over the rider's shoulder
+    const dv = director.dialogue;
+    const speaker = dv && dv.npc ? this.people.get(dv.npc) : undefined;
+    if (speaker) {
+      if (this.talkWith !== speaker.id) {
+        this.talkWith = speaker.id;
+        const px = player.pos.x;
+        const pz = player.pos.z;
+        let bx = px - speaker.x;
+        let bz = pz - speaker.z;
+        const bl = Math.hypot(bx, bz) || 1;
+        bx /= bl;
+        bz /= bl;
+        // stay on the side of the pair the camera is already on
+        const cp = engine.camera.position;
+        const side = (cp.x - px) * -bz + (cp.z - pz) * bx >= 0 ? 1 : -1;
+        const portrait = engine.camera.aspect < 1;
+        const back = Math.max(0.6, 3.3 - bl);
+        const cx = px + bx * back - bz * side * 0.85;
+        const cz = pz + bz * back + bx * side * 0.85;
+        this.talkCam.pos.set(cx, Math.max(world.ground(cx, cz) + 0.7, speaker.y + 1.6), cz);
+        this.talkCam.look.set(speaker.x, speaker.y + (portrait ? 1.08 : 1.3), speaker.z);
+        this.talkCam.fov = portrait ? 46 : 30;
+        player.yaw = Math.atan2(-bx, -bz);
+      }
+      rig.cine = this.talkCam;
+    } else if (this.talkWith) {
+      this.talkWith = '';
+      rig.cine = null;
+    }
+    this.people.update(dt, player.pos.x, player.pos.y, player.pos.z, engine.camera.position);
 
     // ---- falling in battle: a breath of grey, then back at the camp fire
     if (this.deadT > 0) {
@@ -438,6 +624,8 @@ export class Game {
     combat.present(dt, rawDt);
     this.logic.update(dt);
     if (input.hit('potion')) this.drink();
+    this.combat.floaters.setTags(this.people.tags, engine.camera);
+    menus.update(rawDt);
     this.fillHud(rawDt);
 
     // ---- feel: speed blur, wind in the ears

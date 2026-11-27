@@ -19,6 +19,7 @@ import { Floaters, type PlateInfo } from '../ui/floaters.ts';
 import { ActorViews } from './actorviews.ts';
 import { ShotViews } from './shotviews.ts';
 import { Encounters } from './encounters.ts';
+import { blockedAt, floorAt } from './dungeon-plan.ts';
 import type { ActorHit, EncounterHost, LiveTelegraph, PlayerHit, Projectile } from './encounter-types.ts';
 
 const _a = new THREE.Vector3();
@@ -271,12 +272,12 @@ export class Combat implements EncounterHost {
   // ---------------------------------------------------------------- EncounterHost
 
   heightAt(x: number, z: number, room: string): number {
-    if (room) return this.player.room === room ? this.player.pos.y : this.world.ground(x, z);
+    if (room) return floorAt(x, z, room);
     return this.world.ground(x, z);
   }
 
   blocked(x: number, z: number, room: string): boolean {
-    if (room) return false;
+    if (room) return blockedAt(x, z, room);
     const zone = this.world.zone;
     if (Math.abs(x) > 246 || Math.abs(z) > 246) return true;
     if (this.world.wade(x, z) > 0.9) return true;
@@ -286,8 +287,10 @@ export class Combat implements EncounterHost {
     return s > 1.25;
   }
 
-  roomAnchor(): { x: number; y: number; z: number; r: number } | null {
-    return null;
+  /** The barrow, once the director exists. */
+  rooms: { roomAnchor(room: string): { x: number; y: number; z: number; r: number } | null } | null = null;
+  roomAnchor(room: string): { x: number; y: number; z: number; r: number } | null {
+    return this.rooms ? this.rooms.roomAnchor(room) : null;
   }
 
   storm(): number {

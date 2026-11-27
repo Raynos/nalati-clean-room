@@ -27,6 +27,16 @@ const CSS = `
 .fl-plate .lag, .fl-plate .hp { position: absolute; left: 0; top: 0; bottom: 0; width: 100%; transform-origin: 0 50%; }
 .fl-plate .lag { background: #f6e9c8; transition: transform 0.45s 0.18s ease-out; }
 .fl-plate .hp { background: linear-gradient(#ff6a55, #c8261e); }
+.fl-tag { position: absolute; left: 0; top: 0; will-change: transform, opacity; width: 180px; margin-left: -90px; text-align: center; transition: opacity 0.25s;
+  font: 600 12px/1.15 "Avenir Next", "Segoe UI", system-ui, sans-serif; color: #f6f0e2; text-shadow: 0 1px 2px #000, 0 0 4px rgba(0,0,0,0.75); }
+.fl-tag .nm { display: block; white-space: nowrap; letter-spacing: 0.02em; }
+.fl-tag .ti { display: block; white-space: nowrap; font-size: 10px; font-weight: 500; color: #e3c987; letter-spacing: 0.06em; }
+.fl-tag .mk { display: block; height: 30px; font: 800 30px/30px Georgia, "Times New Roman", serif; color: #ffd24a; -webkit-text-stroke: 4px rgba(40, 22, 4, 0.9); paint-order: stroke fill;
+  text-shadow: 0 0 12px rgba(255, 190, 60, 0.75); animation: fl-bob 1.6s ease-in-out infinite; }
+.fl-tag .mk.turn { color: #8ef0a0; text-shadow: 0 0 12px rgba(120, 240, 150, 0.7); -webkit-text-stroke-color: rgba(6, 34, 12, 0.9); }
+.fl-tag .mk.wait { color: #c9c4b8; text-shadow: none; }
+.fl-tag.item .nm { color: #ffe9a8; font-size: 11px; }
+@keyframes fl-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
 `;
 
 interface Num {
@@ -63,6 +73,29 @@ export interface PlateInfo {
   y: number;
   z: number;
 }
+export interface TagInfo {
+  key: string;
+  name: string;
+  title: string;
+  /** '!' quest to give, '?' quest to hand in, '…' quest in progress, '' none. */
+  mark: string;
+  x: number;
+  y: number;
+  z: number;
+  /** Hide the words beyond this many metres (the mark stays). */
+  near: boolean;
+  item?: boolean;
+}
+
+interface Tag {
+  el: HTMLDivElement;
+  mk: HTMLSpanElement;
+  nm: HTMLSpanElement;
+  ti: HTMLSpanElement;
+  key: string;
+  used: boolean;
+  label: string;
+}
 
 const _v = new THREE.Vector3();
 
@@ -70,6 +103,7 @@ export class Floaters {
   private layer: HTMLDivElement;
   private nums: Num[] = [];
   private plates: Plate[] = [];
+  private tags: Tag[] = [];
   private w = 1;
   private h = 1;
 
@@ -155,6 +189,48 @@ export class Floaters {
       if (!p.used && p.key >= 0) {
         p.key = -1;
         p.el.style.opacity = '0';
+      }
+    }
+  }
+
+  /** Names and quest marks over people and things. Call every frame. */
+  setTags(list: readonly TagInfo[], cam: THREE.Camera): void {
+    for (const t of this.tags) t.used = false;
+    for (const info of list) {
+      _v.set(info.x, info.y, info.z).project(cam);
+      if (_v.z > 1 || _v.z < -1 || Math.abs(_v.x) > 1.15 || Math.abs(_v.y) > 1.15) continue;
+      let t = this.tags.find((q) => q.key === info.key);
+      if (!t) {
+        t = this.tags.find((q) => q.key === '');
+        if (!t) {
+          if (this.tags.length >= 16) continue;
+          const el = document.createElement('div');
+          el.innerHTML = '<span class="mk"></span><span class="nm"></span><span class="ti"></span>';
+          this.layer.appendChild(el);
+          t = { el, mk: el.children[0] as HTMLSpanElement, nm: el.children[1] as HTMLSpanElement, ti: el.children[2] as HTMLSpanElement, key: '', used: false, label: '' };
+          this.tags.push(t);
+        }
+        t.key = info.key;
+        t.label = '';
+      }
+      t.used = true;
+      const label = info.name + '|' + info.title + '|' + info.mark + '|' + (info.near ? 1 : 0);
+      if (label !== t.label) {
+        t.label = label;
+        t.el.className = 'fl-tag' + (info.item ? ' item' : '');
+        t.mk.textContent = info.mark;
+        t.mk.className = 'mk' + (info.mark === '?' ? ' turn' : info.mark === '…' ? ' wait' : '');
+        t.mk.style.display = info.mark ? '' : 'none';
+        t.nm.textContent = info.near ? info.name : '';
+        t.ti.textContent = info.near ? info.title : '';
+      }
+      t.el.style.opacity = '1';
+      t.el.style.transform = `translate3d(${((_v.x * 0.5 + 0.5) * this.w).toFixed(1)}px, ${((0.5 - _v.y * 0.5) * this.h).toFixed(1)}px, 0) translateY(-100%)`;
+    }
+    for (const t of this.tags) {
+      if (!t.used && t.key !== '') {
+        t.key = '';
+        t.el.style.opacity = '0';
       }
     }
   }

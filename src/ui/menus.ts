@@ -1,0 +1,696 @@
+// Everything that opens over the game: conversation, trade, the bounty
+// board, bag and gear, the quest log, the map, settings, naming the horse.
+// Plain DOM, built on demand, redrawn only when something changes.
+
+import type { Bus, EquipSlot, ItemDef, QuestDef } from '../game/contract.ts';
+import type { Logic, UseEffect } from '../game/logic.ts';
+import type { Director } from '../play/director.ts';
+import type { Input } from '../core/input.ts';
+import { POIS } from '../world/layout.ts';
+import { icon, hasIcon } from './icons.ts';
+
+export type Panel = '' | 'bag' | 'quests' | 'map' | 'pause' | 'shop' | 'board' | 'name';
+
+export interface MenuDeps {
+  logic: Logic;
+  bus: Bus;
+  director: Director;
+  input: Input;
+  /** The painted zone map, once ready. */
+  map(): HTMLCanvasElement | null;
+  /** Where the rider is and faces (map arrow), and the tracked marker. */
+  where(): { x: number; z: number; yaw: number; mark: { x: number; z: number } | null };
+  /** A consumable was used from the bag. */
+  onUse(effect: UseEffect): void;
+  /** UI sounds. */
+  sound(id: 'open' | 'close' | 'tick' | 'buy' | 'equip' | 'deny' | 'page'): void;
+  setVolume(v: number): void;
+  volume(): number;
+  /** Wipe the save and start over. */
+  restart(): void;
+}
+
+const CSS = `
+.mn { position: absolute; inset: 0; pointer-events: none; color: #f6efe0; font: 500 14px/1.35 "Avenir Next", "Segoe UI", system-ui, -apple-system, sans-serif; -webkit-font-smoothing: antialiased;
+  --gold: #e9c876; --line: rgba(255, 240, 206, 0.22); --st: env(safe-area-inset-top, 0px); --sb: env(safe-area-inset-bottom, 0px); --sl: env(safe-area-inset-left, 0px); --sr: env(safe-area-inset-right, 0px);
+  --f-title: "Cochin", "Palatino", "Palatino Linotype", "Book Antiqua", Georgia, serif; --f-num: "Avenir Next Condensed", "Arial Narrow", "Roboto Condensed", system-ui, sans-serif; }
+.mn * { box-sizing: border-box; }
+.mn .ic { width: 1em; height: 1em; display: block; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.mn .ic .f { fill: currentColor; stroke: none; }
+.mn button { font: inherit; color: inherit; background: none; border: 0; padding: 0; margin: 0; -webkit-tap-highlight-color: transparent; cursor: pointer; }
+
+/* ---- conversation */
+.tk { position: absolute; inset: 0; padding: 0 12px calc(var(--sb) + 14px); pointer-events: auto; opacity: 0; transition: opacity 0.22s; display: none; flex-direction: column; justify-content: flex-end; }
+.tk.on { display: flex; }
+.tk.in { opacity: 1; }
+.tk::before { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 46%; min-height: 250px; background: linear-gradient(rgba(8, 8, 14, 0), rgba(8, 8, 14, 0.82) 42%, rgba(8, 8, 14, 0.94)); pointer-events: none; }
+.tk-box { position: relative; max-width: 620px; margin: 0 auto; }
+.tk-who { display: flex; flex-direction: column; gap: 5px; margin-bottom: 7px; }
+.tk-who b { font: 600 22px/1 var(--f-title); color: #ffeec4; letter-spacing: 0.03em; white-space: nowrap; }
+.tk-who i { font: 600 10px/1 inherit; white-space: nowrap; font-style: normal; letter-spacing: 0.18em; text-transform: uppercase; color: var(--gold); opacity: 0.85; }
+.tk-rule { height: 1px; background: linear-gradient(90deg, var(--gold), rgba(233, 200, 118, 0)); margin-bottom: 9px; opacity: 0.7; }
+.tk-line { font: 500 16px/1.45 inherit; min-height: 70px; text-shadow: 0 1px 2px rgba(0,0,0,0.8); }
+.tk-line.me { color: #cfe2ff; font-style: italic; }
+.tk-next { position: absolute; right: 2px; bottom: -4px; font-size: 18px; color: var(--gold); animation: tk-nudge 0.9s ease-in-out infinite; }
+@keyframes tk-nudge { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(4px); } }
+.tk-opts { display: flex; flex-direction: column; gap: 7px; margin-top: 10px; }
+.tk-opts button { display: flex; align-items: center; gap: 10px; text-align: left; padding: 11px 14px; border-radius: 10px; background: rgba(28, 24, 36, 0.86); border: 1px solid var(--line); font-weight: 600; font-size: 15px; }
+.tk-opts button:active { background: rgba(233, 200, 118, 0.22); }
+.tk-opts button .ic { font-size: 18px; color: var(--gold); flex: none; }
+.tk-opts button.accept, .tk-opts button.turnin { border-color: var(--gold); background: linear-gradient(rgba(74, 56, 22, 0.9), rgba(46, 34, 14, 0.9)); color: #fff0c8; }
+.tk-opts button.bye { color: #cfc8ba; font-weight: 500; }
+.mn[data-wide="1"] .tk-line { font-size: 17px; }
+.mn[data-wide="1"] .tk-who { flex-direction: row; align-items: baseline; gap: 12px; }
+
+/* ---- panels */
+.pn { position: absolute; inset: 0; display: none; pointer-events: auto; background: rgba(8, 8, 14, 0.62); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+.pn.on { display: flex; align-items: stretch; justify-content: center; }
+.pn-sheet { position: relative; flex: 1; max-width: 760px; display: flex; flex-direction: column; margin: calc(var(--st) + 10px) calc(var(--sr) + 8px) calc(var(--sb) + 10px) calc(var(--sl) + 8px);
+  background: linear-gradient(rgba(30, 26, 38, 0.96), rgba(18, 16, 24, 0.97)); border: 1px solid rgba(233, 200, 118, 0.5); border-radius: 14px; box-shadow: 0 18px 50px rgba(0,0,0,0.6), inset 0 0 0 1px rgba(255,255,255,0.04); overflow: hidden;
+  animation: pn-in 0.2s ease-out; }
+@keyframes pn-in { from { opacity: 0; transform: translateY(14px) scale(0.985); } to { opacity: 1; transform: none; } }
+.mn[data-wide="1"] .pn-sheet { margin-top: 5vh; margin-bottom: 5vh; }
+.pn-head { display: flex; align-items: center; gap: 10px; padding: 12px 12px 10px 16px; border-bottom: 1px solid var(--line); flex: none; }
+.pn-head h2 { margin: 0; flex: 1; font: 600 22px/1 var(--f-title); letter-spacing: 0.04em; color: #ffeec4; }
+.pn-head .coin { display: flex; align-items: center; gap: 5px; font: 700 15px/1 var(--f-num); color: #ffe08a; }
+.pn-head .coin .ic { font-size: 16px; }
+.pn-x { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; background: rgba(255,255,255,0.07); font-size: 18px; flex: none; }
+.pn-tabs { display: flex; gap: 6px; padding: 8px 12px 0; flex: none; }
+.pn-tabs button { flex: 1; padding: 9px 4px; border-radius: 9px 9px 0 0; font-weight: 600; color: #bdb6a8; border-bottom: 2px solid transparent; }
+.pn-tabs button.on { color: #ffeec4; border-bottom-color: var(--gold); background: rgba(233, 200, 118, 0.08); }
+.pn-body { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 10px 12px 12px; touch-action: pan-y; overscroll-behavior: contain; }
+.pn-foot { flex: none; border-top: 1px solid var(--line); padding: 10px 12px; min-height: 96px; background: rgba(0,0,0,0.22); }
+.pn-empty { text-align: center; color: #a9a294; padding: 34px 10px; font-style: italic; }
+
+.it-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(58px, 1fr)); gap: 7px; }
+.it { position: relative; aspect-ratio: 1; border-radius: 10px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); display: grid; place-items: center; font-size: 28px; color: #e9e4d8; }
+.it.sel { border-color: var(--gold); box-shadow: 0 0 0 2px rgba(233, 200, 118, 0.35), inset 0 0 14px rgba(233, 200, 118, 0.2); }
+.it .n { position: absolute; right: 4px; bottom: 2px; font: 700 12px/1 var(--f-num); color: #fff; text-shadow: 0 1px 2px #000; }
+.it .eq { position: absolute; left: 4px; top: 3px; font: 800 9px/1 var(--f-num); color: #1a1420; background: var(--gold); border-radius: 3px; padding: 2px 3px; }
+.it .up { position: absolute; right: 4px; top: 3px; width: 0; height: 0; border-left: 5px solid transparent; border-right: 5px solid transparent; border-bottom: 8px solid #7af08a; }
+.r-fine { color: #86dc90; } .r-rare { color: #74bcff; } .r-epic { color: #c992ff; } .r-legendary { color: #ffb44e; } .r-common { color: #e9e4d8; }
+.it.r-fine { border-color: rgba(134, 220, 144, 0.5); } .it.r-rare { border-color: rgba(116, 188, 255, 0.55); } .it.r-epic { border-color: rgba(201, 146, 255, 0.6); } .it.r-legendary { border-color: rgba(255, 180, 78, 0.7); background: rgba(255, 180, 78, 0.1); }
+.it-row { display: flex; align-items: center; gap: 10px; padding: 8px; border-radius: 10px; border: 1px solid transparent; }
+.it-row + .it-row { margin-top: 4px; }
+.it-row.sel { border-color: var(--gold); background: rgba(233, 200, 118, 0.09); }
+.it-row .it { width: 46px; flex: none; font-size: 24px; }
+.it-row .nm { flex: 1; min-width: 0; }
+.it-row .nm b { display: block; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.it-row .nm span { display: block; font-size: 12px; color: #b9b2a4; }
+.it-row .pr { display: flex; align-items: center; gap: 4px; font: 700 15px/1 var(--f-num); color: #ffe08a; flex: none; }
+.it-row .pr.no { color: #e0705e; }
+.it-row .pr .ic { font-size: 14px; }
+
+.dt { display: flex; gap: 12px; align-items: flex-start; }
+.dt .it { width: 58px; flex: none; }
+.dt .tx { flex: 1; min-width: 0; }
+.dt .tx b { display: block; font: 600 17px/1.15 var(--f-title); letter-spacing: 0.02em; }
+.dt .tx .st { font: 600 12px/1.4 inherit; color: #ffe9b0; }
+.dt .tx .st em { font-style: normal; color: #7af08a; } .dt .tx .st s { text-decoration: none; color: #f08a7a; }
+.dt .tx p { margin: 3px 0 0; font-size: 12px; color: #b9b2a4; font-style: italic; }
+.dt .act { display: flex; flex-direction: column; gap: 6px; flex: none; }
+.btn { padding: 10px 16px; border-radius: 9px; font-weight: 700; background: linear-gradient(#f1d489, #c99a3c); color: #20160a !important; min-width: 84px; text-align: center; box-shadow: 0 2px 0 rgba(0,0,0,0.35); }
+.btn:active { filter: brightness(1.15); transform: translateY(1px); }
+.btn.alt { background: rgba(255,255,255,0.1); color: #f6efe0 !important; box-shadow: inset 0 0 0 1px var(--line); }
+.btn.off { opacity: 0.4; }
+.btn.red { background: linear-gradient(#e0705e, #a8362a); color: #fff !important; }
+
+.gear { display: grid; grid-template-columns: repeat(9, 1fr); gap: 5px; margin-bottom: 10px; }
+.gear .it { font-size: 20px; border-style: dashed; color: rgba(255,255,255,0.22); }
+.gear .it.has { border-style: solid; color: #e9e4d8; }
+.stats { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-bottom: 10px; font: 600 12px/1.3 inherit; color: #cfc8ba; }
+.stats b { color: #fff0c8; font: 700 14px/1 var(--f-num); margin-left: 4px; }
+
+.q { padding: 10px 12px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.08); background: rgba(255,255,255,0.035); }
+.q + .q { margin-top: 8px; }
+.q.trk { border-color: var(--gold); background: rgba(233, 200, 118, 0.07); }
+.q .k { font: 700 9px/1 inherit; letter-spacing: 0.22em; text-transform: uppercase; color: var(--gold); }
+.q h3 { margin: 4px 0 4px; font: 600 18px/1.15 var(--f-title); color: #fff0c8; }
+.q p { margin: 0 0 6px; font-size: 13px; color: #c5beb0; }
+.q .o { display: flex; gap: 7px; font-size: 13px; padding: 1px 0; }
+.q .o::before { content: ""; width: 7px; height: 7px; margin-top: 5px; flex: none; transform: rotate(45deg); border: 1.5px solid var(--gold); }
+.q .o.done { color: #9a9488; text-decoration: line-through; }
+.q .o.done::before { background: var(--gold); }
+.q .o em { font-style: normal; color: #ffe08a; margin-left: auto; font: 700 13px/1.4 var(--f-num); }
+.q .rw { display: flex; gap: 12px; align-items: center; margin-top: 8px; font: 600 12px/1 inherit; color: #d9c48a; flex-wrap: wrap; }
+.q .rw .btn { margin-left: auto; padding: 8px 12px; min-width: 0; }
+.q .rw span { display: flex; gap: 4px; align-items: center; }
+
+.mp { position: relative; flex: 1; min-height: 0; display: grid; place-items: center; padding: 10px; }
+.mp canvas { max-width: 100%; max-height: 100%; aspect-ratio: 1; border-radius: 10px; border: 1px solid rgba(233, 200, 118, 0.5); box-shadow: 0 6px 20px rgba(0,0,0,0.5); touch-action: none; }
+.mp-leg { flex: none; display: flex; flex-wrap: wrap; gap: 4px 14px; padding: 8px 14px 12px; font-size: 12px; color: #cfc8ba; border-top: 1px solid var(--line); }
+.mp-leg span { display: flex; align-items: center; gap: 5px; }
+.mp-leg i { width: 9px; height: 9px; border-radius: 50%; display: block; }
+
+.set { display: flex; align-items: center; gap: 12px; padding: 10px 2px; border-bottom: 1px solid rgba(255,255,255,0.07); }
+.set label { flex: 1; font-weight: 600; }
+.set input[type=range] { flex: 1.3; accent-color: #e9c876; height: 28px; }
+.set .tg { width: 52px; height: 30px; border-radius: 15px; background: rgba(255,255,255,0.14); position: relative; flex: none; }
+.set .tg::after { content: ""; position: absolute; left: 3px; top: 3px; width: 24px; height: 24px; border-radius: 50%; background: #f6efe0; transition: transform 0.15s; }
+.set .tg.on { background: #c99a3c; } .set .tg.on::after { transform: translateX(22px); }
+.pn-btns { display: flex; flex-direction: column; gap: 9px; margin-top: 16px; }
+.pn-btns .btn { padding: 13px; font-size: 15px; }
+.keys { margin-top: 14px; font-size: 12px; color: #b9b2a4; line-height: 1.7; }
+.keys kbd { font: 700 11px/1 var(--f-num); background: rgba(255,255,255,0.12); border-radius: 4px; padding: 2px 5px; color: #fff0c8; margin-right: 2px; }
+
+.nmx { display: flex; flex-direction: column; gap: 12px; padding: 4px 4px 0; }
+.nmx p { margin: 0; color: #cfc8ba; }
+.nmx input { font: 600 22px/1.2 var(--f-title); color: #fff0c8; background: rgba(0,0,0,0.3); border: 1px solid var(--gold); border-radius: 10px; padding: 12px 14px; text-align: center; outline: none; width: 100%; -webkit-user-select: text; user-select: text; }
+.nmx .sg { display: flex; flex-wrap: wrap; gap: 7px; justify-content: center; }
+.nmx .sg button { padding: 8px 12px; border-radius: 16px; background: rgba(255,255,255,0.08); border: 1px solid var(--line); font-weight: 600; }
+`;
+
+const SLOTS: EquipSlot[] = ['melee', 'ranged', 'coat', 'hat', 'boots', 'charm', 'saddle', 'bridle', 'blanket'];
+const SLOT_ICON: Record<EquipSlot, string> = { melee: 'sabre', ranged: 'bow', coat: 'coat', hat: 'hat', boots: 'boots', charm: 'charm', saddle: 'saddle', bridle: 'bridle', blanket: 'blanket' };
+const OPT_ICON: Record<string, string> = { accept: 'scroll', turnin: 'star', vendor: 'coin', activity: 'horse', rest: 'fire', bye: 'dodge' };
+const esc = (t: string): string => t.replace(/[&<>"]/g, (c) => (c === '&' ? '&amp;' : c === '<' ? '&lt;' : c === '>' ? '&gt;' : '&quot;'));
+const ic = (name: string): string => icon(hasIcon(name) ? name : 'bag');
+
+function statLine(it: ItemDef, cmp?: ItemDef): string {
+  const parts: string[] = [];
+  const diff = (a: number, b: number | undefined, pct = false): string => {
+    if (b === undefined || a === b) return '';
+    const d = a - b;
+    const t = pct ? Math.round(d * 100) + '%' : String(Math.round(d * 10) / 10);
+    return d > 0 ? ` <em>+${t}</em>` : ` <s>${t}</s>`;
+  };
+  if (it.damage) parts.push(`Damage ${it.damage}${cmp ? diff(it.damage, cmp.damage ?? 0) : ''}`);
+  if (it.mountedBonus) parts.push(`×${it.mountedBonus} from the saddle`);
+  const b = it.bonus;
+  if (b) {
+    if (b.hp) parts.push(`+${b.hp} health`);
+    if (b.attack) parts.push(`+${b.attack} attack`);
+    if (b.defense) parts.push(`+${Math.round(b.defense * 100)}% armour`);
+    if (b.stamina) parts.push(`+${b.stamina} stamina`);
+    if (b.crit) parts.push(`+${Math.round(b.crit * 100)}% crit`);
+    if (b.horseSpeed) parts.push(`+${Math.round(b.horseSpeed * 100)}% horse speed`);
+    if (b.horseStamina) parts.push(`+${Math.round(b.horseStamina * 100)}% horse wind`);
+    if (b.xp) parts.push(`+${Math.round(b.xp * 100)}% experience`);
+  }
+  if (it.heal) parts.push(`Restores ${Math.round(it.heal * 100)}% health`);
+  if (it.buff) parts.push(`+${it.buff.amount < 1 ? Math.round(it.buff.amount * 100) + '%' : it.buff.amount} ${it.buff.stat} for ${it.buff.seconds}s`);
+  if (it.level && it.level > 1) parts.push(`Level ${it.level}`);
+  return parts.join(' · ');
+}
+
+export class Menus {
+  readonly root: HTMLDivElement;
+  open: Panel = '';
+  private d: MenuDeps;
+  private tk: HTMLDivElement;
+  private pn: HTMLDivElement;
+  private tkKey = '';
+  private typed = 0;
+  private typeT = 0;
+  private tkLine = '';
+  private sel = '';
+  private tab = 'buy';
+  private nameDone: ((name: string) => void) | null = null;
+  private mapT = 0;
+  private dirty = false;
+
+  constructor(parent: HTMLElement, deps: MenuDeps) {
+    this.d = deps;
+    if (!document.getElementById('mn-css')) {
+      const st = document.createElement('style');
+      st.id = 'mn-css';
+      st.textContent = CSS;
+      document.head.appendChild(st);
+    }
+    const root = document.createElement('div');
+    root.className = 'mn';
+    root.innerHTML = `<div class="tk"><div class="tk-box"><div class="tk-who"><b></b><i></i></div><div class="tk-rule"></div><div class="tk-line"></div><div class="tk-next">${icon('jump')}</div><div class="tk-opts"></div></div></div><div class="pn"></div>`;
+    parent.appendChild(root);
+    this.root = root;
+    this.tk = root.querySelector('.tk') as HTMLDivElement;
+    this.pn = root.querySelector('.pn') as HTMLDivElement;
+    (this.tk.querySelector('.tk-next') as HTMLElement).style.transform = 'rotate(180deg)';
+
+    this.tk.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      const t = (e.target as HTMLElement).closest('button') as HTMLButtonElement | null;
+      if (t?.dataset.o) {
+        this.d.sound('tick');
+        this.d.director.choose(t.dataset.o);
+      } else this.next();
+    });
+    this.pn.addEventListener('pointerdown', (e) => {
+      const t = (e.target as HTMLElement).closest('[data-a]') as HTMLElement | null;
+      if (!t) {
+        if (e.target === this.pn) this.close();
+        return;
+      }
+      if (t.tagName !== 'INPUT') e.preventDefault();
+      e.stopPropagation();
+      this.act(t.dataset.a as string, t.dataset.v ?? '', t);
+    });
+    this.pn.addEventListener('input', (e) => {
+      const t = e.target as HTMLInputElement;
+      if (t.dataset.s === 'look') {
+        const v = Number(t.value);
+        this.d.input.settings.touch = 0.0062 * v;
+        this.d.input.settings.mouse = 0.0023 * v;
+      } else if (t.dataset.s === 'vol') this.d.setVolume(Number(t.value));
+      this.saveSettings();
+    });
+    const redraw = (): void => {
+      this.dirty = true;
+    };
+    for (const ev of ['item:gain', 'tenge:change', 'gear:change', 'quest:started', 'quest:done', 'quest:step', 'quest:progress', 'quest:removed', 'level:up'] as const) deps.bus.on(ev, redraw);
+    window.addEventListener('keydown', (e) => {
+      if (e.repeat) return;
+      const tag = (e.target as HTMLElement | null)?.tagName;
+      if (tag === 'INPUT') {
+        if (e.code === 'Enter' && this.open === 'name') this.act('named', '', this.pn);
+        return;
+      }
+      if (this.d.director.dialogue && this.open === '') {
+        if (e.code === 'KeyE' || e.code === 'Space' || e.code === 'Enter') {
+          e.preventDefault();
+          this.next();
+        } else if (e.code.startsWith('Digit')) {
+          const o = this.d.director.dialogue.options[Number(e.code.slice(5)) - 1];
+          if (o && this.typed >= this.tkLine.length) this.d.director.choose(o.id);
+        } else if (e.code === 'Escape') this.d.director.close();
+      } else if (this.open && e.code === 'Escape') this.close();
+    });
+    window.addEventListener('resize', () => this.layout());
+    this.layout();
+    this.loadSettings();
+  }
+
+  private layout(): void {
+    this.root.dataset.wide = Math.min(window.innerWidth, window.innerHeight) >= 560 ? '1' : '0';
+  }
+
+  private saveSettings(): void {
+    try {
+      localStorage.setItem('nalati.settings', JSON.stringify({ look: this.d.input.settings.touch / 0.0062, inv: this.d.input.settings.invertY, vol: this.d.volume() }));
+    } catch {
+      // storage unavailable: settings last for the session
+    }
+  }
+  private loadSettings(): void {
+    try {
+      const s = JSON.parse(localStorage.getItem('nalati.settings') ?? 'null') as { look?: number; inv?: boolean; vol?: number } | null;
+      if (!s) return;
+      if (s.look) {
+        this.d.input.settings.touch = 0.0062 * s.look;
+        this.d.input.settings.mouse = 0.0023 * s.look;
+      }
+      this.d.input.settings.invertY = !!s.inv;
+      if (typeof s.vol === 'number') this.d.setVolume(s.vol);
+    } catch {
+      // ignore a corrupt settings blob
+    }
+  }
+
+  /** True while anything here should stop the rider from moving. */
+  get blocking(): boolean {
+    return this.open !== '' || !!this.d.director.dialogue;
+  }
+
+  // ---------------------------------------------------------------- conversation
+
+  /** Tap / key during a conversation: finish the line, or go on. */
+  next(): void {
+    const dv = this.d.director.dialogue;
+    if (!dv) return;
+    if (this.typed < this.tkLine.length) {
+      this.typed = this.tkLine.length;
+      return;
+    }
+    if (dv.options.length) return;
+    this.d.sound('page');
+    this.d.director.advance();
+  }
+
+  private syncTalk(dt: number): void {
+    const dv = this.d.director.dialogue;
+    const tk = this.tk;
+    if (!dv || this.open === 'shop' || this.open === 'board') {
+      if (tk.classList.contains('on')) {
+        tk.classList.remove('in');
+        tk.classList.remove('on');
+        this.tkKey = '';
+      }
+      return;
+    }
+    const key = dv.who + '|' + dv.index + '|' + dv.line.length + '|' + dv.total;
+    const lineEl = tk.querySelector('.tk-line') as HTMLElement;
+    if (key !== this.tkKey) {
+      this.tkKey = key;
+      this.tkLine = dv.line;
+      this.typed = 0;
+      this.typeT = 0;
+      (tk.querySelector('.tk-who b') as HTMLElement).textContent = dv.speaker;
+      (tk.querySelector('.tk-who i') as HTMLElement).textContent = dv.title;
+      lineEl.className = 'tk-line' + (dv.who === 'player' ? ' me' : '');
+      lineEl.textContent = '';
+      (tk.querySelector('.tk-opts') as HTMLElement).innerHTML = '';
+      if (!tk.classList.contains('on')) {
+        tk.classList.add('on');
+        void tk.offsetWidth;
+        tk.classList.add('in');
+      }
+    }
+    const before = this.typed;
+    if (this.typed < this.tkLine.length) {
+      this.typeT += dt * 58;
+      this.typed = Math.min(this.tkLine.length, Math.floor(this.typeT));
+    }
+    if (this.typed !== before || lineEl.textContent === '') lineEl.textContent = this.tkLine.slice(0, this.typed);
+    const done = this.typed >= this.tkLine.length;
+    const opts = tk.querySelector('.tk-opts') as HTMLElement;
+    if (done && dv.options.length && !opts.childElementCount) {
+      opts.innerHTML = dv.options.map((o) => `<button class="${o.kind}" data-o="${esc(o.id)}">${icon(OPT_ICON[o.kind] ?? 'talk')}<span>${esc(o.text)}</span></button>`).join('');
+    }
+    (tk.querySelector('.tk-next') as HTMLElement).style.display = done && !dv.options.length ? '' : 'none';
+  }
+
+  // ---------------------------------------------------------------- panels
+
+  toggle(which: Panel): void {
+    if (this.open === which) this.close();
+    else this.show(which);
+  }
+
+  show(which: Panel): void {
+    if (this.open === 'name' && which !== 'name') return;
+    this.open = which;
+    this.sel = '';
+    this.tab = which === 'shop' ? 'buy' : '';
+    this.d.sound('open');
+    this.render();
+  }
+
+  close(): void {
+    if (this.open === 'name') return;
+    if (this.open === 'shop') this.d.director.closeShop();
+    if (this.open === 'board') this.d.director.closeBoard();
+    if (this.open) this.d.sound('close');
+    this.open = '';
+    this.pn.classList.remove('on');
+    this.pn.innerHTML = '';
+  }
+
+  /** Ask for the horse's name. */
+  askName(suggestions: string[], done: (name: string) => void): void {
+    this.nameDone = done;
+    this.open = 'name';
+    this.pn.classList.add('on');
+    this.pn.innerHTML = `<div class="pn-sheet" style="flex:0 1 420px;align-self:center;max-height:90%"><div class="pn-head"><h2>Name your stallion</h2></div><div class="pn-body"><div class="nmx">
+      <p>He has carried you without a name long enough. A name is a promise: choose one you will shout across the steppe.</p>
+      <input maxlength="14" value="${esc(suggestions[0] ?? 'Aqboz')}" data-a="focus" />
+      <div class="sg">${suggestions.map((s) => `<button data-a="sugg" data-v="${esc(s)}">${esc(s)}</button>`).join('')}</div>
+      <button class="btn" data-a="named">This is his name</button></div></div></div>`;
+  }
+
+  private head(title: string, coin = false): string {
+    return `<div class="pn-head"><h2>${esc(title)}</h2>${coin ? `<div class="coin">${icon('coin')}${this.d.logic.tenge}</div>` : ''}<button class="pn-x" data-a="close">${icon('close')}</button></div>`;
+  }
+
+  private cell(it: ItemDef, n: number, extra = ''): string {
+    return `<div class="it r-${it.rarity}${this.sel === it.id ? ' sel' : ''}" data-a="sel" data-v="${it.id}">${ic(it.icon)}${n > 1 ? `<span class="n">${n}</span>` : ''}${extra}</div>`;
+  }
+
+  private render(): void {
+    const L = this.d.logic;
+    const pn = this.pn;
+    if (!this.open || this.open === 'name') return;
+    pn.classList.add('on');
+    const scroll = (pn.querySelector('.pn-body') as HTMLElement | null)?.scrollTop ?? 0;
+    let html = '';
+    if (this.open === 'bag') {
+      const st = L.stats();
+      const list = L.list();
+      const gear = SLOTS.map((s) => {
+        const it = L.equipped(s);
+        return it ? `<div class="it has r-${it.rarity}${this.sel === it.id ? ' sel' : ''}" data-a="sel" data-v="${it.id}">${ic(it.icon)}</div>` : `<div class="it">${icon(SLOT_ICON[s])}</div>`;
+      }).join('');
+      const eq = new Set(SLOTS.map((s) => L.equipped(s)?.id));
+      const cells = list
+        .filter((e) => !eq.has(e.item.id) || e.count > 1)
+        .map((e) => {
+          const cur = e.item.slot ? L.equipped(e.item.slot) : undefined;
+          const better = e.item.slot && (!cur || (e.item.damage ?? 0) > (cur.damage ?? 0) || (!e.item.damage && e.item.value > cur.value));
+          return this.cell(e.item, e.count, better ? '<i class="up"></i>' : '');
+        })
+        .join('');
+      html = `${this.head('Saddlebags', true)}<div class="pn-body"><div class="gear">${gear}</div>
+        <div class="stats"><span>Level<b>${L.level}</b></span><span>Health<b>${st.maxHp}</b></span><span>Stamina<b>${st.maxStamina}</b></span><span>Attack<b>+${st.attack}</b></span><span>Armour<b>${Math.round(st.defense * 100)}%</b></span><span>Crit<b>${Math.round(st.crit * 100)}%</b></span></div>
+        ${cells ? `<div class="it-grid">${cells}</div>` : '<div class="pn-empty">Nothing but dust and a few crumbs.</div>'}</div><div class="pn-foot">${this.detail('bag')}</div>`;
+    } else if (this.open === 'shop') {
+      const shop = this.d.director.shop;
+      const npc = shop ? L.data.npcs[shop.npc] : undefined;
+      let rows = '';
+      if (this.tab === 'buy') {
+        for (const v of npc?.vendor ?? []) {
+          const it = L.data.items[v.item];
+          if (!it) continue;
+          const left = L.stockLeft(npc?.id ?? '', it.id);
+          if (left <= 0) continue;
+          const price = L.price(it.id, 'buy');
+          rows += `<div class="it-row${this.sel === it.id ? ' sel' : ''}" data-a="sel" data-v="${it.id}"><div class="it r-${it.rarity}">${ic(it.icon)}</div><div class="nm"><b class="r-${it.rarity}">${esc(it.name)}</b><span>${statLine(it) || esc(it.desc)}</span></div><div class="pr${price > L.tenge ? ' no' : ''}">${icon('coin')}${price}</div></div>`;
+        }
+      } else {
+        const eq = new Set(SLOTS.map((s) => L.equipped(s)?.id));
+        for (const e of L.list()) {
+          if (e.item.kind === 'quest' || (eq.has(e.item.id) && e.count <= 1)) continue;
+          rows += `<div class="it-row${this.sel === e.item.id ? ' sel' : ''}" data-a="sel" data-v="${e.item.id}"><div class="it r-${e.item.rarity}">${ic(e.item.icon)}${e.count > 1 ? `<span class="n">${e.count}</span>` : ''}</div><div class="nm"><b class="r-${e.item.rarity}">${esc(e.item.name)}</b><span>${statLine(e.item) || esc(e.item.desc)}</span></div><div class="pr">${icon('coin')}${L.price(e.item.id, 'sell')}</div></div>`;
+        }
+      }
+      html = `${this.head(shop?.name ?? 'Trade', true)}<div class="pn-tabs"><button class="${this.tab === 'buy' ? 'on' : ''}" data-a="tab" data-v="buy">Buy</button><button class="${this.tab === 'sell' ? 'on' : ''}" data-a="tab" data-v="sell">Sell</button></div>
+        <div class="pn-body">${rows || '<div class="pn-empty">Nothing to trade.</div>'}</div><div class="pn-foot">${this.detail(this.tab)}</div>`;
+    } else if (this.open === 'board') {
+      const qs = L.bountyBoard();
+      const rows = qs.map((q) => this.quest(q, 'board')).join('');
+      html = `${this.head('Bounty Board')}<div class="pn-body">${rows || '<div class="pn-empty">Every hide on the board has been claimed. Come back tomorrow.</div>'}</div>`;
+    } else if (this.open === 'quests') {
+      const act = L.active().slice().sort((a, b) => (L.data.quests[a.id].kind === 'main' ? -1 : 0) - (L.data.quests[b.id].kind === 'main' ? -1 : 0));
+      const rows = act.map((p) => this.quest(L.data.quests[p.id], 'log')).join('');
+      html = `${this.head('Journal')}<div class="pn-body">${rows || '<div class="pn-empty">No tasks. The steppe is wide: ride and listen.</div>'}</div>`;
+    } else if (this.open === 'map') {
+      html = `${this.head('Nalati Grasslands')}<div class="mp"><canvas></canvas></div><div class="mp-leg"><span><i style="background:#ffd766;border-radius:2px;transform:rotate(45deg)"></i>Quest</span><span><i style="background:#fff"></i>You</span><span><i style="background:#8af09a"></i>Camp &amp; people</span><span><i style="background:#ffb07a"></i>Dangers</span><span><i style="background:#9ad0ff"></i>Vistas</span></div>`;
+    } else if (this.open === 'pause') {
+      const s = this.d.input.settings;
+      html = `${this.head('Rest a Moment')}<div class="pn-body">
+        <div class="set"><label>Look speed</label><input type="range" min="0.4" max="2.2" step="0.05" value="${(s.touch / 0.0062).toFixed(2)}" data-s="look" data-a="noop"></div>
+        <div class="set"><label>Sound</label><input type="range" min="0" max="1" step="0.02" value="${this.d.volume().toFixed(2)}" data-s="vol" data-a="noop"></div>
+        <div class="set"><label>Invert look up / down</label><button class="tg${s.invertY ? ' on' : ''}" data-a="inv"></button></div>
+        <div class="pn-btns"><button class="btn" data-a="close">Ride on</button><button class="btn alt" data-a="save">Save now</button><button class="btn red" data-a="wipe" data-v="0">Start a new journey</button></div>
+        <div class="keys"><kbd>WASD</kbd> move · <kbd>Shift</kbd> run · <kbd>Space</kbd> jump · <kbd>Ctrl</kbd> dodge · <kbd>LMB</kbd> strike / loose · <kbd>RMB</kbd> guard / aim · <kbd>Q</kbd> bow or blade · <kbd>E</kbd> use, mount · <kbd>R</kbd> whistle · <kbd>F</kbd> eagle · <kbd>H</kbd> drink · <kbd>1 2 3</kbd> skills · <kbd>I</kbd> bags · <kbd>J</kbd> journal · <kbd>M</kbd> map</div></div>`;
+    }
+    pn.innerHTML = `<div class="pn-sheet">${html}</div>`;
+    const body = pn.querySelector('.pn-body') as HTMLElement | null;
+    if (body) body.scrollTop = scroll;
+    if (this.open === 'map') this.drawMap();
+    this.dirty = false;
+  }
+
+  private quest(q: QuestDef, where: 'log' | 'board'): string {
+    const L = this.d.logic;
+    const r = q.reward;
+    const kind = q.kind === 'main' ? 'Main Quest' : q.kind === 'bounty' ? 'Bounty' : q.kind === 'happening' ? 'Happening' : 'Side Quest';
+    const tracked = L.tracked === q.id;
+    const lines = where === 'log' ? L.objectiveLines(q.id).map((o) => `<div class="o${o.done ? ' done' : ''}">${esc(o.text)}${o.need > 1 ? `<em>${o.have}/${o.need}</em>` : ''}</div>`).join('') : '';
+    const items = (r.items ?? []).map((i) => `<span class="r-${L.data.items[i.item]?.rarity ?? 'common'}">${ic(L.data.items[i.item]?.icon ?? 'bag')}${esc(L.data.items[i.item]?.name ?? i.item)}</span>`).join('');
+    const btn = where === 'board' ? `<button class="btn" data-a="accept" data-v="${q.id}">Take it</button>` : tracked ? '<button class="btn alt off">Tracking</button>' : `<button class="btn alt" data-a="track" data-v="${q.id}">Track</button>`;
+    return `<div class="q${tracked ? ' trk' : ''}"><div class="k">${kind} · Level ${q.level}</div><h3>${esc(q.title)}</h3><p>${esc(q.summary)}</p>${lines}<div class="rw"><span>${icon('star')}${r.xp}</span><span>${icon('coin')}${r.tenge}</span>${items}${btn}</div></div>`;
+  }
+
+  private detail(mode: string): string {
+    const L = this.d.logic;
+    const it = this.sel ? L.data.items[this.sel] : undefined;
+    if (!it) return '<div class="pn-empty" style="padding:18px 0">Choose something to look at it.</div>';
+    const cur = it.slot ? L.equipped(it.slot) : undefined;
+    const worn = cur?.id === it.id;
+    let acts = '';
+    if (mode === 'bag') {
+      if (it.slot) acts = worn ? `<button class="btn alt" data-a="unequip" data-v="${it.slot}">Take off</button>` : `<button class="btn${(it.level ?? 0) > L.level ? ' off' : ''}" data-a="equip" data-v="${it.id}">Equip</button>`;
+      else if (it.kind === 'consumable') acts = `<button class="btn" data-a="use" data-v="${it.id}">Use</button>`;
+    } else if (mode === 'buy') {
+      const price = L.price(it.id, 'buy');
+      acts = `<button class="btn${price > L.tenge ? ' off' : ''}" data-a="buy" data-v="${it.id}">Buy · ${price}</button>`;
+    } else if (mode === 'sell') {
+      acts = `<button class="btn" data-a="sell" data-v="${it.id}">Sell · ${L.price(it.id, 'sell')}</button>`;
+    }
+    return `<div class="dt"><div class="it r-${it.rarity}">${ic(it.icon)}</div><div class="tx"><b class="r-${it.rarity}">${esc(it.name)}</b><div class="st">${statLine(it, worn ? undefined : cur)}</div><p>${esc(it.desc)}</p></div><div class="act">${acts}</div></div>`;
+  }
+
+  private act(a: string, v: string, el: HTMLElement): void {
+    const L = this.d.logic;
+    const D = this.d;
+    switch (a) {
+      case 'close':
+        this.close();
+        return;
+      case 'sel':
+        this.sel = v;
+        D.sound('tick');
+        break;
+      case 'tab':
+        this.tab = v;
+        this.sel = '';
+        D.sound('tick');
+        break;
+      case 'equip':
+        D.sound(L.equip(v) ? 'equip' : 'deny');
+        break;
+      case 'unequip':
+        D.sound(L.unequip(v as EquipSlot) ? 'equip' : 'deny');
+        break;
+      case 'use': {
+        const eff = L.use(v);
+        if (eff) D.onUse(eff);
+        else D.sound('deny');
+        if (L.count(v) <= 0) this.sel = '';
+        break;
+      }
+      case 'buy': {
+        const r = L.buy(D.director.shop?.npc ?? '', v);
+        D.sound(r.ok ? 'buy' : 'deny');
+        break;
+      }
+      case 'sell': {
+        const r = L.sell(v);
+        D.sound(r.ok ? 'buy' : 'deny');
+        if (L.count(v) <= 0) this.sel = '';
+        break;
+      }
+      case 'accept':
+        D.sound(L.accept(v) ? 'equip' : 'deny');
+        break;
+      case 'track':
+        L.track(v);
+        D.sound('tick');
+        break;
+      case 'inv':
+        D.input.settings.invertY = !D.input.settings.invertY;
+        this.saveSettings();
+        break;
+      case 'save':
+        L.save();
+        D.sound('equip');
+        this.close();
+        return;
+      case 'wipe':
+        if (v === '0') {
+          el.dataset.v = '1';
+          el.textContent = 'Tap again to erase everything';
+          return;
+        }
+        D.restart();
+        return;
+      case 'sugg':
+        (this.pn.querySelector('.nmx input') as HTMLInputElement).value = v;
+        D.sound('tick');
+        return;
+      case 'named': {
+        const name = (this.pn.querySelector('.nmx input') as HTMLInputElement).value.trim().slice(0, 14) || 'Aqboz';
+        const done = this.nameDone;
+        this.nameDone = null;
+        this.open = '';
+        this.pn.classList.remove('on');
+        this.pn.innerHTML = '';
+        D.sound('equip');
+        done?.(name);
+        return;
+      }
+      default:
+        return;
+    }
+    this.render();
+  }
+
+  private drawMap(): void {
+    const cv = this.pn.querySelector('.mp canvas') as HTMLCanvasElement | null;
+    if (!cv) return;
+    const box = (cv.parentElement as HTMLElement).getBoundingClientRect();
+    const size = Math.max(160, Math.floor(Math.min(box.width, box.height) - 20));
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    if (cv.width !== Math.round(size * dpr)) {
+      cv.width = cv.height = Math.round(size * dpr);
+      cv.style.width = cv.style.height = size + 'px';
+    }
+    const ctx = cv.getContext('2d') as CanvasRenderingContext2D;
+    const W = cv.width;
+    const k = W / 500;
+    const img = this.d.map();
+    ctx.fillStyle = '#26352c';
+    ctx.fillRect(0, 0, W, W);
+    if (img) ctx.drawImage(img, 0, 0, W, W);
+    const L = this.d.logic;
+    const u = dpr;
+    ctx.textAlign = 'center';
+    ctx.font = `600 ${10.5 * u}px "Avenir Next", system-ui, sans-serif`;
+    for (const p of POIS) {
+      if (!(p.known || L.isDiscovered(p.id))) continue;
+      if (p.kind === 'entrance') continue;
+      const x = (p.x + 250) * k;
+      const y = (p.z + 250) * k;
+      const c = p.kind === 'camp' || p.kind === 'npc' ? '#8af09a' : p.kind === 'den' || p.kind === 'arena' || p.kind === 'dungeon' ? '#ffb07a' : p.kind === 'vista' || p.kind === 'secret' ? '#9ad0ff' : '#fff6e0';
+      ctx.fillStyle = c;
+      ctx.strokeStyle = 'rgba(20,14,8,0.9)';
+      ctx.lineWidth = 1.2 * u;
+      ctx.beginPath();
+      ctx.arc(x, y, 3 * u, 0, 6.283);
+      ctx.fill();
+      ctx.stroke();
+      if (p.r >= 8 || p.kind === 'camp' || p.kind === 'vista') {
+        ctx.lineWidth = 3 * u;
+        ctx.strokeStyle = 'rgba(16,12,8,0.8)';
+        ctx.strokeText(p.name, x, y - 6 * u);
+        ctx.fillStyle = '#fff6e0';
+        ctx.fillText(p.name, x, y - 6 * u);
+      }
+    }
+    const w = this.d.where();
+    if (w.mark) {
+      ctx.save();
+      ctx.translate((w.mark.x + 250) * k, (w.mark.z + 250) * k);
+      ctx.rotate(Math.PI / 4);
+      const pulse = 1 + Math.sin(performance.now() / 260) * 0.14;
+      const r = 5.5 * u * pulse;
+      ctx.fillStyle = '#ffd766';
+      ctx.strokeStyle = '#3a2408';
+      ctx.lineWidth = 1.6 * u;
+      ctx.fillRect(-r, -r, r * 2, r * 2);
+      ctx.strokeRect(-r, -r, r * 2, r * 2);
+      ctx.restore();
+    }
+    ctx.save();
+    ctx.translate((w.x + 250) * k, (w.z + 250) * k);
+    ctx.rotate(Math.PI - w.yaw);
+    ctx.fillStyle = '#ffffff';
+    ctx.strokeStyle = '#201408';
+    ctx.lineWidth = 1.5 * u;
+    ctx.beginPath();
+    ctx.moveTo(0, -9 * u);
+    ctx.lineTo(6.5 * u, 7 * u);
+    ctx.lineTo(0, 3.5 * u);
+    ctx.lineTo(-6.5 * u, 7 * u);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  update(dt: number): void {
+    const D = this.d.director;
+    // the director opens trade and the board; we follow
+    if (D.shop && this.open !== 'shop') this.show('shop');
+    else if (!D.shop && this.open === 'shop') this.close();
+    if (D.board && this.open !== 'board') this.show('board');
+    else if (!D.board && this.open === 'board') this.close();
+    this.syncTalk(dt);
+    if (this.open === 'map') {
+      this.mapT -= dt;
+      if (this.mapT <= 0) {
+        this.mapT = 0.1;
+        this.drawMap();
+      }
+    } else if (this.dirty && this.open) this.render();
+  }
+}

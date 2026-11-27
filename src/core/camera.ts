@@ -51,6 +51,7 @@ export class CameraRig {
   /** Cinematic override: when set, the rig eases to this pose. */
   cine: { pos: THREE.Vector3; look: THREE.Vector3; fov: number; blend: number } | null = null;
   private cineW = 0;
+  private cineLast: { pos: THREE.Vector3; look: THREE.Vector3; fov: number; blend: number } | null = null;
   private dist = 5;
   private idle = 0;
   private fpRaw = 0;
@@ -177,8 +178,11 @@ export class CameraRig {
     let fov = lerp(tpFov, fpFov, this.fp) + this.fovKick;
 
     // ---- cinematic override
-    const c = this.cine;
-    this.cineW = damp(this.cineW, c ? c.blend : 0, 4, dt);
+    if (this.cine) this.cineLast = this.cine;
+    const c = this.cineLast;
+    const cw = this.cine ? this.cine.blend : 0;
+    this.cineW = damp(this.cineW, cw, 4.5, dt);
+    // ease, so the move starts and lands softly
     if (c && this.cineW > 0.001) {
       cam.position.lerp(c.pos, this.cineW);
       const q = cam.quaternion.clone();
