@@ -33,7 +33,7 @@ const KEYS: Key[] = [
   { h: 4.6, sun: c(0x8fb0ff, 0.4), ambSky: c(0x2f4380, 0.55), ambGround: c(0x1c2440, 0.5), fog: c(0x22315c), fogSun: c(0x44508a), zenith: c(0x080c22), horizon: c(0x24305c), cloudLit: c(0x5b6ea8), cloudShade: c(0x161c3a), fogDensity: 0.0017, stars: 1, exposure: 1.25 },
   { h: 5.7, sun: c(0xff8a5c, 0.9), ambSky: c(0x5a5aa0, 0.75), ambGround: c(0x3a3050, 0.6), fog: c(0x8d7fb0), fogSun: c(0xffa070), zenith: c(0x2b3a78), horizon: c(0xf0a088), cloudLit: c(0xffb090), cloudShade: c(0x4a3f70), fogDensity: 0.0019, stars: 0.25, exposure: 1.1 },
   { h: 6.6, sun: c(0xffb070, 2.3), ambSky: c(0x6f84d6, 0.9), ambGround: c(0x4a4466, 0.6), fog: c(0xa9b6e0), fogSun: c(0xffc890), zenith: c(0x2f62c4), horizon: c(0xf2c8b0), cloudLit: c(0xffe2c0), cloudShade: c(0x6c74b8), fogDensity: 0.0017, stars: 0, exposure: 1 },
-  { h: 7.4, sun: c(0xffcf98, 2.7), ambSky: c(0x6f9bea, 1.0), ambGround: c(0x55546e, 0.62), fog: c(0x9cc4f2), fogSun: c(0xffe0b8), zenith: c(0x1a5ad2), horizon: c(0xa4d0fa), cloudLit: c(0xfff4e4), cloudShade: c(0x7c90d0), fogDensity: 0.00125, stars: 0, exposure: 1 },
+  { h: 7.4, sun: c(0xffcf98, 2.7), ambSky: c(0x6f9bea, 1.0), ambGround: c(0x55546e, 0.62), fog: c(0x9cc4f2), fogSun: c(0xffe0b8), zenith: c(0x1a5ad2), horizon: c(0xa4d0fa), cloudLit: c(0xfffaf2), cloudShade: c(0x7c90d0), fogDensity: 0.00125, stars: 0, exposure: 1 },
   { h: 12, sun: c(0xfff0d6, 2.9), ambSky: c(0x74a4f0, 1.05), ambGround: c(0x5c5e72, 0.62), fog: c(0xaad0f6), fogSun: c(0xf4eede), zenith: c(0x1858d2), horizon: c(0xa2d2fc), cloudLit: c(0xffffff), cloudShade: c(0x8498d6), fogDensity: 0.0011, stars: 0, exposure: 1 },
   { h: 16.5, sun: c(0xffe0b0, 2.8), ambSky: c(0x6f9bea, 1.0), ambGround: c(0x58566e, 0.62), fog: c(0xa8c8f0), fogSun: c(0xffe2b8), zenith: c(0x2060cc), horizon: c(0xb0d2f4), cloudLit: c(0xfff2dc), cloudShade: c(0x7c8ccc), fogDensity: 0.0012, stars: 0, exposure: 1 },
   { h: 18.6, sun: c(0xffa860, 2.5), ambSky: c(0x6a78cc, 0.9), ambGround: c(0x4c4264, 0.6), fog: c(0xb0a8d8), fogSun: c(0xffb070), zenith: c(0x2f55b0), horizon: c(0xf8b888), cloudLit: c(0xffc890), cloudShade: c(0x6a5c9c), fogDensity: 0.0016, stars: 0, exposure: 1 },
@@ -129,6 +129,10 @@ void main() {
     // storm clouds are heavy slate
     cc = mix(cc, cc * vec3(0.32, 0.34, 0.44), uWeather.w);
     float fadeFar = 1.0 - smoothstep(0.35, 1.0, far);
+    // high cirrus: thin combed streaks far above the cumulus
+    vec2 cu = (uCamPos.xz + dir.xz * (2400.0 / max(h, 0.05))) * 0.00007 + uCloud.xy * 0.4;
+    float ci = texture2D(uCloudTex, cu * vec2(1.0, 3.2)).b * texture2D(uCloudTex, cu * 0.37 + 0.2).a;
+    sky = mix(sky, uCloudLit * (1.0 + 0.3 * uSunVis), smoothstep(0.3, 0.62, ci) * 0.42 * smoothstep(0.03, 0.3, h) * (1.0 - uWeather.w));
     sky = mix(sky, cc, dens * fadeFar);
   }
 

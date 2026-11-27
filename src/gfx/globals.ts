@@ -22,7 +22,7 @@ export const G = {
   uNoiseTex: { value: null as THREE.Texture | null },
   uCloudTex: { value: null as THREE.Texture | null },
   /** xy scroll offset, z coverage 0..1, w shadow strength */
-  uCloud: { value: new THREE.Vector4(0, 0, 0.45, 0.55) },
+  uCloud: { value: new THREE.Vector4(0, 0, 0.5, 0.5) },
   uShadowMap: { value: null as THREE.Texture | null },
   uShadowMatrix: { value: new THREE.Matrix4() },
   /** x texel size, y fade start (m), z fade end (m), w bias */

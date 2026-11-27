@@ -59,13 +59,13 @@ void main() {
   }
 
   // ripples: two scrolling layers of the mottling noise, stretched along the flow
-  vec2 uv1 = fc * vec2(0.09, 0.22) - vec2(t * 0.35, 0.0);
-  vec2 uv2 = fc * vec2(0.21, 0.37) - vec2(t * 0.62, t * 0.05) + 0.4;
+  vec2 uv1 = fc * vec2(0.05, 0.09) - vec2(t * 0.2, 0.0);
+  vec2 uv2 = fc * vec2(0.13, 0.19) - vec2(t * 0.36, t * 0.03) + 0.4;
   float e = 0.012;
   float h1 = texture2D(uNoiseTex, uv1).g + texture2D(uNoiseTex, uv2).g * 0.6;
   float hx = texture2D(uNoiseTex, uv1 + vec2(e, 0.0)).g + texture2D(uNoiseTex, uv2 + vec2(e, 0.0)).g * 0.6 - h1;
   float hz = texture2D(uNoiseTex, uv1 + vec2(0.0, e)).g + texture2D(uNoiseTex, uv2 + vec2(0.0, e)).g * 0.6 - h1;
-  float chop = mix(0.6, 2.4, saturate(uSpeed * 0.5)) * (1.0 - smoothstep(60.0, 260.0, dist) * 0.7);
+  float chop = mix(0.4, 1.3, saturate(uSpeed * 0.5)) * (1.0 - smoothstep(40.0, 220.0, dist) * 0.75);
   vec3 N = normalize(vec3(-(hx * flow.x + hz * perp.x) * chop * 9.0, 1.0, -(hx * flow.y + hz * perp.y) * chop * 9.0));
 
   // body colour: milky glacier turquoise in the shallows, deep teal in the channel
@@ -80,7 +80,7 @@ void main() {
   vec3 R = reflect(-V, N);
   vec3 skyCol = mix(uFogColor, uAmbSky * 1.6, saturate(R.y * 1.4));
   skyCol = mix(skyCol, uFogSun, pow(saturate(dot(R, uSunDir)), 6.0) * 0.6);
-  col = mix(col, skyCol, saturate(fres * 0.85 + 0.06));
+  col = mix(col, skyCol, saturate(fres * 0.7 + 0.03));
 
   // sun glitter: hard, bright dabs
   vec3 H = normalize(V + uSunDir);
@@ -137,7 +137,7 @@ export function buildWater(zone: Zone): WaterBuild {
   const group = new THREE.Group();
 
   // river: one level sheet, the terrain carves the braids out of it
-  const river = new THREE.Mesh(plane(-1500, 1500, 96, 262, WATER_Y, 1, 0.08), waterMaterial(0, 1.0, 0x8fd8cc, 0x1f7a96));
+  const river = new THREE.Mesh(plane(-1500, 1500, 96, 262, WATER_Y, 1, 0.08), waterMaterial(0, 1.0, 0x9be0d0, 0x2c9aa8));
   river.renderOrder = 5;
   group.add(river);
 

@@ -6,7 +6,9 @@ import * as THREE from 'three';
 import { MeshBuilder, col, paintMaterial } from '../gfx/materials.ts';
 import { fbm, hash2, lerp, makeRng, smoothstep } from '../core/math.ts';
 import type { Engine } from '../core/engine.ts';
-import { type Zone, GRID_MIN, nearPad, newSurface } from './layout.ts';
+import { type Zone, CELL, GRID_MIN, GRID_N, nearPad, newSurface } from './layout.ts';
+import { G } from '../gfx/globals.ts';
+import { MASK_N, maskData } from './terrain.ts';
 
 export interface Placed {
   x: number;
@@ -144,13 +146,13 @@ function poplarGeo(detail: number, seed: number): THREE.BufferGeometry {
   const dark = col(0x3f6e24);
   const light = col(0xb4d455);
   // a tall, narrow, slightly lumpy column
-  const lumps = detail > 0 ? 4 : 2;
-  const per = detail > 0 ? 54 : 16;
+  const lumps = detail > 1 ? 5 : detail > 0 ? 4 : 2;
+  const per = detail > 1 ? 120 : detail > 0 ? 54 : 16;
   for (let i = 0; i < lumps; i++) {
     const f = lumps > 1 ? i / (lumps - 1) : 0.5;
     const y = lerp(0.36, 0.84, f);
     const r = lerp(0.085, 0.045, f) * (0.9 + rng() * 0.25);
-    dabCrown(b, rng, (rng() - 0.5) * 0.03, y, (rng() - 0.5) * 0.03, r, detail > 0 ? 0.17 : 0.3, per, detail > 0 ? 0.05 : 0.11, dark, light, 0.6);
+    dabCrown(b, rng, (rng() - 0.5) * 0.03, y, (rng() - 0.5) * 0.03, r, detail > 1 ? 0.15 : detail > 0 ? 0.17 : 0.3, per, detail > 1 ? 0.03 : detail > 0 ? 0.05 : 0.11, dark, light, 0.6);
   }
   return b.build();
 }
@@ -305,7 +307,7 @@ export class Flora {
         const jz = z + (hash2(ix, iz, 52) - 0.5) * pstep;
         zone.surfaceAt(jx, jz, s);
         const grove = fbm(jx * 0.025 + 7, jz * 0.025, 2, 53);
-        if (s.wet > 0.3 && s.gravel < 0.2 && s.road < 0.1 && zone.heightAt(jx, jz) < 12 && hash2(ix, iz, 54) < s.wet * smoothstep(0.42, 0.62, grove) * 0.9 && !nearPad(jx, jz, 4) && zone.roadDistAt(jx, jz) > 7 && zone.waterDepthAt(jx, jz) <= 0) {
+        if (s.wet > 0.3 && s.gravel < 0.2 && s.road < 0.1 && zone.heightAt(jx, jz) < 12 && hash2(ix, iz, 54) < s.wet * smoothstep(0.42, 0.62, grove) * 0.9 && !nearPad(jx, jz, 4) && zone.roadDistAt(jx, jz) > 10 && zone.waterDepthAt(jx, jz) <= 0) {
           const y = zone.heightAt(jx, jz);
           const h = lerp(11, 20, hash2(ix, iz, 55));
           poplar[Math.floor(hash2(ix, iz, 56) * 2)].push({ x: jx, y: y - 0.2, z: jz, rot: hash2(ix, iz, 57) * 6.28, sx: h * (0.85 + hash2(ix, iz, 58) * 0.4), sy: h, tilt: (hash2(ix, iz, 59) - 0.5) * 0.06 });
@@ -338,6 +340,8 @@ export class Flora {
       }
     }
 
+    this.stampShade();
+
     const spruceMat = paintMaterial({ sway: 0.035, snow: true, wrap: 0.42, sheen: 0.3, brush: 0.22, brushScale: 0.55, vary: 0.4, doubleSide: true });
     const poplarMat = paintMaterial({ sway: 0.07, wrap: 0.6, sheen: 0.55, brush: 0.12, brushScale: 0.8, vary: 0.35, doubleSide: true });
     const rockMat = paintMaterial({ snow: true, wrap: 0.1, sheen: 0.05, brush: 0.2, brushScale: 0.5, vary: 0.25 });
@@ -347,7 +351,7 @@ export class Flora {
       this.group.add(sc.group);
     }
     for (let v = 0; v < 2; v++) {
-      const sc = new Scatter(poplar[v], poplarGeo(1, 600 + v), poplarGeo(0, 600 + v), poplarMat, 110, engine);
+      const sc = new Scatter(poplar[v], poplarGeo(2, 600 + v), poplarGeo(1, 600 + v), poplarMat, 34, engine);
       this.scatters.push(sc);
       this.group.add(sc.group);
     }
@@ -356,6 +360,33 @@ export class Flora {
       this.scatters.push(sc);
       this.group.add(sc.group);
     }
+  }
+
+  /** Darken the ground mask under every tree so distant stands sit on the land. */
+  private stampShade(): void {
+    const d2 = maskData.d2;
+    if (!d2) return;
+    const ext = (GRID_N - 1) * CELL;
+    const m = MASK_N;
+    for (const p of this.placed) {
+      if (p.kind === 'rock') continue;
+      const rad = (p.kind === 'spruce' ? p.h * 0.2 : p.h * 0.16) + 0.8;
+      const fx = ((p.x - GRID_MIN) / ext) * m;
+      const fz = ((p.z - GRID_MIN) / ext) * m;
+      const rt = (rad / ext) * m;
+      const r = Math.ceil(rt) + 1;
+      for (let j = Math.floor(fz) - r; j <= Math.floor(fz) + r; j++) {
+        if (j < 0 || j >= m) continue;
+        for (let i = Math.floor(fx) - r; i <= Math.floor(fx) + r; i++) {
+          if (i < 0 || i >= m) continue;
+          const d = Math.hypot(i + 0.5 - fx, j + 0.5 - fz) / rt;
+          const v = Math.max(0, 1 - d * d * 0.7) * 255;
+          const o = (j * m + i) * 4 + 2;
+          if (v > d2[o]) d2[o] = v;
+        }
+      }
+    }
+    if (G.uMask2.value) G.uMask2.value.needsUpdate = true;
   }
 
   update(cam: THREE.Vector3): void {

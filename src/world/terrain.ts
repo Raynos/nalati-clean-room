@@ -6,6 +6,8 @@ import { G, GLSL_COMMON, GLSL_GROUND, GLSL_LIGHT, GLSL_SHADOW, globalUniforms } 
 import { CELL, GRID_MIN, GRID_N, type Zone, baseHeight, newSurface } from './layout.ts';
 
 export const MASK_N = 416;
+/** Raw mask bytes, kept so vegetation can stamp its shade into them. */
+export const maskData: { d2: Uint8Array | null } = { d2: null };
 
 export interface TerrainBuild {
   mesh: THREE.Mesh;
@@ -41,7 +43,7 @@ export function* bakeMaps(zone: Zone): Generator<number> {
       d1[o + 3] = s.snow * 255;
       d2[o] = s.tall * 255;
       d2[o + 1] = s.flower * 255;
-      d2[o + 2] = s.forest * 255;
+      d2[o + 2] = s.forest * 0.45 * 255;
       d2[o + 3] = s.wet * 255;
       const cover = (1 - Math.max(s.road, s.pad * 0.9)) * (1 - s.gravel) * (1 - s.rock) * (1 - s.snow) * (1 - water) * (1 - s.forest * 0.55);
       d3[o] = s.alpine * 255;
@@ -62,6 +64,7 @@ export function* bakeMaps(zone: Zone): Generator<number> {
   };
   G.uMask1.value = mk(d1);
   G.uMask2.value = mk(d2);
+  maskData.d2 = d2;
   G.uMask3.value = mk(d3);
   yield 1;
 }
@@ -119,12 +122,19 @@ void main() {
 
   // trodden earth
   float dirtW = smoothstep(0.32, 0.62, m1.r + (nMid - 0.5) * 0.45);
-  vec3 dirt = mix(hex(124., 92., 62.), hex(178., 142., 98.), nStreak * 0.6 + nBlotch * 0.4);
+  // a trodden track: pale dust where hooves fall, darker damp earth at the edges
+  float worn = smoothstep(0.55, 0.95, m1.r);
+  vec3 dirt = mix(hex(120., 92., 66.), hex(186., 156., 116.), nMid * 0.5 + nBlotch * 0.2 + worn * 0.3);
+  dirt = mix(dirt, hex(206., 182., 144.), worn * smoothstep(0.4, 0.7, nFine) * 0.5);
   col = mix(col, dirt, dirtW);
   // river stones
   float gravW = smoothstep(0.3, 0.6, m1.g + (nMid - 0.5) * 0.35);
-  float pebble = smoothstep(0.35, 0.7, nFine);
-  vec3 grav = mix(hex(132., 130., 132.), hex(206., 200., 188.), pebble * 0.7 + nBlotch * 0.3);
+  // pale river stones: an even field of small pebbles, a few darker wet ones
+  float peb = texture2D(uNoiseTex, xz * 0.83).g;
+  float peb2 = texture2D(uNoiseTex, xz * 2.1 + 0.37).a;
+  vec3 grav = mix(hex(176., 172., 166.), hex(214., 208., 196.), peb * 0.6 + nMid * 0.4);
+  grav = mix(grav, hex(128., 126., 132.), smoothstep(0.62, 0.74, peb) * 0.55);
+  grav *= 0.93 + peb2 * 0.14;
   col = mix(col, grav, gravW);
   // rock: steep ground, violet-grey with warm strata
   float slopeRock = smoothstep(0.6, 0.44, N.y + (nMid - 0.5) * 0.14);
@@ -201,11 +211,15 @@ void main() {
   float forest = smoothstep(0.34, 0.5, band * shady * slopeOk * (0.5 + nMid) + (nFine - 0.5) * 0.2);
   vec3 col = mix(grass, mix(hex(28., 60., 46.), hex(44., 82., 58.), nFine), forest);
   float blot = texture2D(uNoiseTex, xz * 0.003 + y * 0.004).r;
-  float rockW = max(smoothstep(0.7, 0.52, N.y + (nMid - 0.5) * 0.16), smoothstep(300., 380., y + nMid * 70.));
+  float nEdge = texture2D(uNoiseTex, xz * 0.011).b;
+  float rockLine = 330. + (nBig - 0.5) * 120. + (nEdge - 0.5) * 60.;
+  float rockW = max(smoothstep(0.66, 0.52, N.y + (nMid - 0.5) * 0.16), smoothstep(-14., 14., y - rockLine));
   vec3 rock = mix(hex(104., 98., 128.), hex(162., 150., 150.), blot * 0.6 + nFine * 0.4);
   col = mix(col, rock, rockW);
-  float snowW = smoothstep(330., 400., y + (nMid - 0.5) * 130. + (nFine - 0.5) * 30.) * smoothstep(0.25, 0.55, N.y + (nFine - 0.5) * 0.25);
-  snowW = max(snowW, smoothstep(440., 540., y + (nMid - 0.5) * 80.) * smoothstep(0.1, 0.35, N.y));
+  // snow sits in crisp painted shapes: full on the gentle faces, streaks down the gullies
+  float snowLine = 372. + (nBig - 0.5) * 110. + (nEdge - 0.5) * 70.;
+  float snowW = smoothstep(-10., 10., y - snowLine) * smoothstep(0.34, 0.46, N.y + (nEdge - 0.5) * 0.3);
+  snowW = max(snowW, smoothstep(-12., 12., y - snowLine - 110.) * smoothstep(0.12, 0.24, N.y + (nEdge - 0.5) * 0.2));
   col = mix(col, hex(246., 249., 255.), snowW);
   Paint s;
   s.albedo = col;
@@ -285,12 +299,12 @@ export function buildTerrain(zone: Zone, grassRange: number): TerrainBuild {
   mesh.matrixAutoUpdate = false;
 
   // ---- far country: square rings growing outward
-  const per = 96; // points per side
+  const per = 144; // points per side
   const rings: number[] = [];
   let sHalf = -GRID_MIN - 3;
   while (sHalf < 9000) {
     rings.push(sHalf);
-    sHalf *= sHalf < 2600 ? 1.05 : 1.13;
+    sHalf *= sHalf < 700 ? 1.05 : sHalf < 2700 ? 1.036 : 1.13;
   }
   const loop = per * 4;
   const bp = new Float32Array(rings.length * loop * 3);
