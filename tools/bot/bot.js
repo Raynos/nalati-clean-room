@@ -50,6 +50,7 @@ const B = {
   error: '',
   doing: '',
   notes: [],
+  engaged: new Map(),
 };
 window.__bot = B;
 
@@ -420,6 +421,7 @@ function escapeTelegraph() {
         oz = -oz;
       } else continue;
     }
+    if (B.doing !== 'out of the ' + tl.shape + ' warning' && B.cur) B.cur.dodges++;
     B.doing = 'out of the ' + tl.shape + ' warning';
     if (g.player.mounted) {
       C.yaw = yawTo(ox, oz);
@@ -1474,7 +1476,7 @@ function beginStep(key) {
   const q = g.logic.data.quests[id];
   B.cur = {
     key, title: q ? q.title + ' / ' + (q.steps[Number(s)]?.text ?? '') : key, qlevel: q ? q.level : 0,
-    t0: B.t, secs: 0, deaths: 0, lvl0: g.logic.level, lvl1: g.logic.level, dmg: 0, potions: 0, gear: gearLine(), notes: [], result: '', tenge: g.logic.tenge,
+    t0: B.t, secs: 0, deaths: 0, lvl0: g.logic.level, lvl1: g.logic.level, dmg: 0, potions: 0, gear: gearLine(), notes: [], result: '', tenge: g.logic.tenge, hits: {}, dodges: 0,
     xp0: g.logic.xp,
   };
   if (Number(s) === 0 && q && q.level > g.logic.level) note(`quest level ${q.level} but player level ${g.logic.level}`);
@@ -1494,6 +1496,10 @@ function endStep(result) {
   c.result = c.result || result;
   c.gearEnd = gearLine();
   c.tenge1 = g.logic.tenge;
+  // who hurt the rider in this step (only worth a line when there were deaths or an elite)
+  const hs = Object.entries(c.hits).sort((x, y) => y[1].sum - x[1].sum);
+  const big = hs.filter(([id, h]) => c.deaths > 0 || (g.logic.data.enemies[id]?.tier ?? 'normal') !== 'normal' || h.sum > 150);
+  if (big.length) c.notes.push('hits taken (hp ' + g.player.maxHp + '): ' + big.slice(0, 4).map(([id, h]) => `${id} ${h.n}x avg ${Math.round(h.sum / h.n)} max ${Math.round(h.max)}`).join('; ') + (c.dodges ? `; ${c.dodges} telegraph escapes` : ''));
   B.steps.push(c);
   B.cur = null;
 }
@@ -1528,6 +1534,42 @@ function watchdog() {
 }
 
 let lastAlive = true;
+
+/** Credit a blow to the living foe nearest its origin (per step: count, total, largest). */
+function recordHit(amount, fx, fz) {
+  const c = B.cur;
+  if (!c || amount <= 0) return;
+  let best = null;
+  let bd = 40;
+  for (const a of g.combat.enc.actors) {
+    if (!a.alive) continue;
+    const d = Math.hypot(a.x - fx, a.z - fz);
+    if (d < bd) {
+      bd = d;
+      best = a;
+    }
+  }
+  const id = best ? best.def.id : 'unknown';
+  const h = (c.hits[id] ??= { n: 0, sum: 0, max: 0 });
+  h.n++;
+  h.sum += amount;
+  h.max = Math.max(h.max, amount);
+}
+
+/** Elites and bosses: how long from the first blow either way to the kill. */
+function watchElites() {
+  for (const a of g.combat.enc.actors) {
+    if (!a.def || a.def.tier === 'normal') continue;
+    const e = B.engaged.get(a);
+    if (!e && a.alive && (a.aggro || a.hp < a.maxHp)) B.engaged.set(a, { t0: B.t, done: false });
+    else if (e && !e.done && !a.alive) {
+      e.done = true;
+      const secs = (B.t - e.t0).toFixed(0);
+      log(`KILLED ${a.def.id} (L${a.def.level ?? '?'}, ${Math.round(a.maxHp)} hp) after ${secs}s engaged`);
+      if (B.cur) B.cur.notes.push(`killed ${a.def.id} in ${secs}s from first contact`);
+    }
+  }
+}
 function observe() {
   const p = g.player;
   // damage taken
@@ -1543,8 +1585,10 @@ function observe() {
     log(`DIED (${B.deaths}) at ${p.pos.x.toFixed(0)},${p.pos.z.toFixed(0)}${th ? ' to ' + th.def.id : ''}`);
     B.task = null; // after the respawn, plan again from the ford
     B.grinding = false;
+    B.engaged = new Map(); // bosses come back whole: the clock starts again
   }
   lastAlive = p.alive;
+  if (B.frames % 15 === 0) watchElites();
   // under the floor on the surface
   if (!p.room && p.alive) {
     const gy = g.world.ground(p.pos.x, p.pos.z);
@@ -1781,6 +1825,12 @@ export async function start(opts = {}) {
     };
     log('PATCH: player.onShoot chained to combat.playerShoot (survey run, not honest)');
   }
+  // watch only: which foe landed each blow (the hurt hook gives the blow's origin)
+  const prevHurt = g.combat.onPlayerHurt;
+  g.combat.onPlayerHurt = (amount, fx, fz) => {
+    prevHurt?.(amount, fx, fz);
+    recordHit(amount, fx, fz);
+  };
   B.lastHp = g.player.hp;
   g.paused = true;
   B.running = true;
