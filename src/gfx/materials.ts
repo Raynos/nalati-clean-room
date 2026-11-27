@@ -27,6 +27,8 @@ export interface PaintOpts {
   transparent?: boolean;
   /** Fade out near the camera (first person body parts, close foliage). */
   nearFade?: boolean;
+  /** With seeThrough: low boughs near the camera dissolve (trees whose crowns reach the ground). */
+  prune?: boolean;
   /** Cut a dithered window through this when it stands between the camera and the rider (tree crowns). */
   seeThrough?: boolean;
   receiveShadow?: boolean;
@@ -42,6 +44,7 @@ export function paintMaterial(o: PaintOpts = {}): THREE.ShaderMaterial {
   if (o.receiveShadow !== false) defines.RECEIVE = 1;
   if (o.nearFade) defines.NEARFADE = 1;
   if (o.seeThrough) defines.SEETHRU = 1;
+  if (o.prune) defines.PRUNE = 1;
   const mat = new THREE.ShaderMaterial({
     defines,
     uniforms: {
@@ -134,6 +137,12 @@ export function paintMaterial(o: PaintOpts = {}): THREE.ShaderMaterial {
           float along = dot(rel, cd);
           float off = length(rel - cd * along);
           float hole = uFocus.w * (1.0 - smoothstep(0.9, 2.1 + along * 0.14, off)) * step(0.0, along) * (1.0 - smoothstep(fl - 0.9, fl + 0.4, along));
+          // a crown the lens itself is pushed into dissolves around it, so no branch ever hangs over the whole screen
+          hole = max(hole, 1.0 - smoothstep(1.8, 4.6, length(rel)));
+          #ifdef PRUNE
+            // boughs that sweep the ground: in a thicket the low ones part around the rider, the crowns stay overhead
+            hole = max(hole, uPrune * (1.0 - smoothstep(5.0, 11.0, length(rel.xz))) * (1.0 - smoothstep(1.2, 3.6, rel.y)));
+          #endif
           if (hole > fract(dot(gl_FragCoord.xy, vec2(0.7548777, 0.5698403)))) discard;
         }
         #endif

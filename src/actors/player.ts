@@ -699,7 +699,7 @@ export class Player {
 
   /** Mask switch for the barrow under the mounds. */
   setUnderground(on: boolean): void {
-    this.body.setMask(on ? GROUP.STATIC | GROUP.ACTOR | GROUP.DUNGEON : GROUP.TERRAIN | GROUP.STATIC | GROUP.ACTOR | GROUP.DUNGEON);
+    this.body.setMask(on ? GROUP.STATIC | GROUP.ACTOR | GROUP.DUNGEON : GROUP.TERRAIN | GROUP.STATIC | GROUP.TRUNK | GROUP.ACTOR | GROUP.DUNGEON);
     void this.physics;
   }
 }

@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { Engine, pickQuality } from '../core/engine.ts';
 import { Input } from '../core/input.ts';
 import { CameraRig } from '../core/camera.ts';
-import { Physics } from '../core/physics.ts';
+import { GROUP, Physics } from '../core/physics.ts';
 import { clamp, damp } from '../core/math.ts';
 import { World } from '../world/world.ts';
 import { getPoi } from '../world/layout.ts';
@@ -61,6 +61,8 @@ export class Game {
   private params = new URLSearchParams(location.search);
   private phase: TimePhase = 'day';
   private deadT = 0;
+  private thicket = 0;
+  private thicketT = 0;
   /** Weapon skills on the slots beside the attack button. */
   private skills!: Skills;
   /** Title, death and ending cards. */
@@ -130,7 +132,7 @@ export class Game {
     physics.addTerrain(zone);
     for (const p of world.flora.placed) {
       if (p.kind === 'rock') physics.addStaticBall(p.x, p.y + p.r * 0.2, p.z, p.r);
-      else physics.addStaticCylinder(p.x, p.y + 3, p.z, p.r, 3.5);
+      else physics.addStaticCylinder(p.x, p.y + 3, p.z, p.r, 3.5, GROUP.TRUNK);
     }
     for (const c of world.props.colliders) {
       if (c.kind === 'cyl') physics.addStaticCylinder(c.x, c.y, c.z, c.r, c.hy);
@@ -1216,6 +1218,20 @@ export class Game {
 
     world.update(dt, engine.camera, engine);
     G.uFocus.value.set(player.pos.x, player.pos.y + (player.mounted ? 2.2 : 1.2), player.pos.z, 1 - rig.fp);
+    // in among the trees? (two or more trunks within a few strides): then low boughs part around the camera
+    this.thicketT -= rawDt;
+    if (this.thicketT <= 0) {
+      this.thicketT = 0.3;
+      let n = 0;
+      for (const t of world.flora.placed) {
+        if (t.kind !== 'spruce') continue;
+        const dx = t.x - player.pos.x;
+        const dz = t.z - player.pos.z;
+        if (dx * dx + dz * dz < 64 && ++n >= 2) break;
+      }
+      this.thicket = n >= 2 ? 1 : 0;
+    }
+    G.uPrune.value = damp(G.uPrune.value, this.thicket, 3, rawDt);
     // ---- under the mounds: no sky, torch light on every body
     const under = player.room !== '';
     if (under !== this.under) {

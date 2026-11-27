@@ -42,8 +42,8 @@ import type {
 } from './encounter-types.ts';
 
 // Mirrors GROUP in core/physics.ts (not imported: that module pulls in three).
-const MASK_PROPS = 2 | 16; // STATIC | DUNGEON
-const MASK_SIGHT = 1 | 2 | 16; // + TERRAIN
+const MASK_PROPS = 2 | 16 | 64; // STATIC | DUNGEON | TRUNK
+const MASK_SIGHT = 1 | 2 | 16 | 64; // + TERRAIN
 
 const TAU = Math.PI * 2;
 const SCAN_EVERY = 0.25;
