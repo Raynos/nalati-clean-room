@@ -708,6 +708,11 @@ export class Zone {
       const k = Math.hypot(x + 74, z - 108);
       pad = Math.max(pad, (1 - smoothstep(20, 30, k + (n2 - 0.5) * 10)) * 0.45);
     }
+    // the Host's line along the Ridge of Riders: a track beaten by hooves that leave no other mark
+    const onRidge = ridgeQuery(x, z);
+    const ridgeD = onRidge ? RQ.d : 999;
+    const ridgeHalf = onRidge ? RQ.half : 0;
+    if (onRidge) pad = Math.max(pad, (1 - smoothstep(0.7, 2.4, ridgeD + (n2 - 0.5) * 1.8)) * 0.6);
     out.pad = pad;
 
     // river gravel and wet margins
@@ -774,6 +779,8 @@ export class Zone {
     const f2 = fbm(x * 0.013, z * 0.013 + 70, 2, 35);
     let flower = smoothstep(0.52, 0.7, f1) * (0.35 + 0.65 * smoothstep(0.35, 0.6, f2));
     flower = Math.max(flower, out.alpine * smoothstep(0.42, 0.62, f1) * 0.9);
+    // flowers crowd the edges of the Ridge of Riders, either side of the beaten line
+    if (ridgeD < ridgeHalf + 5) flower = Math.max(flower, smoothstep(3, 8, ridgeD) * smoothstep(0.38, 0.58, f1 + 0.06) * 0.9);
     flower *= (1 - out.rock) * (1 - out.snow) * (1 - out.road) * (1 - pad) * (1 - out.gravel) * (1 - out.forest) * (1 - out.tall * 0.7);
     out.flower = clamp01(flower);
     out.hue = fbm(x * 0.008 + 3, z * 0.008 + 1, 2, 36);
