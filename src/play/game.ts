@@ -300,7 +300,7 @@ export class Game {
     hs.camYaw = rig.yaw;
     hs.bodyYaw = player.yaw;
     hs.inCombat = combat.inCombat;
-    hs.hidden = this.params.has('nohud') || !!this.director.dialogue || this.fading;
+    hs.hidden = this.params.has('nohud') || !!this.director.dialogue || this.fading || this.menus.open !== '';
     const pr = this.director.prompt;
     if (pr) {
       this.prompt.icon = pr.icon === 'hand' || pr.icon === 'pick' ? 'interact' : pr.icon === 'board' ? 'scroll' : pr.icon;

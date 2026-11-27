@@ -112,7 +112,7 @@ const CSS = `
 .btn { padding: 10px 16px; border-radius: 9px; font-weight: 700; background: linear-gradient(#f1d489, #c99a3c); color: #20160a !important; min-width: 84px; text-align: center; box-shadow: 0 2px 0 rgba(0,0,0,0.35); }
 .btn:active { filter: brightness(1.15); transform: translateY(1px); }
 .btn.alt { background: rgba(255,255,255,0.1); color: #f6efe0 !important; box-shadow: inset 0 0 0 1px var(--line); }
-.btn.off { opacity: 0.4; }
+.btn.off { background: rgba(255,255,255,0.08); color: #b9b2a4 !important; box-shadow: inset 0 0 0 1px var(--line); }
 .btn.red { background: linear-gradient(#e0705e, #a8362a); color: #fff !important; }
 
 .gear { display: grid; grid-template-columns: repeat(9, 1fr); gap: 5px; margin-bottom: 10px; }
@@ -175,7 +175,7 @@ function statLine(it: ItemDef, cmp?: ItemDef): string {
     return d > 0 ? ` <em>+${t}</em>` : ` <s>${t}</s>`;
   };
   if (it.damage) parts.push(`Damage ${it.damage}${cmp ? diff(it.damage, cmp.damage ?? 0) : ''}`);
-  if (it.mountedBonus) parts.push(`×${it.mountedBonus} from the saddle`);
+  if (it.mountedBonus) parts.push(`+${Math.round(it.mountedBonus * 100)}% mounted`);
   const b = it.bonus;
   if (b) {
     if (b.hp) parts.push(`+${b.hp} health`);
@@ -189,7 +189,7 @@ function statLine(it: ItemDef, cmp?: ItemDef): string {
   }
   if (it.heal) parts.push(`Restores ${Math.round(it.heal * 100)}% health`);
   if (it.buff) parts.push(`+${it.buff.amount < 1 ? Math.round(it.buff.amount * 100) + '%' : it.buff.amount} ${it.buff.stat} for ${it.buff.seconds}s`);
-  if (it.level && it.level > 1) parts.push(`Level ${it.level}`);
+  if (it.level && it.level > 1) parts.push(`Lv ${it.level}`);
   return parts.join(' · ');
 }
 
@@ -508,7 +508,7 @@ export class Menus {
     const worn = cur?.id === it.id;
     let acts = '';
     if (mode === 'bag') {
-      if (it.slot) acts = worn ? `<button class="btn alt" data-a="unequip" data-v="${it.slot}">Take off</button>` : `<button class="btn${(it.level ?? 0) > L.level ? ' off' : ''}" data-a="equip" data-v="${it.id}">Equip</button>`;
+      if (it.slot) acts = worn ? `<button class="btn alt" data-a="unequip" data-v="${it.slot}">Take off</button>` : `<button class="btn${(it.level ?? 0) > L.level ? ' off' : ''}" data-a="equip" data-v="${it.id}">${(it.level ?? 0) > L.level ? 'Needs level ' + it.level : 'Equip'}</button>`;
       else if (it.kind === 'consumable') acts = `<button class="btn" data-a="use" data-v="${it.id}">Use</button>`;
     } else if (mode === 'buy') {
       const price = L.price(it.id, 'buy');
