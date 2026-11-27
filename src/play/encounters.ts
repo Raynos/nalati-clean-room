@@ -468,7 +468,7 @@ export class Encounters {
       // the Khan in his chamber: the gold closes over only a quarter of what was cut from him, as when the
       // challenger leaves (bosses.ts); a fall clears the zone and used to bring him back whole every time
       const a = rec.a;
-      if (a.def.archetype === 'khan' && (a.phase ?? 1) <= 1 && a.hp < a.maxHp) rec.slot.carryHp = a.hp + (a.maxHp - a.hp) * 0.25;
+      this.keepWounds(rec);
       // once he has broken out he stays out, with every wound he carries: a fall in the chase must not put him
       // back to sleep under a mound the story says is broken (the rider came back to an empty field)
       if (a.def.archetype === 'khan' && (a.phase ?? 1) >= 2) {
@@ -542,6 +542,9 @@ export class Encounters {
       slot.carryHp = -1;
       // his gilded guard rose once already (at four fifths): it does not rise again for every attempt after
       if (def.archetype === 'khan' && a.hp <= 0.8 * a.maxHp) a.mem.sumW = 1;
+      // nor do the Guardian's wights (called at half), and the Storm Walker does not kneel twice for the same wound
+      if (def.archetype === 'guardian' && a.hp <= 0.65 * a.maxHp) a.mem.summoned = 1;
+      if (def.archetype === 'giant') a.phase = a.hp <= 0.33 * a.maxHp ? 3 : a.hp <= 0.66 * a.maxHp ? 2 : 1;
     }
     if (slot && slot.carryAbroad) {
       slot.carryAbroad = false;
@@ -706,7 +709,18 @@ export class Encounters {
   private despawn(i: number): void {
     const rec = this.recs[i];
     if (rec.slot) rec.slot.deadAt = -1;
+    this.keepWounds(rec);
     this.removeRec(i);
+  }
+
+  /**
+   * The named (bosses, elites) come back with three quarters of what was cut from them, whether the rider fell or
+   * they were lost at dawn: the Guardian stood whole again at every one of seven attempts, 37,000 damage for nothing.
+   */
+  private keepWounds(rec: Rec): void {
+    const a = rec.a;
+    if (!rec.slot || !a.alive || a.hp >= a.maxHp) return;
+    if (a.def.tier === 'boss' || a.def.tier === 'elite') rec.slot.carryHp = a.hp + (a.maxHp - a.hp) * 0.25;
   }
 
   private summon(enemyId: string, x: number, z: number): Actor | null {

@@ -133,12 +133,20 @@ function returnHome(a: Actor, w: AiWorld, dt: number): void {
   else goTo(a, w, hx, hz, spd);
   loco(a, 'run');
   // home, or near enough for long enough: nothing circles its home untouchable because someone is standing on it
-  if (d < Math.max(1.5, Math.min(a.homeR * 0.5, 4)) || (d < 12 && w.time - m.retT > 8)) {
+  // (and a beast that cannot get home at all, a ledge between it and its lair, is simply there after twelve seconds:
+  // a leopard paced a crag untouchable for four minutes)
+  const lost = w.time - m.retT > 12;
+  if (d < Math.max(1.5, Math.min(a.homeR * 0.5, 4)) || (d < 12 && w.time - m.retT > 8) || lost) {
+    if (lost && d >= 12) {
+      a.x = hx;
+      a.z = hz;
+    }
     if (faded) {
       a.hidden = false;
       w.cue(a, 'appear', a.x, a.z);
     }
-    a.hp = a.maxHp;
+    // the named keep three quarters of what was cut from them: a duel broken off is not a duel begun again
+    a.hp = a.def.tier === 'elite' || a.def.tier === 'boss' ? a.hp + (a.maxHp - a.hp) * 0.25 : a.maxHp;
     a.invulnerable = false;
     m.mode = MODE.idle;
     m.provoked = 0;
@@ -206,7 +214,8 @@ export function createBrain(def: EnemyDef): Brain {
         if (!arch.boss && engaged) {
           const hx = m.useAnc ? m.ancX : a.homeX;
           const hz = m.useAnc ? m.ancZ : a.homeZ;
-          if (Math.hypot(a.x - hx, a.z - hz) > a.def.leash || !canEngage(a, w)) startReturn(a, w);
+          // (the named hold a duel twice as far from home: Kara Bek broke off at a twentieth of his life because the fight had drifted)
+          if (Math.hypot(a.x - hx, a.z - hz) > a.def.leash * (a.def.tier === 'elite' ? 2 : 1) || !canEngage(a, w)) startReturn(a, w);
         }
         if (m.mode === MODE.ret) returnHome(a, w, dt);
         else arch.think(a, w, dt);

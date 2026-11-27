@@ -309,6 +309,7 @@ export const guardian: Arch = {
   init(a) {
     const m = a.mem;
     fill(m, 'summoned', 0);
+    fill(m, 'rested', 1);
     fill(m, 'lockY', 0);
     fill(m, 'chit', 0);
     fill(m, 'pillarT', 0);
@@ -325,12 +326,15 @@ export const guardian: Arch = {
       m.mode = MODE.idle;
       if (goTo(a, w, a.homeX, a.homeZ, a.def.speed * 0.6) < 1) {
         stop(a);
-        a.hp = a.maxHp;
+        // the vault closes a quarter of his wounds, once, and no more
+        if (!m.rested) a.hp += (a.maxHp - a.hp) * 0.25;
+        m.rested = 1;
         a.phase = 1;
         loco(a, 'idle');
       } else loco(a, 'walk');
       return;
     }
+    m.rested = 0;
     if (isBusy(a.pose) || a.attack !== '') {
       guardianAction(a, w);
       return;
@@ -470,7 +474,10 @@ function khanRun(a: Actor, w: AiWorld, dt: number): void {
     const back = Math.min(1, Math.max(0, (gap - 8) / 22));
     band = KF.along > 2 && gap < 30 ? 1.1 : 0.82 - 0.26 * back;
   }
-  m.band += (band - m.band) * Math.min(1, 1.5 * dt);
+  // struck, he spurs: the rider gets a blow or two and must run him down again (level with him the whole
+  // quarter of his life went in six seconds and there was no ride at all)
+  if (w.time - m.spurT < 1.6) band = 1.3;
+  m.band += (band - m.band) * Math.min(1, (band > m.band ? 5 : 1.5) * dt);
   if (w.time < m.sureT) rideOn(a, a.def.speed * m.band, dt, Math.atan2(wp.x - a.x, wp.z - a.z));
   else ride(a, w, wp.x, wp.z, a.def.speed * m.band, dt, 6);
 }
@@ -792,6 +799,7 @@ export const khan: Arch = {
     fill(m, 'stZ', 0);
     fill(m, 'stT', 0);
     fill(m, 'sureT', 0);
+    fill(m, 'spurT', -99);
     fill(m, 'p2T', 0);
     fill(m, 'waveT', 0);
     fill(m, 'parth', 0);
@@ -812,6 +820,10 @@ export const khan: Arch = {
       setPose(a, 'sleep');
       a.invulnerable = true;
     }
+  },
+  hit(a, w) {
+    const m = a.mem;
+    if (a.phase === 3 && w.time - m.spurT > 3.4) m.spurT = w.time;
   },
   think(a, w, dt) {
     const m = a.mem;
@@ -838,6 +850,7 @@ export const khan: Arch = {
       m.band = 1;
       // wherever the fight had drifted (the river flats, under a bank), he goes straight to his line
       m.sureT = w.time + 6;
+      m.spurT = w.time;
       // the sun is on him now: every blow at the gallop bites half again as deep, and the last ride is short and hard
       m.exposed = 1;
       m.nextAtk = w.time + 2;

@@ -386,6 +386,22 @@ test('the Khan stays out of his mound when the rider falls in the chase', () => 
   assert.ok(Math.hypot(back.x - BURST_KHAN.x, back.z - BURST_KHAN.z) < 30, 'by the broken mound');
 });
 
+test('the Guardian keeps three quarters of his wounds through the challenger\'s fall, and his wights rise once', () => {
+  const r = rig('night');
+  r.host.anchors.guardian_vault = { x: QUIET.x, y: 0, z: QUIET.z, r: 12 };
+  r.enc.player.room = 'guardian_vault';
+  run(r, 0.5);
+  const gd = r.enc.actors.find((a) => a.def.archetype === 'guardian' && a.alive)!;
+  assert.ok(gd, 'the Guardian stands in his vault');
+  gd.hp = gd.maxHp - 4000;
+  r.enc.clear();
+  run(r, 0.5);
+  const back = r.enc.actors.find((a) => a.def.archetype === 'guardian' && a.alive)!;
+  assert.ok(back && back !== gd, 'a new Guardian after the clear');
+  assert.ok(Math.abs(back.hp - (back.maxHp - 3000)) < 1, `three quarters of the wounds stay (${back.hp})`);
+  assert.equal(back.mem.summoned, 1, 'the wights he called do not come again');
+});
+
 // ------------------------------------------------------------ projectiles
 
 test('a player arrow hits a distant wolf and sticks in it; aimTarget finds it', () => {
