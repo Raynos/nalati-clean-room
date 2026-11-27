@@ -181,6 +181,7 @@ function* travelTo(x, z, o = {}) {
   let escape = 0;
   let escDir = 1;
   let noPath = 0;
+  let footUntil = -1;
   for (;;) {
     const p = P();
     const d = dist(x, z);
@@ -194,7 +195,7 @@ function* travelTo(x, z, o = {}) {
     if (g.player.hand === 'ranged' && !g.player.act && B.frames % 20 === 0) C.tap.add('swap');
     // the horse: ride anything long when we have one, walk the last bit when asked
     const room = g.player.room;
-    if (!room && g.player.canRide && o.mount !== 'no' && !g.player.mounted && (o.mount === 'yes' || d > 45)) {
+    if (!room && g.player.canRide && o.mount !== 'no' && !g.player.mounted && B.t > footUntil && (o.mount === 'yes' || d > 45)) {
       const was = B.doing;
       yield* mountUp();
       B.doing = was;
@@ -262,6 +263,16 @@ function* travelTo(x, z, o = {}) {
           const l = hyp(dx, dz) || 1;
           if (grid) grid.block(p.x + (dx / l) * 1.5, p.z + (dz / l) * 1.5, grid.cs * 0.8);
           path = null;
+        }
+        if (stuckN === 7 && g.player.mounted && !room) {
+          // the horse is wedged (rocks, trunks): get down and lead on foot for a while
+          note(`horse wedged near ${p.x.toFixed(0)},${p.y.toFixed(0)},${p.z.toFixed(0)}: going on foot`);
+          footUntil = B.t + 30;
+          const was = B.doing;
+          yield* dismount();
+          B.doing = was;
+          path = null;
+          continue;
         }
         if (stuckN === 10) {
           note(`stuck near ${p.x.toFixed(0)},${p.y.toFixed(0)},${p.z.toFixed(0)} going to ${x.toFixed(0)},${z.toFixed(0)}`);
@@ -567,7 +578,7 @@ function* talkTo(npc, choice = null) {
     let ok = false;
     for (let k = 0; k < 60 * 4; k++) {
       const pr = g.director.prompt;
-      if (g.player.mounted && k === 90 && !(pr && pr.id === npc)) {
+      if (g.player.mounted && k === 90 && !(pr && pr.id === npc) && dist(sp.x, sp.z) < 8) {
         // a horse cannot always get close (benches, yurts): step down
         yield* dismount();
       }
