@@ -1681,6 +1681,23 @@ export async function start(opts = {}) {
     while (keyNow() !== B.opts.from && keyNow() !== 'none' && guard++ < 80) g.logic.debugStep();
     if (B.opts.hour !== undefined) g.world.sky.hour = B.opts.hour;
     log(`SETUP: jumped to ${keyNow()} with debugStep (test run, not honest)`);
+    // a jump skips the loot and the shops: hand over what a player of this level would carry (shop and drop gear at or under the level)
+    const L = g.logic;
+    const best = {};
+    for (const it of Object.values(L.data.items)) {
+      if (!it.slot || (it.level ?? 1) > L.level || it.unique || (it.value ?? 0) <= 0) continue;
+      const slot = it.weaponClass ? (it.weaponClass === 'bow' || it.weaponClass === 'javelin' ? 'ranged' : 'melee') : it.slot;
+      if (slot === 'ranged' && it.weaponClass !== 'bow') continue;
+      if (!best[slot] || gearScore(it) > gearScore(best[slot])) best[slot] = it;
+    }
+    const got = [];
+    for (const it of Object.values(best)) {
+      L.add(it.id, 1);
+      L.equip(it.id);
+      got.push(it.id);
+    }
+    L.add('kumis', 8);
+    log('SETUP: kit for L' + L.level + ': ' + got.join(', ') + ', 8 kumis (test run)');
   }
   if (B.opts.patchBow) {
     // survey only: emulate the presentation fix (game.ts wireAudio overwrites Combat's onShoot hook)
