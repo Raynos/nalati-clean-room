@@ -8,6 +8,8 @@ import { Grass } from './world/grass.ts';
 import { buildWater } from './world/water.ts';
 import { Flora } from './world/flora.ts';
 import { HORSE, HORSE_COATS, QuadMesh, newAnim, strideLength } from './actors/quadruped.ts';
+import { Human } from './actors/humanoid.ts';
+import { HumanAnimator } from './actors/animator.ts';
 
 async function boot(): Promise<void> {
   const canvas = document.getElementById('game') as HTMLCanvasElement;
@@ -40,6 +42,21 @@ async function boot(): Promise<void> {
     Object.assign(hdbg, { gaits: [0, 0, 0, 0, 0, 0, 0, 0], rear: [0, 0, 0, 0, 0, 0, 0, 0], head: [0, 0, 0, 0, 0, 0, 0, 0], yaw: [1.57, 0.55, 2.6, -1.57, 0, 3.14, 1.57, 1.57], x: -74, z: 108, sp: 3.3 });
   }
 
+  // --- temporary: a row of people to judge the rig
+  const people: HumanAnimator[] = [];
+  const pdbg = { looks: (params.get('looks') ?? 'coat_blue,coat_white,elder,healer,raider_scar,wight_bone,stone_grey,khan_gold').split(','), act: '', t0: 0, dt: 0.125, speed: 0, stance: 'none', hold: 'none', draw: 0, ride: 0, yaw: [0, 0, 0, 0, 0, 0, 0, 0] as number[], crouch: 0, loop: 'idle', live: false };
+  if (params.get('model') === 'human') {
+    horses.mesh.visible = false;
+    pdbg.looks.forEach((lk, i) => {
+      const h = new Human(lk, engine);
+      h.setGear({ melee: { cls: i % 3 === 1 ? 'spear' : i % 3 === 2 ? 'axe' : 'sabre' }, ranged: { cls: 'bow' } });
+      const hx = -74 + (i - 3.5) * 1.5;
+      h.root.position.set(hx, zone.heightAt(hx, 108), 108);
+      engine.scene.add(h.root);
+      people.push(new HumanAnimator(h, i * 0.13));
+    });
+  }
+
   if (params.has('hour')) sky.hour = Number(params.get('hour'));
   if (params.has('freeze')) sky.rate = 0;
 
@@ -50,7 +67,7 @@ async function boot(): Promise<void> {
     const [x, z, yaw, pitch, h] = c.split(',').map(Number);
     Object.assign(view, { x, z, yaw: yaw ?? 0, pitch: pitch ?? 0, h: h ?? 1.7 });
   }
-  const dbg = { engine, sky, zone, view, G, THREE, flora, hdbg };
+  const dbg = { engine, sky, zone, view, G, THREE, flora, hdbg, pdbg };
   (window as unknown as { __dbg: typeof dbg }).__dbg = dbg;
 
   let last = performance.now();
@@ -78,6 +95,21 @@ async function boot(): Promise<void> {
       horses.setAnim(i, a);
     }
     horses.commit();
+    people.forEach((a, i) => {
+      const st = a.s;
+      st.act = pdbg.act;
+      st.actT = pdbg.live ? (G.uTime.value * 1.2 + i * 0.1) % 1 : pdbg.t0 + i * pdbg.dt;
+      st.speed = pdbg.speed;
+      st.stance = pdbg.stance as typeof st.stance;
+      st.draw = pdbg.draw;
+      st.ride = pdbg.ride;
+      st.crouch = pdbg.crouch;
+      st.loop = pdbg.loop as typeof st.loop;
+      a.h.hold(pdbg.hold as 'none');
+      a.h.root.rotation.y = pdbg.yaw[i] ?? 0;
+      if (!pdbg.live && pdbg.speed > 0) a.phase = i * 0.125;
+      a.update(pdbg.live ? dt : 1);
+    });
     grass.update(cam);
     flora.update(cam.position);
     engine.render(dt);

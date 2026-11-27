@@ -1,0 +1,628 @@
+// People of the steppe, generated: the rider, the camp's folk, raiders, the
+// restless dead, stone warriors, the Khan. One skinned body builder, dressed
+// by a look table. The model faces +z, y up; the character's left is +x.
+
+import * as THREE from 'three';
+import { MeshBuilder, col, paintMaterial } from '../gfx/materials.ts';
+import type { Engine } from '../core/engine.ts';
+import type { WeaponClass } from '../game/contract.ts';
+import { Bow, gearLook, quiverMesh, shieldMesh, weaponMesh } from './gear.ts';
+
+export const BONE = {
+  root: 0, hips: 1, spine: 2, chest: 3, neck: 4, head: 5,
+  armL: 6, foreL: 7, handL: 8, armR: 9, foreR: 10, handR: 11,
+  thighL: 12, shinL: 13, footL: 14, thighR: 15, shinR: 16, footR: 17,
+} as const;
+export const BONE_COUNT = 18;
+const PARENT = [-1, 0, 1, 2, 3, 4, 3, 6, 7, 3, 9, 10, 1, 12, 13, 1, 15, 16];
+/** Rest positions in model space. */
+export const REST: Array<[number, number, number]> = [
+  [0, 0, 0], [0, 0.98, 0], [0, 1.1, 0], [0, 1.27, 0], [0, 1.52, 0], [0, 1.6, 0.01],
+  [0.2, 1.45, 0], [0.213, 1.18, 0], [0.225, 0.92, 0],
+  [-0.2, 1.45, 0], [-0.213, 1.18, 0], [-0.225, 0.92, 0],
+  [0.095, 0.93, 0], [0.1, 0.5, 0], [0.1, 0.09, 0],
+  [-0.095, 0.93, 0], [-0.1, 0.5, 0], [-0.1, 0.09, 0],
+];
+
+export type HatKind = 'none' | 'kalpak' | 'fur' | 'helmet' | 'scarf' | 'cap' | 'crown' | 'hood';
+
+export interface HumanLook {
+  skin: number;
+  hair: number;
+  coat: number;
+  trim: number;
+  sash: number;
+  trousers: number;
+  boots: number;
+  hat: HatKind;
+  hatColor: number;
+  hatTrim: number;
+  /** 0 none, 1 short, 2 long. */
+  beard?: number;
+  /** Limb and torso thickness, 1 = average. */
+  bulk?: number;
+  /** Overall scale. */
+  height?: number;
+  /** Lamellar armour colour over the coat. */
+  armor?: number;
+  /** Glowing eyes (colour). */
+  eyes?: number;
+  /** Cloak colour. */
+  cape?: number;
+  /** Fur collar colour. */
+  collar?: number;
+  /** Carved from stone: flat-topped, heavy, no face detail. */
+  stone?: boolean;
+  /** See-through spirit. */
+  ghost?: boolean;
+  /** Coat hem: 0.5 = knee (default), higher = shorter. */
+  hem?: number;
+}
+
+const BASE: HumanLook = {
+  skin: 0xc68a5e, hair: 0x1a1210, coat: 0x2f4a6e, trim: 0xd8a83a, sash: 0xa8281e, trousers: 0x3a2e28, boots: 0x3a2418,
+  hat: 'fur', hatColor: 0x2f4a6e, hatTrim: 0x6a4a30,
+};
+const mk = (o: Partial<HumanLook>): HumanLook => ({ ...BASE, ...o });
+
+export const LOOKS: Record<string, HumanLook> = {
+  // the rider, by coat item
+  coat_white: mk({ coat: 0xe8e0cc, trim: 0x8a2a1e, sash: 0x2f4a6e, hatColor: 0xe8e0cc, hatTrim: 0x7a5a3a }),
+  coat_blue: mk({}),
+  coat_brown: mk({ coat: 0x6a4428, trim: 0xd8c08a, sash: 0x2a5a4a, hatColor: 0x6a4428 }),
+  coat_snow: mk({ coat: 0xf2f2f6, trim: 0x8ab4d8, sash: 0x3a5a8a, hatColor: 0xf2f2f6, hatTrim: 0xd8d8e0, collar: 0xe8e8ee }),
+  coat_bronze: mk({ coat: 0x5a3a22, trim: 0xc89a58, sash: 0x7a1f1a, armor: 0xb88a4a, hatColor: 0x5a3a22 }),
+  coat_gold: mk({ coat: 0x7a1a1a, trim: 0xffd060, sash: 0xffd060, armor: 0xe8b84a, hatColor: 0x7a1a1a, hatTrim: 0xffd060 }),
+  // camp
+  elder: mk({ coat: 0xe6dcc4, trim: 0x8a2a1e, sash: 0x8a2a1e, hat: 'kalpak', hatColor: 0xf0ead8, hatTrim: 0x1a1614, hair: 0xd8d8d8, beard: 2, skin: 0xb87a52, hem: 0.36 }),
+  smith: mk({ coat: 0x4a3a30, trim: 0x2a2220, sash: 0x2a2220, hat: 'cap', hatColor: 0x2a2220, beard: 1, bulk: 1.22, skin: 0xb07048 }),
+  healer: mk({ coat: 0x8a3a5a, trim: 0xe8d8a8, sash: 0xe8d8a8, hat: 'scarf', hatColor: 0xf4f0e6, hatTrim: 0xc8283a, bulk: 0.88, height: 0.94, hem: 0.2, skin: 0xd09a70 }),
+  hunter: mk({ coat: 0x4a5a34, trim: 0x8a6a3a, sash: 0x3a2a1a, hatColor: 0x4a5a34, hatTrim: 0x9a5a2a, beard: 1 }),
+  bard: mk({ coat: 0x8a2a4a, trim: 0xf0c85a, sash: 0x2a4a7a, hat: 'kalpak', hatColor: 0xf0ead8, hatTrim: 0x8a2a4a }),
+  trader: mk({ coat: 0x2a6a5a, trim: 0xf0c85a, sash: 0xc85a1e, hat: 'cap', hatColor: 0xc85a1e, hatTrim: 0xf0c85a, bulk: 1.2, beard: 1 }),
+  herder: mk({ coat: 0x7a5a3a, trim: 0x4a3626, sash: 0x4a6a8a, hatColor: 0x7a5a3a, hatTrim: 0x3a2a20 }),
+  child: mk({ coat: 0xc8483a, trim: 0xf0d88a, sash: 0x2a4a7a, hat: 'cap', hatColor: 0x2a4a7a, hatTrim: 0xf0d88a, height: 0.68, bulk: 0.9, skin: 0xd8a078 }),
+  kokpar: mk({ coat: 0x8a1f1a, trim: 0x1a1614, sash: 0x1a1614, hatColor: 0x1a1614, hatTrim: 0x4a3a30, bulk: 1.15, beard: 1 }),
+  steward: mk({ coat: 0x3a3a5a, trim: 0xc8c8d8, sash: 0x8a2a1e, hat: 'kalpak', hatColor: 0xe8e4d8, hatTrim: 0x3a3a5a }),
+  horsemaster: mk({ coat: 0x5a2a1a, trim: 0xd8a83a, sash: 0xd8a83a, hatColor: 0x5a2a1a, hatTrim: 0xb87a3a, beard: 1, bulk: 1.08 }),
+  berkutchi: mk({ coat: 0x3a2a22, trim: 0xb8b0a0, sash: 0x6a1f1a, hatColor: 0x3a2a22, hatTrim: 0xc8c0b0, collar: 0xc8c0b0, hair: 0xb8b8b8, beard: 2 }),
+  // raiders
+  raider_brown: mk({ coat: 0x4a3426, trim: 0x2a1e18, sash: 0x6a1f1a, hatColor: 0x2a1e18, hatTrim: 0x5a4636, hair: 0x100c0a, beard: 1 }),
+  raider_red: mk({ coat: 0x6a1a16, trim: 0x1a1412, sash: 0x1a1412, hatColor: 0x1a1412, hatTrim: 0x3a2a22, beard: 1 }),
+  raider_black: mk({ coat: 0x1c1a1e, trim: 0x6a1a16, sash: 0x6a1a16, hat: 'hood', hatColor: 0x1c1a1e, hatTrim: 0x6a1a16 }),
+  raider_dust: mk({ coat: 0x9a8260, trim: 0x4a3a2a, sash: 0x3a4a4a, hat: 'hood', hatColor: 0x9a8260, hatTrim: 0x4a3a2a }),
+  raider_scar: mk({ coat: 0x3a2622, trim: 0xc8a050, sash: 0x8a1f1a, hat: 'helmet', hatColor: 0x6a6e76, hatTrim: 0x3a2622, armor: 0x5a5e66, bulk: 1.2, beard: 1 }),
+  raider_wolfskin: mk({ coat: 0x4a4640, trim: 0xb8b4ac, sash: 0x2a2220, hatColor: 0x6a665e, hatTrim: 0xb8b4ac, collar: 0xb8b4ac, bulk: 1.15, beard: 1 }),
+  // the dead
+  wight_bone: mk({ skin: 0x9aa890, hair: 0x2a2a26, coat: 0x2e2a2a, trim: 0x5a5046, sash: 0x4a3a2a, trousers: 0x24201e, boots: 0x1e1a18, hat: 'helmet', hatColor: 0x5a5a56, hatTrim: 0x2e2a2a, armor: 0x4a4844, eyes: 0x7af0d0, bulk: 0.84 }),
+  wight_gold: mk({ skin: 0xa8a888, hair: 0x2a2a26, coat: 0x3a2a1e, trim: 0xc8a050, sash: 0xc8a050, trousers: 0x24201e, boots: 0x1e1a18, hat: 'helmet', hatColor: 0xb8924a, hatTrim: 0x3a2a1e, armor: 0x9a7a3a, eyes: 0xffd060, bulk: 0.9 }),
+  wight_crowned: mk({ skin: 0xb0b098, hair: 0x2a2a26, coat: 0x2a1a2a, trim: 0xe8c060, sash: 0xe8c060, trousers: 0x1e181e, boots: 0x1a1418, hat: 'crown', hatColor: 0xe8c060, hatTrim: 0x2a1a2a, armor: 0xb8964a, eyes: 0xff9a40, bulk: 1.0, height: 1.12 }),
+  // stone warriors
+  stone_grey: mk({ skin: 0x8a8c8e, hair: 0x7a7c7e, coat: 0x7c7e80, trim: 0x6a6c6e, sash: 0x66686a, trousers: 0x747678, boots: 0x6a6c6e, hat: 'none', hatColor: 0x7c7e80, hatTrim: 0x6a6c6e, eyes: 0xffb040, bulk: 1.42, stone: true, height: 1.18 }),
+  stone_lichen: mk({ skin: 0x8a9080, hair: 0x7a8468, coat: 0x7a8468, trim: 0xa8a058, sash: 0x66705a, trousers: 0x70785e, boots: 0x666a58, hat: 'none', hatColor: 0x7a8468, hatTrim: 0x6a6c6e, eyes: 0xd8f060, bulk: 1.42, stone: true, height: 1.18 }),
+  stone_moss: mk({ skin: 0x70806a, hair: 0x4a6a3a, coat: 0x5a7048, trim: 0x4a6a3a, sash: 0x4a5a3a, trousers: 0x5a6a4a, boots: 0x4a5a40, hat: 'none', hatColor: 0x5a7048, hatTrim: 0x4a6a3a, eyes: 0x8affa0, bulk: 1.5, stone: true, height: 1.3 }),
+  stone_ember: mk({ skin: 0x5a5254, hair: 0x4a4244, coat: 0x4a4446, trim: 0xc85a28, sash: 0xc85a28, trousers: 0x443e40, boots: 0x3a3436, hat: 'none', hatColor: 0x4a4446, hatTrim: 0xc85a28, eyes: 0xff6a20, bulk: 1.55, stone: true, height: 1.5 }),
+  // ghost riders
+  ghost_pale: mk({ skin: 0xa8d8f0, hair: 0x88b8d8, coat: 0x6aa8d8, trim: 0xd8f4ff, sash: 0xd8f4ff, trousers: 0x5a90c0, boots: 0x4a80b0, hat: 'helmet', hatColor: 0x9ad0f0, hatTrim: 0x6aa8d8, eyes: 0xffffff, ghost: true, cape: 0x5a98c8 }),
+  ghost_frost: mk({ skin: 0xd8f0ff, hair: 0xb8e0f8, coat: 0xa8d8f8, trim: 0xffffff, sash: 0xffffff, trousers: 0x8ac0e8, boots: 0x7ab0d8, hat: 'helmet', hatColor: 0xd0f0ff, hatTrim: 0xa8d8f8, eyes: 0xffffff, ghost: true, cape: 0x8ac8f0 }),
+  ghost_void: mk({ skin: 0x6a5a9a, hair: 0x3a2a6a, coat: 0x3a2a6a, trim: 0xb89aff, sash: 0xb89aff, trousers: 0x2a1e5a, boots: 0x1e144a, hat: 'hood', hatColor: 0x2a1e5a, hatTrim: 0xb89aff, eyes: 0xff80ff, ghost: true, cape: 0x2a1e5a }),
+  ghost_black: mk({ skin: 0x4a5a7a, hair: 0x1a2a4a, coat: 0x1a2440, trim: 0x7ab0ff, sash: 0x7ab0ff, trousers: 0x141c34, boots: 0x10182c, hat: 'crown', hatColor: 0x7ab0ff, hatTrim: 0x1a2440, eyes: 0xa0e0ff, ghost: true, cape: 0x141c34, bulk: 1.15, height: 1.15 }),
+  // bosses
+  guardian_gilded: mk({ skin: 0x8a9078, hair: 0x2a2a26, coat: 0x3a2a1a, trim: 0xe8c060, sash: 0xe8c060, trousers: 0x2a2018, boots: 0x9a7a3a, hat: 'helmet', hatColor: 0xd8a84a, hatTrim: 0x6a1a16, armor: 0xc89a48, eyes: 0xffc040, bulk: 1.5, height: 1.75 }),
+  khan_gold: mk({ skin: 0xc8b070, hair: 0x1a1210, coat: 0x8a1a16, trim: 0xffd870, sash: 0xffd870, trousers: 0x5a1210, boots: 0xe8b84a, hat: 'crown', hatColor: 0xffd060, hatTrim: 0x8a1a16, armor: 0xf0c050, eyes: 0xfff0a0, bulk: 1.3, height: 1.45, cape: 0x7a1414, beard: 2 }),
+  giant_storm: mk({ skin: 0x4a5670, hair: 0x2a3248, coat: 0x38425a, trim: 0x9ac8ff, sash: 0x9ac8ff, trousers: 0x2e3850, boots: 0x262e44, hat: 'none', hatColor: 0x38425a, hatTrim: 0x9ac8ff, eyes: 0xd8f0ff, bulk: 1.6, stone: true, height: 8 }),
+};
+
+// ---------------------------------------------------------------- geometry
+
+interface Ring {
+  x: number;
+  y: number;
+  z: number;
+  rx: number;
+  rz: number;
+  c: THREE.Color;
+  bone: [number, number, number];
+  em?: number;
+}
+type Paint = (ri: number, k: number, a: number, r: Ring) => THREE.Color | undefined;
+type BoneFn = (ri: number, k: number, a: number, r: Ring) => [number, number, number] | undefined;
+
+/** A tube of horizontal rings ascending in y. a = 0 is the front (+z), a = pi/2 the left (+x). */
+function tube(b: MeshBuilder, rings: Ring[], sides: number, capLo: boolean, capHi: boolean, paint?: Paint, boneFn?: BoneFn, a0 = 0, a1 = Math.PI * 2): void {
+  const closed = a1 - a0 >= Math.PI * 2 - 1e-4;
+  const n = closed ? sides : sides + 1;
+  const starts: number[] = [];
+  rings.forEach((r, ri) => {
+    starts.push(b.count);
+    for (let k = 0; k < n; k++) {
+      const a = a0 + ((a1 - a0) * k) / sides;
+      const sa = Math.sin(a);
+      const ca = Math.cos(a);
+      b.bone = boneFn?.(ri, k, a, r) ?? r.bone;
+      b.vert(r.x + sa * r.rx, r.y, r.z + ca * r.rz, sa / r.rx, 0, ca / r.rz, paint?.(ri, k, a, r) ?? r.c, 0, r.em ?? 0);
+    }
+  });
+  const asc = rings[rings.length - 1].y >= rings[0].y;
+  for (let i = 0; i < rings.length - 1; i++) {
+    for (let k = 0; k < sides; k++) {
+      const k1 = closed ? (k + 1) % sides : k + 1;
+      const p = starts[i] + k;
+      const q = starts[i] + k1;
+      const p2 = starts[i + 1] + k;
+      const q2 = starts[i + 1] + k1;
+      if (asc) {
+        b.tri(p, q, p2);
+        b.tri(q, q2, p2);
+      } else {
+        b.tri(q, p, p2);
+        b.tri(q2, q, p2);
+      }
+    }
+  }
+  const cap = (ri: number, up: boolean): void => {
+    const r = rings[ri];
+    b.bone = r.bone;
+    const c = b.vert(r.x, r.y + (up ? 1 : -1) * Math.min(r.rx, r.rz) * 0.35, r.z, 0, up ? 1 : -1, 0, r.c, 0, r.em ?? 0);
+    for (let k = 0; k < sides; k++) {
+      const p = starts[ri] + k;
+      const q = starts[ri] + ((k + 1) % n);
+      if (up) b.tri(p, q, c);
+      else b.tri(q, p, c);
+    }
+  };
+  if (capLo) cap(0, false);
+  if (capHi) cap(rings.length - 1, true);
+}
+
+/** A band of colour laid just proud of a tube's surface, centred on angle a. */
+function stripe(b: MeshBuilder, rings: Ring[], a: number, da: number, c: THREE.Color, lift = 1.025): void {
+  const asc = rings[rings.length - 1].y >= rings[0].y;
+  let prev = -1;
+  for (const r of rings) {
+    b.bone = r.bone;
+    const i0 = b.count;
+    for (const aa of [a - da, a + da]) {
+      const sa = Math.sin(aa);
+      const ca = Math.cos(aa);
+      b.vert(r.x + sa * r.rx * lift, r.y, r.z + ca * r.rz * lift, Math.sin(a), 0, Math.cos(a), c, 0, r.em ?? 0);
+    }
+    if (prev >= 0) {
+      if (asc) {
+        b.tri(prev, prev + 1, i0);
+        b.tri(prev + 1, i0 + 1, i0);
+      } else {
+        b.tri(prev + 1, prev, i0);
+        b.tri(i0 + 1, prev + 1, i0);
+      }
+    }
+    prev = i0;
+  }
+}
+
+function box(b: MeshBuilder, cx: number, cy: number, cz: number, sx: number, sy: number, sz: number, c: THREE.Color, bone: number, em = 0, rx = 0): void {
+  b.bone = [bone, bone, 0];
+  b.push().translate(cx, cy, cz).rotate(rx, 0, 0);
+  b.add(new THREE.BoxGeometry(sx, sy, sz), c, [0, em]);
+  b.pop();
+}
+
+export function buildHumanGeometry(L: HumanLook): THREE.BufferGeometry {
+  const b = new MeshBuilder();
+  const k = L.bulk ?? 1;
+  const B = BONE;
+  const skin = col(L.skin);
+  const hair = col(L.hair);
+  const coat = col(L.coat);
+  const coatD = col(L.coat, 0.82);
+  const trim = col(L.trim);
+  const sash = col(L.sash);
+  const trous = col(L.trousers);
+  const boots = col(L.boots);
+  const armor = L.armor !== undefined ? col(L.armor) : null;
+  const armorD = L.armor !== undefined ? col(L.armor, 0.72) : null;
+  const S = 12;
+
+  // ---- legs and boots
+  for (const s of [1, -1]) {
+    const th = s > 0 ? B.thighL : B.thighR;
+    const sh = s > 0 ? B.shinL : B.shinR;
+    const ft = s > 0 ? B.footL : B.footR;
+    const x = 0.1 * s;
+    const leg: Ring[] = [
+      { x, y: 0.06, z: 0, rx: 0.05 * k, rz: 0.058 * k, c: boots, bone: [sh, ft, 0.6] },
+      { x, y: 0.14, z: 0, rx: 0.05 * k, rz: 0.055 * k, c: boots, bone: [sh, ft, 0.3] },
+      { x, y: 0.3, z: -0.005, rx: 0.062 * k, rz: 0.068 * k, c: boots, bone: [sh, sh, 0] },
+      { x, y: 0.455, z: 0, rx: 0.07 * k, rz: 0.074 * k, c: boots, bone: [sh, th, 0.15] },
+      { x, y: 0.46, z: 0, rx: 0.064 * k, rz: 0.068 * k, c: trous, bone: [sh, th, 0.2] },
+      { x, y: 0.51, z: 0.005, rx: 0.066 * k, rz: 0.07 * k, c: trous, bone: [sh, th, 0.5] },
+      { x, y: 0.56, z: 0.005, rx: 0.07 * k, rz: 0.075 * k, c: trous, bone: [sh, th, 0.85] },
+      { x, y: 0.74, z: 0, rx: 0.084 * k, rz: 0.09 * k, c: trous, bone: [th, th, 0] },
+      { x: 0.097 * s, y: 0.9, z: 0, rx: 0.092 * k, rz: 0.1 * k, c: trous, bone: [th, B.hips, 0.35] },
+      { x: 0.085 * s, y: 0.98, z: 0, rx: 0.09 * k, rz: 0.1 * k, c: trous, bone: [th, B.hips, 0.8] },
+    ];
+    tube(b, leg, 8, true, true);
+    // foot with an upturned toe
+    box(b, x, 0.036, 0.04, 0.084 * k, 0.072, 0.22, boots, ft);
+    box(b, x, 0.05, 0.158, 0.064 * k, 0.05, 0.07, boots, ft, 0, -0.55);
+  }
+
+  // ---- torso
+  const tc = armor ?? coat;
+  const tcD = armorD ?? coatD;
+  const torso: Ring[] = [
+    { x: 0, y: 0.9, z: 0, rx: 0.158 * k, rz: 0.118 * k, c: coat, bone: [B.hips, B.hips, 0] },
+    { x: 0, y: 1.0, z: 0, rx: 0.158 * k, rz: 0.12 * k, c: coat, bone: [B.hips, B.spine, 0.25] },
+    { x: 0, y: 1.035, z: 0, rx: 0.162 * k, rz: 0.126 * k, c: sash, bone: [B.hips, B.spine, 0.45] },
+    { x: 0, y: 1.12, z: 0, rx: 0.158 * k, rz: 0.122 * k, c: sash, bone: [B.spine, B.chest, 0.15] },
+    { x: 0, y: 1.125, z: 0, rx: 0.152 * k, rz: 0.114 * k, c: tcD, bone: [B.spine, B.chest, 0.2] },
+    { x: 0, y: 1.2, z: 0.004, rx: 0.164 * k, rz: 0.122 * k, c: tc, bone: [B.spine, B.chest, 0.6] },
+    { x: 0, y: 1.28, z: 0.008, rx: 0.178 * k, rz: 0.13 * k, c: armor ? tcD : tc, bone: [B.chest, B.chest, 0] },
+    { x: 0, y: 1.37, z: 0.008, rx: 0.19 * k, rz: 0.134 * k, c: tc, bone: [B.chest, B.chest, 0] },
+    { x: 0, y: 1.45, z: 0.002, rx: 0.166 * k, rz: 0.116 * k, c: armor ? tcD : tc, bone: [B.chest, B.chest, 0] },
+    { x: 0, y: 1.5, z: 0, rx: 0.1 * k, rz: 0.085 * k, c: L.collar !== undefined ? col(L.collar) : trim, bone: [B.chest, B.neck, 0.3] },
+    { x: 0, y: 1.535, z: 0.004, rx: 0.062 * k, rz: 0.064 * k, c: L.collar !== undefined ? col(L.collar) : trim, bone: [B.chest, B.neck, 0.6] },
+    { x: 0, y: 1.54, z: 0.004, rx: 0.05, rz: 0.054, c: skin, bone: [B.neck, B.neck, 0] },
+    { x: 0, y: 1.6, z: 0.008, rx: 0.048, rz: 0.052, c: skin, bone: [B.neck, B.head, 0.6] },
+  ];
+  tube(b, torso, S, true, false);
+  if (!armor) stripe(b, torso.slice(4, 11), 0, 0.2, trim);
+  if (L.collar !== undefined) {
+    const cc = col(L.collar);
+    tube(b, [
+      { x: 0, y: 1.44, z: 0, rx: 0.17 * k, rz: 0.125 * k, c: cc, bone: [B.chest, B.chest, 0] },
+      { x: 0, y: 1.5, z: 0, rx: 0.15 * k, rz: 0.12 * k, c: cc, bone: [B.chest, B.chest, 0] },
+      { x: 0, y: 1.545, z: 0, rx: 0.095 * k, rz: 0.09 * k, c: col(L.collar, 0.85), bone: [B.chest, B.neck, 0.4] },
+    ], S, false, false);
+  }
+  if (armor) {
+    // pauldrons
+    for (const s of [1, -1]) {
+      const pb: [number, number, number] = [s > 0 ? B.armL : B.armR, B.chest, 0.4];
+      tube(b, [
+        { x: 0.212 * s * k, y: 1.37, z: 0, rx: 0.086 * k, rz: 0.094 * k, c: armorD!, bone: pb },
+        { x: 0.208 * s * k, y: 1.45, z: 0, rx: 0.084 * k, rz: 0.09 * k, c: armor, bone: pb },
+        { x: 0.19 * s * k, y: 1.5, z: 0, rx: 0.045 * k, rz: 0.055 * k, c: armor, bone: pb },
+      ], 8, false, true);
+    }
+  }
+
+  // ---- coat skirt: two halves, each riding its own thigh, split front and back
+  const hem = L.hem ?? 0.5;
+  const skirtTop = 1.05;
+  for (const s of [1, -1]) {
+    const th = s > 0 ? B.thighL : B.thighR;
+    const ys = [skirtTop, 0.93, 0.78, hem + 0.07, hem + 0.065, hem];
+    const flare = [0.165, 0.185, 0.2, 0.213, 0.216, 0.222];
+    const rings: Ring[] = ys.map((y, i) => ({
+      x: 0, y, z: 0, rx: flare[i] * k, rz: (flare[i] - 0.036) * k,
+      c: i >= 4 ? trim : i % 2 ? coatD : coat,
+      bone: [B.hips, th, Math.min(0.9, ((skirtTop - y) / (skirtTop - hem)) * 1.15)],
+    }));
+    tube(b, rings, S / 2, false, false, undefined, undefined, s > 0 ? 0 : Math.PI, s > 0 ? Math.PI : Math.PI * 2);
+    stripe(b, rings, s > 0 ? 0.11 : -0.11, 0.1, trim, 1.02);
+  }
+
+  // ---- arms
+  for (const s of [1, -1]) {
+    const up = s > 0 ? B.armL : B.armR;
+    const fo = s > 0 ? B.foreL : B.foreR;
+    const ha = s > 0 ? B.handL : B.handR;
+    const arm: Ring[] = [
+      { x: 0.226 * s, y: 0.915, z: 0, rx: 0.046 * k, rz: 0.05 * k, c: trim, bone: [fo, fo, 0] },
+      { x: 0.225 * s, y: 0.955, z: 0, rx: 0.048 * k, rz: 0.052 * k, c: trim, bone: [fo, fo, 0] },
+      { x: 0.225 * s, y: 0.96, z: 0, rx: 0.044 * k, rz: 0.048 * k, c: coatD, bone: [fo, fo, 0] },
+      { x: 0.218 * s, y: 1.1, z: 0, rx: 0.05 * k, rz: 0.055 * k, c: coat, bone: [fo, up, 0.1] },
+      { x: 0.214 * s, y: 1.18, z: -0.004, rx: 0.052 * k, rz: 0.056 * k, c: coatD, bone: [fo, up, 0.5] },
+      { x: 0.21 * s, y: 1.26, z: 0, rx: 0.058 * k, rz: 0.062 * k, c: coat, bone: [up, up, 0] },
+      { x: 0.204 * s, y: 1.39, z: 0, rx: 0.064 * k, rz: 0.07 * k, c: coat, bone: [up, B.chest, 0.2] },
+      { x: 0.194 * s, y: 1.45, z: 0, rx: 0.056 * k, rz: 0.066 * k, c: coat, bone: [up, B.chest, 0.55] },
+      { x: 0.178 * s, y: 1.488, z: 0, rx: 0.03 * k, rz: 0.046 * k, c: coat, bone: [up, B.chest, 0.7] },
+    ];
+    tube(b, arm, 8, false, true);
+    // hand: a mitt with a thumb
+    box(b, 0.228 * s, 0.862, 0.004, 0.036 * k, 0.11, 0.07 * k, skin, ha);
+    box(b, 0.224 * s, 0.875, 0.046, 0.026 * k, 0.05, 0.026, skin, ha);
+  }
+
+  // ---- head
+  const hz = 0.014;
+  const HS = 1.12;
+  const stone = !!L.stone;
+  const headPaint: Paint = (_ri, _k, a, r) => (!stone && ((Math.cos(a) < 0.12 && r.y > 1.62) || r.y > 1.765) ? hair : undefined);
+  const head: Ring[] = [
+    { x: 0, y: 1.578, z: hz + 0.022, rx: 0.046 * HS, rz: 0.056 * HS, c: skin, bone: [B.head, B.head, 0] },
+    { x: 0, y: 1.612, z: hz + 0.008, rx: 0.074 * HS, rz: 0.09 * HS, c: skin, bone: [B.head, B.head, 0] },
+    { x: 0, y: 1.66, z: hz, rx: 0.09 * HS, rz: 0.104 * HS, c: skin, bone: [B.head, B.head, 0] },
+    { x: 0, y: 1.715, z: hz, rx: 0.094 * HS, rz: 0.108 * HS, c: skin, bone: [B.head, B.head, 0] },
+    { x: 0, y: 1.77, z: hz - 0.004, rx: 0.084 * HS, rz: 0.098 * HS, c: skin, bone: [B.head, B.head, 0] },
+    { x: 0, y: 1.808, z: hz - 0.006, rx: 0.05 * HS, rz: 0.06 * HS, c: stone ? skin : hair, bone: [B.head, B.head, 0] },
+  ];
+  tube(b, head, 10, true, true, headPaint);
+  const eyeC = L.eyes !== undefined ? col(L.eyes) : col(0x140e0c);
+  const eyeEm = L.eyes !== undefined ? 1 : 0;
+  for (const s of [1, -1]) {
+    box(b, 0.04 * s, 1.703, hz + 0.1 * HS, 0.03, eyeEm ? 0.016 : 0.012, 0.014, eyeC, B.head, eyeEm);
+    if (!stone) box(b, 0.041 * s, 1.724, hz + 0.101 * HS, 0.04, 0.008, 0.012, hair, B.head);
+    box(b, 0.096 * HS * s, 1.68, hz, 0.014, 0.04, 0.03, col(L.skin, 0.9), B.head);
+  }
+  box(b, 0, 1.672, hz + 0.112 * HS, 0.026, 0.05, 0.03, col(L.skin, 0.93), B.head, 0, -0.25);
+  if (!stone) box(b, 0, 1.628, hz + 0.094 * HS, 0.04, 0.007, 0.01, col(L.skin, 0.55), B.head);
+  if (L.beard) {
+    const long = L.beard > 1;
+    box(b, 0, long ? 1.56 : 1.59, hz + 0.075 * HS, long ? 0.085 : 0.1, long ? 0.15 : 0.06, 0.05, hair, B.head, 0, 0.12);
+    box(b, 0, 1.636, hz + 0.1 * HS, 0.075, 0.014, 0.014, hair, B.head);
+  }
+
+  // ---- headgear
+  const hc = col(L.hatColor);
+  const ht = col(L.hatTrim);
+  const hb: [number, number, number] = [B.head, B.head, 0];
+  const hr = (y: number, rx: number, rz: number, c: THREE.Color, z = hz): Ring => ({ x: 0, y, z, rx: rx * HS, rz: rz * HS, c, bone: hb });
+  switch (L.hat) {
+    case 'kalpak':
+      tube(b, [hr(1.752, 0.104, 0.118, ht), hr(1.8, 0.136, 0.148, ht), hr(1.802, 0.104, 0.116, hc), hr(1.9, 0.088, 0.098, hc), hr(1.975, 0.04, 0.045, hc)], 10, false, true);
+      break;
+    case 'fur':
+      tube(b, [hr(1.725, 0.108, 0.122, ht), hr(1.75, 0.128, 0.142, ht), hr(1.8, 0.126, 0.14, ht), hr(1.815, 0.104, 0.116, hc), hr(1.875, 0.08, 0.09, hc), hr(1.905, 0.035, 0.04, hc)], 10, false, true);
+      // ear and neck flaps
+      tube(b, [hr(1.6, 0.11, 0.115, ht, hz - 0.012), hr(1.67, 0.112, 0.122, ht, hz - 0.01), hr(1.74, 0.11, 0.124, ht, hz - 0.006)], 6, false, false, undefined, undefined, Math.PI * 0.42, Math.PI * 1.58);
+      break;
+    case 'helmet':
+      tube(b, [hr(1.735, 0.103, 0.117, ht), hr(1.752, 0.108, 0.122, hc), hr(1.82, 0.094, 0.106, hc), hr(1.885, 0.055, 0.062, hc), hr(1.92, 0.016, 0.016, hc), hr(2.0, 0.008, 0.008, ht)], 10, false, true);
+      tube(b, [hr(1.56, 0.118, 0.12, col(L.hatColor, 0.7), hz - 0.012), hr(1.65, 0.11, 0.12, col(L.hatColor, 0.8), hz - 0.008), hr(1.745, 0.105, 0.12, col(L.hatColor, 0.7), hz - 0.004)], 6, false, false, undefined, undefined, Math.PI * 0.38, Math.PI * 1.62);
+      break;
+    case 'scarf':
+      tube(b, [hr(1.735, 0.104, 0.118, hc), hr(1.78, 0.118, 0.13, ht), hr(1.782, 0.118, 0.13, hc), hr(1.85, 0.1, 0.112, hc), hr(1.89, 0.045, 0.05, hc)], 10, false, true);
+      tube(b, [
+        { x: 0, y: 1.42, z: -0.01, rx: 0.2 * k, rz: 0.15 * k, c: hc, bone: [B.chest, B.chest, 0] },
+        { x: 0, y: 1.52, z: -0.006, rx: 0.14, rz: 0.125, c: hc, bone: [B.chest, B.head, 0.5] },
+        hr(1.64, 0.11, 0.12, hc, hz - 0.01), hr(1.745, 0.106, 0.122, hc, hz - 0.006),
+      ], 8, false, false, undefined, undefined, Math.PI * 0.3, Math.PI * 1.7);
+      break;
+    case 'cap':
+      tube(b, [hr(1.755, 0.098, 0.112, ht), hr(1.785, 0.094, 0.108, hc), hr(1.83, 0.07, 0.08, hc), hr(1.85, 0.02, 0.024, hc)], 10, false, true);
+      break;
+    case 'crown': {
+      tube(b, [hr(1.735, 0.104, 0.118, hc), hr(1.8, 0.1, 0.112, hc), hr(1.9, 0.07, 0.078, hc), hr(2.02, 0.03, 0.032, hc), hr(2.16, 0.006, 0.006, ht)], 10, false, true);
+      for (let i = 0; i < 6; i++) {
+        const a = (i / 6) * Math.PI * 2;
+        box(b, Math.sin(a) * 0.105 * HS, 1.83, hz + Math.cos(a) * 0.118 * HS, 0.022, 0.13, 0.022, hc, B.head, 0.4);
+      }
+      tube(b, [hr(1.56, 0.118, 0.12, col(L.hatColor, 0.7), hz - 0.012), hr(1.745, 0.105, 0.12, col(L.hatColor, 0.8), hz - 0.004)], 6, false, false, undefined, undefined, Math.PI * 0.38, Math.PI * 1.62);
+      break;
+    }
+    case 'hood':
+      tube(b, [
+        { x: 0, y: 1.44, z: -0.01, rx: 0.19 * k, rz: 0.14 * k, c: hc, bone: [B.chest, B.chest, 0] },
+        { x: 0, y: 1.53, z: 0, rx: 0.125, rz: 0.12, c: hc, bone: [B.chest, B.head, 0.5] },
+        hr(1.6, 0.108, 0.125, ht), hr(1.602, 0.108, 0.125, hc), hr(1.7, 0.112, 0.128, hc), hr(1.79, 0.1, 0.116, hc), hr(1.845, 0.05, 0.06, hc),
+      ], 10, false, true, undefined, undefined);
+      // the face shows through an opening: paint it back in front
+      box(b, 0, 1.7, hz + 0.118 * HS, 0.11, 0.05, 0.02, skin, B.head);
+      for (const s of [1, -1]) box(b, 0.034 * s, 1.703, hz + 0.13 * HS, 0.03, 0.012, 0.01, eyeC, B.head, eyeEm);
+      break;
+    default:
+      if (stone) tube(b, [hr(1.74, 0.1, 0.114, hc), hr(1.83, 0.1, 0.112, hc)], 8, false, true);
+  }
+
+  // ---- cloak
+  if (L.cape !== undefined) {
+    const cc = col(L.cape);
+    const ccD = col(L.cape, 0.75);
+    const ys = [1.47, 1.3, 1.05, 0.8, 0.52, 0.32];
+    const ws = [0.17, 0.2, 0.23, 0.26, 0.29, 0.3];
+    const rings: Ring[] = ys.map((y, i) => ({ x: 0, y, z: -0.02 - i * 0.012, rx: ws[i] * k, rz: (0.135 + i * 0.012) * k, c: i % 2 ? ccD : cc, bone: i < 2 ? [B.chest, B.chest, 0] : i < 4 ? [B.chest, B.hips, (i - 1) / 3] : [B.hips, B.hips, 0] }));
+    tube(b, rings, 6, false, false, undefined, undefined, Math.PI * 0.55, Math.PI * 1.45);
+  }
+  return b.build(true);
+}
+
+// ---------------------------------------------------------------- the figure
+
+const _geo = new Map<string, THREE.BufferGeometry>();
+// stowed bow: limbs up the back on a slant, belly to the side
+const BOW_BACK = new THREE.Matrix4().makeBasis(new THREE.Vector3(0, 0, -1), new THREE.Vector3(-0.906, 0.42, 0), new THREE.Vector3(0.42, 0.906, 0));
+let _depth: THREE.ShaderMaterial | null = null;
+function skinnedDepth(): THREE.ShaderMaterial {
+  if (!_depth) {
+    _depth = new THREE.ShaderMaterial({
+      vertexShader: /* glsl */ `
+        #include <skinning_pars_vertex>
+        void main() {
+          vec3 transformed = position;
+          #include <skinbase_vertex>
+          #include <skinning_vertex>
+          gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(transformed, 1.0);
+        }`,
+      fragmentShader: `void main() { gl_FragColor = vec4(1.0); }`,
+      side: THREE.DoubleSide,
+      colorWrite: false,
+    });
+  }
+  return _depth;
+}
+
+export interface HumanGear {
+  melee?: { cls: WeaponClass; look?: string };
+  ranged?: { cls: WeaponClass; look?: string };
+  shield?: boolean;
+  lance?: boolean;
+}
+
+export class Human {
+  /** Place and turn this. */
+  readonly root = new THREE.Group();
+  readonly mesh: THREE.SkinnedMesh;
+  readonly bones: THREE.Bone[] = [];
+  readonly material: THREE.ShaderMaterial;
+  readonly look: HumanLook;
+  readonly scale: number;
+  /** Grip points. */
+  readonly gripR = new THREE.Group();
+  readonly gripL = new THREE.Group();
+  private back = new THREE.Group();
+  private hipSide = new THREE.Group();
+  private meleeMesh: THREE.Mesh | null = null;
+  private rangedMesh: THREE.Mesh | null = null;
+  bow: Bow | null = null;
+  private quiver: THREE.Mesh | null = null;
+  private shield: THREE.Mesh | null = null;
+  meleeClass: WeaponClass | null = null;
+  rangedClass: WeaponClass | null = null;
+  /** Which weapon is in the hands: 'melee', 'ranged' or 'none' (all stowed). */
+  inHand: 'melee' | 'ranged' | 'none' = 'none';
+  private engine: Engine | null;
+  private shadowed: THREE.Mesh[] = [];
+
+  constructor(lookKey: string | HumanLook, engine: Engine | null = null) {
+    const look = typeof lookKey === 'string' ? (LOOKS[lookKey] ?? LOOKS.coat_blue) : lookKey;
+    this.look = look;
+    this.engine = engine;
+    const key = typeof lookKey === 'string' ? lookKey : JSON.stringify(lookKey);
+    let geo = _geo.get(key);
+    if (!geo) {
+      geo = buildHumanGeometry(look);
+      _geo.set(key, geo);
+    }
+    this.material = paintMaterial({ skinned: true, doubleSide: true, wrap: look.stone ? 0.05 : 0.2, sheen: look.ghost ? 0.9 : 0.22, brush: look.stone ? 0.3 : 0.12, brushScale: look.stone ? 2.5 : 0.9, emissive: 3.2, transparent: !!look.ghost, gloss: look.armor !== undefined ? 0.3 : 0 });
+    if (look.ghost) {
+      this.material.uniforms.uOpacity.value = 0.62;
+      this.material.depthWrite = true;
+    }
+    for (let i = 0; i < BONE_COUNT; i++) {
+      const bone = new THREE.Bone();
+      bone.rotation.order = 'YXZ';
+      const p = PARENT[i];
+      const r = REST[i];
+      if (p >= 0) bone.position.set(r[0] - REST[p][0], r[1] - REST[p][1], r[2] - REST[p][2]);
+      this.bones.push(bone);
+      if (p >= 0) this.bones[p].add(bone);
+    }
+    this.mesh = new THREE.SkinnedMesh(geo, this.material);
+    this.mesh.frustumCulled = false;
+    this.mesh.add(this.bones[0]);
+    this.mesh.bind(new THREE.Skeleton(this.bones));
+    this.scale = look.height ?? 1;
+    this.root.scale.setScalar(this.scale);
+    this.root.add(this.mesh);
+    this.gripR.position.set(0, -0.075, 0.012);
+    this.gripL.position.set(0, -0.075, 0.012);
+    this.bones[BONE.handR].add(this.gripR);
+    this.bones[BONE.handL].add(this.gripL);
+    this.back.position.set(0, 0.06, -0.15);
+    this.bones[BONE.chest].add(this.back);
+    this.hipSide.position.set(0.19, 0.04, -0.02);
+    this.bones[BONE.hips].add(this.hipSide);
+    if (engine) engine.castShadow(this.mesh, skinnedDepth());
+  }
+
+  private shadow(m: THREE.Mesh): void {
+    if (!this.engine) return;
+    this.engine.castShadow(m);
+    this.shadowed.push(m);
+  }
+
+  setGear(g: HumanGear): void {
+    for (const m of [this.meleeMesh, this.rangedMesh, this.quiver, this.shield]) m?.removeFromParent();
+    this.bow?.group.removeFromParent();
+    for (const m of this.shadowed) this.engine?.removeShadow(m);
+    this.shadowed.length = 0;
+    this.meleeMesh = this.rangedMesh = this.quiver = this.shield = null;
+    this.bow = null;
+    this.meleeClass = g.melee?.cls ?? null;
+    this.rangedClass = g.ranged?.cls ?? null;
+    if (g.melee) {
+      this.meleeMesh = weaponMesh(g.melee.cls, g.melee.look, g.lance);
+      this.shadow(this.meleeMesh);
+    }
+    if (g.ranged?.cls === 'bow') {
+      this.bow = new Bow(gearLook(g.ranged.look));
+      this.quiver = quiverMesh(gearLook(g.ranged.look));
+      this.quiver.position.set(-0.1, -0.3, 0.0);
+      this.quiver.rotation.set(0, 0, 0.5);
+      this.back.add(this.quiver);
+    } else if (g.ranged?.cls === 'javelin') {
+      this.rangedMesh = weaponMesh('javelin', g.ranged.look);
+      this.shadow(this.rangedMesh);
+    }
+    if (g.shield) {
+      this.shield = shieldMesh(0.42, 0x8a6a2a, 0xe8c060);
+      this.shield.rotation.set(0, Math.PI / 2, 0);
+      this.shield.position.set(0.07, 0.06, 0.02);
+      this.bones[BONE.foreL].add(this.shield);
+    }
+    const hand = this.inHand;
+    this.inHand = 'none';
+    this.hold(hand, true);
+  }
+
+  /** Draw or stow. Weapons not in hand hang at the hip or across the back. */
+  hold(what: 'melee' | 'ranged' | 'none', force = false): void {
+    if (what === this.inHand && !force) return;
+    this.inHand = what;
+    const m = this.meleeMesh;
+    if (m) {
+      if (what === 'melee') {
+        this.gripR.add(m);
+        m.position.set(0, 0, 0);
+        m.rotation.set(this.meleeClass === 'spear' ? 0 : 0.5, 0, 0);
+      } else if (this.meleeClass === 'spear') {
+        this.back.add(m);
+        m.position.set(0.05, 0.1, -0.03);
+        m.rotation.set(0, 0, 2.7);
+      } else {
+        this.hipSide.add(m);
+        m.position.set(0, 0, 0);
+        m.rotation.set(2.25, 0.12, 0);
+      }
+    }
+    if (this.bow) {
+      const g = this.bow.group;
+      if (what === 'ranged') {
+        this.gripL.add(g);
+        g.position.set(0, 0, 0);
+        g.rotation.set(0, 0, 0);
+      } else {
+        this.back.add(g);
+        g.position.set(0.03, -0.08, -0.03);
+        g.quaternion.setFromRotationMatrix(BOW_BACK);
+        this.bow.setDraw(0);
+        this.bow.arrow.visible = false;
+      }
+    }
+    const j = this.rangedMesh;
+    if (j) {
+      if (what === 'ranged') {
+        this.gripR.add(j);
+        j.position.set(0, 0, 0);
+        j.rotation.set(0, 0, 0);
+      } else {
+        this.back.add(j);
+        j.position.set(-0.06, 0.05, -0.03);
+        j.rotation.set(0, 0, -2.75);
+      }
+    }
+  }
+
+  /** Hit flash 0..1 and tint. */
+  flash(v: number): void {
+    (this.material.uniforms.uTint.value as THREE.Vector4).w = v;
+  }
+  setOpacity(a: number): void {
+    this.material.uniforms.uOpacity.value = a;
+    this.material.transparent = a < 0.999 || !!this.look.ghost;
+  }
+
+  /** World position of a bone (after the scene graph has updated). */
+  bonePos(i: number, out: THREE.Vector3): THREE.Vector3 {
+    return out.setFromMatrixPosition(this.bones[i].matrixWorld);
+  }
+
+  dispose(): void {
+    this.engine?.removeShadow(this.mesh);
+    for (const m of this.shadowed) this.engine?.removeShadow(m);
+    this.root.removeFromParent();
+    this.material.dispose();
+  }
+}
