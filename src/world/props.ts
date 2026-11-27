@@ -1,0 +1,1069 @@
+// Everything people built in the zone: the white felt yurts of Aq Bulaq, the
+// corral, the ribbon pole, the Künes bridge, the barrow door, standing stones,
+// balbals, cairns, road gates. Two merged meshes (solid, cloth that moves in
+// the wind) plus a few moving parts, colliders, and the spots where fires
+// burn and smoke rises.
+
+import * as THREE from 'three';
+import type { Engine } from '../core/engine.ts';
+import { MeshBuilder, col, paintMaterial } from '../gfx/materials.ts';
+import { DUNGEON_MOUND, GREAT_MOUND, MOUNDS, getPoi, type Zone } from './layout.ts';
+import { hash2 } from '../core/math.ts';
+
+export interface PropCollider {
+  kind: 'cyl' | 'box' | 'mesh';
+  /** mesh: triangle soup in world space. */
+  verts?: Float32Array;
+  tris?: Uint32Array;
+  x: number;
+  y: number;
+  z: number;
+  /** cyl: radius and half height. box: half extents and yaw. */
+  r: number;
+  hy: number;
+  hx: number;
+  hz: number;
+  yaw: number;
+}
+
+export interface FireSpot {
+  x: number;
+  y: number;
+  z: number;
+  size: number;
+  /** Camp fires burn always; torches and braziers only when lit. */
+  kind: 'fire' | 'torch' | 'forge';
+}
+
+/** A walkable deck above the terrain (the bridge). */
+interface Deck {
+  ax: number;
+  az: number;
+  bx: number;
+  bz: number;
+  half: number;
+  y0: number;
+  y1: number;
+  camber: number;
+}
+
+type C = THREE.Color;
+const FELT = 0xf3ede0;
+const FELT2 = 0xe2d9c6;
+const WOOD = 0x71492b;
+const WOOD_D = 0x49301f;
+const WOOD_L = 0x9c7446;
+const RED = 0xb22e26;
+const BLUE = 0x2a5c92;
+const OCHRE = 0xdba338;
+const GREEN = 0x3f7d4c;
+const STONE = 0x908c88;
+const STONE_D = 0x6a6868;
+const STONE_L = 0xaeaaa2;
+const STRAW = 0xceb574;
+const ROPE = 0x5a4632;
+const FLAGS = [0x2a5c92, 0xf3ede0, 0xb22e26, 0x3f7d4c, 0xdba338];
+
+class Kit {
+  b = new MeshBuilder();
+  private seed = 1;
+  rnd(): number {
+    this.seed = (this.seed * 16807) % 2147483647;
+    return (this.seed & 0xffff) / 0x10000;
+  }
+  /** Slightly different every time, so no two planks match. */
+  tone(hex: number, amt = 0.08): C {
+    return col(hex, 1 + (this.rnd() - 0.5) * 2 * amt);
+  }
+  box(x: number, y: number, z: number, sx: number, sy: number, sz: number, c: C, yaw = 0, pitch = 0, roll = 0): void {
+    this.b.push().translate(x, y, z).rotate(pitch, yaw, roll).add(new THREE.BoxGeometry(sx, sy, sz), c).pop();
+  }
+  /** Upright cylinder with its base at y. */
+  cyl(x: number, y: number, z: number, rTop: number, rBot: number, h: number, c: C, sides = 8, open = false): void {
+    this.b.push().translate(x, y + h / 2, z).add(new THREE.CylinderGeometry(rTop, rBot, h, sides, 1, open), c).pop();
+  }
+  /** A round beam between two points. */
+  beam(ax: number, ay: number, az: number, bx: number, by: number, bz: number, r: number, c: C, sides = 6, r2 = r): void {
+    const dx = bx - ax;
+    const dy = by - ay;
+    const dz = bz - az;
+    const len = Math.hypot(dx, dy, dz);
+    if (len < 1e-4) return;
+    this.b.push().translate((ax + bx) / 2, (ay + by) / 2, (az + bz) / 2).rotate(Math.acos(dy / len), Math.atan2(dx, dz), 0).add(new THREE.CylinderGeometry(r2, r, len, sides, 1, false), c).pop();
+  }
+  /** A faceted boulder. */
+  stone(x: number, y: number, z: number, sx: number, sy: number, sz: number, c: C, yaw = 0, tilt = 0): void {
+    const g = new THREE.IcosahedronGeometry(1, 1);
+    const p = g.getAttribute('position');
+    const s = this.rnd() * 100;
+    for (let i = 0; i < p.count; i++) {
+      const vx = p.getX(i);
+      const vy = p.getY(i);
+      const vz = p.getZ(i);
+      const k = 0.78 + 0.44 * hash2(Math.round(vx * 7 + s), Math.round(vy * 7 + vz * 13), 3);
+      p.setXYZ(i, vx * k, vy * k, vz * k);
+    }
+    g.computeVertexNormals();
+    this.b.push().translate(x, y, z).rotate(tilt, yaw, tilt * 0.6).scale(sx, sy, sz).add(g, c).pop();
+  }
+  /** A slab of standing stone, tapered and leaning. */
+  monolith(x: number, y: number, z: number, w: number, h: number, d: number, c: C, yaw = 0, lean = 0): void {
+    const g = new THREE.BoxGeometry(w, h, d, 2, 3, 1);
+    const p = g.getAttribute('position');
+    const s = this.rnd() * 100;
+    for (let i = 0; i < p.count; i++) {
+      const t = p.getY(i) / h + 0.5;
+      const k = 1 - t * 0.28;
+      const j = (hash2(Math.round(p.getX(i) * 9 + s), Math.round(p.getY(i) * 9 + p.getZ(i) * 5), 5) - 0.5) * 0.16;
+      p.setXYZ(i, p.getX(i) * k + j * w, p.getY(i) + (t > 0.9 ? j * h * 0.3 : 0), p.getZ(i) * k + j * d);
+    }
+    g.computeVertexNormals();
+    this.b.push().translate(x, y + h / 2 - 0.25, z).rotate(lean, yaw, lean * 0.5).add(g, c).pop();
+  }
+  /** Surface of revolution from a profile of [radius, y, colour]. */
+  lathe(profile: Array<[number, number, C]>, n: number): void {
+    const b = this.b;
+    const base = b.count;
+    for (let i = 0; i < profile.length; i++) {
+      const [r, y, c] = profile[i];
+      const p0 = profile[Math.max(0, i - 1)];
+      const p1 = profile[Math.min(profile.length - 1, i + 1)];
+      let ny = -(p1[0] - p0[0]);
+      let nr = p1[1] - p0[1];
+      const l = Math.hypot(ny, nr) || 1;
+      ny /= l;
+      nr /= l;
+      for (let j = 0; j <= n; j++) {
+        const a = (j / n) * Math.PI * 2;
+        b.vert(Math.sin(a) * r, y, Math.cos(a) * r, Math.sin(a) * nr, ny, Math.cos(a) * nr, c);
+      }
+    }
+    for (let i = 0; i < profile.length - 1; i++) {
+      for (let j = 0; j < n; j++) {
+        const a = base + i * (n + 1) + j;
+        const d = a + n + 1;
+        b.tri(a, a + 1, d);
+        b.tri(a + 1, d + 1, d);
+      }
+    }
+  }
+}
+
+/** Cloth that the wind moves: weight 0 at the fixed edge, 1 at the free end. */
+class Cloth {
+  b = new MeshBuilder();
+  /** A strip from a fixed point, hanging/streaming toward (dx,dy,dz). */
+  ribbon(x: number, y: number, z: number, dx: number, dy: number, dz: number, w: number, c: C, segs = 5, weight = 1): void {
+    const b = this.b;
+    const len = Math.hypot(dx, dy, dz);
+    // width axis: across the stream, mostly vertical for banners, horizontal for hanging strips
+    let wx = 0;
+    let wy = 1;
+    let wz = 0;
+    if (Math.abs(dy) > len * 0.7) {
+      wx = 1;
+      wy = 0;
+    }
+    const nx = dz * wy - dy * wz;
+    const ny = dx * wz - dz * wx;
+    const nz = dy * wx - dx * wy;
+    const nl = Math.hypot(nx, ny, nz) || 1;
+    const base = b.count;
+    for (let i = 0; i <= segs; i++) {
+      const t = i / segs;
+      const taper = 1 - t * 0.25;
+      const px = x + dx * t;
+      const py = y + dy * t;
+      const pz = z + dz * t;
+      const sh = c.clone().multiplyScalar(1 - (i % 2) * 0.06);
+      b.vert(px - wx * w * 0.5 * taper, py - wy * w * 0.5 * taper, pz - wz * w * 0.5 * taper, nx / nl, ny / nl, nz / nl, sh, t * weight);
+      b.vert(px + wx * w * 0.5 * taper, py + wy * w * 0.5 * taper, pz + wz * w * 0.5 * taper, nx / nl, ny / nl, nz / nl, sh, t * weight);
+    }
+    for (let i = 0; i < segs; i++) {
+      const a = base + i * 2;
+      b.tri(a, a + 1, a + 2);
+      b.tri(a + 1, a + 3, a + 2);
+    }
+  }
+  /** A triangular pennant hanging from a line. */
+  pennant(x: number, y: number, z: number, ax: number, az: number, w: number, h: number, c: C): void {
+    const b = this.b;
+    const nx = -az;
+    const nz = ax;
+    const v0 = b.vert(x - ax * w * 0.5, y, z - az * w * 0.5, nx, 0, nz, c, 0);
+    const v1 = b.vert(x + ax * w * 0.5, y, z + az * w * 0.5, nx, 0, nz, c, 0);
+    const v2 = b.vert(x, y - h, z, nx, 0, nz, c, 0.55);
+    b.tri(v0, v1, v2);
+  }
+}
+
+export class Props {
+  readonly group = new THREE.Group();
+  readonly colliders: PropCollider[] = [];
+  readonly fires: FireSpot[] = [];
+  readonly smokes: Array<{ x: number; y: number; z: number }> = [];
+  /** The barrow's door slab: slides down into the ground when opened. */
+  readonly barrowDoor: THREE.Mesh;
+  private doorY = 0;
+  private doorOpen = 0;
+  private doorTarget = 0;
+  private decks: Deck[] = [];
+  private zone: Zone;
+  private k = new Kit();
+  private cloth = new Cloth();
+
+  constructor(zone: Zone, engine: Engine) {
+    this.zone = zone;
+    this.camp();
+    this.bridge();
+    this.kings();
+    this.landmarks();
+    this.gates();
+
+    const solid = new THREE.Mesh(this.k.b.build(), paintMaterial({ wrap: 0.34, sheen: 0.12, brush: 0.16, brushScale: 1.3, emissive: 2.6 }));
+    solid.frustumCulled = false;
+    this.group.add(solid);
+    engine.castShadow(solid);
+    const cloth = new THREE.Mesh(this.cloth.b.build(), paintMaterial({ sway: 0.55, wrap: 0.6, sheen: 0.3, brush: 0.06, doubleSide: true }));
+    cloth.frustumCulled = false;
+    this.group.add(cloth);
+    engine.castShadow(cloth);
+
+    // the door slab, on its own so it can move
+    const dk = new Kit();
+    const d = getPoi('barrow_door');
+    const dy = zone.heightAt(d.x, d.z - 1.5);
+    dk.monolith(0, 0.2, 0, 2.0, 2.9, 0.34, col(STONE_D, 0.9));
+    // a sun wheel cut into it
+    for (let i = 0; i < 12; i++) {
+      const a = (i / 12) * Math.PI * 2;
+      dk.box(Math.sin(a) * 0.5, 1.45 + Math.cos(a) * 0.5, 0.19, 0.09, 0.22, 0.05, col(OCHRE, 0.75), 0, 0, -a);
+    }
+    dk.b.push().translate(0, 1.45, 0.18).rotate(Math.PI / 2, 0, 0).add(new THREE.TorusGeometry(0.3, 0.045, 5, 14), col(OCHRE, 0.8)).pop();
+    this.barrowDoor = new THREE.Mesh(dk.b.build(), paintMaterial({ wrap: 0.3, brush: 0.2 }));
+    this.barrowDoor.position.set(d.x, dy, d.z - 1.25);
+    this.doorY = dy;
+    this.group.add(this.barrowDoor);
+    engine.castShadow(this.barrowDoor);
+  }
+
+  private y(x: number, z: number): number {
+    return this.zone.heightAt(x, z);
+  }
+  private cylCol(x: number, y: number, z: number, r: number, h: number): void {
+    this.colliders.push({ kind: 'cyl', x, y: y + h / 2, z, r, hy: h / 2, hx: 0, hz: 0, yaw: 0 });
+  }
+  private boxCol(x: number, y: number, z: number, hx: number, hy: number, hz: number, yaw = 0): void {
+    this.colliders.push({ kind: 'box', x, y, z, r: 0, hx, hy, hz, yaw });
+  }
+
+  // ------------------------------------------------------------------ pieces
+
+  /** A felt yurt with its door facing `yaw`. */
+  private yurt(x: number, z: number, yaw: number, r: number, band: number, band2: number, door = RED): void {
+    const k = this.k;
+    const b = k.b;
+    const y = this.y(x, z) - 0.06;
+    const wallH = 1.62;
+    const rise = r * 0.56;
+    const cr = r * 0.2;
+    const N = 36;
+    b.push().translate(x, y, z).rotate(0, yaw, 0);
+    const felt = col(FELT);
+    const felt2 = col(FELT2);
+    const dirt = col(0xcfc5b0);
+    k.lathe([[r, 0, dirt], [r * 1.004, 0.2, dirt], [r * 1.004, 0.2, felt], [r * 1.016, 0.85, felt], [r, wallH - 0.4, felt]], N);
+    // lashing belts
+    for (const by of [0.52, 1.02]) k.lathe([[r * 1.012 + 0.012, by, col(ROPE)], [r * 1.016 + 0.02, by + 0.035, col(ROPE)], [r * 1.012 + 0.012, by + 0.07, col(ROPE)]], N);
+    // the ornament band: a sawtooth of two colours between two thin lines
+    const y0 = wallH - 0.4;
+    const y1 = wallH - 0.06;
+    const M = N * 2;
+    const rb = r * 1.006 + 0.012;
+    const cA = col(band);
+    const cB = col(FELT, 0.98);
+    for (let i = 0; i < M; i++) {
+      const a0 = (i / M) * Math.PI * 2;
+      const a1 = ((i + 1) / M) * Math.PI * 2;
+      const am = (a0 + a1) / 2;
+      const P = (a: number, yy: number, c: C): number => b.vert(Math.sin(a) * rb, yy, Math.cos(a) * rb, Math.sin(a), 0, Math.cos(a), c);
+      b.tri(P(a0, y0 + 0.05, cA), P(a1, y0 + 0.05, cA), P(am, y1 - 0.05, cA));
+      b.tri(P(am, y1 - 0.05, cB), P(a1, y0 + 0.05, cB), P(a1 + (a1 - am), y1 - 0.05, cB));
+    }
+    k.lathe([[rb + 0.006, y0 - 0.02, col(band2)], [rb + 0.012, y0 + 0.05, col(band2)]], N);
+    k.lathe([[rb + 0.012, y1 - 0.05, col(band2)], [rb + 0.006, y1 + 0.02, col(band2)]], N);
+    // roof: eave trim, then felt sweeping up to the crown ring
+    const R = (t: number): number => r * 1.05 + (cr * 1.2 - r * 1.05) * t;
+    const H = (t: number): number => wallH + 0.1 + rise * Math.pow(t, 0.82);
+    const roof: Array<[number, number, C]> = [[r * 1.02, wallH - 0.08, col(band)], [r * 1.065, wallH - 0.02, col(band)], [r * 1.06, wallH + 0.1, col(band)], [r * 1.05, wallH + 0.1, felt2]];
+    for (const t of [0.14, 0.32, 0.52, 0.72, 0.9, 1]) roof.push([R(t), H(t), t > 0.86 ? col(FELT2, 0.9) : felt2]);
+    k.lathe(roof, N);
+    // roof ropes
+    for (let i = 0; i < 12; i++) {
+      const a = (i / 12) * Math.PI * 2 + 0.13;
+      let px = Math.sin(a) * R(0) * 1.004;
+      let py = H(0) + 0.015;
+      let pz = Math.cos(a) * R(0) * 1.004;
+      for (const t of [0.32, 0.72, 1]) {
+        const qx = Math.sin(a) * R(t) * 1.004;
+        const qy = H(t) + 0.02;
+        const qz = Math.cos(a) * R(t) * 1.004;
+        k.beam(px, py, pz, qx, qy, qz, 0.022, col(ROPE), 4);
+        px = qx;
+        py = qy;
+        pz = qz;
+      }
+      // and down the wall to a peg
+      k.beam(Math.sin(a) * r * 1.07, wallH - 0.02, Math.cos(a) * r * 1.07, Math.sin(a) * (r + 0.5), 0.02, Math.cos(a) * (r + 0.5), 0.016, col(ROPE), 4);
+    }
+    // the crown: wooden ring, cross bars, dark inside, a felt flap half across
+    const top = H(1);
+    b.push().translate(0, top, 0).rotate(Math.PI / 2, 0, 0).add(new THREE.TorusGeometry(cr * 1.12, 0.075, 6, 18), col(WOOD_D)).pop();
+    b.push().translate(0, top - 0.05, 0).add(new THREE.CylinderGeometry(cr * 1.1, cr * 1.1, 0.02, 14), col(0x1c1612)).pop();
+    for (let i = 0; i < 3; i++) k.box(0, top + 0.04, 0, cr * 2.2, 0.05, 0.05, col(WOOD), (i / 3) * Math.PI);
+    b.push().translate(-cr * 0.35, top + 0.1, cr * 0.1).rotate(0.1, 0.4, 0.16).add(new THREE.CylinderGeometry(cr * 1.25, cr * 1.3, 0.04, 12, 1, false, 0, Math.PI * 1.15), col(FELT, 0.97)).pop();
+    // door: carved frame, two painted leaves, the felt flap rolled up above
+    const dz = r + 0.02;
+    const dc = col(door);
+    k.box(-0.56, 0.86, dz, 0.14, 1.72, 0.22, col(WOOD_D));
+    k.box(0.56, 0.86, dz, 0.14, 1.72, 0.22, col(WOOD_D));
+    k.box(0, 1.74, dz, 1.34, 0.16, 0.26, col(WOOD_D));
+    k.box(0, 0.05, dz, 1.2, 0.1, 0.24, col(WOOD_D));
+    k.box(-0.245, 0.88, dz + 0.03, 0.47, 1.58, 0.08, dc);
+    k.box(0.245, 0.88, dz + 0.03, 0.47, 1.58, 0.08, dc.clone().multiplyScalar(0.94));
+    for (const sx of [-0.245, 0.245]) {
+      for (const sy of [0.5, 1.22]) {
+        k.box(sx, sy, dz + 0.08, 0.2, 0.2, 0.02, col(OCHRE), 0, 0, Math.PI / 4);
+        k.box(sx, sy, dz + 0.09, 0.09, 0.09, 0.02, col(band2), 0, 0, Math.PI / 4);
+      }
+    }
+    b.push().translate(0, 1.93, dz + 0.02).rotate(0, 0, Math.PI / 2).add(new THREE.CylinderGeometry(0.11, 0.11, 1.3, 8), col(FELT2)).pop();
+    k.box(0, 1.93, dz + 0.02, 0.06, 0.25, 0.25, col(band));
+    // a rug before the door
+    k.box(0, 0.035, dz + 1.25, 1.5, 0.03, 2.1, col(band, 0.9));
+    k.box(0, 0.045, dz + 1.25, 1.2, 0.03, 1.8, col(FELT2, 0.95));
+    k.box(0, 0.055, dz + 1.25, 0.7, 0.03, 1.3, col(band2));
+    for (let i = -1; i <= 1; i++) k.box(0, 0.065, dz + 1.25 + i * 0.4, 0.3, 0.03, 0.3, col(OCHRE), Math.PI / 4);
+    b.pop();
+    this.cylCol(x, y, z, r + 0.12, 3.2);
+    this.smokes.push({ x, y: y + top + 0.2, z });
+  }
+
+  private fenceRing(cx: number, cz: number, rx: number, rz: number, gateA: number, gateW: number): void {
+    const k = this.k;
+    const n = Math.round((Math.PI * (rx + rz)) / 2.3);
+    let px = 0;
+    let py = 0;
+    let pz = 0;
+    let had = false;
+    for (let i = 0; i <= n; i++) {
+      const a = (i / n) * Math.PI * 2;
+      const da = Math.abs(((a - gateA + Math.PI * 3) % (Math.PI * 2)) - Math.PI);
+      const x = cx + Math.sin(a) * rx;
+      const z = cz + Math.cos(a) * rz;
+      const y = this.y(x, z);
+      const gate = da < gateW;
+      if (!gate) {
+        k.cyl(x, y - 0.3, z, 0.075, 0.09, 1.75 + k.rnd() * 0.15, k.tone(WOOD, 0.14), 6);
+        if (had) {
+          for (const h of [0.45, 0.9, 1.3]) k.beam(px, py + h, pz, x, y + h + (k.rnd() - 0.5) * 0.06, z, 0.05, k.tone(WOOD_L, 0.14), 5);
+          const mx = (px + x) / 2;
+          const mz = (pz + z) / 2;
+          this.boxCol(mx, (py + y) / 2 + 0.75, mz, Math.hypot(x - px, z - pz) / 2, 0.75, 0.1, Math.atan2(x - px, z - pz) - Math.PI / 2);
+        }
+      }
+      had = !gate;
+      px = x;
+      py = y;
+      pz = z;
+    }
+  }
+
+  private flagLine(ax: number, ay: number, az: number, bx: number, by: number, bz: number, sag: number, n: number): void {
+    const k = this.k;
+    const L = Math.hypot(bx - ax, bz - az) || 1;
+    const ux = (bx - ax) / L;
+    const uz = (bz - az) / L;
+    let px = ax;
+    let py = ay;
+    let pz = az;
+    for (let i = 1; i <= n; i++) {
+      const t = i / n;
+      const x = ax + (bx - ax) * t;
+      const z = az + (bz - az) * t;
+      const y = ay + (by - ay) * t - Math.sin(t * Math.PI) * sag;
+      k.beam(px, py, pz, x, y, z, 0.012, col(ROPE), 3);
+      if (i < n) this.cloth.pennant(x, y, z, ux, uz, (L / n) * 0.78, 0.34 + k.rnd() * 0.08, col(FLAGS[i % FLAGS.length]));
+      px = x;
+      py = y;
+      pz = z;
+    }
+  }
+
+  /** Stacked stones with a pole and blue scarves: an ovoo. */
+  private cairn(x: number, z: number, r: number, h: number, tails = 0): void {
+    const k = this.k;
+    const y = this.y(x, z);
+    let n = 0;
+    for (let ring = 0; ring < 5; ring++) {
+      const rr = r * (1 - ring / 5.2);
+      const cnt = Math.max(1, Math.round(rr * 5.5));
+      for (let i = 0; i < cnt; i++) {
+        const a = (i / cnt) * Math.PI * 2 + ring * 0.7;
+        const s = 0.26 + k.rnd() * 0.2;
+        k.stone(x + Math.sin(a) * rr * 0.8, y + (ring / 5) * h + s * 0.3, z + Math.cos(a) * rr * 0.8, s * 1.2, s * 0.7, s, k.tone(n++ % 3 ? STONE : STONE_L, 0.12), a, k.rnd() * 0.3);
+      }
+    }
+    k.cyl(x, y + h * 0.6, z, 0.045, 0.06, 2.6, col(WOOD_D), 6);
+    for (let i = 0; i < 5; i++) {
+      const a = i * 1.26;
+      this.cloth.ribbon(x, y + h * 0.6 + 2.5 - i * 0.12, z, Math.sin(a) * 0.5, -0.9, Math.cos(a) * 0.5, 0.16, col(i % 2 ? BLUE : 0x5c9ad8), 5, 0.7);
+    }
+    for (let i = 0; i < tails; i++) {
+      const a = (i / tails) * Math.PI * 2;
+      const px = x + Math.sin(a) * (r + 0.9);
+      const pz = z + Math.cos(a) * (r + 0.9);
+      const py = this.y(px, pz);
+      k.cyl(px, py - 0.2, pz, 0.035, 0.05, 3.4, col(WOOD), 5);
+      this.cloth.ribbon(px, py + 3.15, pz, Math.sin(a) * 0.15, -0.95, Math.cos(a) * 0.15, 0.2, col(i % 3 === 0 ? 0xe8e2d4 : 0x2a2420), 5, 0.6);
+      k.b.push().translate(px, py + 3.22, pz).add(new THREE.SphereGeometry(0.07, 6, 5), col(OCHRE)).pop();
+    }
+    this.cylCol(x, y, z, r * 0.8, h + 0.4);
+  }
+
+  /** A carved stone warrior: a balbal. */
+  private balbal(x: number, z: number, yaw: number, s: number): void {
+    const k = this.k;
+    const y = this.y(x, z);
+    const c = k.tone(STONE, 0.1);
+    const lean = (k.rnd() - 0.5) * 0.16;
+    k.monolith(x, y, z, 0.5 * s, 1.5 * s, 0.3 * s, c, yaw, lean);
+    k.b.push().translate(x, y + 1.38 * s, z).rotate(lean, yaw, 0).scale(0.25 * s, 0.3 * s, 0.22 * s).add(new THREE.SphereGeometry(1, 7, 6), c).pop();
+    // brow, nose, the cup held at the chest
+    k.b.push().translate(x, y, z).rotate(lean, yaw, 0);
+    k.box(0, 1.44 * s, 0.2 * s, 0.3 * s, 0.035 * s, 0.05 * s, col(STONE_D));
+    k.box(0, 1.36 * s, 0.215 * s, 0.05 * s, 0.14 * s, 0.05 * s, col(STONE_D));
+    k.box(0.06 * s, 0.86 * s, 0.14 * s, 0.24 * s, 0.05 * s, 0.05 * s, col(STONE_D), 0, 0, 0.5);
+    k.box(-0.02 * s, 0.94 * s, 0.15 * s, 0.09 * s, 0.11 * s, 0.05 * s, col(STONE_D));
+    k.b.pop();
+  }
+
+  // ------------------------------------------------------------------ places
+
+  private camp(): void {
+    const k = this.k;
+    const cx = 36;
+    const cz = 96;
+    const toward = (x: number, z: number): number => Math.atan2(cx - x, cz - z);
+    /** A structure stands behind its meeting spot, away from the camp centre. */
+    const behind = (id: string, r: number): [number, number, number] => {
+      const p = getPoi(id);
+      const d = Math.hypot(p.x - cx, p.z - cz) || 1;
+      const x = p.x + ((p.x - cx) / d) * (r + 1.8);
+      const z = p.z + ((p.z - cz) / d) * (r + 1.8);
+      return [x, z, toward(x, z)];
+    };
+    const [ex, ez, ey] = behind('elder_yurt', 3.7);
+    this.yurt(ex, ez, ey, 3.7, BLUE, OCHRE, 0x8c2a22);
+    const [hx, hz, hyw] = behind('healer_yurt', 2.7);
+    this.yurt(hx, hz, hyw, 2.7, GREEN, RED, 0x2e6a4a);
+    for (const [x, z, r, band, band2] of [[19, 76, 2.9, RED, BLUE], [61, 92, 2.8, RED, OCHRE], [41, 121, 2.8, BLUE, RED], [11, 103, 2.9, OCHRE, RED], [30, 66, 2.6, RED, GREEN]] as const) {
+      this.yurt(x, z, toward(x, z) + (k.rnd() - 0.5) * 0.3, r, band, band2);
+    }
+    // elder's standard beside his door
+    const sx = ex + Math.cos(ey) * 2.2 + Math.sin(ey) * 4.2;
+    const sz = ez - Math.sin(ey) * 2.2 + Math.cos(ey) * 4.2;
+    const sy = this.y(sx, sz);
+    k.cyl(sx, sy - 0.3, sz, 0.05, 0.07, 5.2, col(WOOD_D), 6);
+    k.b.push().translate(sx, sy + 4.95, sz).add(new THREE.SphereGeometry(0.11, 7, 6), col(OCHRE)).pop();
+    this.cloth.ribbon(sx, sy + 4.7, sz, 0.1, -1.3, 0.1, 0.32, col(0xe8e2d4), 6, 0.6);
+    this.cloth.ribbon(sx, sy + 4.3, sz, 1.5, -0.1, 0.4, 0.75, col(BLUE), 6, 0.9);
+
+    // ---- the ribbon pole: the heart of the aul
+    const rp = getPoi('ribbon_pole');
+    const ry = this.y(rp.x, rp.z);
+    k.cyl(rp.x, ry - 0.4, rp.z, 0.09, 0.15, 9.4, col(WOOD), 8);
+    for (let i = 0; i < 4; i++) k.cyl(rp.x, ry + 1.2 + i * 2, rp.z, 0.13, 0.13, 0.12, col(i % 2 ? RED : OCHRE), 8);
+    k.b.push().translate(rp.x, ry + 9.1, rp.z).add(new THREE.SphereGeometry(0.2, 8, 6), col(OCHRE)).pop();
+    for (let i = 0; i < 22; i++) {
+      const a = i * 2.39996;
+      const h = 8.7 - (i % 6) * 0.42;
+      const len = 1.6 + k.rnd() * 2.2;
+      this.cloth.ribbon(rp.x + Math.sin(a) * 0.1, ry + h, rp.z + Math.cos(a) * 0.1, Math.sin(a) * len * 0.75, -len * 0.5, Math.cos(a) * len * 0.75, 0.2 + k.rnd() * 0.1, col(FLAGS[i % FLAGS.length]), 7, 1);
+    }
+    for (let i = 0; i < 5; i++) {
+      const a = (i / 5) * Math.PI * 2 + 0.3;
+      const gx = rp.x + Math.sin(a) * 8.5;
+      const gz = rp.z + Math.cos(a) * 8.5;
+      this.flagLine(rp.x, ry + 8.6, rp.z, gx, this.y(gx, gz) + 0.25, gz, 0.5, 13);
+      k.cyl(gx, this.y(gx, gz) - 0.2, gz, 0.04, 0.05, 0.55, col(WOOD_D), 5);
+    }
+    k.lathe([[1.5, ry - 0.05, col(STONE)], [1.45, ry + 0.24, col(STONE_L)], [1.15, ry + 0.26, col(STONE_L)], [1.1, ry + 0.05, col(STONE_D)]], 14);
+    this.cylCol(rp.x, ry, rp.z, 0.3, 6);
+
+    // ---- the camp fire: stone ring, logs, a kazan on its tripod, logs to sit on
+    const f = getPoi('campfire');
+    const fy = this.y(f.x, f.z);
+    for (let i = 0; i < 11; i++) {
+      const a = (i / 11) * Math.PI * 2;
+      k.stone(f.x + Math.sin(a) * 0.95, fy + 0.1, f.z + Math.cos(a) * 0.95, 0.26, 0.17, 0.2, k.tone(STONE_D, 0.15), a);
+    }
+    for (let i = 0; i < 5; i++) {
+      const a = (i / 5) * Math.PI * 2 + 0.4;
+      k.beam(f.x + Math.sin(a) * 0.62, fy + 0.07, f.z + Math.cos(a) * 0.62, f.x - Math.sin(a) * 0.1, fy + 0.3, f.z - Math.cos(a) * 0.1, 0.07, col(0x2a1c14), 5);
+    }
+    k.b.push().translate(f.x, fy + 0.08, f.z).add(new THREE.CylinderGeometry(0.5, 0.6, 0.1, 9), (_p, _n, out, d) => {
+      out.setRGB(1.0, 0.36, 0.08);
+      d[1] = 0.8;
+    }).pop();
+    for (let i = 0; i < 3; i++) {
+      const a = (i / 3) * Math.PI * 2 + 0.2;
+      k.beam(f.x + Math.sin(a) * 1.15, fy, f.z + Math.cos(a) * 1.15, f.x, fy + 2.3, f.z, 0.04, col(WOOD_D), 5);
+    }
+    k.beam(f.x, fy + 2.25, f.z, f.x, fy + 1.15, f.z, 0.012, col(0x2a2622), 3);
+    k.b.push().translate(f.x, fy + 0.98, f.z).rotate(Math.PI, 0, 0).add(new THREE.SphereGeometry(0.4, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), col(0x26221f)).pop();
+    k.b.push().translate(f.x, fy + 0.98, f.z).rotate(Math.PI / 2, 0, 0).add(new THREE.TorusGeometry(0.4, 0.03, 4, 12), col(0x322c28)).pop();
+    for (let i = 0; i < 4; i++) {
+      const a = (i / 4) * Math.PI * 2 + 0.9;
+      const lx = f.x + Math.sin(a) * 2.7;
+      const lz = f.z + Math.cos(a) * 2.7;
+      k.beam(lx - Math.cos(a) * 0.9, fy + 0.2, lz + Math.sin(a) * 0.9, lx + Math.cos(a) * 0.9, fy + 0.2, lz - Math.sin(a) * 0.9, 0.2, k.tone(WOOD, 0.12), 7);
+      this.boxCol(lx, fy + 0.2, lz, 0.9, 0.22, 0.22, -a);
+    }
+    this.fires.push({ x: f.x, y: fy + 0.25, z: f.z, size: 1, kind: 'fire' });
+    this.cylCol(f.x, fy, f.z, 0.9, 0.5);
+
+    // ---- bounty board: a roofed notice board with pinned hides
+    const [bx, bz, byaw] = behind('bounty_board', 0.2);
+    const by = this.y(bx, bz);
+    k.b.push().translate(bx, by, bz).rotate(0, byaw, 0);
+    k.cyl(-1.05, -0.3, 0, 0.07, 0.09, 2.9, col(WOOD_D), 6);
+    k.cyl(1.05, -0.3, 0, 0.07, 0.09, 2.9, col(WOOD_D), 6);
+    k.box(0, 1.45, 0, 2.0, 1.3, 0.07, col(WOOD_L));
+    k.box(0, 2.62, 0.1, 2.7, 0.07, 0.75, col(WOOD), 0, 0.42);
+    k.box(0, 2.62, -0.1, 2.7, 0.07, 0.75, col(WOOD_D), 0, -0.42);
+    for (const [px, py, w, h, c, rot] of [[-0.6, 1.62, 0.5, 0.62, 0xe9dcc0, 0.05], [0.05, 1.5, 0.45, 0.6, 0xdccfae, -0.07], [0.62, 1.66, 0.42, 0.5, 0xe9dcc0, 0.1], [-0.3, 1.1, 0.4, 0.3, 0xd0c09c, -0.03], [0.5, 1.1, 0.36, 0.34, 0xe2d5b4, 0.06]] as const) {
+      k.box(px, py, 0.05, w, h, 0.02, col(c), 0, 0, rot);
+      k.box(px, py + h * 0.38, 0.065, 0.05, 0.05, 0.02, col(RED));
+    }
+    k.b.pop();
+    this.boxCol(bx, by + 1.3, bz, 1.2, 1.3, 0.2, byaw);
+
+    // ---- the smith: awning, anvil on a stump, forge, a rack of blades
+    const [smx, smz, smyaw] = behind('smith', 1.6);
+    const smy = this.y(smx, smz);
+    k.b.push().translate(smx, smy, smz).rotate(0, smyaw, 0);
+    for (const [px, pz, h] of [[-2.1, 1.3, 2.3], [2.1, 1.3, 2.3], [-2.1, -1.5, 2.9], [2.1, -1.5, 2.9]] as const) k.cyl(px, -0.3, pz, 0.07, 0.09, h + 0.3, col(WOOD_D), 6);
+    k.cyl(0.9, 0, 0.2, 0.3, 0.34, 0.55, col(WOOD), 9);
+    k.box(0.9, 0.66, 0.2, 0.62, 0.2, 0.22, col(0x3a3a40));
+    k.box(1.22, 0.7, 0.2, 0.22, 0.1, 0.16, col(0x3a3a40));
+    for (let i = 0; i < 9; i++) {
+      const a = (i / 9) * Math.PI * 2;
+      k.stone(-1.1 + Math.sin(a) * 0.55, 0.22, -0.5 + Math.cos(a) * 0.55, 0.3, 0.3, 0.26, k.tone(STONE_D, 0.12), a);
+    }
+    k.b.push().translate(-1.1, 0.42, -0.5).add(new THREE.CylinderGeometry(0.36, 0.4, 0.08, 8), (_p, _n, out, d) => {
+      out.setRGB(1.0, 0.3, 0.05);
+      d[1] = 1;
+    }).pop();
+    k.box(0, 1.25, -1.45, 2.6, 0.06, 0.06, col(WOOD));
+    k.box(0, 0.55, -1.45, 2.6, 0.06, 0.06, col(WOOD));
+    for (let i = 0; i < 6; i++) k.box(-1.0 + i * 0.4, 0.9, -1.4, 0.05, 0.86, 0.02, col(i % 2 ? 0xb8bec6 : 0x9aa0a8), 0, -0.08, 0);
+    k.box(-0.2, 0.4, 0.9, 1.5, 0.8, 0.7, col(WOOD_L));
+    k.box(-0.2, 0.82, 0.9, 1.6, 0.06, 0.8, col(WOOD));
+    k.b.pop();
+    // the awning cloth stretches between its posts
+    {
+      const c = Math.cos(smyaw);
+      const s = Math.sin(smyaw);
+      const W = (lx: number, lz: number): [number, number] => [smx + lx * c + lz * s, smz - lx * s + lz * c];
+      const b = this.cloth.b;
+      const cc = col(0xa83a2a);
+      const pts: Array<[number, number, number]> = [[-2.3, 2.3, 1.5], [2.3, 2.3, 1.5], [2.3, 2.9, -1.7], [-2.3, 2.9, -1.7]];
+      const ids = pts.map(([lx, ly, lz]) => {
+        const [wx, wz] = W(lx, lz);
+        return b.vert(wx, smy + ly, wz, 0, 1, 0, cc, 0);
+      });
+      const [mx, mz] = W(0, -0.1);
+      const mid = b.vert(mx, smy + 2.45, mz, 0, 1, 0, col(0xb8463a), 0.25);
+      for (let i = 0; i < 4; i++) b.tri(ids[i], ids[(i + 1) % 4], mid);
+    }
+    this.boxCol(smx, smy + 0.5, smz, 0.9, 0.5, 0.6, smyaw);
+    {
+      const c = Math.cos(smyaw);
+      const s = Math.sin(smyaw);
+      this.fires.push({ x: smx - 1.1 * c - 0.5 * s, y: smy + 0.5, z: smz + 1.1 * s - 0.5 * c, size: 0.5, kind: 'forge' });
+    }
+
+    // ---- the corral
+    const co = getPoi('corral');
+    this.fenceRing(co.x, co.z, 11, 9.5, -1.9, 0.2);
+    const ty = this.y(co.x - 6, co.z + 3);
+    k.box(co.x - 6, ty + 0.3, co.z + 3, 2.4, 0.5, 0.7, col(WOOD), 0.5);
+    k.box(co.x - 6, ty + 0.5, co.z + 3, 2.2, 0.12, 0.5, col(0x4a7a9a), 0.5);
+    for (let i = 0; i < 3; i++) {
+      const hx2 = co.x + 4 + i * 1.3;
+      const hz2 = co.z - 5 + i * 0.6;
+      k.b.push().translate(hx2, this.y(hx2, hz2) + 0.45, hz2).scale(1, 0.75, 1).add(new THREE.SphereGeometry(0.85, 8, 6), k.tone(STRAW, 0.08)).pop();
+    }
+    // hitching rail and saddles outside the gate
+    const rx = co.x - 13;
+    const rz = co.z - 3;
+    const ryy = this.y(rx, rz);
+    k.cyl(rx, ryy - 0.2, rz - 1.4, 0.06, 0.07, 1.4, col(WOOD_D), 6);
+    k.cyl(rx, ryy - 0.2, rz + 1.4, 0.06, 0.07, 1.4, col(WOOD_D), 6);
+    k.beam(rx, ryy + 1.1, rz - 1.6, rx, ryy + 1.1, rz + 1.6, 0.055, col(WOOD), 6);
+    for (const o of [-0.7, 0.5]) {
+      k.box(rx, ryy + 1.22, rz + o, 0.5, 0.16, 0.42, col(0x7a3a22));
+      k.box(rx, ryy + 1.12, rz + o, 0.62, 0.05, 0.6, col(o < 0 ? RED : BLUE));
+    }
+    this.boxCol(rx, ryy + 0.6, rz, 0.15, 0.6, 1.6, 0);
+
+    // ---- lived-in clutter: a two-wheeled cart, a drying line, a churn, wood
+    const ax = 50;
+    const az = 104;
+    const ay = this.y(ax, az);
+    k.b.push().translate(ax, ay, az).rotate(0, 0.7, 0);
+    k.box(0, 0.78, 0, 1.3, 0.1, 2.3, col(WOOD_L));
+    for (const s of [-1, 1]) {
+      k.box(s * 0.65, 1.02, 0, 0.06, 0.42, 2.3, col(WOOD));
+      k.b.push().translate(s * 0.82, 0.62, 0.1).rotate(0, 0, Math.PI / 2).add(new THREE.TorusGeometry(0.6, 0.05, 5, 16), col(WOOD_D)).pop();
+      for (let i = 0; i < 4; i++) k.box(s * 0.82, 0.62, 0.1, 0.04, 1.18, 0.05, col(WOOD), 0, (i / 4) * Math.PI);
+      k.beam(s * 0.5, 0.75, 1.1, s * 0.4, 0.42, 2.9, 0.04, col(WOOD), 5);
+    }
+    k.b.pop();
+    this.boxCol(ax, ay + 0.6, az, 0.85, 0.6, 1.3, 0.7);
+    // drying line between two posts, with felt and cloth
+    const l0: [number, number] = [26, 84];
+    const l1: [number, number] = [31, 80.5];
+    for (const [px, pz] of [l0, l1]) k.cyl(px, this.y(px, pz) - 0.2, pz, 0.05, 0.06, 2.3, col(WOOD_D), 6);
+    const ly0 = this.y(l0[0], l0[1]) + 2.0;
+    k.beam(l0[0], ly0, l0[1], l1[0], ly0, l1[1], 0.012, col(ROPE), 3);
+    for (let i = 0; i < 5; i++) {
+      const t = 0.12 + i * 0.19;
+      this.cloth.ribbon(l0[0] + (l1[0] - l0[0]) * t, ly0, l0[1] + (l1[1] - l0[1]) * t, 0, -0.9 - (i % 2) * 0.3, 0, 0.8, col([0xf3ede0, 0xb22e26, 0xe2d9c6, 0x2a5c92, 0xdba338][i]), 4, 0.5);
+    }
+    // kumis churn, pails and a wood pile by the fire
+    const kx = f.x + 4.2;
+    const kz = f.z + 2.4;
+    const ky = this.y(kx, kz);
+    k.cyl(kx, ky, kz, 0.17, 0.24, 1.0, col(WOOD), 9);
+    k.cyl(kx, ky + 1.0, kz, 0.025, 0.025, 0.6, col(WOOD_L), 5);
+    for (const hh of [0.2, 0.75]) k.cyl(kx, ky + hh, kz, 0.235 - hh * 0.06, 0.24 - hh * 0.06, 0.05, col(0x2e2a26), 9);
+    k.cyl(kx + 0.6, ky, kz + 0.3, 0.17, 0.14, 0.3, col(WOOD_L), 8);
+    for (let i = 0; i < 9; i++) {
+      const row = i < 4 ? 0 : i < 7 ? 1 : 2;
+      const j = i < 4 ? i : i < 7 ? i - 4 : i - 7;
+      k.beam(f.x - 4.6, fy + 0.12 + row * 0.2, f.z + 2.2 + j * 0.24 + row * 0.12, f.x - 3.5, fy + 0.12 + row * 0.2, f.z + 2.5 + j * 0.24 + row * 0.12, 0.11, k.tone(WOOD_L, 0.2), 6);
+    }
+  }
+
+  /** The Künes bridge: a cambered timber trestle strung with flags. */
+  private bridge(): void {
+    const k = this.k;
+    const ax = 2.4;
+    const az = 201.5;
+    const bx = -1.6;
+    const bz = 164.5;
+    const y0 = this.y(ax, az) + 0.12;
+    const y1 = this.y(bx, bz) + 0.12;
+    const half = 2.3;
+    const camber = 1.5;
+    const deck: Deck = { ax, az, bx, bz, half, y0, y1, camber };
+    this.decks.push(deck);
+    const L = Math.hypot(bx - ax, bz - az);
+    const ux = (bx - ax) / L;
+    const uz = (bz - az) / L;
+    const nx = -uz;
+    const nz = ux;
+    const yaw = Math.atan2(ux, uz);
+    const at = (t: number): number => y0 + (y1 - y0) * t + Math.sin(t * Math.PI) * camber;
+    // planks
+    const n = Math.round(L / 0.42);
+    for (let i = 0; i < n; i++) {
+      const t = (i + 0.5) / n;
+      const slope = Math.atan(((at(t + 0.01) - at(t - 0.01)) / (0.02 * L)));
+      const w = half * 2 + 0.2 + (k.rnd() - 0.5) * 0.14;
+      k.box(ax + ux * L * t + nx * (k.rnd() - 0.5) * 0.05, at(t) - 0.06, az + uz * L * t + nz * (k.rnd() - 0.5) * 0.05, w, 0.09, 0.39, k.tone(WOOD_L, 0.16), yaw, -slope);
+    }
+    // stringers, rails, posts, piers
+    const seg = 12;
+    for (let s = -1; s <= 1; s += 2) {
+      for (let i = 0; i < seg; i++) {
+        const t0 = i / seg;
+        const t1 = (i + 1) / seg;
+        const x0 = ax + ux * L * t0 + nx * half * s;
+        const z0 = az + uz * L * t0 + nz * half * s;
+        const x1 = ax + ux * L * t1 + nx * half * s;
+        const z1 = az + uz * L * t1 + nz * half * s;
+        k.beam(x0 - nx * s * 0.5, at(t0) - 0.24, z0 - nz * s * 0.5, x1 - nx * s * 0.5, at(t1) - 0.24, z1 - nz * s * 0.5, 0.13, col(WOOD_D), 6);
+        k.beam(x0, at(t0) + 1.02, z0, x1, at(t1) + 1.02, z1, 0.065, k.tone(WOOD, 0.1), 6);
+        k.beam(x0, at(t0) + 0.55, z0, x1, at(t1) + 0.55, z1, 0.045, k.tone(WOOD, 0.1), 5);
+        k.cyl(x0, at(t0) - 0.2, z0, 0.075, 0.085, 1.42, col(WOOD_D), 6);
+        if (i === seg - 1) k.cyl(x1, at(t1) - 0.2, z1, 0.075, 0.085, 1.42, col(WOOD_D), 6);
+      }
+    }
+    for (let i = 1; i < seg; i += 2) {
+      const t = i / seg;
+      const cx = ax + ux * L * t;
+      const cz = az + uz * L * t;
+      const top = at(t) - 0.3;
+      const bed = Math.min(this.y(cx + nx * 2, cz + nz * 2), this.y(cx - nx * 2, cz - nz * 2)) - 0.6;
+      for (const s of [-1, 1]) k.beam(cx + nx * (half + 0.25) * s, bed, cz + nz * (half + 0.25) * s, cx + nx * (half - 0.35) * s, top, cz + nz * (half - 0.35) * s, 0.17, k.tone(WOOD_D, 0.1), 7);
+      k.beam(cx + nx * (half + 0.1), top - 0.1, cz + nz * (half + 0.1), cx - nx * (half + 0.1), top - 0.1, cz - nz * (half + 0.1), 0.14, col(WOOD_D), 6);
+      k.beam(cx + nx * (half + 0.15), bed + 0.5, cz + nz * (half + 0.15), cx - nx * (half - 0.2), top - 0.3, cz - nz * (half - 0.2), 0.07, col(WOOD), 5);
+      k.beam(cx - nx * (half + 0.15), bed + 0.5, cz - nz * (half + 0.15), cx + nx * (half - 0.2), top - 0.3, cz + nz * (half - 0.2), 0.07, col(WOOD), 5);
+    }
+    // tall end posts with horse-tail finials, flags strung the whole length
+    const posts: Array<[number, number, number]> = [];
+    for (const t of [0, 1]) {
+      for (const s of [-1, 1]) {
+        const px = ax + ux * L * t + nx * (half + 0.15) * s;
+        const pz = az + uz * L * t + nz * (half + 0.15) * s;
+        const py = at(t);
+        k.cyl(px, py - 0.6, pz, 0.1, 0.14, 5.0, col(WOOD_D), 7);
+        for (let i = 0; i < 2; i++) k.cyl(px, py + 2.6 + i * 0.9, pz, 0.135, 0.135, 0.12, col(i ? OCHRE : RED), 7);
+        k.b.push().translate(px, py + 4.45, pz).add(new THREE.SphereGeometry(0.13, 7, 6), col(OCHRE)).pop();
+        this.cloth.ribbon(px, py + 4.3, pz, 0.1 * s, -1.0, 0.1, 0.24, col(0xe8e2d4), 5, 0.6);
+        posts.push([px, py + 4.2, pz]);
+        this.cylCol(px, py - 0.6, pz, 0.16, 4);
+      }
+    }
+    this.flagLine(posts[0][0], posts[0][1], posts[0][2], posts[2][0], posts[2][1], posts[2][2], 1.5, 34);
+    this.flagLine(posts[1][0], posts[1][1], posts[1][2], posts[3][0], posts[3][1], posts[3][2], 1.5, 34);
+    this.flagLine(posts[0][0], posts[0][1], posts[0][2], posts[1][0], posts[1][1], posts[1][2], 0.4, 7);
+    this.flagLine(posts[2][0], posts[2][1], posts[2][2], posts[3][0], posts[3][1], posts[3][2], 0.4, 7);
+    // colliders: the deck in slabs, a rail each side
+    const cs = 16;
+    const verts = new Float32Array((cs + 1) * 6);
+    const tris = new Uint32Array(cs * 6);
+    for (let i = 0; i <= cs; i++) {
+      const t = i / cs;
+      // the ends dip into the bank so there is no lip to trip on
+      const yy = at(t) - (i === 0 || i === cs ? 0.5 : 0);
+      for (let s = 0; s < 2; s++) {
+        const o = (i * 2 + s) * 3;
+        const side = s ? 1 : -1;
+        verts[o] = ax + ux * L * t + nx * (half + 0.15) * side + (i === 0 ? -ux : i === cs ? ux : 0) * 1.2;
+        verts[o + 1] = yy;
+        verts[o + 2] = az + uz * L * t + nz * (half + 0.15) * side + (i === 0 ? -uz : i === cs ? uz : 0) * 1.2;
+      }
+      if (i < cs) {
+        const a = i * 2;
+        tris.set([a, a + 2, a + 1, a + 1, a + 2, a + 3], i * 6);
+        const tm = (i + 0.5) / cs;
+        for (const sd of [-1, 1]) this.boxCol(ax + ux * L * tm + nx * half * sd, at(tm) + 0.55, az + uz * L * tm + nz * half * sd, 0.09, 0.7, L / cs / 2 + 0.05, yaw);
+      }
+    }
+    this.colliders.push({ kind: 'mesh', x: 0, y: 0, z: 0, r: 0, hx: 0, hy: 0, hz: 0, yaw: 0, verts, tris });
+  }
+
+  /** The Field of Kings: the barrow door, the Golden Mound's kerb and crown, the Watchers' circle, balbals. */
+  private kings(): void {
+    const k = this.k;
+    // ---- door of the Barrow of the Forty, cut into the south face of its mound
+    const d = getPoi('barrow_door');
+    const dz = d.z - 1.5;
+    const gy = this.y(d.x, dz);
+    for (const s of [-1, 1]) {
+      k.monolith(d.x + s * 1.55, gy - 0.3, dz + 0.1, 1.0, 3.9, 0.95, col(STONE, 0.95), s * 0.08, 0);
+      this.cylCol(d.x + s * 1.55, gy, dz, 0.6, 3.4);
+      // retaining walls of stacked stone curving back into the mound
+      for (let i = 0; i < 7; i++) {
+        const t = i / 6;
+        const wx = d.x + s * (2.3 + t * 2.6);
+        const wz = dz - 0.2 - t * t * 2.6;
+        const wy = this.y(wx, wz);
+        const hh = 2.6 - t * 1.5;
+        for (let j = 0; j < 3; j++) k.stone(wx, wy + 0.3 + j * hh * 0.33, wz, 0.6, hh * 0.24, 0.5, k.tone(j % 2 ? STONE : STONE_D, 0.12), k.rnd() * 3);
+      }
+      this.boxCol(d.x + s * 3.4, gy + 1, dz - 0.9, 1.5, 1.2, 0.5, s * -0.6);
+      // cold braziers either side: lit when the barrow is opened
+      const bx = d.x + s * 2.7;
+      const bz = dz + 2.3;
+      const by = this.y(bx, bz);
+      k.cyl(bx, by - 0.1, bz, 0.09, 0.2, 1.1, col(STONE_D), 6);
+      k.b.push().translate(bx, by + 1.12, bz).rotate(Math.PI, 0, 0).add(new THREE.SphereGeometry(0.36, 8, 5, 0, Math.PI * 2, 0, Math.PI / 2), col(0x3a302a)).pop();
+      this.fires.push({ x: bx, y: by + 1.2, z: bz, size: 0.6, kind: 'torch' });
+      this.cylCol(bx, by, bz, 0.25, 1.2);
+    }
+    k.monolith(d.x, gy + 3.25, dz + 0.1, 4.6, 0.85, 1.1, col(STONE_L, 0.92), 0, 0);
+    // the dark behind the door
+    k.box(d.x, gy + 1.5, dz - 0.75, 2.3, 3.2, 0.2, col(0x0c0a0c));
+    k.box(d.x, gy + 0.05, dz + 0.9, 3.2, 0.14, 2.2, col(STONE_D, 0.9));
+    this.boxCol(d.x, gy + 1.5, dz - 0.6, 1.2, 1.6, 0.25, 0);
+
+    // ---- the Golden Mound: kerb stones round its foot, a ring and stele on its crown
+    const G = GREAT_MOUND;
+    const kerb = 54;
+    for (let i = 0; i < kerb; i++) {
+      const a = (i / kerb) * Math.PI * 2;
+      const x = G.x + Math.sin(a) * (G.r + 0.5);
+      const z = G.z + Math.cos(a) * (G.r + 0.5);
+      if (this.zone.roadDistAt(x, z) < 4) continue;
+      const s = 0.8 + k.rnd() * 0.5;
+      k.monolith(x, this.y(x, z), z, 1.0 * s, 1.25 * s, 0.55 * s, k.tone(i % 4 === 0 ? STONE_L : STONE, 0.1), a, (k.rnd() - 0.5) * 0.24);
+    }
+    const cy = this.y(G.x, G.z);
+    for (let i = 0; i < 9; i++) {
+      const a = (i / 9) * Math.PI * 2;
+      const x = G.x + Math.sin(a) * 5.2;
+      const z = G.z + Math.cos(a) * 5.2;
+      k.monolith(x, this.y(x, z), z, 0.8, 2.3 + (i % 3) * 0.4, 0.5, k.tone(STONE, 0.1), a, (k.rnd() - 0.5) * 0.16);
+      this.cylCol(x, this.y(x, z), z, 0.45, 2.2);
+    }
+    k.monolith(G.x, cy, G.z, 1.2, 4.4, 0.7, col(STONE_L), 0.4, 0.03);
+    for (let i = 0; i < 4; i++) k.box(G.x + Math.sin(0.4) * 0.37, cy + 1.6 + i * 0.5, G.z + Math.cos(0.4) * 0.37, 0.5 - i * 0.06, 0.06, 0.04, col(OCHRE, 0.8), 0.4);
+    this.cylCol(G.x, cy, G.z, 0.7, 4);
+    // a processional line of balbals up the south-west flank
+    for (let i = 0; i < 12; i++) {
+      const t = i / 11;
+      const a = 2.5;
+      const rr = G.r + 14 - t * (G.r + 6);
+      const x = G.x + Math.sin(a) * rr + (i % 2 ? 1.7 : -1.7) * Math.cos(a);
+      const z = G.z + Math.cos(a) * rr - (i % 2 ? 1.7 : -1.7) * Math.sin(a);
+      this.balbal(x, z, a + Math.PI + (k.rnd() - 0.5) * 0.4, 0.95 + k.rnd() * 0.3);
+    }
+
+    // ---- lesser mounds: a stele each, balbals facing east
+    for (const m of MOUNDS) {
+      if (m === GREAT_MOUND) continue;
+      if (m !== DUNGEON_MOUND) k.monolith(m.x, this.y(m.x, m.z), m.z, 0.7, 2.0 + k.rnd(), 0.4, k.tone(STONE, 0.1), k.rnd() * 3, (k.rnd() - 0.5) * 0.2);
+      const cnt = 3 + Math.floor(k.rnd() * 3);
+      for (let i = 0; i < cnt; i++) {
+        const x = m.x + m.r + 2.5 + i * 1.9;
+        const z = m.z + (k.rnd() - 0.5) * 1.2 + (m === DUNGEON_MOUND ? -8 : 0);
+        if (this.zone.roadDistAt(x, z) < 3) continue;
+        this.balbal(x, z, Math.PI / 2 + (k.rnd() - 0.5) * 0.3, 0.8 + k.rnd() * 0.4);
+      }
+    }
+
+    // ---- Circle of the Watchers
+    const r = getPoi('stone_ring');
+    for (let i = 0; i < 14; i++) {
+      const a = (i / 14) * Math.PI * 2;
+      const x = r.x + Math.sin(a) * 13.5;
+      const z = r.z + Math.cos(a) * 13.5;
+      const h = 3.2 + ((i * 7) % 5) * 0.35;
+      const y = this.y(x, z);
+      k.monolith(x, y, z, 1.25, h, 0.7, k.tone(i % 3 ? STONE : STONE_D, 0.1), a, (k.rnd() - 0.5) * 0.12);
+      this.cylCol(x, y, z, 0.7, h);
+      if (i % 5 === 0) {
+        const a2 = ((i + 1) / 14) * Math.PI * 2;
+        const x2 = r.x + Math.sin(a2) * 13.5;
+        const z2 = r.z + Math.cos(a2) * 13.5;
+        k.b.push().translate((x + x2) / 2, y + 3.3, (z + z2) / 2).rotate(0, Math.atan2(x2 - x, z2 - z), 0).add(new THREE.BoxGeometry(0.95, 0.6, Math.hypot(x2 - x, z2 - z) + 1.2, 1, 1, 3), k.tone(STONE_L, 0.08)).pop();
+      }
+    }
+    const ry = this.y(r.x, r.z);
+    k.box(r.x, ry + 0.45, r.z, 2.6, 0.5, 1.5, col(STONE_D), 0.3);
+    k.box(r.x, ry + 0.15, r.z, 3.1, 0.3, 2.0, col(STONE), 0.3);
+    this.boxCol(r.x, ry + 0.35, r.z, 1.3, 0.35, 0.75, 0.3);
+  }
+
+  private landmarks(): void {
+    const k = this.k;
+    // ---- crossroads cairn with a signpost
+    const c = getPoi('crossroads');
+    this.cairn(c.x + 5.5, c.z + 5.5, 1.7, 1.5, 4);
+    const sy = this.y(c.x - 5, c.z + 5);
+    k.cyl(c.x - 5, sy - 0.3, c.z + 5, 0.07, 0.09, 3.2, col(WOOD_D), 6);
+    for (const [yaw, h] of [[0, 2.5], [Math.PI / 2, 2.15], [Math.PI, 1.8], [-Math.PI / 2, 1.45]] as const) {
+      k.box(c.x - 5 + Math.sin(yaw) * 0.6, sy + h, c.z + 5 + Math.cos(yaw) * 0.6, 0.06, 0.24, 1.2, k.tone(WOOD_L, 0.1), yaw);
+    }
+    this.cylCol(c.x - 5, sy, c.z + 5, 0.12, 2.6);
+
+    // ---- shrine of the pass and the cairn of the nine tails
+    const ps = getPoi('pass_shrine');
+    this.cairn(ps.x, ps.z, 2.3, 1.9, 0);
+    for (let i = 0; i < 4; i++) {
+      const a = (i / 4) * Math.PI * 2 + 0.5;
+      const x = ps.x + Math.sin(a) * 6;
+      const z = ps.z + Math.cos(a) * 6;
+      const y = this.y(x, z);
+      k.cyl(x, y - 0.2, z, 0.045, 0.06, 3.2, col(WOOD_D), 5);
+      this.flagLine(ps.x, this.y(ps.x, ps.z) + 4.2, ps.z, x, y + 2.9, z, 0.45, 10);
+    }
+    const rc = getPoi('ridge_cairn');
+    this.cairn(rc.x, rc.z, 2.0, 1.7, 9);
+
+    // ---- the horse-master's yurt on the plateau, with a rail and saddle racks
+    const hy = getPoi('herd_yurt');
+    this.yurt(hy.x + 4.4, hy.z - 4.4, Math.atan2(-1, 1), 3.1, OCHRE, BLUE, 0x8a4a22);
+    const rx = hy.x - 5;
+    const rz = hy.z - 3;
+    const ry = this.y(rx, rz);
+    k.cyl(rx, ry - 0.2, rz - 2, 0.06, 0.07, 1.4, col(WOOD_D), 6);
+    k.cyl(rx, ry - 0.2, rz + 2, 0.06, 0.07, 1.4, col(WOOD_D), 6);
+    k.beam(rx, ry + 1.1, rz - 2.2, rx, ry + 1.1, rz + 2.2, 0.055, col(WOOD), 6);
+    for (const o of [-1.2, 0, 1.1]) {
+      k.box(rx, ry + 1.22, rz + o, 0.5, 0.16, 0.42, col(0x7a3a22));
+      k.box(rx, ry + 1.12, rz + o, 0.62, 0.05, 0.6, col(o === 0 ? OCHRE : RED));
+    }
+    this.boxCol(rx, ry + 0.6, rz, 0.15, 0.6, 2.2, 0);
+    const lx = hy.x + 9;
+    const lz = hy.z + 5;
+    k.cyl(lx, this.y(lx, lz) - 0.3, lz, 0.06, 0.08, 6.3, col(WOOD_D), 6);
+    this.cloth.ribbon(lx, this.y(lx, lz) + 5.8, lz, 1.9, -0.1, 0.5, 0.9, col(OCHRE), 7, 0.9);
+    this.cloth.ribbon(lx, this.y(lx, lz) + 5.0, lz, 0.1, -1.4, 0, 0.3, col(0x2a2420), 6, 0.6);
+
+    // ---- the eagle hunter's hut: stone and sod, a perch, drying hides
+    const eh = getPoi('eagle_hut');
+    const ex = eh.x - 3.6;
+    const ez = eh.z - 3.6;
+    const ey = this.y(ex, ez);
+    const eyaw = Math.atan2(1, 1);
+    k.b.push().translate(ex, ey, ez).rotate(0, eyaw, 0);
+    for (let row = 0; row < 5; row++) {
+      for (let i = 0; i < 16; i++) {
+        const t = i / 16;
+        const per = t * 4;
+        const side = Math.floor(per);
+        const u = per - side - 0.5;
+        const hw = 2.2;
+        const hd = 1.8;
+        const px = side === 0 ? u * hw * 2 : side === 1 ? hw : side === 2 ? -u * hw * 2 : -hw;
+        const pz = side === 0 ? hd : side === 1 ? -u * hd * 2 : side === 2 ? -hd : u * hd * 2;
+        if (side === 0 && Math.abs(u) < 0.14 && row < 4) continue;
+        k.stone(px, 0.22 + row * 0.42, pz, 0.6, 0.27, 0.42, k.tone(row % 2 ? STONE : STONE_D, 0.14), side * 1.57 + k.rnd() * 0.2);
+      }
+    }
+    k.box(0, 2.42, 0.95, 5.2, 0.16, 2.6, col(0x5a6a3a), 0, 0.42);
+    k.box(0, 2.42, -0.95, 5.2, 0.16, 2.6, col(0x4e5e34), 0, -0.42);
+    k.box(0, 2.9, 0, 5.3, 0.14, 0.2, col(WOOD_D));
+    k.box(0, 0.95, 1.86, 0.9, 1.8, 0.1, col(WOOD));
+    k.cyl(1.5, 2.6, -0.6, 0.2, 0.26, 1.0, col(STONE_D), 6);
+    k.b.pop();
+    this.boxCol(ex, ey + 1.2, ez, 2.5, 1.3, 2.1, eyaw);
+    this.smokes.push({ x: ex + 1.5 * Math.cos(eyaw) - 0.6 * Math.sin(eyaw), y: ey + 3.8, z: ez - 1.5 * Math.sin(eyaw) - 0.6 * Math.cos(eyaw) });
+    // the T perch where the eagle sits
+    const px = eh.x + 3.2;
+    const pz = eh.z - 1.2;
+    const py = this.y(px, pz);
+    k.cyl(px, py - 0.3, pz, 0.05, 0.07, 2.0, col(WOOD_D), 6);
+    k.beam(px - 0.45, py + 1.68, pz, px + 0.45, py + 1.68, pz, 0.045, col(WOOD), 6);
+    this.cylCol(px, py, pz, 0.1, 1.7);
+    // hides stretched on a frame
+    const fx = eh.x - 1;
+    const fz = eh.z + 4.5;
+    const fy = this.y(fx, fz);
+    k.cyl(fx - 1.1, fy - 0.2, fz, 0.045, 0.055, 2.3, col(WOOD_D), 5);
+    k.cyl(fx + 1.1, fy - 0.2, fz, 0.045, 0.055, 2.3, col(WOOD_D), 5);
+    k.beam(fx - 1.2, fy + 2.0, fz, fx + 1.2, fy + 2.0, fz, 0.04, col(WOOD), 5);
+    k.box(fx - 0.45, fy + 1.3, fz, 0.8, 1.1, 0.03, col(0xa88a66), 0, 0, 0.04);
+    k.box(fx + 0.5, fy + 1.35, fz, 0.7, 1.0, 0.03, col(0x8a8680), 0, 0, -0.05);
+
+    // ---- the wishing elm's ribbons hang from stakes round its roots
+    const lt = getPoi('lone_tree');
+    for (let i = 0; i < 9; i++) {
+      const a = (i / 9) * Math.PI * 2;
+      const x = lt.x + Math.sin(a) * 3.6;
+      const z = lt.z + Math.cos(a) * 3.6;
+      const y = this.y(x, z);
+      k.cyl(x, y - 0.2, z, 0.03, 0.04, 2.0, col(WOOD), 5);
+      for (let j = 0; j < 3; j++) this.cloth.ribbon(x, y + 1.7 - j * 0.25, z, Math.sin(a + j) * 0.3, -0.8, Math.cos(a + j) * 0.3, 0.12, col(FLAGS[(i + j) % FLAGS.length]), 5, 0.8);
+    }
+
+    // ---- race posts: a start gate at each course
+    for (const id of ['race_valley', 'race_dragon', 'race_sky']) {
+      const p = getPoi(id);
+      const yaw = id === 'race_valley' ? 0 : id === 'race_dragon' ? 0.9 : 2.2;
+      const c2 = Math.cos(yaw);
+      const s2 = Math.sin(yaw);
+      const pts: Array<[number, number, number]> = [];
+      for (const s of [-1, 1]) {
+        const x = p.x + c2 * 4.2 * s;
+        const z = p.z - s2 * 4.2 * s;
+        const y = this.y(x, z);
+        k.cyl(x, y - 0.4, z, 0.09, 0.12, 5.6, col(WOOD_D), 7);
+        k.cyl(x, y + 2.2, z, 0.125, 0.125, 0.14, col(RED), 7);
+        k.b.push().translate(x, y + 5.3, z).add(new THREE.SphereGeometry(0.14, 7, 6), col(OCHRE)).pop();
+        this.cloth.ribbon(x, y + 5.0, z, s2 * 1.6, -0.2, c2 * 1.6, 0.8, col(s < 0 ? RED : BLUE), 6, 0.9);
+        pts.push([x, y + 4.6, z]);
+        this.cylCol(x, y, z, 0.16, 4);
+      }
+      this.flagLine(pts[0][0], pts[0][1], pts[0][2], pts[1][0], pts[1][1], pts[1][2], 0.7, 12);
+    }
+
+    // ---- kokpar field: pennants round the ground
+    const kf = getPoi('kokpar_field');
+    for (let i = 0; i < 18; i++) {
+      const a = (i / 18) * Math.PI * 2;
+      const x = kf.x + Math.sin(a) * 29;
+      const z = kf.z + Math.cos(a) * 29;
+      if (this.zone.roadDistAt(x, z) < 3 || this.zone.waterDepthAt(x, z) > 0) continue;
+      const y = this.y(x, z);
+      k.cyl(x, y - 0.3, z, 0.04, 0.055, 3.6, col(WOOD), 5);
+      this.cloth.ribbon(x, y + 3.1, z, Math.cos(a) * 1.1, -0.15, -Math.sin(a) * 1.1, 0.5, col(i % 2 ? RED : 0xf3ede0), 5, 0.9);
+    }
+  }
+
+  /** The four road entrances: carved posts, a rope of flags over the road, a waystone. */
+  private gates(): void {
+    const k = this.k;
+    for (const [id, ax] of [['gate_south', 0], ['gate_north', 0], ['gate_east', 1], ['gate_west', 1]] as const) {
+      const p = getPoi(id);
+      const inward = id === 'gate_south' ? [0, -1] : id === 'gate_north' ? [0, 1] : id === 'gate_east' ? [-1, 0] : [1, 0];
+      const gx = p.x + inward[0] * 6;
+      const gz = p.z + inward[1] * 6;
+      const pts: Array<[number, number, number]> = [];
+      for (const s of [-1, 1]) {
+        const x = gx + (ax ? 0 : s * 5);
+        const z = gz + (ax ? s * 5 : 0);
+        const y = this.y(x, z);
+        k.cyl(x, y - 0.5, z, 0.16, 0.22, 7.2, col(WOOD_D), 8);
+        for (let i = 0; i < 3; i++) k.cyl(x, y + 1.6 + i * 1.5, z, 0.2, 0.2, 0.16, col([RED, OCHRE, BLUE][i]), 8);
+        k.b.push().translate(x, y + 6.9, z).add(new THREE.SphereGeometry(0.24, 8, 6), col(OCHRE)).pop();
+        this.cloth.ribbon(x, y + 6.6, z, 0.1, -1.5, 0.1, 0.34, col(0xe8e2d4), 6, 0.6);
+        this.cloth.ribbon(x, y + 6.0, z, inward[0] * 2.2 + 0.2, -0.3, inward[1] * 2.2 + 0.2, 1.0, col(s < 0 ? RED : BLUE), 7, 0.9);
+        pts.push([x, y + 6.2, z]);
+        this.cylCol(x, y, z, 0.26, 5);
+        // a low stone footing
+        for (let i = 0; i < 5; i++) {
+          const a = (i / 5) * Math.PI * 2;
+          k.stone(x + Math.sin(a) * 0.55, y + 0.15, z + Math.cos(a) * 0.55, 0.36, 0.26, 0.3, k.tone(STONE, 0.12), a);
+        }
+      }
+      this.flagLine(pts[0][0], pts[0][1], pts[0][2], pts[1][0], pts[1][1], pts[1][2], 1.2, 16);
+      const wx = gx + (ax ? inward[0] * 3 : 6.6);
+      const wz = gz + (ax ? 6.6 : inward[1] * 3);
+      k.monolith(wx, this.y(wx, wz), wz, 0.7, 1.7, 0.4, col(STONE_L), ax ? 0 : Math.PI / 2, 0.05);
+    }
+  }
+
+  // ------------------------------------------------------------------ queries
+
+  /** Height of a walkable deck here (the bridge), or undefined on open ground. */
+  deckAt(x: number, z: number): number | undefined {
+    for (const d of this.decks) {
+      const dx = d.bx - d.ax;
+      const dz = d.bz - d.az;
+      const L2 = dx * dx + dz * dz;
+      const t = ((x - d.ax) * dx + (z - d.az) * dz) / L2;
+      if (t < -0.02 || t > 1.02) continue;
+      const L = Math.sqrt(L2);
+      const lat = Math.abs((x - d.ax) * (-dz / L) + (z - d.az) * (dx / L));
+      if (lat > d.half + 0.15) continue;
+      const tc = Math.min(1, Math.max(0, t));
+      return d.y0 + (d.y1 - d.y0) * tc + Math.sin(tc * Math.PI) * d.camber;
+    }
+    return undefined;
+  }
+
+  /** Open or close the barrow door (it grinds down into the earth). */
+  setBarrowOpen(open: boolean, instant = false): void {
+    this.doorTarget = open ? 1 : 0;
+    if (instant) this.doorOpen = this.doorTarget;
+  }
+  get barrowOpen(): number {
+    return this.doorOpen;
+  }
+
+  update(dt: number): void {
+    if (this.doorOpen !== this.doorTarget) {
+      const dir = Math.sign(this.doorTarget - this.doorOpen);
+      this.doorOpen = Math.min(1, Math.max(0, this.doorOpen + (dir * dt) / 3.2));
+    }
+    const e = this.doorOpen * this.doorOpen * (3 - 2 * this.doorOpen);
+    this.barrowDoor.position.y = this.doorY - e * 3.3;
+  }
+}

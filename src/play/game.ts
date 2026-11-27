@@ -64,7 +64,7 @@ export class Game {
     this.audio = audio;
     const zone = world.zone;
     this.rig = new CameraRig(engine.camera);
-    this.rig.groundAt = (x, z) => zone.heightAt(x, z);
+    this.rig.groundAt = (x, z) => world.ground(x, z);
 
     // colliders: the ground, trunks and boulders
     physics.addTerrain(zone);
@@ -72,15 +72,20 @@ export class Game {
       if (p.kind === 'rock') physics.addStaticBall(p.x, p.y + p.r * 0.2, p.z, p.r);
       else physics.addStaticCylinder(p.x, p.y + 3, p.z, p.r, 3.5);
     }
+    for (const c of world.props.colliders) {
+      if (c.kind === 'cyl') physics.addStaticCylinder(c.x, c.y, c.z, c.r, c.hy);
+      else if (c.kind === 'box') physics.addStaticBox(c.x, c.y, c.z, c.hx, c.hy, c.hz, c.yaw);
+      else if (c.verts && c.tris) physics.addStaticTrimesh(c.verts, c.tris);
+    }
 
     const start = getPoi('start');
-    this.player = new Player(engine, physics, 'coat_blue', { tall: (x, z) => world.surface(x, z).tall, water: (x, z) => zone.waterDepthAt(x, z) });
+    this.player = new Player(engine, physics, 'coat_blue', { tall: (x, z) => world.surface(x, z).tall, water: (x, z) => world.wade(x, z) });
     this.player.setGear({ melee: { cls: 'sabre', look: 'sabre_iron' }, ranged: { cls: 'bow', look: 'bow_horn' } });
     this.view = new ViewModel({ skin: 0xc68a5e, sleeve: 0x2f4a6e, trim: 0xd8a83a });
     engine.scene.add(this.view.group);
     this.player.teleport(start.x, zone.heightAt(start.x, start.z) + 0.1, start.z, Math.PI);
 
-    this.steed = new Steed(engine, (x, z) => zone.heightAt(x, z));
+    this.steed = new Steed(engine, (x, z) => world.ground(x, z));
     engine.scene.add(this.steed.quad.mesh);
     this.steed.x = start.x + 3;
     this.steed.z = start.z - 4;
@@ -305,7 +310,7 @@ export class Game {
   private stepSound(mounted: boolean): SfxId {
     const p = this.player.pos;
     const s = this.world.surface(p.x, p.z);
-    const wet = this.world.zone.waterDepthAt(p.x, p.z) > 0.05;
+    const wet = this.world.wade(p.x, p.z) > 0.05;
     if (wet) return mounted ? 'hoof_water' : 'step_water';
     if (s.snow > 0.5) return mounted ? 'hoof_grass' : 'step_snow';
     if (s.rock > 0.5 || s.gravel > 0.5) return mounted ? 'hoof_stone' : 'step_stone';

@@ -9,6 +9,7 @@ import { Sky } from './sky.ts';
 import { Grass } from './grass.ts';
 import { buildWater, type WaterBuild } from './water.ts';
 import { Flora } from './flora.ts';
+import { Props } from './props.ts';
 
 export class World {
   readonly zone: Zone;
@@ -16,6 +17,7 @@ export class World {
   readonly grass: Grass;
   readonly water: WaterBuild;
   readonly flora: Flora;
+  readonly props: Props;
   readonly terrain: ReturnType<typeof buildTerrain>;
   private surf: SurfaceSample = newSurface();
   private pushN = 0;
@@ -32,6 +34,20 @@ export class World {
     engine.scene.add(this.water.group);
     this.flora = new Flora(zone, engine);
     engine.scene.add(this.flora.group);
+    this.props = new Props(zone, engine);
+    engine.scene.add(this.props.group);
+  }
+
+  /** Height you can stand on: the terrain, or a deck above it (the bridge). */
+  ground(x: number, z: number): number {
+    const h = this.zone.heightAt(x, z);
+    const d = this.props.deckAt(x, z);
+    return d !== undefined && d > h ? d : h;
+  }
+
+  /** Water depth to wade through: none while on a deck. */
+  wade(x: number, z: number): number {
+    return this.props.deckAt(x, z) !== undefined ? 0 : this.zone.waterDepthAt(x, z);
   }
 
   static async create(engine: Engine, onProgress?: (f: number) => void): Promise<World> {
@@ -61,6 +77,7 @@ export class World {
     engine.fx.exposure = this.sky.exposure;
     this.grass.update(cam);
     this.flora.update(cam.position);
+    this.props.update(dt);
     for (let i = this.pushN; i < 4; i++) (G.uPushers.value[i] as THREE.Vector4).set(0, -9999, 0, 0.001);
     this.pushN = 0;
   }

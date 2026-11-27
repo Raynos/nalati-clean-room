@@ -69,7 +69,7 @@ export class Combat implements EncounterHost {
     this.input = input;
     this.fx = new Fx(engine.quality.grassRange > 60 ? 2048 : 1280);
     engine.scene.add(this.fx.group);
-    this.views = new ActorViews(engine, (x, z) => world.zone.heightAt(x, z));
+    this.views = new ActorViews(engine, (x, z) => world.ground(x, z));
     this.shots = new ShotViews(engine, this.fx);
     this.floaters = new Floaters(ui);
     this.enc = new Encounters(logic, bus, physics, this);
@@ -271,15 +271,15 @@ export class Combat implements EncounterHost {
   // ---------------------------------------------------------------- EncounterHost
 
   heightAt(x: number, z: number, room: string): number {
-    if (room) return this.player.room === room ? this.player.pos.y : this.world.zone.heightAt(x, z);
-    return this.world.zone.heightAt(x, z);
+    if (room) return this.player.room === room ? this.player.pos.y : this.world.ground(x, z);
+    return this.world.ground(x, z);
   }
 
   blocked(x: number, z: number, room: string): boolean {
     if (room) return false;
     const zone = this.world.zone;
     if (Math.abs(x) > 246 || Math.abs(z) > 246) return true;
-    if (zone.waterDepthAt(x, z) > 0.9) return true;
+    if (this.world.wade(x, z) > 0.9) return true;
     // cliffs: too steep to stand on
     const h = zone.heightAt(x, z);
     const s = Math.max(Math.abs(zone.heightAt(x + 1, z) - h), Math.abs(zone.heightAt(x, z + 1) - h));
