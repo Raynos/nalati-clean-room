@@ -781,6 +781,11 @@ export class Zone {
     forest *= smoothstep(STORM_TABLE.r + 2, STORM_TABLE.r + 12, Math.hypot(x - STORM_TABLE.x, z - STORM_TABLE.z));
     // the eyrie shelf on the Leopard Crags is a glade: the leopards are fought in the open, not among boughs
     forest *= smoothstep(13, 23, Math.hypot(x + 121, z + 191));
+    // the eagle hunter's clearing opens onto the Snow Lotus Trail: a belt of spruce stood between the trail and his door
+    {
+      const t = clamp(((x + 93) * 10 + (z + 102) * -4) / 116, 0, 1);
+      forest *= smoothstep(4, 8, Math.hypot(x + 93 - t * 10, z + 102 + t * 4));
+    }
     // no trees on the burial mounds or crowding them: the dead lie under open sky, and the khan needs room to ride
     for (let i = 0; i < MOUNDS.length; i++) {
       const m = MOUNDS[i];

@@ -168,10 +168,11 @@ export const RACE_ROUTES: Record<string, RouteDef> = {
     [26, -136],
   ]), 1, 2),
   race_sky: makeRoute('race_sky', [[146, -124], ...SKY_LAP, ...SKY_LAP], 2, 3),
-  courier_lotus: makeRoute('courier_lotus', dedupe([
+  courier_lotus: makeRoute('courier_lotus', [...dedupe([
     [30, 94], ...roadPath('camp', 36, 94, -8, 100, 30), ...roadPath('south', -9, 110, -3, 20, 40), [-6, 5], ...roadPath('west', -12, 2, -31, 2, 40),
-    ...roadPath('lotus', -31, 2, -82, -92, 30), [-80, -102],
-  ]), 1, 0),
+    // the last leg keeps to the trail's own ramp and turns in at the hut (the gate stood on top of a 55 degree bank above the one before it)
+    ...roadPath('lotus', -31, 2, -90, -102, 30),
+  ]), [-84, -105]], 1, 0),
 };
 
 /** Kokpar field: the player's kazan at the west end, the rivals' at the east end. */
