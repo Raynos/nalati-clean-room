@@ -790,6 +790,10 @@ function* hunt(o, where, opt = {}) {
   let engaged = 0;
   let tgtId = -1;
   let tgtSeen = 0;
+  let stallT = 0;
+  let stallX = 0;
+  let stallZ = 0;
+  let stalls = 0;
   while (keyNow() === key) {
     if (opt.until && opt.until()) return;
     // this kill objective is full but the step goes on (another objective): done here
@@ -913,8 +917,29 @@ function* hunt(o, where, opt = {}) {
         B.doing = `passes at ${tgt.def.id} hp ${Math.round(tgt.hp)}/${tgt.maxHp} at ${bd.toFixed(0)}m`;
         passFrame(tgt);
       }
-    } else if (g.player.mounted) mountedFrame(tgt);
-    else meleeFrame(tgt);
+    } else if (g.player.mounted) {
+      // wedged on a slope or against rocks while the foe stays out of reach: wheel away and come again
+      stallT += DT;
+      if (stallT > 2.5) {
+        const moved = hyp(P().x - stallX, P().z - stallZ);
+        stallX = P().x;
+        stallZ = P().z;
+        stallT = 0;
+        if (moved < 1 && bd > 2.5) {
+          stalls++;
+          B.passOut = 1.6;
+          const away = Math.atan2(P().x - tgt.x, P().z - tgt.z) + (stalls % 2 ? 1.2 : -1.2);
+          B.passYaw = yawTo(Math.sin(away), Math.cos(away));
+          if (stalls === 6) note(`mounted fight wedged at ${P().x.toFixed(0)},${P().y.toFixed(0)},${P().z.toFixed(0)} (${tgt.def.id} at ${bd.toFixed(0)} m)`);
+        }
+      }
+      if (B.passOut > 0) {
+        B.passOut -= DT;
+        C.yaw = B.passYaw;
+        C.my = 1;
+        C.hold.add('sprint');
+      } else mountedFrame(tgt);
+    } else meleeFrame(tgt);
     engaged += DT;
     yield;
   }
