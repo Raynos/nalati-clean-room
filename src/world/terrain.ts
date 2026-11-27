@@ -142,6 +142,16 @@ void main() {
   float strata = texture2D(uNoiseTex, vec2(dot(xz, vec2(0.021, 0.017)), vWorld.y * 0.05)).r;
   vec3 rock = mix(hex(92., 92., 112.), hex(152., 148., 148.), strata * 0.45 + nMid * 0.3 + nBlotch * 0.25);
   rock = mix(rock, hex(120., 132., 96.), smoothstep(0.6, 0.85, nMid) * 0.35 * (1.0 - m1.a)); // lichen
+  // cliff faces: the paint goes on across the face, in ledges and blocks (looked up on the face itself: the
+  // ground's own noise is smeared down anything this steep, and the wall under Eagle's Tooth ran with drips)
+  float steep = smoothstep(0.74, 0.46, N.y);
+  vec3 aw = pow(abs(N), vec3(4.0));
+  aw /= aw.x + aw.y + aw.z;
+  float face = texture2D(uNoiseTex, vWorld.zy * vec2(0.045, 0.1)).g * aw.x + texture2D(uNoiseTex, vWorld.xy * vec2(0.045, 0.1)).g * aw.z + nMid * aw.y;
+  float ledge = texture2D(uNoiseTex, vec2(dot(xz, vec2(0.013, 0.011)), vWorld.y * 0.19)).r;
+  float block = smoothstep(0.43, 0.57, face * 0.55 + ledge * 0.45);
+  rock = mix(rock, mix(hex(78., 76., 104.), hex(170., 160., 154.), block), steep * 0.8);
+  rock *= 1.0 - steep * 0.22 * smoothstep(0.55, 0.45, abs(fract(vWorld.y * 0.19 + face * 0.6) - 0.5) * 2.0 + 0.4);
   col = mix(col, rock, rockW);
   // snow
   float snowW = smoothstep(0.35, 0.6, m1.a + (nMid - 0.5) * 0.3) * smoothstep(0.42, 0.62, N.y + (nFine - 0.5) * 0.2);
@@ -164,7 +174,7 @@ void main() {
   float e = 0.35;
   float hx = texture2D(uNoiseTex, (xz + vec2(e, 0.0)) * 0.11).g - texture2D(uNoiseTex, (xz - vec2(e, 0.0)) * 0.11).g;
   float hz = texture2D(uNoiseTex, (xz + vec2(0.0, e)) * 0.11).g - texture2D(uNoiseTex, (xz - vec2(0.0, e)) * 0.11).g;
-  Nd = normalize(N + vec3(-hx, 0.0, -hz) * (0.5 + rockW * 2.2 + gravW * 1.2) * (1.0 - snowW * 0.7));
+  Nd = normalize(N + vec3(-hx, 0.0, -hz) * (0.5 + rockW * 2.2 * (1.0 - steep * 0.85) + gravW * 1.2) * (1.0 - snowW * 0.7));
 
   Paint s;
   s.albedo = col;

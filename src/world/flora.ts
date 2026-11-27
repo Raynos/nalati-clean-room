@@ -256,6 +256,15 @@ interface Inst {
   tilt: number;
 }
 
+/** At the foot of a face: level enough to stand on, with a wall within a few metres. */
+function underCliff(zone: Zone, x: number, z: number): boolean {
+  for (let k = 0; k < 6; k++) {
+    const a = (k / 6) * Math.PI * 2;
+    if (zone.slopeAt(x + Math.cos(a) * 5, z + Math.sin(a) * 5) > 0.95) return true;
+  }
+  return false;
+}
+
 const CHUNKS = 8;
 
 const _m = new THREE.Matrix4();
@@ -399,11 +408,15 @@ export class Flora {
         const iz = Math.round(z / rstep);
         const jx = x + (hash2(ix, iz, 61) - 0.5) * rstep;
         const jz = z + (hash2(ix, iz, 62) - 0.5) * rstep;
-        if (zone.roadDistAt(jx, jz) < 4 || nearPad(jx, jz, 2)) continue;
+        if (zone.roadDistAt(jx, jz) < 4 || nearPad(jx, jz, -3)) continue;
         zone.surfaceAt(jx, jz, s);
         const r = hash2(ix, iz, 63);
         let size = 0;
-        if (s.rock > 0.35 && r < 0.3) size = lerp(1.6, 5.5, Math.pow(hash2(ix, iz, 64), 2));
+        // talus: fallen blocks at the foot of a face (these may lie on the rim of a levelled floor; nothing else may)
+        if (r < 0.45 && zone.slopeAt(jx, jz) < 0.6 && underCliff(zone, jx, jz)) size = lerp(0.7, 3.4, Math.pow(hash2(ix, iz, 64), 1.6));
+        else if (nearPad(jx, jz, 2)) continue;
+        // (not on a face too steep to hold one: boulders hung on the wall under Eagle's Tooth like pillows)
+        else if (s.rock > 0.35 && r < 0.3 && zone.slopeAt(jx, jz) < 0.85) size = lerp(1.6, 5.5, Math.pow(hash2(ix, iz, 64), 2));
         else if (s.gravel > 0.5 && r < 0.2) size = lerp(0.25, 1.1, Math.pow(hash2(ix, iz, 64), 2));
         else if (s.alpine > 0.5 && r < 0.035) size = lerp(0.5, 2.0, hash2(ix, iz, 64));
         else if (r < 0.012 && s.forest < 0.3) size = lerp(0.4, 1.5, hash2(ix, iz, 64));

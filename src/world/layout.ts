@@ -128,7 +128,7 @@ export const ROADS: Road[] = [
   road('camp', 'Camp Path', 'trail', 1.8, [P(-8, 100), P(14, 98), P(36, 94), P(62, 100), P(86, 104)]),
   road('kurgan', 'Mound Path', 'trail', 1.6, [P(92, -5), P(104, 26), P(122, 52), P(132, 80), P(128, 106)]),
   road('ridge', 'Shepherds Ramp', 'trail', 1.6, [P(198, -3), P(206, -34), P(196, -66), P(176, -92), P(160, -112), P(138, -120)]),
-  road('plateau', 'Herd Track', 'trail', 1.5, [P(138, -120), P(160, -146), P(188, -168), P(214, -196), P(232, -226)]),
+  road('plateau', 'Herd Track', 'trail', 1.5, [P(138, -120), P(160, -146), P(178, -162), P(190, -180)]),
   road('meadow', 'Hunters Trail', 'trail', 1.3, [P(-9, 114), P(-40, 84), P(-92, 70), P(-134, 84), P(-172, 96)]),
 ];
 const roadById = new Map(ROADS.map((r) => [r.id, r]));
@@ -194,6 +194,9 @@ export const MOUNDS: Mound[] = [
 ];
 
 /** Flat pads pressed into the terrain (camp floor, yurts, arenas). */
+/** Tengri's Table, where the Storm Walker is fought from the saddle. */
+export const STORM_TABLE = { x: 190, z: -184, r: 44 };
+
 interface Pad {
   x: number;
   z: number;
@@ -210,6 +213,9 @@ const PADS: Pad[] = [
   { x: 150, z: -150, r: 12, soft: 14 }, // herders' summer yurt on the plateau
   { x: 0, z: 0, r: 9, soft: 10, y: 0 }, // crossroads
   { x: 190, z: 138, r: 17, soft: 9, y: 4.0 }, // Circle of the Watchers: a bluff built out over the river bend, level under every stone
+  // Tengri's Table: a level floor cut into the foot of Eagle's Tooth, wide enough to ride rings round a giant
+  // (half the ground the Storm Walker strode was the crag's own flank, where no horse would go)
+  { x: STORM_TABLE.x, z: STORM_TABLE.z, r: STORM_TABLE.r, soft: 14, y: 52 },
 ];
 
 /** True within `margin` metres of a levelled pad (camp, arenas, clearings). */
@@ -273,7 +279,7 @@ export const POIS: Poi[] = [
   { id: 'sky_grasslands', name: 'Sky Grasslands', kind: 'landmark', x: 172, z: -150, r: 80, desc: 'A meadow lifted into the clouds.' },
   { id: 'herd_yurt', name: "Horse-Master's Yurt", kind: 'npc', x: 150, z: -150, r: 8 },
   { id: 'herd_range', name: 'The Running Ground', kind: 'arena', x: 186, z: -128, r: 50 },
-  { id: 'storm_ground', name: "Tengri's Table", kind: 'arena', x: 190, z: -186, r: 40 },
+  { id: 'storm_ground', name: "Tengri's Table", kind: 'arena', x: 190, z: -184, r: 40 },
   { id: 'eagle_rock', name: 'Eagle Rock', kind: 'vista', x: 230, z: -78, r: 7 },
   { id: 'tarn', name: 'Mirror Tarn', kind: 'landmark', x: 118, z: -196, r: 12 },
   { id: 'lotus_mouth', name: 'Snow Lotus Valley', kind: 'landmark', x: -62, z: -54, r: 20 },
@@ -770,6 +776,8 @@ export class Zone {
     forest *= smoothstep(46, 58, Math.hypot(x - 172, z + 138));
     // the Ridge of Riders is bare: a skyline to ride, and to be seen riding
     if (ridgeQuery(x, z)) forest *= smoothstep(RQ.half + 1, RQ.half + 11, RQ.d);
+    // nothing grows on Tengri's Table
+    forest *= smoothstep(STORM_TABLE.r + 2, STORM_TABLE.r + 12, Math.hypot(x - STORM_TABLE.x, z - STORM_TABLE.z));
     // no trees on the burial mounds or crowding them: the dead lie under open sky, and the khan needs room to ride
     for (let i = 0; i < MOUNDS.length; i++) {
       const m = MOUNDS[i];

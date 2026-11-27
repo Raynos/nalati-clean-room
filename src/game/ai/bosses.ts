@@ -19,7 +19,8 @@ const BOLT_GAP = 0.35;
 
 function giantStride(a: Actor, w: AiWorld, dt: number, k: number): void {
   const m = a.mem;
-  const RAD = 45;
+  // his round keeps to the level of the Table (44 m), with room outside it for a horse at the gallop
+  const RAD = 30;
   const p = w.player;
   m.ga += ((a.def.speed * k) / RAD) * dt;
   let tx = a.homeX + Math.sin(m.ga + 0.35) * RAD;
