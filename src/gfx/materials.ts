@@ -29,6 +29,8 @@ export interface PaintOpts {
   nearFade?: boolean;
   /** With seeThrough: low boughs near the camera dissolve (trees whose crowns reach the ground). */
   prune?: boolean;
+  /** Wood under a crown stands in the crown's shade: brown vertices take less sky (a great tree's limbs). */
+  shadedBark?: boolean;
   /** Cut a dithered window through this when it stands between the camera and the rider (tree crowns). */
   seeThrough?: boolean;
   receiveShadow?: boolean;
@@ -47,6 +49,7 @@ export function paintMaterial(o: PaintOpts = {}): THREE.ShaderMaterial {
   if (o.nearFade) defines.NEARFADE = 1;
   if (o.seeThrough) defines.SEETHRU = 1;
   if (o.prune) defines.PRUNE = 1;
+  if (o.shadedBark) defines.BARK = 1;
   if (o.storm) defines.STORM = 1;
   const mat = new THREE.ShaderMaterial({
     defines,
@@ -191,6 +194,9 @@ export function paintMaterial(o: PaintOpts = {}): THREE.ShaderMaterial {
         #endif
         s.shadow = sh;
         s.ao = 1.0;
+        #ifdef BARK
+          if (vColor.r > vColor.g) s.ao = 0.3;
+        #endif
         s.wrap = uWrap;
         s.sheen = uSheen;
         s.gloss = uGloss + uWeather.x * 0.25;

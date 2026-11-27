@@ -829,7 +829,7 @@ export class Flora {
     for (const list of far) if (list.length) this.group.add(instanced(list, farGeo, farMat));
     for (const list of groves) if (list.length) this.group.add(instanced(list, groveGeo, farMat));
     {
-      const elm = instanced([{ x: lt.x, y: elmY - 0.25, z: lt.z, rot: 0.6, sx: ELM_H, sy: ELM_H, tilt: 0 }], elmGeo(901), poplarMat);
+      const elm = instanced([{ x: lt.x, y: elmY - 0.25, z: lt.z, rot: 0.6, sx: ELM_H, sy: ELM_H, tilt: 0 }], elmGeo(901), paintMaterial({ sway: 0.07, wrap: 0.6, sheen: 0.55, brush: 0.12, brushScale: 0.8, vary: 0.35, doubleSide: true, seeThrough: true, shadedBark: true }));
       this.group.add(elm);
       engine?.castShadow(elm);
     }
