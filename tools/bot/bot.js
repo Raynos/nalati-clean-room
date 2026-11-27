@@ -926,7 +926,7 @@ function* archery() {
       const after = g.logic.progress('mq_bow')?.counts[0] ?? before;
       if (after > before && firstHold < 0) {
         firstHold = hold;
-        if (hold > 0) note('archery: dead-centre aim misses high at the butts; counted after holding ' + hold.toFixed(2) + ' m low (' + shots + ' arrows)');
+        if (hold > 0) note('archery: first arrow counted only after holding ' + hold.toFixed(2) + ' m low (' + shots + ' arrows)');
       }
       if (after === before && keyNow() === key) hold = Math.min(0.9, hold + 0.15);
     }
@@ -1645,9 +1645,10 @@ export async function start(opts = {}) {
   if (B.opts.patchBow) {
     // survey only: emulate the presentation fix (game.ts wireAudio overwrites Combat's onShoot hook)
     const prev = g.player.onShoot;
+    // the arrow first, then the sound and the camera kick (kick first would lift every shot ~0.03 rad)
     g.player.onShoot = (cls, power) => {
-      prev?.(cls, power);
       g.combat.playerShoot(cls, power);
+      prev?.(cls, power);
     };
     log('PATCH: player.onShoot chained to combat.playerShoot (survey run, not honest)');
   }
