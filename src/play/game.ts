@@ -821,6 +821,8 @@ export class Game {
       if (mounted && strength > 0.9) this.rig.shake(0.035);
     };
     p.onJump = () => a.play('jump', { vol: 0.7 });
+    p.groundAt = (x, z) => this.world.zone.heightAt(x, z);
+    p.onBrink = () => a.play('horse_rear', { vol: 0.8 });
     p.onBalk = () => {
       // not in a fight (a horse shouldering a foe is not a horse refusing ground), and not nose to nose with someone
       // the rider has ridden up to speak to: a rider was told so twenty times in half an hour

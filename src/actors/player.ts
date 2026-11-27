@@ -35,6 +35,8 @@ export interface PlayerEnv {
 
 const FOOT = { r: 0.32, h: 1.76 };
 const RIDE = { r: 0.62, h: 2.5 };
+/** How far ahead (m) the horse looks for a brink. */
+const BRINK = [2.5, 4, 6];
 const COMBO: Record<string, Array<{ clip: string; dur: number; power: number; range: number; arc: number; lunge: number }>> = {
   sabre: [
     { clip: 'slash1', dur: 0.42, power: 1, range: 2.3, arc: 2.2, lunge: 2.6 },
@@ -146,6 +148,11 @@ export class Player {
   onJump: (() => void) | null = null;
   /** The horse will not take the ground ahead (a cliff, a crag): it has pushed at it and given up. */
   onBalk: (() => boolean) | null = null;
+  /** Terrain height (set by the game): the horse's sense of a brink. */
+  groundAt: ((x: number, z: number) => number) | null = null;
+  /** The horse checked at a cliff's edge from speed. */
+  onBrink: (() => void) | null = null;
+  private brinkCd = 0;
   onLand: ((speed: number) => void) | null = null;
   onDodge: (() => void) | null = null;
   onMount: ((mounted: boolean) => void) | null = null;
@@ -698,6 +705,26 @@ export class Player {
     if (live && input.hit('jump') && steed.jump()) this.onJump?.();
     this.vy -= 22 * dt;
     if (this.body.grounded && this.vy < 0) this.vy = -3;
+    // horse sense: no horse goes over a brink. Where the ground ahead falls away like a cliff it checks and holds
+    // (terrain against terrain, so a bridge deck over a river is not a brink)
+    this.brinkCd = Math.max(0, this.brinkCd - dt);
+    const push = Math.hypot(d.x, d.z);
+    if (this.groundAt && this.room === '' && push > 1e-4) {
+      const here = this.groundAt(this.pos.x, this.pos.z);
+      for (const far of BRINK) {
+        const fall = here - this.groundAt(this.pos.x + (d.x / push) * far, this.pos.z + (d.z / push) * far);
+        if (fall < far * 1.2 + 0.6) continue;
+        if (Math.abs(steed.speed) > GAITS.canter * 0.8 && this.brinkCd <= 0) {
+          this.brinkCd = 4;
+          steed.rearT = 0.7;
+          this.onBrink?.();
+        }
+        steed.speed *= Math.exp(-dt * 14);
+        d.x = 0;
+        d.z = 0;
+        break;
+      }
+    }
     const before = _w.copy(this.pos);
     this.body.move(d.x, this.vy * dt, d.z);
     // blocked by a tree or a cliff: the horse checks instead of grinding on
