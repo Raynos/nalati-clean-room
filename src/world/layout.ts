@@ -274,7 +274,7 @@ export const POIS: Poi[] = [
   { id: 'wolf_meadows', name: 'Wolf Meadows', kind: 'landmark', x: -120, z: 70, r: 60, desc: 'Grass taller than a saddle. The packs hunt here.' },
   { id: 'wolf_den', name: 'Den of the Grey Mother', kind: 'den', x: -200, z: 104, r: 16 },
   { id: 'lone_tree', name: 'The Wishing Elm', kind: 'landmark', x: -128, z: 44, r: 8 },
-  { id: 'poplar_grove', name: 'Poplar Shallows', kind: 'landmark', x: -150, z: 218, r: 30 },
+  { id: 'poplar_grove', name: 'Poplar Shallows', kind: 'landmark', x: -150, z: 204, r: 30 },
   { id: 'reed_marsh', name: 'Heron Marsh', kind: 'landmark', x: 150, z: 208, r: 30 },
   { id: 'kurgan_field', name: 'Field of Kings', kind: 'landmark', x: 150, z: 70, r: 80, desc: 'Burial mounds of riders older than any song.' },
   { id: 'stone_ring', name: 'Circle of the Watchers', kind: 'arena', x: 190, z: 138, r: 16 },
@@ -534,6 +534,17 @@ export function baseHeight(x: number, z: number): number {
     }
   }
 
+  // --- Poplar Shallows: the river spread thin over a wide bed of stones on the south bank, ankle deep, with bars
+  // of shingle standing dry between the threads of water
+  {
+    const sa = shallowsAt(x, z);
+    if (sa > 0) {
+      const n = fbm(x * 0.07 + 9, z * 0.07, 2, 66);
+      const floor = WATER_Y - 0.24 + smoothstep(0.53, 0.7, n) * 0.7;
+      h = lerp(h, floor, sa * smoothstep(5, 11, braidDist(x, z)));
+    }
+  }
+
   // --- the stream down Snow Lotus Valley, past the crossroads to the river
   if (streamField.query(x, z, tmp)) {
     h -= 1.25 * smoothstep(3.4, 0.9, tmp.d) * smoothstep(160, 146, z);
@@ -573,6 +584,14 @@ const padY: number[] = [];
 const HUT_SPUR = { x: -75.4, z: -101.8, dx: 19.5, dz: 14 };
 
 export const TARN = { x: 118, z: -196, r: 12.5, y: 58.4 };
+/** Poplar Shallows: an ellipse of ankle-deep water over shingle on the south bank, poplars on its bars and round it. */
+export const SHALLOWS = { x: -150, z: 203, rx: 40, rz: 20 };
+/** 1 inside Poplar Shallows, falling to 0 over its ragged rim. */
+export function shallowsAt(x: number, z: number): number {
+  const e = Math.hypot((x - SHALLOWS.x) / SHALLOWS.rx, (z - SHALLOWS.z) / SHALLOWS.rz);
+  if (e > 1.5) return 0;
+  return 1 - smoothstep(0.62, 1.14, e + (fbm(x * 0.05 + 20, z * 0.05, 2, 65) - 0.5) * 0.4);
+}
 /** Heron Marsh: an ellipse of pools and reed beds let into the south bank. */
 export const MARSH = { x: 150, z: 206, rx: 40, rz: 22 };
 /** 1 inside Heron Marsh, falling to 0 over its ragged rim. */
@@ -867,6 +886,14 @@ export class Zone {
       out.tall *= 1 - ma;
       out.flower *= 1 - ma * 0.85;
       out.pad = Math.max(out.pad, ma * (0.5 * smoothstep(0.42, 0.08, h - WATER_Y) + 0.35 * smoothstep(0, -0.3, h - WATER_Y)));
+    }
+    // Poplar Shallows: clean river stones under the water and on the bars
+    const sa = shallowsAt(x, z);
+    if (sa > 0) {
+      out.wet = Math.max(out.wet, sa);
+      out.gravel = Math.max(out.gravel, sa * 0.95);
+      out.tall *= 1 - sa;
+      out.flower *= 1 - sa;
     }
     out.hue = fbm(x * 0.008 + 3, z * 0.008 + 1, 2, 36);
     return out;
