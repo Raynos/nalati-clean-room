@@ -1170,6 +1170,12 @@ export class Game {
         rig.pitch = -0.1;
         steed.x = home.x + 3;
         steed.z = home.z - 3;
+        // nobody wakes empty-handed: someone has left kumis by you, so a fall never leaves you with nothing to drink
+        {
+          let pots = 0;
+          for (const e of this.logic.list()) if (e.item.kind === 'consumable' && e.item.heal) pots += e.count;
+          if (pots < 3) this.logic.add('kumis', 3 - pots);
+        }
         this.hud.banner('You fell', deep ? 'The barrow lets you go' : 'You wake by the fire', 'The steppe gives back what it takes. Ride on.', true);
         this.deadT = 0;
         engine.fx.grey = 0;
