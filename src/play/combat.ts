@@ -24,6 +24,35 @@ import type { ActorHit, EncounterHost, LiveTelegraph, PlayerHit, Projectile } fr
 
 const _a = new THREE.Vector3();
 const _b = new THREE.Vector3();
+/** A skill's shot (see Combat.skillShot). */
+export interface SkillShot {
+  /** Damage multiplier on weapon damage. */
+  power: number;
+  /** Sideways fan angle, radians. */
+  yaw?: number;
+  speed?: number;
+  force?: number;
+  /** Extra enemies it passes through. */
+  pierce?: number;
+  /** Blast radius where it lands. */
+  blast?: number;
+}
+
+/** A skill's blow (see Combat.skillMelee). */
+export interface SkillBlow {
+  cls: WeaponClass;
+  power: number;
+  range: number;
+  arc: number;
+  force: number;
+  look: 'ring' | 'arc' | 'line' | 'slam' | 'dash' | 'cry';
+  /** Mirror the cut. */
+  flip?: boolean;
+  /** Where a dash began. */
+  fx?: number;
+  fz?: number;
+}
+
 const _aim = { x: 0, y: 0, z: 0 };
 
 const CUE_SFX: Record<string, SfxId> = {
@@ -43,6 +72,8 @@ export class Combat implements EncounterHost {
   hitStop = 0;
   /** Seconds of slow motion left (boss kills). */
   slowMo = 0;
+  /** Multiplier on the player's blows and shots (the war cry). */
+  powerMul = 1;
   /** For the HUD: a hit marker to flash on the crosshair. */
   onMarker: ((kind: 'hit' | 'crit' | 'head' | 'kill') => void) | null = null;
   onPlayerHurt: ((amount: number, fromX: number, fromZ: number) => void) | null = null;
@@ -208,7 +239,7 @@ export class Combat implements EncounterHost {
     const force = clamp(0.32 + (s.power - 1) * 0.7 + s.gallop * 0.45, 0.3, 1);
     const hits = this.enc.melee({
       x: p.pos.x, y: p.pos.y, z: p.pos.z, yaw, range: s.range + (s.mounted ? 0.7 : 0), arc: s.arc,
-      hit: { weaponClass: s.cls, power: s.power, mounted: s.mounted, gallop: s.gallop }, force,
+      hit: { weaponClass: s.cls, power: s.power * this.powerMul, mounted: s.mounted, gallop: s.gallop }, force,
     });
     if (hits.length === 0) return;
     let stop = 0.05 + (s.power - 1) * 0.05;
@@ -230,12 +261,12 @@ export class Combat implements EncounterHost {
     this.engine.fx.punch = Math.max(this.engine.fx.punch, 0.35 + force * 0.5);
   }
 
-  private playerShoot(cls: WeaponClass, power: number): void {
+  private playerShoot(cls: WeaponClass, power: number, o: SkillShot | null = null): void {
     const p = this.player;
     const cam = this.engine.camera;
     const dir = this.rig.aimDir(_a);
     const bow = cls === 'bow';
-    const speed = bow ? lerp(42, 80, power) : 36;
+    const speed = o?.speed ?? (bow ? lerp(42, 80, power) : 36);
     const gravity = bow ? 7 : 11;
     const ox = cam.position.x + dir.x * 0.55;
     const oy = cam.position.y + dir.y * 0.55 - 0.06;
@@ -261,12 +292,128 @@ export class Combat implements EncounterHost {
       tz = oz + dir.z * d;
     }
     _b.set(tx - ox, ty - oy, tz - oz).normalize();
+    if (o?.yaw) {
+      // fan the shot out sideways
+      const c = Math.cos(o.yaw);
+      const sn = Math.sin(o.yaw);
+      const bx = _b.x * c + _b.z * sn;
+      _b.z = _b.z * c - _b.x * sn;
+      _b.x = bx;
+    }
     this.enc.fire({
       kind: bow ? 'arrow' : 'javelin', x: ox, y: oy, z: oz, dx: _b.x, dy: _b.y, dz: _b.z, speed, gravity,
-      hit: { weaponClass: cls, power: bow ? lerp(0.45, 1.25, power) * (power > 0.97 ? 1.12 : 1) : 1.7, mounted: p.mounted, gallop: p.mounted ? clamp(p.speed / 14.8, 0, 1) : 0 },
-      force: bow ? 0.25 + power * 0.4 : 0.8,
-      radius: 0,
+      hit: { weaponClass: cls, power: (o?.power ?? (bow ? lerp(0.45, 1.25, power) * (power > 0.97 ? 1.12 : 1) : 1.7)) * this.powerMul, mounted: p.mounted, gallop: p.mounted ? clamp(p.speed / 14.8, 0, 1) : 0 },
+      force: o?.force ?? (bow ? 0.25 + power * 0.4 : 0.8),
+      radius: o?.blast ?? 0,
+      pierce: o?.pierce ?? 0,
     });
+  }
+
+  /** A skill's shot from the eye: an arrow or javelin with its own power, fan angle, pierce or blast. */
+  skillShot(cls: WeaponClass, o: SkillShot): void {
+    this.playerShoot(cls, 1, o);
+    this.audio.play(cls === 'bow' ? 'bow_release' : 'javelin_throw', { vol: 0.9 });
+    this.rig.punchFov(o.blast || o.pierce ? 4 : 1.5);
+  }
+
+  /**
+   * A skill's blow. Like a swing, but the skill gives its shape and its look:
+   * 'ring' a full turn of the blade, 'arc' a wide cut, 'line' a thrust of
+   * light, 'slam' a shock through the ground, 'dash' a streak from (fx, fz)
+   * to the rider then a cut, 'cry' a ring of breath and no blade.
+   */
+  skillMelee(o: SkillBlow): number {
+    const p = this.player;
+    const fx = this.fx;
+    const yaw = p.yaw;
+    const sx = Math.sin(yaw);
+    const sz = Math.cos(yaw);
+    const mounted = p.mounted;
+    const range = o.range + (mounted ? 0.9 : 0);
+    const gy = this.world.zone.heightAt(p.pos.x, p.pos.z);
+    const base = p.room ? p.pos.y : gy;
+    const cy = p.pos.y + (mounted ? 2.0 : 1.15);
+    const warm = o.cls === 'axe';
+    const tint = warm ? 0xffd9a8 : 0xeaf4ff;
+    switch (o.look) {
+      case 'ring': {
+        // the blade's whole turn: a bright wheel of streaks at the edge's height, a ring racing out under it
+        const dir = o.flip ? -1 : 1;
+        const cr = warm ? 1.9 : 1.5;
+        const cg = warm ? 1.5 : 1.7;
+        const cb = warm ? 1.0 : 2.0;
+        for (let i = 0; i < 40; i++) {
+          const a = (i / 40) * 6.283;
+          const r = range * (0.72 + (i % 4) * 0.09);
+          const ca = Math.cos(a);
+          const sa = Math.sin(a);
+          fx.particles.emit(1, p.pos.x + sa * r, cy - 0.15 + (i % 3) * 0.06, p.pos.z + ca * r, ca * 15 * dir, 0, -sa * 15 * dir, 0.2, 0.16, 0.02, cr, cg, cb, 0, 2, (i / 40) * 0.07);
+        }
+        fx.shock(p.pos.x, cy - 0.5, p.pos.z, range * 2.2, cr * 0.8, cg * 0.8, cb * 0.8, 0.28);
+        fx.dust(p.pos.x + sx * range * 0.5, base, p.pos.z + sz * range * 0.5, 1.2);
+        fx.dust(p.pos.x - sx * range * 0.5, base, p.pos.z - sz * range * 0.5, 1.2);
+        break;
+      }
+      case 'arc':
+        fx.arc(p.pos.x + sx * 0.15, cy, p.pos.z + sz * 0.15, yaw, o.flip ? 0.9 : 0.08, range, Math.min(o.arc, 5.6), o.flip ? -1 : 1, tint, 0.26);
+        break;
+      case 'dash': {
+        const x0 = o.fx ?? p.pos.x;
+        const z0 = o.fz ?? p.pos.z;
+        const n = 14;
+        for (let i = 0; i < n; i++) {
+          const t = i / (n - 1);
+          fx.particles.emit(1, x0 + (p.pos.x - x0) * t, cy - 0.1 + (Math.random() - 0.5) * 0.5, z0 + (p.pos.z - z0) * t, sx * 9, 0, sz * 9, 0.22 + t * 0.12, 0.1, 0.01, 1.3, 1.5, 1.8);
+        }
+        fx.arc(p.pos.x + sx * 0.15, cy, p.pos.z + sz * 0.15, yaw, 1.0, range, 2.6, 1, 0xd8ecff, 0.26);
+        break;
+      }
+      case 'line':
+        for (let i = 0; i < 12; i++) {
+          const d = 0.8 + (i / 11) * (range - 0.8);
+          fx.particles.emit(1, p.pos.x + sx * d, cy - 0.1, p.pos.z + sz * d, sx * 22, 0, sz * 22, 0.16, 0.13, 0.02, 1.6, 1.45, 1.1);
+        }
+        fx.shock(p.pos.x + sx * range, cy - 0.2, p.pos.z + sz * range, 1.4, 1.5, 1.3, 1.0, 0.3);
+        break;
+      case 'slam': {
+        const ix = p.pos.x + sx * 1.3;
+        const iz = p.pos.z + sz * 1.3;
+        fx.shock(ix, base + 0.1, iz, range * 2.2, 1.5, 1.15, 0.7, 0.5);
+        fx.shock(ix, base + 0.1, iz, range * 1.2, 1.7, 1.4, 1.0, 0.35);
+        for (let i = 0; i < 7; i++) {
+          const a = (i / 7) * 6.283;
+          fx.dust(ix + Math.cos(a) * range * 0.55, base, iz + Math.sin(a) * range * 0.55, 2.2);
+        }
+        for (let i = 0; i < 18; i++) {
+          const a = Math.random() * 6.283;
+          const v = 2 + Math.random() * 4;
+          fx.particles.emit(2, ix + Math.cos(a) * 0.6, base + 0.2, iz + Math.sin(a) * 0.6, Math.cos(a) * v, 4 + Math.random() * 5, Math.sin(a) * v, 0.8 + Math.random() * 0.5, 0.1 + Math.random() * 0.12, 0.03, 0.36, 0.28, 0.2, 15, 0.2);
+        }
+        this.audio.play('land_heavy', { vol: 1 });
+        this.rig.shake(0.6);
+        break;
+      }
+      case 'cry':
+        fx.shock(p.pos.x, base + 0.3, p.pos.z, range * 2.2, 1.6, 1.2, 0.7, 0.6);
+        fx.shock(p.pos.x, cy, p.pos.z, range * 1.2, 1.6, 1.3, 0.9, 0.45);
+        fx.dust(p.pos.x, base, p.pos.z, 2.4, 0.6, 0.52, 0.4, 1.2);
+        break;
+    }
+    const surf = this.world.surface(p.pos.x + sx * range * 0.5, p.pos.z + sz * range * 0.5);
+    if (!mounted && !p.room && surf.tall > 0.3 && o.look !== 'cry') fx.cuttings(p.pos.x + sx * range * 0.4, gy + 0.3, p.pos.z + sz * range * 0.4, 22, sx * 3, sz * 3);
+
+    const gallop = mounted ? clamp(p.speed / 14.8, 0, 1) : 0;
+    const hits = this.enc.melee({
+      x: p.pos.x, y: p.pos.y, z: p.pos.z, yaw, range: range + (mounted ? 0.7 : 0), arc: o.arc,
+      hit: { weaponClass: o.cls, power: o.power * this.powerMul, mounted, gallop }, force: o.force,
+    });
+    if (hits.length === 0) return 0;
+    let stop = 0.07 + Math.min(0.08, o.power * 0.03);
+    for (const h of hits) if (h.killed) stop += 0.03;
+    this.hitStop = Math.max(this.hitStop, Math.min(0.2, stop));
+    this.rig.shake(0.3 + o.force * 0.3);
+    this.engine.fx.punch = Math.max(this.engine.fx.punch, 0.5 + o.force * 0.4);
+    return hits.length;
   }
 
   // ---------------------------------------------------------------- EncounterHost

@@ -109,6 +109,14 @@ export class Player {
   private struck = false;
   private comboReset = 0;
   private dashT = 0;
+  /** Forward speed of a skill's rush (0: an ordinary dodge). */
+  private rushSpeed = 0;
+  /** A skill move is playing: the body commits like a swing but strikes when the skill says. */
+  private skilling = false;
+  /** Whole-body spin for a whirling cut: seconds left, length, turns. */
+  private spinT = 0;
+  private spinDur = 1;
+  private spinTurns = 0;
   private dashDir = new THREE.Vector3();
   private coyote = 0;
   private vy = 0;
@@ -211,6 +219,54 @@ export class Player {
     this.teleport(x, y, z);
   }
 
+  /** True when a skill move may start: alive, not mid-swing, not dashing, not being broken in. */
+  get canAct(): boolean {
+    return this.alive && !this.frozen && !this.act && this.dashT <= 0 && !this.bronc;
+  }
+
+  /** Pay stamina for a skill; breath comes back after the usual pause. False (and nothing spent) if there is not enough. */
+  spend(cost: number): boolean {
+    if (this.stamina < cost) {
+      this.staminaWarn = 0.6;
+      return false;
+    }
+    this.stamina -= cost;
+    this.regenDelay = 3.5;
+    return true;
+  }
+
+  /** Skill move: play `clip` for `dur` seconds, stepping in with `lunge`; the skill itself times the hits. Draws the melee weapon if asked. */
+  perform(clip: string, dur: number, lunge = 0, melee = true): void {
+    if (melee && this.hand !== 'melee') {
+      this.hand = 'melee';
+      this.human.hold('melee');
+    }
+    this.startAct(clip, dur);
+    this.swingInfo = null;
+    this.skilling = true;
+    this.queued = false;
+    this.lunge = lunge;
+    this.combo = 0;
+    this.crouching = false;
+    this.regenDelay = 3.5;
+  }
+
+  /** Skill move: the whole body turns `turns` times over `dur` seconds. */
+  spin(dur: number, turns: number): void {
+    this.spinT = dur;
+    this.spinDur = dur;
+    this.spinTurns = turns;
+  }
+
+  /** Skill move: a rush straight ahead at `speed` for `dur` seconds, untouchable on the way. */
+  rush(dur: number, speed: number): void {
+    this.dashT = dur;
+    this.rushSpeed = speed;
+    this.dashDir.set(Math.sin(this.yaw), 0, Math.cos(this.yaw));
+    this.iframes = Math.max(this.iframes, dur + 0.12);
+    this.regenDelay = 3.5;
+  }
+
   private startAct(name: string, dur: number): void {
     this.act = name;
     this.actT = 0;
@@ -218,6 +274,7 @@ export class Player {
     this.struck = false;
   }
   private endAct(): void {
+    this.skilling = false;
     this.act = '';
     this.actT = 0;
     this.queued = false;
@@ -356,6 +413,7 @@ export class Player {
         this.stamina -= 18;
         this.regenDelay = 3.6;
         this.dashT = 0.36;
+        this.rushSpeed = 0;
         this.iframes = 0.3;
         if (mag > 0.2) this.dashDir.set(wx, 0, wz).normalize();
         else this.dashDir.set(-Math.sin(this.yaw), 0, -Math.cos(this.yaw));
@@ -407,7 +465,14 @@ export class Player {
       s.speed = 0;
     } else {
       root.position.copy(this.pos);
-      root.rotation.set(0, this.yaw, 0);
+      let spin = 0;
+      if (this.spinT > 0) {
+        this.spinT -= dt;
+        const u = clamp(1 - this.spinT / this.spinDur, 0, 1);
+        // fast through the middle, settling back to the facing
+        spin = this.spinTurns * 6.2832 * (u * u * (3 - 2 * u));
+      }
+      root.rotation.set(0, this.yaw + spin, 0);
       this.twist = damp(this.twist, 0, 14, dt);
       s.lookYaw = 0;
     }
@@ -511,7 +576,7 @@ export class Player {
   private moveFoot(dt: number, input: Input, rig: CameraRig, mag: number, wx: number, wz: number, live: boolean, first: boolean): void {
     const body = this.body;
     const grounded = body.grounded;
-    const acting = this.act !== '' && this.swingInfo !== null;
+    const acting = this.act !== '' && (this.swingInfo !== null || this.skilling);
     let top = mag < 0.55 ? 2.5 : 5.9;
     if (this.sprinting) top = 7.8;
     if (this.crouching) top = Math.min(top, 2.2);
@@ -546,7 +611,8 @@ export class Player {
     }
     if (this.dashT > 0) {
       this.dashT -= dt;
-      const k = lerp(4.5, 11.5, clamp(this.dashT / 0.36, 0, 1));
+      const k = this.rushSpeed > 0 ? this.rushSpeed : lerp(4.5, 11.5, clamp(this.dashT / 0.36, 0, 1));
+      if (this.dashT <= 0) this.rushSpeed = 0;
       this.vel.x = this.dashDir.x * k;
       this.vel.z = this.dashDir.z * k;
       this.yaw = dampAngle(this.yaw, Math.atan2(this.dashDir.x, this.dashDir.z), 20, dt);

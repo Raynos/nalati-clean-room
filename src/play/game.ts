@@ -30,6 +30,7 @@ import { SkyViews } from './skyviews.ts';
 import { WorldViews } from './worldviews.ts';
 import { G } from '../gfx/globals.ts';
 import { Front } from '../ui/front.ts';
+import { Skills } from './skills.ts';
 import { Menus } from '../ui/menus.ts';
 import { paintMap } from '../ui/mappaint.ts';
 import { POIS } from '../world/layout.ts';
@@ -60,6 +61,8 @@ export class Game {
   private params = new URLSearchParams(location.search);
   private phase: TimePhase = 'day';
   private deadT = 0;
+  /** Weapon skills on the slots beside the attack button. */
+  private skills!: Skills;
   /** Title, death and ending cards. */
   private front!: Front;
   private titleT = 0;
@@ -174,6 +177,9 @@ export class Game {
       this.player.hp = this.player.maxHp;
     });
     this.bus.on('flag:set', () => this.syncPlayer());
+    this.bus.on('level:up', (e) => {
+      for (const sk of Object.values(this.logic.data.skills)) if (sk.unlockLevel === e.level) this.hud.banner('New skill', sk.name, sk.desc);
+    });
     this.bus.on('enemy:killed', (e) => {
       if (e.def.id !== 'altyn_khan') return;
       this.fallen.set(e.x, e.y, e.z);
@@ -183,7 +189,10 @@ export class Game {
     });
 
     this.combat = new Combat(engine, world, physics, this.player, this.rig, audio, this.logic, this.bus, input, document.getElementById('ui') as HTMLElement);
+    this.skills = new Skills(this.logic, this.player, this.combat, this.rig, audio);
+    this.skills.onDeny = () => audio.play('ui_error', { vol: 0.35 });
     this.combat.onPlayerDeath = () => {
+      this.skills.reset();
       this.deadT = 0.001;
       audio.stinger('death');
       this.bus.emit('player:died', {});
@@ -591,6 +600,7 @@ export class Game {
     hs.camYaw = rig.yaw;
     hs.bodyYaw = player.yaw;
     hs.inCombat = combat.inCombat;
+    this.skills.fill(hs.skills);
     hs.hidden = this.params.has('nohud') || !!this.director.dialogue || this.fading || this.menus.open !== '' || this.front.open !== '' || this.fallenT > 0 || this.deadT > 0.7;
     const pr = this.director.prompt;
     if (pr) {
@@ -943,6 +953,13 @@ export class Game {
     // ---- the sky: weather drifts, the eagle flies, animals graze and bolt
     const sr = combat.enc.player;
     if (!held && input.hit('eagle') && player.alive) this.eagleOrder();
+    // weapon skills
+    if (!held && player.alive) {
+      if (input.hit('skill1')) this.skills.use(0);
+      if (input.hit('skill2')) this.skills.use(1);
+      if (input.hit('skill3')) this.skills.use(2);
+    }
+    this.skills.update(dt);
     this.weather.update(dt, sr);
     world.sky.storm = damp(world.sky.storm, this.weather.storm, 1.2, dt);
     G.uCloud.value.z = damp(G.uCloud.value.z, clamp(0.4 + this.weather.cloud * 0.8, 0.3, 0.97), 0.5, dt);
