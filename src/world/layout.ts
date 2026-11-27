@@ -416,7 +416,9 @@ export function baseHeight(x: number, z: number): number {
       const side = smoothstep(1500, 3200, Math.abs(x)) * smoothstep(900, -400, z);
       if (side > 0) hills = lerp(hills, Math.max(hills, 120 + ridged(x * 0.0017, z * 0.0017 + 3, 4, 17) * 420), side);
       // the roads leave through open valleys
-      const vx = Math.exp(-(x * x) / (2 * 46 * 46)) * smoothstep(1500, 300, Math.abs(z));
+      // (the south road's valley swings east as it goes, so the eye meets hills and not a slot cut to the horizon)
+      const xs = x - (z > 0 ? 260 * smoothstep(300, 1000, z) : 0);
+      const vx = Math.exp(-(xs * xs) / (2 * 46 * 46)) * smoothstep(1500, 300, Math.abs(z));
       const vz = Math.exp(-(z * z) / (2 * 46 * 46)) * smoothstep(1500, 300, Math.abs(x));
       hills *= 1 - 0.88 * Math.max(vx, vz);
       // the river keeps its bed east and west
@@ -450,7 +452,8 @@ export function baseHeight(x: number, z: number): number {
   }
 
   // --- south bank: low poplar hills climbing back to road level
-  const sb = smoothstep(200, 236, z);
+  // (only the bank itself: beyond the zone the far hills stand, or the whole south would lie flat to the horizon)
+  const sb = smoothstep(200, 236, z) * (1 - smoothstep(330, 1000, z));
   h = lerp(h, 0.6 + (fbm(x * 0.02, z * 0.02 + 8, 3, 21) - 0.45) * 9 * smoothstep(30, 110, Math.abs(x)), sb);
 
   // --- the braided river
