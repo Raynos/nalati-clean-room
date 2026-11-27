@@ -22,6 +22,8 @@ import { Director } from './director.ts';
 import type { Spot } from './director-types.ts';
 import { roomAt } from './dungeon-plan.ts';
 import { People } from './people.ts';
+import { Barrow } from '../world/barrow.ts';
+import { G } from '../gfx/globals.ts';
 import { Menus } from '../ui/menus.ts';
 import { paintMap } from '../ui/mappaint.ts';
 import { POIS } from '../world/layout.ts';
@@ -56,6 +58,11 @@ export class Game {
   readonly view: ViewModel;
   readonly director: Director;
   readonly people: People;
+  readonly barrow: Barrow;
+  private under = false;
+  private surfFog = new THREE.Vector4();
+  private surfShadow = new THREE.Vector4();
+  private surfCloud = 0;
   readonly menus: Menus;
   private fadeEl: HTMLDivElement;
   private fading = false;
@@ -164,6 +171,7 @@ export class Game {
       restUntil: (phase) => this.restUntil(phase),
       onDoor: (id) => {
         if (id === 'barrow_door') world.props.setBarrowOpen(true);
+        else if (id === 'gold_door') this.barrow.setGoldOpen(true);
         audio.play('stone_slam', { vol: 0.9 });
         this.rig.shake(0.5);
       },
@@ -189,6 +197,9 @@ export class Game {
     }, { actors: this.combat.enc.actors });
     this.combat.rooms = this.director;
     if (this.director.barrowOpen()) world.props.setBarrowOpen(true, true);
+    this.barrow = new Barrow(physics);
+    engine.scene.add(this.barrow.group);
+    if (this.director.goldOpen()) this.barrow.setGoldOpen(true, true);
     this.people = new People(engine, this.logic, this.director);
     engine.scene.add(this.people.group);
     this.menus = new Menus(ui, {
@@ -602,6 +613,7 @@ export class Game {
       if (this.deadT > 3.6) {
         const home = getPoi('start');
         combat.enc.clear();
+        player.room = '';
         player.revive(home.x, world.zone.heightAt(home.x, home.z) + 0.1, home.z);
         steed.x = home.x + 3;
         steed.z = home.z - 3;
@@ -647,6 +659,38 @@ export class Game {
     audio.update(rawDt);
 
     world.update(dt, engine.camera, engine);
+    // ---- under the mounds: no sky, torch light on every body
+    const under = player.room !== '';
+    if (under !== this.under) {
+      this.under = under;
+      player.setUnderground(under);
+      world.setSurface(!under);
+      if (under) {
+        this.surfFog.copy(G.uFog.value);
+        this.surfShadow.copy(G.uShadowParams.value);
+        this.surfCloud = G.uCloud.value.w;
+      } else {
+        G.uFog.value.copy(this.surfFog);
+        G.uShadowParams.value.copy(this.surfShadow);
+        G.uCloud.value.w = this.surfCloud;
+      }
+    }
+    this.barrow.update(dt, player.pos.x, player.pos.y, player.pos.z, player.room);
+    if (under) {
+      const b = this.barrow;
+      G.uSunDir.value.copy(b.keyDir);
+      G.uSunColor.value.setRGB(1.5, 0.8, 0.38).multiplyScalar(b.keyPower);
+      G.uAmbSky.value.setRGB(0.1, 0.12, 0.22);
+      G.uAmbGround.value.setRGB(0.13, 0.085, 0.07);
+      G.uFogColor.value.setRGB(0.02, 0.018, 0.04);
+      G.uFogSun.value.setRGB(0.02, 0.018, 0.04);
+      G.uFog.value.set(0.021, 0, -100, 0.94);
+      G.uShadowParams.value.y = -2;
+      G.uShadowParams.value.z = -1;
+      G.uCloud.value.w = 0;
+      G.uWeather.value.set(0, 0, 0, 0);
+      engine.fx.exposure = 0.92;
+    }
     engine.render(rawDt);
     input.endFrame();
   }

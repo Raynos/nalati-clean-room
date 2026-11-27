@@ -38,6 +38,17 @@ export class World {
     engine.scene.add(this.props.group);
   }
 
+  /** Hide everything above ground while the rider is in the barrow. */
+  setSurface(on: boolean): void {
+    this.sky.mesh.visible = on;
+    this.terrain.mesh.visible = on;
+    this.terrain.backdrop.visible = on;
+    this.grass.group.visible = on;
+    this.water.group.visible = on;
+    this.flora.group.visible = on;
+    this.props.group.visible = on;
+  }
+
   /** Height you can stand on: the terrain, or a deck above it (the bridge). */
   ground(x: number, z: number): number {
     const h = this.zone.heightAt(x, z);
