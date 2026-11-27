@@ -1286,6 +1286,21 @@ function* fightUntilClear(range, maxSec) {
   }
 }
 
+/**
+ * Walk back through rooms already fought (after falling and coming in again):
+ * whatever wakes and comes at you is put down where it stands, not dragged
+ * along to the next fight (running the hall with three wights on your back
+ * left the bot at a quarter health in front of the chasm archers).
+ */
+function* throughBarrow(x, z, tol) {
+  for (let k = 0; k < 10; k++) {
+    yield* travelTo(x, z, { tol, timeout: 60, until: () => !!threat(8) });
+    if (dist(x, z) <= tol + 0.5) return;
+    if (!threat(8)) return; // travel gave up on its own
+    yield* fightUntilClear(12, 25);
+  }
+}
+
 function* barrowChasm() {
   const key = keyNow();
   if (!g.player.room) yield* enterBarrow();
@@ -1306,19 +1321,20 @@ function* barrowChasm() {
 
 function* barrowGuardian() {
   if (!g.player.room) yield* enterBarrow();
-  yield* travelTo(BARROW_WAY.chasmEast.x, BARROW_WAY.chasmEast.z, { tol: 2 });
+  yield* throughBarrow(BARROW_WAY.chasmEast.x, BARROW_WAY.chasmEast.z, 2);
   yield* hunt({ enemy: 'tomb_guardian' }, [{ x: 168, z: 64, r: 4 }], { range: 60 });
 }
 
 function* khanGate() {
   if (!g.player.room) yield* enterBarrow();
-  if (g.player.room !== 'guardian_vault' && g.player.room !== 'gold_chamber') yield* travelTo(BARROW_WAY.vault.x, BARROW_WAY.vault.z, { tol: 2 });
+  if (g.player.room !== 'guardian_vault' && g.player.room !== 'gold_chamber') yield* throughBarrow(BARROW_WAY.vault.x, BARROW_WAY.vault.z, 2);
   yield* useDoor('gold_door', GOLD_DOOR.x, GOLD_DOOR.z - 2.4);
 }
 
 function* khanFight() {
   const key = keyNow();
   if (!g.player.room) yield* enterBarrow();
+  if (g.player.room !== 'guardian_vault' && g.player.room !== 'gold_chamber') yield* throughBarrow(BARROW_WAY.vault.x, BARROW_WAY.vault.z, 2);
   yield* travelTo(BARROW_WAY.gold.x, BARROW_WAY.gold.z - 4, { tol: 2, until: () => !!g.combat.enc.actors.find((a) => a.alive && a.def.archetype === 'khan' && sameRoom(a) && dist(a.x, a.z) < 14) });
   yield* hunt({ archetype: 'khan' }, [{ x: 168, z: 88, r: 4 }], { range: 60 });
   void key;
@@ -1696,6 +1712,15 @@ function brain() {
     if (B.opts.grind && q && g.logic.level < need && !B.cur.grinded && !g.player.room && !g.riding.busy) {
       B.cur.grinded = true;
       B.task = grindTo(need);
+    } else if (B.taskRuns > 0 && potionCount() < 3 && g.logic.tenge >= 60 && !g.player.room && !g.riding.busy && B.lastShop < B.t - 90) {
+      // fell with the flasks gone: ride back to the healer before going in again (a player would)
+      B.lastShop = B.t;
+      B.task = (function* () {
+        log('out of flasks (' + potionCount() + '): back to the healer first');
+        yield* shopAt('healer');
+        B.taskRuns = 1;
+        B.task = null;
+      })();
     } else B.task = planFor(B.cur ? B.cur.key : 'none');
     B.taskRuns++;
     if (B.taskRuns > 1) log(`re-planning ${B.cur ? B.cur.key : ''} (#${B.taskRuns})`);
