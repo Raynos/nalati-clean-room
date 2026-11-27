@@ -1239,6 +1239,8 @@ export class Game {
 
     world.update(dt, engine.camera, engine);
     G.uFocus.value.set(player.pos.x, player.pos.y + (player.mounted ? 2.2 : 1.2), player.pos.z, 1 - rig.fp);
+    // a staged shot (talk, title, the khan's fall) frames bodies on purpose: nothing dissolves there
+    G.uNearFade.value = rig.cine ? 0 : 1 - rig.fp;
     // in among the trees? (two or more trunks within a few strides): then low boughs part around the camera
     this.thicketT -= rawDt;
     if (this.thicketT <= 0) {
