@@ -606,7 +606,9 @@ export class Game {
     hs.inCombat = combat.inCombat;
     this.skills.fill(hs.skills);
     hs.hidden = this.params.has('nohud') || !!this.director.dialogue || this.fading || this.menus.open !== '' || this.front.open !== '' || this.fallenT > 0 || this.deadT > 0.7;
-    const pr = this.director.prompt;
+    // mid-race or mid-match nobody stops to talk: no prompts for people by the course
+    const sporting = this.riding.race !== null || this.riding.kokpar !== null;
+    const pr = sporting ? null : this.director.prompt;
     if (pr) {
       this.prompt.icon = pr.icon === 'hand' || pr.icon === 'pick' ? 'interact' : pr.icon === 'board' ? 'scroll' : pr.icon;
       this.prompt.text = pr.text;
@@ -877,7 +879,7 @@ export class Game {
     }
     // use what is in front of you; the horse answers the whistle button when it is beside you
     const riding = this.riding;
-    if (!held && input.hit('interact') && director.prompt && player.alive) {
+    if (!held && input.hit('interact') && director.prompt && player.alive && riding.race === null && riding.kokpar === null) {
       director.interact();
       input.pressed.delete('interact');
     } else if (!held && player.alive && (input.hit('interact') || input.hit('attack')) && (riding.canLeap || riding.kokpar?.canGrab || (riding.offer && !riding.busy && input.hit('interact')))) {
