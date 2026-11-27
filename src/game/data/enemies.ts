@@ -168,7 +168,7 @@ const specs: Record<string, Spec> = {
     loot: [{ item: 'trophy_moss', chance: 1 }, { item: 'watcher_eye', chance: 1 }, { item: 'stone_shard', chance: 1, min: 3, max: 4 }, { item: 'jav_ash', chance: 0.35 }],
   },
   stone_captain: {
-    name: 'Captain of the Watchers', title: 'First of the Balbals', archetype: 'stone', tier: 'elite', level: 9, look: 'ember',
+    name: 'Captain of the Watchers', title: 'First of the Balbals', archetype: 'stone', tier: 'elite', level: 8, look: 'ember',
     loot: [{ item: 'trophy_captain', chance: 1 }, { item: 'axe_watcher', chance: 1 }, { item: 'watcher_eye', chance: 1 }, { item: 'stone_shard', chance: 1, min: 3, max: 5 }],
   },
 
@@ -186,7 +186,7 @@ const specs: Record<string, Spec> = {
     loot: [{ item: 'trophy_faceless', chance: 1 }, { item: 'pale_hair', chance: 1, min: 3, max: 4 }, { item: 'sabre_moon', chance: 0.35 }, { item: 'draught', chance: 0.6 }],
   },
   ghost_bek: {
-    name: 'Kara Bek', title: 'Standard-Bearer of the Host', archetype: 'ghostRider', tier: 'elite', level: 11, look: 'black',
+    name: 'Kara Bek', title: 'Standard-Bearer of the Host', archetype: 'ghostRider', tier: 'elite', level: 10, look: 'black',
     loot: [{ item: 'trophy_bek', chance: 1 }, { item: 'spear_bek', chance: 1 }, { item: 'boots_host', chance: 1 }, { item: 'pale_hair', chance: 1, min: 3, max: 4 }],
   },
 

@@ -299,9 +299,18 @@ export function createLogic(bus: Bus, world: WorldQuery, storage?: StorageLike, 
   const stats = (): DerivedStats => deriveStats(S.level, gearItems(), S.buffs);
   const toNext = (): number => (S.level >= MAX_LEVEL ? 0 : XP_TO_NEXT[S.level]);
 
+  /** Level of the main quest the story has reached (the first one not yet finished). */
+  const storyLevel = (): number => {
+    for (const id of DATA.mainOrder) if (!S.completions[id]) return QUESTS[id].level;
+    return MAX_LEVEL;
+  };
+
   function addXp(amount: number): void {
     if (S.level >= MAX_LEVEL || amount <= 0) return;
-    const gained = Math.round(amount * (1 + xpBonus(gearItems())));
+    // the story pulls a rider up: behind the main quest's level, everything teaches faster, so
+    // someone who only follows the story still meets each chapter near its level
+    const behind = Math.min(3, Math.max(0, storyLevel() - S.level));
+    const gained = Math.round(amount * (1 + xpBonus(gearItems())) * (1 + 0.5 * behind));
     S.xp += gained;
     let levelled = false;
     while (S.level < MAX_LEVEL && S.xp >= XP_TO_NEXT[S.level]) {
