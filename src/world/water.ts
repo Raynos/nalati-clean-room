@@ -28,6 +28,7 @@ uniform float uMode;   // 0 still/level plane (depth from terrain), 1 ribbon (st
 uniform vec3 uShallow;
 uniform vec3 uDeep;
 uniform float uSpeed;
+uniform vec3 uBasin;   // still water only: centre x, z and radius of the basin it lies in (radius 0: unbounded)
 
 void main() {
   vec2 xz = vWorld.xz;
@@ -35,6 +36,8 @@ void main() {
   if (uMode < 0.5) {
     depth = vWorld.y - terrainHeight(xz);
     if (depth < 0.0) discard;
+    // past the lip of its bowl the hill falls away under the plane: no water hangs in the air there
+    if (uBasin.z > 0.0 && distance(xz, uBasin.xy) > uBasin.z) discard;
   }
   vec2 flow = normalize(vFlow + 1e-4);
   vec2 perp = vec2(-flow.y, flow.x);
@@ -101,7 +104,7 @@ void main() {
   gl_FragColor = vec4(applyHaze(col, vWorld), alpha);
 }`;
 
-function waterMaterial(mode: number, speed: number, shallow: number, deep: number): THREE.ShaderMaterial {
+function waterMaterial(mode: number, speed: number, shallow: number, deep: number, basin: { x: number; z: number; r: number } | null = null): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
     uniforms: {
       ...globalUniforms(),
@@ -109,6 +112,7 @@ function waterMaterial(mode: number, speed: number, shallow: number, deep: numbe
       uSpeed: { value: speed },
       uShallow: { value: new THREE.Color(shallow) },
       uDeep: { value: new THREE.Color(deep) },
+      uBasin: { value: basin ? new THREE.Vector3(basin.x, basin.z, basin.r) : new THREE.Vector3(0, 0, 0) },
     },
     vertexShader: VERT,
     fragmentShader: FRAG,
@@ -141,10 +145,10 @@ export function buildWater(zone: Zone): WaterBuild {
   river.renderOrder = 5;
   group.add(river);
 
-  const lake = new THREE.Mesh(plane(LAKE.x - 48, LAKE.x + 48, LAKE.z - 48, LAKE.z + 48, LAKE_Y, 0.4, 0.3), waterMaterial(0, 0.18, 0x7fd6d8, 0x14608c));
+  const lake = new THREE.Mesh(plane(LAKE.x - 48, LAKE.x + 48, LAKE.z - 48, LAKE.z + 48, LAKE_Y, 0.4, 0.3), waterMaterial(0, 0.18, 0x7fd6d8, 0x14608c, { x: LAKE.x, z: LAKE.z, r: LAKE.r + 9 }));
   lake.renderOrder = 5;
   group.add(lake);
-  const tarn = new THREE.Mesh(plane(TARN.x - 20, TARN.x + 20, TARN.z - 20, TARN.z + 20, TARN.y, 0.3, 0.4), waterMaterial(0, 0.12, 0x86c8d8, 0x1c5a8a));
+  const tarn = new THREE.Mesh(plane(TARN.x - 20, TARN.x + 20, TARN.z - 20, TARN.z + 20, TARN.y, 0.3, 0.4), waterMaterial(0, 0.12, 0x86c8d8, 0x1c5a8a, { x: TARN.x, z: TARN.z, r: TARN.r + 5 }));
   tarn.renderOrder = 5;
   group.add(tarn);
 

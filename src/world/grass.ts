@@ -74,7 +74,11 @@ void main() {
             * (1.0 - smoothstep(uFade.z, uFade.w, dist + (r2 - 0.5) * (uFade.w - uFade.z) * 0.8));
   float cover = m3.a;
   float flowerMask = m2.g;
-  float show = kind > 0.5 ? step(r1 * 0.92 + 0.04, flowerMask) : step(r1 * 0.85 + 0.1, cover);
+  // worn ground thins in tufts and bare patches, not as an even stubble: a slow noise decides
+  // where the grass holds on, and it matters most where the cover is half gone
+  float patchN = texture2D(uNoiseTex, xz * 0.085).r * 0.6 + texture2D(uNoiseTex, xz * 0.27 + 0.37).g * 0.4;
+  float coverP = cover + (patchN - 0.5) * 1.5 * (1.0 - abs(cover * 2.0 - 1.0));
+  float show = kind > 0.5 ? step(r1 * 0.92 + 0.04, flowerMask) : step(r1 * 0.3 + 0.36, coverP);
   show *= step(abs(xz.x), 306.0) * step(abs(xz.y), 306.0);
   vis *= show;
 
