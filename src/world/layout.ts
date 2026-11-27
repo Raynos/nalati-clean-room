@@ -547,9 +547,18 @@ export function baseHeight(x: number, z: number): number {
       if (y !== undefined && !Number.isNaN(y)) h = lerp(y + (fbm(x * 0.1, z * 0.1, 2, 24) - 0.5) * 0.25, h, smoothstep(p.r, p.r + p.soft, d));
     }
   }
+  // --- the way down from the eagle hunter's shelf: a spur of ground running out toward the valley, so a rider
+  // leaving his door for the Wolf Road has a slope under the horse (the shelf ended in a 60 degree bank all round)
+  {
+    const t = clamp(((x - HUT_SPUR.x) * HUT_SPUR.dx + (z - HUT_SPUR.z) * HUT_SPUR.dz) / (HUT_SPUR.dx * HUT_SPUR.dx + HUT_SPUR.dz * HUT_SPUR.dz), 0, 1);
+    const d = Math.hypot(x - HUT_SPUR.x - t * HUT_SPUR.dx, z - HUT_SPUR.z - t * HUT_SPUR.dz);
+    if (d < 11) h = lerp(Math.max(h, lerp(32.2, 11.6, t) + (fbm(x * 0.1, z * 0.1, 2, 24) - 0.5) * 0.4), h, smoothstep(3.5, 11, d));
+  }
   return h;
 }
 const padY: number[] = [];
+/** The spur below the eagle hunter's clearing: from the shelf's edge, east-south-east and down. */
+const HUT_SPUR = { x: -75.4, z: -101.8, dx: 19.5, dz: 14 };
 
 export const TARN = { x: 118, z: -196, r: 12.5, y: 58.4 };
 
@@ -793,6 +802,11 @@ export class Zone {
     {
       const t = clamp(((x + 93) * 10 + (z + 102) * -4) / 116, 0, 1);
       forest *= smoothstep(4, 8, Math.hypot(x + 93 - t * 10, z + 102 + t * 4));
+    }
+    // and no spruce on the spur he rides down by
+    {
+      const t = clamp(((x - HUT_SPUR.x) * HUT_SPUR.dx + (z - HUT_SPUR.z) * HUT_SPUR.dz) / (HUT_SPUR.dx * HUT_SPUR.dx + HUT_SPUR.dz * HUT_SPUR.dz), 0, 1.3);
+      forest *= smoothstep(3.5, 8, Math.hypot(x - HUT_SPUR.x - t * HUT_SPUR.dx, z - HUT_SPUR.z - t * HUT_SPUR.dz));
     }
     // no trees on the burial mounds or crowding them: the dead lie under open sky, and the khan needs room to ride
     for (let i = 0; i < MOUNDS.length; i++) {
