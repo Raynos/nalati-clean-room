@@ -25,12 +25,15 @@ import { People } from './people.ts';
 import { Barrow } from '../world/barrow.ts';
 import { Riding } from './riding.ts';
 import { RidingViews } from './ridingviews.ts';
+import { Birds, EAGLE, Eagle, Happenings, Weather, Wildlife } from './skylife.ts';
+import { SkyViews } from './skyviews.ts';
 import { G } from '../gfx/globals.ts';
 import { Menus } from '../ui/menus.ts';
 import { paintMap } from '../ui/mappaint.ts';
 import { POIS } from '../world/layout.ts';
 
 const _f = new THREE.Vector3();
+const _aimAt = { x: 0, y: 0, z: 0 };
 
 export class Game {
   readonly engine: Engine;
@@ -63,6 +66,13 @@ export class Game {
   readonly barrow: Barrow;
   readonly riding: Riding;
   readonly rideViews: RidingViews;
+  readonly eagle: Eagle;
+  readonly weather: Weather;
+  readonly happenings: Happenings;
+  readonly wildlife: Wildlife;
+  readonly birds: Birds;
+  readonly skyViews: SkyViews;
+  private wolfXZ = new Float32Array(32);
   private frozen = false;
   private rider = { x: 0, y: 0, z: 0, yaw: 0, vx: 0, vz: 0, speed: 0, mounted: false, alive: true, concealed: false };
   private rin = { lean: 0, hold: false, pull: 0 };
@@ -300,6 +310,75 @@ export class Game {
     this.rideViews = new RidingViews(engine, this.riding, (x, z) => world.ground(x, z), ui);
     engine.scene.add(this.rideViews.group);
     this.steed.name = this.logic.getBlob<string>('horse.name') ?? '';
+    // ---- the sky and what lives under it: the eagle, weather, happenings, animals, birds
+    const ground = (x: number, z: number): number => world.ground(x, z);
+    this.eagle = new Eagle(this.logic, this.bus, {
+      heightAt: ground,
+      damageEnemy: (id, amount, x, z) => {
+        const a = this.combat.enc.actors.find((q) => q.id === id);
+        if (a && a.alive) this.combat.enc.damage(a, amount, 'eagle', x, z, 0.6);
+      },
+      onStrike: (_id, x, y, z) => {
+        audio.play('eagle_strike', { x, y, z });
+        this.combat.fx.hit('flesh', x, y, z, 0, 1, 1.1);
+        this.combat.fx.cuttings(x, y + 0.2, z, 10, 0, 0, 0.42, 0.3, 0.18);
+        this.rig.shake(0.3);
+      },
+      onDive: (x, y, z) => audio.play('eagle_swoop', { x, y, z }),
+      onState: (state) => {
+        if (state === 'launch') audio.play('eagle_cry', { vol: 0.8 });
+        else if (state === 'perched') audio.play('cloth', { vol: 0.5 });
+      },
+      onMark: () => {
+        audio.play('quest_tick');
+        this.hud.banner('The eagle sees', 'Marked', '', false);
+      },
+      onReveal: () => audio.play('ui_tap', { vol: 0.5 }),
+    });
+    this.eagle.load(this.logic.getBlob('eagle'));
+    this.weather = new Weather(this.logic, this.bus, {
+      onBolt: (x, z) => {
+        const d = Math.hypot(x - this.player.pos.x, z - this.player.pos.z);
+        audio.play(d < 45 ? 'lightning_crack' : 'thunder_far', { x, y: ground(x, z), z, vol: 1 });
+        if (d < 120) audio.play('thunder_near', { vol: clamp(1.1 - d / 120, 0.2, 1) });
+        this.rig.shake(clamp(0.9 - d / 70, 0, 0.9));
+        if (d < 60) this.combat.fx.shock(x, ground(x, z) + 0.2, z, 5, 0.7, 0.85, 1.4, 0.5);
+        if (d < 60) this.combat.fx.dust(x, ground(x, z) + 0.3, z, 6, 0.3, 0.28, 0.3, 2);
+      },
+      hurtRider: (amount, x, z) => {
+        this.combat.hitPlayer({ amount, from: null, def: null, fromX: x, fromZ: z, knock: 5, unhorse: false, kind: 'slam', blocked: false });
+      },
+      onScare: (x, z, r) => {
+        this.riding.stampede(x, z, clamp(r / 100, 0.2, 1));
+        this.wildlife.scare(x, z, r);
+        this.birds.scare(x, z, r);
+      },
+    });
+    this.happenings = new Happenings(this.logic, {
+      onHappening: (def) => {
+        const q = this.logic.data.quests[def.quest];
+        this.hud.banner('Happening', q?.title ?? '', q?.summary ?? '', true);
+        audio.stinger('discover');
+      },
+    });
+    let lastCue = 0;
+    this.wildlife = new Wildlife({
+      heightAt: ground,
+      blocked: (x, z) => this.combat.blocked(x, z, ''),
+      cue: (name, _i, x, z) => {
+        if (this.time - lastCue < 0.7) return;
+        const id = name === 'bleat' ? 'sheep_bleat' : name === 'whistle' ? 'marmot_whistle' : name === 'bolt' ? 'deer_bark' : null;
+        if (!id) return;
+        lastCue = this.time;
+        audio.play(id, { x, y: ground(x, z), z, vol: 0.7 });
+      },
+    });
+    this.birds = new Birds({
+      heightAt: ground,
+      onBurst: (_f, x, z) => audio.play('cloth', { x, y: ground(x, z) + 2, z, vol: 0.9 }),
+    });
+    this.skyViews = new SkyViews(engine, this.eagle, this.weather, this.wildlife, this.birds, ground);
+    engine.scene.add(this.skyViews.group);
     engine.scene.add(this.barrow.group);
     if (this.director.goldOpen()) this.barrow.setGoldOpen(true, true);
     this.people = new People(engine, this.logic, this.director);
@@ -482,7 +561,38 @@ export class Game {
     if (this.questMark) mk.push({ x: this.questMark.x, z: this.questMark.z, kind: 'quest' });
     if (player.canRide && !player.mounted) mk.push({ x: steed.x, z: steed.z, kind: 'horse' });
     for (const a of combat.enc.actors) if (a.alive && a.aggro && !a.hidden) mk.push({ x: a.x, z: a.z, kind: 'enemy' });
+    for (const m of this.eagle.marked) if (m.t < EAGLE.markShow) mk.push({ x: m.x, z: m.z, kind: m.kind === 'enemy' ? 'enemy' : 'poi' });
     this.hud.update(rawDt, hs);
+  }
+
+  /** The eagle button: stoop on what the crosshair is on, else send her up, else call her down. */
+  private eagleOrder(): void {
+    const { eagle, combat, engine, player, audio } = this;
+    if (!eagle.unlocked || player.room) return;
+    const cam = engine.camera;
+    cam.getWorldDirection(_f);
+    let target = combat.enc.aimTarget(cam.position.x, cam.position.y, cam.position.z, _f.x, _f.y, _f.z, 70, 0.12, _aimAt);
+    if (!target) {
+      let best = 45 * 45;
+      for (const a of combat.enc.actors) {
+        if (!a.alive || a.hidden || a.room || !a.aggro) continue;
+        const d = (a.x - player.pos.x) ** 2 + (a.z - player.pos.z) ** 2;
+        if (d < best) {
+          best = d;
+          target = a;
+        }
+      }
+    }
+    if (target && eagle.canStrike && eagle.strike(target)) return;
+    if (target && !eagle.canStrike) {
+      audio.play('ui_error', { vol: 0.5 });
+      return;
+    }
+    if (eagle.perched) {
+      // scout where the rider looks
+      const h = Math.hypot(_f.x, _f.z) || 1;
+      eagle.cast({ x: clamp(player.pos.x + (_f.x / h) * 60, -240, 240), z: clamp(player.pos.z + (_f.z / h) * 60, -240, 240) });
+    } else eagle.recall();
   }
 
   /** Fade to black, move the rider, fade back. */
@@ -716,6 +826,26 @@ export class Game {
     this.rin.lean = input.moveX;
     this.rin.hold = input.held('block') || input.held('dodge') || input.held('aim');
     this.rin.pull = input.held('attack') || input.held('interact') ? 1 : 0;
+    // ---- the sky: weather drifts, the eagle flies, animals graze and bolt
+    const sr = combat.enc.player;
+    if (!held && input.hit('eagle') && player.alive) this.eagleOrder();
+    this.weather.update(dt, sr);
+    world.sky.storm = damp(world.sky.storm, this.weather.storm, 1.2, dt);
+    G.uCloud.value.z = damp(G.uCloud.value.z, clamp(0.4 + this.weather.cloud * 0.8, 0.3, 0.97), 0.5, dt);
+    this.eagle.update(dt, sr, combat.enc.actors);
+    this.happenings.update(dt, phase, sr);
+    this.wildlife.update(dt, this.time, sr, combat.enc.actors);
+    this.birds.update(dt, this.time, sr);
+    let nw = 0;
+    for (const a of combat.enc.actors) {
+      if (nw >= 16) break;
+      if (a.alive && !a.hidden && !a.room && a.def.archetype === 'wolf') {
+        this.wolfXZ[nw * 2] = a.x;
+        this.wolfXZ[nw * 2 + 1] = a.z;
+        nw++;
+      }
+    }
+    riding.setWolves(this.wolfXZ, nw);
     if (!player.room) riding.update(dt, rd, this.rin);
     this.rideViews.update(rawDt, player.pos.x, player.pos.z);
     if (player.room) player.room = roomAt(player.pos.x, player.pos.y, player.pos.z) ?? player.room;
@@ -798,7 +928,7 @@ export class Game {
     engine.fx.speed = damp(engine.fx.speed, player.mounted ? rush * 0.55 : 0, 5, rawDt);
     rig.forward(_f);
     audio.setListener(engine.camera.position.x, engine.camera.position.y, engine.camera.position.z, _f.x, _f.z);
-    audio.loop('wind', 0.35 + world.sky.storm * 0.5, 0.4);
+    audio.loop('wind', 0.35 + world.sky.storm * 0.5 + this.weather.wind.gust * 0.25, 0.4);
     audio.loop('gallop_wind', player.mounted ? clamp(Math.abs(steed.speed) / GAITS.gallop, 0, 1) * 0.8 : 0);
     audio.loop('grass_rustle', clamp(player.speed / 8, 0, 1) * (player.inTallGrass ? 0.9 : 0.25));
     audio.loop('birds_day', phase === 'day' || phase === 'dawn' ? 0.4 : 0);
@@ -829,6 +959,10 @@ export class Game {
         G.uCloud.value.w = this.surfCloud;
       }
     }
+    const perchY = player.pos.y + (player.mounted ? 2.52 : 1.56) - (player.crouching ? 0.4 : 0);
+    this.skyViews.update(rawDt, engine.camera.position, player.pos.x, perchY, player.pos.z, player.yaw, under, rig.fp);
+    audio.loop('rain', under ? 0 : this.weather.rain * 0.8);
+    audio.loop('storm_rumble', under ? 0 : this.weather.storm * 0.55);
     this.barrow.update(dt, player.pos.x, player.pos.y, player.pos.z, player.room);
     if (under) {
       const b = this.barrow;
