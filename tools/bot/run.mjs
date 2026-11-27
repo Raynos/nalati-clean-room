@@ -12,6 +12,9 @@
 //   --resume    keep the save in this session's browser (default: ?fresh)
 //   --from      test setup: debugStep to this main step first (e.g. mq_bow:2)
 //   --hour      test setup: set the sky hour
+//   --grind     under the next quest's level minus the slack: hunt near-level enemies first
+//   --grind-slack N  levels under the quest level that are fine (default 1)
+//   --patch-bow survey: chain player.onShoot to the arrow simulation (missing in game.ts)
 //   --query     extra URL query (e.g. "hour=19&freeze") appended as is
 
 import { execFileSync } from 'node:child_process';
@@ -34,6 +37,9 @@ const opts = {
   stepTimeout: Number(val('--timeout', 900)),
 };
 if (val('--from', '')) opts.from = val('--from', '');
+if (flag('--patch-bow')) opts.patchBow = true;
+if (flag('--grind')) opts.grind = true;
+if (val('--grind-slack', '')) opts.grindSlack = Number(val('--grind-slack', '1'));
 if (val('--hour', '')) opts.hour = Number(val('--hour', ''));
 const minutes = Number(val('--minutes', 60));
 const base = val('--url', 'http://localhost:5183');
@@ -147,7 +153,7 @@ async function main() {
     say(`game time ${report.t}s, deaths ${report.deaths}, potions ${report.potions}, damage taken ${report.dmg}, level ${report.level}, complete ${report.complete}`);
     say('step                  secs  qL  L0>L1 deaths  dmg  pots result');
     for (const s of report.steps) {
-      say(`${s.key.padEnd(20)} ${String(Math.round(s.secs)).padStart(5)} ${String(s.qlevel).padStart(3)} ${String(s.lvl0).padStart(3)}>${String(s.lvl1).padEnd(3)} ${String(s.deaths).padStart(5)} ${String(s.dmg).padStart(5)} ${String(s.potions).padStart(4)} ${s.result}`);
+      say(`${s.key.padEnd(20)} ${String(Math.round(s.secs)).padStart(5)} ${String(s.qlevel).padStart(3)} ${String(s.lvl0).padStart(3)}>${String(s.lvl1).padEnd(3)} ${String(s.deaths).padStart(5)} ${String(s.dmg).padStart(5)} ${String(s.potions).padStart(4)} ${s.result}${s.grind ? ' (grind ' + s.grind + 's)' : ''}`);
       for (const n of s.notes) say(`    - ${n}`);
     }
   }

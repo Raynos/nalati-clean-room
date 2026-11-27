@@ -166,6 +166,11 @@ function gridFor() {
 /** Drive toward (x, z) along a planned path. Returns when within tol. */
 function* travelTo(x, z, o = {}) {
   const tol = o.tol ?? 2.5;
+  // never ride for the zone edge: nothing stops a horse there
+  if (!g.player.room) {
+    x = clamp(x, -236, 236);
+    z = clamp(z, -236, 236);
+  }
   let path = null;
   let idx = 0;
   let planned = '';
@@ -218,6 +223,19 @@ function* travelTo(x, z, o = {}) {
     const w = path[idx];
     let dx = w.x - p.x;
     let dz = w.z - p.z;
+    // past the last cells of the map: turn back in before anything else (the zone has no wall)
+    if (!room && (Math.abs(p.x) > 238 || Math.abs(p.z) > 238)) {
+      dx = clamp(p.x, -230, 230) - p.x;
+      dz = clamp(p.z, -230, 230) - p.z;
+      if (!B.edgeNoted) {
+        B.edgeNoted = true;
+        note(`at the zone edge ${p.x.toFixed(0)},${p.z.toFixed(0)} going to ${x.toFixed(0)},${z.toFixed(0)}: turning in`);
+      }
+      steerDir(dx, dz, 1);
+      path = null;
+      yield;
+      continue;
+    }
     // stuck: barely moved for a second and a half while pushing
     stuckClock += DT;
     if (stuckClock > 1.5) {
@@ -376,9 +394,10 @@ function mountedFrame(a) {
   const yaw = Math.atan2(dx, dz);
   C.yaw = yawTo(Math.sin(yaw + side), Math.cos(yaw + side));
   C.my = 1;
-  if (d > 14 && g.steed.stamina > 15) C.hold.add('sprint');
-  const r = 3.4 + g.combat.enc.body(a).radius;
-  const ahead = Math.abs(wrap(yaw - g.player.yaw)) < 1.1;
+  // riders run at 11 m/s and a canter is 8.6: chase at the gallop
+  if (d > 3.5 && g.steed.stamina > 4) C.hold.add('sprint');
+  const r = 3.6 + g.combat.enc.body(a).radius;
+  const ahead = Math.abs(wrap(yaw - g.player.yaw)) < 1.2;
   if (d < r && ahead && B.frames % 8 === 0) C.tap.add('attack');
   if (big && d < 3) C.hold.add('sprint');
 }
@@ -450,6 +469,10 @@ function* talkTo(npc, choice = null) {
     let ok = false;
     for (let k = 0; k < 60 * 4; k++) {
       const pr = g.director.prompt;
+      if (g.player.mounted && k === 90 && !(pr && pr.id === npc)) {
+        // a horse cannot always get close (benches, yurts): step down
+        yield* dismount();
+      }
       if (pr && pr.id === npc) {
         B.want.choice = choice;
         C.tap.add('interact');
@@ -546,18 +569,32 @@ function shopFrame() {
   g.menus.close();
 }
 
+/** A melee weapon's worth for the fight ahead: from the saddle a spear at the gallop is a lance. */
+function meleeWorth(it, mounted) {
+  const d = it.damage ?? 0;
+  if (!mounted) return d;
+  const mb = it.mountedBonus ?? (it.weaponClass === 'spear' ? 0.6 : 0.15);
+  return d * (it.weaponClass === 'spear' ? 1 + mb * 1.6 : 1 + mb * 0.75);
+}
+
+/** Does the current step want fights from the saddle? */
+function mountedStep() {
+  if (g.player.room) return false;
+  return objectives().some((x) => x.o.type === 'kill' && x.o.mounted) || (g.player.mounted && !!threat(20));
+}
+
 /** Equip the best gear in the bag (the bag panel's equip button). */
 function equipBest() {
   const L = g.logic;
+  const mounted = mountedStep();
   for (const e of L.list()) {
     const it = e.item;
     if (!it.slot || (it.level ?? 1) > L.level) continue;
     const slot = it.weaponClass ? (it.weaponClass === 'bow' || it.weaponClass === 'javelin' ? 'ranged' : 'melee') : it.slot;
     if (slot === 'ranged' && it.weaponClass !== 'bow') continue;
     const cur = L.equipped(slot);
-    if (!cur || gearScore(it) > gearScore(cur)) {
-      if (L.equip(it.id)) log(`equipped ${it.id} (${slot})`);
-    }
+    const better = slot === 'melee' && cur ? meleeWorth(it, mounted) > meleeWorth(cur, mounted) * 1.02 : !cur || gearScore(it) > gearScore(cur);
+    if (better && L.equip(it.id)) log(`equipped ${it.id} (${slot}${slot === 'melee' ? (mounted ? ', for the saddle' : ', on foot') : ''})`);
   }
 }
 
@@ -605,6 +642,7 @@ function nameFrame() {
 
 /** Matching live enemies for a kill objective. */
 function matches(o, a) {
+  if (o.pred) return o.pred(a);
   if (o.enemy && a.def.id !== o.enemy) return false;
   if (o.archetype && a.def.archetype !== o.archetype) return false;
   if (o.group && a.group !== o.group) return false;
@@ -620,6 +658,7 @@ function* hunt(o, where, opt = {}) {
   let tgtId = -1;
   let tgtSeen = 0;
   while (keyNow() === key) {
+    if (opt.until && opt.until()) return;
     if (opt.phases && !opt.phases.includes(g.world.sky.phase)) {
       log(`hunt: the sky is ${g.world.sky.phase}, resting until ${opt.phases[0]}`);
       yield* restUntil(opt.phases[0]);
@@ -676,6 +715,17 @@ function* hunt(o, where, opt = {}) {
       yield* travelTo(tgt.x, tgt.z, { tol: 18, timeout: 6, mount: opt.mounted ? 'yes' : undefined });
       continue;
     }
+    if (tgt.hidden) {
+      B.doing = `approach hidden ${tgt.def.id} at ${bd.toFixed(0)}m`;
+      if (bd > 2.5) steerDir(tgt.x - P().x, tgt.z - P().z, 0.6);
+      yield;
+      continue;
+    }
+    if (Math.abs(tgt.x) > 238 || Math.abs(tgt.z) > 238) {
+      B.doing = 'target at the zone edge: waiting';
+      yield;
+      continue;
+    }
     if (tgtSeen > 45 && !tgt.aggro && bd < 10) note(`${tgt.def.id} stays passive at ${bd.toFixed(0)} m for 45 s`);
     if (tgt.invulnerable && tgtSeen > 40 && tgtSeen < 40 + DT * 1.5) note(`${tgt.def.id} invulnerable for 40 s while fought (pose ${tgt.pose}, attack ${tgt.attack})`);
     // other things biting us while we shoot or ride: deal with them first on foot
@@ -696,11 +746,14 @@ function* archery() {
   yield* swapTo('ranged');
   let shots = 0;
   let bi = 0;
+  // a player who sees the arrows stick high on the straw aims lower (the bow is zeroed far out)
+  let hold = 0;
+  let firstHold = -1;
   const hits0 = g.logic.progress('mq_bow')?.counts[0] ?? 0;
   while (keyNow() === key) {
     const b = BUTTS[bi % BUTTS.length];
     const cam = g.engine.camera.position;
-    const ty = g.world.ground(b.x, b.z) + BUTT_Y;
+    const ty = g.world.ground(b.x, b.z) + BUTT_Y - hold;
     const dh = hyp(b.x - cam.x, b.z - cam.z);
     C.yaw = yawTo(b.x - cam.x, b.z - cam.z);
     C.pitch = Math.atan2(ty - cam.y, dh);
@@ -719,11 +772,18 @@ function* archery() {
         const now = g.logic.progress('mq_bow')?.counts[0] ?? 0;
         note(`25 arrows at the butts, ${now - hits0} counted (targets wired: ${g.director.targets.length} butts; arrowHit counted ${now - hits0})`);
       }
-      // let the arrow land
+      // let the arrow land, then judge the shot
+      const before = g.logic.progress('mq_bow')?.counts[0] ?? 0;
       for (let k = 0; k < 30; k++) {
         C.yaw = yawTo(b.x - cam.x, b.z - cam.z);
         yield;
       }
+      const after = g.logic.progress('mq_bow')?.counts[0] ?? before;
+      if (after > before && firstHold < 0) {
+        firstHold = hold;
+        if (hold > 0) note('archery: dead-centre aim misses high at the butts; counted after holding ' + hold.toFixed(2) + ' m low (' + shots + ' arrows)');
+      }
+      if (after === before && keyNow() === key) hold = Math.min(0.9, hold + 0.15);
     }
     yield;
   }
@@ -1030,6 +1090,47 @@ function* khanRide() {
   }
 }
 
+/** Hunting grounds for a level: active surface groups of normal enemies near that level. */
+function groundsFor(level) {
+  const L = g.logic;
+  const out = [];
+  for (const sg of L.data.spawns) {
+    if (sg.room || sg.whenStep || sg.whenFlag) continue;
+    const def = L.data.enemies[sg.enemy];
+    if (!def || def.tier !== 'normal' || def.level > level + 1 || def.level < level - 3) continue;
+    if (!L.spawnActive(sg)) continue;
+    const pp = sg.poi ? poi(sg.poi) : null;
+    const x = sg.x ?? pp?.x;
+    const z = sg.z ?? pp?.z;
+    if (x === undefined) continue;
+    out.push({ x, z, r: Math.max(6, sg.radius), lvl: def.level, id: sg.id });
+  }
+  out.sort((a, b) => dist(a.x, a.z) - dist(b.x, b.z));
+  return out;
+}
+
+/** Kill things near your level until the level is reached (a player who is too weak for the next quest). */
+function* grindTo(level, maxSec = 1800) {
+  const t0 = B.t;
+  const lv0 = g.logic.level;
+  const key = keyNow();
+  log('GRIND from L' + lv0 + ' toward L' + level);
+  while (g.logic.level < level && B.t - t0 < maxSec && keyNow() === key) {
+    const gr = groundsFor(g.logic.level);
+    if (!gr.length) {
+      note('grind: no hunting ground for L' + g.logic.level + ' in phase ' + g.world.sky.phase);
+      break;
+    }
+    const lvl = g.logic.level;
+    const pick = gr.slice(0, 3);
+    const pred = (a) => a.def.tier === 'normal' && a.def.level <= lvl + 1 && a.def.level >= lvl - 3 && !a.room;
+    const until = lvl + 1;
+    yield* hunt({ pred }, pick, { range: 60, until: () => g.logic.level >= until || B.t - t0 > maxSec });
+  }
+  log('GRIND done: L' + lv0 + ' -> L' + g.logic.level + ' in ' + ((B.t - t0) / 60).toFixed(1) + ' min');
+  if (B.cur) B.cur.grind = (B.cur.grind || 0) + (B.t - t0);
+}
+
 /** What to do for each main-quest step. */
 function planFor(key) {
   const [id, s] = key.split(':');
@@ -1124,6 +1225,7 @@ function beginStep(key) {
   };
   if (Number(s) === 0 && q && q.level > g.logic.level) note(`quest level ${q.level} but player level ${g.logic.level}`);
   log(`STEP ${key}: ${B.cur.title}`);
+  equipBest();
   B.task = null;
   B.taskRuns = 0;
   B.progressT = B.t;
@@ -1194,6 +1296,29 @@ function observe() {
       note(`below the ground at ${p.pos.x.toFixed(0)},${p.pos.y.toFixed(1)},${p.pos.z.toFixed(0)} (ground ${gy.toFixed(1)})`);
       shot('under_ground');
     }
+    // fell off the world (past the zone edge nothing holds you): the game never recovers
+    if (!p.room && p.pos.y < gy - 60) {
+      log(`FELL OUT OF THE WORLD at ${p.pos.x.toFixed(0)},${p.pos.z.toFixed(0)}`);
+      if (B.cur) B.cur.notes.push('fell out of the world (zone edge)');
+      if (B.opts.skip) {
+        // survey only: put the rider back at camp
+        const cx = CAMPFIRE.x + 4;
+        const cz = CAMPFIRE.z + 4;
+        if (g.player.mounted) g.player.dismount(true);
+        g.steed.x = cx + 3;
+        g.steed.z = cz;
+        g.steed.y = g.world.ground(cx + 3, cz);
+        g.steed.speed = 0;
+        g.player.teleport(cx, g.world.ground(cx, cz) + 0.5, cz);
+        log('--skip: put back at camp (survey run)');
+        B.task = null;
+      } else {
+        B.running = false;
+        B.done = true;
+        if (B.cur) endStep('BLOCKED');
+        log('honest run stops here');
+      }
+    }
   }
   const key = keyNow();
   if (!B.cur || B.cur.key !== key) {
@@ -1245,14 +1370,19 @@ function brain() {
   // defend: something is biting, and the task is not already a fight
   const th = threat(9);
   const fighting = B.doing.startsWith('fight') || B.doing.startsWith('bronc') || B.doing.startsWith('courier');
-  if (th && !fighting && !g.riding.busy) {
+  if (th && !fighting && !g.riding.busy && !p.mounted) {
     if (p.mounted) mountedFrame(th);
     else meleeFrame(th);
     B.doing = 'fight (defend) ' + th.def.id;
     return;
   }
   if (!B.task) {
-    B.task = planFor(B.cur ? B.cur.key : 'none');
+    const q = B.cur ? g.logic.data.quests[B.cur.key.split(':')[0]] : null;
+    const slack = B.opts.grindSlack ?? 1;
+    if (B.opts.grind && q && g.logic.level < q.level - slack && !B.cur.grinded && !g.player.room && !g.riding.busy) {
+      B.cur.grinded = true;
+      B.task = grindTo(q.level - slack);
+    } else B.task = planFor(B.cur ? B.cur.key : 'none');
     B.taskRuns++;
     if (B.taskRuns > 1) log(`re-planning ${B.cur ? B.cur.key : ''} (#${B.taskRuns})`);
   }
@@ -1317,7 +1447,7 @@ B.report = () => {
     t: +B.t.toFixed(1), deaths: B.deaths, potions: B.potions, dmg: Math.round(B.dmg), level: g.logic.level, xp: g.logic.xp, tenge: g.logic.tenge,
     gear: gearLine(), done: B.done, complete: g.logic.hasFlag('game:complete'), notes: B.notes, steps: rows.map((r) => ({
       key: r.key, secs: r.secs, deaths: r.deaths, qlevel: r.qlevel, lvl0: r.lvl0, lvl1: r.lvl1, dmg: Math.round(r.dmg), potions: r.potions, gear: r.gearEnd || r.gear,
-      result: r.result, notes: r.notes,
+      result: r.result, notes: r.notes, grind: Math.round(r.grind || 0),
     })),
   });
 };
@@ -1339,6 +1469,15 @@ export async function start(opts = {}) {
     while (keyNow() !== B.opts.from && keyNow() !== 'none' && guard++ < 80) g.logic.debugStep();
     if (B.opts.hour !== undefined) g.world.sky.hour = B.opts.hour;
     log(`SETUP: jumped to ${keyNow()} with debugStep (test run, not honest)`);
+  }
+  if (B.opts.patchBow) {
+    // survey only: emulate the presentation fix (game.ts wireAudio overwrites Combat's onShoot hook)
+    const prev = g.player.onShoot;
+    g.player.onShoot = (cls, power) => {
+      prev?.(cls, power);
+      g.combat.playerShoot(cls, power);
+    };
+    log('PATCH: player.onShoot chained to combat.playerShoot (survey run, not honest)');
   }
   B.lastHp = g.player.hp;
   g.paused = true;

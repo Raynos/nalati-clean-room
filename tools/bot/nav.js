@@ -99,18 +99,45 @@ export class Grid {
         if (Math.hypot(this.cx(i) - x, this.cz(j) - z) <= r) this.dyn[j * this.nx + i] = 1;
       }
   }
-  /** Nearest open cell to (x, z) within `maxR` cells, or -1. */
-  nearestOpen(x, z, maxR = 12) {
+  /** Label 4-connected open regions (call after the costs are filled). */
+  label() {
+    const nx = this.nx;
+    const N = nx * this.nz;
+    const comp = new Int32Array(N).fill(-1);
+    const st = [];
+    let n = 0;
+    for (let k0 = 0; k0 < N; k0++) {
+      if (comp[k0] >= 0 || this.cost[k0] <= 0) continue;
+      comp[k0] = n;
+      st.push(k0);
+      while (st.length) {
+        const k = st.pop();
+        const i = k % nx;
+        const j = (k / nx) | 0;
+        const nb = [i > 0 ? k - 1 : -1, i < nx - 1 ? k + 1 : -1, j > 0 ? k - nx : -1, j < this.nz - 1 ? k + nx : -1];
+        for (const q of nb) {
+          if (q < 0 || comp[q] >= 0 || this.cost[q] <= 0) continue;
+          comp[q] = n;
+          st.push(q);
+        }
+      }
+      n++;
+    }
+    this.comp = comp;
+  }
+  /** Nearest open cell to (x, z) within `maxR` cells (in region `region` if given), or -1. */
+  nearestOpen(x, z, maxR = 12, region = -1) {
     const i0 = this.ix(x);
     const j0 = this.iz(z);
-    if (this.at(i0, j0) > 0) return j0 * this.nx + i0;
+    const okReg = (k) => region < 0 || !this.comp || this.comp[k] === region;
+    if (this.at(i0, j0) > 0 && okReg(j0 * this.nx + i0)) return j0 * this.nx + i0;
     let best = -1;
     let bd = Infinity;
     for (let r = 1; r <= maxR; r++) {
       for (let j = j0 - r; j <= j0 + r; j++)
         for (let i = i0 - r; i <= i0 + r; i++) {
           if (Math.max(Math.abs(i - i0), Math.abs(j - j0)) !== r) continue;
-          if (this.at(i, j) <= 0) continue;
+          if (this.at(i, j) <= 0 || !okReg(j * this.nx + i)) continue;
           const d = Math.hypot(this.cx(i) - x, this.cz(j) - z);
           if (d < bd) {
             bd = d;
@@ -137,7 +164,7 @@ export class Grid {
   path(sx, sz, gx, gz, maxIter = 400000) {
     const nx = this.nx;
     const s = this.nearestOpen(sx, sz, 6);
-    const g = this.nearestOpen(gx, gz, 14);
+    const g = s < 0 ? -1 : this.nearestOpen(gx, gz, 24, this.comp ? this.comp[s] : -1);
     if (s < 0 || g < 0) return null;
     const N = nx * this.nz;
     const gs = new Float32Array(N).fill(Infinity);
@@ -288,6 +315,7 @@ export function buildSurface(g) {
         else if (d <= rn) grid.cost[k] += 1.2 * (1 - (d - rb) / (rn - rb));
       }
   }
+  grid.label();
   grid.ms = performance.now() - t0;
   return grid;
 }
@@ -348,5 +376,6 @@ export function buildBarrow() {
       if (ok && x > sp.x0 && x < sp.x1 && Math.abs(z - sp.z) > 0.3) c += 3;
       grid.cost[j * nx + i] = c;
     }
+  grid.label();
   return grid;
 }
