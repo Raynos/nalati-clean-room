@@ -460,7 +460,9 @@ function meleeFrame(a) {
     if (d > 9 && g.player.stamina > 30) C.hold.add('sprint');
   } else {
     C.my = d > r * 0.6 ? 0.25 : 0.08;
-    if (B.frames % 9 === 0 && g.player.stamina >= 7) C.tap.add('attack');
+    // the weapon's skills when they are ready (the game refuses them on cooldown or short breath)
+    if (g.skills && !g.player.act && g.player.stamina >= 30 && B.frames % 47 === 0) C.tap.add(B.frames % 94 === 0 ? 'skill1' : 'skill2');
+    else if (B.frames % 9 === 0 && g.player.stamina >= 7) C.tap.add('attack');
   }
 }
 
@@ -1698,6 +1700,11 @@ export async function start(opts = {}) {
     }
     L.add('kumis', 8);
     log('SETUP: kit for L' + L.level + ': ' + got.join(', ') + ', 8 kumis (test run)');
+  }
+  // game.ts 62630f2 keeps Combat's hook: the patch would fire every arrow twice
+  if (B.opts.patchBow && /loose|playerShoot/.test(String(g.player.onShoot))) {
+    log('PATCH: --patch-bow ignored, the game already looses the arrow');
+    B.opts.patchBow = false;
   }
   if (B.opts.patchBow) {
     // survey only: emulate the presentation fix (game.ts wireAudio overwrites Combat's onShoot hook)
