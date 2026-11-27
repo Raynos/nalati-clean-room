@@ -215,7 +215,7 @@ export class Barrow {
     for (const t of TORCHES) {
       const ox = Math.sin(t.yaw) * 0.42;
       const oz = Math.cos(t.yaw) * 0.42;
-      lamps.push({ x: t.x + ox, y: t.y + 0.5, z: t.z + oz, room: t.room, p: t.room === 'gold_chamber' ? 2.0 : 1.6 });
+      lamps.push({ x: t.x + ox, y: t.y + 0.5, z: t.z + oz, room: t.room, p: t.room === 'gold_chamber' ? 1.0 : 1.6 });
       this.fires.push({ x: t.x + ox, y: t.y + 0.42, z: t.z + oz });
       D.room(t.room);
       const wood = col(0x3a2a1e);
@@ -615,7 +615,7 @@ export class Barrow {
         // cups, a shield, a helmet in the pile
         D.cyl(x + 0.3 * s, r.y + 0.95 * s, z + 0.2 * s, 0.2, 0.1, 0.28, col(0xfff0a0), 7, 0.5);
         D.b.push().translate(x - 0.5 * s, r.y + 0.8 * s, z - 0.3 * s).rotate(0.9, seed, 0).add(new THREE.CylinderGeometry(0.5, 0.5, 0.06, 10), col(0xf7c95a), [0, 0.4]).pop();
-        lamps.push({ x, y: r.y + 1.6 * s, z, room: r.id, p: 1.5 * s });
+        lamps.push({ x, y: r.y + 1.6 * s, z, room: r.id, p: 0.55 * s });
         physics.addStaticCylinder(x, r.y + 0.4, z, 1.5 * s, 0.5, GROUP.DUNGEON);
       };
       const e = r.w / 2 - 2.1;
@@ -646,7 +646,7 @@ export class Barrow {
         physics.addStaticCylinder(x, r.y + 0.9, z, 0.7, 0.9, GROUP.DUNGEON);
       }
       // light hanging in the vault so the corbels read
-      lamps.push({ x: r.x, y: r.y + 9, z: r.z, room: r.id, p: 5 });
+      lamps.push({ x: r.x, y: r.y + 9, z: r.z, room: r.id, p: 1.6 });
     }
 
     S.bake(lamps);
