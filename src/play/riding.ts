@@ -1,0 +1,1718 @@
+// Riding: breaking the wild stallion (mq_horse), baiga races and the courier
+// ride, kokpar on the field by the wolf meadows, and the wild herd of the
+// Running Ground. No three.js, no DOM: the host reads the plain-data views
+// every frame and reacts to the RidingHost callbacks (see riding-types.ts).
+//
+// Frame order (host):
+//   1. fill a RiderState (position, velocity, yaw, speed, mounted, alive) and
+//      a RidingInput (lean, hold, pull) from the controls
+//   2. riding.update(dt, rider, input)
+//   3. on the interact button: riding.interact() (leap / grab / start offer)
+//   4. draw: herd arrays, riding.stallion, riding.rivals, riding.kokpar.rivals,
+//      checkpoints from riding.race; HUD from phase/balance/calm/race/kokpar
+//
+// Reuse rules (no per-frame allocation):
+//   - `stallion`, the RaceView, the KokparView, every RivalView and TugView
+//     and ActivityOffer are single objects updated in place. `race`,
+//     `kokpar`, `offer`, `kokpar.tug` switch between that object and null.
+//   - `rivals` (race) and `kokpar.rivals` are stable arrays; their length
+//     changes only when an activity starts.
+//   - The wild herd: read `herd` (a Herd from src/game/ai/herd.ts) directly:
+//     herd.n, herd.x/z/yaw/speed/gait/state/role (typed arrays), skip i
+//     where herd.active[i] === 0. Index 0 (the wild stallion) is removed from
+//     the herd sim: this module drives him and `stallion` is what to draw.
+//     herdCoat[i] is a stable 0..1 coat seed per horse.
+
+import { TAU, angleDelta, clamp, hash2, lerp, makeRng, wrapAngle } from '../core/math.ts';
+import { type AnimalWorld, Herd, SpatialGrid } from '../game/ai/herd.ts';
+import type { ActivityDef, Bus } from '../game/contract.ts';
+import { medalFor } from '../game/data/activities.ts';
+import type { Logic } from '../game/logic.ts';
+import { getPoi, getRoad } from '../world/layout.ts';
+import type {
+  AbortReason, ActivityOffer, Checkpoint, FinishResult, Goal, KokparCue, KokparView, RaceView, RiderState, RidingHost,
+  RidingInput, RidingOpts, RivalView, RouteDef, StallionState, StallionView, TamePhase, TugView,
+} from './riding-types.ts';
+
+// ------------------------------------------------------------ tuning
+
+/** Numbers a HUD / renderer may want. */
+export const RIDING = {
+  /** Mirrors src/actors/steed.ts GAITS. */
+  gaits: { walk: 1.9, trot: 4.4, canter: 8.6, gallop: 14.8 },
+  /** Leap onto the stallion from this close, alongside (40..150 degrees off his nose). */
+  leapRange: 2.6,
+  /** On foot faster than this, straight at his head, and he bolts (a jog is 5.9). */
+  sprintSpeed: 6.6,
+  /** Bronc ride: balance thrown at |1|, calm filling while |balance| < this. */
+  calmBand: 0.3,
+  /** Thrown: he is back within this many seconds. */
+  returnWithin: 20,
+  checkpointR: 7,
+  /** Race abort: dismounted this long, or this far from the route. */
+  dismountGrace: 5,
+  offRoute: 80,
+  /** Race / kokpar countdown length (3, 2, 1, go). */
+  countdown: 3,
+  /** Offer prompt radius around a start post. */
+  offerR: 8,
+  kokpar: {
+    match: 120,
+    fieldR: 28,
+    goalR: 3.5,
+    /** Grab the loose goat: this close and slower than a canter. */
+    grabR: 2.0,
+    grabSpeed: 8.6,
+    /** A rival this close for tugAfter seconds starts a tug. */
+    tugR: 1.8,
+    tugAfter: 1.2,
+    tugNeed: 1,
+    /** A tug still undecided after this many seconds goes to whoever is ahead. */
+    tugMax: 4,
+    /** Cap the player's horse at this while carrying, and at tugSpeed while wrestling. */
+    carrySpeed: 12.5,
+    tugSpeed: 6,
+    resetT: 2.5,
+  },
+} as const;
+
+/** Good Kazakh horse names offered when naming the stallion. */
+export const HORSE_NAMES: readonly string[] = ['Tulpar', 'Taiburyl', 'Baishubar', 'Kara Zhel', 'Aqboz', 'Boran', 'Samal', 'Zhuldyz'];
+
+const G = RIDING.gaits;
+const K = RIDING.kokpar;
+const SIDE_PROBE = new Float32Array([0.5, -0.5, 1.0, -1.0, 1.6, -1.6, 2.3, -2.3]);
+const NO_CAP = 99;
+const ZERO_INPUT: RidingInput = { lean: 0, hold: false, pull: 0 };
+
+// ------------------------------------------------------------ routes
+
+type XZ = [number, number];
+
+/** Points of a road between the samples nearest to a and b, about `step` metres apart. */
+function roadPath(id: string, ax: number, az: number, bx: number, bz: number, step: number): XZ[] {
+  const pts = getRoad(id).pts;
+  let ia = 0;
+  let ib = 0;
+  let da = Infinity;
+  let db = Infinity;
+  for (let i = 0; i < pts.length; i++) {
+    const d1 = Math.hypot(pts[i].x - ax, pts[i].z - az);
+    const d2 = Math.hypot(pts[i].x - bx, pts[i].z - bz);
+    if (d1 < da) {
+      da = d1;
+      ia = i;
+    }
+    if (d2 < db) {
+      db = d2;
+      ib = i;
+    }
+  }
+  const out: XZ[] = [[pts[ia].x, pts[ia].z]];
+  const dir = ib >= ia ? 1 : -1;
+  let acc = 0;
+  for (let i = ia + dir; dir > 0 ? i <= ib : i >= ib; i += dir) {
+    acc += Math.hypot(pts[i].x - pts[i - dir].x, pts[i].z - pts[i - dir].z);
+    if (acc >= step || i === ib) {
+      out.push([pts[i].x, pts[i].z]);
+      acc = 0;
+    }
+  }
+  return out;
+}
+
+/** Drop points closer than `min` to the previous one. */
+function dedupe(pts: XZ[], min = 8): XZ[] {
+  const out: XZ[] = [];
+  for (const p of pts) {
+    const q = out[out.length - 1];
+    if (!q || Math.hypot(p[0] - q[0], p[1] - q[1]) >= min) out.push(p);
+  }
+  return out;
+}
+
+function makeRoute(id: string, pts: XZ[], laps: number, rivals: number): RouteDef {
+  const [sx, sz] = pts[0];
+  const cps: Checkpoint[] = [];
+  let length = 0;
+  for (let i = 1; i < pts.length; i++) {
+    cps.push({ x: pts[i][0], z: pts[i][1], r: RIDING.checkpointR });
+    length += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
+  }
+  return { id, start: { x: sx, z: sz, yaw: Math.atan2(pts[1][0] - sx, pts[1][1] - sz) }, cps, laps, length, rivals };
+}
+
+const SKY_LAP: XZ[] = [
+  [176, -104], [192, -116], [206, -156], [190, -194], [182, -224], [150, -232], [126, -226], [136, -208], [130, -182], [128, -150], [146, -124],
+];
+
+/**
+ * Checkpoint routes, generated from the roads where they follow one.
+ * race_valley: north up the River Road, round the crossroads cairn, back
+ *   down the valley past the post, along the Camp Path through Aq Bulaq and
+ *   back over the open valley floor to the finish at the cairn (about 470 m).
+ * race_dragon: up the Coiling Dragon switchbacks, round the turn post out on
+ *   the Rim of the Sky, and back down (about 600 m).
+ * race_sky: two laps of the Sky Grasslands: the Running Ground, the south
+ *   meadow, past Mirror Tarn and back up the last rise (about 670 m).
+ * courier_lotus: Aq Bulaq camp to the crossroads, up the Snow Lotus Trail to
+ *   the eagle hunter's hut (about 330 m).
+ */
+export const RACE_ROUTES: Record<string, RouteDef> = {
+  race_valley: makeRoute('race_valley', dedupe([
+    [-9, 62], ...roadPath('south', -3, 42, 1, 8, 30), [8, -4], [0, -12], [-8, -4], ...roadPath('south', -2, 24, -9, 114, 35),
+    ...roadPath('camp', -8, 100, 86, 104, 30), [96, 84], [98, 64], [66, 40], [30, 20], [6, 8],
+  ]), 1, 3),
+  race_dragon: makeRoute('race_dragon', dedupe([
+    [26, -136], ...roadPath('sky', 21, -140, 138, -120, 24), [158, -108], [184, -106], [190, -120], [176, -130], [156, -128], ...roadPath('sky', 138, -120, 21, -140, 24),
+    [26, -136],
+  ]), 1, 2),
+  race_sky: makeRoute('race_sky', [[146, -124], ...SKY_LAP, ...SKY_LAP], 2, 3),
+  courier_lotus: makeRoute('courier_lotus', dedupe([
+    [30, 94], ...roadPath('camp', 36, 94, -8, 100, 30), ...roadPath('south', -9, 110, -3, 20, 40), [-6, 5], ...roadPath('west', -12, 2, -31, 2, 40),
+    ...roadPath('lotus', -31, 2, -82, -92, 30), [-80, -102],
+  ]), 1, 0),
+};
+
+/** Kokpar field: the player's kazan at the west end, the rivals' at the east end. */
+const FIELD = getPoi('kokpar_field');
+export const KOKPAR_FIELD = {
+  x: FIELD.x,
+  z: FIELD.z,
+  r: K.fieldR,
+  goal: { x: FIELD.x - 25, z: FIELD.z, r: K.goalR } as Goal,
+  rivalGoal: { x: FIELD.x + 25, z: FIELD.z, r: K.goalR } as Goal,
+};
+
+/** Where the stallion lopes round the Running Ground, and the meadow points he bolts between with you on. */
+export const STALLION_LOOP: readonly XZ[] = [[160, -118], [180, -110], [196, -128], [196, -138], [190, -160], [170, -166], [150, -156], [146, -136]];
+export const BOLT_POINTS: readonly XZ[] = [[170, -130], [164, -140], [166, -152], [178, -160], [150, -126], [190, -120], [156, -164], [176, -120]];
+const RANGE_C = { x: 172, z: -140 };
+
+// ------------------------------------------------------------ shared steering
+
+interface Mover {
+  x: number;
+  z: number;
+  yaw: number;
+  speed: number;
+  yawRate: number;
+}
+
+/**
+ * A ridden or wild horse heading for (tx, tz) at speedT, with the player's
+ * steed limits: the turning rate falls from 3 rad/s at a stand to 1.05 at a
+ * gallop, and a reversal at speed checks hard first.
+ */
+function steer(m: Mover, dt: number, tx: number, tz: number, speedT: number, host: RidingHost | null, accel = 5, turnK = 1): void {
+  const dx = tx - m.x;
+  const dz = tz - m.z;
+  let want = dx * dx + dz * dz > 0.01 ? Math.atan2(dx, dz) : m.yaw;
+  if (host && speedT > 0.5) {
+    const L = 3 + m.speed * 0.5;
+    if (host.blocked(m.x + Math.sin(want) * L, m.z + Math.cos(want) * L)) {
+      for (let k = 0; k < SIDE_PROBE.length; k++) {
+        const a = want + SIDE_PROBE[k];
+        if (!host.blocked(m.x + Math.sin(a) * L, m.z + Math.cos(a) * L)) {
+          want = a;
+          break;
+        }
+      }
+    }
+  }
+  const d = angleDelta(m.yaw, want);
+  const rate = lerp(3.0, 1.05, clamp(m.speed / G.gallop, 0, 1)) * turnK;
+  const turn = clamp(d * 3.2, -rate, rate);
+  m.yawRate += (turn - m.yawRate) * Math.min(1, 9 * dt);
+  m.yaw = wrapAngle(m.yaw + m.yawRate * dt);
+  const ad = Math.abs(d);
+  if (ad > 2.2 && m.speed > G.trot) speedT = Math.min(speedT, G.walk);
+  else if (ad > 1.1) speedT = Math.min(speedT, G.canter * 0.8);
+  if (m.speed < speedT) m.speed = Math.min(speedT, m.speed + accel * dt);
+  else m.speed = Math.max(speedT, m.speed - 8 * dt);
+  const nx = m.x + Math.sin(m.yaw) * m.speed * dt;
+  const nz = m.z + Math.cos(m.yaw) * m.speed * dt;
+  if (host && host.blocked(nx, nz)) {
+    if (!host.blocked(nx, m.z)) m.x = nx;
+    else if (!host.blocked(m.x, nz)) m.z = nz;
+    else m.speed *= 0.5;
+  } else {
+    m.x = nx;
+    m.z = nz;
+  }
+}
+
+/** Distance from (x, z) to segment a-b. */
+function segDist(x: number, z: number, ax: number, az: number, bx: number, bz: number): number {
+  const abx = bx - ax;
+  const abz = bz - az;
+  const l2 = abx * abx + abz * abz;
+  let t = l2 > 0 ? ((x - ax) * abx + (z - az) * abz) / l2 : 0;
+  t = t < 0 ? 0 : t > 1 ? 1 : t;
+  return Math.hypot(ax + abx * t - x, az + abz * t - z);
+}
+
+// ------------------------------------------------------------ the wild stallion
+
+class Taming implements Mover {
+  phase: TamePhase = 'none';
+  readonly view: StallionView = { x: 0, z: 0, yaw: 0, speed: 0, state: 'lope', buck: 0, visible: true };
+  x = STALLION_LOOP[0][0];
+  z = STALLION_LOOP[0][1];
+  yaw = 0;
+  speed = 0;
+  yawRate = 0;
+  state: StallionState = 'lope';
+  canLeap = false;
+  /** -1 (falling left) .. 1 (falling right). */
+  balance = 0;
+  bv = 0;
+  buckDir = 1;
+  buckT = 2;
+  bigBuck = false;
+  calm = 0;
+  grip = 1;
+  tries = 0;
+  wary = 0;
+  buck = 0;
+  rideT = 0;
+  private wp = 0;
+  private tx = 0;
+  private tz = 0;
+  private timer = 0;
+  private grazeIn = 16;
+  private noise = 0;
+  private landX = 0;
+  private landZ = 0;
+  private buckN = 0;
+  private asked = false;
+  private readonly rng: () => number;
+  private readonly logic: Logic;
+  private readonly bus: Bus;
+  private readonly host: RidingHost;
+
+  constructor(logic: Logic, bus: Bus, host: RidingHost, rng: () => number) {
+    this.logic = logic;
+    this.bus = bus;
+    this.host = host;
+    this.rng = rng;
+    this.tx = STALLION_LOOP[1][0];
+    this.tz = STALLION_LOOP[1][1];
+    this.wp = 1;
+    this.yaw = Math.atan2(this.tx - this.x, this.tz - this.z);
+    this.sync();
+  }
+
+  /** Quest-driven phase. tameStep / nameStep are mq_horse step indices. */
+  resolve(tameStep: number, nameStep: number): void {
+    if (this.phase === 'riding' || this.phase === 'thrown') return;
+    const p = this.logic.progress('mq_horse');
+    if ((p && p.done) || (!p && this.logic.questState('mq_horse') === 'done')) {
+      if (this.phase !== 'done') this.finish();
+    } else if (p && p.step === nameStep) {
+      if (this.phase !== 'naming') {
+        this.phase = 'naming';
+        this.gone();
+      }
+      if (!this.asked) this.askName();
+    } else if (p && p.step === tameStep) {
+      if (this.phase !== 'approach') this.phase = 'approach';
+    } else if (this.phase !== 'none') {
+      this.phase = 'none';
+    }
+  }
+
+  private gone(): void {
+    this.state = 'gone';
+    this.speed = 0;
+    this.canLeap = false;
+    this.view.visible = false;
+  }
+
+  private finish(): void {
+    this.phase = 'done';
+    this.gone();
+  }
+
+  private askName(): void {
+    this.asked = true;
+    let answered = false;
+    const done = (name: string): void => {
+      if (answered) return;
+      answered = true;
+      const n = (name ?? '').trim().slice(0, 24) || HORSE_NAMES[0];
+      this.bus.emit('horse:named', { name: n });
+      this.phase = 'done';
+    };
+    if (this.host.askName) this.host.askName(HORSE_NAMES.slice(), done);
+    else done(HORSE_NAMES[0]);
+  }
+
+  /** A fright nearby (storm, wolves, a whistle). */
+  spook(x: number, z: number, strength: number): void {
+    if (this.state === 'gone' || this.state === 'ridden' || this.state === 'calm') return;
+    if (Math.hypot(x - this.x, z - this.z) < 30 + 60 * strength) this.bolt(x, z, 5);
+  }
+
+  leap(): boolean {
+    if (!this.canLeap) return false;
+    this.phase = 'riding';
+    this.state = 'ridden';
+    this.canLeap = false;
+    this.balance = 0;
+    this.bv = 0;
+    this.grip = 1;
+    this.calm = Math.min(0.5, 0.15 * this.tries);
+    this.buckN = 0;
+    this.buckT = 1.6;
+    this.buckDir = this.rng() < 0.5 ? -1 : 1;
+    this.bigBuck = false;
+    this.rideT = 0;
+    this.noise = 0;
+    this.pickBolt();
+    this.host.onLeap?.();
+    return true;
+  }
+
+  update(dt: number, r: RiderState, input: RidingInput): void {
+    switch (this.phase) {
+      case 'riding':
+        this.ride(dt, input, r);
+        break;
+      case 'thrown':
+        this.afterThrow(dt, r);
+        break;
+      case 'naming':
+      case 'done':
+        break;
+      default:
+        this.roam(dt, r);
+    }
+    this.buck = Math.max(0, this.buck - dt / 0.6);
+    this.sync();
+  }
+
+  private sync(): void {
+    const v = this.view;
+    v.x = this.x;
+    v.z = this.z;
+    v.yaw = this.yaw;
+    v.speed = this.speed;
+    v.state = this.state;
+    v.buck = this.buck;
+  }
+
+  // ---- approach: loping round the Running Ground with the herd
+
+  private roam(dt: number, r: RiderState): void {
+    if (this.state === 'gone' || this.state === 'calm' || this.state === 'ridden') this.state = 'lope';
+    const dx = r.x - this.x;
+    const dz = r.z - this.z;
+    const d = Math.hypot(dx, dz);
+    const rel = angleDelta(this.yaw, Math.atan2(dx, dz));
+    const front = Math.abs(rel) < 0.9;
+    const svx = Math.sin(this.yaw) * this.speed;
+    const svz = Math.cos(this.yaw) * this.speed;
+    const closing = d > 0.01 ? -(dx * (r.vx - svx) + dz * (r.vz - svz)) / d : 0;
+    const tol = 1 / (1 + 0.6 * this.tries);
+    let rate = -0.3;
+    if (r.alive) {
+      if (r.mounted && d < 25 && r.speed > 3) rate = 0.9;
+      else if (d < 16) {
+        const sprint = r.speed > RIDING.sprintSpeed;
+        if (front && sprint && closing > 2) rate = 1.8 * tol;
+        else if (front && d < 7 && r.speed > 1) rate = 0.35 * tol;
+        else if (sprint && d < 5) rate = 0.4 * tol;
+      }
+    }
+    if (this.state === 'bolt') rate = Math.min(rate, -0.15);
+    this.wary = clamp(this.wary + rate * dt, 0, 1.2);
+
+    if (this.state === 'bolt') {
+      this.timer -= dt;
+      steer(this, dt, this.tx, this.tz, 12, this.host);
+      if (this.timer <= 0 || Math.hypot(this.tx - this.x, this.tz - this.z) < 4) {
+        this.state = 'lope';
+        this.wp = this.nearestLoop();
+      }
+    } else if (this.wary >= 1) {
+      this.bolt(r.x, r.z, 5);
+    } else {
+      // graze now and then so a walker can catch him; lope the loop otherwise
+      if (this.state === 'graze') {
+        this.timer -= dt;
+        steer(this, dt, this.x + Math.sin(this.yaw), this.z + Math.cos(this.yaw), 0, this.host);
+        if (this.timer <= 0) {
+          this.state = 'lope';
+          this.grazeIn = 14 + this.rng() * 8;
+        }
+      } else {
+        this.grazeIn -= dt;
+        if (this.grazeIn <= 0 && this.wary < 0.3) {
+          this.state = 'graze';
+          this.timer = 2.5 + this.rng() * 1.5;
+        }
+        const [lx, lz] = STALLION_LOOP[this.wp];
+        if (Math.hypot(lx - this.x, lz - this.z) < 5) this.wp = (this.wp + 1) % STALLION_LOOP.length;
+        const wary = this.wary > 0.45;
+        if (this.state !== 'graze') this.state = wary ? 'wary' : 'lope';
+        const pace = wary ? 3.2 : 4.4 + 0.5 * Math.sin(this.rideT * 0.7);
+        this.rideT += dt;
+        steer(this, dt, STALLION_LOOP[this.wp][0], STALLION_LOOP[this.wp][1], this.state === 'graze' ? 0 : pace, this.host);
+      }
+    }
+
+    this.canLeap =
+      this.phase === 'approach' && r.alive && !r.mounted && this.state !== 'bolt' && d <= RIDING.leapRange && Math.abs(rel) >= 0.7 && Math.abs(rel) <= 2.6;
+  }
+
+  private nearestLoop(): number {
+    let best = 0;
+    let bd = Infinity;
+    for (let i = 0; i < STALLION_LOOP.length; i++) {
+      const d = Math.hypot(STALLION_LOOP[i][0] - this.x, STALLION_LOOP[i][1] - this.z);
+      if (d < bd) {
+        bd = d;
+        best = i;
+      }
+    }
+    return (best + 1) % STALLION_LOOP.length;
+  }
+
+  /** Gallop off away from (fx, fz) for t seconds, staying near the Running Ground. */
+  private bolt(fx: number, fz: number, t: number): void {
+    this.state = 'bolt';
+    this.timer = t;
+    this.wary = 0.6;
+    let ax = this.x - fx;
+    let az = this.z - fz;
+    const l = Math.hypot(ax, az) || 1;
+    ax /= l;
+    az /= l;
+    let x = this.x + ax * 45;
+    let z = this.z + az * 45;
+    const cx = x - RANGE_C.x;
+    const cz = z - RANGE_C.z;
+    const cl = Math.hypot(cx, cz);
+    if (cl > 32) {
+      x = RANGE_C.x + (cx / cl) * 32;
+      z = RANGE_C.z + (cz / cl) * 32;
+    }
+    this.tx = x;
+    this.tz = z;
+    this.canLeap = false;
+  }
+
+  // ---- the bronc ride
+
+  private pickBolt(): void {
+    let i = Math.floor(this.rng() * BOLT_POINTS.length);
+    for (let k = 0; k < 4; k++) {
+      const [bx, bz] = BOLT_POINTS[i];
+      if (Math.hypot(bx - this.x, bz - this.z) > 14) break;
+      i = (i + 1) % BOLT_POINTS.length;
+    }
+    this.tx = BOLT_POINTS[i][0];
+    this.tz = BOLT_POINTS[i][1];
+  }
+
+  private ride(dt: number, input: RidingInput, r: RiderState): void {
+    this.rideT += dt;
+    const calm = this.calm;
+    // he bolts over the meadow, slowing as he gives in
+    if (Math.hypot(this.tx - this.x, this.tz - this.z) < 6) this.pickBolt();
+    steer(this, dt, this.tx, this.tz, lerp(12, 5, calm), this.host, 6, 1.3);
+
+    // bucks: telegraphed by buckDir / buckT
+    this.buckT -= dt;
+    const holding = input.hold && this.grip > 0;
+    if (this.buckT <= 0) {
+      const strength = 1.9 * (this.bigBuck ? 1.75 : 1) * (1 - 0.45 * calm) * (holding ? 0.35 : 1);
+      this.bv += this.buckDir * strength;
+      this.buck = 1;
+      this.host.onBuck?.(this.buckDir, this.bigBuck);
+      this.buckN++;
+      this.buckDir = this.rng() < 0.5 ? -1 : 1;
+      this.bigBuck = this.buckN % 4 === 3 || this.rng() < 0.1;
+      this.buckT = lerp(1.7, 2.8, calm) + this.rng() * 0.7;
+    }
+
+    // drift: a wandering weight shift, and the swing of his turns
+    this.noise += (this.rng() * 2 - 1) * dt * 3;
+    this.noise -= this.noise * Math.min(1, dt * 0.8);
+    this.noise = clamp(this.noise, -1, 1);
+    const lean = clamp(input.lean, -1, 1);
+    const acc =
+      3.2 * lean * (holding ? 0.6 : 1) + 1.4 * (1 - 0.5 * calm) * this.balance + 0.7 * (1 - 0.6 * calm) * this.noise + 0.35 * this.yawRate - 2.0 * this.bv;
+    this.bv += acc * dt;
+    this.balance += this.bv * dt;
+
+    this.grip = clamp(this.grip + (holding ? -0.45 : 0.2) * dt, 0, 1);
+    const ab = Math.abs(this.balance);
+    if (ab < RIDING.calmBand) this.calm += (dt / 26) * (holding ? 0.4 : 1) * (1 - ab / (RIDING.calmBand * 2));
+    else if (ab > 0.6) this.calm = Math.max(0, this.calm - 0.02 * dt);
+
+    if (ab >= 1 || !r.alive) this.thrown();
+    else if (this.calm >= 1) this.tamed();
+  }
+
+  private thrown(): void {
+    const side = this.balance >= 0 ? 1 : -1;
+    // rider's right is (-cos yaw, sin yaw)
+    this.landX = this.x - Math.cos(this.yaw) * side * 2.2;
+    this.landZ = this.z + Math.sin(this.yaw) * side * 2.2;
+    this.balance = clamp(this.balance, -1, 1);
+    this.tries++;
+    this.phase = 'thrown';
+    this.bolt(this.landX, this.landZ, 6);
+    this.timer = 6;
+    this.rideT = 0;
+    const dmg = Math.max(1, Math.round(this.logic.stats().maxHp * 0.06));
+    this.host.onThrown?.(dmg, this.landX, this.landZ);
+  }
+
+  private afterThrow(dt: number, r: RiderState): void {
+    this.rideT += dt;
+    if (this.state === 'bolt') {
+      this.timer -= dt;
+      steer(this, dt, this.tx, this.tz, 12, this.host);
+      if (this.timer <= 0) this.state = 'return';
+      return;
+    }
+    // circle back to the rider at a canter, then stand for him
+    const d = Math.hypot(r.x - this.x, r.z - this.z);
+    steer(this, dt, r.x, r.z, d > 20 ? 9 : 4, this.host);
+    if (d < 9 || this.rideT > RIDING.returnWithin - 1) {
+      this.phase = 'approach';
+      this.state = 'graze';
+      this.timer = 6;
+      this.wary = 0;
+    }
+  }
+
+  private tamed(): void {
+    this.calm = 1;
+    this.state = 'calm';
+    this.speed = 0;
+    this.balance = 0;
+    this.bv = 0;
+    this.phase = 'naming';
+    this.sync();
+    this.bus.emit('horse:tamed', {});
+    this.host.onTamed?.();
+    this.gone();
+    if (!this.asked) this.askName();
+  }
+}
+
+// ------------------------------------------------------------ races and the courier
+
+class RouteGeo {
+  readonly x: Float32Array;
+  readonly z: Float32Array;
+  /** Arc length at each vertex (vertex 0 = start line, vertex i = cps[i-1]). */
+  readonly s: Float32Array;
+  /** Speed factor 0.5..1 per 2 m sample (corners). */
+  readonly f: Float32Array;
+  readonly length: number;
+  constructor(r: RouteDef) {
+    const n = r.cps.length + 1;
+    this.x = new Float32Array(n);
+    this.z = new Float32Array(n);
+    this.s = new Float32Array(n);
+    this.x[0] = r.start.x;
+    this.z[0] = r.start.z;
+    for (let i = 1; i < n; i++) {
+      this.x[i] = r.cps[i - 1].x;
+      this.z[i] = r.cps[i - 1].z;
+      this.s[i] = this.s[i - 1] + Math.hypot(this.x[i] - this.x[i - 1], this.z[i] - this.z[i - 1]);
+    }
+    this.length = this.s[n - 1];
+    const m = Math.ceil(this.length / 2) + 1;
+    this.f = new Float32Array(m);
+    const p = { x: 0, z: 0, tx: 0, tz: 0, seg: 0 };
+    const q = { x: 0, z: 0, tx: 0, tz: 0, seg: 0 };
+    for (let k = 0; k < m; k++) {
+      this.at(k * 2 - 9, p);
+      this.at(k * 2 + 9, q);
+      const a = Math.abs(angleDelta(Math.atan2(p.tx, p.tz), Math.atan2(q.tx, q.tz)));
+      this.f[k] = 1 - 0.5 * clamp(a / 2.2, 0, 1);
+    }
+  }
+  /** Point and unit tangent at arc length s (clamped), seg is a search hint. */
+  at(s: number, o: { x: number; z: number; tx: number; tz: number; seg: number }): void {
+    const n = this.x.length;
+    s = clamp(s, 0, this.length);
+    let i = clamp(o.seg, 0, n - 2);
+    while (i < n - 2 && this.s[i + 1] < s) i++;
+    while (i > 0 && this.s[i] > s) i--;
+    o.seg = i;
+    const l = this.s[i + 1] - this.s[i];
+    const t = l > 0 ? (s - this.s[i]) / l : 0;
+    const dx = this.x[i + 1] - this.x[i];
+    const dz = this.z[i + 1] - this.z[i];
+    o.x = this.x[i] + dx * t;
+    o.z = this.z[i] + dz * t;
+    o.tx = l > 0 ? dx / l : 0;
+    o.tz = l > 0 ? dz / l : 1;
+  }
+  factor(s: number): number {
+    const k = clamp(Math.round(s / 2), 0, this.f.length - 1);
+    return this.f[k];
+  }
+  /** Seconds to ride the route at vmax (with corner factors and a 4 m/s^2 start). */
+  timeAt(vmax: number): number {
+    let t = 0;
+    for (let k = 0; k < this.f.length - 1; k++) {
+      const s = k * 2 + 1;
+      const v = Math.min(vmax * this.f[k], Math.sqrt(8 * s + 1));
+      t += 2 / v;
+    }
+    return t;
+  }
+  /** Distance from a point to the polyline. */
+  dist(x: number, z: number): number {
+    let best = Infinity;
+    for (let i = 0; i < this.x.length - 1; i++) {
+      const d = segDist(x, z, this.x[i], this.z[i], this.x[i + 1], this.z[i + 1]);
+      if (d < best) best = d;
+    }
+    return best;
+  }
+}
+
+const RIVAL_LOOKS = ['red', 'blue', 'white', 'black'];
+const RIVAL_NAMES = ['Daulet', 'Arman', 'Yerlan', 'Nurbol'];
+const RACE_LANES = [-2.6, 2.6, -5.2];
+
+class RaceRival {
+  readonly view: RivalView = { name: '', look: '', x: 0, y: 0, z: 0, yaw: 0, speed: 0, has: false, done: false };
+  s = 0;
+  v = 0;
+  vmax = 10;
+  lane = 0;
+  finishT = 0;
+  readonly p = { x: 0, z: 0, tx: 0, tz: 0, seg: 0 };
+}
+
+class RaceRun {
+  readonly view: RaceView = {
+    id: '', name: '', kind: 'race', t: 0, next: { x: 0, z: 0, r: 0 }, index: 0, total: 0, lap: 1, laps: 1, state: 'countdown', count: 3,
+    medalTimes: { gold: 0, silver: 0, bronze: 0 }, missed: false, abortIn: -1, result: null,
+  };
+  readonly result: FinishResult = { activity: '', score: 0, medal: 'none', best: 0, newBest: false, place: 1 };
+  active = false;
+  readonly rivals: RivalView[] = [];
+  private readonly pool: RaceRival[] = [];
+  private nRivals = 0;
+  private route!: RouteDef;
+  private geo!: RouteGeo;
+  private def!: ActivityDef;
+  private perLap = 1;
+  private countT = 0;
+  private dismountT = 0;
+  private doneT = 0;
+  private px = 0;
+  private pz = 0;
+  private missedAt = -1;
+  private readonly geos = new Map<string, RouteGeo>();
+  private readonly logic: Logic;
+  private readonly bus: Bus;
+  private readonly host: RidingHost;
+
+  constructor(logic: Logic, bus: Bus, host: RidingHost) {
+    this.logic = logic;
+    this.bus = bus;
+    this.host = host;
+    for (const id in RACE_ROUTES) this.geos.set(id, new RouteGeo(RACE_ROUTES[id]));
+    for (let i = 0; i < 3; i++) {
+      const r = new RaceRival();
+      r.view.name = RIVAL_NAMES[i];
+      r.view.look = RIVAL_LOOKS[i];
+      this.pool.push(r);
+    }
+  }
+
+  start(id: string, def: ActivityDef): void {
+    const route = RACE_ROUTES[id];
+    this.route = route;
+    this.geo = this.geos.get(id)!;
+    this.def = def;
+    this.perLap = route.cps.length / route.laps;
+    const v = this.view;
+    v.id = id;
+    v.name = def.name;
+    v.kind = def.kind === 'courier' ? 'courier' : 'race';
+    v.t = 0;
+    v.index = 0;
+    v.total = route.cps.length;
+    v.laps = route.laps;
+    v.lap = 1;
+    v.state = 'countdown';
+    v.count = RIDING.countdown;
+    v.medalTimes.gold = def.medals.gold;
+    v.medalTimes.silver = def.medals.silver;
+    v.medalTimes.bronze = def.medals.bronze;
+    v.missed = false;
+    v.abortIn = -1;
+    v.result = null;
+    this.setNext();
+    this.countT = 0;
+    this.dismountT = 0;
+    this.doneT = 0;
+    this.missedAt = -1;
+    this.active = true;
+    this.px = route.start.x;
+    this.pz = route.start.z;
+
+    // rivals: paced to beat silver, to scrape bronze, and (three-rider races) between gold and silver
+    this.nRivals = route.rivals;
+    this.rivals.length = 0;
+    const m = def.medals;
+    const paces = [m.silver * 0.97, m.bronze * 0.92, (m.gold + m.silver) / 2];
+    for (let i = 0; i < this.nRivals; i++) {
+      const rv = this.pool[i];
+      rv.s = 0;
+      rv.v = 0;
+      rv.lane = RACE_LANES[i];
+      rv.finishT = 0;
+      rv.p.seg = 0;
+      rv.view.done = false;
+      rv.view.has = false;
+      // bisection: vmax such that the route takes `pace` seconds
+      let lo = 3;
+      let hi: number = G.gallop;
+      for (let k = 0; k < 14; k++) {
+        const mid = (lo + hi) / 2;
+        if (this.geo.timeAt(mid) > paces[i]) lo = mid;
+        else hi = mid;
+      }
+      rv.vmax = hi;
+      this.placeRival(rv);
+      this.rivals.push(rv.view);
+    }
+    this.host.freeze?.(true);
+    this.host.placeRider?.(route.start.x, route.start.z, route.start.yaw);
+    this.host.onCountdown?.(id, v.count);
+  }
+
+  private setNext(): void {
+    const v = this.view;
+    const c = this.route.cps[Math.min(v.index, v.total - 1)];
+    v.next.x = c.x;
+    v.next.z = c.z;
+    v.next.r = c.r;
+    v.lap = Math.min(this.route.laps, 1 + Math.floor(v.index / this.perLap));
+  }
+
+  private placeRival(rv: RaceRival): void {
+    const g = this.geo;
+    g.at(rv.s, rv.p);
+    const p = rv.p;
+    // lanes merge toward the line through tight corners
+    const lane = rv.lane * (0.4 + 0.6 * g.factor(rv.s));
+    const x = p.x - p.tz * lane;
+    const z = p.z + p.tx * lane;
+    const vw = rv.view;
+    vw.x = x;
+    vw.z = z;
+    vw.y = this.host.heightAt(x, z);
+    vw.yaw = Math.atan2(p.tx, p.tz);
+    vw.speed = rv.v;
+  }
+
+  /** Arc progress of the rider along the route (approximate). */
+  private riderS(r: RiderState): number {
+    const i = this.view.index;
+    const g = this.geo;
+    const next = g.s[Math.min(i + 1, g.s.length - 1)];
+    const prev = g.s[Math.min(i, g.s.length - 1)];
+    return Math.max(prev, next - Math.hypot(r.x - g.x[i + 1 < g.x.length ? i + 1 : i], r.z - g.z[i + 1 < g.z.length ? i + 1 : i]));
+  }
+
+  abort(reason: AbortReason): void {
+    if (!this.active) return;
+    const wasCounting = this.view.state === 'countdown';
+    this.active = false;
+    this.rivals.length = 0;
+    if (wasCounting) this.host.freeze?.(false);
+    if (this.view.state !== 'done') this.host.onAbort?.(this.view.id, reason);
+  }
+
+  update(dt: number, r: RiderState): void {
+    const v = this.view;
+    if (v.state === 'countdown') {
+      this.countT += dt;
+      if (this.countT >= 1) {
+        this.countT -= 1;
+        v.count--;
+        this.host.onCountdown?.(v.id, v.count);
+        if (v.count <= 0) {
+          v.state = 'run';
+          v.t = 0;
+          this.host.freeze?.(false);
+        }
+      }
+      this.px = r.x;
+      this.pz = r.z;
+      return;
+    }
+    if (v.state === 'done') {
+      this.doneT += dt;
+      this.stepRivals(dt, r);
+      if (this.doneT > 5) {
+        this.active = false;
+        this.rivals.length = 0;
+      }
+      return;
+    }
+
+    v.t += dt;
+    this.stepRivals(dt, r);
+
+    // aborts
+    if (!r.alive) return this.abort('died');
+    if (!r.mounted) {
+      this.dismountT += dt;
+      v.abortIn = Math.max(0, RIDING.dismountGrace - this.dismountT);
+      if (this.dismountT >= RIDING.dismountGrace) return this.abort('dismounted');
+    } else {
+      this.dismountT = 0;
+      v.abortIn = -1;
+    }
+    if (this.geo.dist(r.x, r.z) > RIDING.offRoute) return this.abort('off-route');
+
+    // checkpoints, in order, mounted, swept from the last position
+    if (r.mounted) {
+      const cps = this.route.cps;
+      const c = cps[v.index];
+      if (segDist(c.x, c.z, this.px, this.pz, r.x, r.z) <= c.r) {
+        v.index++;
+        v.missed = false;
+        this.missedAt = -1;
+        if (v.index >= v.total) {
+          this.finish();
+        } else {
+          this.setNext();
+          this.host.onCheckpoint?.(v.index, v.total);
+        }
+      } else {
+        for (let j = v.index + 1; j <= v.index + 2 && j < v.total; j++) {
+          const cj = cps[j];
+          if (Math.hypot(cj.x - r.x, cj.z - r.z) <= cj.r) {
+            v.missed = true;
+            if (this.missedAt !== v.index) {
+              this.missedAt = v.index;
+              this.host.onMissed?.();
+            }
+            break;
+          }
+        }
+      }
+    }
+    this.px = r.x;
+    this.pz = r.z;
+  }
+
+  private stepRivals(dt: number, r: RiderState): void {
+    const g = this.geo;
+    const run = this.view.state === 'run' || this.view.state === 'done';
+    const ps = this.view.state === 'done' ? g.length : this.riderS(r);
+    for (let i = 0; i < this.nRivals; i++) {
+      const rv = this.pool[i];
+      if (!run) continue;
+      if (rv.view.done) {
+        rv.v = Math.max(0, rv.v - 6 * dt);
+        rv.s = Math.min(g.length, rv.s + rv.v * dt);
+      } else {
+        // rubber band: press on when the player leads, ease off when he trails far behind
+        const lead = clamp((ps - rv.s) / 50, -1, 1);
+        const band = lead > 0 ? 1 + 0.1 * lead : 1 + 0.12 * lead;
+        const target = Math.min(G.gallop, rv.vmax * g.factor(rv.s) * band);
+        rv.v = rv.v < target ? Math.min(target, rv.v + 4 * dt) : Math.max(target, rv.v - 7 * dt);
+        rv.s += rv.v * dt;
+        if (rv.s >= g.length) {
+          rv.s = g.length;
+          rv.view.done = true;
+          rv.finishT = this.view.t;
+        }
+      }
+      this.placeRival(rv);
+    }
+  }
+
+  private finish(): void {
+    const v = this.view;
+    v.state = 'done';
+    v.index = v.total;
+    this.doneT = 0;
+    const score = Math.round(v.t * 100) / 100;
+    const medal = medalFor(this.def, score);
+    const prev = this.logic.bestScore(v.id);
+    const newBest = prev === undefined || score < prev;
+    let ahead = 0;
+    for (let i = 0; i < this.nRivals; i++) if (this.pool[i].view.done) ahead++;
+    const res = this.result;
+    res.activity = v.id;
+    res.score = score;
+    res.medal = medal;
+    res.best = newBest ? score : prev!;
+    res.newBest = newBest;
+    res.place = ahead + 1;
+    v.result = res;
+    this.bus.emit('activity:done', { activity: v.id, score, medal });
+    this.host.onFinish?.(res);
+  }
+}
+
+// ------------------------------------------------------------ kokpar
+
+class KRival implements Mover {
+  readonly view: RivalView = { name: '', look: '', x: 0, y: 0, z: 0, yaw: 0, speed: 0, has: false, done: false };
+  x = 0;
+  z = 0;
+  yaw = 0;
+  speed = 0;
+  yawRate = 0;
+  skill = 0.5;
+  maxV = 12;
+  react = 0.5;
+  closeT = 0;
+  shakeT = 0;
+  grabT = 0;
+  homeA = 0;
+}
+
+/** Rival skills: two easy, one fair, one sharp. */
+const KOKPAR_SKILL = [0.35, 0.5, 0.65, 0.85];
+
+class KokparMatch {
+  readonly view: KokparView;
+  readonly tugView: TugView = { t: 0, need: K.tugNeed, rival: 0, mode: 'keep' };
+  readonly result: FinishResult = { activity: 'kokpar', score: 0, medal: 'none', best: 0, newBest: false, place: 0 };
+  active = false;
+  private readonly rv: KRival[] = [];
+  /** -2 none, -1 player, 0.. rival. */
+  private carrier = -2;
+  private countT = 0;
+  private resetT = 0;
+  private doneT = 0;
+  private dismountT = 0;
+  private pullPrev = 0;
+  private stealCool = 0;
+  private tugT = 0;
+  /**
+   * -0.7..0.7: how far the player runs ahead of a five-goal pace. The rivals
+   * sharpen when he leads and ease off when he trails, so two goals come to
+   * anyone who rides and six takes real work.
+   */
+  private edge = 0;
+  private def!: ActivityDef;
+  private readonly rng: () => number;
+  private readonly logic: Logic;
+  private readonly bus: Bus;
+  private readonly host: RidingHost;
+
+  constructor(logic: Logic, bus: Bus, host: RidingHost, rng: () => number) {
+    this.logic = logic;
+    this.bus = bus;
+    this.host = host;
+    this.rng = rng;
+    const rivals: RivalView[] = [];
+    for (let i = 0; i < 4; i++) {
+      const k = new KRival();
+      k.view.name = RIVAL_NAMES[i];
+      k.view.look = RIVAL_LOOKS[i];
+      k.skill = KOKPAR_SKILL[i];
+      k.maxV = 11.5 + 2 * k.skill;
+      k.react = 1.0 - 0.5 * k.skill;
+      k.homeA = (i / 4) * TAU + 0.4;
+      this.rv.push(k);
+      rivals.push(k.view);
+    }
+    this.view = {
+      t: 0, left: K.match, score: 0, rivalScore: 0, state: 'countdown', count: 3, carrier: 'none', carcass: { x: KOKPAR_FIELD.x, z: KOKPAR_FIELD.z },
+      goal: KOKPAR_FIELD.goal, rivalGoal: KOKPAR_FIELD.rivalGoal, rivals, tug: null, canGrab: false, speedCap: NO_CAP, result: null,
+    };
+  }
+
+  start(def: ActivityDef): void {
+    this.def = def;
+    const v = this.view;
+    v.t = 0;
+    v.left = K.match;
+    v.score = 0;
+    v.rivalScore = 0;
+    v.state = 'countdown';
+    v.count = RIDING.countdown;
+    v.tug = null;
+    v.canGrab = false;
+    v.speedCap = NO_CAP;
+    v.result = null;
+    this.carrier = -2;
+    this.setCarrierView();
+    v.carcass.x = KOKPAR_FIELD.x;
+    v.carcass.z = KOKPAR_FIELD.z;
+    this.countT = 0;
+    this.dismountT = 0;
+    this.stealCool = 0;
+    this.edge = 0;
+    this.active = true;
+    for (const k of this.rv) {
+      k.x = KOKPAR_FIELD.x + Math.sin(k.homeA) * 12;
+      k.z = KOKPAR_FIELD.z + Math.cos(k.homeA) * 12;
+      k.yaw = Math.atan2(KOKPAR_FIELD.x - k.x, KOKPAR_FIELD.z - k.z);
+      k.speed = 0;
+      k.yawRate = 0;
+      k.closeT = 0;
+      k.shakeT = 0;
+      k.grabT = 0;
+      this.sync(k);
+    }
+    // the player lines up at his own end, facing the goat
+    const sx = KOKPAR_FIELD.x - 14;
+    this.host.freeze?.(true);
+    this.host.placeRider?.(sx, KOKPAR_FIELD.z, Math.PI / 2);
+    this.host.onCountdown?.('kokpar', v.count);
+  }
+
+  private sync(k: KRival): void {
+    // the field is fenced by the crowd
+    const C = KOKPAR_FIELD;
+    const dx = k.x - C.x;
+    const dz = k.z - C.z;
+    const d = Math.hypot(dx, dz);
+    if (d > C.r) {
+      k.x = C.x + (dx / d) * C.r;
+      k.z = C.z + (dz / d) * C.r;
+    }
+    const w = k.view;
+    w.x = k.x;
+    w.z = k.z;
+    w.y = this.host.heightAt(k.x, k.z);
+    w.yaw = k.yaw;
+    w.speed = k.speed;
+  }
+
+  private setCarrierView(): void {
+    const v = this.view;
+    v.carrier = this.carrier === -2 ? 'none' : this.carrier === -1 ? 'player' : this.carrier;
+    for (let i = 0; i < this.rv.length; i++) this.rv[i].view.has = this.carrier === i;
+  }
+
+  private cue(name: KokparCue): void {
+    this.host.onCue?.(name, this.view.carcass.x, this.view.carcass.z);
+  }
+
+  abort(reason: AbortReason): void {
+    if (!this.active) return;
+    if (this.view.state === 'countdown') this.host.freeze?.(false);
+    this.active = false;
+    this.view.tug = null;
+    if (this.view.state !== 'done') this.host.onAbort?.('kokpar', reason);
+  }
+
+  grab(r: RiderState): boolean {
+    const v = this.view;
+    if (!this.active || v.state !== 'play' || this.carrier !== -2 || !v.canGrab) return false;
+    this.carrier = -1;
+    this.setCarrierView();
+    // snatched from under a rival's hand: straight into a tug
+    let near = -1;
+    let nd = 2.5;
+    for (let i = 0; i < this.rv.length; i++) {
+      const k = this.rv[i];
+      const d = Math.hypot(k.x - r.x, k.z - r.z);
+      if (d < nd && k.shakeT <= 0) {
+        nd = d;
+        near = i;
+      }
+    }
+    if (near >= 0) this.startTug(near, 'keep');
+    this.cue('grab');
+    return true;
+  }
+
+  update(dt: number, r: RiderState, input: RidingInput): void {
+    const v = this.view;
+    // mashes: rising edges of pull
+    const pull = clamp(input.pull, 0, 1);
+    const mash = pull >= 0.5 && this.pullPrev < 0.5 ? 1 : 0;
+    this.pullPrev = pull;
+
+    if (v.state === 'countdown') {
+      this.countT += dt;
+      if (this.countT >= 1) {
+        this.countT -= 1;
+        v.count--;
+        this.host.onCountdown?.('kokpar', v.count);
+        if (v.count <= 0) {
+          v.state = 'play';
+          this.host.freeze?.(false);
+          this.cue('whistle');
+        }
+      }
+      return;
+    }
+    if (v.state === 'done') {
+      this.doneT += dt;
+      for (const k of this.rv) {
+        steer(k, dt, k.x + Math.sin(k.yaw) * 5, k.z + Math.cos(k.yaw) * 5, 0, null);
+        this.sync(k);
+      }
+      if (this.doneT > 5) this.active = false;
+      return;
+    }
+
+    v.t += dt;
+    v.left = Math.max(0, K.match - v.t);
+    this.edge = clamp((v.score - v.t / 30) / 2, -0.4, 0.6);
+    if (!r.alive) return this.abort('died');
+    if (Math.hypot(r.x - KOKPAR_FIELD.x, r.z - KOKPAR_FIELD.z) > KOKPAR_FIELD.r + 30) return this.abort('left-field');
+    if (!r.mounted) {
+      if (this.carrier === -1) this.drop(r.x, r.z);
+      this.dismountT += dt;
+      if (this.dismountT >= RIDING.dismountGrace) return this.abort('dismounted');
+    } else this.dismountT = 0;
+    this.stealCool = Math.max(0, this.stealCool - dt);
+
+    if (v.state === 'reset') {
+      this.resetT -= dt;
+      if (this.resetT <= 0) {
+        v.state = 'play';
+        const a = this.rng() * TAU;
+        const d = this.rng() * 5;
+        v.carcass.x = KOKPAR_FIELD.x + Math.sin(a) * d;
+        v.carcass.z = KOKPAR_FIELD.z + Math.cos(a) * d;
+        this.cue('whistle');
+      }
+    }
+
+    // the tug
+    if (v.tug) this.tug(dt, pull, mash);
+
+    // the player
+    if (this.carrier === -1) {
+      v.carcass.x = r.x;
+      v.carcass.z = r.z;
+      const gl = KOKPAR_FIELD.goal;
+      // a goal needs clean possession: win the tug first
+      if (v.state === 'play' && !v.tug && Math.hypot(r.x - gl.x, r.z - gl.z) <= gl.r) {
+        v.score++;
+        this.cue('goal');
+        this.toReset();
+      }
+    } else if (this.carrier >= 0 && !v.tug && this.stealCool <= 0 && r.mounted && pull >= 0.5) {
+      const k = this.rv[this.carrier];
+      if (Math.hypot(k.x - r.x, k.z - r.z) <= K.tugR) this.startTug(this.carrier, 'steal');
+    }
+    v.speedCap = v.tug ? K.tugSpeed : this.carrier === -1 ? K.carrySpeed : NO_CAP;
+    v.canGrab =
+      v.state === 'play' && this.carrier === -2 && r.mounted && r.speed < K.grabSpeed && Math.hypot(r.x - v.carcass.x, r.z - v.carcass.z) <= K.grabR;
+
+    // rivals
+    for (let i = 0; i < this.rv.length; i++) this.stepRival(i, dt, r);
+
+    if (v.t >= K.match) this.end();
+  }
+
+  private drop(x: number, z: number): void {
+    this.carrier = -2;
+    this.view.carcass.x = x;
+    this.view.carcass.z = z;
+    this.view.tug = null;
+    this.setCarrierView();
+    this.cue('lost');
+  }
+
+  private toReset(): void {
+    const v = this.view;
+    this.carrier = -2;
+    v.tug = null;
+    this.setCarrierView();
+    v.state = 'reset';
+    this.resetT = K.resetT;
+    v.carcass.x = KOKPAR_FIELD.x;
+    v.carcass.z = KOKPAR_FIELD.z;
+    for (const k of this.rv) {
+      k.closeT = 0;
+      k.grabT = 0;
+    }
+  }
+
+  private startTug(i: number, mode: 'keep' | 'steal'): void {
+    const t = this.tugView;
+    t.rival = i;
+    t.mode = mode;
+    t.need = K.tugNeed;
+    t.t = mode === 'keep' ? K.tugNeed * 0.5 : K.tugNeed * 0.3;
+    this.view.tug = t;
+    this.tugT = 0;
+    this.rv[i].closeT = 0;
+  }
+
+  private tug(dt: number, pull: number, mash: number): void {
+    const t = this.tugView;
+    const k = this.rv[t.rival];
+    const strength = (0.42 + 0.75 * k.skill) * (1 + 0.25 * this.edge);
+    t.t += pull * 0.8 * dt + mash * 0.1 - strength * dt;
+    this.tugT += dt;
+    // a long stalemate goes to whoever has more of the goat
+    if (this.tugT >= K.tugMax) t.t = t.t >= t.need * 0.5 ? t.need : 0;
+    if (t.t >= t.need) {
+      this.view.tug = null;
+      k.shakeT = 2.5;
+      k.closeT = 0;
+      if (t.mode === 'steal') {
+        this.carrier = -1;
+        this.setCarrierView();
+        this.cue('steal');
+      }
+    } else if (t.t <= 0) {
+      this.view.tug = null;
+      if (t.mode === 'keep') {
+        this.carrier = t.rival;
+        k.grabT = 0;
+        this.setCarrierView();
+        this.cue('lost');
+        this.stealCool = 1;
+      } else this.stealCool = 3;
+    }
+  }
+
+  private stepRival(i: number, dt: number, r: RiderState): void {
+    const k = this.rv[i];
+    const v = this.view;
+    const C = KOKPAR_FIELD;
+    k.shakeT = Math.max(0, k.shakeT - dt);
+    const tug = v.tug;
+
+    // locked side by side with the player while the two wrestle for the goat
+    if (tug && tug.rival === i) {
+      const side = (i & 1) === 0 ? 1 : -1;
+      k.yaw = r.yaw;
+      k.speed = r.speed;
+      k.x = r.x - Math.cos(r.yaw) * side * 1.5;
+      k.z = r.z + Math.sin(r.yaw) * side * 1.5;
+      this.sync(k);
+      return;
+    }
+
+    let tx = C.x;
+    let tz = C.z;
+    const maxV = Math.min(13.5, k.maxV + 0.6 * this.edge);
+    let sp = maxV;
+    const dP = Math.hypot(r.x - k.x, r.z - k.z);
+    const defender = i >= 2;
+    if (v.state === 'reset') {
+      if (defender) {
+        // the two sharp ones guard the player's kazan, the others face off in the middle
+        const side = i === 2 ? 5 : -5;
+        tx = lerp(C.x, C.goal.x, 0.5);
+        tz = lerp(C.z, C.goal.z, 0.5) + side;
+      } else {
+        tx = C.x + Math.sin(k.homeA) * 8;
+        tz = C.z + Math.cos(k.homeA) * 8;
+      }
+      sp = 6;
+    } else if (this.carrier === -2) {
+      tx = v.carcass.x;
+      tz = v.carcass.z;
+      const d = Math.hypot(tx - k.x, tz - k.z);
+      if (d < 9) sp = Math.min(sp, 4 + d * 0.5);
+      if (d < 1.6 && k.speed < K.grabSpeed && k.shakeT <= 0) {
+        k.grabT += dt;
+        if (k.grabT >= k.react * (1 - 0.2 * this.edge)) {
+          this.carrier = i;
+          k.grabT = 0;
+          this.setCarrierView();
+        }
+      } else k.grabT = Math.max(0, k.grabT - dt);
+    } else if (this.carrier === -1) {
+      // chase the player: the sharp ones cut him off from his kazan
+      const lead = 0.3 + 0.4 * k.skill;
+      tx = r.x + r.vx * lead;
+      tz = r.z + r.vz * lead;
+      if (defender && dP > 3) {
+        tx = lerp(r.x, C.goal.x, 0.35);
+        tz = lerp(r.z, C.goal.z, 0.35);
+      }
+      if (dP < 4) {
+        // come alongside rather than into him
+        const side = (i & 1) === 0 ? 1 : -1;
+        tx = r.x - Math.cos(r.yaw) * side * 1.4 + r.vx * 0.3;
+        tz = r.z + Math.sin(r.yaw) * side * 1.4 + r.vz * 0.3;
+        sp = Math.min(maxV, r.speed + 1.5);
+      }
+      if (!tug && k.shakeT <= 0 && dP <= K.tugR) {
+        k.closeT += dt;
+        if (k.closeT >= K.tugAfter) this.startTug(i, 'keep');
+      } else k.closeT = Math.max(0, k.closeT - dt * 0.5);
+    } else if (this.carrier === i) {
+      const gl = C.rivalGoal;
+      tx = gl.x;
+      tz = gl.z;
+      sp = maxV * (tug ? 0.45 : 0.72);
+      if (v.state === 'play' && Math.hypot(gl.x - k.x, gl.z - k.z) <= gl.r) {
+        v.rivalScore++;
+        this.cue('whistle');
+        this.toReset();
+      }
+    } else {
+      // escort the rival carrier: ride between him and the player
+      const c = this.rv[this.carrier];
+      tx = lerp(c.x, r.x, 0.35);
+      tz = lerp(c.z, r.z, 0.35);
+      sp = maxV * 0.9;
+    }
+
+    // separation from the other riders and the player
+    let sx = 0;
+    let sz = 0;
+    for (let j = -1; j < this.rv.length; j++) {
+      if (j === i) continue;
+      const ox = j < 0 ? r.x : this.rv[j].x;
+      const oz = j < 0 ? r.z : this.rv[j].z;
+      const dx = k.x - ox;
+      const dz = k.z - oz;
+      const d = Math.hypot(dx, dz);
+      const R = j < 0 ? 1.2 : 3;
+      if (d < R && d > 1e-3) {
+        sx += (dx / d) * (R - d);
+        sz += (dz / d) * (R - d);
+      }
+    }
+    tx += sx * 3;
+    tz += sz * 3;
+    // stay on the field
+    const cx = tx - C.x;
+    const cz = tz - C.z;
+    const cl = Math.hypot(cx, cz);
+    if (cl > C.r - 2) {
+      tx = C.x + (cx / cl) * (C.r - 2);
+      tz = C.z + (cz / cl) * (C.r - 2);
+    }
+    steer(k, dt, tx, tz, sp, null, 4.5);
+    this.sync(k);
+  }
+
+  private end(): void {
+    const v = this.view;
+    v.state = 'done';
+    v.tug = null;
+    this.doneT = 0;
+    if (this.carrier === -1) {
+      this.carrier = -2;
+      this.setCarrierView();
+    }
+    const score = v.score;
+    const medal = medalFor(this.def, score);
+    const prev = this.logic.bestScore('kokpar');
+    const newBest = prev === undefined || score > prev;
+    const res = this.result;
+    res.score = score;
+    res.medal = medal;
+    res.best = newBest ? score : prev!;
+    res.newBest = newBest;
+    res.place = 0;
+    v.result = res;
+    this.cue('end');
+    this.bus.emit('activity:done', { activity: 'kokpar', score, medal });
+    this.host.onFinish?.(res);
+  }
+}
+
+// ------------------------------------------------------------ the facade
+
+export class Riding {
+  /** The wild herd (src/game/ai/herd.ts). Index 0 is inactive: draw `stallion` instead. */
+  readonly herd: Herd;
+  /** Stable 0..1 coat seed per herd horse. */
+  readonly herdCoat: Float32Array;
+  /** Wolf positions for the herd (x0, z0, x1, z1, ...); see setWolves. */
+  readonly wolves = new Float32Array(32);
+  wolfCount = 0;
+  /** Default output buffer of near(). */
+  readonly nearOut = new Int32Array(64);
+  /** Start-post prompt when the rider is near one and nothing is running. */
+  offer: ActivityOffer | null = null;
+  /** Static route data (checkpoint posts to build, start lines). */
+  readonly routes = RACE_ROUTES;
+
+  private readonly logic: Logic;
+  private readonly bus: Bus;
+  private readonly host: RidingHost;
+  private readonly taming: Taming;
+  private readonly raceRun: RaceRun;
+  private readonly match: KokparMatch;
+  private readonly world: AnimalWorld;
+  private readonly grid: SpatialGrid;
+  private readonly offers = new Map<string, ActivityOffer>();
+  private readonly tameStep: number;
+  private readonly nameStep: number;
+  private readonly courierStep: number;
+  private readonly herdNear: number;
+  private time = 0;
+  private frame = 0;
+  private herdAcc = 0;
+  private lastRider: RiderState = { x: 0, y: 0, z: 0, yaw: 0, vx: 0, vz: 0, speed: 0, mounted: false, alive: true };
+
+  constructor(logic: Logic, bus: Bus, host: RidingHost, opts: RidingOpts = {}) {
+    this.logic = logic;
+    this.bus = bus;
+    this.host = host;
+    const rng = makeRng(opts.seed ?? 77);
+    this.herdNear = opts.herdNear ?? 230;
+    this.taming = new Taming(logic, bus, host, rng);
+    this.raceRun = new RaceRun(logic, bus, host);
+    this.match = new KokparMatch(logic, bus, host, rng);
+
+    this.herd = new Herd(opts.herdSize ?? 300, { seed: opts.seed ?? 1234 });
+    this.herd.remove(0);
+    this.herdCoat = new Float32Array(this.herd.n);
+    for (let i = 0; i < this.herd.n; i++) this.herdCoat[i] = hash2(i, 7, opts.seed ?? 1234);
+    this.grid = new SpatialGrid(this.herd.n);
+    const self = this;
+    this.world = {
+      time: 0,
+      heightAt: (x, z) => host.heightAt(x, z),
+      blocked: (x, z) => host.blocked(x, z),
+      player: { x: 0, z: 0, speed: 0, mounted: false, concealed: false },
+      wolves: this.wolves,
+      wolfCount: 0,
+      cue: (name, i, x, z) => self.host.onHerdCue?.(name, i, x, z),
+    };
+
+    const q = logic.data.quests;
+    const stepOf = (quest: string, pred: (o: { type: string; activity?: string }) => boolean): number =>
+      q[quest] ? q[quest].steps.findIndex((s) => s.objectives.some((o) => pred(o as { type: string; activity?: string }))) : -1;
+    this.tameStep = stepOf('mq_horse', (o) => o.type === 'tame');
+    this.nameStep = stepOf('mq_horse', (o) => o.type === 'name_horse');
+    this.courierStep = stepOf('mq_courier', (o) => o.type === 'activity' && o.activity === 'courier_lotus');
+
+    for (const id in logic.data.activities) {
+      const a = logic.data.activities[id];
+      let x: number;
+      let z: number;
+      if (a.kind === 'kokpar') {
+        x = KOKPAR_FIELD.x;
+        z = KOKPAR_FIELD.z;
+      } else if (RACE_ROUTES[id]) {
+        x = RACE_ROUTES[id].start.x;
+        z = RACE_ROUTES[id].start.z;
+      } else continue;
+      this.offers.set(id, { id, name: a.name, desc: a.desc, kind: a.kind, best: undefined, medal: 'none', x, z });
+    }
+    this.taming.resolve(this.tameStep, this.nameStep);
+  }
+
+  // ---------------------------------------------------------------- views
+
+  /** Where breaking the stallion stands. */
+  get phase(): TamePhase {
+    return this.taming.phase;
+  }
+  /** The wild stallion (approach, the ride, after a throw). */
+  get stallion(): StallionView {
+    return this.taming.view;
+  }
+  /** Interact now leaps onto him. */
+  get canLeap(): boolean {
+    return this.taming.canLeap;
+  }
+  /** Bronc ride balance -1 (falling left) .. 1 (falling right): thrown at |1|. */
+  get balance(): number {
+    return this.taming.balance;
+  }
+  /** Direction of the coming buck (-1 throws you left, 1 right): lean the other way. */
+  get buckDir(): number {
+    return this.taming.buckDir;
+  }
+  /** Seconds to the coming buck (show the arrow under ~1 s). */
+  get buckT(): number {
+    return this.taming.buckT;
+  }
+  /** The coming buck is a big one: hold. */
+  get bigBuck(): boolean {
+    return this.taming.bigBuck;
+  }
+  /** 0..1, he is tamed at 1. */
+  get calm(): number {
+    return this.taming.calm;
+  }
+  /** 0..1 grip left for holding. */
+  get grip(): number {
+    return this.taming.grip;
+  }
+  /** Times thrown so far. */
+  get tries(): number {
+    return this.taming.tries;
+  }
+  /** 0..1 how close he is to bolting during the approach. */
+  get wary(): number {
+    return Math.min(1, this.taming.wary);
+  }
+  /** The running race or courier ride, or null. */
+  get race(): RaceView | null {
+    return this.raceRun.active ? this.raceRun.view : null;
+  }
+  /** Race rivals to draw as mounted riders (empty when no race). */
+  get rivals(): RivalView[] {
+    return this.raceRun.rivals;
+  }
+  /** The running kokpar match, or null. */
+  get kokpar(): KokparView | null {
+    return this.match.active ? this.match.view : null;
+  }
+  /** A minigame owns the rider (bronc ride, race, kokpar). */
+  get busy(): boolean {
+    return this.taming.phase === 'riding' || this.raceRun.active || this.match.active;
+  }
+
+  // ---------------------------------------------------------------- actions
+
+  /** The one interact button: leap on the stallion, grab the goat, or take the offered activity. */
+  interact(): boolean {
+    if (this.leap()) return true;
+    if (this.grab()) return true;
+    if (this.offer) return this.start(this.offer.id);
+    return false;
+  }
+
+  leap(): boolean {
+    return this.taming.leap();
+  }
+
+  grab(): boolean {
+    return this.match.active && this.match.grab(this.lastRider);
+  }
+
+  /** Start an activity: race_valley | race_dragon | race_sky | courier_lotus | kokpar. */
+  start(id: string): boolean {
+    if (this.busy || !this.available(id)) return false;
+    const def = this.logic.data.activities[id];
+    this.offer = null;
+    if (def.kind === 'kokpar') this.match.start(def);
+    else this.raceRun.start(id, def);
+    return true;
+  }
+
+  /** Give up the running race / courier ride / match (no result). */
+  abort(reason: AbortReason = 'cancelled'): void {
+    this.raceRun.abort(reason);
+    this.match.abort(reason);
+  }
+
+  /** Whether an activity can be started now. */
+  available(id: string): boolean {
+    const def = this.logic.data.activities[id];
+    if (!def) return false;
+    if (def.kind !== 'kokpar' && !RACE_ROUTES[id]) return false;
+    if (!this.logic.hasFlag('unlock:horse')) return false;
+    if (def.kind === 'courier') {
+      const p = this.logic.progress('mq_courier');
+      return (!!p && !p.done && p.step === this.courierStep) || this.logic.questState('mq_courier') === 'done';
+    }
+    return true;
+  }
+
+  /** Scare the herd (and the stallion) from a point: storms, wolves, whistles. strength 0..1 (1 reaches ~100 m). */
+  stampede(x: number, z: number, strength = 1): void {
+    this.herd.spook(x, z, strength);
+    this.taming.spook(x, z, strength);
+  }
+
+  /** Herd horses within r of (x, z): indices written to out, returns the count. */
+  near(x: number, z: number, r: number, out: Int32Array = this.nearOut): number {
+    return this.grid.query(x, z, r, this.herd.x, this.herd.z, out);
+  }
+
+  /** Wolves the herd should fear this frame (flat x0, z0, x1, z1 ...; up to 16). */
+  setWolves(xz: ArrayLike<number>, count: number): void {
+    const n = Math.min(count, this.wolves.length / 2);
+    for (let i = 0; i < n * 2; i++) this.wolves[i] = xz[i];
+    this.wolfCount = n;
+  }
+
+  // ---------------------------------------------------------------- step
+
+  update(dt: number, rider: RiderState, input: RidingInput = ZERO_INPUT): void {
+    if (!(dt > 0)) return;
+    if (dt > 0.1) dt = 0.1;
+    this.time += dt;
+    this.frame++;
+    const lr = this.lastRider;
+    lr.x = rider.x;
+    lr.y = rider.y;
+    lr.z = rider.z;
+    lr.yaw = rider.yaw;
+    lr.vx = rider.vx;
+    lr.vz = rider.vz;
+    lr.speed = rider.speed;
+    lr.mounted = rider.mounted;
+    lr.alive = rider.alive;
+    lr.concealed = rider.concealed;
+
+    // the stallion and the herd
+    this.taming.resolve(this.tameStep, this.nameStep);
+    this.taming.update(dt, rider, input);
+    this.stepHerd(dt, rider);
+
+    // activities
+    if (this.raceRun.active) this.raceRun.update(dt, rider);
+    if (this.match.active) this.match.update(dt, rider, input);
+    this.updateOffer(rider);
+  }
+
+  private stepHerd(dt: number, rider: RiderState): void {
+    const h = this.herd;
+    const w = this.world;
+    const p = w.player;
+    const st = this.taming;
+    // when the stallion is in the meadow the bands graze after him
+    if (st.view.visible && (st.state === 'lope' || st.state === 'graze' || st.state === 'wary')) {
+      const k = Math.min(1, dt * 0.08);
+      h.rangeX = clamp(h.rangeX + (st.x - h.rangeX) * k, h.homeX - 30, h.homeX + 30);
+      h.rangeZ = clamp(h.rangeZ + (st.z - h.rangeZ) * k, h.homeZ - 30, h.homeZ + 30);
+    }
+    const far = Math.hypot(rider.x - h.cx, rider.z - h.cz) > this.herdNear;
+    this.herdAcc += dt;
+    if (far && this.frame % 6 !== 0) return;
+    // the player is on the stallion during the ride: the herd sees a galloping rider
+    const riding = st.phase === 'riding';
+    p.x = riding ? st.x : rider.x;
+    p.z = riding ? st.z : rider.z;
+    p.speed = riding ? st.speed : rider.speed;
+    p.mounted = riding || rider.mounted;
+    p.concealed = !!rider.concealed;
+    w.time = this.time;
+    w.wolfCount = this.wolfCount;
+    h.update(Math.min(0.1, this.herdAcc), w);
+    this.herdAcc = 0;
+    this.grid.build(h.x, h.z, h.n, h.active);
+  }
+
+  private updateOffer(r: RiderState): void {
+    this.offer = null;
+    if (this.busy || !r.alive || this.taming.phase === 'naming') return;
+    let best: ActivityOffer | null = null;
+    let bd = Infinity;
+    for (const o of this.offers.values()) {
+      const d = Math.hypot(r.x - o.x, r.z - o.z);
+      const reach = o.kind === 'kokpar' ? KOKPAR_FIELD.r + 4 : RIDING.offerR;
+      if (d > reach || d >= bd || !this.available(o.id)) continue;
+      best = o;
+      bd = d;
+    }
+    if (best) {
+      best.best = this.logic.bestScore(best.id);
+      best.medal = this.logic.medal(best.id);
+      this.offer = best;
+    }
+  }
+
+  /** Nothing to release (no bus listeners); kept for symmetry with other systems. */
+  dispose(): void {
+    this.abort('cancelled');
+  }
+}
