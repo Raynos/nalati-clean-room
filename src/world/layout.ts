@@ -221,6 +221,7 @@ const PADS: Pad[] = [
   // (half the ground the Storm Walker strode was the crag's own flank, where no horse would go)
   { x: STORM_TABLE.x, z: STORM_TABLE.z, r: STORM_TABLE.r, soft: 14, y: 52 },
   { x: -212, z: -150, r: 8, soft: 7 }, // Lotus Ledge: a ledge (the White Leopard's mark stood on a 65 degree face)
+  { x: -139.9, z: -151.9, r: 2.3, soft: 1.5, y: 45.3 }, // Behind the Veil: an alcove cut into the foot of the fall, the water arcing over it
 ];
 
 /** True within `margin` metres of a levelled pad (camp, arenas, clearings). */
@@ -290,7 +291,7 @@ export const POIS: Poi[] = [
   { id: 'lotus_mouth', name: 'Snow Lotus Valley', kind: 'landmark', x: -62, z: -54, r: 20 },
   { id: 'eagle_hut', name: "Eagle Hunter's Hut", kind: 'npc', x: -84, z: -108, r: 9 },
   { id: 'waterfall', name: 'Veil of the Snow Maiden', kind: 'landmark', x: -138, z: -150, r: 12 },
-  { id: 'veil_cave', name: 'Behind the Veil', kind: 'secret', x: -144, z: -158, r: 4 },
+  { id: 'veil_cave', name: 'Behind the Veil', kind: 'secret', x: -139.9, z: -151.9, r: 3 },
   { id: 'glacier_lake', name: 'Lake of the Sleeping Sky', kind: 'vista', x: -152, z: -176, r: 12 },
   { id: 'leopard_crags', name: 'Leopard Crags', kind: 'den', x: -104, z: -196, r: 34 },
   { id: 'lotus_ledge', name: 'Lotus Ledge', kind: 'secret', x: -212, z: -150, r: 10 },

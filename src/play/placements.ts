@@ -48,6 +48,7 @@ export const PICKUPS: Pickup[] = [
   ...list('cache', [
     [-200, 30], [-214, 128], [-90, 200], [30, 232], [200, 191], [230, 60], [224, -35],
     [199, -219], [120, -170], [40, -200], [-43, -143], [-200, -107], [-160, 140], [140, 40],
+    [-139.7, -151.6], // behind the Veil of the Snow Maiden
   ]),
   // snow lotus round the cirque of the Lake of the Sleeping Sky, high in Snow Lotus Valley (need 6)
   ...list('snow_lotus', [[-133, -165], [-142, -168], [-160, -160], [-176, -161], [-199, -183], [-150, -200], [-130, -179], [-167, -205]]),

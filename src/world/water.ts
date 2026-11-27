@@ -138,6 +138,9 @@ function plane(x0: number, x1: number, z0: number, z1: number, y: number, flowX:
   return g;
 }
 
+/** How fast the fall's arc drops: metres down per metre out, squared (0.3 carries it 9 m out over a 24 m drop). */
+const FALL_ARC = 0.3;
+
 export interface WaterBuild {
   group: THREE.Group;
   /** World position of the foot of the waterfall (for mist and sound). */
@@ -180,7 +183,17 @@ export function buildWater(zone: Zone): WaterBuild {
   while (lip > 0 && ys[lip - 1] - ys[lip] > 1) lip--;
   while (foot < n - 1 && ys[foot] - ys[foot + 1] > 1) foot++;
   const fallTop = new THREE.Vector3(pts[lip].x, ys[lip], pts[lip].z);
-  const fallFoot = new THREE.Vector3(pts[foot].x, ys[foot], pts[foot].z);
+  // the water leaves the lip along the line of the bed below the plunge and comes down where its arc meets the
+  // ground: the ribbon picks it up again at the first point past that
+  const far = pts[Math.min(n - 1, foot + 3)];
+  const fl = Math.hypot(far.x - fallTop.x, far.z - fallTop.z) || 1;
+  const fdx = (far.x - fallTop.x) / fl;
+  const fdz = (far.z - fallTop.z) / fl;
+  let land = 2;
+  while (land < 30 && fallTop.y - FALL_ARC * land * land > zone.heightAt(fallTop.x + fdx * land, fallTop.z + fdz * land) + 0.45) land += 0.25;
+  while (foot < n - 1 && (pts[foot].x - fallTop.x) * fdx + (pts[foot].z - fallTop.z) * fdz < land) foot++;
+  const fallFoot = new THREE.Vector3(fallTop.x + fdx * land, 0, fallTop.z + fdz * land);
+  fallFoot.y = zone.heightAt(fallFoot.x, fallFoot.z) + 0.5;
   for (let i = 0; i < n; i++) {
     const p = pts[i];
     if (p.z > 150) break; // meets the river
@@ -210,12 +223,12 @@ export function buildWater(zone: Zone): WaterBuild {
   stream.renderOrder = 5;
   group.add(stream);
 
-  // ---- the Veil of the Snow Maiden: the stream leaps from the lip, falls clear of the rock, strikes the face
-  // two thirds of the way down and fans out over it to the pool
+  // ---- the Veil of the Snow Maiden: the stream leaps from the lip and falls clear of the rock to the pool,
+  // arcing over the alcove cut into the foot of the cliff (the secret behind the veil)
   {
-    const run = Math.hypot(fallFoot.x - fallTop.x, fallFoot.z - fallTop.z) || 1;
-    const dx = (fallFoot.x - fallTop.x) / run;
-    const dz = (fallFoot.z - fallTop.z) / run;
+    const run = land;
+    const dx = fdx;
+    const dz = fdz;
     const ROWS = 44;
     const COLS = 9;
     const fp: number[] = [];
@@ -225,10 +238,10 @@ export function buildWater(zone: Zone): WaterBuild {
     let py = 0;
     let ps = 0;
     for (let r = 0; r < ROWS; r++) {
-      const s0 = -0.8 + (r / (ROWS - 1)) * (run + 2.2);
+      const s0 = -0.8 + (r / (ROWS - 1)) * (run + 2);
       const cx = fallTop.x + dx * s0;
       const cz = fallTop.z + dz * s0;
-      const arc = fallTop.y - 0.42 * Math.max(0, s0) * Math.max(0, s0);
+      const arc = fallTop.y - FALL_ARC * Math.max(0, s0) * Math.max(0, s0);
       const half = 1.4 + 2.3 * Math.min(1, Math.max(0, s0 / run)) ** 1.5;
       const cy = Math.max(arc, zone.heightAt(cx, cz) + 0.45);
       if (r > 0) fallen += Math.hypot(s0 - ps, cy - py);
