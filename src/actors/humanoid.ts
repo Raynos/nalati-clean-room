@@ -432,10 +432,26 @@ export function buildHumanGeometry(L: HumanLook): THREE.BufferGeometry {
       tube(b, [hr(1.752, 0.104, 0.118, ht), hr(1.8, 0.136, 0.148, ht), hr(1.802, 0.104, 0.116, hc), hr(1.9, 0.088, 0.098, hc), hr(1.975, 0.04, 0.045, hc)], 16, false, true);
       break;
     case 'fur':
-      tube(b, [hr(1.725, 0.108, 0.122, ht), hr(1.75, 0.128, 0.142, ht), hr(1.8, 0.126, 0.14, ht), hr(1.815, 0.104, 0.116, hc), hr(1.875, 0.08, 0.09, hc), hr(1.905, 0.035, 0.04, hc)], 16, false, true);
-      // ear and neck flaps
-      tube(b, [hr(1.6, 0.11, 0.115, ht, hz - 0.012), hr(1.67, 0.112, 0.122, ht, hz - 0.01), hr(1.74, 0.11, 0.124, ht, hz - 0.006)], 10, false, false, undefined, undefined, Math.PI * 0.42, Math.PI * 1.58);
+    {
+      // a borik: a thick roll of fur under a soft felt crown with a button, flaps of fur over ears and neck
+      const htD = col(L.hatTrim, 0.74);
+      const htL = col(L.hatTrim, 1.16);
+      // tufts: the roll is not turned on a lathe, the pelt stands out in locks, light on top and dark between
+      const lock = (seed: number) => (a: number): number => 1 + 0.035 * Math.sin(a * 11 + seed) + 0.02 * Math.sin(a * 23 + seed * 2.3);
+      const fur = (y: number, rx: number, rz: number, c: THREE.Color, seed: number, z = hz): Ring => ({ ...hr(y, rx, rz, c, z), f: lock(seed) });
+      const dapple: Paint = (ri, kk, _a, r) => (r.c === hc || r.c === hcD ? undefined : (kk * 7 + ri * 3) % 5 === 0 ? htD : (kk * 5 + ri) % 7 === 0 ? htL : undefined);
+      const hcD = col(L.hatColor, 0.8);
+      tube(b, [
+        fur(1.716, 0.104, 0.118, htD, 0), fur(1.73, 0.126, 0.14, ht, 1.3), fur(1.756, 0.138, 0.152, htL, 2.1), fur(1.784, 0.134, 0.148, ht, 3.4), fur(1.806, 0.116, 0.13, htD, 4.2),
+        hr(1.812, 0.102, 0.115, hcD), hr(1.85, 0.098, 0.11, hc), hr(1.888, 0.08, 0.09, hc), hr(1.914, 0.048, 0.054, hc), hr(1.926, 0.016, 0.018, hcD),
+      ], 20, false, true, dapple);
+      blob(b, 0, 1.938 * 1, hz, 0.02, 0.016, 0.02, ht, B.head);
+      // ear and neck flaps: wide under the roll, drawn in toward the collar
+      tube(b, [
+        fur(1.585, 0.092, 0.098, htD, 5, hz - 0.016), fur(1.62, 0.108, 0.114, ht, 6, hz - 0.013), fur(1.675, 0.114, 0.124, ht, 7, hz - 0.01), fur(1.735, 0.112, 0.126, htD, 8, hz - 0.006),
+      ], 14, false, false, dapple, undefined, Math.PI * 0.42, Math.PI * 1.58);
       break;
+    }
     case 'helmet':
       tube(b, [hr(1.735, 0.103, 0.117, ht), hr(1.752, 0.108, 0.122, hc), hr(1.82, 0.094, 0.106, hc), hr(1.885, 0.055, 0.062, hc), hr(1.92, 0.016, 0.016, hc), hr(2.0, 0.008, 0.008, ht)], 16, false, true);
       tube(b, [hr(1.56, 0.118, 0.12, col(L.hatColor, 0.7), hz - 0.012), hr(1.65, 0.11, 0.12, col(L.hatColor, 0.8), hz - 0.008), hr(1.745, 0.105, 0.12, col(L.hatColor, 0.7), hz - 0.004)], 10, false, false, undefined, undefined, Math.PI * 0.38, Math.PI * 1.62);
