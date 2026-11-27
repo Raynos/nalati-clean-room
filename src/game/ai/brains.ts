@@ -13,7 +13,7 @@ import type { EnemyDef } from '../contract.ts';
 import { boar, leopard, wolf } from './beasts.ts';
 import { giant, guardian, khan } from './bosses.ts';
 import {
-  type Arch, MODE, canEngage, confine, dropToken, fill, goTo, holdsToken, isAttackPose, loco, react, refreshToken,
+  type Arch, MODE, canEngage, confine, dropToken, fill, goTo, holdsToken, isAttackPose, loco, mend, react, refreshToken,
   ride, rideOn, setPose,
 } from './common.ts';
 import { stone, wight, wightArcher } from './dead.ts';
@@ -146,7 +146,8 @@ function returnHome(a: Actor, w: AiWorld, dt: number): void {
       w.cue(a, 'appear', a.x, a.z);
     }
     // the named keep three quarters of what was cut from them: a duel broken off is not a duel begun again
-    a.hp = a.def.tier === 'elite' || a.def.tier === 'boss' ? a.hp + (a.maxHp - a.hp) * 0.25 : a.maxHp;
+    if (a.def.tier === 'elite' || a.def.tier === 'boss') mend(a);
+    else a.hp = a.maxHp;
     a.invulnerable = false;
     m.mode = MODE.idle;
     m.provoked = 0;
@@ -225,6 +226,7 @@ export function createBrain(def: EnemyDef): Brain {
     onHit(a: Actor, w: AiWorld, hit: HitEvent): void {
       if (!a.alive) return;
       if (a.mem.inited !== 1) this.init(a, w);
+      a.mem.mended = 0;
       react(a, w, hit);
       arch.hit?.(a, w, hit);
     },

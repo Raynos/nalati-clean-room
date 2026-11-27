@@ -357,11 +357,18 @@ test('the Khan keeps three quarters of his wounds through the challenger\'s fall
   const back = r.enc.actors.find((a) => a.def.archetype === 'khan' && a.alive)!;
   assert.ok(back && back !== kh, 'a new Sleeper after the clear');
   assert.ok(Math.abs(back.hp - (back.maxHp - 3000)) < 1, `three quarters of the wounds stay (${back.hp})`);
-  // a second clear with no new wounds keeps three quarters of what is left, never more than full
+  // a second clear with no new wounds leaves him as he stands: the gold closes a quarter once, not at every fall
   r.enc.clear();
   run(r, 0.5);
   const again = r.enc.actors.find((a) => a.def.archetype === 'khan' && a.alive)!;
-  assert.ok(Math.abs(again.hp - (again.maxHp - 2250)) < 1, `and again (${again.hp})`);
+  assert.ok(Math.abs(again.hp - (again.maxHp - 3000)) < 1, `and no more (${again.hp})`);
+  // struck again, the next fall closes a quarter of what is then missing
+  r.enc.damage(again, 1000, 'sabre', QUIET.x, QUIET.z, 0.5);
+  const left = again.maxHp - again.hp;
+  r.enc.clear();
+  run(r, 0.5);
+  const third = r.enc.actors.find((a) => a.def.archetype === 'khan' && a.alive)!;
+  assert.ok(Math.abs(third.maxHp - third.hp - left * 0.75) < 1, `a quarter of the new wound (${third.hp})`);
 });
 
 test('the Khan stays out of his mound when the rider falls in the chase', () => {

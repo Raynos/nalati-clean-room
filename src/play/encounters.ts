@@ -539,6 +539,7 @@ export class Encounters {
     }
     if (slot && slot.carryHp > 0) {
       a.hp = Math.min(a.maxHp, slot.carryHp);
+      a.mem.mended = 1;
       slot.carryHp = -1;
       // his gilded guard rose once already (at four fifths): it does not rise again for every attempt after
       if (def.archetype === 'khan' && a.hp <= 0.8 * a.maxHp) a.mem.sumW = 1;
@@ -720,7 +721,8 @@ export class Encounters {
   private keepWounds(rec: Rec): void {
     const a = rec.a;
     if (!rec.slot || !a.alive || a.hp >= a.maxHp) return;
-    if (a.def.tier === 'boss' || a.def.tier === 'elite') rec.slot.carryHp = a.hp + (a.maxHp - a.hp) * 0.25;
+    // (once: one that has already mended since it was last struck is carried as it stands)
+    if (a.def.tier === 'boss' || a.def.tier === 'elite') rec.slot.carryHp = a.mem.mended === 1 ? a.hp : a.hp + (a.maxHp - a.hp) * 0.25;
   }
 
   private summon(enemyId: string, x: number, z: number): Actor | null {

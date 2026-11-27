@@ -5,7 +5,7 @@
 import { angleDelta, wrapAngle } from '../../core/math.ts';
 import type { P2 } from '../../core/math.ts';
 import {
-  type Arch, MODE, P, R, TAU, at, canEngage, face, fill, goTo, isBusy, loco, pDist, pYaw, poseDone, predict, rel,
+  type Arch, MODE, P, R, TAU, at, canEngage, face, fill, goTo, isBusy, loco, mend, pDist, pYaw, poseDone, predict, rel,
   ride, rideOn, rr, senses, setPose, shoot, shootAtPlayer, steer, stop, strike, strikeAt, strikeLine, summonAdd,
   telegraph,
 } from './common.ts';
@@ -310,7 +310,6 @@ export const guardian: Arch = {
   init(a) {
     const m = a.mem;
     fill(m, 'summoned', 0);
-    fill(m, 'rested', 1);
     fill(m, 'lockY', 0);
     fill(m, 'chit', 0);
     fill(m, 'pillarT', 0);
@@ -328,14 +327,12 @@ export const guardian: Arch = {
       if (goTo(a, w, a.homeX, a.homeZ, a.def.speed * 0.6) < 1) {
         stop(a);
         // the vault closes a quarter of his wounds, once, and no more
-        if (!m.rested) a.hp += (a.maxHp - a.hp) * 0.25;
-        m.rested = 1;
+        mend(a);
         a.phase = 1;
         loco(a, 'idle');
       } else loco(a, 'walk');
       return;
     }
-    m.rested = 0;
     if (isBusy(a.pose) || a.attack !== '') {
       guardianAction(a, w);
       return;
@@ -881,7 +878,7 @@ export const khan: Arch = {
         if (goTo(a, w, a.homeX, a.homeZ, 3) < 1) {
           // the gold closes over a quarter of what was cut from him: every attempt starts further on than the last
           // (at a half, a rider who cut 2,000 a life stood still at 10,000 for ever)
-          a.hp += (a.maxHp - a.hp) * 0.25;
+          mend(a);
           m.awake = 0;
           setPose(a, 'sleep');
         } else loco(a, 'walk');

@@ -2,7 +2,7 @@
 
 import { clamp } from '../../core/math.ts';
 import {
-  type Arch, MODE, P, at, begin, face, fill, goTo, homeDist, idHash, isBusy, loco, pDist, pYaw, poseDone, predict,
+  type Arch, MODE, P, at, begin, face, fill, goTo, homeDist, idHash, isBusy, loco, mend, pDist, pYaw, poseDone, predict,
   rr, senses, setPose, shoot, steer, stop, strike, strikeAt, telegraph,
 } from './common.ts';
 import type { Actor, AiWorld } from './types.ts';
@@ -161,7 +161,8 @@ export const stone: Arch = {
       m.mode = MODE.idle;
       if (goTo(a, w, a.homeX, a.homeZ, a.def.speed) < 1.2) {
         m.awake = 0;
-        a.hp = a.maxHp;
+        if (a.def.tier === 'elite' || a.def.tier === 'boss') mend(a);
+        else a.hp = a.maxHp;
         a.invulnerable = true;
         stop(a);
         setPose(a, 'sleep');

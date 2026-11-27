@@ -505,6 +505,17 @@ export interface Arch {
 }
 
 /** Set a mem key only if it is missing (init must not clobber summon setup). */
+/**
+ * The named mend a quarter of what was cut from them when the fight breaks off, once: mem.mended stays set until
+ * they are struck again, so a fall, a walk home and a respawn do not each close another quarter (a Guardian left
+ * at 3,042 came back at 4,774, not 4,032).
+ */
+export function mend(a: Actor): void {
+  if (a.mem.mended === 1) return;
+  a.hp += (a.maxHp - a.hp) * 0.25;
+  a.mem.mended = 1;
+}
+
 export function fill(m: Record<string, number>, key: string, v: number): void {
   if (m[key] === undefined || Number.isNaN(m[key])) m[key] = v;
 }
