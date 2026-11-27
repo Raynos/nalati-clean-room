@@ -414,6 +414,9 @@ export const KHAN_ROUTE: readonly P2[] = [
 
 const VOLLEY = [-0.3, -0.15, 0, 0.15, 0.3];
 
+/** How far from his mound the Khan follows a rider in phase 2 (the Field of Kings; the camp's edge is 130 m off). */
+const KHAN_FIELD = 118;
+
 /** Player in the khan's riding frame. */
 const KF = { along: 0, lat: 0 };
 function kframe(a: Actor, w: AiWorld): void {
@@ -690,10 +693,12 @@ function khanAction(a: Actor, w: AiWorld, dt: number): void {
 function khanCircle(a: Actor, w: AiWorld, dt: number): void {
   const m = a.mem;
   const p = w.player;
-  if (!canEngage(a, w)) {
-    // nobody to fight: walk the horse round the mound
+  // nobody to fight, or the rider has left the Field of Kings: he walks his horse round his mound and waits.
+  // He is not drawn off his own ground (a rider led him 150 m west and fought him among the yurts of Aq Bulaq)
+  if (!canEngage(a, w) || Math.hypot(p.x - a.homeX, p.z - a.homeZ) > KHAN_FIELD) {
     m.pang += (3 / 20) * dt;
-    ride(a, w, a.homeX + Math.sin(m.pang) * 20, a.homeZ + Math.cos(m.pang) * 20, 3, dt);
+    const back = Math.hypot(a.x - a.homeX, a.z - a.homeZ) > 40;
+    ride(a, w, a.homeX + Math.sin(m.pang) * 20, a.homeZ + Math.cos(m.pang) * 20, back ? a.def.speed * 0.8 : 3, dt);
     return;
   }
   const d = pDist(a, w);
@@ -740,6 +745,7 @@ function khanChoose2(a: Actor, w: AiWorld): void {
   const d = pDist(a, w);
   const py = pYaw(a, w);
   if (w.time < m.nextAtk || !canEngage(a, w)) return;
+  if (Math.hypot(w.player.x - a.homeX, w.player.z - a.homeZ) > KHAN_FIELD) return; // off his ground: he waits
   const r = w.rand();
   if (r < 0.45) {
     setPose(a, 'run', 4, 'lance');
