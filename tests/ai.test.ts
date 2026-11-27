@@ -593,6 +593,25 @@ for (const mounted of [false, true]) {
   sim3.phase = 'dawn';
   for (let k = 0; k < 60 * 3; k++) sim3.step();
   assert.ok(host.every((g) => g.mem.despawn === 1 && g.hidden), 'dissolved at dawn (mem.despawn = 1)');
+  // the standard-bearer's duel: the line rides on, only his escorts join
+  for (const withBek of [false, true]) {
+    const sim4 = new Sim(12, true);
+    sim4.phase = 'night';
+    sim4.player.x = -150;
+    sim4.player.z = -48;
+    const line = [0, 1, 2].map((i) => sim4.spawn('ghost', -150 + i * 3, -62, { group: 'ridge_host', homeR: 24 }));
+    const bek = withBek ? sim4.spawn('ghost_bek', -150, -66, { group: 'ridge_bek', homeR: 6 }) : null;
+    let fought = false;
+    for (let k = 0; k < 60 * 25; k++) {
+      sim4.step();
+      if (k > 60 * 3 && line.some((g) => g.aggro)) fought = true;
+    }
+    if (bek) {
+      assert.ok(bek.aggro, 'Kara Bek rides out');
+      assert.ok(!fought, 'the line keeps out of his duel');
+      assert.equal(sim4.actors.filter((a) => a.group === 'ridge_bek+' && a.aggro).length, 2, 'his two escorts ride with him');
+    } else assert.ok(fought, 'without him the line fights');
+  }
   results.push('day/night: balbals wake at dusk and petrify at dawn; wights rise in their own room only; the host rides its ridge and dissolves at dawn');
 }
 

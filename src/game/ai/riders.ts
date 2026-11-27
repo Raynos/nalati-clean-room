@@ -365,6 +365,13 @@ function ghostSpecial(a: Actor, w: AiWorld, dt: number): void {
   }
 }
 
+/**
+ * The standard-bearer's duel. While he fights, the rest of the Host breaks off
+ * and rides its line: only his own two escorts ride with him, and a rider of
+ * the line fights only if the player strikes it first.
+ */
+const DUEL = { until: -1e9, x: 0, z: 0 };
+
 export const ghostRider: Arch = {
   armor: false,
   turn: 2.2,
@@ -376,6 +383,7 @@ export const ghostRider: Arch = {
     fill(m, 'path', nearestPath(a.homeX, a.homeZ));
     fill(m, 'slot', board(a.group).slotN++);
     fill(m, 'summoned', 0);
+    fill(m, 'fray', 0);
     m.useAnc = 1;
   },
   think(a, w, dt) {
@@ -395,12 +403,26 @@ export const ghostRider: Arch = {
       w.cue(a, 'dissolve', a.x, a.z);
       return;
     }
+    const bek = a.def.tier === 'elite';
+    if (bek && m.mode !== MODE.idle) {
+      DUEL.until = w.time + 2;
+      DUEL.x = a.x;
+      DUEL.z = a.z;
+    }
     if (isBusy(a.pose) || a.attack !== '') {
       riderAction(a, w, dt, GHOST);
       return;
     }
+    const duel = !bek && !a.group.endsWith('+') && w.time < DUEL.until && w.time > DUEL.until - 3 && Math.hypot(a.x - DUEL.x, a.z - DUEL.z) < 130;
+    if (duel && m.mode !== MODE.idle && !m.fray) {
+      m.mode = MODE.idle;
+      m.provoked = 0;
+      m.sub = SUB_CIRCLE;
+    }
     if (m.mode === MODE.idle) {
-      if (m.provoked || senses(a, w, a.def.aggro, 12)) {
+      if (duel && m.provoked) m.fray = 1;
+      else if (!m.provoked) m.fray = 0;
+      if (m.provoked || (!duel && senses(a, w, a.def.aggro, 12))) {
         m.ancX = a.x;
         m.ancZ = a.z;
         if (a.def.tier === 'elite' && !m.summoned) {
