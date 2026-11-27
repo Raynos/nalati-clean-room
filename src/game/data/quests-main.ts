@@ -1,0 +1,360 @@
+// The main quest: "The Sleeper in Gold". Eleven quests chained by `requires`.
+// Each main quest is auto-accepted when the previous one completes, so its
+// intro is spoken by whoever the player was just talking to.
+
+import type { QuestDef } from '../contract.ts';
+
+export const MAIN_QUESTS: QuestDef[] = [
+  {
+    id: 'mq_arrival', title: 'The Summer Road', kind: 'main', level: 1, giver: 'elder',
+    summary: 'Grandfather Sarybai has sent for a rider. Walk up the River Road to the summer camp of Aq Bulaq.',
+    intro: [
+      { who: 'player', text: 'The Künes runs loud with snowmelt. Up the road, smoke rises from the yurts of Aq Bulaq.' },
+      { who: 'player', text: 'Grandfather Sarybai sent for a rider. Mother sent me. I hope that is the same thing.' },
+    ],
+    steps: [
+      { text: 'Follow the River Road north to Aq Bulaq Camp', objectives: [{ type: 'reach', poi: 'camp' }], marker: 'camp' },
+      {
+        text: 'Find Grandfather Sarybai at the Elder\'s Yurt', objectives: [{ type: 'talk', npc: 'elder' }], marker: 'elder_yurt',
+        outro: [
+          { who: 'elder', text: 'So. Kenzhe\'s child. You have your mother\'s chin and, I hope, your father\'s seat on a horse.' },
+          { who: 'player', text: 'I have no horse, Grandfather.' },
+          { who: 'elder', text: 'Then you have a long summer ahead. Good. Long summers make riders.' },
+          { who: 'elder', text: 'Take this kylysh. It is plain, but it is honest. The steppe is not so honest this year.' },
+        ],
+      },
+    ],
+    reward: { xp: 60, tenge: 20, items: [{ item: 'sabre_iron' }, { item: 'kumis', count: 3 }] },
+  },
+  {
+    id: 'mq_wolves', title: 'Grass Taller Than a Saddle', kind: 'main', level: 1, giver: 'elder', requires: ['mq_arrival'],
+    summary: 'Wolves are raiding the flock in broad daylight. Thin them in the tall grass west of camp.',
+    intro: [
+      { who: 'elder', text: 'The wolves come to the flock in daylight now. Wolves are bold when they are hungry, or when they are afraid.' },
+      { who: 'elder', text: 'West of camp the grass grows over a man\'s head. They lie up in it. Go and thin them. Six will teach the rest.' },
+      { who: 'elder', text: 'Stay low in the tall grass and keep the wind in your face. Let them come to you.' },
+    ],
+    steps: [
+      { text: 'Hunt six wolves in the tall grass west of camp', objectives: [{ type: 'kill', group: 'q_wolves', count: 6, text: 'Wolves slain' }], marker: 'q_wolves' },
+      {
+        text: 'Return to Grandfather Sarybai', objectives: [{ type: 'talk', npc: 'elder' }], marker: 'elder_yurt',
+        outro: [
+          { who: 'elder', text: 'Six, and you are still in one piece. Your father would have brought back seven, but he liked to be admired.' },
+          { who: 'elder', text: 'What frightens a wolf in summer? That is the question I keep asking the fire.' },
+          { who: 'elder', text: 'Here. A horse bow is no use to someone who cannot shoot, so go and see Erbol. He will be at the butts.' },
+        ],
+      },
+    ],
+    reward: { xp: 160, tenge: 30, items: [{ item: 'bow_recurve' }], unlock: ['unlock:bow'] },
+  },
+  {
+    id: 'mq_bow', title: 'The Still Moment', kind: 'main', level: 2, giver: 'elder', requires: ['mq_wolves'],
+    summary: 'Erbol the hunter will teach you the horse bow: first the butts, then the meadow.',
+    intro: [
+      { who: 'elder', text: 'Erbol talks too little and shoots too well. Listen to the first and watch the second.' },
+    ],
+    steps: [
+      {
+        text: 'Find Erbol the hunter in camp', objectives: [{ type: 'talk', npc: 'hunter' }], marker: 'camp',
+        outro: [
+          { who: 'hunter', text: 'Sarybai gave you that bow? He must like you. He never gave me anything but advice.' },
+          { who: 'hunter', text: 'Five arrows in the felt butts, then we talk about wolves. Breathe out, then loose.' },
+        ],
+      },
+      {
+        text: 'Put five arrows into the camp butts', objectives: [{ type: 'hit_target', count: 5, text: 'Arrows in the butts' }], marker: 'camp',
+        outro: [{ who: 'hunter', text: 'Not bad. You snatch at the release, but not bad. Now go and find something that moves.' }],
+      },
+      {
+        text: 'Bring down three wolves with the bow', objectives: [{ type: 'kill', archetype: 'wolf', weaponClass: 'bow', count: 3, text: 'Wolves shot' }],
+        marker: 'wolf_meadows',
+      },
+      {
+        text: 'Return to Erbol', objectives: [{ type: 'talk', npc: 'hunter' }], marker: 'camp',
+        outro: [
+          { who: 'hunter', text: 'Three with the bow. Now you can say you hunt.' },
+          { who: 'hunter', text: 'Take these reed javelins too. When a wolf gets close, the bow is slow and a dart in the face is fast.' },
+        ],
+      },
+    ],
+    reward: { xp: 260, tenge: 40, items: [{ item: 'jav_reed' }] },
+  },
+  {
+    id: 'mq_horse', title: 'A Horse Is the Wind', kind: 'main', level: 3, giver: 'hunter', requires: ['mq_bow'],
+    summary: 'Climb the Coiling Dragon road to the Sky Meadow and break a stallion from the wild herd.',
+    intro: [
+      { who: 'hunter', text: 'Sarybai would say this with more proverbs, so I will say it plainly: you need a horse.' },
+      { who: 'hunter', text: 'The wild herd runs on the Sky Meadow. Climb the Coiling Dragon road to the rim. Kozhakhmet keeps the herd.' },
+      { who: 'hunter', text: 'On foot it is a long climb. Good. You will want the horse more by the top.' },
+    ],
+    steps: [
+      {
+        text: 'Climb the Coiling Dragon road on foot to the Rim of the Sky', objectives: [{ type: 'reach', poi: 'sky_rim' }], marker: 'sky_rim',
+        outro: [{ who: 'player', text: 'The whole valley below, the camp a scatter of white stones. And ahead, grass all the way to the clouds.' }],
+      },
+      {
+        text: 'Find the Horse-Master\'s yurt on the Sky Meadow', objectives: [{ type: 'talk', npc: 'horsemaster' }], marker: 'herd_yurt',
+        outro: [
+          { who: 'horsemaster', text: 'Erbol\'s runner? You walked. Good. Now you know what a horse is for.' },
+          { who: 'horsemaster', text: 'The herd is on the running ground. Ride into them, choose the one who looks back at you, and hold on.' },
+          { who: 'horsemaster', text: 'He will throw you. Get up. He will throw you again. Get up. That is the whole secret.' },
+        ],
+      },
+      {
+        text: 'Run with the wild herd and break a stallion', objectives: [{ type: 'tame', text: 'Stallion broken' }], marker: 'herd_range',
+        setOnDone: ['unlock:horse'],
+        outro: [{ who: 'horsemaster', text: 'Ha! He stopped. Look at him, sweating and proud. He has decided you are his problem now.' }],
+      },
+      {
+        text: 'Give your stallion a name', objectives: [{ type: 'name_horse', text: 'Name chosen' }], marker: 'herd_yurt',
+        outro: [
+          { who: 'horsemaster', text: 'A good name. Say it to him every morning and he will come when you whistle.' },
+          { who: 'horsemaster', text: 'Take this saddle. It was my son\'s, and he rides a better one now.' },
+        ],
+      },
+    ],
+    reward: { xp: 420, tenge: 50, items: [{ item: 'saddle_plain' }], unlock: ['unlock:horse'] },
+  },
+  {
+    id: 'mq_courier', title: 'The Lotus Ride', kind: 'main', level: 4, giver: 'horsemaster', requires: ['mq_horse'],
+    summary: 'Carry the elder\'s word up Snow Lotus Valley to Old Bakyt the eagle hunter, as fast as your horse will run.',
+    intro: [
+      { who: 'horsemaster', text: 'Now ride him down to Aq Bulaq. Sarybai will have work for a rider; he always does.' },
+      { who: 'horsemaster', text: 'And tell him from me: the storm on Tengri\'s Table has been walking against the wind.' },
+    ],
+    steps: [
+      {
+        text: 'Ride to Aq Bulaq and report to Grandfather Sarybai', objectives: [{ type: 'talk', npc: 'elder' }], marker: 'elder_yurt',
+        outro: [
+          { who: 'elder', text: 'A horse! And a fine bay. No, do not tell me his name. I will guess it at the fire.' },
+          { who: 'elder', text: 'Listen. The balbals in the Field of Kings have turned their faces. Every one, toward the Golden Mound.' },
+          { who: 'elder', text: 'Old Bakyt the eagle hunter must hear this. Carry my knot up Snow Lotus Valley. Ride hard: a courier\'s ride.' },
+        ],
+      },
+      {
+        text: 'Carry the elder\'s knot to the eagle hunter\'s hut: ride hard', objectives: [{ type: 'activity', activity: 'courier_lotus', text: 'Knot delivered' }],
+        marker: 'eagle_hut',
+        outro: [{ who: 'player', text: 'Hoofbeats behind me. Riders in red, coming up the valley fast. They followed me from the crossroads.' }],
+      },
+      {
+        text: 'Ride down the raiders at the mouth of Snow Lotus Valley',
+        objectives: [{ type: 'kill', group: 'q_courier_raiders', count: 4, mounted: true, text: 'Raiders cut down from the saddle' }],
+        marker: 'q_courier_raiders',
+      },
+      {
+        text: 'Give the elder\'s knot to Old Bakyt', objectives: [{ type: 'talk', npc: 'eagle_hunter' }], marker: 'eagle_hut',
+        outro: [
+          { who: 'eagle_hunter', text: 'Raiders in the valley, and you rode through them to bring me a piece of string. Sarybai chooses well.' },
+          { who: 'eagle_hunter', text: 'Faces toward the Golden Mound... So he is counting the days. So am I.' },
+          { who: 'eagle_hunter', text: 'You fight from the saddle like a herder with a stick. Here, a naiza. At the gallop, let the horse drive it.' },
+        ],
+      },
+    ],
+    reward: { xp: 650, tenge: 70, items: [{ item: 'spear_courier' }] },
+  },
+  {
+    id: 'mq_eagle', title: 'Wings Over the Field', kind: 'main', level: 6, giver: 'eagle_hunter', requires: ['mq_courier'],
+    summary: 'Win the trust of a golden eagle on the Leopard Crags, then scout the Field of Kings from the sky.',
+    intro: [
+      { who: 'eagle_hunter', text: 'You need eyes that see further than a horse can run. You need an eagle.' },
+      { who: 'eagle_hunter', text: 'My eyrie is on the Leopard Crags. This summer the leopards are hunting her chicks. Something has stirred them.' },
+      { who: 'eagle_hunter', text: 'Climb up and drive them off. Then we will see if she will have you.' },
+    ],
+    steps: [
+      { text: 'Climb to the eyrie on the Leopard Crags', objectives: [{ type: 'reach', poi: 'leopard_crags' }], marker: 'leopard_crags' },
+      {
+        text: 'Drive off the leopards stalking the eyrie', objectives: [{ type: 'kill', archetype: 'leopard', count: 4, text: 'Leopards driven off' }],
+        marker: 'leopard_crags',
+        outro: [{ who: 'player', text: 'On the ledge above, a golden eagle on her nest. She studies me with one eye, then the other.' }],
+      },
+      {
+        text: 'Return to Old Bakyt', objectives: [{ type: 'talk', npc: 'eagle_hunter' }], marker: 'eagle_hut', setOnDone: ['unlock:eagle'],
+        outro: [
+          { who: 'eagle_hunter', text: 'She followed you down. See her, on the spruce? She has chosen. I did not think she would.' },
+          { who: 'eagle_hunter', text: 'Her name is Aqqanat, White Wing. Raise your arm and she comes. Cast her up and you will see as she sees.' },
+          { who: 'eagle_hunter', text: 'Now go east to the Field of Kings. Send her up and mark the stones that have turned. Three will tell us enough.' },
+        ],
+      },
+      {
+        text: 'Cast Aqqanat over the Field of Kings and mark three waking stones',
+        objectives: [{ type: 'eagle_mark', tag: 'waking_stones', count: 3, text: 'Waking stones marked' }], marker: 'kurgan_field',
+        outro: [{ who: 'player', text: 'From the sky: stone warriors in rings, every face toward the Golden Mound. And their shadows fall the wrong way.' }],
+      },
+      {
+        text: 'Tell Grandfather Sarybai what the eagle saw', objectives: [{ type: 'talk', npc: 'elder' }], marker: 'elder_yurt',
+        outro: [
+          { who: 'elder', text: 'Shadows the wrong way. Then the old songs are true, and I am too old for true songs.' },
+          { who: 'elder', text: 'Under the Golden Mound sleeps Altyn Khan, buried with his gold and forty riders. And he is waking.' },
+        ],
+      },
+    ],
+    reward: { xp: 900, tenge: 90, items: [{ item: 'charm_owl' }, { item: 'kumis_old', count: 2 }], unlock: ['unlock:eagle'] },
+  },
+  {
+    id: 'mq_stones', title: 'When the Stones Wake', kind: 'main', level: 7, giver: 'elder', requires: ['mq_eagle'],
+    summary: 'At dusk the balbal stone warriors rise in the Field of Kings. Break them and their captain.',
+    intro: [
+      { who: 'elder', text: 'My grandfather set those stones straight after a flood. Now they stand up by themselves.' },
+      { who: 'elder', text: 'Wait for dusk. When the stones wake, break them, and find the one who leads them.' },
+      { who: 'elder', text: 'Rest by the fire until the light goes, if you must. Do not go to the Field without a horse under you.' },
+    ],
+    steps: [
+      { text: 'Wait for dusk: rest at the camp fire', objectives: [{ type: 'phase', phase: 'dusk', text: 'Dusk falls' }], marker: 'campfire' },
+      {
+        text: 'Break the balbal warriors waking in the Field of Kings', objectives: [{ type: 'kill', archetype: 'stone', count: 5, text: 'Balbals broken' }],
+        marker: 'kurgan_field',
+      },
+      {
+        text: 'Defeat the Captain of the Watchers at the stone circle', objectives: [{ type: 'kill', enemy: 'stone_captain', count: 1 }], marker: 'stone_ring',
+        outro: [{ who: 'player', text: 'The Captain falls to pieces. In the rubble lies a stone seal: forty riders around a sleeping king.' }],
+      },
+      {
+        text: 'Bring the Seal of the Watchers to the elder', objectives: [{ type: 'talk', npc: 'elder' }], marker: 'elder_yurt',
+        outro: [
+          { who: 'elder', text: 'The Watchers were set there to keep him asleep. They were guarding a door, not a grave.' },
+          { who: 'elder', text: 'Keep the seal. I think it is a key, and keys should be carried by those who can run.' },
+        ],
+      },
+    ],
+    reward: { xp: 1500, tenge: 120, items: [{ item: 'seal_watchers' }, { item: 'kurt', count: 3 }] },
+  },
+  {
+    id: 'mq_riders', title: 'The Host on the Ridge', kind: 'main', level: 9, giver: 'elder', requires: ['mq_stones'],
+    summary: 'A ghost host rides the Ridge of Riders by night. Meet it from the saddle and take its standard-bearer\'s horn.',
+    intro: [
+      { who: 'elder', text: 'The children hear hooves at night, up on the Ridge of Riders, where no herd grazes.' },
+      { who: 'elder', text: 'They are not wrong. The Host rides again: the Forty who went into the ground with him, and all who followed.' },
+      { who: 'elder', text: 'Go at night. Do not stand on the skyline. Ride through it.' },
+    ],
+    steps: [
+      { text: 'Wait for nightfall', objectives: [{ type: 'phase', phase: 'night', text: 'Night falls' }], marker: 'campfire' },
+      {
+        text: 'Ride up onto the Ridge of Riders', objectives: [{ type: 'reach', poi: 'riders_ridge', mounted: true, text: 'On the ridge, in the saddle' }],
+        marker: 'riders_ridge',
+      },
+      {
+        text: 'Fight the ghost host from the saddle', objectives: [{ type: 'kill', archetype: 'ghostRider', mounted: true, count: 5, text: 'Ghost riders unhorsed' }],
+        marker: 'riders_ridge',
+      },
+      {
+        text: 'Bring down Kara Bek, the Host\'s standard-bearer', objectives: [{ type: 'kill', enemy: 'ghost_bek', count: 1 }], marker: 'ridge_bek',
+        outro: [{ who: 'player', text: 'The pale bek falls without a sound. His horn rolls in the grass, still ringing.' }],
+      },
+      {
+        text: 'Ask Saule the akyn what the Horn of the Host means', objectives: [{ type: 'talk', npc: 'bard' }], marker: 'campfire',
+        outro: [
+          { who: 'bard', text: 'The Horn of the Host. In the song, Kara Bek blew it once, and forty riders followed their khan into the dark.' },
+          { who: 'bard', text: 'There is a last verse no one sings. The khan asked Tengri for a storm to stand over his grave forever.' },
+          { who: 'bard', text: 'If the storm is walking, the grave is open. Go up to Tengri\'s Table. Kozhakhmet will know.' },
+        ],
+      },
+    ],
+    reward: { xp: 2400, tenge: 160, items: [{ item: 'horn_host' }, { item: 'kumis_old', count: 3 }] },
+  },
+  {
+    id: 'mq_storm', title: 'Tengri\'s Table', kind: 'main', level: 11, giver: 'bard', requires: ['mq_riders'],
+    summary: 'A giant walks inside the storm on the Sky Meadow. Bring it down, and only from the saddle.',
+    intro: [
+      { who: 'bard', text: 'I will sing you the storm verse: "He walks in the rain, his spear is the lightning, his feet are the thunder."' },
+      { who: 'bard', text: 'It is a terrible verse. I think it is also a true one.' },
+    ],
+    steps: [
+      {
+        text: 'Ride to the Sky Meadow and find Kozhakhmet', objectives: [{ type: 'talk', npc: 'horsemaster' }], marker: 'herd_yurt',
+        outro: [
+          { who: 'horsemaster', text: 'So it has come to this. Look at the Table. That cloud has sat there for nine days.' },
+          { who: 'horsemaster', text: 'It has legs of rain and a spear of fire. Only a horse is fast enough to stay out of its way.' },
+          { who: 'horsemaster', text: 'Do not fight it on foot. Ride in, strike, ride away. Your horse is braver than you think.' },
+        ],
+      },
+      {
+        text: 'Ride out onto Tengri\'s Table and face the storm', objectives: [{ type: 'reach', poi: 'storm_ground' }], marker: 'storm_ground',
+        setOnStart: ['storm:summon'],
+      },
+      {
+        text: 'Bring down the Storm Walker: only from the saddle',
+        objectives: [{ type: 'kill', enemy: 'storm_walker', mounted: true, count: 1, text: 'Storm Walker brought down' }], marker: 'q_storm_walker',
+        setOnDone: ['storm:broken'],
+        outro: [{ who: 'player', text: 'The giant comes apart into rain. In the wet grass something blue still beats, like a heart.' }],
+      },
+      {
+        text: 'Carry the Heart of the Storm home to Aq Bulaq', objectives: [{ type: 'talk', npc: 'elder' }], marker: 'elder_yurt',
+        outro: [
+          { who: 'elder', text: 'A seal, a horn, a heart. The three things the song says sealed him in. And you have brought them all out.' },
+          { who: 'elder', text: 'No, do not look like that. They were already broken. You only carried them home.' },
+          { who: 'elder', text: 'Now the barrow. The Forty sleep under the small mound by the Field. The seal will open their door.' },
+        ],
+      },
+    ],
+    reward: { xp: 3400, tenge: 220, items: [{ item: 'storm_heart' }, { item: 'draught', count: 2 }] },
+  },
+  {
+    id: 'mq_barrow', title: 'The Barrow of the Forty', kind: 'main', level: 13, giver: 'elder', requires: ['mq_storm'],
+    summary: 'Open the Barrow of the Forty with the Seal of the Watchers and take the Golden Key from its guardian.',
+    intro: [
+      { who: 'elder', text: 'Take kumis, take a torch, and take your courage. Your eagle cannot follow you under the earth.' },
+      { who: 'elder', text: 'Forty riders were buried with Altyn Khan to guard him forever. They take their duty very seriously.' },
+    ],
+    steps: [
+      {
+        text: 'Open the Barrow of the Forty with the Seal of the Watchers', objectives: [{ type: 'interact', target: 'barrow_door', text: 'Seal set in the door' }],
+        marker: 'barrow_door', setOnDone: ['barrow:open'],
+        outro: [{ who: 'player', text: 'The seal fits. Stone grinds on stone. Cold air breathes out of the mound, smelling of horse and old smoke.' }],
+      },
+      {
+        text: 'Fight through the Hall of the Forty',
+        objectives: [
+          { type: 'kill', archetype: 'wight', count: 4, text: 'Restless dead laid down' },
+          { type: 'flag', flag: 'barrow:hall', text: 'Hall of the Forty crossed' },
+        ],
+        marker: 'b_hall',
+      },
+      { text: 'Cross the chasm beneath the Golden Mound', objectives: [{ type: 'flag', flag: 'barrow:chasm', text: 'Chasm crossed' }], marker: 'b_chasm' },
+      {
+        text: 'Defeat the Guardian of the Vault', objectives: [{ type: 'kill', enemy: 'tomb_guardian', count: 1 }], marker: 'b_guardian',
+        outro: [{ who: 'player', text: 'The Guardian kneels and its gold mask falls. Round its neck, on a thong, hangs a key shaped like a coiled leopard.' }],
+      },
+    ],
+    reward: { xp: 4400, tenge: 300, items: [{ item: 'golden_key' }, { item: 'draught', count: 2 }] },
+  },
+  {
+    id: 'mq_khan', title: 'The Sleeper in Gold', kind: 'main', level: 15, giver: 'elder', requires: ['mq_barrow'],
+    summary: 'Open the gold door beneath the Golden Mound and end Altyn Khan, at a gallop, at sunrise.',
+    intro: [
+      { who: 'player', text: 'Beyond the vault, a door of beaten gold. Behind it something breathes, slow, like a sleeper about to turn over.' },
+      { who: 'player', text: 'My horse waits at the barrow mouth. Aqqanat circles far above. I take out the leopard key.' },
+    ],
+    steps: [
+      {
+        text: 'Open the Gold Door with the Golden Key', objectives: [{ type: 'interact', target: 'gold_door', text: 'Gold door opened' }], marker: 'b_khan',
+        setOnDone: ['khan:wake'],
+        outro: [{ who: 'altyn_khan', text: 'Who rides on my grass? Who drinks from my river? Kneel, herder. All under this sky is gold, and gold is mine.' }],
+      },
+      {
+        text: 'Withstand the Sleeper\'s wrath in the gold chamber', objectives: [{ type: 'flag', flag: 'khan:phase2', text: 'The Sleeper roused' }], marker: 'b_khan',
+        outro: [{ who: 'player', text: 'The ceiling breaks: light, earth, gold. He bursts up through the mound and out onto the steppe.' }],
+      },
+      {
+        text: 'He has broken out of the mound! Whistle for your horse and ride after him',
+        objectives: [{ type: 'flag', flag: 'khan:phase3', text: 'Riding him down' }], marker: 'great_mound',
+        outro: [{ who: 'altyn_khan', text: 'On horseback, then, as kings should die. Ride with me, herder, if you can keep up.' }],
+      },
+      {
+        text: 'Break Altyn Khan at the gallop as the sun rises',
+        objectives: [{ type: 'kill', enemy: 'altyn_khan', mounted: true, count: 1, text: 'The Sleeper broken' }], marker: 'great_mound',
+        setOnDone: ['khan:fallen'],
+        outro: [{ who: 'player', text: 'The sun clears the snow range. The gold on him turns to light, then to dust, then to nothing. The steppe is quiet.' }],
+      },
+      {
+        text: 'Ride home to Aq Bulaq', objectives: [{ type: 'talk', npc: 'elder' }], marker: 'elder_yurt', setOnDone: ['game:complete'],
+        outro: [
+          { who: 'elder', text: 'The whole camp saw the light over the Field. Saule is already making the song. She says it needs more horses.' },
+          { who: 'elder', text: 'Kenzhe\'s child. You came up the road on foot, with no horse and a short temper. Look at you now.' },
+          { who: 'elder', text: 'This blade waited in my chest sixty summers. Tan Shyrak, Blade of Dawn: for the one who ended him. It is yours.' },
+          { who: 'elder', text: 'Stay the summer. The grass is still tall, the herd still runs, and there is always another hill.' },
+        ],
+      },
+    ],
+    reward: { xp: 5000, tenge: 500, items: [{ item: 'sabre_dawn' }], unlock: ['game:complete'] },
+  },
+];

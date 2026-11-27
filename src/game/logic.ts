@@ -1,0 +1,1098 @@
+// The rules half of the game behind one facade. Pure TypeScript: it listens to
+// the presentation's facts on the bus, keeps the player's progress, and emits
+// what to show. Positions, HP bars and timing stay in the presentation.
+
+import type {
+  Bus, DerivedStats, DialogueLine, EnemyDef, EquipSlot, HitInfo, ItemDef, Medal, NpcDef, Objective, QuestDef,
+  QuestProgress, QuestReward, SkillDef, SpawnGroup, TimePhase, WeaponClass, WorldQuery,
+} from './contract.ts';
+import { makeRng } from '../core/math.ts';
+import { POIS } from '../world/layout.ts';
+import { DATA, type GameData } from './data/index.ts';
+import { stackOf } from './data/items.ts';
+import { MEDAL_RANK } from './data/activities.ts';
+import {
+  type Buff, MAX_LEVEL, XP_TO_NEXT, computeDamageToEnemy, computeDamageToPlayer, deriveStats, gearScore, levelMult,
+  weaponSlot, xpBonus, xpLevelFactor,
+} from './progression.ts';
+
+export const SAVE_KEY = 'nalati.save.v1';
+export const SAVE_VERSION = 1;
+const AUTOSAVE_EVERY = 30;
+
+// ------------------------------------------------------------ public shapes
+
+export interface StorageLike {
+  getItem(k: string): string | null;
+  setItem(k: string, v: string): void;
+  removeItem(k: string): void;
+}
+
+export interface TalkOption {
+  /** 'accept:<questId>', 'vendor', 'activity:<activityId>', 'rest' or 'bye'. */
+  id: string;
+  label: string;
+  kind: 'accept' | 'turnin' | 'vendor' | 'activity' | 'rest' | 'bye';
+}
+export interface TalkResult { npc: NpcDef; lines: DialogueLine[]; options: TalkOption[] }
+export interface ObjectiveLine { text: string; have: number; need: number; done: boolean }
+export type QuestStatus = 'locked' | 'available' | 'active' | 'done';
+export interface UseEffect { item: ItemDef; heal: number; buff?: ItemDef['buff'] }
+export interface LootRoll { items: Array<{ item: string; count: number }>; tenge: number }
+export interface BagEntry { item: ItemDef; count: number }
+export interface TradeResult { ok: boolean; reason?: string; tenge?: number }
+export type { Buff } from './progression.ts';
+
+export interface LogicOptions {
+  /** Seed for loot, crit and spread rolls (default: Math.random). */
+  seed?: number;
+}
+
+/** Everything that is saved. */
+export interface SaveState {
+  level: number;
+  xp: number;
+  tenge: number;
+  bag: Record<string, number>;
+  gear: Partial<Record<EquipSlot, string>>;
+  buffs: Buff[];
+  quests: Record<string, QuestProgress>;
+  completions: Record<string, number>;
+  tracked: string | null;
+  flags: string[];
+  discovered: string[];
+  pickups: string[];
+  pickupKinds: Record<string, number>;
+  medals: Record<string, Medal>;
+  best: Record<string, number>;
+  board: string[];
+  stock: Record<string, number>;
+  happenings: Record<string, number>;
+  kills: Record<string, number>;
+  blobs: Record<string, unknown>;
+  playTime: number;
+}
+
+export interface Logic {
+  /** All content tables (items, skills, enemies, spawns, npcs, quests, happenings, activities). */
+  readonly data: GameData;
+
+  // ---- progression
+  /** Current level, 1..15. */
+  readonly level: number;
+  /** XP into the current level. */
+  readonly xp: number;
+  /** XP needed for the next level (0 at the cap). */
+  readonly xpToNext: number;
+  /** Purse. */
+  readonly tenge: number;
+  /** Level + gear + buffs. */
+  stats(): DerivedStats;
+  /** Grant XP (applies the gear XP bonus), levelling up as needed. */
+  addXp(amount: number): void;
+  /** Add (or with a negative amount, spend) tenge; false if the purse is too thin. */
+  addTenge(amount: number): boolean;
+  /** Damage the player deals to `def` for a hit the presentation detected. */
+  damageToEnemy(def: EnemyDef, hit: HitInfo): { amount: number; crit: boolean };
+  /** Damage `def` deals to the player for an attack of `power` (1 = normal, 2 = heavy). */
+  damageToPlayer(def: EnemyDef, power: number): number;
+  /** Damage of an eagle strike on `def` (scales with player level). */
+  eagleDamage(def: EnemyDef): number;
+
+  // ---- inventory & gear
+  /** Put items in the bag (emits item:gain; fills an empty gear slot automatically). */
+  add(itemId: string, count?: number): void;
+  /** Take items out of the bag; false if there are not enough. */
+  remove(itemId: string, count?: number): boolean;
+  /** How many of an item are in the bag (equipped gear not counted). */
+  count(itemId: string): number;
+  /** Bag contents, split into stacks and sorted (kind, rarity, level, name). */
+  list(): BagEntry[];
+  /** Equip a bag item into its slot (weapons: 'melee' or 'ranged'). */
+  equip(itemId: string): boolean;
+  /** Move the item in `slot` back to the bag. */
+  unequip(slot: EquipSlot): boolean;
+  /** Item in a gear slot. */
+  equipped(slot: EquipSlot): ItemDef | undefined;
+  /** Equip the best usable item for every slot (keeps the melee weapon class if given). */
+  autoEquip(meleeClass?: WeaponClass): void;
+  /** Drink/eat a consumable: removes one, applies its buff, returns what to apply (heal = fraction of max HP). */
+  use(itemId: string): UseEffect | null;
+  /** Active buffs with seconds left. */
+  buffs(): readonly Buff[];
+  /** Buy from an NPC vendor. */
+  buy(npcId: string, itemId: string, count?: number): TradeResult;
+  /** Sell bag items to any vendor (quest items cannot be sold). */
+  sell(itemId: string, count?: number): TradeResult;
+  /** Unit price to buy from or sell to a vendor. */
+  price(itemId: string, mode: 'buy' | 'sell'): number;
+  /** Vendor stock left (Infinity when unlimited, 0 when not sold). */
+  stockLeft(npcId: string, itemId: string): number;
+
+  // ---- skills
+  /** Skills of a weapon class unlocked at the current level. */
+  skillsFor(weaponClass: WeaponClass): SkillDef[];
+
+  // ---- loot
+  /** Roll an enemy's loot table (does not grant it). */
+  rollLoot(def: EnemyDef): LootRoll;
+
+  // ---- quests
+  /** Where a quest stands for this player. */
+  questState(id: string): QuestStatus;
+  /** Progress record of an active or finished quest. */
+  progress(id: string): QuestProgress | undefined;
+  /** Active (not finished) quests, main first. */
+  active(): QuestProgress[];
+  /** Id of the quest shown in the tracker. */
+  readonly tracked: string | undefined;
+  /** Choose the tracked quest (undefined = auto: the main quest). */
+  track(id: string | undefined): void;
+  /** Accept an available quest; false if locked/active/done. */
+  accept(id: string): boolean;
+  /** Drop an active side quest, bounty or happening (main quests cannot be dropped). */
+  abandon(id: string): boolean;
+  /** Tracker lines for the quest's current step. */
+  objectiveLines(questId: string): ObjectiveLine[];
+  /** Compass target (POI id or SpawnGroup id) for the tracked quest. */
+  marker(): string | undefined;
+  /** Compass target for a given quest's current step. */
+  markerFor(questId: string): string | undefined;
+  /** How many times a quest has been completed. */
+  completions(questId: string): number;
+  /** Start a happening (presentation decides when); false if not allowed now. */
+  startHappening(id: string): boolean;
+  /** Seconds left on an active happening. */
+  happeningLeft(id: string): number | undefined;
+
+  // ---- conversations
+  /** Open a conversation: progresses talk objectives, returns lines and choices. */
+  talk(npcId: string): TalkResult;
+  /** Pick a conversation option. Returns the next page, or null to close (UI then opens vendor/activity/rest). */
+  choose(npcId: string, optionId: string): TalkResult | null;
+  /** Display name for a dialogue speaker id (npc, enemy or 'player'). */
+  speaker(who: string): string;
+
+  // ---- bounties
+  /** The three bounties currently on the board (active ones stay until done). */
+  bountyBoard(): QuestDef[];
+
+  // ---- activities
+  /** Best medal won in an activity. */
+  medal(activityId: string): Medal;
+  /** Best score (lowest time, or highest kokpar points). */
+  bestScore(activityId: string): number | undefined;
+
+  // ---- discovery & world
+  /** POIs the player has found (known ones included). */
+  discovered(): string[];
+  /** Whether a POI has been found. */
+  isDiscovered(poi: string): boolean;
+  /** Whether a world pickup (by its unique id) has already been taken. */
+  pickedUp(id: string): boolean;
+  /** How many pickups of a kind the player has taken. */
+  pickupCount(kind: string): number;
+  /** Whether a spawn group should be in the world right now. */
+  spawnActive(group: SpawnGroup, phase?: TimePhase): boolean;
+  /** All spawn groups that should be in the world right now. */
+  activeSpawns(phase?: TimePhase): SpawnGroup[];
+
+  // ---- flags
+  /** Whether a story flag is set. */
+  hasFlag(flag: string): boolean;
+  /** Set a story flag (emits flag:set the first time). */
+  setFlag(flag: string): void;
+  /** Clear a story flag (e.g. a boss phase on a retry). */
+  clearFlag(flag: string): void;
+
+  // ---- save
+  /** Write the save to storage; false without storage. */
+  save(): boolean;
+  /** Read the save; false if none or unreadable. */
+  load(): boolean;
+  /** Wipe the save and begin a new game (emits the opening quest and intro). */
+  reset(): void;
+  /** Read presentation state stored in the save (position, hp, horse name, time of day...). */
+  getBlob<T>(key: string): T | undefined;
+  /** Store JSON-safe presentation state in the save. */
+  setBlob(key: string, value: unknown): void;
+
+  /** Tick buffs, happening timers and the autosave. */
+  update(dt: number): void;
+  /** Stop listening to the bus. */
+  dispose(): void;
+}
+
+// ------------------------------------------------------------ helpers
+
+const QUESTS = DATA.quests;
+const ITEMS = DATA.items;
+const NPCS = DATA.npcs;
+const ENEMIES = DATA.enemies;
+const POI_BY_ID = new Map(POIS.map((p) => [p.id, p]));
+
+const KIND_ORDER: Record<ItemDef['kind'], number> = { weapon: 0, armor: 1, tack: 2, consumable: 3, material: 4, quest: 5, trophy: 6 };
+const RARITY_ORDER: Record<ItemDef['rarity'], number> = { legendary: 0, epic: 1, rare: 2, fine: 3, common: 4 };
+const SLOTS: EquipSlot[] = ['melee', 'ranged', 'coat', 'hat', 'boots', 'charm', 'saddle', 'bridle', 'blanket'];
+
+/** A phase objective is met by its phase or a later one that still counts (dusk -> night). */
+const PHASE_OK: Record<TimePhase, TimePhase[]> = { dawn: ['dawn'], day: ['day'], dusk: ['dusk', 'night'], night: ['night'] };
+
+const PICKUP_LABEL: Record<string, string> = {
+  lamb: 'Lost lambs', snow_lotus: 'Snow lotus', ribbon: 'Wish-ribbons', petroglyph: 'Petroglyphs', feather: 'Eagle feathers', cache: 'Raider hoards',
+};
+const INTERACT_LABEL: Record<string, string> = {
+  barrow_door: 'Open the barrow door', gold_door: 'Open the gold door', ribbon_pole: 'Tie the ribbons to the pole',
+};
+const ARCH_LABEL: Record<string, string> = {
+  wolf: 'Wolves', leopard: 'Leopards', boar: 'Boars', stone: 'Stone warriors', wight: 'Wights', wightArcher: 'Wight archers',
+  raider: 'Raiders', ghostRider: 'Ghost riders', giant: 'Giants', guardian: 'Guardians', khan: 'Khans',
+};
+/** Which NPC offers which activities. */
+const ACTIVITY_HOSTS: Record<string, string[]> = {
+  race_steward: ['race_valley', 'race_dragon', 'race_sky'],
+  kokpar_master: ['kokpar'],
+  elder: ['courier_lotus'],
+};
+const CACHE_LOOT = ['kumis', 'kurt', 'baursak', 'stolen_silver', 'grave_gold', 'honey', 'kazy', 'kumis_old'];
+const DISCOVER_XP: Partial<Record<string, number>> = { vista: 80, secret: 60, den: 40, arena: 40, dungeon: 40 };
+
+const need = (o: Objective): number => ('count' in o ? o.count : 1);
+
+function freshState(): SaveState {
+  return {
+    level: 1, xp: 0, tenge: 15,
+    bag: { kumis: 2, baursak: 2 },
+    gear: { coat: 'coat_felt', boots: 'boots_felt' },
+    buffs: [], quests: {}, completions: {}, tracked: null, flags: [],
+    discovered: POIS.filter((p) => p.known).map((p) => p.id),
+    pickups: [], pickupKinds: {}, medals: {}, best: {}, board: [], stock: {}, happenings: {}, kills: {}, blobs: {}, playTime: 0,
+  };
+}
+
+// ------------------------------------------------------------ the facade
+
+export function createLogic(bus: Bus, world: WorldQuery, storage?: StorageLike, opts: LogicOptions = {}): Logic {
+  const rand = opts.seed === undefined ? Math.random : makeRng(opts.seed);
+  let S: SaveState = freshState();
+  let flags = new Set<string>();
+  let autosaveIn = AUTOSAVE_EVERY;
+  let loading = false;
+  /** Quest ids currently being advanced (guards re-entrant flag/step events). */
+  const busy = new Set<string>();
+  /** While a conversation is open, dialogue is collected here instead of emitted. */
+  let capture: DialogueLine[] | null = null;
+
+  const say = (lines: DialogueLine[] | undefined): void => {
+    if (!lines || !lines.length) return;
+    if (capture) capture.push(...lines);
+    else bus.emit('dialogue', { lines });
+  };
+  const toast = (text: string, tone: 'info' | 'good' | 'warn' | 'lore' = 'info'): void => bus.emit('toast', { text, tone });
+  const randInt = (a: number, b: number): number => a + Math.floor(rand() * (b - a + 1));
+
+  // ---------------------------------------------------------- progression
+
+  const gearItems = (): ItemDef[] => SLOTS.map((s) => S.gear[s]).filter((id): id is string => !!id && !!ITEMS[id]).map((id) => ITEMS[id]);
+  const stats = (): DerivedStats => deriveStats(S.level, gearItems(), S.buffs);
+  const toNext = (): number => (S.level >= MAX_LEVEL ? 0 : XP_TO_NEXT[S.level]);
+
+  function addXp(amount: number): void {
+    if (S.level >= MAX_LEVEL || amount <= 0) return;
+    const gained = Math.round(amount * (1 + xpBonus(gearItems())));
+    S.xp += gained;
+    let levelled = false;
+    while (S.level < MAX_LEVEL && S.xp >= XP_TO_NEXT[S.level]) {
+      S.xp -= XP_TO_NEXT[S.level];
+      S.level++;
+      levelled = true;
+      bus.emit('level:up', { level: S.level, stats: stats() });
+    }
+    if (S.level >= MAX_LEVEL) S.xp = 0;
+    bus.emit('xp:gain', { amount: gained, total: S.xp, toNext: toNext() });
+    if (levelled) {
+      pruneBoard();
+      autosave();
+    }
+  }
+
+  function addTenge(amount: number): boolean {
+    if (amount === 0) return true;
+    if (S.tenge + amount < 0) return false;
+    S.tenge += amount;
+    bus.emit('tenge:change', { amount, total: S.tenge });
+    return true;
+  }
+
+  // ---------------------------------------------------------- inventory
+
+  const count = (id: string): number => S.bag[id] ?? 0;
+
+  function add(itemId: string, n = 1): void {
+    const def = ITEMS[itemId];
+    if (!def || n <= 0) return;
+    S.bag[itemId] = count(itemId) + n;
+    bus.emit('item:gain', { item: def, count: n });
+    if (def.slot) {
+      const slot = def.weaponClass ? weaponSlot(def.weaponClass) : def.slot;
+      if (!S.gear[slot] && (def.level ?? 1) <= S.level) equip(itemId);
+    }
+    refreshDynamic();
+  }
+
+  function remove(itemId: string, n = 1): boolean {
+    if (n <= 0) return true;
+    if (count(itemId) < n) return false;
+    S.bag[itemId] = count(itemId) - n;
+    if (S.bag[itemId] <= 0) delete S.bag[itemId];
+    refreshDynamic();
+    return true;
+  }
+
+  function list(): BagEntry[] {
+    const out: BagEntry[] = [];
+    for (const [id, n] of Object.entries(S.bag)) {
+      const item = ITEMS[id];
+      if (!item || n <= 0) continue;
+      const max = stackOf(item);
+      for (let left = n; left > 0; left -= max) out.push({ item, count: Math.min(max, left) });
+    }
+    out.sort((a, b) =>
+      KIND_ORDER[a.item.kind] - KIND_ORDER[b.item.kind] ||
+      RARITY_ORDER[a.item.rarity] - RARITY_ORDER[b.item.rarity] ||
+      (b.item.level ?? 0) - (a.item.level ?? 0) ||
+      a.item.name.localeCompare(b.item.name) ||
+      b.count - a.count,
+    );
+    return out;
+  }
+
+  const slotOf = (def: ItemDef): EquipSlot | undefined => (def.weaponClass ? weaponSlot(def.weaponClass) : def.slot);
+
+  function equip(itemId: string): boolean {
+    const def = ITEMS[itemId];
+    if (!def) return false;
+    const slot = slotOf(def);
+    if (!slot || count(itemId) < 1 || (def.level ?? 1) > S.level) return false;
+    S.bag[itemId] = count(itemId) - 1;
+    if (S.bag[itemId] <= 0) delete S.bag[itemId];
+    const old = S.gear[slot];
+    if (old) S.bag[old] = count(old) + 1;
+    S.gear[slot] = itemId;
+    bus.emit('gear:change', { slot, item: def });
+    refreshDynamic();
+    return true;
+  }
+
+  function unequip(slot: EquipSlot): boolean {
+    const id = S.gear[slot];
+    if (!id) return false;
+    delete S.gear[slot];
+    S.bag[id] = count(id) + 1;
+    bus.emit('gear:change', { slot, item: null });
+    return true;
+  }
+
+  function autoEquip(meleeClass?: WeaponClass): void {
+    for (const slot of SLOTS) {
+      let best = S.gear[slot] ? ITEMS[S.gear[slot]!] : undefined;
+      const fits = (d: ItemDef): boolean =>
+        slotOf(d) === slot && (d.level ?? 1) <= S.level && (slot !== 'melee' || !meleeClass || d.weaponClass === meleeClass);
+      if (best && !fits(best)) best = undefined;
+      for (const id of Object.keys(S.bag)) {
+        const d = ITEMS[id];
+        if (d && fits(d) && (!best || gearScore(d) > gearScore(best))) best = d;
+      }
+      if (best && best.id !== S.gear[slot]) equip(best.id);
+    }
+  }
+
+  function use(itemId: string): UseEffect | null {
+    const def = ITEMS[itemId];
+    if (!def || def.kind !== 'consumable' || count(itemId) < 1) return null;
+    remove(itemId, 1);
+    if (def.buff) {
+      S.buffs = S.buffs.filter((b) => b.source !== itemId);
+      S.buffs.push({ stat: def.buff.stat, amount: def.buff.amount, left: def.buff.seconds, source: itemId });
+    }
+    return { item: def, heal: def.heal ?? 0, buff: def.buff };
+  }
+
+  function price(itemId: string, mode: 'buy' | 'sell'): number {
+    const def = ITEMS[itemId];
+    if (!def) return 0;
+    if (mode === 'buy') return def.value;
+    if (def.kind === 'quest') return 0;
+    return Math.max(1, Math.floor(def.value * (def.kind === 'trophy' ? 0.5 : 0.25)));
+  }
+
+  function stockLeft(npcId: string, itemId: string): number {
+    const entry = NPCS[npcId]?.vendor?.find((v) => v.item === itemId);
+    if (!entry) return 0;
+    if (entry.stock === undefined) return Infinity;
+    return S.stock[`${npcId}:${itemId}`] ?? entry.stock;
+  }
+
+  function buy(npcId: string, itemId: string, n = 1): TradeResult {
+    const left = stockLeft(npcId, itemId);
+    if (left <= 0) return { ok: false, reason: 'Not sold here' };
+    if (left < n) return { ok: false, reason: 'Not enough in stock' };
+    const cost = price(itemId, 'buy') * n;
+    if (S.tenge < cost) return { ok: false, reason: 'Not enough tenge' };
+    addTenge(-cost);
+    if (left !== Infinity) S.stock[`${npcId}:${itemId}`] = left - n;
+    add(itemId, n);
+    return { ok: true, tenge: -cost };
+  }
+
+  function sell(itemId: string, n = 1): TradeResult {
+    const def = ITEMS[itemId];
+    if (!def) return { ok: false, reason: 'Unknown item' };
+    if (def.kind === 'quest') return { ok: false, reason: 'You cannot part with that' };
+    if (count(itemId) < n) return { ok: false, reason: 'You do not have that many' };
+    remove(itemId, n);
+    const got = price(itemId, 'sell') * n;
+    addTenge(got);
+    return { ok: true, tenge: got };
+  }
+
+  // ---------------------------------------------------------- loot
+
+  function rollLoot(def: EnemyDef): LootRoll {
+    const items: LootRoll['items'] = [];
+    for (const e of def.loot) {
+      if (rand() >= e.chance) continue;
+      const n = randInt(e.min ?? 1, e.max ?? e.min ?? 1);
+      if (n > 0) items.push({ item: e.item, count: n });
+    }
+    return { items, tenge: randInt(def.tenge[0], def.tenge[1]) };
+  }
+
+  // ---------------------------------------------------------- flags
+
+  function setFlag(flag: string): void {
+    if (flags.has(flag)) return;
+    flags.add(flag);
+    S.flags.push(flag);
+    bus.emit('flag:set', { flag });
+  }
+
+  function clearFlag(flag: string): void {
+    if (!flags.delete(flag)) return;
+    S.flags = S.flags.filter((f) => f !== flag);
+    refreshDynamic();
+  }
+
+  // ---------------------------------------------------------- quests
+
+  const reqsMet = (q: QuestDef): boolean => (q.requires ?? []).every((r) => (S.completions[r] ?? 0) > 0);
+  const isActive = (id: string): boolean => !!S.quests[id] && !S.quests[id].done;
+
+  function questState(id: string): QuestStatus {
+    const q = QUESTS[id];
+    if (!q) return 'locked';
+    if (isActive(id)) return 'active';
+    const done = (S.completions[id] ?? 0) > 0;
+    if (done && !q.repeatable) return 'done';
+    return reqsMet(q) ? 'available' : 'locked';
+  }
+
+  const activeList = (): QuestProgress[] => Object.values(S.quests).filter((p) => !p.done && QUESTS[p.id]);
+
+  function emitProgress(p: QuestProgress): void {
+    bus.emit('quest:progress', { quest: QUESTS[p.id], progress: { ...p, counts: [...p.counts] } });
+  }
+
+  /** Recompute the objectives that mirror state (collect, pickup, flag). Returns true if any changed. */
+  function recompute(p: QuestProgress): boolean {
+    const st = QUESTS[p.id].steps[p.step];
+    let changed = false;
+    st.objectives.forEach((o, i) => {
+      let v: number | undefined;
+      if (o.type === 'collect') v = Math.min(o.count, count(o.item));
+      else if (o.type === 'pickup') v = Math.min(o.count, S.pickupKinds[o.kind] ?? 0);
+      else if (o.type === 'flag') v = flags.has(o.flag) ? 1 : 0;
+      if (v !== undefined && v !== p.counts[i]) {
+        p.counts[i] = v;
+        changed = true;
+      }
+    });
+    return changed;
+  }
+
+  function refreshDynamic(): void {
+    if (loading) return;
+    for (const p of activeList()) {
+      if (busy.has(p.id)) {
+        recompute(p);
+        continue;
+      }
+      if (recompute(p)) {
+        emitProgress(p);
+        check(p);
+      }
+    }
+  }
+
+  const stepDone = (p: QuestProgress): boolean =>
+    QUESTS[p.id].steps[p.step].objectives.every((o, i) => (p.counts[i] ?? 0) >= need(o));
+
+  function startStep(p: QuestProgress, i: number): void {
+    const q = QUESTS[p.id];
+    const st = q.steps[i];
+    p.step = i;
+    p.counts = st.objectives.map(() => 0);
+    for (const f of st.setOnStart ?? []) setFlag(f);
+    const phase = world.phase();
+    st.objectives.forEach((o, k) => {
+      if (o.type === 'phase' && PHASE_OK[o.phase].includes(phase)) p.counts[k] = 1;
+    });
+    recompute(p);
+    bus.emit('quest:step', { quest: q, step: i });
+    autosave();
+  }
+
+  function check(p: QuestProgress): void {
+    if (busy.has(p.id)) return;
+    busy.add(p.id);
+    try {
+      while (!p.done && S.quests[p.id] === p && stepDone(p)) completeStep(p);
+    } finally {
+      busy.delete(p.id);
+    }
+  }
+
+  function completeStep(p: QuestProgress): void {
+    const q = QUESTS[p.id];
+    const st = q.steps[p.step];
+    for (const o of st.objectives) if (o.type === 'collect') remove(o.item, o.count);
+    for (const f of st.setOnDone ?? []) setFlag(f);
+    say(st.outro);
+    if (p.step + 1 < q.steps.length) startStep(p, p.step + 1);
+    else finishQuest(p);
+  }
+
+  function grantReward(r: QuestReward): void {
+    addXp(r.xp);
+    addTenge(r.tenge);
+    for (const it of r.items ?? []) add(it.item, it.count ?? 1);
+    for (const f of r.unlock ?? []) setFlag(f);
+  }
+
+  function finishQuest(p: QuestProgress): void {
+    const q = QUESTS[p.id];
+    p.done = true;
+    S.completions[q.id] = (S.completions[q.id] ?? 0) + 1;
+    delete S.happenings[q.id];
+    grantReward(q.reward);
+    bus.emit('quest:done', { quest: q });
+    if (q.kind === 'bounty') {
+      S.board = S.board.filter((id) => id !== q.id);
+      fillBoard(q.id);
+    }
+    if (S.tracked === q.id) S.tracked = null;
+    for (const id of DATA.mainOrder) if (questState(id) === 'available') accept(id);
+    retrack();
+    autosave();
+  }
+
+  function retrack(): void {
+    if (S.tracked && isActive(S.tracked)) return;
+    const main = activeList().find((p) => QUESTS[p.id].kind === 'main');
+    S.tracked = (main ?? activeList()[0])?.id ?? null;
+  }
+
+  function accept(id: string, silent = false): boolean {
+    const q = QUESTS[id];
+    if (!q || questState(id) !== 'available') return false;
+    const p: QuestProgress = { id, step: 0, counts: [], done: false };
+    S.quests[id] = p;
+    if (!silent) {
+      bus.emit('quest:started', { quest: q });
+      say(q.intro);
+    }
+    if (q.kind === 'main' || !S.tracked || !isActive(S.tracked)) S.tracked = id;
+    busy.add(id);
+    try {
+      startStep(p, 0);
+    } finally {
+      busy.delete(id);
+    }
+    check(p);
+    return true;
+  }
+
+  function dropQuest(id: string, reason: 'abandoned' | 'expired'): boolean {
+    const q = QUESTS[id];
+    if (!q || !isActive(id)) return false;
+    delete S.quests[id];
+    delete S.happenings[id];
+    if (S.tracked === id) S.tracked = null;
+    retrack();
+    bus.emit('quest:removed', { quest: q, reason });
+    autosave();
+    return true;
+  }
+
+  function abandon(id: string): boolean {
+    if (QUESTS[id]?.kind === 'main') return false;
+    return dropQuest(id, 'abandoned');
+  }
+
+  /** Bump every matching objective of every active quest by one. */
+  function progressWhere(match: (o: Objective) => boolean): void {
+    for (const p of activeList()) {
+      if (p.done) continue;
+      const st = QUESTS[p.id].steps[p.step];
+      let changed = false;
+      st.objectives.forEach((o, i) => {
+        if (!('type' in o) || p.counts[i] >= need(o) || !match(o)) return;
+        p.counts[i]++;
+        changed = true;
+      });
+      if (changed) {
+        emitProgress(p);
+        check(p);
+      }
+    }
+  }
+
+  function defaultText(o: Objective): string {
+    switch (o.type) {
+      case 'talk': return `Speak with ${NPCS[o.npc]?.name ?? o.npc}`;
+      case 'kill': {
+        if (o.enemy) return `Defeat ${ENEMIES[o.enemy]?.name ?? o.enemy}`;
+        if (o.archetype) return `${ARCH_LABEL[o.archetype] ?? o.archetype} slain`;
+        return 'Enemies slain';
+      }
+      case 'reach': return `Reach ${POI_BY_ID.get(o.poi)?.name ?? o.poi}${o.mounted ? ' on horseback' : ''}`;
+      case 'collect': return ITEMS[o.item]?.name ?? o.item;
+      case 'pickup': return PICKUP_LABEL[o.kind] ?? o.kind;
+      case 'interact': return INTERACT_LABEL[o.target] ?? o.target;
+      case 'tame': return 'Tame a wild stallion';
+      case 'name_horse': return 'Name your horse';
+      case 'mount': return 'Mount your horse';
+      case 'eagle_mark': return 'Marked by your eagle';
+      case 'eagle_strike': return 'Eagle strikes';
+      case 'activity': {
+        const a = DATA.activities[o.activity];
+        return `${a?.name ?? o.activity}${o.medal && o.medal !== 'none' ? `: ${o.medal} or better` : ''}`;
+      }
+      case 'phase': return `Wait for ${o.phase}`;
+      case 'hit_target': return 'Targets hit';
+      case 'flag': return o.flag;
+    }
+  }
+
+  function objectiveLines(questId: string): ObjectiveLine[] {
+    const p = S.quests[questId];
+    const q = QUESTS[questId];
+    if (!p || !q || p.done) return [];
+    return q.steps[p.step].objectives.map((o, i) => {
+      const n = need(o);
+      const have = Math.min(n, p.counts[i] ?? 0);
+      return { text: o.text ?? defaultText(o), have, need: n, done: have >= n };
+    });
+  }
+
+  function markerFor(questId: string): string | undefined {
+    const p = S.quests[questId];
+    const q = QUESTS[questId];
+    if (!p || !q || p.done) return undefined;
+    const st = q.steps[p.step];
+    if (st.marker) return st.marker;
+    const i = st.objectives.findIndex((o, k) => (p.counts[k] ?? 0) < need(o));
+    const o = st.objectives[i < 0 ? 0 : i];
+    switch (o.type) {
+      case 'reach': return o.poi;
+      case 'talk': return NPCS[o.npc]?.poi;
+      case 'kill':
+        if (o.group) return o.group;
+        if (o.enemy) return DATA.spawns.find((g) => g.enemy === o.enemy)?.id;
+        return undefined;
+      case 'interact': return POI_BY_ID.has(o.target) ? o.target : undefined;
+      case 'activity': return DATA.activities[o.activity]?.poi;
+      default: return undefined;
+    }
+  }
+
+  // ---------------------------------------------------------- happenings
+
+  function startHappening(id: string): boolean {
+    const h = DATA.happenings[id];
+    if (!h) return false;
+    if (Object.keys(S.happenings).length) return false;
+    if (h.phases && !h.phases.includes(world.phase())) return false;
+    if (questState(h.quest) !== 'available') return false;
+    S.happenings[h.quest] = h.seconds;
+    if (!accept(h.quest)) {
+      delete S.happenings[h.quest];
+      return false;
+    }
+    return true;
+  }
+
+  // ---------------------------------------------------------- bounties
+
+  function pruneBoard(): void {
+    S.board = S.board.filter((id) => isActive(id) || (QUESTS[id] && QUESTS[id].level >= S.level - 4 && questState(id) === 'available'));
+  }
+
+  function fillBoard(exclude?: string): void {
+    pruneBoard();
+    while (S.board.length < 3) {
+      const cands = Object.values(QUESTS).filter(
+        (q) => q.kind === 'bounty' && q.id !== exclude && !S.board.includes(q.id) && questState(q.id) === 'available' &&
+          q.level <= S.level + 2 && q.level >= S.level - 4,
+      );
+      if (!cands.length) break;
+      cands.sort((a, b) => Math.abs(a.level - S.level) - Math.abs(b.level - S.level));
+      const pick = cands[Math.floor(rand() * Math.min(3, cands.length))];
+      S.board.push(pick.id);
+    }
+  }
+
+  // ---------------------------------------------------------- conversations
+
+  function options(npcId: string): TalkOption[] {
+    const npc = NPCS[npcId];
+    const out: TalkOption[] = [];
+    for (const q of Object.values(QUESTS)) {
+      if (q.giver !== npcId || q.kind === 'main' || q.kind === 'happening') continue;
+      if (questState(q.id) === 'available' && q.level <= S.level + 3) out.push({ id: `accept:${q.id}`, label: q.title, kind: 'accept' });
+    }
+    for (const aid of ACTIVITY_HOSTS[npcId] ?? []) {
+      const a = DATA.activities[aid];
+      if (!a || !flags.has('unlock:horse')) continue;
+      if (a.kind === 'courier') {
+        const p = S.quests.mq_courier;
+        const open = (S.completions.mq_courier ?? 0) > 0 || (p && !p.done && p.step === 1);
+        if (!open) continue;
+      }
+      const verb = a.kind === 'race' ? 'Race' : a.kind === 'kokpar' ? 'Ride in the' : 'Ride';
+      out.push({ id: `activity:${aid}`, label: `${verb} ${a.kind === 'kokpar' ? 'kokpar' : a.name}`, kind: 'activity' });
+    }
+    if (npc.vendor?.length) out.push({ id: 'vendor', label: 'Trade', kind: 'vendor' });
+    if (npcId === 'bard') out.push({ id: 'rest', label: 'Rest by the fire', kind: 'rest' });
+    out.push({ id: 'bye', label: 'Farewell', kind: 'bye' });
+    return out;
+  }
+
+  function talk(npcId: string): TalkResult {
+    const npc = NPCS[npcId];
+    if (!npc) throw new Error(`unknown npc ${npcId}`);
+    capture = [];
+    let lines: DialogueLine[];
+    try {
+      bus.emit('npc:talk', { npc: npcId });
+    } finally {
+      lines = capture ?? [];
+      capture = null;
+    }
+    if (!lines.length) {
+      const waiting = activeList().find((p) => QUESTS[p.id].giver === npcId && QUESTS[p.id].kind !== 'main');
+      const intro = waiting ? QUESTS[waiting.id].intro : undefined;
+      if (intro && intro.length) lines.push(intro[intro.length - 1]);
+      else lines.push({ who: npcId, text: npc.barks[Math.floor(rand() * npc.barks.length)] ?? '...' });
+    }
+    return { npc, lines, options: options(npcId) };
+  }
+
+  function choose(npcId: string, optionId: string): TalkResult | null {
+    const npc = NPCS[npcId];
+    if (!npc) return null;
+    if (optionId.startsWith('accept:')) {
+      capture = [];
+      let ok = false;
+      let lines: DialogueLine[];
+      try {
+        ok = accept(optionId.slice(7));
+      } finally {
+        lines = capture ?? [];
+        capture = null;
+      }
+      if (!ok) return null;
+      return { npc, lines, options: options(npcId) };
+    }
+    return null;
+  }
+
+  function speaker(who: string): string {
+    if (who === 'player') return 'You';
+    return NPCS[who]?.name ?? ENEMIES[who]?.name ?? who;
+  }
+
+  // ---------------------------------------------------------- spawns
+
+  function spawnActive(g: SpawnGroup, phase: TimePhase = world.phase()): boolean {
+    if (g.phases && !g.phases.includes(phase)) return false;
+    if (g.whenFlag && !flags.has(g.whenFlag)) return false;
+    if (g.unlessFlag && flags.has(g.unlessFlag)) return false;
+    if (g.whenStep) {
+      const [qid, s] = g.whenStep.split(':');
+      const p = S.quests[qid];
+      if (!p || p.done || p.step !== Number(s)) return false;
+    }
+    return true;
+  }
+
+  // ---------------------------------------------------------- save
+
+  function save(): boolean {
+    if (!storage) return false;
+    try {
+      storage.setItem(SAVE_KEY, JSON.stringify({ v: SAVE_VERSION, savedAt: Date.now(), state: S }));
+    } catch {
+      return false;
+    }
+    autosaveIn = AUTOSAVE_EVERY;
+    bus.emit('save', {});
+    return true;
+  }
+
+  function autosave(): void {
+    if (!loading) save();
+  }
+
+  function load(): boolean {
+    if (!storage) return false;
+    let parsed: { v?: number; state?: Partial<SaveState> };
+    try {
+      const raw = storage.getItem(SAVE_KEY);
+      if (!raw) return false;
+      parsed = JSON.parse(raw);
+    } catch {
+      return false;
+    }
+    if (!parsed || parsed.v !== SAVE_VERSION || !parsed.state) return false;
+    const st: SaveState = { ...freshState(), ...parsed.state };
+    // drop anything this build no longer knows
+    for (const id of Object.keys(st.bag)) if (!ITEMS[id]) delete st.bag[id];
+    for (const s of Object.keys(st.gear) as EquipSlot[]) if (!ITEMS[st.gear[s]!]) delete st.gear[s];
+    for (const id of Object.keys(st.quests)) {
+      const q = QUESTS[id];
+      const p = st.quests[id];
+      if (!q || p.step >= q.steps.length) delete st.quests[id];
+      else if (p.counts.length !== q.steps[p.step].objectives.length) p.counts = q.steps[p.step].objectives.map((_, i) => p.counts[i] ?? 0);
+    }
+    st.level = Math.max(1, Math.min(MAX_LEVEL, st.level | 0));
+    S = st;
+    flags = new Set(S.flags);
+    capture = null;
+    busy.clear();
+    autosaveIn = AUTOSAVE_EVERY;
+    loading = true;
+    try {
+      for (const p of activeList()) recompute(p);
+    } finally {
+      loading = false;
+    }
+    return true;
+  }
+
+  function reset(): void {
+    storage?.removeItem(SAVE_KEY);
+    S = freshState();
+    flags = new Set();
+    busy.clear();
+    capture = null;
+    accept('mq_arrival');
+  }
+
+  // ---------------------------------------------------------- bus listeners
+
+  const offs: Array<() => void> = [];
+
+  offs.push(bus.on('enemy:killed', (ev) => {
+    const def = ev.def;
+    S.kills[def.id] = (S.kills[def.id] ?? 0) + 1;
+    addXp(def.xp * xpLevelFactor(def.level, S.level));
+    const loot = rollLoot(def);
+    addTenge(loot.tenge);
+    for (const it of loot.items) add(it.item, it.count);
+    progressWhere((o) =>
+      o.type === 'kill' &&
+      (!o.enemy || o.enemy === def.id) &&
+      (!o.archetype || o.archetype === def.archetype) &&
+      (!o.tier || o.tier === def.tier) &&
+      (!o.group || o.group === ev.group) &&
+      (!o.mounted || ev.mounted) &&
+      (!o.weaponClass || o.weaponClass === ev.weaponClass),
+    );
+  }));
+  offs.push(bus.on('npc:talk', (ev) => progressWhere((o) => o.type === 'talk' && o.npc === ev.npc)));
+  offs.push(bus.on('poi:enter', (ev) => {
+    if (!S.discovered.includes(ev.poi) && POI_BY_ID.has(ev.poi)) {
+      S.discovered.push(ev.poi);
+      bus.emit('discover', { poi: ev.poi });
+      addXp(DISCOVER_XP[POI_BY_ID.get(ev.poi)!.kind] ?? 25);
+    }
+    const mounted = world.isMounted();
+    progressWhere((o) => o.type === 'reach' && o.poi === ev.poi && (!o.mounted || mounted));
+  }));
+  offs.push(bus.on('world:pickup', (ev) => {
+    if (S.pickups.includes(ev.id)) return;
+    S.pickups.push(ev.id);
+    S.pickupKinds[ev.kind] = (S.pickupKinds[ev.kind] ?? 0) + 1;
+    addXp(15);
+    if (ev.kind === 'cache') {
+      addTenge(randInt(10, 30));
+      add(CACHE_LOOT[Math.floor(rand() * CACHE_LOOT.length)], 1);
+    } else if (ev.kind === 'feather') add('eagle_feather', 1);
+    refreshDynamic();
+  }));
+  offs.push(bus.on('world:interact', (ev) => progressWhere((o) => o.type === 'interact' && o.target === ev.target)));
+  offs.push(bus.on('horse:tamed', () => progressWhere((o) => o.type === 'tame')));
+  offs.push(bus.on('horse:named', (ev) => {
+    S.blobs['horse.name'] = ev.name;
+    progressWhere((o) => o.type === 'name_horse');
+  }));
+  offs.push(bus.on('player:mount', (ev) => {
+    if (ev.mounted) progressWhere((o) => o.type === 'mount');
+  }));
+  offs.push(bus.on('eagle:mark', (ev) => progressWhere((o) => o.type === 'eagle_mark' && o.tag === ev.tag)));
+  offs.push(bus.on('eagle:strike', () => progressWhere((o) => o.type === 'eagle_strike')));
+  offs.push(bus.on('target:hit', () => progressWhere((o) => o.type === 'hit_target')));
+  offs.push(bus.on('time:phase', (ev) => progressWhere((o) => o.type === 'phase' && PHASE_OK[o.phase].includes(ev.phase))));
+  offs.push(bus.on('flag:set', (ev) => {
+    if (!flags.has(ev.flag)) {
+      flags.add(ev.flag);
+      S.flags.push(ev.flag);
+    }
+    refreshDynamic();
+  }));
+  offs.push(bus.on('activity:done', (ev) => {
+    const a = DATA.activities[ev.activity];
+    if (!a) return;
+    const higher = a.kind === 'kokpar';
+    const prevBest = S.best[a.id];
+    if (prevBest === undefined || (higher ? ev.score > prevBest : ev.score < prevBest)) S.best[a.id] = ev.score;
+    const prev = MEDAL_RANK[S.medals[a.id] ?? 'none'];
+    const got = MEDAL_RANK[ev.medal] ?? 0;
+    const tiers: Array<Exclude<Medal, 'none'>> = ['bronze', 'silver', 'gold'];
+    for (let r = prev + 1; r <= got; r++) {
+      const tier = tiers[r - 1];
+      grantReward(a.rewards[tier]);
+      toast(`${a.name}: ${a.kind === 'kokpar' ? DATA.kokparRanks[tier] : `${tier} medal`}!`, 'good');
+    }
+    if (got > prev) S.medals[a.id] = ev.medal;
+    progressWhere((o) => o.type === 'activity' && o.activity === a.id && (!o.medal || MEDAL_RANK[ev.medal] >= MEDAL_RANK[o.medal]));
+    autosave();
+  }));
+
+  // fresh game state: the opening quest is already underway (reset() replays its intro)
+  loading = true;
+  try {
+    accept('mq_arrival', true);
+  } finally {
+    loading = false;
+  }
+
+  // ---------------------------------------------------------- facade
+
+  const logic: Logic = {
+    data: DATA,
+    get level() { return S.level; },
+    get xp() { return S.xp; },
+    get xpToNext() { return toNext(); },
+    get tenge() { return S.tenge; },
+    stats,
+    addXp,
+    addTenge,
+    damageToEnemy: (def, hit) => {
+      const w = S.gear[weaponSlot(hit.weaponClass)];
+      return computeDamageToEnemy(stats(), w ? ITEMS[w] : undefined, def, hit, rand);
+    },
+    damageToPlayer: (def, power) => computeDamageToPlayer(stats(), def, power, rand),
+    eagleDamage: (def) => Math.max(1, Math.round((18 + 6 * S.level) * levelMult(S.level, def.level) * (1 - def.armor * 0.5))),
+
+    add,
+    remove,
+    count,
+    list,
+    equip,
+    unequip,
+    equipped: (slot) => (S.gear[slot] ? ITEMS[S.gear[slot]!] : undefined),
+    autoEquip,
+    use,
+    buffs: () => S.buffs,
+    buy,
+    sell,
+    price,
+    stockLeft,
+
+    skillsFor: (c) => Object.values(DATA.skills).filter((s) => s.weapon === c && s.unlockLevel <= S.level).sort((a, b) => a.unlockLevel - b.unlockLevel),
+
+    rollLoot,
+
+    questState,
+    progress: (id) => S.quests[id],
+    active: () => activeList().sort((a, b) => (QUESTS[a.id].kind === 'main' ? 0 : 1) - (QUESTS[b.id].kind === 'main' ? 0 : 1)),
+    get tracked() { return S.tracked ?? undefined; },
+    track: (id) => {
+      S.tracked = id && isActive(id) ? id : null;
+      retrack();
+    },
+    accept: (id) => (QUESTS[id]?.kind === 'happening' ? startHappening(id) : accept(id)),
+    abandon,
+    objectiveLines,
+    marker: () => (S.tracked ? markerFor(S.tracked) : undefined),
+    markerFor,
+    completions: (id) => S.completions[id] ?? 0,
+    startHappening,
+    happeningLeft: (id) => S.happenings[id],
+
+    talk,
+    choose,
+    speaker,
+
+    bountyBoard: () => {
+      fillBoard();
+      return S.board.map((id) => QUESTS[id]);
+    },
+
+    medal: (id) => S.medals[id] ?? 'none',
+    bestScore: (id) => S.best[id],
+
+    discovered: () => [...S.discovered],
+    isDiscovered: (poi) => S.discovered.includes(poi),
+    pickedUp: (id) => S.pickups.includes(id),
+    pickupCount: (kind) => S.pickupKinds[kind] ?? 0,
+    spawnActive,
+    activeSpawns: (phase) => DATA.spawns.filter((g) => spawnActive(g, phase)),
+
+    hasFlag: (f) => flags.has(f),
+    setFlag,
+    clearFlag,
+
+    save,
+    load,
+    reset,
+    getBlob: <T>(key: string) => S.blobs[key] as T | undefined,
+    setBlob: (key, value) => {
+      S.blobs[key] = value;
+    },
+
+    update: (dt) => {
+      S.playTime += dt;
+      if (S.buffs.length) {
+        for (const b of S.buffs) b.left -= dt;
+        S.buffs = S.buffs.filter((b) => b.left > 0);
+      }
+      for (const id of Object.keys(S.happenings)) {
+        S.happenings[id] -= dt;
+        if (S.happenings[id] <= 0) {
+          toast(`${QUESTS[id]?.title ?? id}: the moment has passed.`, 'warn');
+          dropQuest(id, 'expired');
+        }
+      }
+      autosaveIn -= dt;
+      if (autosaveIn <= 0) save();
+    },
+    dispose: () => {
+      for (const off of offs) off();
+      offs.length = 0;
+    },
+  };
+  return logic;
+}

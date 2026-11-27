@@ -285,6 +285,8 @@ export interface GameEvents {
   'quest:progress': { quest: QuestDef; progress: QuestProgress };
   'quest:step': { quest: QuestDef; step: number };
   'quest:done': { quest: QuestDef };
+  /** An active quest went away without completing (abandoned, or a happening ran out of time). */
+  'quest:removed': { quest: QuestDef; reason: 'abandoned' | 'expired' };
   'flag:set': { flag: string };
   'xp:gain': { amount: number; total: number; toNext: number };
   'level:up': { level: number; stats: DerivedStats };

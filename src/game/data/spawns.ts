@@ -1,0 +1,80 @@
+// Where enemies live. Budget: at most ~42 always-on overworld enemies in any
+// phase, plus one quest/happening group of up to 4. The barrow is counted
+// apart (the presentation builds it only while the player is underground).
+
+import type { SpawnGroup, TimePhase } from '../contract.ts';
+
+const DAY: TimePhase[] = ['dawn', 'day'];
+const LIGHT: TimePhase[] = ['dawn', 'day', 'dusk'];
+const DUSK_NIGHT: TimePhase[] = ['dusk', 'night'];
+const NIGHT: TimePhase[] = ['night'];
+
+export const SPAWNS: SpawnGroup[] = [
+  // ---------------------------------------------------------------- Wolf Meadows (1-4)
+  { id: 'wm_yearlings', enemy: 'wolf_yearling', count: 3, x: -70, z: 74, radius: 12, respawn: 90, phases: LIGHT },
+  { id: 'wm_pack', enemy: 'wolf', count: 3, poi: 'wolf_meadows', radius: 18, respawn: 120 },
+  { id: 'wm_hunters', enemy: 'wolf_hunter', count: 2, x: -150, z: 100, radius: 14, respawn: 120 },
+  { id: 'wm_kokzhal', enemy: 'wolf_rare', count: 1, x: -170, z: 48, radius: 10, respawn: 900 },
+  { id: 'den_guard', enemy: 'wolf_hunter', count: 1, poi: 'wolf_den', radius: 10, respawn: 180 },
+  { id: 'den_mother', enemy: 'grey_mother', count: 1, poi: 'wolf_den', radius: 4, respawn: 1200 },
+  { id: 'pass_wolves', enemy: 'wolf_hunter', count: 2, poi: 'pass_shrine', radius: 14, respawn: 150 },
+
+  // ---------------------------------------------------------------- marsh and poplars (3-5)
+  { id: 'marsh_boars', enemy: 'boar', count: 3, poi: 'reed_marsh', radius: 16, respawn: 120, phases: LIGHT },
+  { id: 'marsh_tuskers', enemy: 'boar_tusker', count: 2, x: 168, z: 188, radius: 10, respawn: 150, phases: LIGHT },
+  { id: 'poplar_boars', enemy: 'boar', count: 2, poi: 'poplar_grove', radius: 14, respawn: 120, phases: LIGHT },
+  { id: 'poplar_kaban', enemy: 'boar_rare', count: 1, x: -128, z: 182, radius: 8, respawn: 900 },
+
+  // ---------------------------------------------------------------- roads (4-7), by day
+  { id: 'kings_raiders', enemy: 'raider', count: 2, x: 142, z: 4, radius: 16, respawn: 150, phases: DAY },
+  { id: 'cross_raiders', enemy: 'raider_rider', count: 2, x: 18, z: -26, radius: 12, respawn: 150, phases: DAY },
+  { id: 'wolfroad_raiders', enemy: 'raider_rider', count: 2, x: -150, z: 4, radius: 14, respawn: 150, phases: DAY },
+  { id: 'mound_robbers', enemy: 'raider_robber', count: 2, poi: 'great_mound', radius: 20, respawn: 180, phases: DAY },
+  { id: 'plateau_thieves', enemy: 'raider_outrider', count: 2, x: 220, z: -150, radius: 14, respawn: 180, phases: DAY },
+  { id: 'gate_shora', enemy: 'raider_rare', count: 1, x: 226, z: -12, radius: 10, respawn: 900, phases: DAY },
+  { id: 'karabas_camp', enemy: 'raider_bek', count: 1, poi: 'gate_west', radius: 6, respawn: 1200, phases: DAY },
+  { id: 'karabas_guard', enemy: 'raider_outrider', count: 1, poi: 'gate_west', radius: 12, respawn: 180, phases: DAY },
+
+  // ---------------------------------------------------------------- crags (6-8)
+  { id: 'crag_leopards', enemy: 'leopard', count: 3, poi: 'leopard_crags', radius: 16, respawn: 150 },
+  { id: 'crag_snow', enemy: 'leopard_snow', count: 2, x: -128, z: -214, radius: 10, respawn: 150, phases: LIGHT },
+  { id: 'ledge_leopard', enemy: 'leopard_snow', count: 1, poi: 'lotus_ledge', radius: 10, respawn: 150 },
+  { id: 'ledge_ak_bars', enemy: 'ak_bars', count: 1, poi: 'lotus_ledge', radius: 4, respawn: 1200 },
+  { id: 'crag_smoke', enemy: 'leopard_rare', count: 1, x: -84, z: -220, radius: 8, respawn: 900 },
+
+  // ---------------------------------------------------------------- Field of Kings (7-9), dusk and night
+  { id: 'field_stones', enemy: 'stone', count: 4, x: 130, z: 50, radius: 18, respawn: 150, phases: DUSK_NIGHT },
+  { id: 'field_stones_e', enemy: 'stone', count: 2, x: 204, z: 64, radius: 12, respawn: 150, phases: DUSK_NIGHT },
+  { id: 'field_spears', enemy: 'stone_spear', count: 2, x: 196, z: 112, radius: 12, respawn: 150, phases: DUSK_NIGHT },
+  { id: 'ring_guard', enemy: 'stone_spear', count: 2, poi: 'stone_ring', radius: 12, respawn: 180, phases: DUSK_NIGHT },
+  { id: 'ring_captain', enemy: 'stone_captain', count: 1, poi: 'stone_ring', radius: 3, respawn: 1200, phases: DUSK_NIGHT },
+  { id: 'field_mossbeard', enemy: 'stone_rare', count: 1, x: 150, z: 124, radius: 8, respawn: 1200, phases: DUSK_NIGHT },
+
+  // ---------------------------------------------------------------- ridges (9-11), night
+  { id: 'ridge_host', enemy: 'ghost', count: 3, poi: 'riders_ridge', radius: 24, respawn: 150, phases: NIGHT },
+  { id: 'ridge_lancers', enemy: 'ghost_lancer', count: 3, x: -196, z: -80, radius: 18, respawn: 150, phases: NIGHT },
+  { id: 'rim_host', enemy: 'ghost', count: 2, x: 170, z: -66, radius: 20, respawn: 150, phases: NIGHT },
+  { id: 'ridge_faceless', enemy: 'ghost_rare', count: 1, x: -214, z: -86, radius: 10, respawn: 1200, phases: NIGHT },
+  { id: 'ridge_bek', enemy: 'ghost_bek', count: 1, x: -150, z: -62, radius: 6, respawn: 1200, phases: NIGHT },
+
+  // ---------------------------------------------------------------- the Barrow of the Forty (12-14)
+  { id: 'b_ante', enemy: 'wight', count: 3, poi: 'barrow_door', room: 'antechamber', radius: 6, respawn: 300 },
+  { id: 'b_hall', enemy: 'wight', count: 3, poi: 'barrow_door', room: 'hall_forty', radius: 10, respawn: 300 },
+  { id: 'b_hall_bows', enemy: 'wight_archer', count: 2, poi: 'barrow_door', room: 'hall_forty', radius: 10, respawn: 300 },
+  { id: 'b_ossuary', enemy: 'wight_gilded', count: 3, poi: 'barrow_door', room: 'ossuary', radius: 8, respawn: 300 },
+  { id: 'b_tolagai', enemy: 'wight_rare', count: 1, poi: 'barrow_door', room: 'ossuary', radius: 4, respawn: 1200 },
+  { id: 'b_chasm', enemy: 'wight_archer_gilded', count: 3, poi: 'barrow_door', room: 'chasm', radius: 10, respawn: 300 },
+  { id: 'b_zhebe', enemy: 'wight_archer_rare', count: 1, poi: 'barrow_door', room: 'chasm', radius: 4, respawn: 1200 },
+  { id: 'b_guardian', enemy: 'tomb_guardian', count: 1, poi: 'barrow_door', room: 'guardian_vault', radius: 3, respawn: 0 },
+  // The Sleeper wakes when the gold door opens and is gone once he falls.
+  { id: 'b_khan', enemy: 'altyn_khan', count: 1, poi: 'great_mound', room: 'gold_chamber', radius: 3, respawn: 0, whenFlag: 'khan:wake', unlessFlag: 'khan:fallen' },
+
+  // ---------------------------------------------------------------- story and happenings
+  { id: 'q_wolves', enemy: 'wolf_yearling', count: 4, x: -62, z: 84, radius: 10, respawn: 25, whenStep: 'mq_wolves:0' },
+  { id: 'q_courier_raiders', enemy: 'raider', count: 4, poi: 'lotus_mouth', radius: 14, respawn: 60, whenStep: 'mq_courier:2' },
+  { id: 'q_storm_walker', enemy: 'storm_walker', count: 1, poi: 'storm_ground', radius: 6, respawn: 0, whenFlag: 'storm:summon', unlessFlag: 'storm:broken' },
+  { id: 'hap_wolf_raid', enemy: 'wolf', count: 4, poi: 'corral', radius: 14, respawn: 0, whenStep: 'hap_wolf_raid:0' },
+  { id: 'hap_stampede', enemy: 'raider_rider', count: 3, poi: 'herd_range', radius: 24, respawn: 0, whenStep: 'hap_stampede:0' },
+  { id: 'hap_caravan', enemy: 'raider', count: 4, x: 118, z: 2, radius: 12, respawn: 0, whenStep: 'hap_caravan:0' },
+  { id: 'hap_ghost_procession', enemy: 'ghost', count: 4, x: 150, z: -68, radius: 24, respawn: 0, whenStep: 'hap_ghost_procession:0', phases: NIGHT },
+];
