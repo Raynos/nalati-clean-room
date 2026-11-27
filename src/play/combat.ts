@@ -92,6 +92,10 @@ export class Combat implements EncounterHost {
   private touched = new Map<number, number>();
   private trampled = new Map<number, number>();
   private time = 0;
+  private stormCloud = 0;
+  private stormMist = 0;
+  private stormGlow = 0;
+  private stormFork = 1;
 
   constructor(engine: Engine, world: World, physics: Physics, player: Player, rig: CameraRig, audio: AudioEngine, logic: Logic, bus: Bus, input: Input, ui: HTMLElement) {
     this.engine = engine;
@@ -204,6 +208,53 @@ export class Combat implements EncounterHost {
     const cam = this.engine.camera;
     this.shots.update(dt, this.enc.projectiles, cam.position);
     this.fx.telegraphs(this.enc.telegraphs, this.player.room ? this.player.pos.y : undefined);
+    // the Storm Walker carries his weather: thunderheads boil round his head and shoulders, light walks inside them, mist pours off his feet
+    for (const a of this.enc.actors) {
+      if (!a.alive || a.hidden || a.def.archetype !== 'giant') continue;
+      const P = this.fx.particles;
+      const top = this.views.top(a) * (a.pose === 'down' ? 0.62 : 1);
+      // he is a hill of a man: everything about his weather is sized to him
+      const s = top / 9;
+      const rnd = Math.random;
+      this.stormCloud += dt * 13;
+      while (this.stormCloud >= 1) {
+        this.stormCloud--;
+        const ang = rnd() * 6.283;
+        const r = (0.6 + rnd() * 2.2) * s;
+        const sp = (0.5 + rnd() * 0.6) * s;
+        const k = 0.5 + rnd() * 0.5;
+        P.emit(3, a.x + Math.sin(ang) * r, a.y + top * (0.72 + rnd() * 0.34), a.z + Math.cos(ang) * r, Math.cos(ang) * sp + a.vx * 0.7, (0.1 + rnd() * 0.2) * s, -Math.sin(ang) * sp + a.vz * 0.7, 3 + rnd() * 1.6, (1.4 + rnd()) * s, (2.6 + rnd() * 1.4) * s, 0.2 * k, 0.24 * k, 0.36 * k, 0, 0.25);
+      }
+      this.stormMist += dt * 8;
+      while (this.stormMist >= 1) {
+        this.stormMist--;
+        const ang = rnd() * 6.283;
+        const r = (0.5 + rnd() * 1.1) * s;
+        P.emit(3, a.x + Math.sin(ang) * r, a.y + 0.4 + rnd() * 0.3 * s, a.z + Math.cos(ang) * r, Math.sin(ang) * 0.5 * s + a.vx * 0.5, 0.3, Math.cos(ang) * 0.5 * s + a.vz * 0.5, 2 + rnd() * 1.2, 0.5 * s, 1.5 * s, 0.46, 0.54, 0.74, 0, 0.7);
+      }
+      // light inside the cloud: a flicker most of the time, and now and then a fork that runs down him to the grass
+      this.stormGlow += dt * (a.phase >= 2 ? 8 : 4.5);
+      while (this.stormGlow >= 1) {
+        this.stormGlow--;
+        const ang = rnd() * 6.283;
+        const r = rnd() * 1.8 * s;
+        P.emit(5, a.x + Math.sin(ang) * r, a.y + top * (0.76 + rnd() * 0.28), a.z + Math.cos(ang) * r, 0, 0, 0, 0.1 + rnd() * 0.16, 1.2 * s, (2.2 + rnd() * 1.4) * s, 0.8, 1.2, 2.3);
+      }
+      if ((this.stormFork -= dt) <= 0) {
+        this.stormFork = (a.phase >= 3 ? 0.5 : a.phase === 2 ? 0.9 : 1.5) + rnd() * 1.2;
+        const ang = rnd() * 6.283;
+        let fx = a.x + Math.sin(ang) * 0.9 * s;
+        let fz = a.z + Math.cos(ang) * 0.9 * s;
+        const n = 26;
+        for (let i = 0; i < n; i++) {
+          const y = a.y + top * (0.9 - (i / n) * 0.86);
+          fx += (rnd() - 0.5) * 0.36 * s;
+          fz += (rnd() - 0.5) * 0.36 * s;
+          P.emit(1, fx, y, fz, (rnd() - 0.5) * 6, -7 * s, (rnd() - 0.5) * 6, 0.16, 0.11 * s, 0.03 * s, 1.3, 1.6, 2.8);
+          if (i % 3 === 0) P.emit(5, fx, y, fz, 0, 0, 0, 0.18, 0.5 * s, 1.1 * s, 0.6, 0.9, 1.9);
+        }
+      }
+    }
     this.fx.update(dt);
 
     // name plates: whoever is fighting us, or has been hurt lately
