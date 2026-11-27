@@ -32,6 +32,8 @@ export interface PaintOpts {
   /** Cut a dithered window through this when it stands between the camera and the rider (tree crowns). */
   seeThrough?: boolean;
   receiveShadow?: boolean;
+  /** A body made of weather (the Storm Walker): thunderhead flesh, lightning in its veins, legs of rain. */
+  storm?: boolean;
   extraUniforms?: Record<string, THREE.IUniform>;
 }
 
@@ -45,6 +47,7 @@ export function paintMaterial(o: PaintOpts = {}): THREE.ShaderMaterial {
   if (o.nearFade) defines.NEARFADE = 1;
   if (o.seeThrough) defines.SEETHRU = 1;
   if (o.prune) defines.PRUNE = 1;
+  if (o.storm) defines.STORM = 1;
   const mat = new THREE.ShaderMaterial({
     defines,
     uniforms: {
@@ -76,6 +79,9 @@ export function paintMaterial(o: PaintOpts = {}): THREE.ShaderMaterial {
       varying vec3 vNormal;
       varying vec3 vColor;
       varying vec2 vData;
+      #ifdef STORM
+        varying float vRestY;
+      #endif
       #ifdef SKINNED
         #include <skinning_pars_vertex>
       #endif
@@ -109,8 +115,14 @@ export function paintMaterial(o: PaintOpts = {}): THREE.ShaderMaterial {
           sw += vec2(sin(uTime * 5.1 + wp.y * 2.0 + ph * 3.0), cos(uTime * 4.3 + wp.x * 2.0)) * 0.035;
           wp.xz += sw * aData.x * uSway * length(m[1].xyz);
         #endif
-        vWorld = wp.xyz;
         vNormal = normalize(mat3(m) * objectNormal);
+        #ifdef STORM
+          // the thunderhead boils: everything above the hips swells and sinks along its own surface
+          vRestY = position.y;
+          float bn = texture2D(uNoiseTex, wp.xz * 0.017 + vec2(wp.y * 0.011, uTime * 0.012)).g;
+          wp.xyz += vNormal * (bn - 0.38) * 3.0 * smoothstep(0.6, 1.15, position.y);
+        #endif
+        vWorld = wp.xyz;
         vData = aData;
         gl_Position = projectionMatrix * viewMatrix * wp;
         gl_Position.z = (gl_Position.z + gl_Position.w) * uDepthK - gl_Position.w;
@@ -126,6 +138,9 @@ export function paintMaterial(o: PaintOpts = {}): THREE.ShaderMaterial {
       varying vec3 vNormal;
       varying vec3 vColor;
       varying vec2 vData;
+      #ifdef STORM
+        varying float vRestY;
+      #endif
       void main() {
         if (uNearClip > 0.75 || (uNearClip > 0.0 && vData.x > 0.5)) discard;
         #ifdef SEETHRU
@@ -174,6 +189,40 @@ export function paintMaterial(o: PaintOpts = {}): THREE.ShaderMaterial {
         #ifdef NEARFADE
           col += moonRim(alb, N, vWorld);
         #endif
+        #ifdef STORM
+        {
+          vec3 Vs = normalize(uCamPos - vWorld);
+          float dith = fract(dot(gl_FragCoord.xy, vec2(0.7548777, 0.5698403)));
+          vec3 q = vWorld * 0.03;
+          // noise laid on by the surface's facing, so billows are round on every side of him and never run in bands
+          vec3 tw = abs(N);
+          tw /= tw.x + tw.y + tw.z;
+          #define STORM_TRI(sc, off) (texture2D(uNoiseTex, q.zy * sc + off) * tw.x + texture2D(uNoiseTex, q.xz * sc + off) * tw.y + texture2D(uNoiseTex, q.xy * sc + off) * tw.z)
+          float n1 = STORM_TRI(0.8, vec2(uTime * 0.01, 0.0)).g;
+          float n2 = STORM_TRI(2.3, vec2(0.0, uTime * 0.017)).b;
+          float cloud = n1 * 0.62 + n2 * 0.38;
+          float up = N.y * 0.5 + 0.5;
+          float sunl = saturate(dot(N, uSunDir) * 0.5 + 0.5);
+          // slate in the hollows, cold light on the heads of the billows
+          vec3 body = mix(vec3(0.016, 0.022, 0.042), vec3(0.09, 0.115, 0.185), smoothstep(0.34, 0.6, cloud));
+          body = mix(body, vec3(0.4, 0.47, 0.62), smoothstep(0.56, 0.8, cloud) * (0.2 + 0.8 * up) * (0.5 + 0.5 * sunl));
+          // lightning in the veins: thin forks that fire band by band, and the glow they throw into the cloud
+          float v = abs(STORM_TRI(1.1, vec2(0.31, 0.72)).r - 0.5);
+          float flick = pow(texture2D(uNoiseTex, vec2(uTime * 0.31, 0.37 + floor(q.y * 2.0) * 0.13)).g, 4.0) * 5.0;
+          vec3 bolt = vec3(0.65, 0.85, 1.6) * smoothstep(0.03, 0.0, v) * (0.15 + flick + uWeather.y * 4.0);
+          bolt += vec3(0.2, 0.3, 0.6) * smoothstep(0.16, 0.0, v) * flick * 0.5;
+          float rim = pow(1.0 - saturate(dot(N, Vs)), 2.0);
+          col = body + bolt + vec3(0.16, 0.24, 0.48) * rim * (0.4 + 0.6 * cloud);
+          // below the hips he is rain: columns of falling water, thinner toward the grass
+          float leg = 1.0 - smoothstep(0.55, 1.0, vRestY);
+          float streak = texture2D(uNoiseTex, vec2((vWorld.x + vWorld.z) * 0.21, vWorld.y * 0.012 + uTime * 0.55)).g;
+          col = mix(col, vec3(0.42, 0.5, 0.66) * (0.6 + 0.8 * streak), leg * 0.75);
+          float hole = leg * smoothstep(0.62, 0.3, streak + vRestY * 0.35) * 0.9;
+          // and his outline tatters wherever the cloud runs thin
+          hole = max(hole, smoothstep(0.35, 0.9, rim) * smoothstep(0.62, 0.34, cloud));
+          if (hole > dith) discard;
+        }
+        #endif
         // aData.y > 0 glows always; < 0 glows only after dark (lamplight behind a door, a smoke hole)
         col += vColor * (vData.y < 0.0 ? -vData.y * uWeather.z : vData.y) * uEmissive;
         col = mix(col, vec3(2.4, 2.2, 1.9), uTint.a);
@@ -182,7 +231,12 @@ export function paintMaterial(o: PaintOpts = {}): THREE.ShaderMaterial {
           // a body the third-person camera is pressed against dissolves instead of filling the screen
           if (mix(1.0, smoothstep(0.8, 1.7, length(vWorld - uCamPos)), uNearFade) < fract(dot(gl_FragCoord.xy, vec2(0.7548777, 0.5698403)))) discard;
         #endif
-        gl_FragColor = vec4(applyHaze(col, vWorld), alpha);
+        #ifdef STORM
+          // he is the weather, not something standing in it: the storm's own murk only half hides him, so he looms from far off
+          gl_FragColor = vec4(mix(col, applyHaze(col, vWorld), 0.45), alpha);
+        #else
+          gl_FragColor = vec4(applyHaze(col, vWorld), alpha);
+        #endif
       }`,
     side: o.doubleSide ? THREE.DoubleSide : THREE.FrontSide,
     transparent: !!o.transparent,

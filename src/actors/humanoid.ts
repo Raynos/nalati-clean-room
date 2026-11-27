@@ -53,6 +53,8 @@ export interface HumanLook {
   collar?: number;
   /** Carved from stone: flat-topped, heavy, no face detail. */
   stone?: boolean;
+  /** A body made of weather (the Storm Walker). */
+  storm?: boolean;
   /** See-through spirit. */
   ghost?: boolean;
   /** Coat hem: 0.5 = knee (default), higher = shorter. */
@@ -110,7 +112,7 @@ export const LOOKS: Record<string, HumanLook> = {
   // bosses
   guardian_gilded: mk({ skin: 0x8a9078, hair: 0x2a2a26, coat: 0x3a2a1a, trim: 0xe8c060, sash: 0xe8c060, trousers: 0x2a2018, boots: 0x9a7a3a, hat: 'helmet', hatColor: 0xd8a84a, hatTrim: 0x6a1a16, armor: 0xc89a48, eyes: 0xffc040, bulk: 1.5, height: 1.75 }),
   khan_gold: mk({ skin: 0xc8b070, hair: 0x1a1210, coat: 0x8a1a16, trim: 0xffd870, sash: 0xffd870, trousers: 0x5a1210, boots: 0xe8b84a, hat: 'crown', hatColor: 0xffd060, hatTrim: 0x8a1a16, armor: 0xf0c050, eyes: 0xfff0a0, bulk: 1.3, height: 1.45, cape: 0x7a1414, beard: 2 }),
-  giant_storm: mk({ skin: 0x4a5670, hair: 0x2a3248, coat: 0x38425a, trim: 0x9ac8ff, sash: 0x9ac8ff, trousers: 0x2e3850, boots: 0x262e44, hat: 'none', hatColor: 0x38425a, hatTrim: 0x9ac8ff, eyes: 0xd8f0ff, bulk: 1.6, stone: true, height: 8 }),
+  giant_storm: mk({ skin: 0x4a5670, hair: 0x2a3248, coat: 0x38425a, trim: 0x9ac8ff, sash: 0x9ac8ff, trousers: 0x2e3850, boots: 0x262e44, hat: 'none', hatColor: 0x38425a, hatTrim: 0x9ac8ff, eyes: 0xd8f0ff, bulk: 1.6, stone: true, storm: true, height: 8 }),
 };
 
 // ---------------------------------------------------------------- geometry
@@ -574,7 +576,7 @@ export class Human {
       geo = buildHumanGeometry(look);
       _geo.set(key, geo);
     }
-    this.material = paintMaterial({ skinned: true, doubleSide: true, nearFade: true, wrap: look.stone ? 0.05 : 0.2, sheen: look.ghost ? 0.9 : 0.22, brush: look.stone ? 0.3 : 0.12, brushScale: look.stone ? 2.5 : 0.9, emissive: 3.2, transparent: !!look.ghost, gloss: look.armor !== undefined ? 0.3 : 0 });
+    this.material = paintMaterial({ skinned: true, doubleSide: true, nearFade: true, storm: !!look.storm, wrap: look.stone ? 0.05 : 0.2, sheen: look.ghost ? 0.9 : 0.22, brush: look.stone ? 0.3 : 0.12, brushScale: look.stone ? 2.5 : 0.9, emissive: 3.2, transparent: !!look.ghost, gloss: look.armor !== undefined ? 0.3 : 0 });
     if (look.ghost) {
       this.material.uniforms.uOpacity.value = 0.62;
       this.material.depthWrite = true;
