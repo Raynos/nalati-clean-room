@@ -14,6 +14,7 @@
 //   --hour      test setup: set the sky hour
 //   --grind     under the next quest's level minus the slack: hunt near-level enemies first
 //   --grind-slack N  levels under the quest level that are fine (default 1)
+//   --session S  browser session (default nalati-bot; must start with nalati-bot)
 //   --patch-bow survey: chain player.onShoot to the arrow simulation (missing in game.ts)
 //   --query     extra URL query (e.g. "hour=19&freeze") appended as is
 
@@ -44,7 +45,10 @@ if (val('--hour', '')) opts.hour = Number(val('--hour', ''));
 const minutes = Number(val('--minutes', 60));
 const base = val('--url', 'http://localhost:5183');
 const query = val('--query', '');
-const env = { ...process.env, AGENT_BROWSER_SESSION: 'nalati-bot' };
+// a second bot session must also start with nalati-bot (the developer's nalati-main is never touched)
+const session = val('--session', 'nalati-bot');
+if (!session.startsWith('nalati-bot')) throw new Error('--session must start with nalati-bot');
+const env = { ...process.env, AGENT_BROWSER_SESSION: session };
 const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
 const logPath = join(OUT, `run-${stamp}.log`);
 const logLines = [];
