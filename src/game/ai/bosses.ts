@@ -445,11 +445,16 @@ function khanRun(a: Actor, w: AiWorld, dt: number): void {
     if (m.wp === m.wp0) m.laps++;
     wp = KHAN_ROUTE[m.wp];
   }
-  // pinned (a stone, a rider's horse across his nose): a horse that has not gone a stride in a breath and a half takes the next leg
+  // pinned (a bank between him and his line, a rider's horse across his nose): a horse that has not gone a stride in
+  // a breath and a half stops picking its way and goes straight at the line, up a bank no living horse would take
+  // (mem.sureT: see the mover in encounters); pinned even so, he takes the next leg
   if (w.time - m.stT > 1.5) {
     if (m.stT > 0 && Math.hypot(a.x - m.stX, a.z - m.stZ) < 0.8) {
-      m.wp = (m.wp + 1) % KHAN_ROUTE.length;
-      wp = KHAN_ROUTE[m.wp];
+      if (w.time < m.sureT) {
+        m.wp = (m.wp + 1) % KHAN_ROUTE.length;
+        wp = KHAN_ROUTE[m.wp];
+      }
+      m.sureT = w.time + 5;
     }
     m.stX = a.x;
     m.stZ = a.z;
@@ -466,7 +471,8 @@ function khanRun(a: Actor, w: AiWorld, dt: number): void {
     band = KF.along > 2 && gap < 30 ? 1.1 : 0.82 - 0.26 * back;
   }
   m.band += (band - m.band) * Math.min(1, 1.5 * dt);
-  ride(a, w, wp.x, wp.z, a.def.speed * m.band, dt, 6);
+  if (w.time < m.sureT) rideOn(a, a.def.speed * m.band, dt, Math.atan2(wp.x - a.x, wp.z - a.z));
+  else ride(a, w, wp.x, wp.z, a.def.speed * m.band, dt, 6);
 }
 
 /**
@@ -785,6 +791,7 @@ export const khan: Arch = {
     fill(m, 'stX', 0);
     fill(m, 'stZ', 0);
     fill(m, 'stT', 0);
+    fill(m, 'sureT', 0);
     fill(m, 'p2T', 0);
     fill(m, 'waveT', 0);
     fill(m, 'parth', 0);
@@ -829,6 +836,8 @@ export const khan: Arch = {
       m.wp = (i + 1) % KHAN_ROUTE.length;
       m.wp0 = m.wp;
       m.band = 1;
+      // wherever the fight had drifted (the river flats, under a bank), he goes straight to his line
+      m.sureT = w.time + 6;
       // the sun is on him now: every blow at the gallop bites half again as deep, and the last ride is short and hard
       m.exposed = 1;
       m.nextAtk = w.time + 2;
@@ -856,8 +865,9 @@ export const khan: Arch = {
         // the challenger left or fell: back to the throne, back to sleep
         m.mode = MODE.idle;
         if (goTo(a, w, a.homeX, a.homeZ, 3) < 1) {
-          // the gold closes over half of what was cut from him: each attempt starts a little further on
-          a.hp += (a.maxHp - a.hp) * 0.5;
+          // the gold closes over a quarter of what was cut from him: every attempt starts further on than the last
+          // (at a half, a rider who cut 2,000 a life stood still at 10,000 for ever)
+          a.hp += (a.maxHp - a.hp) * 0.25;
           m.awake = 0;
           setPose(a, 'sleep');
         } else loco(a, 'walk');

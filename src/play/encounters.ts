@@ -465,10 +465,10 @@ export class Encounters {
     for (const rec of this.recs) {
       if (!rec.slot || !rec.a.alive) continue;
       rec.slot.deadAt = -1;
-      // the Khan in his chamber: the gold closes over only half of what was cut from him, as when the
+      // the Khan in his chamber: the gold closes over only a quarter of what was cut from him, as when the
       // challenger leaves (bosses.ts); a fall clears the zone and used to bring him back whole every time
       const a = rec.a;
-      if (a.def.archetype === 'khan' && (a.phase ?? 1) <= 1 && a.hp < a.maxHp) rec.slot.carryHp = a.hp + (a.maxHp - a.hp) * 0.5;
+      if (a.def.archetype === 'khan' && (a.phase ?? 1) <= 1 && a.hp < a.maxHp) rec.slot.carryHp = a.hp + (a.maxHp - a.hp) * 0.25;
       // once he has broken out he stays out, with every wound he carries: a fall in the chase must not put him
       // back to sleep under a mound the story says is broken (the rider came back to an empty field)
       if (a.def.archetype === 'khan' && (a.phase ?? 1) >= 2) {
@@ -540,6 +540,8 @@ export class Encounters {
     if (slot && slot.carryHp > 0) {
       a.hp = Math.min(a.maxHp, slot.carryHp);
       slot.carryHp = -1;
+      // his gilded guard rose once already (at four fifths): it does not rise again for every attempt after
+      if (def.archetype === 'khan' && a.hp <= 0.8 * a.maxHp) a.mem.sumW = 1;
     }
     if (slot && slot.carryAbroad) {
       slot.carryAbroad = false;
@@ -775,7 +777,9 @@ export class Encounters {
         const nx = a.x + vx * h;
         const nz = a.z + vz * h;
         const room = a.room;
-        if (!host.blocked(nx, nz, room) || host.blocked(a.x, a.z, room)) {
+        // mem.sureT: a rider going straight at his line (the Khan's gold horse) takes any ground inside the zone
+        const sure = room === '' && a.mem.sureT > w.time;
+        if (sure ? Math.abs(nx) < 246 && Math.abs(nz) < 246 : !host.blocked(nx, nz, room) || host.blocked(a.x, a.z, room)) {
           a.x = nx;
           a.z = nz;
         } else if (!host.blocked(nx, a.z, room)) a.x = nx;
