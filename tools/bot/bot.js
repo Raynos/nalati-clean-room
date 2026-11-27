@@ -495,6 +495,29 @@ function mountedFrame(a) {
   drinkIfLow();
   if (g.player.hand === 'ranged' && B.frames % 20 === 0) C.tap.add('swap');
   const big = a.def.archetype === 'giant' || a.def.archetype === 'khan';
+  // pinned alongside him (his body against the horse's flank, both going the same way): the thrust only reaches
+  // ahead, so no blow lands however long it lasts (600 s beside the Storm Walker); break away and come again
+  if (B.sideOutT > B.t) {
+    C.yaw = B.sideYaw;
+    C.my = 1;
+    C.hold.add('sprint');
+    return;
+  }
+  {
+    const r0 = 3.6 + g.combat.enc.body(a).radius;
+    const yaw0 = Math.atan2(dx, dz);
+    const ahead0 = Math.abs(wrap(yaw0 - g.player.yaw)) < 1.2;
+    if (d < r0 && !ahead0) B.sideT = (B.sideT ?? 0) + DT;
+    else if (ahead0 || d > r0 + 3) B.sideT = 0;
+    if (B.sideT > 4) {
+      B.sideT = 0;
+      const away = Math.atan2(-dx, -dz) + (Math.random() < 0.5 ? 0.7 : -0.7);
+      B.sideYaw = yawTo(Math.sin(away), Math.cos(away));
+      B.sideOutT = B.t + 1.8;
+      B.sideBreaks = (B.sideBreaks ?? 0) + 1;
+      if (B.sideBreaks % 10 === 1) log(`riding alongside ${a.def.id} at ${d.toFixed(1)} m for 4 s with no thrust: breaking away (${B.sideBreaks})`);
+    }
+  }
   // ride at him, a little to the side, then swing as he comes into the arc
   const side = d > 6 ? 0.25 : 0;
   const yaw = Math.atan2(dx, dz);
