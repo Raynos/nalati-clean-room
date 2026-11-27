@@ -169,7 +169,9 @@ void main() {
   float nearR = (1.0 - smoothstep(14.0, 70.0, dist)) * rockW * (1.0 - snowW);
   float bedN = texture2D(uNoiseTex, vWorld.zy * vec2(0.035, 0.11)).r * aw.x + texture2D(uNoiseTex, vWorld.xy * vec2(0.035, 0.11)).r * aw.z + nMid * aw.y;
   float fineN = texture2D(uNoiseTex, vWorld.zy * vec2(0.9, 1.7) + 0.31).g * aw.x + texture2D(uNoiseTex, vWorld.xy * vec2(0.9, 1.7) + 0.31).g * aw.z + grit * aw.y;
-  float bedC = mix(vWorld.y * 0.8, dot(xz, vec2(0.33, 0.21)), aw.y) + bedN * 2.6;
+  // (on a slope a rider can walk the beds would be contour lines round every hummock: there the rock is plain)
+  float bedK = smoothstep(0.86, 0.6, N.y);
+  float bedC = vWorld.y * 0.8 + bedN * 2.6;
   float bedI = floor(bedC);
   float bedF = bedC - bedI;
   float bedTone = fract(sin(bedI * 12.9898) * 43758.5453);
@@ -177,9 +179,9 @@ void main() {
   float lip = smoothstep(0.3, 0.12, bedF) * smoothstep(0.02, 0.12, bedF);
   float upC = dot(vWorld.xz, vec2(0.37, 0.29)) + bedTone * 7.0 + fineN * 0.5;
   float crack = smoothstep(0.045, 0.0, abs(fract(upC) - 0.5)) * step(0.35, bedTone + fineN * 0.4);
-  vec3 rockNear = col * (0.8 + bedTone * 0.42) * (1.0 + (fineN - 0.5) * 0.34);
-  rockNear = mix(rockNear, rockNear * vec3(1.12, 1.06, 0.96), lip * 0.7);
-  rockNear *= 1.0 - max(joint * 0.42, crack * 0.36);
+  vec3 rockNear = col * (0.8 + mix(0.5, bedTone, bedK) * 0.42) * (1.0 + (fineN - 0.5) * 0.34);
+  rockNear = mix(rockNear, rockNear * vec3(1.12, 1.06, 0.96), lip * 0.7 * bedK);
+  rockNear *= 1.0 - max(joint * 0.42, crack * 0.36) * bedK;
   col = mix(col, rockNear, nearR * 0.85);
 
   // rain darkens and glosses bare ground

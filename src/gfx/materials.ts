@@ -153,10 +153,15 @@ export function paintMaterial(o: PaintOpts = {}): THREE.ShaderMaterial {
           float off = length(rel - cd * along);
           float hole = uFocus.w * (1.0 - smoothstep(0.9, 2.1 + along * 0.14, off)) * step(0.0, along) * (1.0 - smoothstep(fl - 0.9, fl + 0.4, along));
           // a crown the lens itself is pushed into dissolves around it, so no branch ever hangs over the whole screen
-          hole = max(hole, 1.0 - smoothstep(1.8, 4.6, length(rel)));
           #ifdef PRUNE
-            // boughs that sweep the ground: in a thicket the low ones part around the rider, the crowns stay overhead
-            hole = max(hole, uPrune * (1.0 - smoothstep(5.0, 11.0, length(rel.xz))) * (1.0 - smoothstep(1.2, 3.6, rel.y)));
+            // boughs that sweep the ground: in a thicket the low ones part around the rider, the crowns stay overhead.
+            // They go cleanly (a wide soft edge was a screen door over half the view) and the trunks stay standing:
+            // bark is browner than it is green
+            float cut = 1.0 - smoothstep(1.6, 2.8, length(rel));
+            cut = max(cut, uPrune * (1.0 - smoothstep(7.0, 9.0, length(rel.xz))) * (1.0 - smoothstep(2.2, 3.2, rel.y)));
+            hole = max(hole, cut * step(vColor.r, vColor.g));
+          #else
+            hole = max(hole, 1.0 - smoothstep(1.8, 4.6, length(rel)));
           #endif
           if (hole > fract(dot(gl_FragCoord.xy, vec2(0.7548777, 0.5698403)))) discard;
         }
@@ -164,6 +169,10 @@ export function paintMaterial(o: PaintOpts = {}): THREE.ShaderMaterial {
         vec3 N = normalize(vNormal);
         if (!gl_FrontFacing) N = -N;
         vec3 alb = vColor * uTint.rgb;
+        #ifdef PRUNE
+          // the underside of a bough is in its own shade
+          if (!gl_FrontFacing) alb *= 0.6;
+        #endif
         // tone blocking: values laid in as strokes, not gradients
         vec3 bp = vWorld * uBrush.y;
         float b = texture2D(uNoiseTex, bp.xz * 0.11 + bp.y * 0.07).g * 0.6 + texture2D(uNoiseTex, bp.zy * 0.13 + bp.x * 0.05).b * 0.4;

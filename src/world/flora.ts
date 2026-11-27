@@ -26,29 +26,65 @@ export interface Placed {
 
 // ---------------------------------------------------------------- geometry
 
-function spruceGeo(tiers: number, sides: number, seed: number): THREE.BufferGeometry {
+/**
+ * With detail the same tree is built to be stood under: every point of every skirt becomes a bough of its own, a
+ * drooping blade with barbed edges round a dark heart, with a ring of lesser boughs between each pair of tiers and
+ * dead stubs on the bare trunk. The tips are where the plain build's points are, so the two swap without a jump.
+ */
+function spruceGeo(tiers: number, sides: number, seed: number, detail = false): THREE.BufferGeometry {
   const rng = makeRng(seed);
+  const dr = makeRng(seed + 9173);
   const b = new MeshBuilder();
+  /** One bough: from the trunk at height yr out to its tip, half-width w at the widest. */
+  const bough = (a: number, len: number, w: number, yr: number, yt: number, cRoot: THREE.Color, cMid: THREE.Color, cTip: THREE.Color): void => {
+    const ca = Math.cos(a);
+    const sa = Math.sin(a);
+    const P = (u: number, v: number, c: THREE.Color): number => {
+      const y = lerp(yr, yt, Math.pow(u, 1.7)) - Math.abs(v) * w * 0.55;
+      return b.vert(ca * len * u - sa * w * v, y, sa * len * u + ca * w * v, ca * 0.8 - sa * v * 0.3, 0.5, sa * 0.8 + ca * v * 0.3, c, y * y);
+    };
+    const R = P(0.03, 0, cRoot);
+    const T = P(1, 0, cTip);
+    for (const sd of [1, -1]) {
+      const p1 = P(0.34 + dr() * 0.08, (0.8 + dr() * 0.2) * sd, cTip);
+      const n = P(0.5, 0.36 * sd, cMid);
+      const p3 = P(0.74 + dr() * 0.08, (0.52 + dr() * 0.16) * sd, cTip);
+      // upper side outward on both halves: the underside is what is seen from beneath, and is painted darker
+      if (sd > 0) {
+        b.tri(R, p1, n);
+        b.tri(R, n, T);
+        b.tri(n, p3, T);
+      } else {
+        b.tri(R, n, p1);
+        b.tri(R, T, n);
+        b.tri(n, T, p3);
+      }
+    }
+  };
   const bark = col(0x4a3a34);
   const dark = col(0x12302a);
   const mid = col(0x1c4636);
   const tip = col(0x377650);
   // trunk
-  const ts = Math.max(4, sides - 4);
+  const ts = detail ? 7 : Math.max(4, sides - 4);
+  // (stood under, the trunk is seen running up into the crown)
+  const th = detail ? 0.62 : 0.3;
+  const tk = detail ? 0.42 : 0.7;
   for (let i = 0; i < ts; i++) {
     const a0 = (i / ts) * Math.PI * 2;
     const a1 = ((i + 1) / ts) * Math.PI * 2;
     const r = 0.018;
     const v0 = b.vert(Math.cos(a0) * r, -0.01, Math.sin(a0) * r, Math.cos(a0), 0, Math.sin(a0), bark);
     const v1 = b.vert(Math.cos(a1) * r, -0.01, Math.sin(a1) * r, Math.cos(a1), 0, Math.sin(a1), bark);
-    const v2 = b.vert(Math.cos(a1) * r * 0.7, 0.3, Math.sin(a1) * r * 0.7, Math.cos(a1), 0, Math.sin(a1), bark, 0.09);
-    const v3 = b.vert(Math.cos(a0) * r * 0.7, 0.3, Math.sin(a0) * r * 0.7, Math.cos(a0), 0, Math.sin(a0), bark, 0.09);
+    const v2 = b.vert(Math.cos(a1) * r * tk, th, Math.sin(a1) * r * 0.7, Math.cos(a1), 0, Math.sin(a1), bark, 0.09);
+    const v3 = b.vert(Math.cos(a0) * r * tk, th, Math.sin(a0) * r * 0.7, Math.cos(a0), 0, Math.sin(a0), bark, 0.09);
     b.quad(v0, v3, v2, v1);
   }
   // tiers of drooping boughs: each a skirt whose hem is cut into points
   for (let t = 0; t < tiers; t++) {
     const f = t / (tiers - 1);
-    const y0 = lerp(0.12, 0.86, Math.pow(f, 0.9));
+    // the crown starts a fifth of the way up: a grown spruce is stood under, not waded through
+    const y0 = lerp(0.2, 0.87, Math.pow(f, 0.9));
     const r = lerp(0.17, 0.03, Math.pow(f, 0.82)) * (0.88 + rng() * 0.24);
     const yTop = Math.min(0.99, y0 + lerp(0.2, 0.13, f));
     const twist = rng() * 6.28;
@@ -56,16 +92,58 @@ function spruceGeo(tiers: number, sides: number, seed: number): THREE.BufferGeom
     const apex = b.vert((rng() - 0.5) * 0.012, yTop, (rng() - 0.5) * 0.012, 0, 1, 0, dark, yTop * yTop);
     const n2 = sides * 2;
     const ring: number[] = [];
+    const tips: Array<[number, number, number]> = [];
     for (let s = 0; s < n2; s++) {
       const a = twist + (s / n2) * Math.PI * 2;
       const point = s % 2 === 0;
       // bough tips reach out and hang; the notches between them tuck in and up
       const rr = r * (point ? 0.86 + rng() * 0.5 : 0.5 + rng() * 0.16);
-      const y = y0 - (point ? rr * (0.3 + rng() * 0.45) : -r * 0.12);
+      const y = y0 - (point ? rr * (0.3 + rng() * 0.45) * lerp(0.6, 1, Math.min(1, f * 3)) : -r * 0.12);
       const c = point ? cTip : mid;
-      ring.push(b.vert(Math.cos(a) * rr, y, Math.sin(a) * rr, Math.cos(a) * 0.88, point ? 0.42 : 0.6, Math.sin(a) * 0.88, c, y * y));
+      if (detail && point) {
+        tips.push([a, rr, y]);
+        ring.push(-1);
+      } else ring.push(b.vert(Math.cos(a) * rr, y, Math.sin(a) * rr, Math.cos(a) * 0.88, point ? 0.42 : 0.6, Math.sin(a) * 0.88, detail ? dark : c, y * y));
     }
-    for (let s = 0; s < n2; s++) b.tri(apex, ring[(s + 1) % n2], ring[s]);
+    if (!detail) {
+      for (let s = 0; s < n2; s++) b.tri(apex, ring[(s + 1) % n2], ring[s]);
+      continue;
+    }
+    // the dark heart of the tier, and a bough out to every point
+    for (let s = 1; s < n2; s += 2) b.tri(apex, ring[(s + 2) % n2], ring[s]);
+    const wK = Math.sin(Math.PI / sides) * 1.05;
+    for (const [a, rr, y] of tips) bough(a, rr, rr * wK, lerp(y0, yTop, 0.3 + dr() * 0.25), y, dark, mid, cTip);
+    // lesser boughs between this tier and the next
+    if (t < tiers - 1) {
+      const fm = (t + 0.5) / (tiers - 1);
+      const ym = lerp(0.2, 0.87, Math.pow(fm, 0.9));
+      const rm = lerp(0.17, 0.03, Math.pow(fm, 0.82)) * 0.8;
+      const nb = sides - 1;
+      const tw = dr() * 6.28;
+      for (let i = 0; i < nb; i++) {
+        const len = rm * (0.78 + dr() * 0.34);
+        const cT = new THREE.Color().lerpColors(mid, tip, 0.2 + dr() * 0.6);
+        bough(tw + ((i + (dr() - 0.5) * 0.5) / nb) * Math.PI * 2, len, len * 0.42, ym + 0.035, ym - len * (0.25 + dr() * 0.4), dark, mid, cT);
+      }
+    }
+  }
+  if (detail) {
+    // dead stubs on the bare trunk under the lowest boughs
+    const grey = col(0x6f6258);
+    for (let i = 0; i < 5; i++) {
+      const a = dr() * 6.28;
+      const y = 0.05 + dr() * 0.1;
+      const len = 0.02 + dr() * 0.025;
+      const ca = Math.cos(a);
+      const sa = Math.sin(a);
+      const e = b.vert(ca * len, y - len * (0.1 + dr() * 0.5), sa * len, ca, 0.3, sa, grey, 0.01);
+      const u = b.vert(ca * 0.012, y + 0.004, sa * 0.012, 0, 1, 0, bark);
+      const l = b.vert(ca * 0.012 - sa * 0.004, y - 0.004, sa * 0.012 + ca * 0.004, -sa, 0, ca, bark);
+      const r2 = b.vert(ca * 0.012 + sa * 0.004, y - 0.004, sa * 0.012 - ca * 0.004, sa, 0, -ca, bark);
+      b.tri(u, l, e);
+      b.tri(u, e, r2);
+      b.tri(l, r2, e);
+    }
   }
   // leader
   const top = b.vert(0, 1.03, 0, 0, 1, 0, tip, 1);
@@ -456,6 +534,29 @@ class Scatter {
   readonly group = new THREE.Group();
   private chunks: Array<{ hi: THREE.InstancedMesh; lo: THREE.InstancedMesh | null; cx: number; cz: number; r: number }> = [];
   private lodDist: number;
+  // the few nearest the camera drawn from a richer build: they leave their chunk (scaled to nothing there) and
+  // stand in a small mesh of their own
+  private near: THREE.InstancedMesh | null = null;
+  private nearIn = 0;
+  private nearOut = 0;
+  private nearIds: number[] = [];
+  private nearTick = 0;
+  private all: Array<{ x: number; z: number; chunk: number; idx: number }> = [];
+  private readonly m4 = new THREE.Matrix4();
+  private readonly zero = new THREE.Matrix4().makeScale(0, 0, 0);
+  private origin: Float32Array[] = [];
+
+  /** Draw up to `max` of the instances within `dist` of the camera from `geo` instead. */
+  detail(geo: THREE.BufferGeometry, mat: THREE.Material, dist: number, max: number, engine: Engine | null): void {
+    this.near = new THREE.InstancedMesh(geo, mat, max);
+    this.near.count = 0;
+    this.near.frustumCulled = false;
+    this.near.matrixAutoUpdate = false;
+    this.nearIn = dist;
+    this.nearOut = dist + 4;
+    this.group.add(this.near);
+    engine?.castShadow(this.near);
+  }
 
   constructor(insts: Inst[], hi: THREE.BufferGeometry, lo: THREE.BufferGeometry | null, mat: THREE.Material, lodDist: number, engine: Engine | null) {
     this.lodDist = lodDist;
@@ -496,6 +597,8 @@ class Scatter {
       engine?.castShadow(hiM);
       const cx = GRID_MIN + ((bi % CHUNKS) + 0.5) * size;
       const cz = GRID_MIN + (Math.floor(bi / CHUNKS) + 0.5) * size;
+      list.forEach((it, i) => this.all.push({ x: it.x, z: it.z, chunk: this.chunks.length, idx: i }));
+      this.origin.push(new Float32Array(hiM.instanceMatrix.array));
       this.chunks.push({ hi: hiM, lo: loM, cx, cz, r: size * 0.71 });
     });
   }
@@ -507,6 +610,54 @@ class Scatter {
       c.hi.visible = near;
       if (c.lo) c.lo.visible = !near;
     }
+    if (this.near && this.nearTick++ % 6 === 0) this.pickNear(cam);
+  }
+
+  private pickNear(cam: THREE.Vector3): void {
+    const near = this.near!;
+    const max = near.instanceMatrix.count;
+    const was = new Set(this.nearIds);
+    const picked: Array<[number, number]> = [];
+    for (let id = 0; id < this.all.length; id++) {
+      const a = this.all[id];
+      const dx = a.x - cam.x;
+      const dz = a.z - cam.z;
+      if (Math.abs(dx) > this.nearOut || Math.abs(dz) > this.nearOut) continue;
+      const d = Math.hypot(dx, dz);
+      // one that is already in stays in a little longer, so nothing flickers on the edge
+      if (d < (was.has(id) ? this.nearOut : this.nearIn)) picked.push([d, id]);
+    }
+    if (picked.length > max) {
+      picked.sort((p, q) => p[0] - q[0]);
+      picked.length = max;
+    }
+    const ids = picked.map((p) => p[1]).sort((p, q) => p - q);
+    if (ids.length === this.nearIds.length && ids.every((v, i) => v === this.nearIds[i])) return;
+    const touched = new Set<number>();
+    const put = (id: number, own: boolean): void => {
+      const a = this.all[id];
+      const c = this.chunks[a.chunk];
+      if (own) this.m4.fromArray(this.origin[a.chunk], a.idx * 16);
+      c.hi.setMatrixAt(a.idx, own ? this.m4 : this.zero);
+      c.lo?.setMatrixAt(a.idx, own ? this.m4 : this.zero);
+      touched.add(a.chunk);
+    };
+    const now = new Set(ids);
+    for (const id of this.nearIds) if (!now.has(id)) put(id, true);
+    for (const id of ids) if (!was.has(id)) put(id, false);
+    ids.forEach((id, i) => {
+      const a = this.all[id];
+      this.m4.fromArray(this.origin[a.chunk], a.idx * 16);
+      near.setMatrixAt(i, this.m4);
+    });
+    near.count = ids.length;
+    near.instanceMatrix.needsUpdate = true;
+    for (const ci of touched) {
+      this.chunks[ci].hi.instanceMatrix.needsUpdate = true;
+      const lo = this.chunks[ci].lo;
+      if (lo) lo.instanceMatrix.needsUpdate = true;
+    }
+    this.nearIds = ids;
   }
 }
 
@@ -668,6 +819,7 @@ export class Flora {
     const rockMat = paintMaterial({ snow: true, wrap: 0.1, sheen: 0.05, brush: 0.2, brushScale: 0.5, vary: 0.25 });
     for (let v = 0; v < 3; v++) {
       const sc = new Scatter(spruce[v], spruceGeo(9, 7, 500 + v), spruceGeo(5, 4, 500 + v), spruceMat, 95, engine);
+      sc.detail(spruceGeo(9, 7, 500 + v, true), spruceMat, 30, 18, engine);
       this.scatters.push(sc);
       this.group.add(sc.group);
     }
