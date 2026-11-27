@@ -300,6 +300,26 @@ export const GHOST_PATHS: P2[][] = [
   catmull([P(112, -74), P(150, -68), P(190, -62), P(232, -70)], 8),
 ];
 
+/**
+ * The Ridge of Riders is a long shoulder on the massif's foot, along the first
+ * ghost path: level enough to gallop and wide enough at its middle to wheel a
+ * horse in a fight, open grass, its lip the skyline over the Wolf Road.
+ */
+const RIDGE_Y = [9, 15.5, 21, 27, 32];
+const RQ = { d: 0, half: 0, soft: 0, y: 0 };
+/** Where (x, z) sits on the ridge shelf, into RQ. False when well clear of it. */
+function ridgeQuery(x: number, z: number): boolean {
+  if (x > -36 || x < -270 || z > -2 || z < -128) return false;
+  const q = distToPolyline(x, z, GHOST_PATHS[0]);
+  const u = q.t * (RIDGE_Y.length - 1);
+  RQ.half = 10 + 10 * smoothstep(0.9, 1.7, u) * (1 - smoothstep(2.4, 3.2, u));
+  RQ.soft = 12 + 6 * smoothstep(0, 1, u);
+  RQ.d = q.d;
+  const i = Math.min(RIDGE_Y.length - 2, Math.floor(u));
+  RQ.y = lerp(RIDGE_Y[i], RIDGE_Y[i + 1], u - i);
+  return q.d < RQ.half + RQ.soft + 14;
+}
+
 // ------------------------------------------------------------ Height
 
 const tmp = { d: 0, s: 0 };
@@ -480,6 +500,11 @@ export function baseHeight(x: number, z: number): number {
   {
     const d = Math.hypot(x - 118, z + 196);
     if (d < 22) h = lerp(h, 57.2 + smoothstep(4, 13, d) * 2.2, smoothstep(22, 11, d));
+  }
+
+  // --- the Ridge of Riders: a shoulder levelled along the massif's foot
+  if (ridgeQuery(x, z) && RQ.d < RQ.half + RQ.soft) {
+    h = lerp(RQ.y + (fbm(x * 0.08, z * 0.08, 2, 31) - 0.5) * 0.5, h, smoothstep(RQ.half, RQ.half + RQ.soft, RQ.d));
   }
 
   // --- pads
@@ -720,6 +745,8 @@ export class Zone {
     forest *= 1 - out.road;
     // the Running Ground is open grass: the herd needs room to run
     forest *= smoothstep(46, 58, Math.hypot(x - 172, z + 138));
+    // the Ridge of Riders is bare: a skyline to ride, and to be seen riding
+    if (ridgeQuery(x, z)) forest *= smoothstep(RQ.half + 1, RQ.half + 11, RQ.d);
     // no trees on the burial mounds or crowding them: the dead lie under open sky, and the khan needs room to ride
     for (let i = 0; i < MOUNDS.length; i++) {
       const m = MOUNDS[i];
