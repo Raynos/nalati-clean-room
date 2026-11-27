@@ -472,7 +472,8 @@ export class Game {
     this.hud.onMenu = (which) => this.menus.toggle(which);
     this.bus.on('discover', (e) => {
       const p = POIS.find((q) => q.id === e.poi);
-      if (p && p.kind !== 'entrance') {
+      // a place found in the middle of a boss fight goes on the map without a word: nothing talks over the fight
+      if (p && p.kind !== 'entrance' && !this.combat.enc.boss) {
         this.hud.banner('Discovered', p.name, p.desc ?? '');
         audio.stinger('discover');
       }
