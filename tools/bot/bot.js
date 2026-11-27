@@ -819,6 +819,8 @@ function* hunt(o, where, opt = {}) {
   let engaged = 0;
   let tgtId = -1;
   let tgtSeen = 0;
+  let tgtHp = 0;
+  let tgtHpT = 0;
   let stallT = 0;
   let stallX = 0;
   let stallZ = 0;
@@ -896,8 +898,21 @@ function* hunt(o, where, opt = {}) {
     if (tgt.id !== tgtId) {
       tgtId = tgt.id;
       tgtSeen = 0;
+      tgtHp = tgt.hp;
+      tgtHpT = 0;
     }
     tgtSeen += DT;
+    // close to it for 20 s and not one blow lands (up on a ledge, or gone home to heal behind its leash): leave it
+    if (tgt.hp < tgtHp - 0.5 || bd > 8) {
+      tgtHp = Math.min(tgtHp, tgt.hp);
+      if (bd > 8) tgtHp = tgt.hp;
+      tgtHpT = 0;
+    } else if ((tgtHpT += DT) > 20 && !tgt.def.tier.startsWith('boss')) {
+      B.avoid[tgt.id] = B.t + 60;
+      note(`no blow lands on ${tgt.def.id} at ${bd.toFixed(0)} m for 20 s (${tgt.x.toFixed(0)},${tgt.y.toFixed(0)},${tgt.z.toFixed(0)}, invulnerable ${!!tgt.invulnerable}, pose ${tgt.pose}): leaving it for 60 s`);
+      tgtHpT = 0;
+      continue;
+    }
     B.doing = `fight ${tgt.def.id} hp ${Math.round(tgt.hp)}/${tgt.maxHp} at ${bd.toFixed(0)}m`;
     if (bd > 30 && !opt.bow) {
       // close in along the ground
