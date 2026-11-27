@@ -88,18 +88,23 @@ function caveMaterial(masonry: boolean): THREE.ShaderMaterial {
           float joint = smoothstep(0.45, 0.49, max(jf.x, jf.y)) * (1.0 - smoothstep(16.0, 38.0, d));
           float bv = fract(sin(dot(floor(uv), vec2(127.1, 311.7))) * 43758.5);
           alb *= (0.86 + bv * 0.28) * (1.0 - joint * 0.55);
+          // each course catches a little light on its upper arris and holds shadow under it
+          if (abs(N.y) <= 0.7) alb *= 1.0 + (fract(uv.y) - 0.5) * 0.2 * (1.0 - smoothstep(10.0, 26.0, d));
         #endif
         // every flame breathes on its own beat
         float ph = floor(vWorld.x * 0.21) + floor(vWorld.z * 0.17) * 7.0;
         float fl = 0.88 + 0.08 * sin(uTime * 7.3 + ph) + 0.06 * sin(uTime * 13.1 + ph * 1.7);
-        vec3 torch = vec3(1.5, 0.74, 0.3) * vData.x * fl;
+        vec3 torch = vec3(1.75, 0.84, 0.33) * vData.x * fl;
         float up = N.y * 0.5 + 0.5;
-        vec3 amb = mix(vec3(0.06, 0.042, 0.075), vec3(0.06, 0.078, 0.16), up);
+        vec3 amb = mix(vec3(0.045, 0.032, 0.06), vec3(0.046, 0.06, 0.125), up);
+        // where wall meets floor the dark gathers: a band at the level of the rider's feet, fading up the wall and down under any ledge
+        float foot = vWorld.y - (uLamp.y - 1.7);
+        float seat = abs(N.y) <= 0.7 ? mix(0.42, 1.0, foot >= 0.0 ? smoothstep(0.0, 1.2, foot) : smoothstep(0.0, -1.6, foot)) : 1.0;
         // the rider's lamp: a small warm pool that moves with you
         vec3 toL = uLamp.xyz - vWorld;
         float dl = length(toL);
         float lamp = uLamp.w / (1.0 + dl * dl * 0.09) * (0.35 + 0.65 * max(dot(N, toL / max(dl, 0.001)), 0.0));
-        vec3 col = alb * (amb + torch + vec3(1.0, 0.72, 0.46) * lamp);
+        vec3 col = alb * (amb + torch + vec3(1.0, 0.72, 0.46) * lamp) * seat;
         // the cold breath of the deep, under the span
         float deep = smoothstep(-9.5, -22.0, vWorld.y);
         col += alb * vec3(0.05, 0.3, 0.34) * deep * (0.4 + 0.6 * max(-N.y, 0.0) + 0.5 * b);
@@ -699,8 +704,8 @@ export class Barrow {
       const t = this.goldT;
       this.goldDoor.position.y = GOLD_DOOR.y - t * t * (3 - 2 * t) * 4.3 + (t > 0 && t < 1 ? Math.sin(t * 90) * 0.012 : 0);
     }
-    (this.mat.uniforms.uLamp.value as THREE.Vector4).set(px, py + 1.7, pz, 0.5);
-    (this.wallMat.uniforms.uLamp.value as THREE.Vector4).set(px, py + 1.7, pz, 0.5);
+    (this.mat.uniforms.uLamp.value as THREE.Vector4).set(px, py + 1.7, pz, 0.38);
+    (this.wallMat.uniforms.uLamp.value as THREE.Vector4).set(px, py + 1.7, pz, 0.38);
     // the light that falls on bodies: lean toward the nearest strong flame
     let bx = 0;
     let by = 1.2;
