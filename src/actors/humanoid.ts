@@ -558,7 +558,7 @@ export class Human {
       geo = buildHumanGeometry(look);
       _geo.set(key, geo);
     }
-    this.material = paintMaterial({ skinned: true, doubleSide: true, wrap: look.stone ? 0.05 : 0.2, sheen: look.ghost ? 0.9 : 0.22, brush: look.stone ? 0.3 : 0.12, brushScale: look.stone ? 2.5 : 0.9, emissive: 3.2, transparent: !!look.ghost, gloss: look.armor !== undefined ? 0.3 : 0 });
+    this.material = paintMaterial({ skinned: true, doubleSide: true, nearFade: true, wrap: look.stone ? 0.05 : 0.2, sheen: look.ghost ? 0.9 : 0.22, brush: look.stone ? 0.3 : 0.12, brushScale: look.stone ? 2.5 : 0.9, emissive: 3.2, transparent: !!look.ghost, gloss: look.armor !== undefined ? 0.3 : 0 });
     if (look.ghost) {
       this.material.uniforms.uOpacity.value = 0.62;
       this.material.depthWrite = true;

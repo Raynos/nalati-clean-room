@@ -175,8 +175,8 @@ export function paintMaterial(o: PaintOpts = {}): THREE.ShaderMaterial {
         col = mix(col, vec3(2.4, 2.2, 1.9), uTint.a);
         float alpha = uOpacity;
         #ifdef NEARFADE
-          alpha *= smoothstep(0.25, 0.7, length(vWorld - uCamPos));
-          if (alpha < 0.02) discard;
+          // a body the third-person camera is pressed against dissolves instead of filling the screen
+          if (mix(1.0, smoothstep(0.45, 1.5, length(vWorld - uCamPos)), uFocus.w) < fract(dot(gl_FragCoord.xy, vec2(0.7548777, 0.5698403)))) discard;
         #endif
         gl_FragColor = vec4(applyHaze(col, vWorld), alpha);
       }`,

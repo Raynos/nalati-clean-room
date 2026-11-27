@@ -13,7 +13,7 @@ let _mat: THREE.ShaderMaterial | null = null;
 let _glow: THREE.ShaderMaterial | null = null;
 /** Shared material for all steel, wood and leather. */
 export function gearMaterial(): THREE.ShaderMaterial {
-  if (!_mat) _mat = paintMaterial({ wrap: 0.1, sheen: 0.3, gloss: 0.35, brush: 0.08, doubleSide: true, emissive: 2.5 });
+  if (!_mat) _mat = paintMaterial({ wrap: 0.1, sheen: 0.3, gloss: 0.35, brush: 0.08, doubleSide: true, emissive: 2.5, nearFade: true });
   return _mat;
 }
 /** Spectral gear (ghost riders, the Khan's gold). */
