@@ -61,6 +61,7 @@ export class Game {
   private params = new URLSearchParams(location.search);
   private phase: TimePhase = 'day';
   private deadT = 0;
+  private enclosed = false;
   private thicket = 0;
   private thicketT = 0;
   /** Weapon skills on the slots beside the attack button. */
@@ -1203,11 +1204,18 @@ export class Game {
     engine.fx.speed = damp(engine.fx.speed, player.mounted ? rush * 0.55 : 0, 5, rawDt);
     rig.forward(_f);
     audio.setListener(engine.camera.position.x, engine.camera.position.y, engine.camera.position.z, _f.x, _f.z);
-    audio.loop('wind', 0.35 + world.sky.storm * 0.5 + this.weather.wind.gust * 0.25, 0.4);
+    // under the mounds the steppe falls silent: no wind, birds or grass, a low drone in the stone, every sound closed in
+    const below = player.room !== '';
+    if (below !== this.enclosed) {
+      this.enclosed = below;
+      audio.setEnclosure(below ? 1 : 0);
+    }
+    audio.loop('cave_drone', below ? 0.55 : 0);
+    audio.loop('wind', below ? 0 : 0.35 + world.sky.storm * 0.5 + this.weather.wind.gust * 0.25, 0.4);
     audio.loop('gallop_wind', player.mounted ? clamp(Math.abs(steed.speed) / GAITS.gallop, 0, 1) * 0.8 : 0);
-    audio.loop('grass_rustle', clamp(player.speed / 8, 0, 1) * (player.inTallGrass ? 0.9 : 0.25));
-    audio.loop('birds_day', phase === 'day' || phase === 'dawn' ? 0.4 : 0);
-    audio.loop('crickets_night', phase === 'night' || phase === 'dusk' ? 0.45 : 0);
+    audio.loop('grass_rustle', below ? 0 : clamp(player.speed / 8, 0, 1) * (player.inTallGrass ? 0.9 : 0.25));
+    audio.loop('birds_day', !below && (phase === 'day' || phase === 'dawn') ? 0.4 : 0);
+    audio.loop('crickets_night', !below && (phase === 'night' || phase === 'dusk') ? 0.45 : 0);
     audio.loop('heartbeat_low', player.alive && player.hp < player.maxHp * 0.3 ? 0.7 : 0);
     const boss = combat.enc.boss;
     audio.setMusic(
