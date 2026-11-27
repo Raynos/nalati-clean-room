@@ -186,7 +186,7 @@ const specs: Record<string, Spec> = {
     loot: [{ item: 'trophy_faceless', chance: 1 }, { item: 'pale_hair', chance: 1, min: 3, max: 4 }, { item: 'sabre_moon', chance: 0.35 }, { item: 'draught', chance: 0.6 }],
   },
   ghost_bek: {
-    name: 'Kara Bek', title: 'Standard-Bearer of the Host', archetype: 'ghostRider', tier: 'elite', level: 10, look: 'black',
+    name: 'Kara Bek', title: 'Standard-Bearer of the Host', archetype: 'ghostRider', tier: 'elite', level: 10, look: 'black', hp: 2300,
     loot: [{ item: 'trophy_bek', chance: 1 }, { item: 'spear_bek', chance: 1 }, { item: 'boots_host', chance: 1 }, { item: 'pale_hair', chance: 1, min: 3, max: 4 }],
   },
 
