@@ -33,6 +33,8 @@ export class Steed {
   yawRate = 0;
   stamina = 100;
   maxStamina = 100;
+  /** Blown: ran his wind out and will not gallop again until some of it is back. */
+  winded = false;
   /** Top speed multiplier from tack. */
   speedMul = 1;
   name = '';

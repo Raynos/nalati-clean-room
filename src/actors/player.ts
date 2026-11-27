@@ -368,7 +368,10 @@ export class Player {
     // ---- stamina
     const wantSprint = live && input.held('sprint') && mag > 0.6;
     if (this.mounted && steed) {
-      const gal = wantSprint && steed.stamina > 1;
+      // a blown horse gets a third of his wind back before he will gallop again (no stutter at the edge of empty)
+      if (steed.stamina <= 1) steed.winded = true;
+      else if (steed.stamina >= steed.maxStamina * 0.3) steed.winded = false;
+      const gal = wantSprint && !steed.winded;
       this.sprinting = gal;
       if (gal && Math.abs(steed.speed) > GAITS.canter) steed.stamina = Math.max(0, steed.stamina - dt * 7);
       else steed.stamina = Math.min(steed.maxStamina, steed.stamina + dt * (Math.abs(steed.speed) < GAITS.trot ? 14 : 7));
