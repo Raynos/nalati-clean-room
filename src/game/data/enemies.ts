@@ -229,7 +229,7 @@ const specs: Record<string, Spec> = {
   },
   altyn_khan: {
     name: 'Altyn Khan', title: 'The Sleeper in Gold', archetype: 'khan', tier: 'boss', level: 15, look: 'gold',
-    hp: 13000, damage: 54, armor: 0.25,
+    hp: 13000, damage: 50, armor: 0.25,
     loot: [{ item: 'trophy_khan', chance: 1 }, { item: 'hat_golden', chance: 1 }, { item: 'coat_golden', chance: 1 }, { item: 'grave_gold', chance: 1, min: 6, max: 9 }],
   },
 };

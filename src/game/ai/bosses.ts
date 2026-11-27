@@ -845,7 +845,8 @@ export const khan: Arch = {
         // the challenger left or fell: back to the throne, back to sleep
         m.mode = MODE.idle;
         if (goTo(a, w, a.homeX, a.homeZ, 3) < 1) {
-          a.hp = a.maxHp;
+          // the gold closes over half of what was cut from him: each attempt starts a little further on
+          a.hp += (a.maxHp - a.hp) * 0.5;
           m.awake = 0;
           setPose(a, 'sleep');
         } else loco(a, 'walk');
