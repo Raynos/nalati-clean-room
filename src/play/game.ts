@@ -1218,9 +1218,20 @@ export class Game {
     audio.loop('crickets_night', !below && (phase === 'night' || phase === 'dusk') ? 0.45 : 0);
     audio.loop('heartbeat_low', player.alive && player.hp < player.maxHp * 0.3 ? 0.7 : 0);
     const boss = combat.enc.boss;
+    // the score follows the moment: the title, the win, a boss, a fight, the dark under the mounds, a storm
+    // overhead, a gallop, the camp's fire, else the hour of the day
+    const atCamp = !below && (player.pos.x - 36) ** 2 + (player.pos.z - 96) ** 2 < 42 * 42;
     audio.setMusic(
-      boss ? 'boss' : combat.inCombat ? 'combat' : player.mounted && rush > 0.3 ? 'gallop' : phase === 'night' ? 'explore_night' : phase === 'dusk' ? 'explore_dusk' : 'explore_day',
-      combat.inCombat ? clamp(1 - combat.calm / 8, 0.3, 1) : rush,
+      this.front.open === 'title' ? 'title'
+        : this.front.open === 'end' || this.fallenT > 0 ? 'victory'
+        : boss ? 'boss'
+        : combat.inCombat ? 'combat'
+        : below ? 'dungeon'
+        : this.weather.storm > 0.5 ? 'storm'
+        : player.mounted && rush > 0.3 ? 'gallop'
+        : atCamp ? 'camp'
+        : phase === 'night' ? 'explore_night' : phase === 'dusk' ? 'explore_dusk' : 'explore_day',
+      combat.inCombat ? clamp(1 - combat.calm / 8, 0.3, 1) : this.weather.storm > 0.5 ? this.weather.storm : rush,
     );
     audio.update(rawDt);
 
