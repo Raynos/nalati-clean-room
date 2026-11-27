@@ -293,6 +293,8 @@ function* travelTo(x, z, o = {}) {
     const far = hyp(x - p.x, z - p.z);
     let sp = 1;
     if (!g.player.mounted && far < 4 && tol < 2) sp = 0.5;
+    // a horse near a small target: walk it in, a canter turns too wide and orbits
+    if (g.player.mounted && far < 9 && tol < 4) sp = 0.3;
     steerDir(dx, dz, sp);
     // run: on foot when the stamina allows, at the gallop on long straights
     if (!g.player.mounted) {
@@ -589,7 +591,8 @@ function* talkTo(npc, choice = null) {
   }
   const before = keyNow();
   for (let attempt = 0; attempt < 6; attempt++) {
-    yield* travelTo(sp.x, sp.z, { tol: 2.0 });
+    // on foot for the last stretch: a horse circles a small spot (the bard by the fire) and never stops on it
+    yield* travelTo(sp.x, sp.z, { tol: 2.0, foot: true });
     // close enough: face him and wait for the prompt
     let ok = false;
     for (let k = 0; k < 60 * 4; k++) {
@@ -1364,6 +1367,7 @@ function* grindTo(level, maxSec = 1800) {
   const lv0 = g.logic.level;
   const key = keyNow();
   log('GRIND from L' + lv0 + ' toward L' + level);
+  B.grinding = true;
   while (g.logic.level < level && B.t - t0 < maxSec && keyNow() === key) {
     const gr = groundsFor(g.logic.level);
     if (!gr.length) {
@@ -1376,6 +1380,7 @@ function* grindTo(level, maxSec = 1800) {
     const until = lvl + 1;
     yield* hunt({ pred }, pick, { range: 60, until: () => g.logic.level >= until || B.t - t0 > maxSec });
   }
+  B.grinding = false;
   log('GRIND done: L' + lv0 + ' -> L' + g.logic.level + ' in ' + ((B.t - t0) / 60).toFixed(1) + ' min');
   if (B.cur) B.cur.grind = (B.cur.grind || 0) + (B.t - t0);
 }
@@ -1500,6 +1505,8 @@ function watchdog() {
     B.progressT = B.t;
   }
   const limit = B.opts.stepTimeout;
+  // levelling up for the step is progress of its own (it has its own time cap)
+  if (B.grinding) B.progressT = B.t;
   if (B.t - B.progressT < limit) return;
   const p = P();
   const near = enemies().filter((a) => a.alive && dist(a.x, a.z) < 60).map((a) => `${a.def.id}${a.hidden ? '(hidden)' : ''}${a.aggro ? '!' : ''}@${dist(a.x, a.z).toFixed(0)}m`).slice(0, 8);
@@ -1535,6 +1542,7 @@ function observe() {
     const th = threat(30);
     log(`DIED (${B.deaths}) at ${p.pos.x.toFixed(0)},${p.pos.z.toFixed(0)}${th ? ' to ' + th.def.id : ''}`);
     B.task = null; // after the respawn, plan again from the ford
+    B.grinding = false;
   }
   lastAlive = p.alive;
   // under the floor on the surface
@@ -1625,7 +1633,7 @@ function brain() {
   // defend: something is biting, and the task is not already a fight
   const th = threat(9);
   const fighting = B.doing.startsWith('fight') || B.doing.startsWith('bronc') || B.doing.startsWith('courier');
-  if (th && !fighting && !g.riding.busy && !p.mounted) {
+  if (th && !fighting && !g.riding.busy && (!p.mounted || dist(th.x, th.z) < 6)) {
     if (p.mounted) mountedFrame(th);
     else meleeFrame(th);
     B.doing = 'fight (defend) ' + th.def.id;
