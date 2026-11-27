@@ -450,6 +450,8 @@ test('full playthrough: arrival to the Sleeper in Gold', () => {
   killGroup(r, 'b_guardian', 1);
   done('mq_barrow');
   assert.equal(L.count('golden_key'), 1);
+  // the vault stays empty after a zone reset (falling in the khan's chamber, climbing out)
+  assert.ok(!L.spawnActive(DATA.spawns.find((g) => g.id === 'b_guardian')!), 'the Guardian stays down');
 
   // 11. The Sleeper in Gold
   r.bus.emit('world:interact', { target: 'gold_door' });

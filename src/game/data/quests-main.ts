@@ -312,6 +312,7 @@ export const MAIN_QUESTS: QuestDef[] = [
       { text: 'Cross the chasm beneath the Golden Mound', objectives: [{ type: 'flag', flag: 'barrow:chasm', text: 'Chasm crossed' }], marker: 'b_chasm' },
       {
         text: 'Defeat the Guardian of the Vault', objectives: [{ type: 'kill', enemy: 'tomb_guardian', count: 1 }], marker: 'b_guardian',
+        setOnDone: ['barrow:guardian'],
         outro: [{ who: 'player', text: 'The Guardian kneels and its gold mask falls. Round its neck, on a thong, hangs a key shaped like a coiled leopard.' }],
       },
     ],

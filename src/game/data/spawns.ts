@@ -65,7 +65,8 @@ export const SPAWNS: SpawnGroup[] = [
   { id: 'b_tolagai', enemy: 'wight_rare', count: 1, poi: 'barrow_door', room: 'ossuary', radius: 4, respawn: 1200 },
   { id: 'b_chasm', enemy: 'wight_archer_gilded', count: 3, poi: 'barrow_door', room: 'chasm', radius: 10, respawn: 300 },
   { id: 'b_zhebe', enemy: 'wight_archer_rare', count: 1, poi: 'barrow_door', room: 'chasm', radius: 4, respawn: 1200 },
-  { id: 'b_guardian', enemy: 'tomb_guardian', count: 1, poi: 'barrow_door', room: 'guardian_vault', radius: 3, respawn: 0 },
+  // once he falls he stays down: a zone reset (falling in battle, climbing out) must not raise him between you and the khan
+  { id: 'b_guardian', enemy: 'tomb_guardian', count: 1, poi: 'barrow_door', room: 'guardian_vault', radius: 3, respawn: 0, unlessFlag: 'barrow:guardian' },
   // The Sleeper wakes when the gold door opens and is gone once he falls.
   { id: 'b_khan', enemy: 'altyn_khan', count: 1, poi: 'great_mound', room: 'gold_chamber', radius: 3, respawn: 0, whenFlag: 'khan:wake', unlessFlag: 'khan:fallen' },
 
