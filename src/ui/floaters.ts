@@ -51,6 +51,13 @@ interface Num {
   dx: number;
   rise: number;
   pop: number;
+  /** Screen pixels this one starts above its spot: words (coins, experience) stack instead of printing over each other. */
+  lift: number;
+  wordy: boolean;
+  /** Running total and its unit, for gains that add up (experience). */
+  sum: number;
+  unit: string;
+  style: string;
 }
 
 interface Plate {
@@ -141,10 +148,19 @@ export class Floaters {
       else {
         const el = document.createElement('div');
         this.layer.appendChild(el);
-        n = { el, t: 1, dur: 1, x: 0, y: 0, z: 0, dx: 0, rise: 0, pop: 1 };
+        n = { el, t: 1, dur: 1, x: 0, y: 0, z: 0, dx: 0, rise: 0, pop: 1, lift: 0, wordy: false, sum: 0, unit: '', style: '' };
         this.nums.push(n);
       }
     }
+    // words landing together (two foes down at once: coins, coins, experience) take a line each
+    const wordy = style === 'xp' || style === 'loot';
+    let stack = 0;
+    if (wordy) for (const q of this.nums) if (q !== n && q.style === style && q.t < q.dur && q.t < 0.6) stack++;
+    n.wordy = wordy;
+    n.lift = stack * 22;
+    n.style = style;
+    n.unit = '';
+    n.sum = 0;
     n.el.className = 'fl-num ' + style;
     n.el.textContent = text;
     n.t = 0;
@@ -152,9 +168,26 @@ export class Floaters {
     n.x = x;
     n.y = y;
     n.z = z;
-    n.dx = (Math.random() * 2 - 1) * 26;
+    n.dx = wordy ? 0 : (Math.random() * 2 - 1) * 26;
     n.rise = style === 'xp' || style === 'loot' ? 70 : 46 + Math.random() * 18;
     n.pop = style === 'crit' || style === 'head' ? 1.9 : style === 'hurt' ? 1.5 : 1.3;
+  }
+
+  /** A gain that adds up: several within a moment show as one growing figure ("+90 XP"), not a column of them. */
+  gain(amount: number, unit: string, x: number, y: number, z: number, style: FloatStyle): void {
+    const live = this.nums.find((q) => q.t < q.dur && q.t < 0.8 && q.unit === unit && q.style === style);
+    if (live) {
+      live.sum += amount;
+      live.el.textContent = `+${live.sum} ${unit}`;
+      live.t = Math.min(live.t, live.dur * 0.1);
+      return;
+    }
+    this.number(`+${amount} ${unit}`, x, y, z, style);
+    const n = this.nums.find((q) => q.t === 0 && q.style === style && q.unit === '');
+    if (n) {
+      n.unit = unit;
+      n.sum = amount;
+    }
   }
 
   /** Call every frame with the enemies that should show a plate this frame. */
@@ -312,7 +345,7 @@ export class Floaters {
       const pop = f < 0.12 ? 1 + (n.pop - 1) * (f / 0.12) : 1 + (n.pop - 1) * Math.exp(-(f - 0.12) * 9);
       const ease = 1 - (1 - f) * (1 - f);
       const sx = (_v.x * 0.5 + 0.5) * this.w + n.dx * ease;
-      const sy = (0.5 - _v.y * 0.5) * this.h - n.rise * ease;
+      const sy = (0.5 - _v.y * 0.5) * this.h - n.rise * ease - n.lift;
       n.el.style.opacity = f > 0.7 ? String(1 - (f - 0.7) / 0.3) : '1';
       n.el.style.transform = `translate3d(${sx.toFixed(1)}px, ${sy.toFixed(1)}px, 0) translate(-50%, -50%) scale(${pop.toFixed(3)})`;
     }

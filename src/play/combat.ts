@@ -130,7 +130,7 @@ export class Combat implements EncounterHost {
 
     bus.on('xp:gain', (e) => {
       const p = player.pos;
-      this.floaters.number(`+${e.amount} XP`, p.x, p.y + 2.3, p.z, 'xp');
+      this.floaters.gain(e.amount, 'XP', p.x, p.y + 2.3, p.z, 'xp');
     });
     bus.on('level:up', () => {
       const p = player.pos;
