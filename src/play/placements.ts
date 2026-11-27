@@ -52,7 +52,7 @@ export const PICKUPS: Pickup[] = [
   // snow lotus round the cirque of the Lake of the Sleeping Sky, high in Snow Lotus Valley (need 6)
   ...list('snow_lotus', [[-133, -165], [-142, -168], [-160, -160], [-176, -161], [-199, -183], [-150, -200], [-130, -179], [-167, -205]]),
   // moulted flight feathers on the high rocks (need 5)
-  ...list('feather', [[-96, -204], [-119, -189], [230, -82], [116, -87], [-186, -82], [-214, -155]]),
+  ...list('feather', [[-96, -204], [-119, -189], [230, -82], [116, -87], [-226, -85], [-214, -155]]),
 ];
 
 // ------------------------------------------------------------ vistas
