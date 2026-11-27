@@ -29,6 +29,7 @@ import { Birds, EAGLE, Eagle, Happenings, Weather, Wildlife } from './skylife.ts
 import { SkyViews } from './skyviews.ts';
 import { WorldViews } from './worldviews.ts';
 import { G } from '../gfx/globals.ts';
+import { Front } from '../ui/front.ts';
 import { Menus } from '../ui/menus.ts';
 import { paintMap } from '../ui/mappaint.ts';
 import { POIS } from '../world/layout.ts';
@@ -59,6 +60,11 @@ export class Game {
   private params = new URLSearchParams(location.search);
   private phase: TimePhase = 'day';
   private deadT = 0;
+  /** Title, death and ending cards. */
+  private front!: Front;
+  private titleT = 0;
+  private readonly titleCam = { pos: new THREE.Vector3(), look: new THREE.Vector3(), fov: 46, blend: 1 };
+  private endPending = false;
   /** The khan's end: seconds since he fell (0 = none) and where. */
   private fallenT = 0;
   private readonly fallen = new THREE.Vector3();
@@ -152,7 +158,8 @@ export class Game {
       store = undefined;
     }
     this.logic = createLogic(this.bus, { phase: () => world.sky.phase, playerPos: () => this.player.pos, isMounted: () => this.player.mounted }, this.params.has('nosave') ? undefined : store);
-    if (!this.logic.load()) this.logic.reset();
+    const loaded = this.logic.load();
+    if (!loaded) this.logic.reset();
     if (this.dev) {
       // a full kit from the first step, for testing
       if (!this.logic.equipped('melee')) this.logic.add('sabre_iron');
@@ -451,6 +458,40 @@ export class Game {
     this.wireAudio();
     if (this.params.has('hour')) world.sky.hour = Number(this.params.get('hour'));
     if (this.params.has('freeze')) world.sky.rate = 0;
+
+    // ---- title, death and ending cards
+    this.front = new Front(ui);
+    this.bus.on('flag:set', (e) => {
+      if (e.flag === 'game:complete') this.endPending = true;
+    });
+    let skip = ['dev', 'shots', 'nohud', 'freeze', 'level', 'hour', 'notitle'].some((k) => this.params.has(k)) && !this.params.has('title');
+    try {
+      if (window.sessionStorage.getItem('nalati.ride') === '1') skip = true;
+      window.sessionStorage.removeItem('nalati.ride');
+    } catch {
+      // no session storage: show the title
+    }
+    if (!skip) {
+      const tracked = this.logic.tracked ? this.logic.data.quests[this.logic.tracked] : undefined;
+      const saved = loaded && (this.logic.level > 1 || this.logic.completions('mq_arrival') > 0 || this.logic.active().length > 1);
+      this.front.showTitle(saved ? { level: this.logic.level, where: tracked?.title ?? 'Aq Bulaq' } : null, () => {
+        audio.unlock();
+        audio.play('ui_open');
+        // the card lifts and the camera settles behind the rider: no cut
+        this.front.closeTitle();
+        this.rig.cine = null;
+        if (!saved) audio.stinger('quest_start');
+      }, () => {
+        this.logic.reset();
+        try {
+          window.localStorage.clear();
+          window.sessionStorage.setItem('nalati.ride', '1');
+        } catch {
+          // nothing stored
+        }
+        window.location.reload();
+      });
+    }
   }
 
   static async create(canvas: HTMLCanvasElement): Promise<Game> {
@@ -524,7 +565,7 @@ export class Game {
     hs.camYaw = rig.yaw;
     hs.bodyYaw = player.yaw;
     hs.inCombat = combat.inCombat;
-    hs.hidden = this.params.has('nohud') || !!this.director.dialogue || this.fading || this.menus.open !== '';
+    hs.hidden = this.params.has('nohud') || !!this.director.dialogue || this.fading || this.menus.open !== '' || this.front.open !== '' || this.fallenT > 0 || this.deadT > 0.7;
     const pr = this.director.prompt;
     if (pr) {
       this.prompt.icon = pr.icon === 'hand' || pr.icon === 'pick' ? 'interact' : pr.icon === 'board' ? 'scroll' : pr.icon;
@@ -769,7 +810,7 @@ export class Game {
     if (input.hit('map')) menus.toggle('map');
     const held = menus.blocking || this.fading;
     if (held && !input.blocked && document.pointerLockElement) document.exitPointerLock();
-    input.blocked = held || this.frozen;
+    input.blocked = held || this.frozen || this.front.open !== '';
     if (menus.open && menus.open !== 'shop' && menus.open !== 'board' && menus.open !== 'name') {
       menus.update(rawDt);
       this.fillHud(rawDt);
@@ -957,6 +998,36 @@ export class Game {
       if (t1 > 4.5) this.burstT = 0;
     }
 
+    // ---- the title card: a slow drift behind the rider, looking north to the snow range
+    if (this.front.open === 'title') {
+      const t = (this.titleT += rawDt);
+      const a = Math.sin(t * 0.09) * 0.5;
+      const px = player.pos.x;
+      const pz = player.pos.z;
+      const cx = px + Math.sin(a) * 8.5;
+      const cz = pz + Math.cos(a) * 8.5;
+      this.titleCam.pos.set(cx, Math.max(world.ground(cx, cz) + 1.3, player.pos.y + 2.5 + Math.sin(t * 0.13) * 0.35), cz);
+      this.titleCam.look.set(px - Math.sin(a) * 10, player.pos.y + 4.6, pz - Math.cos(a) * 10);
+      this.titleCam.fov = engine.camera.aspect < 1 ? 52 : 40;
+      rig.cine = this.titleCam;
+      rig.yaw = 0;
+      rig.pitch = -0.1;
+    }
+    // ---- the last card, once the elder has said his piece
+    if (this.endPending && !director.dialogue && this.menus.open === '' && !this.fading && this.front.open === '') {
+      this.endPending = false;
+      const L = this.logic;
+      const quests = Object.keys(L.data.quests).filter((id) => L.completions(id) > 0).length;
+      const kinds = ['lamb', 'snow_lotus', 'ribbon', 'petroglyph', 'feather', 'cache'];
+      let found = 0;
+      for (const k of kinds) found += L.pickupCount(k);
+      audio.stinger('victory');
+      this.front.showEnd(steed.name || 'his horse', [['Level', String(L.level)], ['Tales told', String(quests)], ['Places found', String(L.discovered().length)], ['Keepsakes', String(found)]], () => {
+        audio.play('ui_close');
+      });
+    }
+    this.front.death(this.deadT > 0.7 && this.deadT < 3.2);
+
     // ---- the khan's end: his gold goes to light, then to dust, and the sun clears the range
     if (this.fallenT > 0) {
       const f = this.fallen;
@@ -1022,6 +1093,8 @@ export class Game {
         player.room = '';
         player.setUnderground(false);
         player.revive(home.x, world.zone.heightAt(home.x, home.z) + 0.1, home.z);
+        rig.yaw = player.yaw + Math.PI;
+        rig.pitch = -0.1;
         steed.x = home.x + 3;
         steed.z = home.z - 3;
         this.hud.banner('You fell', deep ? 'The barrow lets you go' : 'You wake by the fire', 'The steppe gives back what it takes. Ride on.', true);
