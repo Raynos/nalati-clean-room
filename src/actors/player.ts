@@ -94,6 +94,8 @@ export class Player {
   blocking = false;
   private wedgeT = 0;
   private threadT = 0;
+  private balkT = 0;
+  private balkCd = 0;
   /** Seconds since block started (parry window). */
   blockT = 0;
   sprinting = false;
@@ -142,6 +144,8 @@ export class Player {
   onShoot: ((cls: WeaponClass, power: number) => void) | null = null;
   onStep: ((mounted: boolean, strength: number) => void) | null = null;
   onJump: (() => void) | null = null;
+  /** The horse will not take the ground ahead (a cliff, a crag): it has pushed at it and given up. */
+  onBalk: (() => void) | null = null;
   onLand: ((speed: number) => void) | null = null;
   onDodge: (() => void) | null = null;
   onMount: ((mounted: boolean) => void) | null = null;
@@ -702,7 +706,20 @@ export class Player {
     if (asked > 0.02 && got < asked * 0.45) {
       steed.speed *= Math.exp(-dt * 9);
       this.wedgeT += dt;
-    } else this.wedgeT = Math.max(0, this.wedgeT - dt * 2);
+    } else {
+      this.wedgeT = Math.max(0, this.wedgeT - dt * 2);
+    }
+    // asked to go and going nowhere (the check above takes the pace off, so count the ground made, not the push)
+    if (throttle > 0.3 && got < dt * 1.5) this.balkT += dt;
+    else this.balkT = Math.max(0, this.balkT - dt * 2);
+    // still held after shouldering at it: this is ground no horse takes, and the horse says so
+    this.balkCd = Math.max(0, this.balkCd - dt);
+    if (this.balkT > 1.7 && this.balkCd <= 0) {
+      this.balkT = 0;
+      this.balkCd = 20;
+      steed.rearT = 0.7;
+      this.onBalk?.();
+    }
     // wedged between trunks: after a moment of pushing the horse shoulders through the stand (trees stop meaning anything for a breath)
     if (this.wedgeT > 0.6 && this.threadT <= 0 && this.room === '') {
       this.threadT = 1.5;

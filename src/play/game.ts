@@ -821,6 +821,10 @@ export class Game {
       if (mounted && strength > 0.9) this.rig.shake(0.035);
     };
     p.onJump = () => a.play('jump', { vol: 0.7 });
+    p.onBalk = () => {
+      a.play('horse_rear', { vol: 0.8 });
+      this.bus.emit('toast', { text: `${this.steed.name || 'Your horse'} balks. No way through in the saddle.`, tone: 'info' });
+    };
     p.onLand = (v) => {
       a.play(v > 11 ? 'land_heavy' : 'land', { vol: clamp(v / 12, 0.4, 1) });
       this.rig.shake(clamp(v / 40, 0.05, 0.4));
