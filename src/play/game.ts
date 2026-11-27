@@ -1077,10 +1077,13 @@ export class Game {
       const a = Math.sin(t * 0.09) * 0.5;
       const px = player.pos.x;
       const pz = player.pos.z;
-      const cx = px + Math.sin(a) * 8.5;
-      const cz = pz + Math.cos(a) * 8.5;
-      this.titleCam.pos.set(cx, Math.max(world.ground(cx, cz) + 1.3, player.pos.y + 2.5 + Math.sin(t * 0.13) * 0.35), cz);
-      this.titleCam.look.set(px - Math.sin(a) * 10, player.pos.y + 4.6, pz - Math.cos(a) * 10);
+      // on a phone the rider stands whole between the words and the button, the valley open above the hat
+      const tall = engine.camera.aspect < 1;
+      const back = tall ? 9.5 : 8.5;
+      const cx = px + Math.sin(a) * back;
+      const cz = pz + Math.cos(a) * back;
+      this.titleCam.pos.set(cx, Math.max(world.ground(cx, cz) + 1.3, player.pos.y + (tall ? 3.6 : 2.5) + Math.sin(t * 0.13) * 0.35), cz);
+      this.titleCam.look.set(px - Math.sin(a) * (tall ? 14 : 10), player.pos.y + (tall ? 2.0 : 4.6), pz - Math.cos(a) * (tall ? 14 : 10));
       this.titleCam.fov = engine.camera.aspect < 1 ? 52 : 40;
       rig.cine = this.titleCam;
       rig.yaw = 0;
