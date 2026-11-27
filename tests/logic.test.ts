@@ -398,9 +398,12 @@ test('full playthrough: arrival to the Sleeper in Gold', () => {
   // 8. The host on the ridge (already night)
   r.world.mounted = true;
   enter(r, 'riders_ridge');
+  const bek = DATA.spawns.find((g) => g.id === 'ridge_bek')!;
+  assert.ok(!L.spawnActive(bek), 'Kara Bek waits until the host is broken');
   killGroup(r, 'ridge_host', 3, { mounted: true });
   killGroup(r, 'ridge_lancers', 2, { mounted: true });
   killGroup(r, 'ridge_lancers', 2, { mounted: true });
+  assert.ok(L.spawnActive(bek), 'and rides out for his own step');
   killGroup(r, 'ridge_bek', 1, { mounted: true, weapon: 'spear' });
   enter(r, 'ridge_cairn');
   killGroup(r, 'ridge_host', 2, { mounted: true });
