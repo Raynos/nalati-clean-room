@@ -3,7 +3,7 @@
 
 export type Handler<T> = (payload: T) => void;
 
-export class Emitter<M extends Record<string, unknown>> {
+export class Emitter<M extends object> {
   private map = new Map<keyof M, Set<Handler<any>>>();
 
   on<K extends keyof M>(type: K, fn: Handler<M[K]>): () => void {
