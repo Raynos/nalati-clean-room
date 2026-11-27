@@ -297,7 +297,7 @@ export const getPoi = (id: string): Poi => {
 /** Ghost riders gallop these crest lines at night. */
 export const GHOST_PATHS: P2[][] = [
   catmull([P(-70, -34), P(-104, -46), P(-150, -60), P(-190, -76), P(-236, -84)], 8),
-  catmull([P(112, -74), P(150, -68), P(190, -62), P(232, -70)], 8),
+  catmull([P(116, -110), P(142, -102), P(170, -100), P(204, -96)], 8),
 ];
 
 /**

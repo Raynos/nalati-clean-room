@@ -343,5 +343,5 @@ export const HAPPENINGS: Record<string, HappeningDef> = {
   hap_stampede: { quest: 'hap_stampede', poi: 'herd_range', seconds: 150, phases: ['dawn', 'day'] },
   hap_caravan: { quest: 'hap_caravan', x: 118, z: 2, seconds: 150, phases: ['day'] },
   hap_storm_front: { quest: 'hap_storm_front', poi: 'herd_range', seconds: 150 },
-  hap_ghost_procession: { quest: 'hap_ghost_procession', x: 150, z: -68, seconds: 180, phases: ['night'] },
+  hap_ghost_procession: { quest: 'hap_ghost_procession', x: 150, z: -102, seconds: 180, phases: ['night'] },
 };

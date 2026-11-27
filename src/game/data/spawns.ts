@@ -55,7 +55,7 @@ export const SPAWNS: SpawnGroup[] = [
   // ---------------------------------------------------------------- ridges (9-11), night
   { id: 'ridge_host', enemy: 'ghost', count: 3, poi: 'riders_ridge', radius: 24, respawn: 150, phases: NIGHT },
   { id: 'ridge_lancers', enemy: 'ghost_lancer', count: 3, x: -196, z: -80, radius: 18, respawn: 150, phases: NIGHT },
-  { id: 'rim_host', enemy: 'ghost', count: 2, x: 170, z: -66, radius: 20, respawn: 150, phases: NIGHT },
+  { id: 'rim_host', enemy: 'ghost', count: 2, x: 170, z: -100, radius: 16, respawn: 150, phases: NIGHT },
   { id: 'ridge_faceless', enemy: 'ghost_rare', count: 1, x: -214, z: -86, radius: 10, respawn: 1200, phases: NIGHT },
   // like the Captain: he rides out when the story calls him (felled in the host fight at step 2 he did not count, and step 3 waited out his respawn or met him whole after a rest)
   { id: 'ridge_bek', enemy: 'ghost_bek', count: 1, x: -150, z: -62, radius: 6, respawn: 1200, phases: NIGHT, whenStep: 'mq_riders:3' },
@@ -82,5 +82,5 @@ export const SPAWNS: SpawnGroup[] = [
   { id: 'hap_wolf_raid', enemy: 'wolf', count: 4, poi: 'corral', radius: 14, respawn: 0, whenStep: 'hap_wolf_raid:0' },
   { id: 'hap_stampede', enemy: 'raider_rider', count: 3, poi: 'herd_range', radius: 24, respawn: 0, whenStep: 'hap_stampede:0' },
   { id: 'hap_caravan', enemy: 'raider', count: 4, x: 118, z: 2, radius: 12, respawn: 0, whenStep: 'hap_caravan:0' },
-  { id: 'hap_ghost_procession', enemy: 'ghost', count: 4, x: 150, z: -68, radius: 24, respawn: 0, whenStep: 'hap_ghost_procession:0', phases: NIGHT },
+  { id: 'hap_ghost_procession', enemy: 'ghost', count: 4, x: 150, z: -102, radius: 16, respawn: 0, whenStep: 'hap_ghost_procession:0', phases: NIGHT },
 ];
