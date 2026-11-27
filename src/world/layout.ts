@@ -209,6 +209,7 @@ const PADS: Pad[] = [
   { x: -84, z: -108, r: 10, soft: 10 }, // eagle hunter's clearing
   { x: 150, z: -150, r: 12, soft: 14 }, // herders' summer yurt on the plateau
   { x: 0, z: 0, r: 9, soft: 10, y: 0 }, // crossroads
+  { x: 190, z: 138, r: 17, soft: 9, y: 4.0 }, // Circle of the Watchers: a bluff built out over the river bend, level under every stone
 ];
 
 /** True within `margin` metres of a levelled pad (camp, arenas, clearings). */
