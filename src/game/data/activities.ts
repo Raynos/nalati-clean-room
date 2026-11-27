@@ -48,7 +48,7 @@ export const ACTIVITIES: Record<string, ActivityDef> = {
   courier_lotus: {
     id: 'courier_lotus', name: 'The Lotus Ride', kind: 'courier', poi: 'camp',
     desc: 'Carry word from Aq Bulaq up Snow Lotus Valley to the eagle hunter\'s hut. Speed is respect.',
-    medals: { gold: 75, silver: 95, bronze: 125 },
+    medals: { gold: 34, silver: 44, bronze: 60 },
     rewards: {
       bronze: { xp: 100, tenge: 40, items: [{ item: 'kumis', count: 3 }] },
       silver: { xp: 150, tenge: 80, items: [{ item: 'boots_riding' }] },

@@ -77,7 +77,7 @@ export const SPAWNS: SpawnGroup[] = [
   // ---------------------------------------------------------------- story and happenings
   { id: 'q_wolves', enemy: 'wolf_yearling', count: 4, x: -62, z: 84, radius: 10, respawn: 25, whenStep: 'mq_wolves:0' },
   // in the open below the valley mouth, clear of the spruce: this fight is won from the saddle
-  { id: 'q_courier_raiders', enemy: 'raider', count: 4, x: -36, z: -56, radius: 10, respawn: 60, whenStep: 'mq_courier:2' },
+  { id: 'q_courier_raiders', enemy: 'raider', count: 4, x: -20, z: -62, radius: 10, respawn: 60, whenStep: 'mq_courier:2' },
   { id: 'q_storm_walker', enemy: 'storm_walker', count: 1, poi: 'storm_ground', radius: 6, respawn: 0, whenFlag: 'storm:summon', unlessFlag: 'storm:broken' },
   { id: 'hap_wolf_raid', enemy: 'wolf', count: 4, poi: 'corral', radius: 14, respawn: 0, whenStep: 'hap_wolf_raid:0' },
   { id: 'hap_stampede', enemy: 'raider_rider', count: 3, poi: 'herd_range', radius: 24, respawn: 0, whenStep: 'hap_stampede:0' },
