@@ -449,19 +449,21 @@ export class Encounters {
     while (this.tels.length) this.dropTel(this.tels.length - 1);
   }
 
-  /** Remove everything (zone reset, player death respawn far away). */
+  /**
+   * Remove everything (player death respawn far away, zone reset). The living
+   * come back fresh and whole when the player returns, but what the player
+   * killed stays dead until its group's own respawn time: dying in the barrow
+   * must not raise every wight between the door and the Sleeper again.
+   */
   clear(): void {
+    for (const rec of this.recs) if (rec.slot && rec.a.alive) rec.slot.deadAt = -1;
     while (this.recs.length) this.removeRec(this.recs.length - 1);
     while (this.projs.length) this.dropProj(this.projs.length - 1);
     while (this.tels.length) this.dropTel(this.tels.length - 1);
     for (const st of this.groups) {
       st.activeNow = false;
       st.wasActive = false;
-      for (const s of st.slots) {
-        s.actor = null;
-        s.deadAt = -1;
-        s.cleared = false;
-      }
+      for (const s of st.slots) s.actor = null;
     }
     this.combat = false;
     this.bossActor = null;

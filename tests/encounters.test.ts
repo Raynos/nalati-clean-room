@@ -297,6 +297,31 @@ test('a quest kill group comes back while the player waits at its marker (from o
   assert.equal(inGroup(r2, 'wm_pack').length, 0, 'no respawn under the nose of a player at an ordinary spot');
 });
 
+test('falling in battle (clear) keeps the dead dead until their respawn; the living come back whole', () => {
+  const r = rig('day');
+  const c = getPoi('wolf_meadows');
+  at(r, c.x, c.z);
+  run(r, 0.5);
+  const pack = inGroup(r, 'wm_pack');
+  assert.ok(pack.length >= 2, `a pack to fight (${pack.length})`);
+  const g = r.logic.data.spawns.find((s) => s.id === 'wm_pack')!;
+  const [dead, hurt] = pack;
+  r.enc.damage(dead, 1e6, 'sabre', c.x, c.z, 0.5);
+  r.enc.damage(hurt, 5, 'sabre', c.x, c.z, 0.5);
+  run(r, 0.2);
+  // the rider falls and wakes far away; then rides back soon after
+  r.enc.clear();
+  assert.equal(r.enc.actors.length, 0);
+  run(r, 1, () => at(r, c.x, c.z));
+  const back = inGroup(r, 'wm_pack');
+  assert.equal(back.length, pack.length - 1, 'the one killed is still dead');
+  for (const a of back) assert.equal(a.hp, a.maxHp, 'the living come back whole');
+  // and its own respawn time still brings it back once the player has gone
+  // (watched from 45 m: nothing respawns under the player's nose)
+  run(r, g.respawn + 2, () => at(r, c.x + 45, c.z));
+  assert.equal(inGroup(r, 'wm_pack').length, pack.length, 'respawned on its timer');
+});
+
 // ------------------------------------------------------------ projectiles
 
 test('a player arrow hits a distant wolf and sticks in it; aimTarget finds it', () => {
