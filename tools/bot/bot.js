@@ -795,7 +795,20 @@ function* hunt(o, where, opt = {}) {
   let stallX = 0;
   let stallZ = 0;
   let stalls = 0;
+  let lastF = -1;
+  let spin = 0;
   while (keyNow() === key) {
+    // never spin inside one frame (a sub-task that returns at once would hang the page)
+    if (lastF === B.frames) {
+      if (++spin > 8) {
+        spin = 0;
+        yield;
+        continue;
+      }
+    } else {
+      lastF = B.frames;
+      spin = 0;
+    }
     if (opt.until && opt.until()) return;
     // this kill objective is full but the step goes on (another objective): done here
     const mine = objectives().find((x) => x.o === o);
@@ -1318,6 +1331,7 @@ function* khanRide() {
     }
     if (!g.player.mounted) {
       yield* mountUp();
+      yield;
       continue;
     }
     yield* hunt({ archetype: 'khan' }, [{ x: 168, z: 88, r: 40 }], { range: 200, mounted: true });
