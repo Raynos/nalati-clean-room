@@ -646,6 +646,8 @@ export class Game {
     this.hudT -= rawDt;
     if (this.hudT <= 0) {
       this.hudT = 0.5;
+      // no horse grazes at a giant's feet: a boss abroad on the steppe keeps the wild herd running from him
+      if (boss && boss.room === '' && boss.def.tier === 'boss') this.riding.stampede(boss.x, boss.z, 0.7);
       const melee = logic.equipped('melee');
       const ranged = logic.equipped('ranged');
       hs.canMelee = !!melee;
