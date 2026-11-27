@@ -51,6 +51,7 @@ export class Input {
   script: { moveX?: number; moveY?: number; hold?: Btn[] } | null = null;
 
   private keys = new Set<string>();
+  private rim = false;
   private stickId = -1;
   private lookId = -1;
   private lastX = 0;
@@ -228,6 +229,13 @@ export class Input {
       const m = d < 0.14 ? 0 : Math.min(1, (d - 0.14) / 0.72);
       x = d > 0 ? (sx / d) * m : 0;
       y = d > 0 ? (sy / d) * m : 0;
+      // a thumb pushed to the rim means: run
+      if (d > 0.93 && !this.rim) this.press('sprint');
+      else if (d <= 0.93 && this.rim) this.release('sprint');
+      this.rim = d > 0.93;
+    } else if (this.rim) {
+      this.release('sprint');
+      this.rim = false;
     }
     if (this.script) {
       x = this.script.moveX ?? x;

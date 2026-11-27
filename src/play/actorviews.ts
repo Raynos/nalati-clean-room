@@ -338,8 +338,9 @@ export class ActorViews {
     let actT = 0;
     let draw = 0;
     const clipOf = (name: string, fallback: string): string => (hasClip(name) ? name : fallback);
-    if (pose === 'aim' || (ranged && pose === 'windup')) {
-      draw = pose === 'aim' && a.poseDur <= 0.01 ? 1 : 0.15 + 0.85 * f;
+    const aiming = pose === 'aim';
+    if (aiming || (ranged && pose === 'windup')) {
+      draw = aiming && a.poseDur <= 0.01 ? 1 : 0.15 + 0.85 * f;
     } else if (pose === 'windup') {
       act = clipOf(a.attack, 'slash1');
       actT = 0.44 * (1 - (1 - f) * (1 - f));

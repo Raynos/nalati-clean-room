@@ -56,6 +56,8 @@ interface Arc {
 // ---------------------------------------------------------------- ground warnings
 
 const TEL_VERT = /* glsl */ `
+uniform vec4 uWorld;
+uniform vec3 uCamPos;
 ${GLSL_HEIGHT}
 uniform vec4 uPlace; // x, z, yaw, half extent
 uniform float uFlatY;
@@ -66,7 +68,13 @@ void main() {
   float c = cos(uPlace.z), s = sin(uPlace.z);
   vec2 w = uPlace.xy + vec2(l.x * c + l.y * s, -l.x * s + l.y * c);
   float y = uFlatY > -9000.0 ? uFlatY : terrainHeight(w);
-  gl_Position = projectionMatrix * viewMatrix * vec4(w.x, y + 0.09, w.y, 1.0);
+  vec3 wp = vec3(w.x, y + 0.09, w.y);
+  gl_Position = projectionMatrix * viewMatrix * vec4(wp, 1.0);
+  // drawn where it lies, but depth-tested 0.9 m nearer so grass blades do not bury it
+  vec3 toCam = uCamPos - wp;
+  float dist = length(toCam);
+  vec4 near = projectionMatrix * viewMatrix * vec4(wp + toCam / max(dist, 0.001) * min(0.9, dist * 0.5), 1.0);
+  gl_Position.z = near.z / near.w * gl_Position.w;
 }
 `;
 const TEL_FRAG = /* glsl */ `
@@ -83,29 +91,29 @@ void main() {
   float d = length(vP);
   if (uKind.x < 0.5) {
     inside = step(d, size);
-    edge = smoothstep(0.16, 0.0, abs(d - size));
+    edge = 1.0 - smoothstep(0.0, 0.16, abs(d - size));
     along = d / size;
   } else if (uKind.x < 1.5) {
     float ang = abs(atan(vP.x, vP.y));
-    float half = uKind.z * 0.5;
-    inside = step(d, size) * step(ang, half);
-    float side = abs(ang - half) * d;
-    edge = max(smoothstep(0.14, 0.0, abs(d - size)) * step(ang, half), smoothstep(0.12, 0.0, side) * step(d, size));
+    float ha = uKind.z * 0.5;
+    inside = step(d, size) * step(ang, ha);
+    float side = abs(ang - ha) * d;
+    edge = max((1.0 - smoothstep(0.0, 0.14, abs(d - size))) * step(ang, ha), (1.0 - smoothstep(0.0, 0.12, side)) * step(d, size));
     along = d / size;
   } else {
     float hw = uKind.z * 0.5;
     inside = step(abs(vP.x), hw) * step(0.0, vP.y) * step(vP.y, size);
-    float ex = smoothstep(0.12, 0.0, abs(abs(vP.x) - hw)) * step(0.0, vP.y) * step(vP.y, size);
-    float ey = smoothstep(0.12, 0.0, min(abs(vP.y), abs(vP.y - size))) * step(abs(vP.x), hw);
+    float ex = (1.0 - smoothstep(0.0, 0.12, abs(abs(vP.x) - hw))) * step(0.0, vP.y) * step(vP.y, size);
+    float ey = (1.0 - smoothstep(0.0, 0.12, min(abs(vP.y), abs(vP.y - size)))) * step(abs(vP.x), hw);
     edge = max(ex, ey);
     along = vP.y / size;
   }
   float fill = inside * step(along, t);
-  float front = inside * smoothstep(0.08, 0.0, abs(along - t));
+  float front = inside * (1.0 - smoothstep(0.0, 0.08, abs(along - t)));
   float pulse = 0.75 + 0.25 * sin(uTime * 14.0);
-  float a = inside * 0.16 + fill * 0.26 + edge * 0.85 * pulse + front * 0.6;
+  float a = inside * 0.2 + fill * 0.3 + edge * 0.9 * pulse + front * 0.7;
   float flash = smoothstep(0.86, 1.0, t);
-  vec3 col = mix(vec3(1.0, 0.2, 0.08), vec3(1.0, 0.62, 0.2), fill * 0.6 + front);
+  vec3 col = mix(vec3(1.0, 0.16, 0.06), vec3(1.0, 0.5, 0.14), fill * 0.5 + front);
   col = mix(col, vec3(1.0, 0.95, 0.85), flash * 0.7);
   a *= 1.0 + flash * 0.6;
   a *= smoothstep(0.0, 0.08, t);

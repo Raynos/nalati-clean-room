@@ -16,6 +16,9 @@ import { Emitter } from '../core/events.ts';
 import type { Bus, GameEvents, TimePhase } from '../game/contract.ts';
 import { createLogic, type Logic } from '../game/logic.ts';
 import { Combat } from './combat.ts';
+import { Hud, newHudState } from '../ui/hud.ts';
+import { paintMap } from '../ui/mappaint.ts';
+import { POIS } from '../world/layout.ts';
 
 const _f = new THREE.Vector3();
 
@@ -43,6 +46,12 @@ export class Game {
   private phase: TimePhase = 'day';
   private deadT = 0;
   private calling = 0;
+  readonly hud: Hud;
+  private hs = newHudState();
+  private hudT = 0;
+  private poi = '';
+  private zoneName = '';
+  private questMark: { x: number; z: number } | null = null;
 
   private constructor(engine: Engine, world: World, physics: Physics, input: Input, audio: AudioEngine) {
     this.engine = engine;
@@ -108,6 +117,19 @@ export class Game {
     this.player.hp = this.player.maxHp;
     this.phase = world.sky.phase;
 
+    // ---- the HUD
+    const ui = document.getElementById('ui') as HTMLElement;
+    this.hud = new Hud(ui, input, this.bus);
+    this.combat.onMarker = (k) => this.hud.mark(k);
+    this.combat.onPlayerHurt = (amount, fx, fz) => {
+      const p = this.player.pos;
+      // bearing of the blow, clockwise from where the camera looks
+      const bearing = Math.atan2(fx - p.x, -(fz - p.z));
+      this.hud.hurt(amount / this.player.maxHp, bearing + this.rig.yaw);
+    };
+    for (const ev of ['quest:started', 'quest:progress', 'quest:step', 'quest:done', 'quest:removed'] as const) this.bus.on(ev, () => (this.hudT = 0));
+    setTimeout(() => (this.hud.mapImage = paintMap(zone, 384)), 50);
+
     this.wireAudio();
     if (this.params.has('hour')) world.sky.hour = Number(this.params.get('hour'));
     if (this.params.has('freeze')) world.sky.rate = 0;
@@ -142,6 +164,131 @@ export class Game {
       melee: { cls: melee?.weaponClass ?? 'sabre', look: melee?.look ?? 'sabre_iron' },
       ranged: player.canRanged ? { cls: ranged?.weaponClass ?? 'bow', look: ranged?.look ?? 'bow_horn' } : undefined,
     });
+  }
+
+  /** Where a quest marker id (a place or a spawn group) is in the world. */
+  private markerPos(id: string): { x: number; z: number } | null {
+    const p = POIS.find((q) => q.id === id);
+    if (p) return p;
+    const g = this.logic.data.spawns.find((q) => q.id === id);
+    if (!g) return null;
+    if (g.poi) return POIS.find((q) => q.id === g.poi) ?? null;
+    return { x: g.x ?? 0, z: g.z ?? 0 };
+  }
+
+  private fillHud(rawDt: number): void {
+    const { hs, player, steed, logic, rig, world, combat } = this;
+    hs.hp = player.hp;
+    hs.maxHp = player.maxHp;
+    hs.stamina = player.stamina;
+    hs.maxStamina = player.maxStamina;
+    hs.level = logic.level;
+    hs.xp = logic.xpToNext > 0 ? logic.xp / logic.xpToNext : 1;
+    hs.mounted = player.mounted;
+    hs.steed = steed.stamina / steed.maxStamina;
+    hs.horseName = player.canRide ? steed.name : '';
+    hs.firstPerson = rig.fp > 0.5;
+    hs.draw = player.draw;
+    hs.hand = player.hand;
+    hs.canRanged = player.canRanged;
+    hs.canRide = player.canRide;
+    hs.canEagle = logic.hasFlag('unlock:eagle');
+    const hd = Math.hypot(steed.x - player.pos.x, steed.z - player.pos.z);
+    hs.horseAction = player.mounted ? 'dismount' : hd < 3.6 ? 'mount' : 'whistle';
+    hs.x = player.pos.x;
+    hs.z = player.pos.z;
+    hs.camYaw = rig.yaw;
+    hs.bodyYaw = player.yaw;
+    hs.inCombat = combat.inCombat;
+    hs.hidden = this.params.has('nohud');
+    const boss = combat.enc.boss;
+    hs.boss = boss ? { name: boss.def.name, title: boss.def.title ?? '', frac: boss.hp / boss.maxHp, phase: boss.phase, phases: boss.def.tier === 'boss' ? 3 : 1 } : null;
+
+    // slower things: twice a second
+    this.hudT -= rawDt;
+    if (this.hudT <= 0) {
+      this.hudT = 0.5;
+      const melee = logic.equipped('melee');
+      const ranged = logic.equipped('ranged');
+      hs.canMelee = !!melee;
+      hs.meleeIcon = melee?.weaponClass ?? 'sabre';
+      hs.rangedIcon = ranged?.weaponClass ?? 'bow';
+      let pots = 0;
+      for (const e of logic.list()) if (e.item.kind === 'consumable' && e.item.heal) pots += e.count;
+      hs.potions = pots;
+      const h = world.sky.hour;
+      const hh = Math.floor(h) % 24;
+      const mm = Math.floor((h % 1) * 6) * 10;
+      hs.clock = (hh < 10 ? '0' : '') + hh + ':' + (mm < 10 ? '0' : '') + mm;
+      // the place we are standing in
+      let here = '';
+      let name = '';
+      let best = 1e9;
+      for (const p of POIS) {
+        const d = Math.hypot(p.x - player.pos.x, p.z - player.pos.z);
+        if (d < p.r && d < best) {
+          best = d;
+          here = p.id;
+          name = p.name;
+        }
+      }
+      if (here !== this.poi) {
+        this.poi = here;
+        if (here) {
+          this.zoneName = name;
+          this.bus.emit('poi:enter', { poi: here });
+        }
+      }
+      hs.zone = this.zoneName || 'Nalati Grasslands';
+      const id = logic.tracked ?? logic.active()[0]?.id;
+      const q = id ? logic.data.quests[id] : undefined;
+      if (q && id) {
+        const m = logic.markerFor(id);
+        const mp = m ? this.markerPos(m) : null;
+        hs.quest = {
+          kind: q.kind === 'main' ? 'Main Quest' : q.kind === 'bounty' ? 'Bounty' : q.kind === 'happening' ? 'Happening' : 'Side Quest',
+          title: q.title,
+          lines: logic.objectiveLines(id),
+          dist: mp ? Math.hypot(mp.x - player.pos.x, mp.z - player.pos.z) : -1,
+        };
+        this.questMark = mp;
+      } else {
+        hs.quest = null;
+        this.questMark = null;
+      }
+      hs.questRev++;
+    }
+    if (hs.quest && this.questMark) hs.quest.dist = Math.hypot(this.questMark.x - player.pos.x, this.questMark.z - player.pos.z);
+
+    // minimap markers
+    const mk = hs.markers;
+    mk.length = 0;
+    if (this.questMark) mk.push({ x: this.questMark.x, z: this.questMark.z, kind: 'quest' });
+    if (player.canRide && !player.mounted) mk.push({ x: steed.x, z: steed.z, kind: 'horse' });
+    for (const a of combat.enc.actors) if (a.alive && a.aggro && !a.hidden) mk.push({ x: a.x, z: a.z, kind: 'enemy' });
+    this.hud.update(rawDt, hs);
+  }
+
+  /** Drink the best thing in the bag. */
+  private drink(): void {
+    const { logic, player } = this;
+    if (!player.alive || player.hp >= player.maxHp) return;
+    let best = '';
+    let heal = 0;
+    for (const e of logic.list()) {
+      if (e.item.kind === 'consumable' && (e.item.heal ?? 0) > heal) {
+        heal = e.item.heal ?? 0;
+        best = e.item.id;
+      }
+    }
+    if (!best) return;
+    const eff = logic.use(best);
+    if (!eff) return;
+    player.hp = Math.min(player.maxHp, player.hp + eff.heal * player.maxHp);
+    this.audio.play('flask_drink');
+    this.combat.floaters.number('+' + Math.round(eff.heal * player.maxHp), player.pos.x, player.pos.y + 2, player.pos.z, 'heal');
+    for (let i = 0; i < 14; i++) this.combat.fx.particles.emit(5, player.pos.x + (Math.random() - 0.5), player.pos.y + Math.random() * 1.6, player.pos.z + (Math.random() - 0.5), 0, 1.2 + Math.random(), 0, 0.8, 0.09, 0, 0.4, 1.3, 0.5, -0.4, 0.6, Math.random() * 0.2);
+    this.hudT = 0;
   }
 
   private stepSound(mounted: boolean): SfxId {
@@ -269,6 +416,8 @@ export class Game {
     engine.shadowFocus.copy(player.pos);
     combat.present(dt, rawDt);
     this.logic.update(dt);
+    if (input.hit('potion')) this.drink();
+    this.fillHud(rawDt);
 
     // ---- feel: speed blur, wind in the ears
     const rush = player.camera().rush;

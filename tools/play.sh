@@ -18,5 +18,6 @@ while [ $# -gt 2 ]; do
   if [ "$NAME" != "-" ]; then if [ -n "$SHOT_DOM" ]; then agent-browser screenshot "$OUT/$NAME.png" >/dev/null; echo "saved $NAME"; else python3 "$(dirname "$0")/rawshot.py" "$OUT/$NAME.png"; fi; fi
 done
 echo "--- errors:"; agent-browser errors 2>/dev/null | head -12
+agent-browser console 2>/dev/null | grep -i "error\|warn\|THREE" | grep -v "^\[debug\]" | cut -c1-700 | head -8 || true
 agent-browser eval "(()=>{const g=window.__game,e=g.engine,p=g.player;return 'fps '+e.fps.toFixed(0)+' calls '+e.drawCalls+' tris '+e.triangles+' pos '+p.pos.x.toFixed(1)+','+p.pos.y.toFixed(1)+','+p.pos.z.toFixed(1)+' hp '+p.hp.toFixed(0)})()" 2>/dev/null
 agent-browser close >/dev/null 2>&1 || true
