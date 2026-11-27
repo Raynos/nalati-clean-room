@@ -434,8 +434,9 @@ export function createLogic(bus: Bus, world: WorldQuery, storage?: StorageLike, 
   }
 
   function buy(npcId: string, itemId: string, n = 1): TradeResult {
+    if (!NPCS[npcId]?.vendor?.some((v) => v.item === itemId)) return { ok: false, reason: 'Not sold here' };
     const left = stockLeft(npcId, itemId);
-    if (left <= 0) return { ok: false, reason: 'Not sold here' };
+    if (left <= 0) return { ok: false, reason: 'Sold out' };
     if (left < n) return { ok: false, reason: 'Not enough in stock' };
     const cost = price(itemId, 'buy') * n;
     if (S.tenge < cost) return { ok: false, reason: 'Not enough tenge' };
