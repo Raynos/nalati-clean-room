@@ -7,7 +7,7 @@ import { Sky } from '../world/sky.ts';
 import { Grass } from '../world/grass.ts';
 import { buildWater } from '../world/water.ts';
 import { Flora } from '../world/flora.ts';
-import { HORSE, HORSE_COATS, QuadMesh, newAnim, strideLength } from '../actors/quadruped.ts';
+import { BEAST_COATS, BOAR, HORSE, HORSE_COATS, LEOPARD, QuadMesh, WOLF, newAnim, strideLength } from '../actors/quadruped.ts';
 import { Human } from '../actors/humanoid.ts';
 import { HumanAnimator } from '../actors/animator.ts';
 
@@ -57,6 +57,21 @@ export async function bootDebug(): Promise<void> {
     });
   }
 
+  // --- temporary: beasts
+  const beasts: Array<{ q: QuadMesh; a: ReturnType<typeof newAnim>[] }> = [];
+  const bdbg = { gaits: [0, 2, 4, 0], act: [0, 0, 0, 1], dead: [0, 0, 0, 0], yaw: [1.57, 1.57, 1.57, 0.6], phase: -1, sp: 2.2, scale: 1, only: -1 };
+  if (params.get('model') === 'beasts') {
+    horses.mesh.visible = false;
+    [WOLF, LEOPARD, BOAR].forEach((spec, k) => {
+      const q = new QuadMesh(spec, 4, engine);
+      q.count = 4;
+      const keys = Object.keys(BEAST_COATS).filter((n) => n.startsWith(spec.name));
+      for (let i = 0; i < 4; i++) q.setCoat(i, BEAST_COATS[keys[i % keys.length]], i * 0.21 + k * 0.07);
+      engine.scene.add(q.mesh);
+      beasts.push({ q, a: Array.from({ length: 4 }, () => newAnim()) });
+    });
+  }
+
   if (params.has('hour')) sky.hour = Number(params.get('hour'));
   if (params.has('freeze')) sky.rate = 0;
 
@@ -67,7 +82,7 @@ export async function bootDebug(): Promise<void> {
     const [x, z, yaw, pitch, h] = c.split(',').map(Number);
     Object.assign(view, { x, z, yaw: yaw ?? 0, pitch: pitch ?? 0, h: h ?? 1.7 });
   }
-  const dbg = { engine, sky, zone, view, G, THREE, flora, hdbg, pdbg };
+  const dbg = { engine, sky, zone, view, G, THREE, flora, hdbg, pdbg, bdbg };
   (window as unknown as { __dbg: typeof dbg }).__dbg = dbg;
 
   let last = performance.now();
@@ -95,6 +110,21 @@ export async function bootDebug(): Promise<void> {
       horses.setAnim(i, a);
     }
     horses.commit();
+    beasts.forEach((b, k) => {
+      for (let i = 0; i < 4; i++) {
+        const an = b.a[i];
+        an.gait = bdbg.gaits[i];
+        an.act = bdbg.act[i];
+        an.dead = bdbg.dead[i];
+        if (bdbg.phase >= 0) an.phase = bdbg.phase + i * 0.13;
+        else an.phase += (dt * [0, 1.4, 3, 6, 9][Math.round(an.gait)]) / strideLength(b.q.spec, an.gait);
+        const bx = -74 + (i - 1.5) * bdbg.sp;
+        const bz = bdbg.only < 0 ? 108 - k * 2.2 : k === bdbg.only ? 108 : 60;
+        b.q.place(i, bx, zone.heightAt(bx, bz), bz, bdbg.yaw[i], bdbg.scale);
+        b.q.setAnim(i, an);
+      }
+      b.q.commit();
+    });
     people.forEach((a, i) => {
       const st = a.s;
       st.act = pdbg.act;
