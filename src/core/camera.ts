@@ -58,6 +58,7 @@ export class CameraRig {
   private eyeS = new THREE.Vector3();
   private eyeInit = false;
   private pivotY = 1.5;
+  private lensShift = 0;
   private t = 0;
   private fovKick = 0;
   /** Seconds the transition takes. */
@@ -189,6 +190,14 @@ export class CameraRig {
       cam.lookAt(c.look);
       cam.quaternion.slerpQuaternions(q, cam.quaternion.clone(), this.cineW);
       fov = lerp(fov, c.fov, this.cineW);
+    }
+    // on a wide screen the hotbar sits under the rider: shift the lens so the whole figure, boots and
+    // hooves included, stands clear above it (not in first person, where the centre is the aim, nor in staged shots)
+    const shift = portrait ? 0 : 0.085 * (1 - this.fp) * (1 - this.cineW);
+    if (Math.abs(shift - this.lensShift) > 0.0004 || (shift === 0 && this.lensShift !== 0)) {
+      this.lensShift = shift;
+      if (shift > 0) cam.setViewOffset(1, 1, 0, shift, 1, 1);
+      else cam.clearViewOffset();
     }
     if (Math.abs(cam.fov - fov) > 0.01) {
       cam.fov = fov;
