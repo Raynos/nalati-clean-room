@@ -1877,7 +1877,7 @@ function brain() {
     if (B.opts.grind && q && g.logic.level < need && !B.cur.grinded && !g.player.room && !g.riding.busy) {
       B.cur.grinded = true;
       B.task = grindTo(need);
-    } else if (((B.taskRuns > 0 && potionCount() < 3) || (/^mq_(barrow|khan):[0-3]$/.test(B.cur ? B.cur.key : '') && potionCount() < 8)) && g.logic.tenge >= 60 && !g.player.room && !g.riding.busy && B.lastShop < B.t - 90) {
+    } else if (((B.taskRuns > 0 && potionCount() < 3) || (/^mq_(barrow|khan):[0-3]$/.test(B.cur ? B.cur.key : '') && potionCount() < 8)) && !(/^mq_khan:[23]$/.test(B.cur ? B.cur.key : '') && potionCount() > 0) && g.logic.tenge >= 60 && !g.player.room && !g.riding.busy && B.lastShop < B.t - 90) {
       // (and before going under the mound: a player stocks up for the Guardian and the Sleeper)
       // fell with the flasks gone: ride back to the healer before going in again (a player would)
       B.lastShop = B.t;
