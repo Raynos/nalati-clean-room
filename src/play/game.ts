@@ -20,7 +20,7 @@ import { Hud, newHudState } from '../ui/hud.ts';
 import { ViewModel } from '../actors/viewmodel.ts';
 import { Director } from './director.ts';
 import type { Spot } from './director-types.ts';
-import { SURFACE_OUT, roomAt } from './dungeon-plan.ts';
+import { SURFACE_OUT, VAULT_LANDING, roomAt } from './dungeon-plan.ts';
 import { People } from './people.ts';
 import { Barrow } from '../world/barrow.ts';
 import { Riding } from './riding.ts';
@@ -1174,12 +1174,23 @@ export class Game {
         const camp = getPoi('camp');
         const road = getPoi('start');
         const deep = player.room !== '';
+        // fallen before the Guardian or the Sleeper: wake at the door of the stair down to the vault, not out under the sky
+        const vault = player.room === 'guardian_vault' || player.room === 'gold_chamber';
         const near = (p: { x: number; z: number }): number => Math.hypot(p.x - player.pos.x, p.z - player.pos.z);
         const home = deep ? SURFACE_OUT : near(camp) < near(road) + 60 ? { x: camp.x - 4, z: camp.z + 5 } : road;
         combat.enc.clear();
-        player.room = '';
-        player.setUnderground(false);
-        player.revive(home.x, world.zone.heightAt(home.x, home.z) + 0.1, home.z);
+        if (vault) {
+          player.room = VAULT_LANDING.room;
+          player.setUnderground(true);
+          player.revive(VAULT_LANDING.x, VAULT_LANDING.y + 0.1, VAULT_LANDING.z);
+          player.yaw = VAULT_LANDING.yaw;
+          // a breath before anything on the landing can touch you
+          player.iframes = 3;
+        } else {
+          player.room = '';
+          player.setUnderground(false);
+          player.revive(home.x, world.zone.heightAt(home.x, home.z) + 0.1, home.z);
+        }
         rig.yaw = player.yaw + Math.PI;
         rig.pitch = -0.1;
         steed.x = home.x + 3;
@@ -1190,7 +1201,8 @@ export class Game {
           for (const e of this.logic.list()) if (e.item.kind === 'consumable' && e.item.heal) pots += e.count;
           if (pots < 3) this.logic.add('kumis', 3 - pots);
         }
-        this.hud.banner('You fell', deep ? 'The barrow lets you go' : 'You wake by the fire', 'The steppe gives back what it takes. Ride on.', true);
+        if (vault) this.hud.banner('You fell', 'The door of the vault', 'He waits below. Draw breath, and go down again.', true);
+        else this.hud.banner('You fell', deep ? 'The barrow lets you go' : 'You wake by the fire', 'The steppe gives back what it takes. Ride on.', true);
         this.deadT = 0;
         engine.fx.grey = 0;
         engine.fx.flash.setRGB(0.6, 0.6, 0.6);

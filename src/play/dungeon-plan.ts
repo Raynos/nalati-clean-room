@@ -262,6 +262,8 @@ export const ENTRY: PlanSpot = { x: 112, y: -6, z: 49.5, yaw: PI, room: 'antecha
 export const EXIT_AT = { x: 112, z: 58.8 };
 /** Where leaving puts you: outside the door, facing away from it (y: take the ground height). */
 export const SURFACE_OUT = { x: 112, z: 68.5, yaw: 0 };
+/** The chasm's east landing, at the door of the stair down to the Guardian: where a rider fallen in the vault or the gold chamber wakes (outside his room, so he waits). */
+export const VAULT_LANDING = { x: 174.5, y: -9, z: 49.6, yaw: 0, room: 'chasm' };
 /** The barrow door in the field (POI barrow_door). */
 export const BARROW_DOOR = { x: 112, z: 64, yaw: 0 };
 /** The gold door in the vault's south wall. */
