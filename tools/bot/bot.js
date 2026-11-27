@@ -408,6 +408,43 @@ function mountedFrame(a) {
   if (big && d < 3) C.hold.add('sprint');
 }
 
+/** Slow and strong: better fought in passes from the saddle than toe to toe. */
+function slowStrong(a) {
+  return a.def.speed < 7 && a.def.tier !== 'normal' && !a.room && !g.player.room;
+}
+
+/** One frame of riding passes at a slow foe: lance through, ride on out of reach, wheel and come again. */
+function passFrame(a) {
+  const p = P();
+  const dx = a.x - p.x;
+  const dz = a.z - p.z;
+  const d = hyp(dx, dz);
+  drinkIfLow();
+  if (g.player.hand === 'ranged' && B.frames % 20 === 0) C.tap.add('swap');
+  if (B.passOut > 0) {
+    // riding out: keep the heading until well clear
+    B.passOut -= DT;
+    C.yaw = B.passYaw;
+    C.my = 1;
+    if (g.steed.stamina > 10) C.hold.add('sprint');
+    if (d > 16) B.passOut = 0;
+    return;
+  }
+  const yaw = Math.atan2(dx, dz);
+  C.yaw = yawTo(dx, dz);
+  C.my = 1;
+  if (g.steed.stamina > 4) C.hold.add('sprint');
+  const r = 3.6 + g.combat.enc.body(a).radius;
+  const ahead = Math.abs(wrap(yaw - g.player.yaw)) < 1.0;
+  if (d < r && ahead && B.frames % 6 === 0) C.tap.add('attack');
+  if (d < 2.2 || (d < r && !ahead)) {
+    // through him: carry on the way the horse is going
+    B.passOut = 2.5;
+    B.passYaw = yawTo(Math.sin(g.player.yaw), Math.cos(g.player.yaw));
+  }
+}
+B.passOut = 0;
+
 let drawT = 0;
 /** One frame of shooting at `a` with the bow (first person). */
 function bowFrame(a, keep = true) {
@@ -665,6 +702,9 @@ function* hunt(o, where, opt = {}) {
   let tgtSeen = 0;
   while (keyNow() === key) {
     if (opt.until && opt.until()) return;
+    // this kill objective is full but the step goes on (another objective): done here
+    const mine = objectives().find((x) => x.o === o);
+    if (mine && mine.o.count && mine.have >= mine.o.count) return;
     if (opt.phases && !opt.phases.includes(g.world.sky.phase)) {
       log(`hunt: the sky is ${g.world.sky.phase}, resting until ${opt.phases[0]}`);
       yield* restUntil(opt.phases[0]);
@@ -739,6 +779,19 @@ function* hunt(o, where, opt = {}) {
     if (opt.bow) {
       if (th && th !== tgt && !matches(o, th)) bowFrame(th, false);
       else bowFrame(tgt);
+    } else if (slowStrong(tgt) && g.player.canRide && !(th && th !== tgt && th.def.speed >= 7)) {
+      if (!g.player.mounted) {
+        if (bd > 12 || !tgt.aggro) {
+          yield* mountUp();
+          continue;
+        }
+        // too close to stand and whistle: back off first
+        steerDir(P().x - tgt.x, P().z - tgt.z, 1);
+        C.hold.add('sprint');
+      } else {
+        B.doing = `passes at ${tgt.def.id} hp ${Math.round(tgt.hp)}/${tgt.maxHp} at ${bd.toFixed(0)}m`;
+        passFrame(tgt);
+      }
     } else if (g.player.mounted) mountedFrame(tgt);
     else meleeFrame(tgt);
     engaged += DT;
@@ -966,6 +1019,7 @@ function* eagleMarks() {
 
 function* useDoor(id, x, z) {
   const key = keyNow();
+  B.doing = 'door ' + id;
   for (let attempt = 0; attempt < 6 && keyNow() === key; attempt++) {
     yield* travelTo(x, z, { tol: 1.6, foot: true, mount: 'no' });
     if (g.player.mounted) yield* dismount();
@@ -978,6 +1032,7 @@ function* useDoor(id, x, z) {
         ok = true;
         break;
       }
+      if (dist(x, z) > 0.8) steerDir(x - P().x, z - P().z, 0.35);
       yield;
     }
     if (!ok) note(`no prompt at ${id} (${dist(x, z).toFixed(1)} m; prompt ${g.director.prompt ? g.director.prompt.id : 'none'})`);
@@ -987,6 +1042,7 @@ function* useDoor(id, x, z) {
 
 function* enterBarrow() {
   if (g.player.room) return;
+  B.doing = 'entering the barrow';
   yield* travelTo(BARROW_DOOR.x, BARROW_DOOR.z + 2.2, { tol: 1.6, foot: true, mount: 'no' });
   if (g.player.mounted) yield* dismount();
   // the game moves you through the door after a real-time fade (setTimeout), which fast-forward outruns:
@@ -1000,6 +1056,8 @@ function* enterBarrow() {
       tapped = performance.now();
     }
     C.yaw = yawTo(BARROW_DOOR.x - P().x, BARROW_DOOR.z - P().z);
+    // no prompt yet: edge closer to the slab
+    if (!(pr && pr.id === 'barrow_door') && dist(BARROW_DOOR.x, BARROW_DOOR.z) > 1.6) steerDir(BARROW_DOOR.x - P().x, BARROW_DOOR.z - P().z, 0.35);
     yield;
   }
   if (!g.player.room) note('could not enter the barrow through its door');
