@@ -796,14 +796,15 @@ function dps(sim: Sim, a: Actor, perSec: number, k: number): void {
   assert.equal(seen.size, KHAN_ROUTE.length, 'every waypoint visited');
   assert.ok(trajSlope < 22, `ridden line stays under 22 deg (max ${trajSlope.toFixed(1)})`);
   assert.ok((sim.attacksSeen.get('khan') ?? new Set()).has('side_slash'), 'side slashes at the rider alongside');
-  // rubber-banding: a player left behind slows him to ~75%, overtaking speeds him up
+  // rubber-banding: a rider left behind slows him below a canter (0.56 of 13 m/s), overtaking speeds him up
   for (let k = 0; k < 60 * 12; k++) {
     sim.player.vx = 0;
     sim.player.vz = 0;
     sim.player.speed = 0;
     sim.step();
   }
-  assert.ok(Math.abs(kh.mem.band - 0.75) < 0.03, `waits for a straggler (band ${kh.mem.band.toFixed(2)})`);
+  assert.ok(Math.abs(kh.mem.band - 0.56) < 0.03, `waits for a straggler (band ${kh.mem.band.toFixed(2)})`);
+  assert.ok(kh.def.speed * kh.mem.band < 8.6, 'a straggler at a canter (8.6 m/s) closes on him');
   for (let k = 0; k < 60 * 6; k++) {
     const hd = kh.mem.hd;
     sim.movePlayer(kh.x + Math.sin(hd) * 8, kh.z + Math.cos(hd) * 8, 40);
@@ -811,7 +812,7 @@ function dps(sim: Sim, a: Actor, perSec: number, k: number): void {
   }
   assert.ok(kh.mem.band > 1.05, `pushes when overtaken (band ${kh.mem.band.toFixed(2)})`);
   noViolations(sim, 'duel');
-  results.push(`khan route: ${KHAN_ROUTE.length} waypoints, ${len.toFixed(0)} m, authored max slope ${maxSlope.toFixed(1)} deg, ridden max ${trajSlope.toFixed(1)} deg; rubber band 0.75..1.1`);
+  results.push(`khan route: ${KHAN_ROUTE.length} waypoints, ${len.toFixed(0)} m, authored max slope ${maxSlope.toFixed(1)} deg, ridden max ${trajSlope.toFixed(1)} deg; rubber band 0.56..1.1`);
 }
 
 // ------------------------------------------------------------ 8. brain cost

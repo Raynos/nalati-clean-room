@@ -444,8 +444,15 @@ function khanRun(a: Actor, w: AiWorld, dt: number): void {
     wp = KHAN_ROUTE[m.wp];
   }
   kframe(a, w);
+  // He is run down, not outrun: level with a rider he holds a pace a canter loses and a gallop beats, so the
+  // chase is won in bursts of the horse's wind; the further the rider falls behind, the more he eases, until
+  // even a blown horse at a canter closes on him. Only a rider who gets ahead makes him spur on.
   let band = 0.75;
-  if (canEngage(a, w)) band = KF.along < -30 ? 0.75 : KF.along > 2 ? 1.1 : 1.0;
+  if (canEngage(a, w)) {
+    const gap = Math.hypot(w.player.x - a.x, w.player.z - a.z);
+    const back = Math.min(1, Math.max(0, (gap - 8) / 22));
+    band = KF.along > 2 && gap < 30 ? 1.1 : 0.82 - 0.26 * back;
+  }
   m.band += (band - m.band) * Math.min(1, 1.5 * dt);
   ride(a, w, wp.x, wp.z, a.def.speed * m.band, dt, 6);
 }
@@ -796,6 +803,8 @@ export const khan: Arch = {
       m.wp = (i + 1) % KHAN_ROUTE.length;
       m.wp0 = m.wp;
       m.band = 1;
+      // the sun is on him now: every blow at the gallop bites half again as deep, and the last ride is short and hard
+      m.exposed = 1;
       m.nextAtk = w.time + 2;
       m.mode = MODE.combat;
       loco(a, 'run');
