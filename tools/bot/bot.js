@@ -1751,8 +1751,9 @@ export async function start(opts = {}) {
       L.equip(it.id);
       got.push(it.id);
     }
-    L.add('kumis', 8);
-    log('SETUP: kit for L' + L.level + ': ' + got.join(', ') + ', 8 kumis (test run)');
+    const flask = L.level >= 10 ? 'kumis_old' : 'kumis';
+    L.add(flask, 8);
+    log('SETUP: kit for L' + L.level + ': ' + got.join(', ') + ', 8 ' + flask + ' (test run)');
   }
   // game.ts 62630f2 keeps Combat's hook: the patch would fire every arrow twice
   if (B.opts.patchBow && /loose|playerShoot/.test(String(g.player.onShoot))) {
