@@ -1596,7 +1596,7 @@ function watchBosses() {
       const sp = pv ? Math.hypot(a.x - pv.x, a.z - pv.z) / Math.max(1e-3, B.t - pv.t) : 0;
       B.bossPos.set(a, { x: a.x, z: a.z, t: B.t });
       const st = g.steed;
-      log(`TRACE ${a.def.id} ph${a.phase ?? '-'} hp ${Math.round(a.hp)} d ${dist(a.x, a.z).toFixed(1)} his speed ${sp.toFixed(1)} mine ${g.player.mounted ? st.speed.toFixed(1) : 'foot'} stam ${st.stamina !== undefined ? Math.round(st.stamina) : '-'} pose ${a.pose} doing ${B.doing}`);
+      log(`TRACE ${a.def.id} ph${a.phase ?? '-'} hp ${Math.round(a.hp)} at ${a.x.toFixed(0)},${a.z.toFixed(0)} wp ${a.mem.wp ?? '-'} d ${dist(a.x, a.z).toFixed(1)} his speed ${sp.toFixed(1)} mine ${g.player.mounted ? st.speed.toFixed(1) : 'foot'} stam ${st.stamina !== undefined ? Math.round(st.stamina) : '-'} pose ${a.pose} doing ${B.doing}`);
     }
   }
 }
