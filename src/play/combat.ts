@@ -90,6 +90,7 @@ export class Combat implements EncounterHost {
   private plates: PlateInfo[] = [];
   private platePool: PlateInfo[] = [];
   private touched = new Map<number, number>();
+  private trampled = new Map<number, number>();
   private time = 0;
 
   constructor(engine: Engine, world: World, physics: Physics, player: Player, rig: CameraRig, audio: AudioEngine, logic: Logic, bus: Bus, input: Input, ui: HTMLElement) {
@@ -162,7 +163,40 @@ export class Combat implements EncounterHost {
     s.untouchable = p.iframes > 0 || p.frozen || !p.alive;
     s.blocking = p.blocking;
     this.enc.update(dt, time, phase);
+    if (p.mounted && p.alive && p.speed > 9.5) this.trample();
     this.views.update(dt);
+  }
+
+  /**
+   * A horse at the gallop rides down what stands in its way: a knock and a
+   * bite of health for anything on foot and smaller than the horse. Each foe
+   * is ridden down at most once every couple of seconds.
+   */
+  private trample(): void {
+    const p = this.player;
+    const sx = Math.sin(p.yaw);
+    const sz = Math.cos(p.yaw);
+    for (const a of this.enc.actors) {
+      if (!a.alive || a.hidden || a.mounted || a.room !== p.room || a.def.tier === 'boss' || a.def.scale > 1.5) continue;
+      const dx = a.x - p.pos.x;
+      const dz = a.z - p.pos.z;
+      const fwd = dx * sx + dz * sz;
+      if (fwd < -0.3 || fwd > 2.1) continue;
+      const side = Math.abs(dx * sz - dz * sx);
+      if (side > 1.05 || Math.abs(a.y - p.pos.y) > 2) continue;
+      const last = this.trampled.get(a.id);
+      if (last !== undefined && this.time - last < 2.2) continue;
+      this.trampled.set(a.id, this.time);
+      const gallop = clamp((p.speed - 9.5) / 5.3, 0, 1);
+      const elite = a.def.tier === 'elite';
+      const h = this.enc.damage(a, (6 + a.maxHp * (elite ? 0.06 : 0.13)) * (0.7 + gallop * 0.5), 'trample', p.pos.x, p.pos.z, elite ? 0.5 : 1);
+      if (h.amount <= 0) continue;
+      this.fx.dust(a.x, a.y, a.z, 2.2);
+      this.audio.play('land_heavy', { x: a.x, y: a.y, z: a.z, vol: 0.8, pitch: 1.2 });
+      this.hitStop = Math.max(this.hitStop, 0.045);
+      this.rig.shake(0.28);
+    }
+    if (this.trampled.size > 64) this.trampled.clear();
   }
 
   /** After the camera has moved: everything drawn relative to it. */
