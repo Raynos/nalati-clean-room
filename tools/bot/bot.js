@@ -823,6 +823,11 @@ function* hunt(o, where, opt = {}) {
   let tgtSeen = 0;
   let tgtHp = 0;
   let tgtHpT = 0;
+  // standing still with the target 8-30 m off and its health not moving (a crag wall between): leave it
+  let farT = 0;
+  let farX = 0;
+  let farZ = 0;
+  let farHp = 0;
   let stallT = 0;
   let stallX = 0;
   let stallZ = 0;
@@ -916,6 +921,20 @@ function* hunt(o, where, opt = {}) {
       continue;
     }
     B.doing = `fight ${tgt.def.id} hp ${Math.round(tgt.hp)}/${tgt.maxHp} at ${bd.toFixed(0)}m`;
+    if (bd > 8 && !opt.bow && !tgt.def.tier.startsWith('boss')) {
+      if (tgt.hp < farHp - 0.5 || hyp(P().x - farX, P().z - farZ) > 3 || farT === 0) {
+        farHp = tgt.hp;
+        farX = P().x;
+        farZ = P().z;
+        farT = B.t;
+      } else if (B.t - farT > 20) {
+        farT = 0;
+        B.avoid[tgt.id] = B.t + 60;
+        const gp = g.world.ground(tgt.x, tgt.z);
+        note(`held ${bd.toFixed(0)} m from ${tgt.def.id} for 20 s, no blow either way: me ${P().x.toFixed(0)},${P().y.toFixed(0)},${P().z.toFixed(0)} ${g.player.mounted ? 'mounted' : 'on foot'}, it ${tgt.x.toFixed(0)},${tgt.y.toFixed(0)},${tgt.z.toFixed(0)} (ground ${gp.toFixed(0)}) pose ${tgt.pose} mode ${tgt.mem?.mode ?? '-'} aggro ${!!tgt.aggro} invulnerable ${!!tgt.invulnerable} home ${Math.round(tgt.homeX)},${Math.round(tgt.homeZ)}: leaving it for 60 s`);
+        continue;
+      }
+    } else farT = 0;
     if (bd > 30 && !opt.bow) {
       // close in along the ground
       const fx = P().x;
