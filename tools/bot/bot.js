@@ -522,7 +522,17 @@ function* talkTo(npc, choice = null) {
         ok = true;
         break;
       }
-      steerDir(sp.x - P().x, sp.z - P().z, dist(sp.x, sp.z) > 1.2 ? 0.4 : 0.06);
+      // another prompt (the fire beside the bard) wins: come round to the npc's far side from it
+      const other = pr && pr.id !== npc ? g.director.interactables.find((it) => it.id === pr.id) : null;
+      if (other) {
+        const ox = sp.x - other.x;
+        const oz = sp.z - other.z;
+        const ol = hyp(ox, oz) || 1;
+        const ax = sp.x + (ox / ol) * 1.2;
+        const az = sp.z + (oz / ol) * 1.2;
+        if (k % 60 === 0) B.doing = 'talk ' + npc + ' (round the ' + pr.id + ')';
+        steerDir(ax - P().x, az - P().z, 0.4);
+      } else steerDir(sp.x - P().x, sp.z - P().z, dist(sp.x, sp.z) > 1.2 ? 0.4 : 0.06);
       if (g.player.mounted && dist(sp.x, sp.z) < 2 && Math.abs(g.steed.speed) > 0.5) C.my = 0;
       yield;
     }
