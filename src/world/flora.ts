@@ -1,0 +1,364 @@
+// Trees and rocks: Schrenk spruce in dark spires on the shady slopes, poplars
+// along the water, boulders on the crags and the river bars. Instanced in
+// chunks so the frustum and the shadow pass only pay for what is near.
+
+import * as THREE from 'three';
+import { MeshBuilder, col, paintMaterial } from '../gfx/materials.ts';
+import { fbm, hash2, lerp, makeRng, smoothstep } from '../core/math.ts';
+import type { Engine } from '../core/engine.ts';
+import { type Zone, GRID_MIN, nearPad, newSurface } from './layout.ts';
+
+export interface Placed {
+  x: number;
+  y: number;
+  z: number;
+  /** Collision radius at ground level (metres). */
+  r: number;
+  /** Height in metres. */
+  h: number;
+  kind: 'spruce' | 'poplar' | 'rock';
+}
+
+// ---------------------------------------------------------------- geometry
+
+function spruceGeo(tiers: number, sides: number, seed: number): THREE.BufferGeometry {
+  const rng = makeRng(seed);
+  const b = new MeshBuilder();
+  const bark = col(0x4a3a34);
+  const dark = col(0x12302a);
+  const mid = col(0x1c4636);
+  const tip = col(0x377650);
+  // trunk
+  const ts = Math.max(4, sides - 4);
+  for (let i = 0; i < ts; i++) {
+    const a0 = (i / ts) * Math.PI * 2;
+    const a1 = ((i + 1) / ts) * Math.PI * 2;
+    const r = 0.018;
+    const v0 = b.vert(Math.cos(a0) * r, -0.01, Math.sin(a0) * r, Math.cos(a0), 0, Math.sin(a0), bark);
+    const v1 = b.vert(Math.cos(a1) * r, -0.01, Math.sin(a1) * r, Math.cos(a1), 0, Math.sin(a1), bark);
+    const v2 = b.vert(Math.cos(a1) * r * 0.7, 0.3, Math.sin(a1) * r * 0.7, Math.cos(a1), 0, Math.sin(a1), bark, 0.09);
+    const v3 = b.vert(Math.cos(a0) * r * 0.7, 0.3, Math.sin(a0) * r * 0.7, Math.cos(a0), 0, Math.sin(a0), bark, 0.09);
+    b.quad(v0, v3, v2, v1);
+  }
+  // tiers of drooping boughs: each a skirt whose hem is cut into points
+  for (let t = 0; t < tiers; t++) {
+    const f = t / (tiers - 1);
+    const y0 = lerp(0.12, 0.86, Math.pow(f, 0.9));
+    const r = lerp(0.17, 0.03, Math.pow(f, 0.82)) * (0.88 + rng() * 0.24);
+    const yTop = Math.min(0.99, y0 + lerp(0.2, 0.13, f));
+    const twist = rng() * 6.28;
+    const cTip = new THREE.Color().lerpColors(mid, tip, 0.3 + rng() * 0.6);
+    const apex = b.vert((rng() - 0.5) * 0.012, yTop, (rng() - 0.5) * 0.012, 0, 1, 0, dark, yTop * yTop);
+    const n2 = sides * 2;
+    const ring: number[] = [];
+    for (let s = 0; s < n2; s++) {
+      const a = twist + (s / n2) * Math.PI * 2;
+      const point = s % 2 === 0;
+      // bough tips reach out and hang; the notches between them tuck in and up
+      const rr = r * (point ? 0.86 + rng() * 0.5 : 0.5 + rng() * 0.16);
+      const y = y0 - (point ? rr * (0.3 + rng() * 0.45) : -r * 0.12);
+      const c = point ? cTip : mid;
+      ring.push(b.vert(Math.cos(a) * rr, y, Math.sin(a) * rr, Math.cos(a) * 0.88, point ? 0.42 : 0.6, Math.sin(a) * 0.88, c, y * y));
+    }
+    for (let s = 0; s < n2; s++) b.tri(apex, ring[(s + 1) % n2], ring[s]);
+  }
+  // leader
+  const top = b.vert(0, 1.03, 0, 0, 1, 0, tip, 1);
+  const rr: number[] = [];
+  for (let s = 0; s < 4; s++) {
+    const a = (s / 4) * Math.PI * 2;
+    rr.push(b.vert(Math.cos(a) * 0.018, 0.9, Math.sin(a) * 0.018, Math.cos(a), 0.3, Math.sin(a), mid, 0.8));
+  }
+  for (let s = 0; s < 4; s++) b.tri(top, rr[(s + 1) % 4], rr[s]);
+  return b.build();
+}
+
+/**
+ * A crown made of paint dabs: many small leaf-cluster kites laid on an
+ * ellipsoid, all sharing the ellipsoid's soft normals, so the mass shades as
+ * one form while the edge stays leafy.
+ */
+function dabCrown(
+  b: MeshBuilder, rng: () => number, cx: number, cy: number, cz: number, rx: number, ry: number,
+  count: number, size: number, dark: THREE.Color, light: THREE.Color, droop = 0.5,
+): void {
+  const n = new THREE.Vector3();
+  const t1 = new THREE.Vector3();
+  const t2 = new THREE.Vector3();
+  const up = new THREE.Vector3(0, 1, 0);
+  const p = new THREE.Vector3();
+  const c = new THREE.Color();
+  for (let i = 0; i < count; i++) {
+    // points on the ellipsoid, fewer on the underside
+    const u = rng() * Math.PI * 2;
+    const v = Math.acos(1 - rng() * 1.75) ;
+    const depth = 0.72 + rng() * 0.3; // some dabs sit inside for body
+    n.set(Math.sin(v) * Math.cos(u), Math.cos(v), Math.sin(v) * Math.sin(u));
+    p.set(cx + n.x * rx * depth, cy + n.y * ry * depth, cz + n.z * rx * depth);
+    // shading normal: ellipsoid normal, lifted
+    const sn = n.clone().multiply(new THREE.Vector3(1 / rx, 1 / ry, 1 / rx)).normalize().lerp(up, 0.2).normalize();
+    t1.crossVectors(up, n);
+    if (t1.lengthSq() < 1e-4) t1.set(1, 0, 0);
+    t1.normalize();
+    t2.crossVectors(n, t1).normalize();
+    const s = size * (0.7 + rng() * 0.7);
+    const spin = (rng() - 0.5) * 1.2;
+    const ax = t1.clone().multiplyScalar(Math.cos(spin)).addScaledVector(t2, Math.sin(spin));
+    const ay = t2.clone().multiplyScalar(Math.cos(spin)).addScaledVector(t1, -Math.sin(spin));
+    const k = (p.y - (cy - ry)) / (2 * ry);
+    c.lerpColors(dark, light, Math.min(1, Math.max(0, k * 0.75 + (depth - 0.72) * 1.1 + (rng() - 0.5) * 0.35)));
+    const sw = p.y * p.y;
+    // a rounded leaf-cluster: five points around a raised centre
+    const cd = c.clone().multiplyScalar(0.8);
+    const ctr = b.vert(p.x + n.x * s * 0.12, p.y + n.y * s * 0.12, p.z + n.z * s * 0.12, sn.x, sn.y, sn.z, c, sw);
+    const ringI: number[] = [];
+    for (let k2 = 0; k2 < 5; k2++) {
+      const a2 = (k2 / 5) * Math.PI * 2 + spin;
+      const rr = s * (0.42 + rng() * 0.2);
+      const ox = Math.cos(a2) * rr;
+      const oy = Math.sin(a2) * rr * 1.25 - (Math.sin(a2) < 0 ? s * droop * 0.3 : 0);
+      ringI.push(b.vert(p.x + t1.x * ox + t2.x * oy, p.y + t1.y * ox + t2.y * oy, p.z + t1.z * ox + t2.z * oy, sn.x, sn.y, sn.z, Math.sin(a2) < 0 ? cd : c, sw));
+    }
+    for (let k2 = 0; k2 < 5; k2++) b.tri(ctr, ringI[k2], ringI[(k2 + 1) % 5]);
+    void ax; void ay;
+  }
+}
+
+function trunk(b: MeshBuilder, r: number, h: number, sides: number, bark: THREE.Color, lean = 0): void {
+  for (let i = 0; i < sides; i++) {
+    const a0 = (i / sides) * Math.PI * 2;
+    const a1 = ((i + 1) / sides) * Math.PI * 2;
+    const top = bark.clone().multiplyScalar(0.8);
+    const v0 = b.vert(Math.cos(a0) * r, -0.01, Math.sin(a0) * r, Math.cos(a0), 0, Math.sin(a0), bark);
+    const v1 = b.vert(Math.cos(a1) * r, -0.01, Math.sin(a1) * r, Math.cos(a1), 0, Math.sin(a1), bark);
+    const v2 = b.vert(Math.cos(a1) * r * 0.55 + lean, h, Math.sin(a1) * r * 0.55, Math.cos(a1), 0, Math.sin(a1), top, h * h);
+    const v3 = b.vert(Math.cos(a0) * r * 0.55 + lean, h, Math.sin(a0) * r * 0.55, Math.cos(a0), 0, Math.sin(a0), top, h * h);
+    b.quad(v0, v3, v2, v1);
+  }
+}
+
+function poplarGeo(detail: number, seed: number): THREE.BufferGeometry {
+  const b = new MeshBuilder();
+  const rng = makeRng(seed);
+  trunk(b, 0.014, 0.5, detail > 0 ? 6 : 4, col(0xb8a88c));
+  const dark = col(0x3f6e24);
+  const light = col(0xb4d455);
+  // a tall, narrow, slightly lumpy column
+  const lumps = detail > 0 ? 4 : 2;
+  const per = detail > 0 ? 54 : 16;
+  for (let i = 0; i < lumps; i++) {
+    const f = lumps > 1 ? i / (lumps - 1) : 0.5;
+    const y = lerp(0.36, 0.84, f);
+    const r = lerp(0.085, 0.045, f) * (0.9 + rng() * 0.25);
+    dabCrown(b, rng, (rng() - 0.5) * 0.03, y, (rng() - 0.5) * 0.03, r, detail > 0 ? 0.17 : 0.3, per, detail > 0 ? 0.05 : 0.11, dark, light, 0.6);
+  }
+  return b.build();
+}
+
+function rockGeo(detail: number, seed: number): THREE.BufferGeometry {
+  const b = new MeshBuilder();
+  const g = new THREE.IcosahedronGeometry(1, detail);
+  const p = g.getAttribute('position');
+  const tmp = new THREE.Vector3();
+  const seen = new Map<string, number>();
+  const map: number[] = [];
+  const base = col(0x5c5c70);
+  const warm = col(0x989494);
+  const moss = col(0x70803e);
+  const pts: THREE.Vector3[] = [];
+  for (let i = 0; i < p.count; i++) {
+    tmp.fromBufferAttribute(p, i);
+    const key = `${tmp.x.toFixed(3)},${tmp.y.toFixed(3)},${tmp.z.toFixed(3)}`;
+    let id = seen.get(key);
+    if (id === undefined) {
+      // chiselled: push vertices onto a few random planes
+      let n = 0.72 + 0.5 * fbm(tmp.x * 1.3 + seed, tmp.y * 1.3 + tmp.z * 1.7, 2, seed);
+      n *= 1 - 0.18 * Math.round(hash2(Math.round(tmp.x * 3), Math.round(tmp.z * 3), seed));
+      const v = new THREE.Vector3(tmp.x * n, Math.max(-0.35, tmp.y * n * 0.78), tmp.z * n);
+      const c = new THREE.Color().lerpColors(base, warm, smoothstep(-0.2, 0.8, tmp.y + (n - 0.9)));
+      if (tmp.y > 0.55 && hash2(i, seed, 3) > 0.45) c.lerp(moss, 0.55);
+      id = b.vert(v.x, v.y, v.z, tmp.x, tmp.y, tmp.z, c);
+      pts.push(v);
+      seen.set(key, id);
+    }
+    map.push(id);
+  }
+  for (let i = 0; i < map.length; i += 3) b.tri(map[i], map[i + 1], map[i + 2]);
+  const geo = b.build();
+  geo.computeVertexNormals();
+  return geo;
+}
+
+// ---------------------------------------------------------------- scatter
+
+interface Inst {
+  x: number;
+  y: number;
+  z: number;
+  rot: number;
+  sx: number;
+  sy: number;
+  tilt: number;
+}
+
+const CHUNKS = 8;
+
+class Scatter {
+  readonly group = new THREE.Group();
+  private chunks: Array<{ hi: THREE.InstancedMesh; lo: THREE.InstancedMesh | null; cx: number; cz: number; r: number }> = [];
+  private lodDist: number;
+
+  constructor(insts: Inst[], hi: THREE.BufferGeometry, lo: THREE.BufferGeometry | null, mat: THREE.Material, lodDist: number, engine: Engine | null) {
+    this.lodDist = lodDist;
+    const size = (-GRID_MIN * 2) / CHUNKS;
+    const buckets: Inst[][] = [];
+    for (let i = 0; i < CHUNKS * CHUNKS; i++) buckets.push([]);
+    for (const it of insts) {
+      const cx = Math.min(CHUNKS - 1, Math.max(0, Math.floor((it.x - GRID_MIN) / size)));
+      const cz = Math.min(CHUNKS - 1, Math.max(0, Math.floor((it.z - GRID_MIN) / size)));
+      buckets[cz * CHUNKS + cx].push(it);
+    }
+    const m = new THREE.Matrix4();
+    const q = new THREE.Quaternion();
+    const e = new THREE.Euler();
+    const s = new THREE.Vector3();
+    const p = new THREE.Vector3();
+    buckets.forEach((list, bi) => {
+      if (!list.length) return;
+      const mk = (geo: THREE.BufferGeometry): THREE.InstancedMesh => {
+        const im = new THREE.InstancedMesh(geo, mat, list.length);
+        list.forEach((it, i) => {
+          e.set(it.tilt * Math.cos(it.rot * 3), it.rot, it.tilt * Math.sin(it.rot * 3), 'YXZ');
+          q.setFromEuler(e);
+          p.set(it.x, it.y, it.z);
+          s.set(it.sx, it.sy, it.sx);
+          m.compose(p, q, s);
+          im.setMatrixAt(i, m);
+        });
+        im.instanceMatrix.needsUpdate = true;
+        im.computeBoundingSphere();
+        im.matrixAutoUpdate = false;
+        return im;
+      };
+      const hiM = mk(hi);
+      const loM = lo ? mk(lo) : null;
+      this.group.add(hiM);
+      if (loM) this.group.add(loM);
+      engine?.castShadow(hiM);
+      const cx = GRID_MIN + ((bi % CHUNKS) + 0.5) * size;
+      const cz = GRID_MIN + (Math.floor(bi / CHUNKS) + 0.5) * size;
+      this.chunks.push({ hi: hiM, lo: loM, cx, cz, r: size * 0.71 });
+    });
+  }
+
+  update(cam: THREE.Vector3): void {
+    for (const c of this.chunks) {
+      const d = Math.hypot(c.cx - cam.x, c.cz - cam.z) - c.r;
+      const near = d < this.lodDist || !c.lo;
+      c.hi.visible = near;
+      if (c.lo) c.lo.visible = !near;
+    }
+  }
+}
+
+export class Flora {
+  readonly group = new THREE.Group();
+  readonly placed: Placed[] = [];
+  private scatters: Scatter[] = [];
+
+  constructor(zone: Zone, engine: Engine) {
+    const q = engine.quality;
+    const s = newSurface();
+    const spruce: Inst[][] = [[], [], []];
+    const poplar: Inst[][] = [[], []];
+    const rocks: Inst[][] = [[], [], []];
+    const step = 3.4 / Math.sqrt(q.trees);
+    const lim = -GRID_MIN - 4;
+
+    for (let z = -lim; z < lim; z += step) {
+      for (let x = -lim; x < lim; x += step) {
+        const ix = Math.round(x / step);
+        const iz = Math.round(z / step);
+        const jx = x + (hash2(ix, iz, 41) - 0.5) * step * 0.95;
+        const jz = z + (hash2(ix, iz, 42) - 0.5) * step * 0.95;
+        zone.surfaceAt(jx, jz, s);
+        const r = hash2(ix, iz, 43);
+        if (s.forest > 0.35 && r < s.forest * 0.92 && zone.roadDistAt(jx, jz) > 5.5 && !nearPad(jx, jz, 3) && zone.waterDepthAt(jx, jz) <= 0) {
+          const y = zone.heightAt(jx, jz);
+          const big = fbm(jx * 0.03, jz * 0.03, 2, 44);
+          // shorter and sparser toward the treeline
+          const alt = 1 - smoothstep(70, 108, y) * 0.45;
+          const h = lerp(8.5, 21, Math.pow(hash2(ix, iz, 45), 1.4) * 0.6 + big * 0.5) * alt;
+          const v = Math.floor(hash2(ix, iz, 46) * 3);
+          spruce[v].push({ x: jx, y: y - 0.25, z: jz, rot: hash2(ix, iz, 47) * 6.28, sx: h * (0.82 + hash2(ix, iz, 48) * 0.36), sy: h, tilt: (hash2(ix, iz, 49) - 0.5) * 0.08 });
+          this.placed.push({ x: jx, y, z: jz, r: 0.3 + h * 0.012, h, kind: 'spruce' });
+        }
+      }
+    }
+    // poplars: wet ground along the river and stream
+    const pstep = 6.2;
+    for (let z = -lim; z < lim; z += pstep) {
+      for (let x = -lim; x < lim; x += pstep) {
+        const ix = Math.round(x / pstep);
+        const iz = Math.round(z / pstep);
+        const jx = x + (hash2(ix, iz, 51) - 0.5) * pstep;
+        const jz = z + (hash2(ix, iz, 52) - 0.5) * pstep;
+        zone.surfaceAt(jx, jz, s);
+        const grove = fbm(jx * 0.025 + 7, jz * 0.025, 2, 53);
+        if (s.wet > 0.3 && s.gravel < 0.2 && s.road < 0.1 && zone.heightAt(jx, jz) < 12 && hash2(ix, iz, 54) < s.wet * smoothstep(0.42, 0.62, grove) * 0.9 && !nearPad(jx, jz, 4) && zone.roadDistAt(jx, jz) > 7 && zone.waterDepthAt(jx, jz) <= 0) {
+          const y = zone.heightAt(jx, jz);
+          const h = lerp(11, 20, hash2(ix, iz, 55));
+          poplar[Math.floor(hash2(ix, iz, 56) * 2)].push({ x: jx, y: y - 0.2, z: jz, rot: hash2(ix, iz, 57) * 6.28, sx: h * (0.85 + hash2(ix, iz, 58) * 0.4), sy: h, tilt: (hash2(ix, iz, 59) - 0.5) * 0.06 });
+          this.placed.push({ x: jx, y, z: jz, r: 0.35, h, kind: 'poplar' });
+        }
+      }
+    }
+    // rocks
+    const rstep = 5.2;
+    for (let z = -lim; z < lim; z += rstep) {
+      for (let x = -lim; x < lim; x += rstep) {
+        const ix = Math.round(x / rstep);
+        const iz = Math.round(z / rstep);
+        const jx = x + (hash2(ix, iz, 61) - 0.5) * rstep;
+        const jz = z + (hash2(ix, iz, 62) - 0.5) * rstep;
+        if (zone.roadDistAt(jx, jz) < 4 || nearPad(jx, jz, 2)) continue;
+        zone.surfaceAt(jx, jz, s);
+        const r = hash2(ix, iz, 63);
+        let size = 0;
+        if (s.rock > 0.35 && r < 0.3) size = lerp(1.6, 5.5, Math.pow(hash2(ix, iz, 64), 2));
+        else if (s.gravel > 0.5 && r < 0.2) size = lerp(0.25, 1.1, Math.pow(hash2(ix, iz, 64), 2));
+        else if (s.alpine > 0.5 && r < 0.035) size = lerp(0.5, 2.0, hash2(ix, iz, 64));
+        else if (r < 0.012 && s.forest < 0.3) size = lerp(0.4, 1.5, hash2(ix, iz, 64));
+        else if (s.forest > 0.5 && r < 0.05) size = lerp(0.5, 1.6, hash2(ix, iz, 64));
+        if (size <= 0) continue;
+        const y = zone.heightAt(jx, jz);
+        const sy = size * (0.7 + hash2(ix, iz, 65) * 0.7);
+        rocks[Math.floor(hash2(ix, iz, 66) * 3)].push({ x: jx, y: y - sy * 0.12, z: jz, rot: hash2(ix, iz, 67) * 6.28, sx: size, sy, tilt: (hash2(ix, iz, 68) - 0.5) * 0.5 });
+        if (size > 0.6) this.placed.push({ x: jx, y, z: jz, r: size * 0.82, h: sy, kind: 'rock' });
+      }
+    }
+
+    const spruceMat = paintMaterial({ sway: 0.035, snow: true, wrap: 0.42, sheen: 0.3, brush: 0.22, brushScale: 0.55, vary: 0.4, doubleSide: true });
+    const poplarMat = paintMaterial({ sway: 0.07, wrap: 0.6, sheen: 0.55, brush: 0.12, brushScale: 0.8, vary: 0.35, doubleSide: true });
+    const rockMat = paintMaterial({ snow: true, wrap: 0.1, sheen: 0.05, brush: 0.2, brushScale: 0.5, vary: 0.25 });
+    for (let v = 0; v < 3; v++) {
+      const sc = new Scatter(spruce[v], spruceGeo(9, 7, 500 + v), spruceGeo(5, 4, 500 + v), spruceMat, 95, engine);
+      this.scatters.push(sc);
+      this.group.add(sc.group);
+    }
+    for (let v = 0; v < 2; v++) {
+      const sc = new Scatter(poplar[v], poplarGeo(1, 600 + v), poplarGeo(0, 600 + v), poplarMat, 110, engine);
+      this.scatters.push(sc);
+      this.group.add(sc.group);
+    }
+    for (let v = 0; v < 3; v++) {
+      const sc = new Scatter(rocks[v], rockGeo(1, 700 + v), rockGeo(0, 700 + v), rockMat, 80, engine);
+      this.scatters.push(sc);
+      this.group.add(sc.group);
+    }
+  }
+
+  update(cam: THREE.Vector3): void {
+    for (const s of this.scatters) s.update(cam);
+  }
+}

@@ -1,0 +1,251 @@
+// One shared look for every surface in the game.
+//
+// All materials are ShaderMaterials built from the GLSL library below, and all
+// of them reference the same uniform objects (G), so light, haze, cloud
+// shadows, wind and wetness can never drift apart between terrain, grass,
+// trees, props and characters. This is what makes the frame read as one
+// painting instead of a collage of assets.
+
+import * as THREE from 'three';
+
+export const G = {
+  uTime: { value: 0 },
+  uSunDir: { value: new THREE.Vector3(0.4, 0.5, 0.75).normalize() },
+  uSunColor: { value: new THREE.Color(1.9, 1.55, 1.1) },
+  uAmbSky: { value: new THREE.Color(0.42, 0.52, 0.85) },
+  uAmbGround: { value: new THREE.Color(0.3, 0.32, 0.36) },
+  uFogColor: { value: new THREE.Color(0.62, 0.76, 0.92) },
+  uFogSun: { value: new THREE.Color(1.0, 0.86, 0.66) },
+  /** x density, y height falloff, z base height, w max opacity */
+  uFog: { value: new THREE.Vector4(0.0011, 0.012, -10, 0.96) },
+  uCamPos: { value: new THREE.Vector3() },
+  uNoiseTex: { value: null as THREE.Texture | null },
+  uCloudTex: { value: null as THREE.Texture | null },
+  /** xy scroll offset, z coverage 0..1, w shadow strength */
+  uCloud: { value: new THREE.Vector4(0, 0, 0.45, 0.55) },
+  uShadowMap: { value: null as THREE.Texture | null },
+  uShadowMatrix: { value: new THREE.Matrix4() },
+  /** x texel size, y fade start (m), z fade end (m), w bias */
+  uShadowParams: { value: new THREE.Vector4(1 / 2048, 55, 70, 0.0016) },
+  /** xy direction (unit), z strength 0..1, w gust phase speed */
+  uWind: { value: new THREE.Vector4(0.8, 0.6, 0.5, 1) },
+  /** x rain wetness 0..1, y lightning flash 0..1, z night 0..1, w storm darkness 0..1 */
+  uWeather: { value: new THREE.Vector4(0, 0, 0, 0) },
+  uHeightTex: { value: null as THREE.Texture | null },
+  uMask1: { value: null as THREE.Texture | null },
+  uMask2: { value: null as THREE.Texture | null },
+  uMask3: { value: null as THREE.Texture | null },
+  /** x grid min (m), y 1/extent, z height grid size (texels), w cell size */
+  uWorld: { value: new THREE.Vector4(-310, 1 / 620, 311, 2) },
+  /** Up to 4 things that push grass aside: xyz position, w radius. */
+  uPushers: { value: [new THREE.Vector4(), new THREE.Vector4(), new THREE.Vector4(), new THREE.Vector4()] },
+  /** Local storm cell: xz centre, z radius, w intensity. Darkens what it covers. */
+  uStorm: { value: new THREE.Vector4(0, 0, 150, 0) },
+};
+
+export type GlobalUniforms = typeof G;
+
+/** Uniform block to spread into a material (shares value objects with G). */
+export function globalUniforms(): Record<string, THREE.IUniform> {
+  return G as unknown as Record<string, THREE.IUniform>;
+}
+
+// ---------------------------------------------------------------- GLSL
+
+export const GLSL_COMMON = /* glsl */ `
+precision highp float;
+uniform float uTime;
+uniform vec3 uSunDir;
+uniform vec3 uSunColor;
+uniform vec3 uAmbSky;
+uniform vec3 uAmbGround;
+uniform vec3 uFogColor;
+uniform vec3 uFogSun;
+uniform vec4 uFog;
+uniform vec3 uCamPos;
+uniform sampler2D uNoiseTex;
+uniform sampler2D uCloudTex;
+uniform vec4 uCloud;
+uniform vec4 uWind;
+uniform vec4 uWeather;
+uniform vec4 uWorld;
+uniform vec4 uStorm;
+
+#define saturate(x) clamp(x, 0.0, 1.0)
+vec3 srgb(vec3 c) { return c * (c * (c * 0.305306011 + 0.682171111) + 0.012522878); }
+vec3 hex(float r, float g, float b) { return srgb(vec3(r, g, b) / 255.0); }
+float luma(vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
+float hash12(vec2 p) { vec3 p3 = fract(vec3(p.xyx) * .1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
+
+// world xz -> uv of the zone maps (height, masks)
+vec2 worldUv(vec2 xz) { return (xz - uWorld.x) * uWorld.y; }
+
+// Cloud coverage above a ground point: shared by the sky and by cloud shadows,
+// so the shadow you ride through belongs to a cloud you can look up at.
+float cloudField(vec2 p) {
+  vec2 uv = p * 0.00042 + uCloud.xy;
+  float d = texture2D(uCloudTex, uv).r;
+  return smoothstep(1.0 - uCloud.z - 0.16, 1.0 - uCloud.z + 0.2, d);
+}
+float cloudShadow(vec3 wp) {
+  // slide along the sun ray up to the cloud deck
+  vec2 p = wp.xz + uSunDir.xz * ((420.0 - wp.y) / max(uSunDir.y, 0.25));
+  float c = cloudField(p);
+  // the storm cell throws a hard, heavy shadow
+  float sd = length(wp.xz - uStorm.xy) / uStorm.z;
+  float storm = uStorm.w * (1.0 - smoothstep(0.75, 1.15, sd));
+  return (1.0 - c * uCloud.w) * (1.0 - storm * 0.78);
+}
+
+// Wind gust fronts: long bright bands rolling downwind across the grass.
+float windGust(vec2 xz) {
+  vec2 d = uWind.xy;
+  vec2 p = xz * 0.0052 - d * uTime * 0.04 * uWind.w;
+  float a = texture2D(uCloudTex, p).a;
+  float b = texture2D(uCloudTex, p * 3.3 + 0.37 - d * uTime * 0.03 * uWind.w).b;
+  return smoothstep(0.34, 0.82, a * 0.72 + b * 0.42);
+}
+
+// Sky-blue aerial perspective. Thicker low in the valleys, warmer toward the sun.
+vec3 applyHaze(vec3 col, vec3 wp) {
+  vec3 v = wp - uCamPos;
+  float d = length(v);
+  float hAvg = (wp.y + uCamPos.y) * 0.5;
+  float thick = exp(-max(hAvg - uFog.z, 0.0) * uFog.y);
+  float f = 1.0 - exp(-d * uFog.x * mix(0.3, 1.0, thick));
+  float sunAmt = pow(saturate(dot(v / max(d, 1e-3), uSunDir)), 5.0);
+  vec3 fc = mix(uFogColor, uFogSun, sunAmt * 0.75);
+  return mix(col, fc, saturate(f) * uFog.w);
+}
+`;
+
+export const GLSL_SHADOW = /* glsl */ `
+uniform highp sampler2DShadow uShadowMap;
+uniform mat4 uShadowMatrix;
+uniform vec4 uShadowParams;
+// Brushed shadow: 4 hardware-PCF taps on a rotated disc, the edge broken up by
+// paint noise so cast shadows look laid down with a loaded brush.
+float sunShadow(vec3 wp, float ndl) {
+  vec4 sc = uShadowMatrix * vec4(wp, 1.0);
+  vec3 p = sc.xyz / sc.w;
+  float dist = length(wp.xz - uCamPos.xz);
+  float fade = smoothstep(uShadowParams.y, uShadowParams.z, dist);
+  if (p.x < 0.0 || p.x > 1.0 || p.y < 0.0 || p.y > 1.0 || p.z > 1.0) return 1.0;
+  float bias = uShadowParams.w * (1.0 + 2.5 * (1.0 - saturate(ndl)));
+  float n = texture2D(uNoiseTex, wp.xz * 0.11).a * 6.2831;
+  vec2 r = vec2(cos(n), sin(n)) * uShadowParams.x * 1.6;
+  float s = 0.0;
+  s += texture(uShadowMap, vec3(p.xy + r, p.z - bias));
+  s += texture(uShadowMap, vec3(p.xy - r, p.z - bias));
+  s += texture(uShadowMap, vec3(p.xy + vec2(-r.y, r.x), p.z - bias));
+  s += texture(uShadowMap, vec3(p.xy - vec2(-r.y, r.x), p.z - bias));
+  return mix(s * 0.25, 1.0, fade);
+}
+`;
+
+// The gouache light model. Wide soft terminator pushed around by brush noise,
+// warm key, cool violet fill, no grey anywhere.
+export const GLSL_LIGHT = /* glsl */ `
+struct Paint {
+  vec3 albedo;
+  vec3 N;
+  float shadow;   // cast shadow * cloud shadow (0 dark .. 1 lit)
+  float ao;       // 0..1
+  float wrap;     // 0 hard form .. 1 fully wrapped (foliage, grass)
+  float sheen;    // rim/sheen amount
+  float gloss;    // wet/specular amount
+};
+vec3 paintLight(Paint s, vec3 wp) {
+  vec3 V = normalize(uCamPos - wp);
+  float brush = texture2D(uNoiseTex, wp.xz * 0.037 + wp.y * 0.021).g - 0.5;
+  float ndl = dot(s.N, uSunDir);
+  float t = ndl * 0.5 + 0.5;
+  float lo = mix(0.47, 0.18, s.wrap);
+  float hi = mix(0.66, 0.92, s.wrap);
+  float lit = smoothstep(lo, hi, t + brush * 0.16);
+  lit *= s.shadow;
+  float up = s.N.y * 0.5 + 0.5;
+  vec3 amb = mix(uAmbGround, uAmbSky, up) * mix(0.55, 1.0, s.ao);
+  // bounce: warm light kicked back up into the shadow side near the ground
+  amb += uSunColor * 0.06 * (1.0 - up) * s.shadow;
+  vec3 col = s.albedo * (amb + uSunColor * lit);
+  // sheen: sun-side rim, the back-lit glow on grass, fur and felt
+  float rim = pow(1.0 - saturate(dot(s.N, V)), 3.0);
+  float back = saturate(dot(-V, uSunDir) * 0.5 + 0.5);
+  col += s.albedo * uSunColor * rim * s.sheen * (0.25 + back) * s.shadow;
+  // cool sky rim on the shadow side keeps silhouettes readable
+  col += uAmbSky * rim * 0.22 * (1.0 - lit) * s.ao;
+  if (s.gloss > 0.0) {
+    vec3 H = normalize(V + uSunDir);
+    float sp = pow(saturate(dot(s.N, H)), mix(24.0, 180.0, s.gloss));
+    col += uSunColor * sp * s.gloss * 1.4 * s.shadow;
+  }
+  // lightning: a flat, cold, shadowless flash
+  col += s.albedo * vec3(0.75, 0.82, 1.0) * uWeather.y * 2.2 * (0.4 + 0.6 * up);
+  return col;
+}
+`;
+
+/** Vertex helpers: bilinear height fetch from the R32F height texture. */
+export const GLSL_HEIGHT = /* glsl */ `
+uniform highp sampler2D uHeightTex;
+float terrainHeight(vec2 xz) {
+  vec2 f = (xz - uWorld.x) / uWorld.w;
+  f = clamp(f, vec2(0.0), vec2(uWorld.z - 1.001));
+  ivec2 i = ivec2(floor(f));
+  vec2 t = f - vec2(i);
+  float h00 = texelFetch(uHeightTex, i, 0).r;
+  float h10 = texelFetch(uHeightTex, i + ivec2(1, 0), 0).r;
+  float h01 = texelFetch(uHeightTex, i + ivec2(0, 1), 0).r;
+  float h11 = texelFetch(uHeightTex, i + ivec2(1, 1), 0).r;
+  return mix(mix(h00, h10, t.x), mix(h01, h11, t.x), t.y);
+}
+`;
+
+/** Ground palette shared by the terrain and the grass that grows out of it. */
+export const GLSL_GROUND = /* glsl */ `
+uniform sampler2D uMask1; // r dirt, g gravel, b rock, a snow
+uniform sampler2D uMask2; // r tall grass, g flowers, b forest floor, a wet
+uniform sampler2D uMask3; // r alpine, g hue, b mound turf, a grass cover
+
+// The colour of living grass at a point, before lighting.
+vec3 grassColor(vec2 xz, vec4 m2, vec4 m3, float n) {
+  vec3 meadow = mix(hex(74., 138., 46.), hex(128., 176., 58.), n);
+  // big slow hue drifts so no two hillsides are the same green
+  meadow = mix(meadow, hex(96., 160., 74.), smoothstep(0.35, 0.75, m3.g) * 0.55);
+  vec3 tall = mix(hex(112., 138., 50.), hex(178., 172., 70.), n);
+  vec3 alpine = mix(hex(66., 142., 84.), hex(120., 178., 92.), n);
+  vec3 turf = mix(hex(128., 140., 66.), hex(172., 166., 88.), n);
+  vec3 floorC = mix(hex(38., 74., 44.), hex(60., 98., 52.), n);
+  vec3 lush = mix(hex(52., 128., 52.), hex(92., 168., 60.), n);
+  vec3 c = meadow;
+  c = mix(c, alpine, m3.r * 0.85);
+  c = mix(c, lush, m2.a * 0.7);
+  c = mix(c, turf, m3.b * 0.8);
+  c = mix(c, tall, m2.r);
+  c = mix(c, floorC, m2.b * 0.85);
+  return c;
+}
+`;
+
+export const VERT_STD_PARS = /* glsl */ `
+varying vec3 vWorld;
+varying vec3 vNormal;
+`;
+
+/** Depth-only material for the sun shadow pass (static + instanced). */
+export function makeDepthMaterial(): THREE.ShaderMaterial {
+  return new THREE.ShaderMaterial({
+    vertexShader: /* glsl */ `
+      void main() {
+        vec4 p = vec4(position, 1.0);
+        #ifdef USE_INSTANCING
+          p = instanceMatrix * p;
+        #endif
+        gl_Position = projectionMatrix * viewMatrix * modelMatrix * p;
+      }`,
+    fragmentShader: /* glsl */ `void main() { gl_FragColor = vec4(1.0); }`,
+    side: THREE.DoubleSide,
+    colorWrite: false,
+  });
+}

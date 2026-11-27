@@ -1,0 +1,286 @@
+// The one material every solid thing wears: props, trees, rocks, characters.
+// Albedo comes from vertex colours (procedural meshes paint themselves), the
+// light model is the shared gouache one.
+
+import * as THREE from 'three';
+import { GLSL_COMMON, GLSL_LIGHT, GLSL_SHADOW, globalUniforms } from './globals.ts';
+
+export interface PaintOpts {
+  /** Metres of sway at full weight (uses aData.x as weight). */
+  sway?: number;
+  /** Snow settles on up-facing surfaces above the snow line. */
+  snow?: boolean;
+  wrap?: number;
+  sheen?: number;
+  gloss?: number;
+  doubleSide?: boolean;
+  /** Strength of painted tone-blocking noise (0..1). */
+  brush?: number;
+  /** World-space scale of that noise. */
+  brushScale?: number;
+  /** Per-instance tint variation 0..1 (instanced meshes). */
+  vary?: number;
+  /** Skinned mesh (adds three's skinning chunks). */
+  skinned?: boolean;
+  /** aData.y is an emissive weight; colour is the vertex colour. */
+  emissive?: number;
+  transparent?: boolean;
+  /** Fade out near the camera (first person body parts, close foliage). */
+  nearFade?: boolean;
+  receiveShadow?: boolean;
+  extraUniforms?: Record<string, THREE.IUniform>;
+}
+
+export function paintMaterial(o: PaintOpts = {}): THREE.ShaderMaterial {
+  const defines: Record<string, string | number> = {};
+  if (o.sway) defines.SWAY = 1;
+  if (o.snow) defines.SNOW = 1;
+  if (o.skinned) defines.SKINNED = 1;
+  if (o.vary) defines.VARY = 1;
+  if (o.receiveShadow !== false) defines.RECEIVE = 1;
+  if (o.nearFade) defines.NEARFADE = 1;
+  const mat = new THREE.ShaderMaterial({
+    defines,
+    uniforms: {
+      ...globalUniforms(),
+      uSway: { value: o.sway ?? 0 },
+      uWrap: { value: o.wrap ?? 0.15 },
+      uSheen: { value: o.sheen ?? 0.1 },
+      uGloss: { value: o.gloss ?? 0 },
+      uBrush: { value: new THREE.Vector2(o.brush ?? 0.14, o.brushScale ?? 0.9) },
+      uVary: { value: o.vary ?? 0 },
+      uEmissive: { value: o.emissive ?? 0 },
+      /** rgb multiply, a = flash-to-white amount (hit flash). */
+      uTint: { value: new THREE.Vector4(1, 1, 1, 0) },
+      uOpacity: { value: 1 },
+      ...(o.extraUniforms ?? {}),
+    },
+    vertexShader: /* glsl */ `
+      ${GLSL_COMMON}
+      attribute vec3 aColor;
+      attribute vec2 aData;
+      uniform float uSway;
+      uniform float uVary;
+      varying vec3 vWorld;
+      varying vec3 vNormal;
+      varying vec3 vColor;
+      varying vec2 vData;
+      #ifdef SKINNED
+        #include <skinning_pars_vertex>
+      #endif
+      void main() {
+        vec3 transformed = position;
+        vec3 objectNormal = normal;
+        #ifdef SKINNED
+          #include <skinbase_vertex>
+          #include <skinnormal_vertex>
+          #include <skinning_vertex>
+        #endif
+        mat4 m = modelMatrix;
+        #ifdef USE_INSTANCING
+          m = modelMatrix * instanceMatrix;
+        #endif
+        vec4 wp = m * vec4(transformed, 1.0);
+        vec3 origin = m[3].xyz;
+        vColor = aColor;
+        #ifdef VARY
+          float hv = hash12(origin.xz * 0.37);
+          float hv2 = hash12(origin.zx * 0.91 + 3.0);
+          vColor *= 1.0 + (hv - 0.5) * uVary;
+          vColor = mix(vColor, vColor.gbr, (hv2 - 0.5) * uVary * 0.18);
+        #endif
+        #ifdef SWAY
+          float g = windGust(origin.xz);
+          float ph = origin.x * 0.31 + origin.z * 0.17;
+          float s = (0.25 + g * 0.75) * uWind.z;
+          vec2 sw = uWind.xy * s + vec2(sin(uTime * 1.7 + ph), cos(uTime * 1.3 + ph * 1.3)) * 0.22 * (0.4 + uWind.z);
+          // leaves flutter at a finer scale
+          sw += vec2(sin(uTime * 5.1 + wp.y * 2.0 + ph * 3.0), cos(uTime * 4.3 + wp.x * 2.0)) * 0.035;
+          wp.xz += sw * aData.x * uSway * length(m[1].xyz);
+        #endif
+        vWorld = wp.xyz;
+        vNormal = normalize(mat3(m) * objectNormal);
+        vData = aData;
+        gl_Position = projectionMatrix * viewMatrix * wp;
+      }`,
+    fragmentShader: /* glsl */ `
+      ${GLSL_COMMON}
+      ${GLSL_SHADOW}
+      ${GLSL_LIGHT}
+      uniform float uWrap, uSheen, uGloss, uEmissive, uOpacity;
+      uniform vec2 uBrush;
+      uniform vec4 uTint;
+      varying vec3 vWorld;
+      varying vec3 vNormal;
+      varying vec3 vColor;
+      varying vec2 vData;
+      void main() {
+        vec3 N = normalize(vNormal);
+        if (!gl_FrontFacing) N = -N;
+        vec3 alb = vColor * uTint.rgb;
+        // tone blocking: values laid in as strokes, not gradients
+        vec3 bp = vWorld * uBrush.y;
+        float b = texture2D(uNoiseTex, bp.xz * 0.11 + bp.y * 0.07).g * 0.6 + texture2D(uNoiseTex, bp.zy * 0.13 + bp.x * 0.05).b * 0.4;
+        alb *= 1.0 + (smoothstep(0.3, 0.7, b) - 0.5) * uBrush.x * 2.0;
+        #ifdef SNOW
+          float snowLine = smoothstep(96.0, 124.0, vWorld.y + (b - 0.5) * 30.0);
+          float sn = snowLine * smoothstep(0.25, 0.6, N.y + (b - 0.5) * 0.4);
+          alb = mix(alb, hex(244., 247., 255.), sn);
+        #endif
+        Paint s;
+        s.albedo = alb;
+        s.N = N;
+        float sh = cloudShadow(vWorld);
+        #ifdef RECEIVE
+          sh *= sunShadow(vWorld + N * 0.06, dot(N, uSunDir));
+        #endif
+        s.shadow = sh;
+        s.ao = 1.0;
+        s.wrap = uWrap;
+        s.sheen = uSheen;
+        s.gloss = uGloss + uWeather.x * 0.25;
+        vec3 col = paintLight(s, vWorld);
+        col += vColor * vData.y * uEmissive;
+        col = mix(col, vec3(2.4, 2.2, 1.9), uTint.a);
+        float alpha = uOpacity;
+        #ifdef NEARFADE
+          alpha *= smoothstep(0.25, 0.7, length(vWorld - uCamPos));
+          if (alpha < 0.02) discard;
+        #endif
+        gl_FragColor = vec4(applyHaze(col, vWorld), alpha);
+      }`,
+    side: o.doubleSide ? THREE.DoubleSide : THREE.FrontSide,
+    transparent: !!o.transparent,
+  });
+  return mat;
+}
+
+// ---------------------------------------------------------------- Mesh builder
+
+/** Accumulates painted triangles (position, normal, colour, data) into a geometry. */
+export class MeshBuilder {
+  pos: number[] = [];
+  nor: number[] = [];
+  col: number[] = [];
+  dat: number[] = [];
+  idx: number[] = [];
+  /** Extra per-vertex channels for skinning. */
+  skinIndex: number[] = [];
+  skinWeight: number[] = [];
+  private m = new THREE.Matrix4();
+  private nm = new THREE.Matrix3();
+  private v = new THREE.Vector3();
+  private stack: THREE.Matrix4[] = [];
+  /** Current bone pair + weight used for new vertices (skinned meshes). */
+  bone: [number, number, number] = [0, 0, 0];
+
+  get count(): number {
+    return this.pos.length / 3;
+  }
+  push(): this {
+    this.stack.push(this.m.clone());
+    return this;
+  }
+  pop(): this {
+    this.m.copy(this.stack.pop()!);
+    this.nm.getNormalMatrix(this.m);
+    return this;
+  }
+  reset(): this {
+    this.m.identity();
+    this.nm.identity();
+    return this;
+  }
+  translate(x: number, y: number, z: number): this {
+    this.m.multiply(new THREE.Matrix4().makeTranslation(x, y, z));
+    return this;
+  }
+  rotate(x: number, y: number, z: number): this {
+    this.m.multiply(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(x, y, z, 'YXZ')));
+    this.nm.getNormalMatrix(this.m);
+    return this;
+  }
+  scale(x: number, y: number, z: number): this {
+    this.m.multiply(new THREE.Matrix4().makeScale(x, y, z));
+    this.nm.getNormalMatrix(this.m);
+    return this;
+  }
+
+  vert(x: number, y: number, z: number, nx: number, ny: number, nz: number, c: THREE.Color | number[], d0 = 0, d1 = 0): number {
+    const v = this.v.set(x, y, z).applyMatrix4(this.m);
+    this.pos.push(v.x, v.y, v.z);
+    v.set(nx, ny, nz).applyMatrix3(this.nm).normalize();
+    this.nor.push(v.x, v.y, v.z);
+    if (Array.isArray(c)) this.col.push(c[0], c[1], c[2]);
+    else this.col.push(c.r, c.g, c.b);
+    this.dat.push(d0, d1);
+    this.skinIndex.push(this.bone[0], this.bone[1], 0, 0);
+    this.skinWeight.push(1 - this.bone[2], this.bone[2], 0, 0);
+    return this.count - 1;
+  }
+  tri(a: number, b: number, c: number): void {
+    this.idx.push(a, b, c);
+  }
+  quad(a: number, b: number, c: number, d: number): void {
+    this.idx.push(a, b, c, a, c, d);
+  }
+
+  /**
+   * Append a three.js geometry, transformed by the current matrix. `paint`
+   * picks a colour (and optional data) per vertex from its local position
+   * and normal.
+   */
+  add(
+    geo: THREE.BufferGeometry,
+    paint: THREE.Color | ((p: THREE.Vector3, n: THREE.Vector3, out: THREE.Color, data: [number, number]) => void),
+    data: [number, number] = [0, 0],
+  ): this {
+    const g = geo.index ? geo : geo;
+    const p = g.getAttribute('position');
+    let n = g.getAttribute('normal');
+    if (!n) {
+      g.computeVertexNormals();
+      n = g.getAttribute('normal');
+    }
+    const base = this.count;
+    const lp = new THREE.Vector3();
+    const ln = new THREE.Vector3();
+    const c = new THREE.Color();
+    const d: [number, number] = [0, 0];
+    for (let i = 0; i < p.count; i++) {
+      lp.fromBufferAttribute(p, i);
+      ln.fromBufferAttribute(n, i);
+      d[0] = data[0];
+      d[1] = data[1];
+      if (typeof paint === 'function') paint(lp, ln, c, d);
+      else c.copy(paint);
+      this.vert(lp.x, lp.y, lp.z, ln.x, ln.y, ln.z, c, d[0], d[1]);
+    }
+    if (g.index) {
+      const ix = g.index;
+      for (let i = 0; i < ix.count; i++) this.idx.push(base + ix.getX(i));
+    } else {
+      for (let i = 0; i < p.count; i++) this.idx.push(base + i);
+    }
+    return this;
+  }
+
+  build(skinned = false): THREE.BufferGeometry {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(this.pos, 3));
+    g.setAttribute('normal', new THREE.Float32BufferAttribute(this.nor, 3));
+    g.setAttribute('aColor', new THREE.Float32BufferAttribute(this.col, 3));
+    g.setAttribute('aData', new THREE.Float32BufferAttribute(this.dat, 2));
+    if (skinned) {
+      g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(this.skinIndex, 4));
+      g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(this.skinWeight, 4));
+    }
+    g.setIndex(this.count > 65535 ? new THREE.Uint32BufferAttribute(this.idx, 1) : new THREE.Uint16BufferAttribute(this.idx, 1));
+    g.computeBoundingSphere();
+    g.computeBoundingBox();
+    return g;
+  }
+}
+
+/** sRGB hex -> linear THREE.Color (vertex colours are linear). */
+export const col = (hex: number, mul = 1): THREE.Color => new THREE.Color(hex).multiplyScalar(mul);

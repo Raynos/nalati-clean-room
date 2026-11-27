@@ -1,0 +1,514 @@
+// Renderer, frame graph and quality scaling.
+//
+//   sun shadow pass (own depth target, hardware PCF)
+//   -> scene into an HDR multisampled target
+//   -> bloom pyramid
+//   -> composite: tonemap, gouache grade, vignette, paper tooth, screen FX
+//
+// Built for a phone GPU first: one shadow map, one scene pass, a small bloom
+// chain, dynamic resolution that holds the frame rate.
+
+import * as THREE from 'three';
+import { G, makeDepthMaterial } from '../gfx/globals.ts';
+import { makeCloudTexture, makeNoiseTexture } from '../gfx/textures.ts';
+import { clamp, damp } from './math.ts';
+
+export interface Quality {
+  name: 'low' | 'medium' | 'high' | 'ultra';
+  maxDpr: number;
+  msaa: number;
+  shadowSize: number;
+  shadowRange: number;
+  bloomLevels: number;
+  grass: number; // density multiplier
+  grassRange: number; // metres
+  herd: number; // wild herd size
+  trees: number; // density multiplier
+}
+
+export const QUALITIES: Record<Quality['name'], Quality> = {
+  low: { name: 'low', maxDpr: 1.25, msaa: 0, shadowSize: 1024, shadowRange: 38, bloomLevels: 3, grass: 0.45, grassRange: 90, herd: 90, trees: 0.7 },
+  medium: { name: 'medium', maxDpr: 1.6, msaa: 2, shadowSize: 1536, shadowRange: 46, bloomLevels: 4, grass: 0.7, grassRange: 120, herd: 140, trees: 0.85 },
+  high: { name: 'high', maxDpr: 2, msaa: 4, shadowSize: 2048, shadowRange: 56, bloomLevels: 5, grass: 1, grassRange: 150, herd: 200, trees: 1 },
+  ultra: { name: 'ultra', maxDpr: 2, msaa: 4, shadowSize: 4096, shadowRange: 80, bloomLevels: 5, grass: 1.4, grassRange: 190, herd: 260, trees: 1 },
+};
+
+export const IS_TOUCH = typeof window !== 'undefined' && ('ontouchstart' in window || navigator.maxTouchPoints > 0);
+export const IS_IOS =
+  typeof navigator !== 'undefined' && (/iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1));
+
+export function pickQuality(): Quality {
+  const q = new URLSearchParams(location.search).get('q') as Quality['name'] | null;
+  if (q && QUALITIES[q]) return QUALITIES[q];
+  if (IS_TOUCH) {
+    // recent iPhones (the test device is an iPhone 17 Pro) run the high tier
+    const big = Math.max(screen.width, screen.height) * (window.devicePixelRatio || 1);
+    return big >= 2500 ? QUALITIES.high : QUALITIES.medium;
+  }
+  return QUALITIES.high;
+}
+
+interface ShadowProxy {
+  src: THREE.Object3D;
+  proxy: THREE.Mesh;
+  sync?: (proxy: THREE.Mesh) => void;
+}
+
+const FS_VERT = /* glsl */ `
+varying vec2 vUv;
+void main() { vUv = position.xy * 0.5 + 0.5; gl_Position = vec4(position.xy, 0.0, 1.0); }`;
+
+export class Engine {
+  readonly canvas: HTMLCanvasElement;
+  readonly renderer: THREE.WebGLRenderer;
+  readonly scene = new THREE.Scene();
+  readonly camera = new THREE.PerspectiveCamera(60, 1, 0.12, 9000);
+  quality: Quality;
+
+  width = 1;
+  height = 1;
+  dpr = 1;
+  /** Dynamic resolution factor on top of dpr. */
+  renderScale = 1;
+  /** Off while capturing screenshots so every look is at full quality. */
+  dynamicRes = !new URLSearchParams(location.search).has('shots');
+  portrait = true;
+
+  // shadows
+  readonly shadowScene = new THREE.Scene();
+  readonly shadowCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 1, 400);
+  private shadowRT!: THREE.WebGLRenderTarget;
+  private proxies: ShadowProxy[] = [];
+  readonly depthMaterial = makeDepthMaterial();
+  /** Point the shadow box is centred on (set by the game each frame). */
+  readonly shadowFocus = new THREE.Vector3();
+
+  // post
+  private sceneRT!: THREE.WebGLRenderTarget;
+  private bloomRTs: THREE.WebGLRenderTarget[] = [];
+  private fsGeo = new THREE.BufferGeometry();
+  private fsMesh: THREE.Mesh;
+  private fsScene = new THREE.Scene();
+  private fsCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+  private matDown: THREE.ShaderMaterial;
+  private matUp: THREE.ShaderMaterial;
+  private matFinal: THREE.ShaderMaterial;
+
+  /** Screen-space feel controls, animated by gameplay. */
+  readonly fx = {
+    exposure: 1,
+    saturation: 1.06,
+    contrast: 1.05,
+    vignette: 0.32,
+    bloom: 0.7,
+    /** Radial speed blur 0..1 (gallop). */
+    speed: 0,
+    /** Additive colour flash (hits, lightning, level-up). */
+    flash: new THREE.Color(0, 0, 0),
+    /** 0..1 desaturate + darken (death, low hp pulse). */
+    grey: 0,
+    /** Tint multiply (storm, dungeon, eagle vision). */
+    tint: new THREE.Color(1, 1, 1),
+    /** Letterbox / focus pull strength for first person aim. */
+    focus: 0,
+    /** Chromatic punch on heavy impacts 0..1. */
+    punch: 0,
+  };
+
+  // frame timing
+  private frameMs = 16;
+  private slowFrames = 0;
+  private fastFrames = 0;
+  fps = 60;
+  drawCalls = 0;
+  triangles = 0;
+
+  constructor(canvas: HTMLCanvasElement, quality: Quality) {
+    this.canvas = canvas;
+    this.quality = quality;
+    this.renderer = new THREE.WebGLRenderer({
+      canvas,
+      antialias: false,
+      alpha: false,
+      depth: false,
+      stencil: false,
+      powerPreference: 'high-performance',
+      preserveDrawingBuffer: new URLSearchParams(location.search).has('shots'),
+    });
+    this.renderer.autoClear = false;
+    this.renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
+    this.renderer.info.autoReset = false;
+    this.renderer.sortObjects = true;
+    this.scene.matrixWorldAutoUpdate = true;
+    this.shadowScene.matrixWorldAutoUpdate = false;
+
+    G.uNoiseTex.value = makeNoiseTexture(256);
+    G.uCloudTex.value = makeCloudTexture(256);
+
+    this.fsGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3));
+    this.matDown = new THREE.ShaderMaterial({
+      uniforms: { tMap: { value: null }, uTexel: { value: new THREE.Vector2() }, uThreshold: { value: 0 } },
+      vertexShader: FS_VERT,
+      fragmentShader: /* glsl */ `
+        varying vec2 vUv; uniform sampler2D tMap; uniform vec2 uTexel; uniform float uThreshold;
+        void main() {
+          vec3 c = texture2D(tMap, vUv).rgb * 0.5;
+          c += texture2D(tMap, vUv + uTexel * vec2(-1.0, -1.0)).rgb * 0.125;
+          c += texture2D(tMap, vUv + uTexel * vec2( 1.0, -1.0)).rgb * 0.125;
+          c += texture2D(tMap, vUv + uTexel * vec2(-1.0,  1.0)).rgb * 0.125;
+          c += texture2D(tMap, vUv + uTexel * vec2( 1.0,  1.0)).rgb * 0.125;
+          if (uThreshold > 0.0) {
+            // soft knee: only what is brighter than paper white blooms
+            float l = max(c.r, max(c.g, c.b));
+            float k = max(l - uThreshold, 0.0);
+            c *= k / max(l, 1e-4);
+            c = min(c, vec3(12.0));
+          }
+          gl_FragColor = vec4(c, 1.0);
+        }`,
+      depthTest: false,
+      depthWrite: false,
+    });
+    this.matUp = new THREE.ShaderMaterial({
+      uniforms: { tMap: { value: null }, uTexel: { value: new THREE.Vector2() } },
+      vertexShader: FS_VERT,
+      fragmentShader: /* glsl */ `
+        varying vec2 vUv; uniform sampler2D tMap; uniform vec2 uTexel;
+        void main() {
+          vec3 c = texture2D(tMap, vUv + uTexel * vec2(-1.0, 0.0)).rgb + texture2D(tMap, vUv + uTexel * vec2(1.0, 0.0)).rgb
+                 + texture2D(tMap, vUv + uTexel * vec2(0.0, -1.0)).rgb + texture2D(tMap, vUv + uTexel * vec2(0.0, 1.0)).rgb;
+          c = c * 0.125 + texture2D(tMap, vUv).rgb * 0.5;
+          gl_FragColor = vec4(c, 1.0);
+        }`,
+      depthTest: false,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      transparent: true,
+    });
+    this.matFinal = new THREE.ShaderMaterial({
+      uniforms: {
+        tScene: { value: null },
+        tBloom: { value: null },
+        uNoiseTex: G.uNoiseTex,
+        uRes: { value: new THREE.Vector2() },
+        uExposure: { value: 1 },
+        uSat: { value: 1 },
+        uContrast: { value: 1 },
+        uVignette: { value: 0.3 },
+        uBloom: { value: 0.5 },
+        uSpeed: { value: 0 },
+        uFlash: { value: this.fx.flash },
+        uGrey: { value: 0 },
+        uTint: { value: this.fx.tint },
+        uFocus: { value: 0 },
+        uPunch: { value: 0 },
+        uTime: G.uTime,
+      },
+      vertexShader: FS_VERT,
+      fragmentShader: /* glsl */ `
+        varying vec2 vUv;
+        uniform sampler2D tScene; uniform sampler2D tBloom; uniform sampler2D uNoiseTex;
+        uniform vec2 uRes; uniform float uExposure, uSat, uContrast, uVignette, uBloom, uSpeed, uGrey, uFocus, uPunch, uTime;
+        uniform vec3 uFlash, uTint;
+        vec3 tonemap(vec3 c) {
+          // hue-preserving filmic shoulder: bright paint stays coloured, never chalky
+          float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
+          float w = 3.6;
+          float tl = l * (1.0 + l / (w * w)) / (1.0 + l);
+          vec3 a = c * (tl / max(l, 1e-4));
+          vec3 b = c * (1.0 + c / (w * w)) / (1.0 + c);
+          return mix(a, b, 0.45);
+        }
+        void main() {
+          vec2 uv = vUv;
+          vec2 cdir = uv - 0.5;
+          float r2 = dot(cdir, cdir);
+          vec3 col;
+          if (uSpeed > 0.01) {
+            // radial streak toward the edges: the world tearing past at a gallop
+            float amt = uSpeed * 0.035 * smoothstep(0.02, 0.4, r2);
+            float j = texture2D(uNoiseTex, uv * uRes / 256.0).a;
+            col = vec3(0.0);
+            for (int i = 0; i < 5; i++) {
+              float t = (float(i) + j) / 5.0;
+              col += texture2D(tScene, uv - cdir * amt * t).rgb;
+            }
+            col *= 0.2;
+          } else {
+            col = texture2D(tScene, uv).rgb;
+          }
+          if (uPunch > 0.01) {
+            vec2 o = cdir * uPunch * 0.012;
+            col.r = texture2D(tScene, uv + o).r;
+            col.b = texture2D(tScene, uv - o).b;
+          }
+          vec3 bloom = texture2D(tBloom, uv).rgb;
+          col += bloom * uBloom;
+          col *= uExposure * uTint;
+          col += uFlash;
+          col = tonemap(col);
+          col = pow(max(col, 0.0), vec3(1.0 / 2.2));
+          // gouache grade: violet in the darks, warm cream in the lights
+          float l = dot(col, vec3(0.299, 0.587, 0.114));
+          col = mix(vec3(l), col, uSat);
+          col += vec3(0.012, 0.0, 0.03) * (1.0 - smoothstep(0.0, 0.45, l));
+          col *= mix(vec3(1.0), vec3(1.03, 1.0, 0.95), smoothstep(0.55, 1.0, l));
+          col = (col - 0.5) * uContrast + 0.5;
+          col = mix(col, vec3(l * 0.55), uGrey);
+          // vignette, slightly taller than wide so portrait frames feel composed
+          vec2 vd = cdir * vec2(1.0, 0.88);
+          float vig = smoothstep(0.18, 0.78, dot(vd, vd) * 1.9);
+          col *= 1.0 - vig * (uVignette + uFocus * 0.35);
+          // paper tooth: fixed to the screen, like pigment sitting on rough board
+          float tooth = texture2D(uNoiseTex, uv * uRes / 620.0).r - 0.5;
+          float grain = texture2D(uNoiseTex, uv * uRes / 256.0 + fract(uTime * 7.31)).a - 0.5;
+          col += tooth * 0.014 + grain * 0.01;
+          gl_FragColor = vec4(col, 1.0);
+        }`,
+      depthTest: false,
+      depthWrite: false,
+    });
+    this.fsMesh = new THREE.Mesh(this.fsGeo, this.matFinal);
+    this.fsMesh.frustumCulled = false;
+    this.fsScene.add(this.fsMesh);
+
+    this.buildShadow();
+    this.resize();
+    window.addEventListener('resize', () => this.resize());
+    window.addEventListener('orientationchange', () => setTimeout(() => this.resize(), 120));
+    window.visualViewport?.addEventListener('resize', () => this.resize());
+  }
+
+  private buildShadow(): void {
+    const s = this.quality.shadowSize;
+    this.shadowRT?.dispose();
+    const depth = new THREE.DepthTexture(s, s, THREE.UnsignedIntType);
+    depth.compareFunction = THREE.LessEqualCompare;
+    depth.magFilter = THREE.LinearFilter;
+    depth.minFilter = THREE.LinearFilter;
+    this.shadowRT = new THREE.WebGLRenderTarget(s, s, { depthTexture: depth, depthBuffer: true, format: THREE.RGBAFormat, type: THREE.UnsignedByteType });
+    this.shadowRT.texture.minFilter = THREE.NearestFilter;
+    this.shadowRT.texture.magFilter = THREE.NearestFilter;
+    G.uShadowMap.value = depth;
+    G.uShadowParams.value.set(1 / s, this.quality.shadowRange * 0.82, this.quality.shadowRange * 0.98, 0.0016);
+  }
+
+  setQuality(q: Quality): void {
+    this.quality = q;
+    this.buildShadow();
+    this.resize();
+  }
+
+  resize(): void {
+    const w = Math.max(1, Math.round(window.visualViewport?.width ?? window.innerWidth));
+    const h = Math.max(1, Math.round(window.visualViewport?.height ?? window.innerHeight));
+    this.width = w;
+    this.height = h;
+    this.portrait = h >= w;
+    this.dpr = Math.min(window.devicePixelRatio || 1, this.quality.maxDpr);
+    this.renderer.setPixelRatio(1);
+    this.renderer.setSize(Math.round(w * this.dpr), Math.round(h * this.dpr), false);
+    this.canvas.style.width = w + 'px';
+    this.canvas.style.height = h + 'px';
+    this.camera.aspect = w / h;
+    this.camera.updateProjectionMatrix();
+    this.buildTargets();
+  }
+
+  private buildTargets(): void {
+    const w = Math.max(2, Math.round(this.width * this.dpr * this.renderScale));
+    const h = Math.max(2, Math.round(this.height * this.dpr * this.renderScale));
+    this.sceneRT?.dispose();
+    this.sceneRT = new THREE.WebGLRenderTarget(w, h, {
+      type: THREE.HalfFloatType,
+      format: THREE.RGBAFormat,
+      samples: this.quality.msaa,
+      depthBuffer: true,
+      stencilBuffer: false,
+    });
+    this.sceneRT.texture.minFilter = THREE.LinearFilter;
+    this.sceneRT.texture.magFilter = THREE.LinearFilter;
+    for (const rt of this.bloomRTs) rt.dispose();
+    this.bloomRTs = [];
+    let bw = w >> 1;
+    let bh = h >> 1;
+    for (let i = 0; i < this.quality.bloomLevels; i++) {
+      const rt = new THREE.WebGLRenderTarget(Math.max(2, bw), Math.max(2, bh), { type: THREE.HalfFloatType, format: THREE.RGBAFormat, depthBuffer: false });
+      rt.texture.minFilter = THREE.LinearFilter;
+      rt.texture.magFilter = THREE.LinearFilter;
+      this.bloomRTs.push(rt);
+      bw >>= 1;
+      bh >>= 1;
+    }
+    (this.matFinal.uniforms.uRes.value as THREE.Vector2).set(this.width * this.dpr, this.height * this.dpr);
+  }
+
+  /**
+   * Register a shadow caster. The proxy lives in the shadow scene and shares
+   * the source's geometry and world matrix, so nothing is duplicated.
+   */
+  castShadow(src: THREE.Mesh, material?: THREE.Material, sync?: (proxy: THREE.Mesh) => void): THREE.Mesh {
+    let proxy: THREE.Mesh;
+    const mat = material ?? this.depthMaterial;
+    if ((src as THREE.InstancedMesh).isInstancedMesh) {
+      const im = src as THREE.InstancedMesh;
+      const p = new THREE.InstancedMesh(im.geometry, mat, im.count);
+      p.instanceMatrix = im.instanceMatrix;
+      if (im.boundingSphere) p.boundingSphere = im.boundingSphere;
+      else p.frustumCulled = false;
+      proxy = p;
+    } else if ((src as THREE.SkinnedMesh).isSkinnedMesh) {
+      const sm = src as THREE.SkinnedMesh;
+      const p = new THREE.SkinnedMesh(sm.geometry, mat);
+      p.bind(sm.skeleton, sm.bindMatrix);
+      p.frustumCulled = false;
+      proxy = p;
+    } else {
+      proxy = new THREE.Mesh(src.geometry, mat);
+      proxy.frustumCulled = src.frustumCulled;
+    }
+    proxy.matrixAutoUpdate = false;
+    proxy.matrixWorldAutoUpdate = false;
+    proxy.matrixWorld = src.matrixWorld;
+    this.shadowScene.add(proxy);
+    this.proxies.push({ src, proxy, sync });
+    return proxy;
+  }
+
+  removeShadow(src: THREE.Object3D): void {
+    for (let i = this.proxies.length - 1; i >= 0; i--) {
+      if (this.proxies[i].src === src) {
+        this.shadowScene.remove(this.proxies[i].proxy);
+        this.proxies.splice(i, 1);
+      }
+    }
+  }
+
+  private static visible(o: THREE.Object3D | null): boolean {
+    while (o) {
+      if (!o.visible) return false;
+      o = o.parent;
+    }
+    return true;
+  }
+
+  private readonly _v = new THREE.Vector3();
+  private readonly _m = new THREE.Matrix4();
+  private readonly _bias = new THREE.Matrix4().set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1);
+
+  private renderShadows(): void {
+    const r = this.quality.shadowRange;
+    const cam = this.shadowCam;
+    const sun = G.uSunDir.value;
+    cam.left = -r;
+    cam.right = r;
+    cam.top = r;
+    cam.bottom = -r;
+    cam.near = 1;
+    cam.far = 420;
+    cam.updateProjectionMatrix();
+    // snap the focus to shadow texels so the edges do not swim as you move
+    cam.position.set(0, 0, 0);
+    cam.up.set(0, 1, 0);
+    cam.lookAt(-sun.x, -sun.y, -sun.z);
+    cam.updateMatrixWorld(true);
+    const texel = (2 * r) / this.quality.shadowSize;
+    this._m.copy(cam.matrixWorld).invert();
+    this._v.copy(this.shadowFocus).applyMatrix4(this._m);
+    this._v.x = Math.round(this._v.x / texel) * texel;
+    this._v.y = Math.round(this._v.y / texel) * texel;
+    this._v.applyMatrix4(cam.matrixWorld);
+    cam.position.copy(this._v).addScaledVector(sun, 200);
+    cam.updateMatrixWorld(true);
+    cam.matrixWorldInverse.copy(cam.matrixWorld).invert();
+    G.uShadowMatrix.value.copy(this._bias).multiply(cam.projectionMatrix).multiply(cam.matrixWorldInverse);
+
+    for (const p of this.proxies) {
+      p.proxy.visible = Engine.visible(p.src);
+      if ((p.src as THREE.InstancedMesh).isInstancedMesh) (p.proxy as THREE.InstancedMesh).count = (p.src as THREE.InstancedMesh).count;
+      p.sync?.(p.proxy);
+    }
+    this.renderer.setRenderTarget(this.shadowRT);
+    this.renderer.clear(true, true, false);
+    this.renderer.render(this.shadowScene, cam);
+  }
+
+  private blit(mat: THREE.ShaderMaterial, target: THREE.WebGLRenderTarget | null): void {
+    this.fsMesh.material = mat;
+    this.renderer.setRenderTarget(target);
+    this.renderer.render(this.fsScene, this.fsCam);
+  }
+
+  render(dt: number): void {
+    const r = this.renderer;
+    r.info.reset();
+    G.uCamPos.value.copy(this.camera.position);
+
+    this.renderShadows();
+
+    r.setRenderTarget(this.sceneRT);
+    r.setClearColor(0x000000, 1);
+    r.clear(true, true, false);
+    r.render(this.scene, this.camera);
+    this.drawCalls = r.info.render.calls;
+    this.triangles = r.info.render.triangles;
+
+    // bloom: threshold + down, then tent-filtered up
+    const levels = this.bloomRTs.length;
+    let src: THREE.Texture = this.sceneRT.texture;
+    for (let i = 0; i < levels; i++) {
+      const rt = this.bloomRTs[i];
+      this.matDown.uniforms.tMap.value = src;
+      (this.matDown.uniforms.uTexel.value as THREE.Vector2).set(1 / rt.width, 1 / rt.height);
+      this.matDown.uniforms.uThreshold.value = i === 0 ? 1.55 : 0;
+      this.blit(this.matDown, rt);
+      src = rt.texture;
+    }
+    for (let i = levels - 1; i > 0; i--) {
+      const rt = this.bloomRTs[i - 1];
+      this.matUp.uniforms.tMap.value = this.bloomRTs[i].texture;
+      (this.matUp.uniforms.uTexel.value as THREE.Vector2).set(1 / this.bloomRTs[i].width, 1 / this.bloomRTs[i].height);
+      this.blit(this.matUp, rt);
+    }
+
+    const u = this.matFinal.uniforms;
+    u.tScene.value = this.sceneRT.texture;
+    u.tBloom.value = this.bloomRTs[0].texture;
+    u.uExposure.value = this.fx.exposure;
+    u.uSat.value = this.fx.saturation;
+    u.uContrast.value = this.fx.contrast;
+    u.uVignette.value = this.fx.vignette;
+    u.uBloom.value = this.fx.bloom / Math.max(1, levels * 0.5);
+    u.uSpeed.value = this.fx.speed;
+    u.uGrey.value = this.fx.grey;
+    u.uFocus.value = this.fx.focus;
+    u.uPunch.value = this.fx.punch;
+    this.blit(this.matFinal, null);
+
+    this.tuneResolution(dt);
+  }
+
+  /** Hold the frame rate by trading resolution, never by dropping the world. */
+  private tuneResolution(dt: number): void {
+    if (!this.dynamicRes) return;
+    const ms = dt * 1000;
+    this.frameMs = damp(this.frameMs, ms, 4, dt);
+    this.fps = 1000 / Math.max(1, this.frameMs);
+    if (ms > 21) this.slowFrames++;
+    else this.slowFrames = Math.max(0, this.slowFrames - 1);
+    if (ms < 17.2) this.fastFrames++;
+    else this.fastFrames = 0;
+    let next = this.renderScale;
+    if (this.slowFrames > 24) {
+      next = clamp(this.renderScale - 0.1, 0.55, 1);
+      this.slowFrames = 0;
+    } else if (this.fastFrames > 240) {
+      next = clamp(this.renderScale + 0.05, 0.55, 1);
+      this.fastFrames = 0;
+    }
+    if (next !== this.renderScale) {
+      this.renderScale = next;
+      this.buildTargets();
+    }
+  }
+}

@@ -113,7 +113,7 @@ function road(id: string, name: string, kind: 'road' | 'trail', half: number, ct
 }
 
 export const ROADS: Road[] = [
-  road('south', 'River Road', 'road', 2.6, [P(0, 312), P(0, 250), P(3, 222), P(0, 186), P(-5, 150), P(-9, 118), P(-7, 82), P(-3, 42), P(0, 0)]),
+  road('south', 'River Road', 'road', 2.6, [P(0, 312), P(0, 250), P(3, 216), P(0, 176), P(-5, 142), P(-9, 114), P(-7, 80), P(-3, 42), P(0, 0)]),
   road('north', 'Panlong Road', 'road', 2.6, [
     P(0, 0), P(13, -27), P(-5, -56), P(-21, -86), P(-2, -114), P(21, -140), P(9, -170), P(-11, -198), P(-4, -226), P(0, -250), P(0, -312),
   ]),
@@ -129,7 +129,7 @@ export const ROADS: Road[] = [
   road('kurgan', 'Mound Path', 'trail', 1.6, [P(92, -5), P(104, 26), P(122, 52), P(132, 80), P(128, 106)]),
   road('ridge', 'Shepherds Ramp', 'trail', 1.6, [P(198, -3), P(206, -34), P(196, -66), P(176, -92), P(160, -112), P(138, -120)]),
   road('plateau', 'Herd Track', 'trail', 1.5, [P(138, -120), P(160, -146), P(188, -168), P(214, -196), P(232, -226)]),
-  road('meadow', 'Hunters Trail', 'trail', 1.3, [P(-9, 118), P(-48, 112), P(-92, 96), P(-134, 104), P(-172, 92)]),
+  road('meadow', 'Hunters Trail', 'trail', 1.3, [P(-9, 114), P(-40, 84), P(-92, 70), P(-134, 84), P(-172, 96)]),
 ];
 const roadById = new Map(ROADS.map((r) => [r.id, r]));
 export const getRoad = (id: string): Road => roadById.get(id)!;
@@ -138,10 +138,10 @@ export const getRoad = (id: string): Road => roadById.get(id)!;
 
 /** Braided river: three channels that part around gravel bars and rejoin. */
 function riverZ(x: number, braid: number): number {
-  const main = 188 + 13 * Math.sin(x / 74 + 1.1) + 5 * Math.sin(x / 29 + 0.4);
+  const main = 172 + 12 * Math.sin(x / 74 + 1.1) + 4 * Math.sin(x / 29 + 0.4);
   if (braid === 0) return main;
-  if (braid === 1) return main + 17 * Math.sin(x / 47 + 0.3) + 4;
-  return main - 15 * Math.sin(x / 58 + 2.2) - 5;
+  if (braid === 1) return main + 12 * Math.sin(x / 47 + 0.3) + 3;
+  return main - 11 * Math.sin(x / 58 + 2.2) - 3;
 }
 export const RIVER: P2[][] = [0, 1, 2].map((b) => {
   const pts: P2[] = [];
@@ -160,7 +160,7 @@ export const riverCentreZ = (x: number): number => riverZ(x, 0);
 export const STREAM: P2[] = catmull(
   [
     P(-152, -166), P(-140, -153), P(-132, -134), P(-112, -122), P(-102, -98), P(-80, -80), P(-68, -54), P(-46, -34),
-    P(-36, 0), P(-40, 34), P(-52, 70), P(-56, 108), P(-46, 142), P(-40, 172),
+    P(-36, 0), P(-34, 34), P(-30, 68), P(-36, 104), P(-44, 134), P(-40, 162),
   ],
   10,
 );
@@ -205,11 +205,20 @@ interface Pad {
 }
 const PADS: Pad[] = [
   { x: 36, z: 96, r: 30, soft: 22, y: 0.4 }, // camp
-  { x: -74, z: 126, r: 30, soft: 16, y: -0.6 }, // kokpar field
+  { x: -74, z: 108, r: 28, soft: 16, y: -0.4 }, // kokpar field
   { x: -84, z: -108, r: 10, soft: 10 }, // eagle hunter's clearing
   { x: 150, z: -150, r: 12, soft: 14 }, // herders' summer yurt on the plateau
   { x: 0, z: 0, r: 9, soft: 10, y: 0 }, // crossroads
 ];
+
+/** True within `margin` metres of a levelled pad (camp, arenas, clearings). */
+export function nearPad(x: number, z: number, margin: number): boolean {
+  for (let i = 0; i < PADS.length; i++) {
+    const p = PADS[i];
+    if (Math.hypot(x - p.x, z - p.z) < p.r + margin) return true;
+  }
+  return false;
+}
 
 export type PoiKind =
   | 'entrance' | 'camp' | 'npc' | 'landmark' | 'vista' | 'arena' | 'den' | 'dungeon' | 'activity' | 'cache' | 'secret';
@@ -232,8 +241,8 @@ export const POIS: Poi[] = [
   { id: 'gate_north', name: 'Pass of Winds', kind: 'entrance', x: 0, z: -244, r: 8, known: true },
   { id: 'gate_east', name: 'Kings Road', kind: 'entrance', x: 244, z: 0, r: 8, known: true },
   { id: 'gate_west', name: 'Wolf Road', kind: 'entrance', x: -244, z: 0, r: 8, known: true },
-  { id: 'start', name: 'The Ford', kind: 'landmark', x: 1.5, z: 228, r: 8, known: true, desc: 'Where the road from the lowlands meets the Künes river.' },
-  { id: 'bridge', name: 'Künes Bridge', kind: 'landmark', x: 0, z: 187, r: 12, known: true },
+  { id: 'start', name: 'The Ford', kind: 'landmark', x: 1.5, z: 226, r: 8, known: true, desc: 'Where the road from the lowlands meets the Künes river.' },
+  { id: 'bridge', name: 'Künes Bridge', kind: 'landmark', x: 0, z: 176, r: 14, known: true },
   { id: 'camp', name: 'Aq Bulaq Camp', kind: 'camp', x: 36, z: 96, r: 34, known: true, desc: 'White felt yurts of the summer aul.' },
   { id: 'ribbon_pole', name: 'Ribbon Pole', kind: 'landmark', x: 34, z: 92, r: 5 },
   { id: 'elder_yurt', name: "Elder's Yurt", kind: 'npc', x: 46, z: 80, r: 6 },
@@ -242,16 +251,16 @@ export const POIS: Poi[] = [
   { id: 'smith', name: 'Tack & Blades', kind: 'npc', x: 26, z: 112, r: 5 },
   { id: 'healer_yurt', name: "Healer's Yurt", kind: 'npc', x: 54, z: 112, r: 5 },
   { id: 'campfire', name: 'Camp Fire', kind: 'activity', x: 38, z: 100, r: 5, desc: 'Rest here to pass the hours.' },
-  { id: 'kokpar_field', name: 'Kokpar Field', kind: 'activity', x: -74, z: 126, r: 30 },
+  { id: 'kokpar_field', name: 'Kokpar Field', kind: 'activity', x: -74, z: 108, r: 28 },
   { id: 'race_valley', name: 'Valley Sprint', kind: 'activity', x: -9, z: 62, r: 6 },
   { id: 'race_dragon', name: 'Coiling Dragon Run', kind: 'activity', x: 26, z: -136, r: 6 },
   { id: 'race_sky', name: 'Sky Circuit', kind: 'activity', x: 146, z: -124, r: 6 },
   { id: 'crossroads', name: 'Crossroads Cairn', kind: 'landmark', x: 0, z: 0, r: 12, known: true },
   { id: 'wolf_meadows', name: 'Wolf Meadows', kind: 'landmark', x: -120, z: 70, r: 60, desc: 'Grass taller than a saddle. The packs hunt here.' },
-  { id: 'wolf_den', name: 'Den of the Grey Mother', kind: 'den', x: -196, z: 122, r: 16 },
+  { id: 'wolf_den', name: 'Den of the Grey Mother', kind: 'den', x: -200, z: 104, r: 16 },
   { id: 'lone_tree', name: 'The Wishing Elm', kind: 'landmark', x: -128, z: 44, r: 8 },
-  { id: 'poplar_grove', name: 'Poplar Shallows', kind: 'landmark', x: -150, z: 168, r: 30 },
-  { id: 'reed_marsh', name: 'Heron Marsh', kind: 'landmark', x: 150, z: 172, r: 30 },
+  { id: 'poplar_grove', name: 'Poplar Shallows', kind: 'landmark', x: -150, z: 218, r: 30 },
+  { id: 'reed_marsh', name: 'Heron Marsh', kind: 'landmark', x: 150, z: 214, r: 30 },
   { id: 'kurgan_field', name: 'Field of Kings', kind: 'landmark', x: 150, z: 70, r: 80, desc: 'Burial mounds of riders older than any song.' },
   { id: 'stone_ring', name: 'Circle of the Watchers', kind: 'arena', x: 190, z: 138, r: 16 },
   { id: 'barrow_door', name: 'Barrow of the Forty', kind: 'dungeon', x: 112, z: 64, r: 6 },
@@ -389,22 +398,31 @@ export function baseHeight(x: number, z: number): number {
     }
   }
 
-  // --- the snow range: mostly beyond the zone, the wall on the horizon
+  // --- far country beyond the zone: green foothills layering into haze, the
+  //     snow range a pale wall on the northern horizon
   {
-    const n = smoothstep(-205, -470, z + (fbm(x * 0.006, 0.5, 2, 13) - 0.5) * 130);
-    if (n > 0) {
-      const r = ridged(x * 0.0058 + 7, z * 0.0058, 5, 14);
-      const peaks = 170 + r * 420 + (fbm(x * 0.02, z * 0.02, 3, 15) - 0.5) * 55;
-      // keep the Pass of Winds open where the north road leaves
-      const pass = 1 - Math.exp(-(x * x) / (2 * 30 * 30)) * smoothstep(-330, -250, z);
-      h = lerp(h, Math.max(h, peaks), n * pass);
+    const dsq = Math.max(Math.abs(x), Math.abs(z));
+    const out = smoothstep(262, 470, dsq);
+    if (out > 0) {
+      const dr = Math.hypot(x, z);
+      let hills = 18 + fbm(x * 0.0034 + 3, z * 0.0034, 4, 18) * (70 + 0.15 * dr) + (fbm(x * 0.013, z * 0.013, 3, 26) - 0.5) * 26;
+      // the snow range: north, wrapping east and west
+      const nr = smoothstep(-640, -1500, z + (fbm(x * 0.0016, 0.5, 2, 13) - 0.5) * 420 - Math.abs(x) * 0.22);
+      if (nr > 0) {
+        const r = ridged(x * 0.0021 + 7, z * 0.0021, 5, 14);
+        hills = lerp(hills, 150 + r * 560 + (fbm(x * 0.008, z * 0.008, 3, 15) - 0.5) * 90, nr);
+      }
+      const side = smoothstep(1500, 3200, Math.abs(x)) * smoothstep(900, -400, z);
+      if (side > 0) hills = lerp(hills, Math.max(hills, 120 + ridged(x * 0.0017, z * 0.0017 + 3, 4, 17) * 420), side);
+      // the roads leave through open valleys
+      const vx = Math.exp(-(x * x) / (2 * 46 * 46)) * smoothstep(1500, 300, Math.abs(z));
+      const vz = Math.exp(-(z * z) / (2 * 46 * 46)) * smoothstep(1500, 300, Math.abs(x));
+      hills *= 1 - 0.88 * Math.max(vx, vz);
+      // the river keeps its bed east and west
+      const rv = Math.exp(-Math.pow(z - riverZ(clamp(x, -330, 330), 0), 2) / (2 * 60 * 60));
+      hills = lerp(hills, -7.2, rv * 0.95);
+      h = lerp(h, hills, out);
     }
-    // far ranges east and west too, lower, so the valley feels held
-    const e = smoothstep(285, 620, Math.abs(x) + (fbm(z * 0.006, 2.5, 2, 16) - 0.5) * 120) * smoothstep(330, 120, z);
-    if (e > 0) h = lerp(h, Math.max(h, 60 + ridged(x * 0.005, z * 0.005 + 3, 4, 17) * 300), e * (1 - Math.exp(-(z * z) / (2 * 34 * 34)) * smoothstep(330, 250, Math.abs(x))));
-    // southern foothills beyond the river
-    const s = smoothstep(290, 560, z);
-    if (s > 0) h = lerp(h, Math.max(h, 20 + fbm(x * 0.006 + 1, z * 0.006, 4, 18) * 170), s * (1 - Math.exp(-(x * x) / (2 * 30 * 30)) * smoothstep(340, 250, z)));
   }
 
   // --- north-east corner crag inside the zone: Eagle's Tooth
@@ -431,7 +449,7 @@ export function baseHeight(x: number, z: number): number {
   }
 
   // --- south bank: low poplar hills climbing back to road level
-  const sb = smoothstep(212, 250, z);
+  const sb = smoothstep(200, 236, z);
   h = lerp(h, 0.6 + (fbm(x * 0.02, z * 0.02 + 8, 3, 21) - 0.45) * 9 * smoothstep(30, 110, Math.abs(x)), sb);
 
   // --- the braided river
@@ -440,8 +458,8 @@ export function baseHeight(x: number, z: number): number {
     const dz = Math.abs(z - zc - 1);
     if (dz < 62) {
       const dmin = braidDist(x, z);
-      const reach = 17 + (fbm(x * 0.03, z * 0.03, 3, 25) - 0.5) * 16;
-      const corridor = smoothstep(reach + 12, reach, dmin); // gravel flats
+      const reach = 12 + (fbm(x * 0.03, z * 0.03, 3, 25) - 0.5) * 14;
+      const corridor = smoothstep(reach + 10, reach, dmin); // gravel flats
       const flats = -6.9 + (fbm(x * 0.09, z * 0.09, 2, 22) - 0.5) * 0.9 + vnoise(x * 0.5, z * 0.5, 23) * 0.12;
       h = lerp(h, flats, corridor);
       const cw = 6.5 + 2.5 * Math.sin(x * 0.05);
@@ -451,7 +469,7 @@ export function baseHeight(x: number, z: number): number {
 
   // --- the stream down Snow Lotus Valley, past the crossroads to the river
   if (streamField.query(x, z, tmp)) {
-    h -= 1.25 * smoothstep(3.4, 0.9, tmp.d) * smoothstep(175, 160, z);
+    h -= 1.25 * smoothstep(3.4, 0.9, tmp.d) * smoothstep(160, 146, z);
   }
 
   // --- tarn on the plateau
@@ -658,7 +676,7 @@ export class Zone {
     {
       const d = Math.hypot(x - 36, z - 96);
       pad = Math.max(pad, (1 - smoothstep(14, 30, d + (n2 - 0.5) * 12)) * 0.75);
-      const k = Math.hypot(x + 74, z - 126);
+      const k = Math.hypot(x + 74, z - 108);
       pad = Math.max(pad, (1 - smoothstep(20, 30, k + (n2 - 0.5) * 10)) * 0.45);
     }
     out.pad = pad;
@@ -669,7 +687,7 @@ export class Zone {
     let wet = smoothstep(52, 22, dr + (n1 - 0.5) * 20) * (1 - out.gravel);
     if (streamField.query(x, z, tmp)) {
       wet = Math.max(wet, smoothstep(9, 2, tmp.d) * 0.8);
-      out.gravel = Math.max(out.gravel, smoothstep(2.6, 1.2, tmp.d) * smoothstep(176, 160, z));
+      out.gravel = Math.max(out.gravel, smoothstep(2.6, 1.2, tmp.d) * smoothstep(160, 146, z));
     }
     const ld = lakeDist(x, z);
     out.gravel = Math.max(out.gravel, smoothstep(LAKE.r + 3, LAKE.r - 3, ld));
@@ -681,7 +699,7 @@ export class Zone {
 
     // rock on steep ground, snow up high
     const rockN = (n2 - 0.5) * 0.25;
-    out.rock = smoothstep(0.86, 1.2, slope + rockN) + smoothstep(96, 132, h + n1 * 30) * smoothstep(0.35, 0.7, slope + rockN);
+    out.rock = smoothstep(1.2, 1.6, slope + rockN) + smoothstep(96, 132, h + n1 * 30) * smoothstep(0.35, 0.7, slope + rockN);
     out.rock = clamp01(out.rock);
     out.snow = clamp01(smoothstep(104, 128, h + (n1 - 0.5) * 34 - slope * 9) * (1 - smoothstep(1.3, 1.9, slope)));
 

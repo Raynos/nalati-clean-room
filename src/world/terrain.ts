@@ -1,0 +1,338 @@
+// Terrain: the 2 m height grid as one mesh, three baked biome masks, and a
+// ring of far country (snow range, foothills) so the valley sits in a world.
+
+import * as THREE from 'three';
+import { G, GLSL_COMMON, GLSL_GROUND, GLSL_LIGHT, GLSL_SHADOW, globalUniforms } from '../gfx/globals.ts';
+import { CELL, GRID_MIN, GRID_N, type Zone, baseHeight, newSurface } from './layout.ts';
+
+export const MASK_N = 416;
+
+export interface TerrainBuild {
+  mesh: THREE.Mesh;
+  backdrop: THREE.Mesh;
+  material: THREE.ShaderMaterial;
+}
+
+/** Bake the height texture and biome masks. Yields so a loading bar can move. */
+export function* bakeMaps(zone: Zone): Generator<number> {
+  const n = GRID_N;
+  const hTex = new THREE.DataTexture(zone.heights, n, n, THREE.RedFormat, THREE.FloatType);
+  hTex.magFilter = hTex.minFilter = THREE.NearestFilter;
+  hTex.needsUpdate = true;
+  G.uHeightTex.value = hTex;
+  G.uWorld.value.set(GRID_MIN, 1 / ((n - 1) * CELL), n, CELL);
+
+  const m = MASK_N;
+  const d1 = new Uint8Array(m * m * 4);
+  const d2 = new Uint8Array(m * m * 4);
+  const d3 = new Uint8Array(m * m * 4);
+  const s = newSurface();
+  const ext = (n - 1) * CELL;
+  for (let j = 0; j < m; j++) {
+    const z = GRID_MIN + ((j + 0.5) / m) * ext;
+    for (let i = 0; i < m; i++) {
+      const x = GRID_MIN + ((i + 0.5) / m) * ext;
+      zone.surfaceAt(x, z, s);
+      const o = (j * m + i) * 4;
+      const water = zone.waterDepthAt(x, z) > 0.05 ? 1 : 0;
+      d1[o] = Math.max(s.road, s.pad) * 255;
+      d1[o + 1] = s.gravel * 255;
+      d1[o + 2] = s.rock * 255;
+      d1[o + 3] = s.snow * 255;
+      d2[o] = s.tall * 255;
+      d2[o + 1] = s.flower * 255;
+      d2[o + 2] = s.forest * 255;
+      d2[o + 3] = s.wet * 255;
+      const cover = (1 - Math.max(s.road, s.pad * 0.9)) * (1 - s.gravel) * (1 - s.rock) * (1 - s.snow) * (1 - water) * (1 - s.forest * 0.55);
+      d3[o] = s.alpine * 255;
+      d3[o + 1] = s.hue * 255;
+      d3[o + 2] = s.mound * 255;
+      d3[o + 3] = Math.max(0, Math.min(1, cover)) * 255;
+    }
+    if ((j & 31) === 31) yield j / m;
+  }
+  const mk = (d: Uint8Array): THREE.DataTexture => {
+    const t = new THREE.DataTexture(d, m, m, THREE.RGBAFormat, THREE.UnsignedByteType);
+    t.magFilter = THREE.LinearFilter;
+    t.minFilter = THREE.LinearMipmapLinearFilter;
+    t.generateMipmaps = true;
+    t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping;
+    t.needsUpdate = true;
+    return t;
+  };
+  G.uMask1.value = mk(d1);
+  G.uMask2.value = mk(d2);
+  G.uMask3.value = mk(d3);
+  yield 1;
+}
+
+const TERRAIN_VERT = /* glsl */ `
+varying vec3 vWorld;
+varying vec3 vNormal;
+void main() {
+  vWorld = position;
+  vNormal = normal;
+  gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.0);
+}`;
+
+const TERRAIN_FRAG = /* glsl */ `
+${GLSL_COMMON}
+${GLSL_SHADOW}
+${GLSL_LIGHT}
+${GLSL_GROUND}
+varying vec3 vWorld;
+varying vec3 vNormal;
+uniform float uGrassRange;
+uniform vec4 uHoleA; // xz centre, half extents: cut-outs for the barrow doors
+uniform vec4 uHoleB;
+
+void main() {
+  vec2 xz = vWorld.xz;
+  if (abs(xz.x - uHoleA.x) < uHoleA.z && abs(xz.y - uHoleA.y) < uHoleA.w) discard;
+  if (length(xz - uHoleB.xy) < uHoleB.z) discard;
+  vec2 uv = worldUv(xz);
+  vec4 m1 = texture2D(uMask1, uv);
+  vec4 m2 = texture2D(uMask2, uv);
+  vec4 m3 = texture2D(uMask3, uv);
+  vec3 N = normalize(vNormal);
+  float dist = length(vWorld - uCamPos);
+
+  float nBlotch = texture2D(uNoiseTex, xz * 0.013).r;
+  float nMid = texture2D(uNoiseTex, xz * 0.06).g;
+  float nFine = texture2D(uNoiseTex, xz * 0.33).g;
+  float nStreak = texture2D(uNoiseTex, vec2(xz.x * 0.05 + xz.y * 0.021, xz.y * 0.05 - xz.x * 0.021)).b;
+  float nn = nBlotch * 0.55 + nMid * 0.45;
+
+  // living ground
+  vec3 grass = grassColor(xz, m2, m3, nn);
+  float far = smoothstep(uGrassRange * 0.45, uGrassRange * 0.95, dist);
+  // near: the soil under the blades, darker; far: the lit canopy itself
+  vec3 col = grass * mix(0.84, 1.0, far);
+  // far-field wildflower drifts: specks of colour melting into the hills
+  float fl = m2.g * smoothstep(0.45, 0.8, nFine + m2.g * 0.35);
+  vec3 flCol = mix(hex(250., 208., 62.), hex(168., 104., 214.), smoothstep(0.42, 0.58, m3.g));
+  flCol = mix(flCol, hex(244., 242., 236.), smoothstep(0.62, 0.74, m3.g));
+  col = mix(col, flCol, fl * 0.5 * far);
+  // gust sheen rolling over the far canopy
+  float gust = windGust(xz);
+  col *= 1.0 + gust * 0.32 * far * m3.a;
+
+  // trodden earth
+  float dirtW = smoothstep(0.32, 0.62, m1.r + (nMid - 0.5) * 0.45);
+  vec3 dirt = mix(hex(124., 92., 62.), hex(178., 142., 98.), nStreak * 0.6 + nBlotch * 0.4);
+  col = mix(col, dirt, dirtW);
+  // river stones
+  float gravW = smoothstep(0.3, 0.6, m1.g + (nMid - 0.5) * 0.35);
+  float pebble = smoothstep(0.35, 0.7, nFine);
+  vec3 grav = mix(hex(132., 130., 132.), hex(206., 200., 188.), pebble * 0.7 + nBlotch * 0.3);
+  col = mix(col, grav, gravW);
+  // rock: steep ground, violet-grey with warm strata
+  float slopeRock = smoothstep(0.6, 0.44, N.y + (nMid - 0.5) * 0.14);
+  float rockW = max(smoothstep(0.35, 0.65, m1.b + (nMid - 0.5) * 0.4), slopeRock);
+  float strata = texture2D(uNoiseTex, vec2(dot(xz, vec2(0.021, 0.017)), vWorld.y * 0.05)).r;
+  vec3 rock = mix(hex(92., 92., 112.), hex(152., 148., 148.), strata * 0.45 + nMid * 0.3 + nBlotch * 0.25);
+  rock = mix(rock, hex(120., 132., 96.), smoothstep(0.6, 0.85, nMid) * 0.35 * (1.0 - m1.a)); // lichen
+  col = mix(col, rock, rockW);
+  // snow
+  float snowW = smoothstep(0.35, 0.6, m1.a + (nMid - 0.5) * 0.3) * smoothstep(0.42, 0.62, N.y + (nFine - 0.5) * 0.2);
+  col = mix(col, hex(244., 247., 255.), snowW);
+
+  // close-up grain: grit and pebbles that fade out with distance
+  float nearK = 1.0 - smoothstep(6.0, 40.0, dist);
+  float grit = texture2D(uNoiseTex, xz * 1.7).a * 0.5 + texture2D(uNoiseTex, xz * 0.9).g * 0.5;
+  float bareK = max(dirtW, max(gravW, rockW));
+  col *= 1.0 + (grit - 0.5) * 0.5 * nearK * bareK;
+  float stones = smoothstep(0.72, 0.8, texture2D(uNoiseTex, xz * 0.47 + 0.3).g) * dirtW * (1.0 - gravW);
+  col = mix(col, dirt * 1.35, stones * 0.5 * nearK);
+
+  // rain darkens and glosses bare ground
+  float bare = max(dirtW, max(gravW, rockW)) * (1.0 - snowW);
+  col *= 1.0 - uWeather.x * 0.3 * bare;
+
+  // detail normal so rock and earth catch light like thick paint
+  vec3 Nd = N;
+  float e = 0.35;
+  float hx = texture2D(uNoiseTex, (xz + vec2(e, 0.0)) * 0.11).g - texture2D(uNoiseTex, (xz - vec2(e, 0.0)) * 0.11).g;
+  float hz = texture2D(uNoiseTex, (xz + vec2(0.0, e)) * 0.11).g - texture2D(uNoiseTex, (xz - vec2(0.0, e)) * 0.11).g;
+  Nd = normalize(N + vec3(-hx, 0.0, -hz) * (0.5 + rockW * 2.2 + gravW * 1.2) * (1.0 - snowW * 0.7));
+
+  Paint s;
+  s.albedo = col;
+  s.N = Nd;
+  float ndl = dot(N, uSunDir);
+  s.shadow = sunShadow(vWorld, ndl) * cloudShadow(vWorld);
+  s.ao = 1.0 - m2.b * 0.45;
+  s.wrap = mix(0.55, 0.12, max(rockW, max(dirtW * 0.7, gravW * 0.6)));
+  s.wrap = mix(s.wrap, 0.35, snowW);
+  s.sheen = 0.0;
+  s.gloss = uWeather.x * 0.5 * bare + snowW * 0.12;
+  vec3 lit = paintLight(s, vWorld);
+  gl_FragColor = vec4(applyHaze(lit, vWorld), 1.0);
+}`;
+
+const BACK_VERT = /* glsl */ `
+varying vec3 vWorld;
+varying vec3 vNormal;
+void main() {
+  vWorld = position;
+  vNormal = normal;
+  gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.0);
+}`;
+
+const BACK_FRAG = /* glsl */ `
+${GLSL_COMMON}
+${GLSL_LIGHT}
+varying vec3 vWorld;
+varying vec3 vNormal;
+void main() {
+  vec2 xz = vWorld.xz;
+  vec3 N = normalize(vNormal);
+  float nBig = texture2D(uNoiseTex, xz * 0.0009).r;
+  float nMid = texture2D(uNoiseTex, xz * 0.0047).g;
+  float nFine = texture2D(uNoiseTex, xz * 0.021).g;
+  float y = vWorld.y;
+  vec3 grass = mix(hex(74., 138., 46.), hex(128., 176., 58.), nBig * 0.6 + nMid * 0.4);
+  grass = mix(grass, hex(96., 160., 74.), nBig * 0.5);
+  grass = mix(grass, hex(150., 164., 84.), smoothstep(230., 330., y)); // high pasture goes tawny
+  // spruce stands on the shady middle slopes, serrated so they read as trees
+  float band = smoothstep(8., 34., y) * (1.0 - smoothstep(210., 280., y + nMid * 60.));
+  float shady = smoothstep(-0.3, 0.25, N.z * 0.9 + (nBig - 0.5) * 1.5);
+  float slopeOk = smoothstep(0.985, 0.94, N.y);
+  float forest = smoothstep(0.34, 0.5, band * shady * slopeOk * (0.5 + nMid) + (nFine - 0.5) * 0.2);
+  vec3 col = mix(grass, mix(hex(28., 60., 46.), hex(44., 82., 58.), nFine), forest);
+  float blot = texture2D(uNoiseTex, xz * 0.003 + y * 0.004).r;
+  float rockW = max(smoothstep(0.7, 0.52, N.y + (nMid - 0.5) * 0.16), smoothstep(300., 380., y + nMid * 70.));
+  vec3 rock = mix(hex(104., 98., 128.), hex(162., 150., 150.), blot * 0.6 + nFine * 0.4);
+  col = mix(col, rock, rockW);
+  float snowW = smoothstep(330., 400., y + (nMid - 0.5) * 130. + (nFine - 0.5) * 30.) * smoothstep(0.25, 0.55, N.y + (nFine - 0.5) * 0.25);
+  snowW = max(snowW, smoothstep(440., 540., y + (nMid - 0.5) * 80.) * smoothstep(0.1, 0.35, N.y));
+  col = mix(col, hex(246., 249., 255.), snowW);
+  Paint s;
+  s.albedo = col;
+  s.N = normalize(N + vec3(nFine - 0.5, 0.0, nMid - 0.5) * 0.3 * rockW);
+  s.shadow = cloudShadow(vWorld);
+  s.ao = 1.0 - forest * 0.3;
+  s.wrap = mix(0.5, 0.1, rockW);
+  s.wrap = mix(s.wrap, 0.3, snowW);
+  s.sheen = 0.0;
+  s.gloss = 0.0;
+  vec3 lit = paintLight(s, vWorld);
+  gl_FragColor = vec4(applyHaze(lit, vWorld), 1.0);
+}`;
+
+export function buildTerrain(zone: Zone, grassRange: number): TerrainBuild {
+  const n = GRID_N;
+  const pos = new Float32Array(n * n * 3);
+  const nor = new Float32Array(n * n * 3);
+  const h = zone.heights;
+  for (let j = 0; j < n; j++) {
+    for (let i = 0; i < n; i++) {
+      const k = j * n + i;
+      const o = k * 3;
+      pos[o] = GRID_MIN + i * CELL;
+      pos[o + 1] = h[k];
+      pos[o + 2] = GRID_MIN + j * CELL;
+      const hl = h[j * n + Math.max(0, i - 1)];
+      const hr = h[j * n + Math.min(n - 1, i + 1)];
+      const hu = h[Math.max(0, j - 1) * n + i];
+      const hd = h[Math.min(n - 1, j + 1) * n + i];
+      const nx = hl - hr;
+      const nz = hu - hd;
+      const ny = 2 * CELL;
+      const inv = 1 / Math.hypot(nx, ny, nz);
+      nor[o] = nx * inv;
+      nor[o + 1] = ny * inv;
+      nor[o + 2] = nz * inv;
+    }
+  }
+  const idx = new Uint32Array((n - 1) * (n - 1) * 6);
+  let q = 0;
+  for (let j = 0; j < n - 1; j++) {
+    for (let i = 0; i < n - 1; i++) {
+      const a = j * n + i;
+      const b = a + 1;
+      const c = a + n;
+      const d = c + 1;
+      // alternate the diagonal so ridgelines do not show a grain
+      if ((i + j) & 1) {
+        idx[q++] = a; idx[q++] = c; idx[q++] = b;
+        idx[q++] = b; idx[q++] = c; idx[q++] = d;
+      } else {
+        idx[q++] = a; idx[q++] = c; idx[q++] = d;
+        idx[q++] = a; idx[q++] = d; idx[q++] = b;
+      }
+    }
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
+  geo.setIndex(new THREE.BufferAttribute(idx, 1));
+  geo.computeBoundingSphere();
+  geo.computeBoundingBox();
+
+  const material = new THREE.ShaderMaterial({
+    uniforms: {
+      ...globalUniforms(),
+      uGrassRange: { value: grassRange },
+      uHoleA: { value: new THREE.Vector4(9999, 9999, 0, 0) },
+      uHoleB: { value: new THREE.Vector4(9999, 9999, 0, 0) },
+    },
+    vertexShader: TERRAIN_VERT,
+    fragmentShader: TERRAIN_FRAG,
+  });
+  const mesh = new THREE.Mesh(geo, material);
+  mesh.frustumCulled = false;
+  mesh.matrixAutoUpdate = false;
+
+  // ---- far country: square rings growing outward
+  const per = 96; // points per side
+  const rings: number[] = [];
+  let sHalf = -GRID_MIN - 3;
+  while (sHalf < 9000) {
+    rings.push(sHalf);
+    sHalf *= sHalf < 2600 ? 1.05 : 1.13;
+  }
+  const loop = per * 4;
+  const bp = new Float32Array(rings.length * loop * 3);
+  for (let r = 0; r < rings.length; r++) {
+    const sz = rings[r];
+    for (let k = 0; k < loop; k++) {
+      const side = Math.floor(k / per);
+      const t = ((k % per) / per) * 2 - 1;
+      let x = 0;
+      let z = 0;
+      if (side === 0) { x = t * sz; z = -sz; }
+      else if (side === 1) { x = sz; z = t * sz; }
+      else if (side === 2) { x = -t * sz; z = sz; }
+      else { x = -sz; z = -t * sz; }
+      const o = (r * loop + k) * 3;
+      bp[o] = x;
+      // first ring tucks under the zone mesh edge
+      bp[o + 1] = r === 0 ? zone.heightAt(x, z) - 0.8 : baseHeight(x, z) - (r === 1 ? 0.3 : 0);
+      bp[o + 2] = z;
+    }
+  }
+  const bi = new Uint32Array((rings.length - 1) * loop * 6);
+  q = 0;
+  for (let r = 0; r < rings.length - 1; r++) {
+    for (let k = 0; k < loop; k++) {
+      const a = r * loop + k;
+      const b = r * loop + ((k + 1) % loop);
+      const cc = a + loop;
+      const d = b + loop;
+      bi[q++] = a; bi[q++] = b; bi[q++] = cc;
+      bi[q++] = b; bi[q++] = d; bi[q++] = cc;
+    }
+  }
+  const bgeo = new THREE.BufferGeometry();
+  bgeo.setAttribute('position', new THREE.BufferAttribute(bp, 3));
+  bgeo.setIndex(new THREE.BufferAttribute(bi, 1));
+  bgeo.computeVertexNormals();
+  const bmat = new THREE.ShaderMaterial({ uniforms: globalUniforms(), vertexShader: BACK_VERT, fragmentShader: BACK_FRAG });
+  const backdrop = new THREE.Mesh(bgeo, bmat);
+  backdrop.frustumCulled = false;
+  backdrop.matrixAutoUpdate = false;
+  backdrop.renderOrder = -10;
+
+  return { mesh, backdrop, material };
+}
