@@ -7,6 +7,7 @@ import { Sky } from './world/sky.ts';
 import { Grass } from './world/grass.ts';
 import { buildWater } from './world/water.ts';
 import { Flora } from './world/flora.ts';
+import { HORSE, HORSE_COATS, QuadMesh, newAnim, strideLength } from './actors/quadruped.ts';
 
 async function boot(): Promise<void> {
   const canvas = document.getElementById('game') as HTMLCanvasElement;
@@ -26,6 +27,19 @@ async function boot(): Promise<void> {
   const flora = new Flora(zone, engine);
   engine.scene.add(flora.group);
 
+  // --- temporary: a line of horses to judge the rig
+  const horses = new QuadMesh(HORSE, 16, engine);
+  engine.scene.add(horses.mesh);
+  const anims = Array.from({ length: 8 }, () => newAnim());
+  horses.count = 8;
+  for (let i = 0; i < 8; i++) horses.setCoat(i, HORSE_COATS[i % HORSE_COATS.length], i * 0.137 + 0.1);
+  const hdbg = { gaits: [0, 0, 1, 2, 3, 4, 4, 0], rear: [0, 0, 0, 0, 0, 0, 0, 1], head: [0, -1, 0, 0, 0, 0, 0, 0], yaw: [1.2, -0.9, 1.57, 1.57, 1.57, 1.57, 0.6, 1.0], phase: -1, dphase: 0, x: 1.5, z: 224, sp: 2.6 };
+  const model = params.has('model');
+  if (model) {
+    grass.group.visible = false;
+    Object.assign(hdbg, { gaits: [0, 0, 0, 0, 0, 0, 0, 0], rear: [0, 0, 0, 0, 0, 0, 0, 0], head: [0, 0, 0, 0, 0, 0, 0, 0], yaw: [1.57, 0.55, 2.6, -1.57, 0, 3.14, 1.57, 1.57], x: -74, z: 108, sp: 3.3 });
+  }
+
   if (params.has('hour')) sky.hour = Number(params.get('hour'));
   if (params.has('freeze')) sky.rate = 0;
 
@@ -36,7 +50,7 @@ async function boot(): Promise<void> {
     const [x, z, yaw, pitch, h] = c.split(',').map(Number);
     Object.assign(view, { x, z, yaw: yaw ?? 0, pitch: pitch ?? 0, h: h ?? 1.7 });
   }
-  const dbg = { engine, sky, zone, view, G, THREE, flora };
+  const dbg = { engine, sky, zone, view, G, THREE, flora, hdbg };
   (window as unknown as { __dbg: typeof dbg }).__dbg = dbg;
 
   let last = performance.now();
@@ -51,6 +65,19 @@ async function boot(): Promise<void> {
     cam.rotation.set(view.pitch, view.yaw, 0, 'YXZ');
     cam.updateMatrixWorld();
     engine.shadowFocus.copy(cam.position);
+    for (let i = 0; i < 8; i++) {
+      const a = anims[i];
+      a.gait = hdbg.gaits[i];
+      a.rear = hdbg.rear[i];
+      a.head = hdbg.head[i];
+      if (hdbg.phase >= 0) a.phase = hdbg.phase + i * hdbg.dphase;
+      else a.phase += (dt * [0, 1.6, 3.2, 6, 14][Math.round(a.gait)]) / strideLength(HORSE, a.gait);
+      const hx = hdbg.x + (i - 3.5) * hdbg.sp;
+      const hz = hdbg.z + (model ? 0 : (i % 2) * 1.5);
+      horses.place(i, hx, zone.heightAt(hx, hz), hz, hdbg.yaw[i]);
+      horses.setAnim(i, a);
+    }
+    horses.commit();
     grass.update(cam);
     flora.update(cam.position);
     engine.render(dt);

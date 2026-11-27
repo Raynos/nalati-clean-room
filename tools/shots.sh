@@ -10,6 +10,7 @@ agent-browser open "http://localhost:5183/?shots&${QUERY}" >/dev/null
 agent-browser set viewport "$W" "$H" 2 >/dev/null
 agent-browser wait --fn "window.__dbg !== undefined" >/dev/null 2>&1 || true
 agent-browser wait 2500 >/dev/null
+if [ -n "$SHOT_EVAL" ]; then agent-browser eval "$SHOT_EVAL" >/dev/null; fi
 while [ $# -gt 1 ]; do
   NAME="$1"; V="$2"; shift 2
   agent-browser eval "(()=>{const v='$V'.split(',').map(Number);const d=window.__dbg;Object.assign(d.view,{x:v[0],z:v[1],yaw:v[2]||0,pitch:v[3]||0,h:v[4]||1.7});if(v[5]!==undefined&&!isNaN(v[5]))d.sky.hour=v[5];return 1})()" >/dev/null

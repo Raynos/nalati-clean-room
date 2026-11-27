@@ -167,6 +167,9 @@ export class MeshBuilder {
   /** Extra per-vertex channels for skinning. */
   skinIndex: number[] = [];
   skinWeight: number[] = [];
+  /** Optional 4-float rig channel (GPU-animated creatures). */
+  rigs: number[] = [];
+  rig: [number, number, number, number] = [0, 0, 0, 0];
   private m = new THREE.Matrix4();
   private nm = new THREE.Matrix3();
   private v = new THREE.Vector3();
@@ -216,6 +219,7 @@ export class MeshBuilder {
     this.dat.push(d0, d1);
     this.skinIndex.push(this.bone[0], this.bone[1], 0, 0);
     this.skinWeight.push(1 - this.bone[2], this.bone[2], 0, 0);
+    this.rigs.push(this.rig[0], this.rig[1], this.rig[2], this.rig[3]);
     return this.count - 1;
   }
   tri(a: number, b: number, c: number): void {
@@ -265,7 +269,7 @@ export class MeshBuilder {
     return this;
   }
 
-  build(skinned = false): THREE.BufferGeometry {
+  build(skinned = false, withRig = false): THREE.BufferGeometry {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(this.pos, 3));
     g.setAttribute('normal', new THREE.Float32BufferAttribute(this.nor, 3));
@@ -275,6 +279,7 @@ export class MeshBuilder {
       g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(this.skinIndex, 4));
       g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(this.skinWeight, 4));
     }
+    if (withRig) g.setAttribute('aRig', new THREE.Float32BufferAttribute(this.rigs, 4));
     g.setIndex(this.count > 65535 ? new THREE.Uint32BufferAttribute(this.idx, 1) : new THREE.Uint16BufferAttribute(this.idx, 1));
     g.computeBoundingSphere();
     g.computeBoundingBox();
