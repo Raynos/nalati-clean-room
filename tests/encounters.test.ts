@@ -265,6 +265,38 @@ test('a melee sweep kills a wolf: one kill event, loot as granted, corpse cleare
   assert.equal(r.kills.length, 1, 'no extra kill events');
 });
 
+test('a quest kill group comes back while the player waits at its marker (from out of reach)', () => {
+  const r = rig('day');
+  // mq_arrival done: mq_wolves step 0 wants six of the four q_wolves
+  r.logic.debugStep();
+  r.logic.debugStep();
+  assert.equal(r.logic.progress('mq_wolves')?.step, 0);
+  const g = r.logic.data.spawns.find((s) => s.id === 'q_wolves')!;
+  at(r, g.x!, g.z!);
+  run(r, 0.5);
+  const first = inGroup(r, 'q_wolves');
+  assert.equal(first.length, 4);
+  for (const a of first) r.enc.damage(a, 1e6, 'sabre', g.x!, g.z!, 0.5);
+  assert.equal(r.logic.progress('mq_wolves')?.counts[0], 4);
+  // stand on the marker: nothing may pop in on top of the player, but the pack must come back
+  run(r, g.respawn + 2, () => {
+    at(r, g.x!, g.z!);
+  });
+  const back = inGroup(r, 'q_wolves');
+  assert.ok(back.length >= 2, `wolves came back while the player stood at the marker (${back.length})`);
+  for (const a of back) assert.ok(Math.hypot(a.homeX - g.x!, a.homeZ - g.z!) < 1e-6, 'they belong to the marked spot');
+  // an ordinary group still waits until the player has gone
+  const r2 = rig('day');
+  const c = getPoi('wolf_meadows');
+  at(r2, c.x, c.z);
+  run(r2, 0.5);
+  for (const a of inGroup(r2, 'wm_pack')) r2.enc.damage(a, 1e6, 'sabre', c.x, c.z, 0.5);
+  run(r2, 130, () => {
+    at(r2, c.x, c.z);
+  });
+  assert.equal(inGroup(r2, 'wm_pack').length, 0, 'no respawn under the nose of a player at an ordinary spot');
+});
+
 // ------------------------------------------------------------ projectiles
 
 test('a player arrow hits a distant wolf and sticks in it; aimTarget finds it', () => {

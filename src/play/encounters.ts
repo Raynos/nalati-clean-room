@@ -593,13 +593,21 @@ export class Encounters {
         const fresh = s.deadAt < 0;
         if (!fresh && (g.respawn <= 0 || time - s.deadAt < g.respawn)) continue;
         this.place(s);
-        if (!fresh && Math.hypot(PL.x - p.x, PL.z - p.z) < RESPAWN_CLEAR) continue;
+        let homeX = PL.x;
+        let homeZ = PL.z;
+        if (!fresh && Math.hypot(PL.x - p.x, PL.z - p.z) < RESPAWN_CLEAR) {
+          // a quest's kill-count group must come back while the player waits
+          // at its marker: send the replacement in from out of reach instead
+          if (!g.whenStep || g.room || !this.placeAway(s, p.x, p.z)) continue;
+          homeX = st.cx;
+          homeZ = st.cz;
+        }
         const def = this.logic.data.enemies[g.enemy];
         const room = g.room ?? '';
         if (room) {
           this.addActor(def, PL.x, PL.z, g.id, room, Math.max(2, st.anchorR - 0.8), s, null, false, st.cx, st.cz);
         } else {
-          this.addActor(def, PL.x, PL.z, g.id, room, Math.max(4, g.radius), s, null, false);
+          this.addActor(def, PL.x, PL.z, g.id, room, Math.max(4, g.radius), s, null, false, homeX, homeZ);
         }
         living++;
       }
@@ -626,6 +634,29 @@ export class Encounters {
         return;
       }
     }
+  }
+
+  /**
+   * A respawn spot for a surface slot at least RESPAWN_CLEAR from the player,
+   * on a ring just outside reach round the group's centre, into PL. False if
+   * every candidate is blocked.
+   */
+  private placeAway(s: Slot, px: number, pz: number): boolean {
+    const st = s.st;
+    const rnd = makeRng((hashStr(st.g.id) ^ Math.imul(s.index + 7, 0x85ebca6b) ^ Math.imul(Math.floor(this.time), 0x27d4eb2f) ^ this.seed) >>> 0);
+    const R = RESPAWN_CLEAR + 4;
+    for (let k = 0; k < 24; k++) {
+      const ang = rnd() * TAU;
+      const x = px + Math.sin(ang) * R;
+      const z = pz + Math.cos(ang) * R;
+      // stay on the group's side of the steppe: within its radius plus the ring
+      if (Math.hypot(x - st.cx, z - st.cz) > st.g.radius + R) continue;
+      if (this.host.blocked(x, z, '')) continue;
+      PL.x = x;
+      PL.z = z;
+      return true;
+    }
+    return false;
   }
 
   private despawn(i: number): void {
