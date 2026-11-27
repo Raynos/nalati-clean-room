@@ -221,6 +221,7 @@ const PADS: Pad[] = [
   // (half the ground the Storm Walker strode was the crag's own flank, where no horse would go)
   { x: STORM_TABLE.x, z: STORM_TABLE.z, r: STORM_TABLE.r, soft: 14, y: 52 },
   { x: -212, z: -150, r: 8, soft: 7 }, // Lotus Ledge: a ledge (the White Leopard's mark stood on a 65 degree face)
+  { x: 230, z: -75.5, r: 4.2, soft: 3, y: 57.5 }, // Eagle Rock: a prow of level ground stood out from the hillside over the valley
   { x: -199, z: 104, r: 8, soft: 6 }, // the Grey Mother's den: trampled earth before the tor, her kills' bones in the open
   { x: -139.9, z: -151.9, r: 2.3, soft: 1.5, y: 45.3 }, // Behind the Veil: an alcove cut into the foot of the fall, the water arcing over it
 ];

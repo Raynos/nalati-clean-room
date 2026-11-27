@@ -1043,6 +1043,60 @@ export class Props {
       }
     }
 
+    // ---- Eagle Rock: a prow of ground standing out of the hillside over the valley, boulders shouldering its
+    // nose, and beside it the rock itself: a pile of blocks with a beak hung out over the drop
+    {
+      const er = getPoi('eagle_rock');
+      const py = this.y(er.x, er.z);
+      const rock = (x: number, z: number, y: number, sx: number, sy: number, sz: number, tone: number, yaw: number, tilt = 0): void => {
+        k.stone(x, y, z, sx, sy, sz, k.tone(tone, 0.09), yaw, tilt);
+      };
+      // the nose and flanks of the prow, all below the standing ground so nothing stands in the view
+      rock(er.x - 0.4, er.z + 7.2, py - 2.6, 2.6, 2.2, 2.2, STONE, 0.3, 0.1);
+      rock(er.x + 2.6, er.z + 6.0, py - 2.4, 2.1, 2.0, 2.0, STONE_D, 1.4, -0.1);
+      rock(er.x - 3.2, er.z + 5.6, py - 2.2, 2.0, 1.8, 2.1, STONE_L, 2.2, 0.12);
+      rock(er.x - 4.6, er.z + 2.6, py - 1.5, 1.6, 1.3, 1.5, STONE, 0.8, 0);
+      rock(er.x + 0.8, er.z + 9.4, py - 4.6, 1.8, 1.5, 1.7, STONE_D, 2.9, 0.15);
+      rock(er.x - 2.4, er.z + 8.8, py - 4.4, 1.5, 1.2, 1.4, STONE, 1.9, -0.1);
+      // the rock: east of the standing ground
+      const ex = er.x + 6.4;
+      const ez = er.z + 2.4;
+      const ey = this.y(ex, ez);
+      const block = (dx: number, dz: number, up: number, sx: number, sy: number, sz: number, tone: number, yaw: number, tilt = 0): void => {
+        rock(ex + dx, ez + dz, ey + up, sx, sy, sz, tone, yaw, tilt + (k.rnd() - 0.5) * 0.16);
+      };
+      block(0, 0, 0.7, 2.7, 2.2, 2.5, STONE, 0.4);
+      block(-1.9, -1.2, 1.2, 1.8, 1.7, 1.8, STONE_D, 1.3);
+      block(2.0, -0.3, 0.3, 1.9, 1.6, 1.8, STONE_L, 2.3);
+      block(0.3, 2.2, -0.4, 2.0, 1.7, 1.9, STONE_D, 0.9);
+      block(0.2, -2.0, 1.6, 1.7, 1.5, 1.6, STONE, 1.8);
+      block(0, 0.3, 3.3, 2.1, 1.8, 2.2, STONE_L, 1.1);
+      block(-1.0, -0.9, 3.5, 1.3, 1.4, 1.3, STONE, 0.2);
+      block(0.2, 0.9, 5.3, 1.7, 1.35, 2.1, STONE, 0.1);
+      block(0.1, -0.2, 6.6, 1.25, 1.0, 1.5, STONE_D, 0.1);
+      // the head and the beak, hung out to the south
+      block(0.2, 1.7, 7.3, 0.95, 0.8, 1.5, STONE_L, 0, 0.25);
+      block(0.25, 3.2, 6.75, 0.5, 0.42, 1.05, STONE, 0, 0.75);
+      block(2.9, 2.6, -0.5, 0.9, 0.6, 0.8, STONE_L, 0.4);
+      block(-2.9, 1.9, 0.2, 0.8, 0.55, 0.9, STONE, 1.4);
+      this.cylCol(ex, ey - 2, ez, 2.9, 10);
+      // a staff of ribbons on the standing ground's west corner, to be seen from the valley
+      const sx2 = er.x - 3.4;
+      const sz2 = er.z - 0.6;
+      const sy2 = this.y(sx2, sz2);
+      k.cyl(sx2, sy2 - 0.3, sz2, 0.045, 0.065, 4.2, col(WOOD_D), 6);
+      for (let i = 0; i < 6; i++) {
+        const an = i * 1.1;
+        this.cloth.ribbon(sx2, sy2 + 3.8 - i * 0.16, sz2, Math.sin(an) * 0.5, -0.9, Math.cos(an) * 0.5, 0.17, col(i % 3 === 0 ? 0xe8e2d4 : i % 3 === 1 ? BLUE : 0x5c9ad8), 5, 0.7);
+      }
+    }
+
+    // ---- the Rim of the Sky: a small cairn where the Coiling Dragon first shows the whole valley
+    {
+      const sr = getPoi('sky_rim');
+      this.cairn(sr.x + 4.6, sr.z + 3.4, 1.3, 1.2, 0);
+    }
+
     // ---- the horse-master's yurt on the plateau, with a rail and saddle racks
     const hy = getPoi('herd_yurt');
     this.yurt(hy.x + 4.4, hy.z - 4.4, Math.atan2(-1, 1), 3.1, OCHRE, BLUE, 0x8a4a22);
