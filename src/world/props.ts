@@ -913,6 +913,136 @@ export class Props {
     const rc = getPoi('ridge_cairn');
     this.cairn(rc.x, rc.z, 2.0, 1.7, 9);
 
+    // ---- the Den of the Grey Mother: a tor of split boulders with a black mouth under a fallen slab, facing the
+    // meadows she hunts, the bones of her kills in the grass before it and a bleached snag standing over it
+    {
+      const wd = getPoi('wolf_den');
+      const wy = this.y(wd.x, wd.z);
+      const W = -Math.PI / 2; // the tor stands west of her mark, the mouth looks east
+      const at = (ang: number, r: number): [number, number] => [wd.x + Math.sin(W + ang) * r, wd.z + Math.cos(W + ang) * r];
+      const boulder = (ang: number, r: number, sx: number, sy: number, sz: number, tone: number, solid = true): void => {
+        const [x, z] = at(ang, r);
+        const y = this.y(x, z);
+        k.stone(x, y + sy * 0.55, z, sx, sy, sz, k.tone(tone, 0.1), ang + k.rnd(), (k.rnd() - 0.5) * 0.3);
+        if (solid) this.cylCol(x, y, z, Math.min(sx, sz) * 0.8, sy * 1.5);
+      };
+      // jambs, the slab across them, and the dark behind
+      boulder(0.545, 7.72, 2.0, 3.4, 2.0, STONE_D);
+      boulder(-0.545, 7.72, 2.0, 3.1, 2.0, STONE);
+      const [mx, mz] = at(0, 6.9);
+      k.stone(mx, wy + 4.5, mz, 2.1, 0.8, 4.8, k.tone(STONE_L, 0.08), 0.1, 0.06);
+      // the dark runs up behind the slab and out behind the jambs, so the stones themselves cut the mouth's shape
+      k.box(mx - 1.3, wy + 2.2, mz, 3.0, 5.2, 6.6, col(0x08080c));
+      k.stone(mx - 0.5, wy + 0.25, mz + 1.5, 0.8, 0.5, 0.7, col(0x1b1b24), 0.4, 0.1);
+      k.stone(mx - 0.7, wy + 0.2, mz - 1.3, 0.6, 0.45, 0.8, col(0x16161e), 1.3, -0.1);
+      k.stone(mx - 0.4, wy + 3.5, mz - 1.7, 0.9, 0.6, 0.8, col(0x1b1b24), 0.9, 0.2);
+      k.stone(mx - 0.3, wy + 3.4, mz + 1.9, 0.7, 0.7, 0.9, col(0x16161e), 2.2, 0.1);
+      // the body of the tor behind and beside
+      boulder(0, 13.6, 4.2, 4.6, 4.2, STONE);
+      boulder(0.6, 11.6, 3.3, 3.9, 3.3, STONE_L);
+      boulder(-0.62, 11.8, 3.4, 3.5, 3.4, STONE_D);
+      boulder(0.95, 8.3, 2.5, 2.3, 2.2, STONE);
+      boulder(-0.98, 8.5, 2.7, 2.1, 2.5, STONE_L);
+      boulder(1.4, 8.8, 1.5, 1.2, 1.4, STONE_D);
+      boulder(-1.45, 9.2, 1.7, 1.3, 1.8, STONE);
+      for (let i = 0; i < 9; i++) boulder((k.rnd() - 0.5) * 3.4, 4.6 + k.rnd() * 6.5, 0.35 + k.rnd() * 0.3, 0.25 + k.rnd() * 0.2, 0.35 + k.rnd() * 0.3, i % 2 ? STONE : STONE_L, false);
+      // the snag: a dead tree, bleached, leaning out over the mouth
+      const [tx, tz] = at(1.2, 10.6);
+      const ty = this.y(tx, tz);
+      const BONE = 0xe4dcc8;
+      const SNAG = 0xb9b0a0;
+      k.beam(tx, ty - 0.3, tz, tx + 0.9, ty + 5.2, tz - 0.5, 0.26, k.tone(SNAG, 0.06), 6, 0.11);
+      k.beam(tx + 0.55, ty + 3.2, tz - 0.3, tx + 2.6, ty + 4.9, tz + 0.7, 0.1, k.tone(SNAG, 0.06), 5, 0.035);
+      k.beam(tx + 0.7, ty + 4.1, tz - 0.4, tx - 0.9, ty + 5.9, tz - 1.5, 0.09, k.tone(SNAG, 0.06), 5, 0.03);
+      k.beam(tx + 0.9, ty + 5.2, tz - 0.5, tx + 1.5, ty + 6.8, tz - 0.2, 0.07, k.tone(SNAG, 0.06), 5, 0.02);
+      k.beam(tx + 0.35, ty + 2.1, tz - 0.2, tx - 1.3, ty + 2.9, tz + 0.9, 0.08, k.tone(SNAG, 0.06), 5, 0.03);
+      this.cylCol(tx, ty, tz, 0.3, 3);
+      // bones: two picked rib cages, skulls, long bones scattered toward the meadow
+      const cage = (cx: number, cz: number, yaw: number, n: number, sc: number): void => {
+        const y = this.y(cx, cz);
+        const fx = Math.sin(yaw);
+        const fz = Math.cos(yaw);
+        k.beam(cx - fx * 0.15, y + 0.5 * sc, cz - fz * 0.15, cx + fx * (n * 0.26 * sc + 0.1), y + 0.42 * sc, cz + fz * (n * 0.26 * sc + 0.1), 0.045 * sc, col(BONE), 5);
+        for (let i = 0; i < n; i++) {
+          const px = cx + fx * i * 0.26 * sc;
+          const pz = cz + fz * i * 0.26 * sc;
+          const w = (0.42 - Math.abs(i - n / 2) * 0.03) * sc;
+          for (const sd of [1, -1]) {
+            const ox = fz * w * sd;
+            const oz = -fx * w * sd;
+            k.beam(px, y + 0.48 * sc, pz, px + ox, y + 0.34 * sc, pz + oz, 0.022 * sc, col(BONE), 4);
+            k.beam(px + ox, y + 0.34 * sc, pz + oz, px + ox * 0.82, y + 0.02, pz + oz * 0.82, 0.02 * sc, col(BONE), 4, 0.012 * sc);
+          }
+        }
+        k.stone(cx - fx * 0.42 * sc, y + 0.2 * sc, cz - fz * 0.42 * sc, 0.17 * sc, 0.14 * sc, 0.26 * sc, col(BONE), yaw, 0.2);
+      };
+      cage(wd.x + 2.6, wd.z - 3.4, 0.7, 6, 1.25);
+      cage(wd.x + 5.2, wd.z + 2.8, 2.4, 5, 1);
+      cage(wd.x - 1.8, wd.z + 4.4, -1.1, 5, 0.85);
+      for (let i = 0; i < 12; i++) {
+        const bx = wd.x - 2 + k.rnd() * 9;
+        const bz = wd.z - 6 + k.rnd() * 12;
+        const by = this.y(bx, bz);
+        const ya = k.rnd() * 6.28;
+        const l = 0.3 + k.rnd() * 0.35;
+        k.beam(bx - Math.sin(ya) * l, by + 0.06, bz - Math.cos(ya) * l, bx + Math.sin(ya) * l, by + 0.1, bz + Math.cos(ya) * l, 0.035, col(BONE), 4);
+        if (i % 4 === 0) k.stone(bx + 0.3, by + 0.13, bz + 0.2, 0.15, 0.12, 0.2, col(BONE), ya, 0.2);
+      }
+    }
+
+    // ---- the eyrie on the Leopard Crags: a splintered crag at the head of the glade, and on it the nest of
+    // sticks with the golden eagle sitting her chicks (the leopards' quarry, and what the climb is for)
+    {
+      const ex2 = -128.5;
+      const ez2 = -198.5;
+      const ey2 = this.y(ex2, ez2);
+      // a pile of split blocks, each sitting on the ones below
+      const block = (dx: number, dz: number, up: number, sx: number, sy: number, sz: number, tone: number, yaw: number): void => {
+        k.stone(ex2 + dx, ey2 + up, ez2 + dz, sx, sy, sz, k.tone(tone, 0.09), yaw, (k.rnd() - 0.5) * 0.24);
+      };
+      block(0.3, 0.2, 0.9, 2.6, 2.1, 2.3, STONE, 0.3);
+      block(-1.9, 1.0, 0.9, 1.9, 1.7, 1.8, STONE_D, 1.2);
+      block(2.0, -0.6, 0.6, 1.8, 1.6, 1.7, STONE_L, 2.1);
+      block(-0.4, -1.9, 1.3, 1.9, 1.8, 1.7, STONE_D, 0.8);
+      block(0.9, 2.1, 0.2, 1.5, 1.2, 1.4, STONE, 1.7);
+      block(-0.2, 0.1, 3.2, 2.0, 1.7, 1.9, STONE_L, 1.0);
+      block(1.2, -0.7, 2.7, 1.4, 1.4, 1.3, STONE, 2.6);
+      block(-1.1, -0.6, 2.9, 1.3, 1.5, 1.4, STONE_D, 0.2);
+      block(0.1, 0, 4.9, 1.6, 1.15, 1.5, STONE, 0.5);
+      block(2.9, 1.9, -0.1, 0.9, 0.6, 0.8, STONE_L, 0.4);
+      block(-2.8, 2.4, 0.5, 0.8, 0.55, 0.9, STONE, 1.4);
+      this.cylCol(ex2, ey2 - 1, ez2, 2.7, 7.5);
+      const ny = ey2 + 6.05;
+      k.cyl(ex2, ny - 0.1, ez2, 1.0, 0.8, 0.34, col(STRAW), 9);
+      for (let i = 0; i < 40; i++) {
+        const a = (i / 40) * Math.PI * 2 + k.rnd() * 0.4;
+        const a2 = a + 0.7 + k.rnd() * 0.8;
+        const r1 = 0.95 + k.rnd() * 0.4;
+        const r2 = 0.9 + k.rnd() * 0.45;
+        k.beam(ex2 + Math.sin(a) * r1, ny - 0.05 + k.rnd() * 0.42, ez2 + Math.cos(a) * r1, ex2 + Math.sin(a2) * r2, ny + k.rnd() * 0.48, ez2 + Math.cos(a2) * r2, 0.028 + k.rnd() * 0.018, k.tone(i % 3 === 0 ? WOOD_L : i % 3 === 1 ? WOOD_D : ROPE, 0.1), 4);
+      }
+      // she faces the glade below
+      const yaw = Math.PI / 4;
+      const fx = Math.sin(yaw);
+      const fz = Math.cos(yaw);
+      const by = ny + 0.3;
+      k.stone(ex2, by + 0.34, ez2, 0.27, 0.33, 0.4, col(0x4b3321), yaw, 0);
+      k.stone(ex2 + fx * 0.24, by + 0.62, ez2 + fz * 0.24, 0.2, 0.22, 0.2, col(0x5a3d26), yaw, 0);
+      k.stone(ex2 + fx * 0.33, by + 0.86, ez2 + fz * 0.33, 0.125, 0.13, 0.15, col(0xc39d5c), yaw, 0);
+      k.box(ex2 + fx * 0.49, by + 0.83, ez2 + fz * 0.49, 0.05, 0.055, 0.15, col(0xe2ba3c), yaw, 0.45);
+      for (const sd of [1, -1]) {
+        k.stone(ex2 + fz * 0.22 * sd - fx * 0.1, by + 0.33, ez2 - fx * 0.22 * sd - fz * 0.1, 0.09, 0.27, 0.42, col(0x38261a), yaw, 0);
+        k.box(ex2 + fx * 0.36 + fz * 0.06 * sd, by + 0.9, ez2 + fz * 0.36 - fx * 0.06 * sd, 0.02, 0.025, 0.02, col(0x100c08), yaw);
+      }
+      k.box(ex2 - fx * 0.52, by + 0.14, ez2 - fz * 0.52, 0.2, 0.035, 0.44, col(0x2c1d14), yaw, -0.25);
+      // two chicks in white down
+      for (const [ox, oz] of [[0.42, -0.2], [-0.15, 0.5]] as const) {
+        k.stone(ex2 + ox, by + 0.1, ez2 + oz, 0.12, 0.13, 0.13, col(0xece6d8), ox * 3, 0);
+        k.stone(ex2 + ox + 0.06, by + 0.24, ez2 + oz + 0.06, 0.07, 0.075, 0.08, col(0xf4efe4), 0, 0);
+        k.box(ex2 + ox + 0.12, by + 0.23, ez2 + oz + 0.12, 0.025, 0.025, 0.05, col(0xd8b040), yaw, 0.3);
+      }
+    }
+
     // ---- the horse-master's yurt on the plateau, with a rail and saddle racks
     const hy = getPoi('herd_yurt');
     this.yurt(hy.x + 4.4, hy.z - 4.4, Math.atan2(-1, 1), 3.1, OCHRE, BLUE, 0x8a4a22);

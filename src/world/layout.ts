@@ -221,6 +221,7 @@ const PADS: Pad[] = [
   // (half the ground the Storm Walker strode was the crag's own flank, where no horse would go)
   { x: STORM_TABLE.x, z: STORM_TABLE.z, r: STORM_TABLE.r, soft: 14, y: 52 },
   { x: -212, z: -150, r: 8, soft: 7 }, // Lotus Ledge: a ledge (the White Leopard's mark stood on a 65 degree face)
+  { x: -199, z: 104, r: 8, soft: 6 }, // the Grey Mother's den: trampled earth before the tor, her kills' bones in the open
   { x: -139.9, z: -151.9, r: 2.3, soft: 1.5, y: 45.3 }, // Behind the Veil: an alcove cut into the foot of the fall, the water arcing over it
 ];
 
@@ -743,6 +744,8 @@ export class Zone {
     const ridgeD = onRidge ? RQ.d : 999;
     const ridgeHalf = onRidge ? RQ.half : 0;
     if (onRidge) pad = Math.max(pad, (1 - smoothstep(0.7, 2.4, ridgeD + (n2 - 0.5) * 1.8)) * 0.6);
+    // before the Grey Mother's den the grass is worn to earth by the pack's coming and going
+    pad = Math.max(pad, (1 - smoothstep(5, 9.5, Math.hypot(x + 201, z - 104) + (n2 - 0.5) * 5)) * 0.85);
     out.pad = pad;
 
     // river gravel and wet margins
