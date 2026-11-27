@@ -860,6 +860,24 @@ function* hunt(o, where, opt = {}) {
       yield;
       continue;
     }
+    // the horse cannot get at him (a ledge, the rocks): get down and go on foot
+    if (g.player.mounted && !opt.mounted && !slowStrong(tgt) && tgtSeen > 8 && bd > 3.5 && bd < 25) {
+      if (B.closeBest === undefined || tgtSeen < 8.05) {
+        B.closeBest = bd;
+        B.closeT = tgtSeen;
+      }
+      if (bd < B.closeBest - 1) {
+        B.closeBest = bd;
+        B.closeT = tgtSeen;
+      } else if (tgtSeen - B.closeT > 7) {
+        note(`${tgt.def.id} out of reach from the saddle at ${bd.toFixed(0)} m: dismounting`);
+        const was = B.doing;
+        yield* dismount();
+        B.doing = was;
+        tgtSeen = 0;
+        continue;
+      }
+    }
     if (tgtSeen > 45 && !tgt.aggro && bd < 10) note(`${tgt.def.id} stays passive at ${bd.toFixed(0)} m for 45 s`);
     if (tgt.invulnerable && tgtSeen > 40 && tgtSeen < 40 + DT * 1.5) note(`${tgt.def.id} invulnerable for 40 s while fought (pose ${tgt.pose}, attack ${tgt.attack})`);
     // other things biting us while we shoot or ride: deal with them first on foot
