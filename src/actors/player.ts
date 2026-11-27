@@ -1,0 +1,614 @@
+// The rider. Movement on foot and in the saddle, jump, dodge, mounting, the
+// melee combo and the bow. Decides what the body does; hit resolution lives in
+// the combat module, which listens to the callbacks below.
+
+import * as THREE from 'three';
+import type { Engine } from '../core/engine.ts';
+import type { Input } from '../core/input.ts';
+import type { CameraRig, CameraTarget } from '../core/camera.ts';
+import { GROUP, type CharacterBody, type Physics } from '../core/physics.ts';
+import { clamp, damp, dampAngle, lerp, wrapAngle } from '../core/math.ts';
+import type { WeaponClass } from '../game/contract.ts';
+import { BONE, Human, type HumanGear } from './humanoid.ts';
+import { HumanAnimator, type Stance } from './animator.ts';
+import { GAITS, type Steed } from './steed.ts';
+
+export interface MeleeSwing {
+  cls: WeaponClass;
+  /** 1..3 combo step, 4 = skill. */
+  step: number;
+  /** Damage multiplier. */
+  power: number;
+  /** Reach and arc of the blow. */
+  range: number;
+  arc: number;
+  mounted: boolean;
+  gallop: number;
+}
+
+export interface PlayerEnv {
+  /** 0..1 tall grass cover. */
+  tall(x: number, z: number): number;
+  /** Water depth in metres (0 on dry land). */
+  water(x: number, z: number): number;
+}
+
+const FOOT = { r: 0.32, h: 1.76 };
+const RIDE = { r: 0.62, h: 2.5 };
+const COMBO: Record<string, Array<{ clip: string; dur: number; power: number; range: number; arc: number; lunge: number }>> = {
+  sabre: [
+    { clip: 'slash1', dur: 0.42, power: 1, range: 2.3, arc: 2.2, lunge: 2.6 },
+    { clip: 'slash2', dur: 0.4, power: 1.05, range: 2.3, arc: 2.4, lunge: 2.6 },
+    { clip: 'slash3', dur: 0.62, power: 1.5, range: 2.6, arc: 1.6, lunge: 4.2 },
+  ],
+  spear: [
+    { clip: 'thrust', dur: 0.5, power: 1.1, range: 3.4, arc: 0.7, lunge: 3.2 },
+    { clip: 'sweep', dur: 0.56, power: 1.0, range: 3.1, arc: 3.0, lunge: 1.6 },
+    { clip: 'thrust', dur: 0.62, power: 1.6, range: 3.7, arc: 0.7, lunge: 5.0 },
+  ],
+  axe: [
+    { clip: 'slash1', dur: 0.56, power: 1.3, range: 2.2, arc: 2.0, lunge: 2.2 },
+    { clip: 'slash2', dur: 0.56, power: 1.35, range: 2.2, arc: 2.2, lunge: 2.2 },
+    { clip: 'slash3', dur: 0.78, power: 2.0, range: 2.5, arc: 1.8, lunge: 3.8 },
+  ],
+};
+
+const _v = new THREE.Vector3();
+const _w = new THREE.Vector3();
+const _q = new THREE.Quaternion();
+const _m = new THREE.Vector3();
+
+export class Player {
+  readonly human: Human;
+  readonly anim: HumanAnimator;
+  readonly body: CharacterBody;
+  readonly pos: THREE.Vector3;
+  readonly vel = new THREE.Vector3();
+  /** Facing (model yaw: 0 = +z). */
+  yaw = Math.PI;
+  steed: Steed | null = null;
+  mounted = false;
+  /** 0..1 blend into the saddle. */
+  ride = 0;
+  hp = 100;
+  maxHp = 100;
+  stamina = 100;
+  maxStamina = 100;
+  alive = true;
+  /** What is in the hands. */
+  hand: 'melee' | 'ranged' | 'none' = 'none';
+  canRanged = true;
+  canRide = true;
+  meleeClass: WeaponClass = 'sabre';
+  rangedClass: WeaponClass = 'bow';
+  /** Bow draw 0..1. */
+  draw = 0;
+  crouching = false;
+  /** Hidden from beasts: crouched in tall grass. */
+  concealed = false;
+  inTallGrass = false;
+  /** Invulnerable seconds left (dodge). */
+  iframes = 0;
+  blocking = false;
+  /** Seconds since block started (parry window). */
+  blockT = 0;
+  sprinting = false;
+  /** Underground room id or ''. */
+  room = '';
+  /** Movement lock for cutscenes and dialogue. */
+  frozen = false;
+
+  // action state
+  private act = '';
+  private actT = 0;
+  private actDur = 0;
+  private combo = 0;
+  private queued = false;
+  private struck = false;
+  private comboReset = 0;
+  private dashT = 0;
+  private dashDir = new THREE.Vector3();
+  private coyote = 0;
+  private vy = 0;
+  private hitT = 0;
+  private deadT = 0;
+  private fireHeld = false;
+  private throwT = -1;
+  private stepDist = 0;
+  private knock = new THREE.Vector3();
+  private rideYaw = 0;
+  private regenDelay = 0;
+  private lunge = 0;
+  private staminaWarn = 0;
+  private eye = new THREE.Vector3();
+  private camTarget: CameraTarget;
+
+  // callbacks for combat, audio and effects
+  onMelee: ((s: MeleeSwing) => void) | null = null;
+  onSwing: ((cls: WeaponClass, heavy: boolean) => void) | null = null;
+  onShoot: ((cls: WeaponClass, power: number) => void) | null = null;
+  onStep: ((mounted: boolean, strength: number) => void) | null = null;
+  onJump: (() => void) | null = null;
+  onLand: ((speed: number) => void) | null = null;
+  onDodge: (() => void) | null = null;
+  onMount: ((mounted: boolean) => void) | null = null;
+  onDrawStart: (() => void) | null = null;
+  onSwap: ((first: boolean) => void) | null = null;
+
+  private physics: Physics;
+  private env: PlayerEnv;
+  /** Depth of water at the feet, metres. */
+  wade = 0;
+
+  constructor(engine: Engine, physics: Physics, look: string, env: PlayerEnv) {
+    this.physics = physics;
+    this.env = env;
+    this.human = new Human(look, engine);
+    this.anim = new HumanAnimator(this.human, 0.3);
+    this.body = physics.createCharacter({ radius: FOOT.r, height: FOOT.h, stepHeight: 0.4, maxSlope: 0.95, snap: 0.45 });
+    this.pos = this.body.position;
+    this.camTarget = { pos: this.pos, eye: this.eye, mounted: false, travelYaw: 0, speed: 0, rush: 0, indoors: false };
+    engine.scene.add(this.human.root);
+  }
+
+  setGear(g: HumanGear): void {
+    this.human.setGear(g);
+    if (g.melee) this.meleeClass = g.melee.cls;
+    if (g.ranged) this.rangedClass = g.ranged.cls;
+    this.human.hold(this.hand, true);
+  }
+
+  teleport(x: number, y: number, z: number, yaw = this.yaw): void {
+    this.body.teleport(x, y, z);
+    this.yaw = yaw;
+    this.vel.set(0, 0, 0);
+    this.vy = 0;
+  }
+
+  get speed(): number {
+    return this.mounted && this.steed ? Math.abs(this.steed.speed) : Math.hypot(this.vel.x, this.vel.z);
+  }
+  get busy(): boolean {
+    return this.act !== '' || this.dashT > 0;
+  }
+  get firstPerson(): boolean {
+    return this.hand === 'ranged';
+  }
+
+  /** Damage in. Returns true if it landed (not dodged). */
+  hurt(amount: number, fromX: number, fromZ: number, knock: number, unhorse = false): boolean {
+    if (!this.alive || this.iframes > 0) return false;
+    this.hp = Math.max(0, this.hp - amount);
+    this.hitT = 0.35;
+    this.regenDelay = 4;
+    const dx = this.pos.x - fromX;
+    const dz = this.pos.z - fromZ;
+    const d = Math.hypot(dx, dz) || 1;
+    if (!this.mounted) this.knock.set((dx / d) * knock, 0, (dz / d) * knock);
+    if (this.act && !this.mounted) this.endAct();
+    this.draw = 0;
+    if (unhorse && this.mounted) this.dismount(true);
+    if (this.hp <= 0) {
+      this.alive = false;
+      this.deadT = 0;
+      if (this.mounted) this.dismount(true);
+    }
+    return true;
+  }
+
+  revive(x: number, y: number, z: number): void {
+    this.alive = true;
+    this.hp = this.maxHp;
+    this.stamina = this.maxStamina;
+    this.deadT = 0;
+    this.anim.s.dead = 0;
+    this.teleport(x, y, z);
+  }
+
+  private startAct(name: string, dur: number): void {
+    this.act = name;
+    this.actT = 0;
+    this.actDur = dur;
+    this.struck = false;
+  }
+  private endAct(): void {
+    this.act = '';
+    this.actT = 0;
+    this.queued = false;
+  }
+  /** Play a one-off gesture (whistle, cast, cheer, pick). */
+  gesture(name: string, dur: number): void {
+    if (this.act) return;
+    this.startAct(name, dur);
+    this.combo = 0;
+  }
+
+  mount(): void {
+    const s = this.steed;
+    if (!s || this.mounted) return;
+    this.mounted = true;
+    this.crouching = false;
+    this.endAct();
+    this.body.setSize(RIDE.r, RIDE.h);
+    this.body.teleport(s.x, s.y + 0.05, s.z);
+    this.rideYaw = s.yaw;
+    this.vel.set(0, 0, 0);
+    this.vy = 0;
+    this.onMount?.(true);
+  }
+
+  dismount(thrown = false): void {
+    const s = this.steed;
+    if (!s || !this.mounted) return;
+    this.mounted = false;
+    this.body.setSize(FOOT.r, FOOT.h);
+    // step down on the near side
+    const sx = Math.cos(s.yaw) * 1.25;
+    const sz = -Math.sin(s.yaw) * 1.25;
+    s.x = this.pos.x;
+    s.z = this.pos.z;
+    this.body.teleport(this.pos.x + sx, this.pos.y + 0.2, this.pos.z + sz);
+    this.yaw = s.yaw;
+    this.vel.set(thrown ? sx * 3 : 0, 0, thrown ? sz * 3 : 0);
+    this.vy = thrown ? 4 : 1.5;
+    if (thrown) s.rearT = 0.9;
+    this.onMount?.(false);
+  }
+
+  /** Main update. Reads input, moves the body, drives the animation. */
+  update(dt: number, input: Input, rig: CameraRig): void {
+    const s = this.anim.s;
+    const steed = this.steed;
+    this.iframes = Math.max(0, this.iframes - dt);
+    this.hitT = Math.max(0, this.hitT - dt);
+    this.comboReset -= dt;
+    if (this.comboReset < 0) this.combo = 0;
+    this.regenDelay -= dt;
+    this.staminaWarn = Math.max(0, this.staminaWarn - dt);
+    const live = this.alive && !this.frozen;
+
+    // ---- camera-relative wish direction
+    const mx = live ? input.moveX : 0;
+    const my = live ? input.moveY : 0;
+    const mag = Math.min(1, Math.hypot(mx, my));
+    const cy = rig.yaw;
+    // camera forward (-sin, -cos), right (cos, -sin)
+    const wx = -Math.sin(cy) * my + Math.cos(cy) * mx;
+    const wz = -Math.cos(cy) * my - Math.sin(cy) * mx;
+    const first = this.hand === 'ranged';
+
+    // ---- weapon swap: ranged in hand means first person
+    if (live && input.hit('swap') && this.canRanged && !this.act) {
+      this.hand = first ? 'none' : 'ranged';
+      this.human.hold(this.hand);
+      this.draw = 0;
+      this.onSwap?.(this.hand === 'ranged');
+    }
+
+    // ---- mount / dismount
+    if (live && input.hit('interact') && steed && this.canRide) {
+      if (this.mounted) {
+        if (Math.abs(steed.speed) < GAITS.canter) this.dismount();
+      } else if (Math.hypot(steed.x - this.pos.x, steed.z - this.pos.z) < 3.2 && !this.act) {
+        this.mount();
+        input.pressed.delete('interact');
+      }
+    }
+    this.ride = damp(this.ride, this.mounted ? 1 : 0, 9, dt);
+
+    // ---- stamina
+    const wantSprint = live && input.held('sprint') && mag > 0.6;
+    if (this.mounted && steed) {
+      const gal = wantSprint && steed.stamina > 1;
+      this.sprinting = gal;
+      if (gal && Math.abs(steed.speed) > GAITS.canter) steed.stamina = Math.max(0, steed.stamina - dt * 7);
+      else steed.stamina = Math.min(steed.maxStamina, steed.stamina + dt * (Math.abs(steed.speed) < GAITS.trot ? 14 : 7));
+      this.stamina = Math.min(this.maxStamina, this.stamina + dt * 16);
+    } else {
+      this.sprinting = wantSprint && this.stamina > 1 && !first && !this.crouching && !this.act;
+      if (this.sprinting) this.stamina = Math.max(0, this.stamina - dt * 11);
+      else if (this.regenDelay < 3.2) this.stamina = Math.min(this.maxStamina, this.stamina + dt * (this.blocking ? 8 : 22));
+      if (steed) steed.stamina = Math.min(steed.maxStamina, steed.stamina + dt * 12);
+    }
+    if (this.regenDelay < 0 && this.alive) this.hp = Math.min(this.maxHp, this.hp + dt * this.maxHp * 0.02);
+
+    // ---- crouch
+    if (live && input.hit('crouch') && !this.mounted) this.crouching = !this.crouching;
+    this.inTallGrass = this.env.tall(this.pos.x, this.pos.z) > 0.45;
+    this.wade = this.room ? 0 : this.env.water(this.pos.x, this.pos.z);
+    this.concealed = this.inTallGrass && (this.crouching || this.speed < 0.3) && !this.mounted;
+
+    // ---- attacks
+    this.blocking = live && !first && input.held('block') && !this.act && this.dashT <= 0;
+    this.blockT = this.blocking ? this.blockT + dt : 0;
+    if (live && !first) {
+      if (input.hit('attack')) {
+        if (!this.act && this.dashT <= 0) this.swing();
+        else if (this.actT / this.actDur > 0.35) this.queued = true;
+      }
+    } else if (live && first) {
+      this.ranged(dt, input, rig);
+    }
+    if (this.act) {
+      this.actT += dt;
+      const u = this.actT / this.actDur;
+      if (!this.struck && u >= 0.46 && this.swingInfo) {
+        this.struck = true;
+        this.onMelee?.(this.swingInfo);
+      }
+      if (u >= 1 || (this.queued && u > 0.74 && this.swingInfo)) {
+        const again = this.queued && !!this.swingInfo;
+        this.endAct();
+        this.swingInfo = null;
+        if (again) this.swing();
+      }
+    }
+
+    // ---- dodge
+    if (live && input.hit('dodge') && !this.mounted && this.dashT <= 0 && this.body.grounded) {
+      if (this.stamina >= 18) {
+        this.stamina -= 18;
+        this.regenDelay = 3.6;
+        this.dashT = 0.36;
+        this.iframes = 0.3;
+        if (mag > 0.2) this.dashDir.set(wx, 0, wz).normalize();
+        else this.dashDir.set(-Math.sin(this.yaw), 0, -Math.cos(this.yaw));
+        this.endAct();
+        this.swingInfo = null;
+        this.crouching = false;
+        this.onDodge?.();
+      } else this.staminaWarn = 0.6;
+    }
+
+    // ---- move
+    if (this.mounted && steed) this.moveMounted(dt, input, rig, mag, wx, wz, live);
+    else this.moveFoot(dt, input, rig, mag, wx, wz, live, first);
+
+    // ---- death
+    if (!this.alive) this.deadT += dt;
+
+    // ---- animation state
+    s.grounded = this.mounted ? true : this.body.grounded || this.coyote > 0;
+    s.vy = this.vy;
+    s.crouch = damp(s.crouch, this.crouching && !this.mounted ? 1 : 0, 12, dt);
+    s.ride = this.ride;
+    s.stance = (this.hand === 'melee' ? this.meleeClass : this.hand === 'ranged' ? this.rangedClass : 'none') as Stance;
+    s.act = this.dashT > 0 ? 'dash' : this.act;
+    s.actT = this.dashT > 0 ? 1 - this.dashT / 0.36 : this.actDur > 0 ? this.actT / this.actDur : 0;
+    s.draw = first && this.rangedClass === 'bow' ? Math.max(this.draw, 0.02) : 0;
+    s.block = damp(s.block, this.blocking ? 1 : 0, 18, dt);
+    s.hit = this.hitT / 0.35;
+    s.dead = this.alive ? 0 : Math.min(1, this.deadT / 0.8);
+    s.aimPitch = first ? rig.pitch : 0;
+    if (this.human.bow) {
+      this.human.bow.setDraw(first ? this.draw : 0);
+      this.human.bow.arrow.visible = first && this.draw > 0.05;
+    }
+
+    // ---- place the body
+    const root = this.human.root;
+    if (this.mounted && steed) {
+      steed.seat(_v, _q);
+      root.position.copy(_v);
+      // twist the torso toward the aim while the legs stay with the horse
+      root.quaternion.copy(_q);
+      const tw = first ? wrapAngle(rig.bodyYaw - steed.yaw) : 0;
+      s.lookYaw = first ? 0 : clamp(wrapAngle(rig.bodyYaw - steed.yaw), -1.2, 1.2) * 0.6;
+      this.twist = damp(this.twist, clamp(tw, -2.7, 2.7), 14, dt);
+      s.rideGait = steed.anim.gait;
+      s.ridePhase = steed.anim.phase;
+      s.lean = steed.anim.turn;
+      s.speed = 0;
+    } else {
+      root.position.copy(this.pos);
+      root.rotation.set(0, this.yaw, 0);
+      this.twist = damp(this.twist, 0, 14, dt);
+      s.lookYaw = 0;
+    }
+    this.anim.update(dt);
+    if (Math.abs(this.twist) > 0.001) this.human.bones[BONE.spine].rotation.y += this.twist;
+    this.human.root.updateMatrixWorld(true);
+    // first person: the body near the eye is not drawn, the arms and bow are
+    this.human.material.uniforms.uNearClip.value = rig.fp > 0.5 ? 0.5 : 0;
+    if (this.anim.step && !this.mounted) this.onStep?.(false, this.sprinting ? 1 : 0.6);
+
+    // ---- camera target
+    const t = this.camTarget;
+    t.mounted = this.mounted;
+    t.speed = this.speed;
+    t.rush = this.mounted && steed ? clamp((Math.abs(steed.speed) - GAITS.canter * 0.7) / (GAITS.gallop - GAITS.canter * 0.7), 0, 1) : this.sprinting ? 0.6 : 0;
+    t.travelYaw = (this.mounted && steed ? steed.yaw : this.yaw) + Math.PI;
+    t.indoors = this.room !== '';
+    this.human.bonePos(BONE.head, this.eye);
+    if (this.eye.y === 0 && this.eye.x === 0) this.eye.set(this.pos.x, this.pos.y + 1.6, this.pos.z);
+    this.eye.y += 0.1 * this.human.scale;
+    rig.aimDir(_w);
+    this.eye.addScaledVector(_w, 0.1);
+    rig.wantFirst = first && this.alive;
+    rig.wantAim = first && (input.held('aim') || this.draw > 0.15);
+  }
+  private twist = 0;
+  private swingInfo: MeleeSwing | null = null;
+
+  camera(): CameraTarget {
+    return this.camTarget;
+  }
+
+  private swing(): void {
+    const cls = this.meleeClass;
+    const list = COMBO[cls] ?? COMBO.sabre;
+    if (this.hand !== 'melee') {
+      this.hand = 'melee';
+      this.human.hold('melee');
+    }
+    const cost = this.mounted ? 4 : 7;
+    if (this.stamina < cost) {
+      this.staminaWarn = 0.6;
+      return;
+    }
+    this.stamina -= cost;
+    this.regenDelay = 3.5;
+    const step = list[this.combo % list.length];
+    const gallop = this.mounted && this.steed ? clamp(Math.abs(this.steed.speed) / GAITS.gallop, 0, 1) : 0;
+    // a lance at the gallop is a single committed thrust
+    const lance = this.mounted && cls === 'spear';
+    const st = lance ? list[0] : step;
+    this.startAct(st.clip, st.dur * (this.mounted ? 0.92 : 1));
+    this.swingInfo = { cls, step: (this.combo % list.length) + 1, power: st.power, range: st.range + (this.mounted ? 0.9 : 0), arc: this.mounted ? Math.max(st.arc, 2.6) : st.arc, mounted: this.mounted, gallop };
+    this.lunge = st.lunge;
+    this.combo++;
+    this.comboReset = st.dur + 0.55;
+    this.crouching = false;
+    this.onSwing?.(cls, this.swingInfo.step === 3);
+  }
+
+  private ranged(dt: number, input: Input, _rig: CameraRig): void {
+    const cls = this.rangedClass;
+    const firing = input.held('fire');
+    if (cls === 'bow') {
+      if (firing && !this.act) {
+        if (!this.fireHeld) {
+          if (this.stamina < 6) {
+            this.staminaWarn = 0.6;
+            return;
+          }
+          this.onDrawStart?.();
+        }
+        this.fireHeld = true;
+        this.draw = Math.min(1, this.draw + dt / 0.62);
+      } else if (this.fireHeld) {
+        this.fireHeld = false;
+        if (this.draw > 0.22) {
+          this.stamina = Math.max(0, this.stamina - 6);
+          this.regenDelay = 3.4;
+          this.onShoot?.('bow', this.draw);
+        }
+        this.draw = 0;
+      }
+    } else {
+      // javelin: a committed overhand throw
+      if (input.hit('fire') && !this.act && this.stamina >= 10) {
+        this.stamina -= 10;
+        this.regenDelay = 3.5;
+        this.startAct('throw', 0.5);
+        this.swingInfo = null;
+        this.throwT = 0.46 * 0.5;
+      }
+      if (this.throwT >= 0) {
+        this.throwT -= dt;
+        if (this.throwT < 0) this.onShoot?.('javelin', 1);
+      }
+    }
+  }
+
+  private moveFoot(dt: number, input: Input, rig: CameraRig, mag: number, wx: number, wz: number, live: boolean, first: boolean): void {
+    const body = this.body;
+    const grounded = body.grounded;
+    const acting = this.act !== '' && this.swingInfo !== null;
+    let top = mag < 0.55 ? 2.5 : 5.9;
+    if (this.sprinting) top = 7.8;
+    if (this.crouching) top = Math.min(top, 2.2);
+    if (first) top = Math.min(top, this.draw > 0.1 ? 2.6 : 4.4);
+    if (this.blocking) top = Math.min(top, 1.8);
+    if (acting) top = 0.6;
+    top *= lerp(1, 0.5, clamp(this.wade / 0.8, 0, 1));
+    const l = Math.hypot(wx, wz) || 1;
+    let tx = (wx / l) * top * Math.min(1, mag * 1.6);
+    let tz = (wz / l) * top * Math.min(1, mag * 1.6);
+    if (mag < 0.05 || !live) tx = tz = 0;
+    const rate = grounded ? 13 : 2.5;
+    this.vel.x = damp(this.vel.x, tx, rate, dt);
+    this.vel.z = damp(this.vel.z, tz, rate, dt);
+
+    // facing
+    if (first) this.yaw = rig.bodyYaw;
+    else if (acting && this.actT / this.actDur < 0.45) {
+      // early in a swing the body can still be steered toward the stick or the camera
+      const want = mag > 0.2 ? Math.atan2(wx, wz) : this.yaw;
+      this.yaw = dampAngle(this.yaw, want, 10, dt);
+    } else if (mag > 0.05 && live && !acting) this.yaw = dampAngle(this.yaw, Math.atan2(wx, wz), this.blocking ? 6 : 14, dt);
+
+    // the step into a blow
+    let ax = 0;
+    let az = 0;
+    if (acting) {
+      const u = this.actT / this.actDur;
+      const push = u > 0.22 && u < 0.5 ? this.lunge : 0;
+      ax = Math.sin(this.yaw) * push;
+      az = Math.cos(this.yaw) * push;
+    }
+    if (this.dashT > 0) {
+      this.dashT -= dt;
+      const k = lerp(4.5, 11.5, clamp(this.dashT / 0.36, 0, 1));
+      this.vel.x = this.dashDir.x * k;
+      this.vel.z = this.dashDir.z * k;
+      this.yaw = dampAngle(this.yaw, Math.atan2(this.dashDir.x, this.dashDir.z), 20, dt);
+    }
+
+    // jump and gravity
+    this.coyote = grounded ? 0.12 : this.coyote - dt;
+    if (live && input.hit('jump') && this.coyote > 0 && this.dashT <= 0 && !acting) {
+      this.vy = 7.2;
+      this.coyote = 0;
+      this.crouching = false;
+      this.onJump?.();
+    }
+    const wasAir = !grounded;
+    const fallSpeed = this.vy;
+    this.vy -= 22 * dt;
+    if (grounded && this.vy < 0) this.vy = -3;
+    this.knock.multiplyScalar(Math.exp(-dt * 7));
+    const moved = body.move((this.vel.x + ax + this.knock.x) * dt, this.vy * dt, (this.vel.z + az + this.knock.z) * dt);
+    if (wasAir && body.grounded && fallSpeed < -6) this.onLand?.(-fallSpeed);
+    void moved;
+
+    const s = this.anim.s;
+    const sp = Math.hypot(this.vel.x, this.vel.z);
+    s.speed = sp / this.human.scale;
+    s.moveYaw = sp > 0.3 ? wrapAngle(Math.atan2(this.vel.x, this.vel.z) - this.yaw) : 0;
+    this.stepDist += sp * dt;
+  }
+
+  private moveMounted(dt: number, input: Input, rig: CameraRig, mag: number, wx: number, wz: number, live: boolean): void {
+    const steed = this.steed!;
+    const first = this.hand === 'ranged';
+    let throttle = mag;
+    let want = steed.yaw;
+    if (first) {
+      // aiming free: the stick rides the horse itself (forward/back = pace, sideways = rein)
+      throttle = clamp(input.moveY, 0, 1);
+      this.rideYaw = wrapAngle(this.rideYaw - input.moveX * dt * 1.7);
+      if (Math.abs(input.moveX) < 0.05) this.rideYaw = steed.yaw;
+      want = this.rideYaw;
+      if (throttle < 0.05 && Math.abs(input.moveX) > 0.2) throttle = 0.14;
+    } else if (mag > 0.05) {
+      want = Math.atan2(wx, wz);
+      this.rideYaw = want;
+    }
+    if (!live) throttle = 0;
+    const top = (this.sprinting ? steed.top : GAITS.canter * steed.speedMul) * lerp(1, 0.62, clamp(this.wade / 0.9, 0, 1));
+    const d = steed.drive(dt, throttle, want, top, _m);
+    if (live && input.hit('jump') && steed.jump()) this.onJump?.();
+    this.vy -= 22 * dt;
+    if (this.body.grounded && this.vy < 0) this.vy = -3;
+    const before = _w.copy(this.pos);
+    this.body.move(d.x, this.vy * dt, d.z);
+    // blocked by a tree or a cliff: the horse checks instead of grinding on
+    const got = Math.hypot(this.pos.x - before.x, this.pos.z - before.z);
+    const asked = Math.hypot(d.x, d.z);
+    if (asked > 0.02 && got < asked * 0.45) steed.speed *= Math.exp(-dt * 9);
+    steed.x = this.pos.x;
+    steed.z = this.pos.z;
+    steed.y = this.pos.y - 0.02;
+    this.yaw = steed.yaw;
+    this.vel.set(Math.sin(steed.yaw) * steed.speed, 0, Math.cos(steed.yaw) * steed.speed);
+    if (steed.beat) this.onStep?.(true, steed.beat / 3);
+    void rig;
+  }
+
+  /** Mask switch for the barrow under the mounds. */
+  setUnderground(on: boolean): void {
+    this.body.setMask(on ? GROUP.STATIC | GROUP.ACTOR | GROUP.DUNGEON : GROUP.TERRAIN | GROUP.STATIC | GROUP.ACTOR | GROUP.DUNGEON);
+    void this.physics;
+  }
+}

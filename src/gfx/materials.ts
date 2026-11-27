@@ -53,6 +53,8 @@ export function paintMaterial(o: PaintOpts = {}): THREE.ShaderMaterial {
       /** rgb multiply, a = flash-to-white amount (hit flash). */
       uTint: { value: new THREE.Vector4(1, 1, 1, 0) },
       uOpacity: { value: 1 },
+      /** > 0: do not draw vertices flagged in aData.x (first person: everything but the arms). */
+      uNearClip: { value: 0 },
       ...(o.extraUniforms ?? {}),
     },
     vertexShader: /* glsl */ `
@@ -107,7 +109,7 @@ export function paintMaterial(o: PaintOpts = {}): THREE.ShaderMaterial {
       ${GLSL_COMMON}
       ${GLSL_SHADOW}
       ${GLSL_LIGHT}
-      uniform float uWrap, uSheen, uGloss, uEmissive, uOpacity;
+      uniform float uWrap, uSheen, uGloss, uEmissive, uOpacity, uNearClip;
       uniform vec2 uBrush;
       uniform vec4 uTint;
       varying vec3 vWorld;
@@ -115,6 +117,7 @@ export function paintMaterial(o: PaintOpts = {}): THREE.ShaderMaterial {
       varying vec3 vColor;
       varying vec2 vData;
       void main() {
+        if (uNearClip > 0.0 && vData.x > 0.5) discard;
         vec3 N = normalize(vNormal);
         if (!gl_FrontFacing) N = -N;
         vec3 alb = vColor * uTint.rgb;

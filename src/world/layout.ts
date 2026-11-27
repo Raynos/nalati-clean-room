@@ -463,7 +463,7 @@ export function baseHeight(x: number, z: number): number {
       const flats = -6.9 + (fbm(x * 0.09, z * 0.09, 2, 22) - 0.5) * 0.9 + vnoise(x * 0.5, z * 0.5, 23) * 0.12;
       h = lerp(h, flats, corridor);
       const cw = 6.5 + 2.5 * Math.sin(x * 0.05);
-      h -= 2.5 * smoothstep(cw, cw * 0.35, dmin);
+      h -= 1.6 * smoothstep(cw, cw * 0.35, dmin);
     }
   }
 

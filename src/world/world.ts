@@ -1,0 +1,67 @@
+// Everything that is the place itself: ground, sky, grass, water, trees.
+
+import * as THREE from 'three';
+import type { Engine } from '../core/engine.ts';
+import { G } from '../gfx/globals.ts';
+import { getZone, newSurface, type SurfaceSample, type Zone } from './layout.ts';
+import { bakeMaps, buildTerrain } from './terrain.ts';
+import { Sky } from './sky.ts';
+import { Grass } from './grass.ts';
+import { buildWater, type WaterBuild } from './water.ts';
+import { Flora } from './flora.ts';
+
+export class World {
+  readonly zone: Zone;
+  readonly sky: Sky;
+  readonly grass: Grass;
+  readonly water: WaterBuild;
+  readonly flora: Flora;
+  readonly terrain: ReturnType<typeof buildTerrain>;
+  private surf: SurfaceSample = newSurface();
+  private pushN = 0;
+
+  private constructor(engine: Engine, zone: Zone) {
+    this.zone = zone;
+    this.sky = new Sky();
+    engine.scene.add(this.sky.mesh);
+    this.terrain = buildTerrain(zone, engine.quality.grassRange);
+    engine.scene.add(this.terrain.backdrop, this.terrain.mesh);
+    this.grass = new Grass(zone, engine.quality);
+    engine.scene.add(this.grass.group);
+    this.water = buildWater(zone);
+    engine.scene.add(this.water.group);
+    this.flora = new Flora(zone, engine);
+    engine.scene.add(this.flora.group);
+  }
+
+  static async create(engine: Engine, onProgress?: (f: number) => void): Promise<World> {
+    const zone = getZone();
+    let i = 0;
+    for (const _ of bakeMaps(zone)) {
+      onProgress?.(Math.min(0.9, ++i * 0.1));
+      await new Promise((r) => setTimeout(r, 0));
+    }
+    return new World(engine, zone);
+  }
+
+  /** Reused sample: read it before the next call. */
+  surface(x: number, z: number): SurfaceSample {
+    return this.zone.surfaceAt(x, z, this.surf);
+  }
+
+  /** Something pressing the grass down this frame (feet, hooves, bodies). Up to 4. */
+  push(x: number, y: number, z: number, radius: number): void {
+    if (this.pushN >= 4) return;
+    (G.uPushers.value[this.pushN++] as THREE.Vector4).set(x, y, z, radius);
+  }
+
+  update(dt: number, cam: THREE.PerspectiveCamera, engine: Engine): void {
+    G.uTime.value += dt;
+    this.sky.update(dt);
+    engine.fx.exposure = this.sky.exposure;
+    this.grass.update(cam);
+    this.flora.update(cam.position);
+    for (let i = this.pushN; i < 4; i++) (G.uPushers.value[i] as THREE.Vector4).set(0, -9999, 0, 0.001);
+    this.pushN = 0;
+  }
+}

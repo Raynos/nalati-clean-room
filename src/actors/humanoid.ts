@@ -125,6 +125,8 @@ interface Ring {
   bone: [number, number, number];
   em?: number;
 }
+/** Written to aData.x: 1 = not drawn in first person (everything but the arms). */
+let fpHide = 1;
 type Paint = (ri: number, k: number, a: number, r: Ring) => THREE.Color | undefined;
 type BoneFn = (ri: number, k: number, a: number, r: Ring) => [number, number, number] | undefined;
 
@@ -140,7 +142,7 @@ function tube(b: MeshBuilder, rings: Ring[], sides: number, capLo: boolean, capH
       const sa = Math.sin(a);
       const ca = Math.cos(a);
       b.bone = boneFn?.(ri, k, a, r) ?? r.bone;
-      b.vert(r.x + sa * r.rx, r.y, r.z + ca * r.rz, sa / r.rx, 0, ca / r.rz, paint?.(ri, k, a, r) ?? r.c, 0, r.em ?? 0);
+      b.vert(r.x + sa * r.rx, r.y, r.z + ca * r.rz, sa / r.rx, 0, ca / r.rz, paint?.(ri, k, a, r) ?? r.c, fpHide, r.em ?? 0);
     }
   });
   const asc = rings[rings.length - 1].y >= rings[0].y;
@@ -163,7 +165,7 @@ function tube(b: MeshBuilder, rings: Ring[], sides: number, capLo: boolean, capH
   const cap = (ri: number, up: boolean): void => {
     const r = rings[ri];
     b.bone = r.bone;
-    const c = b.vert(r.x, r.y + (up ? 1 : -1) * Math.min(r.rx, r.rz) * 0.35, r.z, 0, up ? 1 : -1, 0, r.c, 0, r.em ?? 0);
+    const c = b.vert(r.x, r.y + (up ? 1 : -1) * Math.min(r.rx, r.rz) * 0.35, r.z, 0, up ? 1 : -1, 0, r.c, fpHide, r.em ?? 0);
     for (let k = 0; k < sides; k++) {
       const p = starts[ri] + k;
       const q = starts[ri] + ((k + 1) % n);
@@ -185,7 +187,7 @@ function stripe(b: MeshBuilder, rings: Ring[], a: number, da: number, c: THREE.C
     for (const aa of [a - da, a + da]) {
       const sa = Math.sin(aa);
       const ca = Math.cos(aa);
-      b.vert(r.x + sa * r.rx * lift, r.y, r.z + ca * r.rz * lift, Math.sin(a), 0, Math.cos(a), c, 0, r.em ?? 0);
+      b.vert(r.x + sa * r.rx * lift, r.y, r.z + ca * r.rz * lift, Math.sin(a), 0, Math.cos(a), c, fpHide, r.em ?? 0);
     }
     if (prev >= 0) {
       if (asc) {
@@ -203,7 +205,7 @@ function stripe(b: MeshBuilder, rings: Ring[], a: number, da: number, c: THREE.C
 function box(b: MeshBuilder, cx: number, cy: number, cz: number, sx: number, sy: number, sz: number, c: THREE.Color, bone: number, em = 0, rx = 0): void {
   b.bone = [bone, bone, 0];
   b.push().translate(cx, cy, cz).rotate(rx, 0, 0);
-  b.add(new THREE.BoxGeometry(sx, sy, sz), c, [0, em]);
+  b.add(new THREE.BoxGeometry(sx, sy, sz), c, [fpHide, em]);
   b.pop();
 }
 
@@ -303,7 +305,8 @@ export function buildHumanGeometry(L: HumanLook): THREE.BufferGeometry {
     stripe(b, rings, s > 0 ? 0.11 : -0.11, 0.1, trim, 1.02);
   }
 
-  // ---- arms
+  // ---- arms (the only part of the body seen in first person)
+  fpHide = 0;
   for (const s of [1, -1]) {
     const up = s > 0 ? B.armL : B.armR;
     const fo = s > 0 ? B.foreL : B.foreR;
@@ -324,6 +327,8 @@ export function buildHumanGeometry(L: HumanLook): THREE.BufferGeometry {
     box(b, 0.228 * s, 0.862, 0.004, 0.036 * k, 0.11, 0.07 * k, skin, ha);
     box(b, 0.224 * s, 0.875, 0.046, 0.026 * k, 0.05, 0.026, skin, ha);
   }
+
+  fpHide = 1;
 
   // ---- head
   const hz = 0.014;
