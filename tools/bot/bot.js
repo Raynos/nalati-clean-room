@@ -1270,7 +1270,7 @@ function* barrowHall() {
     }
     // the hall counts as crossed past x 144.5: walk into the stair beyond it
     B.doing = 'crossing the hall';
-    yield* travelTo(147, 44, { tol: 0.8 });
+    yield* throughBarrow(147, 44, 0.8);
     yield;
   }
 }
@@ -1692,7 +1692,11 @@ function brain() {
   }
   // defend: something is biting, and the task is not already a fight
   const th = threat(9);
-  const fighting = B.doing.startsWith('fight') || B.doing.startsWith('bronc') || B.doing.startsWith('courier');
+  // judge by the task's own label: the defend label itself must not count, or defending and the task
+  // take turns frame by frame (the bot stood a minute in the hall's east door, half turning to a wight
+  // and half walking away, never landing a blow)
+  const tl = B.task ? B.taskDoing || '' : B.doing;
+  const fighting = tl.startsWith('fight') || tl.startsWith('passes') || tl.startsWith('bronc') || tl.startsWith('courier');
   if (th && !fighting && !g.riding.busy && (!p.mounted || dist(th.x, th.z) < 6)) {
     if (p.mounted) mountedFrame(th);
     else meleeFrame(th);
