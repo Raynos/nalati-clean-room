@@ -230,7 +230,8 @@ export class Hud {
     mk(padR, 'swap', 'bow', ['swap']);
     mk(padR, 'horse', 'horse', ['whistle']);
     mk(padR, 'eagle', 'eagle', ['eagle']);
-    mk(padR, 'aim', 'aim', ['aim']);
+    // one button under the thumb: steadies the aim with a bow up, raises a guard with a blade out
+    mk(padR, 'aim', 'aim', ['aim', 'block']);
     mk(this.el.padl, 'fire2', 'bow', ['fire'], 'main');
     mk(this.el.padl, 'crouch', 'crouch', ['crouch']);
 
@@ -522,7 +523,8 @@ export class Hud {
       this.show(P.swap, s.canRanged && s.canMelee);
       this.show(P.horse, s.canRide);
       this.show(P.eagle, s.canEagle);
-      this.show(P.aim, fp);
+      this.padIcon(P.aim, fp ? 'aim' : 'shield');
+      this.show(P.aim, fp || s.canMelee);
       this.show(P.fire2, fp);
       this.show(P.crouch, !s.mounted && !fp);
       this.show(P.dodge, !s.mounted);
