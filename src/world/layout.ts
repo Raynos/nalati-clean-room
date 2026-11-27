@@ -275,7 +275,7 @@ export const POIS: Poi[] = [
   { id: 'wolf_den', name: 'Den of the Grey Mother', kind: 'den', x: -200, z: 104, r: 16 },
   { id: 'lone_tree', name: 'The Wishing Elm', kind: 'landmark', x: -128, z: 44, r: 8 },
   { id: 'poplar_grove', name: 'Poplar Shallows', kind: 'landmark', x: -150, z: 218, r: 30 },
-  { id: 'reed_marsh', name: 'Heron Marsh', kind: 'landmark', x: 150, z: 214, r: 30 },
+  { id: 'reed_marsh', name: 'Heron Marsh', kind: 'landmark', x: 150, z: 208, r: 30 },
   { id: 'kurgan_field', name: 'Field of Kings', kind: 'landmark', x: 150, z: 70, r: 80, desc: 'Burial mounds of riders older than any song.' },
   { id: 'stone_ring', name: 'Circle of the Watchers', kind: 'arena', x: 190, z: 138, r: 16 },
   { id: 'barrow_door', name: 'Barrow of the Forty', kind: 'dungeon', x: 112, z: 64, r: 6 },
@@ -523,6 +523,17 @@ export function baseHeight(x: number, z: number): number {
     }
   }
 
+  // --- Heron Marsh: a backwater on the south bank, the river's old bed gone to still pools and reed islands
+  // (never more than knee deep, so a rider or a boar can cross it anywhere)
+  {
+    const ma = marshAt(x, z);
+    if (ma > 0) {
+      const n = fbm(x * 0.1 + 3, z * 0.1, 2, 62);
+      const floor = WATER_Y + 0.32 - smoothstep(0.56, 0.36, n) * 0.8;
+      h = lerp(h, floor, ma * smoothstep(5, 11, braidDist(x, z)));
+    }
+  }
+
   // --- the stream down Snow Lotus Valley, past the crossroads to the river
   if (streamField.query(x, z, tmp)) {
     h -= 1.25 * smoothstep(3.4, 0.9, tmp.d) * smoothstep(160, 146, z);
@@ -562,6 +573,14 @@ const padY: number[] = [];
 const HUT_SPUR = { x: -75.4, z: -101.8, dx: 19.5, dz: 14 };
 
 export const TARN = { x: 118, z: -196, r: 12.5, y: 58.4 };
+/** Heron Marsh: an ellipse of pools and reed beds let into the south bank. */
+export const MARSH = { x: 150, z: 206, rx: 40, rz: 22 };
+/** 1 inside Heron Marsh, falling to 0 over its ragged rim. */
+export function marshAt(x: number, z: number): number {
+  const e = Math.hypot((x - MARSH.x) / MARSH.rx, (z - MARSH.z) / MARSH.rz);
+  if (e > 1.5) return 0;
+  return 1 - smoothstep(0.6, 1.14, e + (fbm(x * 0.05, z * 0.05, 2, 61) - 0.5) * 0.4);
+}
 
 // ------------------------------------------------------------ The baked zone
 
@@ -840,6 +859,15 @@ export class Zone {
     if (ridgeD < ridgeHalf + 5) flower = Math.max(flower, smoothstep(3, 8, ridgeD) * smoothstep(0.38, 0.58, f1 + 0.06) * 0.9);
     flower *= (1 - out.rock) * (1 - out.snow) * (1 - out.road) * (1 - pad) * (1 - out.gravel) * (1 - out.forest) * (1 - out.tall * 0.7);
     out.flower = clamp01(flower);
+    // Heron Marsh: no gravel bars, tall grass or flower drifts; wet turf on the islands, mud at and under the waterline
+    const ma = marshAt(x, z);
+    if (ma > 0) {
+      out.wet = Math.max(out.wet, ma);
+      out.gravel *= 1 - ma;
+      out.tall *= 1 - ma;
+      out.flower *= 1 - ma * 0.85;
+      out.pad = Math.max(out.pad, ma * (0.5 * smoothstep(0.42, 0.08, h - WATER_Y) + 0.35 * smoothstep(0, -0.3, h - WATER_Y)));
+    }
     out.hue = fbm(x * 0.008 + 3, z * 0.008 + 1, 2, 36);
     return out;
   }

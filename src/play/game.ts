@@ -28,6 +28,7 @@ import { RidingViews } from './ridingviews.ts';
 import { Birds, EAGLE, Eagle, Happenings, Weather, Wildlife } from './skylife.ts';
 import { SkyViews } from './skyviews.ts';
 import { WorldViews } from './worldviews.ts';
+import { Herons } from './herons.ts';
 import { G } from '../gfx/globals.ts';
 import { Front } from '../ui/front.ts';
 import { Skills } from './skills.ts';
@@ -99,6 +100,7 @@ export class Game {
   readonly birds: Birds;
   readonly skyViews: SkyViews;
   readonly worldViews: WorldViews;
+  readonly herons: Herons;
   private wolfXZ = new Float32Array(32);
   private frozen = false;
   private rider = { x: 0, y: 0, z: 0, yaw: 0, vx: 0, vz: 0, speed: 0, mounted: false, alive: true, concealed: false };
@@ -434,6 +436,9 @@ export class Game {
     this.worldViews = new WorldViews(engine, physics, this.director, this.combat.fx);
     this.worldViews.fall = { top: this.world.water.fallTop, foot: this.world.water.fallFoot };
     engine.scene.add(this.worldViews.group);
+    this.herons = new Herons(engine, this.world.zone);
+    this.herons.onFlush = (x, y, z) => audio.play('cloth', { x, y, z, vol: 0.8 });
+    engine.scene.add(this.herons.group);
     this.combat.onShotRest = (x, y, z) => {
       if (!this.director.arrowHit(x, y, z)) return false;
       audio.play('arrow_hit_wood', { x, y, z, vol: 1 });
@@ -1336,6 +1341,7 @@ export class Game {
     }
     const perchY = player.pos.y + (player.mounted ? 2.52 : 1.56) - (player.crouching ? 0.4 : 0);
     this.skyViews.update(rawDt, engine.camera.position, player.pos.x, perchY, player.pos.z, player.yaw, under, rig.fp);
+    this.herons.update(rawDt, player.pos.x, player.pos.z, under);
     this.worldViews.update(rawDt, engine.camera.position, player.pos.x, player.pos.z, under, phase === 'dusk' || phase === 'night', world.props.fires, world.props.smokes, this.barrow.fires);
     // firelight: the four lit flames nearest the camera warm what stands round them, strongest after dark
     {

@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { MeshBuilder, col, paintMaterial } from '../gfx/materials.ts';
 import { fbm, hash2, lerp, makeRng, smoothstep } from '../core/math.ts';
 import type { Engine } from '../core/engine.ts';
-import { type Zone, CELL, GRID_MIN, GRID_N, baseHeight, farForest, farGrove, getPoi, nearPad, newSurface } from './layout.ts';
+import { type Zone, CELL, GRID_MIN, GRID_N, MARSH, WATER_Y, baseHeight, farForest, farGrove, getPoi, marshAt, nearPad, newSurface } from './layout.ts';
 import { G } from '../gfx/globals.ts';
 import { MASK_N, maskData } from './terrain.ts';
 
@@ -156,6 +156,91 @@ function poplarGeo(detail: number, seed: number): THREE.BufferGeometry {
     const y = lerp(0.36, 0.84, f);
     const r = lerp(0.085, 0.045, f) * (0.9 + rng() * 0.25);
     dabCrown(b, rng, (rng() - 0.5) * 0.03, y, (rng() - 0.5) * 0.03, r, detail > 1 ? 0.15 : detail > 0 ? 0.17 : 0.3, per, detail > 1 ? 0.021 : detail > 0 ? 0.05 : 0.11, dark, light, 0.6);
+  }
+  return b.build();
+}
+
+/**
+ * A clump of reeds: tall blades standing from one foot and leaning apart, a few gone to straw, and cattail
+ * heads on their own stalks above them (unit height; a clump stands about 2 m).
+ */
+function reedGeo(detail: number, seed: number): THREE.BufferGeometry {
+  const b = new MeshBuilder();
+  const rng = makeRng(seed);
+  const foot = col(0x3d5626);
+  const green = col(0x7c9a3c);
+  const pale = col(0xb9c468);
+  const straw = col(0xcbb574);
+  const head = col(0x5a3920);
+  const blades = detail > 0 ? 20 : 8;
+  for (let i = 0; i < blades; i++) {
+    const a = rng() * Math.PI * 2;
+    const ca = Math.cos(a);
+    const sa = Math.sin(a);
+    const r0 = Math.sqrt(rng()) * 0.13;
+    const lean = 0.06 + rng() * 0.2;
+    const hgt = 0.55 + rng() * 0.4;
+    const w = (0.013 + rng() * 0.011) * (detail > 0 ? 1 : 1.9);
+    const px = ca * r0;
+    const pz = sa * r0;
+    // the blade's width lies across its lean, so it shows its face as it bows
+    const tx = -sa;
+    const tz = ca;
+    const dry = rng() < 0.24;
+    const c1 = dry ? straw : green;
+    const c2 = dry ? straw.clone().multiplyScalar(1.08) : pale;
+    const nx = ca * 0.35;
+    const nz = sa * 0.35;
+    const ky = hgt * 0.56;
+    const kx = px + ca * lean * 0.28;
+    const kz = pz + sa * lean * 0.28;
+    const ex = px + ca * lean * (0.8 + rng() * 0.7);
+    const ez = pz + sa * lean * (0.8 + rng() * 0.7);
+    const v0 = b.vert(px - tx * w, -0.02, pz - tz * w, nx, 0.93, nz, foot, 0);
+    const v1 = b.vert(px + tx * w, -0.02, pz + tz * w, nx, 0.93, nz, foot, 0);
+    const v4 = b.vert(ex, hgt, ez, nx, 0.93, nz, c2, hgt * hgt);
+    if (detail > 0) {
+      const v2 = b.vert(kx - tx * w * 0.85, ky, kz - tz * w * 0.85, nx, 0.93, nz, c1, ky * ky);
+      const v3 = b.vert(kx + tx * w * 0.85, ky, kz + tz * w * 0.85, nx, 0.93, nz, c1, ky * ky);
+      b.quad(v0, v1, v3, v2);
+      b.tri(v2, v3, v4);
+    } else b.tri(v0, v1, v4);
+  }
+  const heads = detail > 0 ? 2 : 1;
+  for (let i = 0; i < heads; i++) {
+    const a = rng() * Math.PI * 2;
+    const r0 = 0.03 + rng() * 0.1;
+    const px = Math.cos(a) * r0;
+    const pz = Math.sin(a) * r0;
+    const top = 0.84 + rng() * 0.16;
+    const lx = Math.cos(a) * 0.05;
+    const lz = Math.sin(a) * 0.05;
+    // the stalk: a sliver, two ways so it shows from any side
+    for (let k = 0; k < 2; k++) {
+      const ox = k ? 0.004 : 0;
+      const oz = k ? 0 : 0.004;
+      const s0 = b.vert(px - ox, 0, pz - oz, 0, 1, 0, foot, 0);
+      const s1 = b.vert(px + ox, 0, pz + oz, 0, 1, 0, foot, 0);
+      const s2 = b.vert(px + lx, top, pz + lz, 0, 1, 0, green, top * top);
+      b.tri(s0, s1, s2);
+      if (detail === 0) break;
+    }
+    // the head: a brown spindle below the tip
+    const y0 = top - 0.15;
+    const y1 = top - 0.045;
+    const f0 = (y0 / top);
+    const f1 = (y1 / top);
+    const hr = 0.0075;
+    const sides = detail > 0 ? 4 : 3;
+    for (let k = 0; k < sides; k++) {
+      const a0 = (k / sides) * Math.PI * 2;
+      const a1 = ((k + 1) / sides) * Math.PI * 2;
+      const q0 = b.vert(px + lx * f0 + Math.cos(a0) * hr, y0, pz + lz * f0 + Math.sin(a0) * hr, Math.cos(a0), 0.3, Math.sin(a0), head, y0 * y0);
+      const q1 = b.vert(px + lx * f0 + Math.cos(a1) * hr, y0, pz + lz * f0 + Math.sin(a1) * hr, Math.cos(a1), 0.3, Math.sin(a1), head, y0 * y0);
+      const q2 = b.vert(px + lx * f1 + Math.cos(a1) * hr, y1, pz + lz * f1 + Math.sin(a1) * hr, Math.cos(a1), 0.3, Math.sin(a1), head, y1 * y1);
+      const q3 = b.vert(px + lx * f1 + Math.cos(a0) * hr, y1, pz + lz * f1 + Math.sin(a0) * hr, Math.cos(a0), 0.3, Math.sin(a0), head, y1 * y1);
+      b.quad(q0, q3, q2, q1);
+    }
   }
   return b.build();
 }
@@ -469,7 +554,7 @@ export class Flora {
         const jz = z + (hash2(ix, iz, 52) - 0.5) * pstep;
         zone.surfaceAt(jx, jz, s);
         const grove = fbm(jx * 0.025 + 7, jz * 0.025, 2, 53);
-        if (s.wet > 0.3 && s.gravel < 0.2 && s.road < 0.1 && zone.heightAt(jx, jz) < 12 && zone.slopeAt(jx, jz) < 0.5 && hash2(ix, iz, 54) < s.wet * smoothstep(0.42, 0.62, grove) * 0.9 && !nearPad(jx, jz, 4) && zone.roadDistAt(jx, jz) > 10 && zone.waterDepthAt(jx, jz) <= 0) {
+        if (s.wet > 0.3 && s.gravel < 0.2 && s.road < 0.1 && zone.heightAt(jx, jz) < 12 && zone.slopeAt(jx, jz) < 0.5 && hash2(ix, iz, 54) < s.wet * smoothstep(0.42, 0.62, grove) * 0.9 && !nearPad(jx, jz, 4) && zone.roadDistAt(jx, jz) > 10 && zone.waterDepthAt(jx, jz) <= 0 && marshAt(jx, jz) < 0.3) {
           const y = zone.heightAt(jx, jz);
           const h = lerp(11, 20, hash2(ix, iz, 55));
           poplar[Math.floor(hash2(ix, iz, 56) * 2)].push({ x: jx, y: y - 0.2, z: jz, rot: hash2(ix, iz, 57) * 6.28, sx: h * (0.85 + hash2(ix, iz, 58) * 0.4), sy: h, tilt: (hash2(ix, iz, 59) - 0.5) * 0.06 });
@@ -477,6 +562,26 @@ export class Flora {
         }
       }
     }
+    // reeds: beds standing in the shallows and on the mud of Heron Marsh, open pools left between them
+    const reeds: Inst[] = [];
+    const rs = 0.95;
+    for (let z = MARSH.z - MARSH.rz * 1.3; z < MARSH.z + MARSH.rz * 1.3; z += rs) {
+      for (let x = MARSH.x - MARSH.rx * 1.3; x < MARSH.x + MARSH.rx * 1.3; x += rs) {
+        const ix = Math.round(x / rs);
+        const iz = Math.round(z / rs);
+        const jx = x + (hash2(ix, iz, 71) - 0.5) * rs;
+        const jz = z + (hash2(ix, iz, 72) - 0.5) * rs;
+        if (marshAt(jx, jz) < 0.4) continue;
+        const y = zone.heightAt(jx, jz);
+        const depth = WATER_Y - y;
+        if (depth < -0.26 || depth > 0.44) continue;
+        const bed = fbm(jx * 0.085 + 11, jz * 0.085, 2, 73);
+        if (hash2(ix, iz, 74) > smoothstep(0.38, 0.54, bed) * 0.92) continue;
+        const h = lerp(1.7, 2.7, hash2(ix, iz, 75));
+        reeds.push({ x: jx, y: y - 0.08, z: jz, rot: hash2(ix, iz, 76) * 6.28, sx: h * (0.8 + hash2(ix, iz, 77) * 0.5), sy: h, tilt: (hash2(ix, iz, 78) - 0.5) * 0.12 });
+      }
+    }
+
     // rocks
     const rstep = 5.2;
     for (let z = -lim; z < lim; z += rstep) {
@@ -575,6 +680,12 @@ export class Flora {
     }
     for (let v = 0; v < 2; v++) {
       const sc = new Scatter(poplar[v], poplarGeo(2, 600 + v), poplarGeo(1, 600 + v), poplarMat, 34, engine);
+      this.scatters.push(sc);
+      this.group.add(sc.group);
+    }
+    {
+      const reedMat = paintMaterial({ sway: 0.16, wrap: 0.7, sheen: 0.35, brush: 0.1, brushScale: 0.8, vary: 0.4, doubleSide: true });
+      const sc = new Scatter(reeds, reedGeo(1, 801), reedGeo(0, 801), reedMat, 42, engine);
       this.scatters.push(sc);
       this.group.add(sc.group);
     }
