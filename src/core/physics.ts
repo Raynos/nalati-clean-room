@@ -19,7 +19,7 @@ import type { Zone } from '../world/layout.ts';
 import { CELL, GRID_MIN } from '../world/layout.ts';
 
 /** TRUNK: tree trunks. Bodies and shots stop on them like on any STATIC thing; the camera does not (it passes a trunk, the foliage fades around it). */
-export const GROUP = { TERRAIN: 1, STATIC: 2, PLAYER: 4, ACTOR: 8, DUNGEON: 16, TRIGGER: 32, TRUNK: 64 } as const;
+export const GROUP = { TERRAIN: 1, STATIC: 2, PLAYER: 4, ACTOR: 8, DUNGEON: 16, TRIGGER: 32, TRUNK: 64, EDGE: 128 } as const;
 
 /** Default query mask: everything but TRIGGER and PLAYER. */
 const DEFAULT_MASK = 0xffff & ~(GROUP.TRIGGER | GROUP.PLAYER);
@@ -469,7 +469,7 @@ class Character implements CharacterBody {
   private stepHeight = 0.35;
   private maxSlope = 0.9;
   private snap = 0.4;
-  private mask: number = GROUP.TERRAIN | GROUP.STATIC | GROUP.TRUNK | GROUP.ACTOR | GROUP.DUNGEON;
+  private mask: number = GROUP.TERRAIN | GROUP.STATIC | GROUP.TRUNK | GROUP.EDGE | GROUP.ACTOR | GROUP.DUNGEON;
   private alive = true;
 
   constructor(ph: Physics, o: CharacterOpts) {

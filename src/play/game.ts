@@ -147,8 +147,8 @@ export class Game {
     const start = getPoi('start');
     // the zone ends where the map does: four unseen walls a stride past the edge (the lens passes through them)
     for (const s of [-1, 1]) {
-      physics.addStaticBox(s * (HALF + 11.5), 0, 0, 10, 600, HALF + 40, 0, GROUP.TRUNK);
-      physics.addStaticBox(0, 0, s * (HALF + 11.5), HALF + 40, 600, 10, 0, GROUP.TRUNK);
+      physics.addStaticBox(s * (HALF + 11.5), 0, 0, 10, 600, HALF + 40, 0, GROUP.EDGE);
+      physics.addStaticBox(0, 0, s * (HALF + 11.5), HALF + 40, 600, 10, 0, GROUP.EDGE);
     }
     this.player = new Player(engine, physics, 'coat_blue', { tall: (x, z) => world.surface(x, z).tall, water: (x, z) => world.wade(x, z) });
     this.player.setGear({ melee: { cls: 'sabre', look: 'sabre_iron' }, ranged: { cls: 'bow', look: 'bow_horn' } });

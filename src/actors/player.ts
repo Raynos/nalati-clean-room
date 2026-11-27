@@ -92,6 +92,8 @@ export class Player {
   /** Invulnerable seconds left (dodge). */
   iframes = 0;
   blocking = false;
+  private wedgeT = 0;
+  private threadT = 0;
   /** Seconds since block started (parry window). */
   blockT = 0;
   sprinting = false;
@@ -307,6 +309,8 @@ export class Player {
   }
 
   dismount(thrown = false): void {
+    // off the horse the trees are trees again
+    if (this.threadT > 0) this.setUnderground(this.room !== '');
     const s = this.steed;
     if (!s || !this.mounted) return;
     this.mounted = false;
@@ -695,7 +699,19 @@ export class Player {
     // blocked by a tree or a cliff: the horse checks instead of grinding on
     const got = Math.hypot(this.pos.x - before.x, this.pos.z - before.z);
     const asked = Math.hypot(d.x, d.z);
-    if (asked > 0.02 && got < asked * 0.45) steed.speed *= Math.exp(-dt * 9);
+    if (asked > 0.02 && got < asked * 0.45) {
+      steed.speed *= Math.exp(-dt * 9);
+      this.wedgeT += dt;
+    } else this.wedgeT = Math.max(0, this.wedgeT - dt * 2);
+    // wedged between trunks: after a moment of pushing the horse shoulders through the stand (trees stop meaning anything for a breath)
+    if (this.wedgeT > 0.6 && this.threadT <= 0 && this.room === '') {
+      this.threadT = 1.5;
+      this.body.setMask(GROUP.TERRAIN | GROUP.STATIC | GROUP.EDGE | GROUP.ACTOR | GROUP.DUNGEON);
+    }
+    if (this.threadT > 0 && (this.threadT -= dt) <= 0) {
+      this.wedgeT = 0;
+      this.setUnderground(this.room !== '');
+    }
     steed.x = this.pos.x;
     steed.z = this.pos.z;
     steed.y = this.pos.y - 0.02;
@@ -707,7 +723,8 @@ export class Player {
 
   /** Mask switch for the barrow under the mounds. */
   setUnderground(on: boolean): void {
-    this.body.setMask(on ? GROUP.STATIC | GROUP.ACTOR | GROUP.DUNGEON : GROUP.TERRAIN | GROUP.STATIC | GROUP.TRUNK | GROUP.ACTOR | GROUP.DUNGEON);
+    this.body.setMask(on ? GROUP.STATIC | GROUP.ACTOR | GROUP.DUNGEON : GROUP.TERRAIN | GROUP.STATIC | GROUP.TRUNK | GROUP.EDGE | GROUP.ACTOR | GROUP.DUNGEON);
+    this.threadT = 0;
     void this.physics;
   }
 }
