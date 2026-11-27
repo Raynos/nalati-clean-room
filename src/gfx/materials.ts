@@ -171,7 +171,8 @@ export function paintMaterial(o: PaintOpts = {}): THREE.ShaderMaterial {
         s.sheen = uSheen;
         s.gloss = uGloss + uWeather.x * 0.25;
         vec3 col = paintLight(s, vWorld);
-        col += vColor * vData.y * uEmissive;
+        // aData.y > 0 glows always; < 0 glows only after dark (lamplight behind a door, a smoke hole)
+        col += vColor * (vData.y < 0.0 ? -vData.y * uWeather.z : vData.y) * uEmissive;
         col = mix(col, vec3(2.4, 2.2, 1.9), uTint.a);
         float alpha = uOpacity;
         #ifdef NEARFADE

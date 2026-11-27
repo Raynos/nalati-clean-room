@@ -319,7 +319,8 @@ export class Props {
     // the crown: wooden ring, cross bars, dark inside, a felt flap half across
     const top = H(1);
     b.push().translate(0, top, 0).rotate(Math.PI / 2, 0, 0).add(new THREE.TorusGeometry(cr * 1.12, 0.075, 6, 18), col(WOOD_D)).pop();
-    b.push().translate(0, top - 0.05, 0).add(new THREE.CylinderGeometry(cr * 1.1, cr * 1.1, 0.02, 14), col(0x1c1612)).pop();
+    // dark by day; after dark the hearth inside shows in the smoke hole
+    b.push().translate(0, top - 0.05, 0).add(new THREE.CylinderGeometry(cr * 1.1, cr * 1.1, 0.02, 14), col(0x4a2a14), [0, -5]).pop();
     for (let i = 0; i < 3; i++) k.box(0, top + 0.04, 0, cr * 2.2, 0.05, 0.05, col(WOOD), (i / 3) * Math.PI);
     b.push().translate(-cr * 0.35, top + 0.1, cr * 0.1).rotate(0.1, 0.4, 0.16).add(new THREE.CylinderGeometry(cr * 1.25, cr * 1.3, 0.04, 12, 1, false, 0, Math.PI * 1.15), col(FELT, 0.97)).pop();
     // door: carved frame, two painted leaves, the felt flap rolled up above
@@ -329,8 +330,22 @@ export class Props {
     k.box(0.56, 0.86, dz, 0.14, 1.72, 0.22, col(WOOD_D));
     k.box(0, 1.74, dz, 1.34, 0.16, 0.26, col(WOOD_D));
     k.box(0, 0.05, dz, 1.2, 0.1, 0.24, col(WOOD_D));
-    k.box(-0.245, 0.88, dz + 0.03, 0.47, 1.58, 0.08, dc);
-    k.box(0.245, 0.88, dz + 0.03, 0.47, 1.58, 0.08, dc.clone().multiplyScalar(0.94));
+    // after dark a lantern by the door paints the leaves, and the hearth shows in every crack
+    b.push().translate(-0.245, 0.88, dz + 0.03).add(new THREE.BoxGeometry(0.47, 1.58, 0.08), dc, [0, -0.85]).pop();
+    b.push().translate(0.245, 0.88, dz + 0.03).add(new THREE.BoxGeometry(0.47, 1.58, 0.08), dc.clone().multiplyScalar(0.94), [0, -0.85]).pop();
+    k.beam(0.6, 1.62, dz + 0.1, 0.6, 1.66, dz + 0.42, 0.018, col(WOOD_D), 4);
+    b.push().translate(0.6, 1.5, dz + 0.4).add(new THREE.CylinderGeometry(0.075, 0.06, 0.2, 6), col(0xf0a040), [0, -9]).pop();
+    b.push().translate(0.6, 1.62, dz + 0.4).add(new THREE.ConeGeometry(0.1, 0.07, 6), col(WOOD_D)).pop();
+    // lamplight in the cracks of the door after dark: between the leaves, under the lintel, over the sill
+    {
+      const lamp = col(0x5a3214);
+      const slit = (sx: number, sy: number, w: number, h: number): void => {
+        b.push().translate(sx, sy, dz + 0.072).add(new THREE.BoxGeometry(w, h, 0.012), lamp, [0, -7]).pop();
+      };
+      slit(0, 0.88, 0.022, 1.56);
+      slit(0, 1.655, 0.94, 0.02);
+      slit(0, 0.105, 0.94, 0.016);
+    }
     for (const sx of [-0.245, 0.245]) {
       for (const sy of [0.5, 1.22]) {
         k.box(sx, sy, dz + 0.08, 0.2, 0.2, 0.02, col(OCHRE), 0, 0, Math.PI / 4);
@@ -340,9 +355,9 @@ export class Props {
     b.push().translate(0, 1.93, dz + 0.02).rotate(0, 0, Math.PI / 2).add(new THREE.CylinderGeometry(0.11, 0.11, 1.3, 8), col(FELT2)).pop();
     k.box(0, 1.93, dz + 0.02, 0.06, 0.25, 0.25, col(band));
     // a rug before the door
-    k.box(0, 0.035, dz + 1.25, 1.5, 0.03, 2.1, col(band, 0.9));
-    k.box(0, 0.045, dz + 1.25, 1.2, 0.03, 1.8, col(FELT2, 0.95));
-    k.box(0, 0.055, dz + 1.25, 0.7, 0.03, 1.3, col(band2));
+    for (const [w, h, d, c, yy] of [[1.5, 0.03, 2.1, col(band, 0.9), 0.035], [1.2, 0.03, 1.8, col(FELT2, 0.95), 0.045], [0.7, 0.03, 1.3, col(band2), 0.055]] as Array<[number, number, number, C, number]>) {
+      b.push().translate(0, yy, dz + 1.25).add(new THREE.BoxGeometry(w, h, d), c, [0, -0.3]).pop();
+    }
     for (let i = -1; i <= 1; i++) k.box(0, 0.065, dz + 1.25 + i * 0.4, 0.3, 0.03, 0.3, col(OCHRE), Math.PI / 4);
     b.pop();
     this.cylCol(x, y, z, r + 0.12, 3.2);
