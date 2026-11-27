@@ -33,7 +33,7 @@ import { Front } from '../ui/front.ts';
 import { Skills } from './skills.ts';
 import { Menus } from '../ui/menus.ts';
 import { paintMap } from '../ui/mappaint.ts';
-import { POIS } from '../world/layout.ts';
+import { HALF, POIS } from '../world/layout.ts';
 
 const _f = new THREE.Vector3();
 const _aimAt = { x: 0, y: 0, z: 0 };
@@ -74,6 +74,7 @@ export class Game {
   private readonly titleCam = { pos: new THREE.Vector3(), look: new THREE.Vector3(), fov: 46, blend: 1 };
   private endPending = false;
   /** Seconds until the next note of where the rider is goes into the save. */
+  private edgeT = 0;
   private whereT = 2;
   /** The khan's end: seconds since he fell (0 = none) and where. */
   private fallenT = 0;
@@ -144,6 +145,11 @@ export class Game {
     }
 
     const start = getPoi('start');
+    // the zone ends where the map does: four unseen walls a stride past the edge (the lens passes through them)
+    for (const s of [-1, 1]) {
+      physics.addStaticBox(s * (HALF + 11.5), 0, 0, 10, 600, HALF + 40, 0, GROUP.TRUNK);
+      physics.addStaticBox(0, 0, s * (HALF + 11.5), HALF + 40, 600, 10, 0, GROUP.TRUNK);
+    }
     this.player = new Player(engine, physics, 'coat_blue', { tall: (x, z) => world.surface(x, z).tall, water: (x, z) => world.wade(x, z) });
     this.player.setGear({ melee: { cls: 'sabre', look: 'sabre_iron' }, ranged: { cls: 'bow', look: 'bow_horn' } });
     this.view = new ViewModel({ skin: 0xc68a5e, sleeve: 0x2f4a6e, trim: 0xd8a83a });
@@ -1066,6 +1072,11 @@ export class Game {
       if (t1 > 4.5) this.burstT = 0;
     }
 
+    // ---- the edge of the map: a word, once in a while, to the one leaning on it
+    if ((this.edgeT -= rawDt) <= 0 && player.room === '' && this.front.open === '' && Math.max(Math.abs(player.pos.x), Math.abs(player.pos.z)) > HALF) {
+      this.edgeT = 25;
+      this.hud.banner('The edge of Nalati', 'Turn back', 'The road runs on to other tales. Yours is here.');
+    }
     // ---- remember the place for the next autosave
     if ((this.whereT -= rawDt) <= 0) {
       this.whereT = 4;
