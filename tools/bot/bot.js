@@ -921,7 +921,7 @@ function* hunt(o, where, opt = {}) {
       continue;
     }
     B.doing = `fight ${tgt.def.id} hp ${Math.round(tgt.hp)}/${tgt.maxHp} at ${bd.toFixed(0)}m`;
-    if (bd > 8 && !opt.bow && !tgt.def.tier.startsWith('boss')) {
+    if (!opt.bow && !tgt.def.tier.startsWith('boss')) {
       if (tgt.hp < farHp - 0.5 || hyp(P().x - farX, P().z - farZ) > 3 || farT === 0) {
         farHp = tgt.hp;
         farX = P().x;
@@ -931,10 +931,10 @@ function* hunt(o, where, opt = {}) {
         farT = 0;
         B.avoid[tgt.id] = B.t + 60;
         const gp = g.world.ground(tgt.x, tgt.z);
-        note(`held ${bd.toFixed(0)} m from ${tgt.def.id} for 20 s, no blow either way: me ${P().x.toFixed(0)},${P().y.toFixed(0)},${P().z.toFixed(0)} ${g.player.mounted ? 'mounted' : 'on foot'}, it ${tgt.x.toFixed(0)},${tgt.y.toFixed(0)},${tgt.z.toFixed(0)} (ground ${gp.toFixed(0)}) pose ${tgt.pose} mode ${tgt.mem?.mode ?? '-'} aggro ${!!tgt.aggro} invulnerable ${!!tgt.invulnerable} home ${Math.round(tgt.homeX)},${Math.round(tgt.homeZ)}: leaving it for 60 s`);
+        note(`stood ${bd.toFixed(0)} m from ${tgt.def.id} for 20 s, no blow either way: me ${P().x.toFixed(0)},${P().y.toFixed(0)},${P().z.toFixed(0)} ${g.player.mounted ? 'mounted' : 'on foot'}, it ${tgt.x.toFixed(0)},${tgt.y.toFixed(0)},${tgt.z.toFixed(0)} (ground ${gp.toFixed(0)}) pose ${tgt.pose} mode ${tgt.mem?.mode ?? '-'} aggro ${!!tgt.aggro} invulnerable ${!!tgt.invulnerable} home ${Math.round(tgt.homeX)},${Math.round(tgt.homeZ)}: leaving it for 60 s`);
         continue;
       }
-    } else farT = 0;
+    }
     if (bd > 30 && !opt.bow) {
       // close in along the ground
       const fx = P().x;
@@ -1854,7 +1854,10 @@ function brain() {
   // take turns frame by frame (the bot stood a minute in the hall's east door, half turning to a wight
   // and half walking away, never landing a blow)
   const tl = B.task ? B.taskDoing || '' : B.doing;
-  const fighting = tl.startsWith('fight') || tl.startsWith('passes') || tl.startsWith('bronc') || tl.startsWith('courier');
+  // (and on the chasm span: the archers across it cannot be reached, and squaring up to them held the bot
+  // half a metre short of the east ledge for minutes)
+  const crossing = g.player.room === 'chasm' && B.cur && B.cur.key === 'mq_barrow:2';
+  const fighting = tl.startsWith('fight') || tl.startsWith('passes') || tl.startsWith('bronc') || tl.startsWith('courier') || crossing;
   if (th && !fighting && !g.riding.busy && (!p.mounted || dist(th.x, th.z) < 6)) {
     if (p.mounted) mountedFrame(th);
     else meleeFrame(th);
