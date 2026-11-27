@@ -37,7 +37,7 @@ const CSS = `
 .mn * { box-sizing: border-box; }
 .mn .ic { width: 1em; height: 1em; display: block; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .mn .ic .f { fill: currentColor; stroke: none; }
-.mn button { font: inherit; color: inherit; background: none; border: 0; padding: 0; margin: 0; -webkit-tap-highlight-color: transparent; cursor: pointer; }
+:where(.mn) button { font: inherit; color: inherit; background: none; border: 0; padding: 0; margin: 0; -webkit-tap-highlight-color: transparent; cursor: pointer; }
 
 /* ---- conversation */
 .tk { position: absolute; inset: 0; padding: 0 12px calc(var(--sb) + 14px); pointer-events: auto; opacity: 0; transition: opacity 0.22s; display: none; flex-direction: column; justify-content: flex-end; }

@@ -27,6 +27,8 @@ export interface PaintOpts {
   transparent?: boolean;
   /** Fade out near the camera (first person body parts, close foliage). */
   nearFade?: boolean;
+  /** Cut a dithered window through this when it stands between the camera and the rider (tree crowns). */
+  seeThrough?: boolean;
   receiveShadow?: boolean;
   extraUniforms?: Record<string, THREE.IUniform>;
 }
@@ -39,6 +41,7 @@ export function paintMaterial(o: PaintOpts = {}): THREE.ShaderMaterial {
   if (o.vary) defines.VARY = 1;
   if (o.receiveShadow !== false) defines.RECEIVE = 1;
   if (o.nearFade) defines.NEARFADE = 1;
+  if (o.seeThrough) defines.SEETHRU = 1;
   const mat = new THREE.ShaderMaterial({
     defines,
     uniforms: {
@@ -122,6 +125,18 @@ export function paintMaterial(o: PaintOpts = {}): THREE.ShaderMaterial {
       varying vec2 vData;
       void main() {
         if (uNearClip > 0.75 || (uNearClip > 0.0 && vData.x > 0.5)) discard;
+        #ifdef SEETHRU
+        {
+          vec3 cf = uFocus.xyz - uCamPos;
+          float fl = length(cf);
+          vec3 cd = cf / max(fl, 0.001);
+          vec3 rel = vWorld - uCamPos;
+          float along = dot(rel, cd);
+          float off = length(rel - cd * along);
+          float hole = uFocus.w * (1.0 - smoothstep(0.9, 2.1 + along * 0.14, off)) * step(0.0, along) * (1.0 - smoothstep(fl - 0.9, fl + 0.4, along));
+          if (hole > fract(dot(gl_FragCoord.xy, vec2(0.7548777, 0.5698403)))) discard;
+        }
+        #endif
         vec3 N = normalize(vNormal);
         if (!gl_FrontFacing) N = -N;
         vec3 alb = vColor * uTint.rgb;

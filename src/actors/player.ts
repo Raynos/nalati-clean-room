@@ -79,6 +79,8 @@ export class Player {
   hand: 'melee' | 'ranged' | 'none' = 'none';
   canRanged = true;
   canRide = true;
+  /** Clinging to a bucking horse: the horse goes where it likes. */
+  bronc = false;
   meleeClass: WeaponClass = 'sabre';
   rangedClass: WeaponClass = 'bow';
   /** Bow draw 0..1. */
@@ -290,7 +292,7 @@ export class Player {
     }
 
     // ---- mount / dismount
-    if (live && input.hit('interact') && steed && this.canRide) {
+    if (live && input.hit('interact') && steed && this.canRide && !this.bronc) {
       if (this.mounted) {
         if (Math.abs(steed.speed) < GAITS.canter) this.dismount();
       } else if (Math.hypot(steed.x - this.pos.x, steed.z - this.pos.z) < 3.2 && !this.act) {
@@ -576,6 +578,13 @@ export class Player {
 
   private moveMounted(dt: number, input: Input, rig: CameraRig, mag: number, wx: number, wz: number, live: boolean): void {
     const steed = this.steed!;
+    if (this.bronc) {
+      this.body.teleport(steed.x, steed.y + 0.05, steed.z);
+      this.yaw = steed.yaw;
+      this.vel.set(Math.sin(steed.yaw) * steed.speed, 0, Math.cos(steed.yaw) * steed.speed);
+      if (steed.beat) this.onStep?.(true, steed.beat / 3);
+      return;
+    }
     const first = this.hand === 'ranged';
     let throttle = mag;
     let want = steed.yaw;

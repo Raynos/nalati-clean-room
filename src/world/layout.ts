@@ -714,6 +714,8 @@ export class Zone {
     // Snow Lotus Valley is thick with it on both walls
     if (lotusField.query(x, z, tmp)) forest = Math.max(forest, smoothstep(0.25, 0.4, band * smoothstep(0.05, 0.16, slope) * (1 - smoothstep(1.0, 1.3, slope)) * smoothstep(95, 40, tmp.d) * (0.35 + stand)) * smoothstep(7, 12, tmp.d));
     forest *= 1 - out.road;
+    // the Running Ground is open grass: the herd needs room to run
+    forest *= smoothstep(46, 58, Math.hypot(x - 172, z + 138));
     out.forest = clamp01(forest);
 
     // tall grass: the wolf meadows, plus drifts elsewhere on the valley floor

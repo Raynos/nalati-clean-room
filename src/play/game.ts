@@ -23,6 +23,8 @@ import type { Spot } from './director-types.ts';
 import { roomAt } from './dungeon-plan.ts';
 import { People } from './people.ts';
 import { Barrow } from '../world/barrow.ts';
+import { Riding } from './riding.ts';
+import { RidingViews } from './ridingviews.ts';
 import { G } from '../gfx/globals.ts';
 import { Menus } from '../ui/menus.ts';
 import { paintMap } from '../ui/mappaint.ts';
@@ -59,6 +61,11 @@ export class Game {
   readonly director: Director;
   readonly people: People;
   readonly barrow: Barrow;
+  readonly riding: Riding;
+  readonly rideViews: RidingViews;
+  private frozen = false;
+  private rider = { x: 0, y: 0, z: 0, yaw: 0, vx: 0, vz: 0, speed: 0, mounted: false, alive: true, concealed: false };
+  private rin = { lean: 0, hold: false, pull: 0 };
   private under = false;
   private surfFog = new THREE.Vector4();
   private surfShadow = new THREE.Vector4();
@@ -108,7 +115,7 @@ export class Game {
     this.player.teleport(start.x, zone.heightAt(start.x, start.z) + 0.1, start.z, Math.PI);
 
     this.steed = new Steed(engine, (x, z) => world.ground(x, z));
-    engine.scene.add(this.steed.quad.mesh);
+    engine.scene.add(this.steed.quad.mesh, this.steed.bare.mesh);
     this.steed.x = start.x + 3;
     this.steed.z = start.z - 4;
     this.steed.y = zone.heightAt(this.steed.x, this.steed.z);
@@ -194,10 +201,105 @@ export class Game {
         audio.play('giant_slam');
       },
       heightAt: (x, z) => world.ground(x, z),
+      startActivity: (id) => {
+        this.riding.start(id);
+      },
     }, { actors: this.combat.enc.actors });
     this.combat.rooms = this.director;
     if (this.director.barrowOpen()) world.props.setBarrowOpen(true, true);
     this.barrow = new Barrow(physics);
+
+    // ---- horses: the wild herd, the stallion, races, the courier ride, kokpar
+    this.riding = new Riding(this.logic, this.bus, {
+      heightAt: (x, z) => world.ground(x, z),
+      blocked: (x, z) => this.combat.blocked(x, z, ''),
+      freeze: (on) => {
+        this.frozen = on;
+      },
+      placeRider: (x, z, yaw) => {
+        const { player, steed, rig } = this;
+        if (player.mounted) player.dismount();
+        steed.x = x;
+        steed.z = z;
+        steed.y = world.ground(x, z);
+        steed.yaw = yaw;
+        steed.speed = 0;
+        player.teleport(x, steed.y + 0.1, z, yaw);
+        player.mount();
+        rig.yaw = yaw + Math.PI;
+        rig.pitch = -0.12;
+      },
+      onLeap: () => {
+        const { player, steed } = this;
+        const st = this.riding.stallion;
+        steed.x = st.x;
+        steed.z = st.z;
+        steed.y = world.ground(st.x, st.z);
+        steed.yaw = st.yaw;
+        player.bronc = true;
+        player.mount();
+        audio.play('neigh');
+        this.rig.shake(0.3);
+      },
+      onBuck: (_dir, big) => {
+        this.steed.rearT = big ? 0.75 : 0.32;
+        this.rig.shake(big ? 0.55 : 0.25);
+        audio.play(big ? 'horse_rear' : 'snort');
+      },
+      onThrown: (damage) => {
+        const { player } = this;
+        player.bronc = false;
+        player.dismount(true);
+        player.hp = Math.max(1, player.hp - damage);
+        this.hud.hurt(damage / player.maxHp, 0);
+        this.rig.shake(0.8);
+        audio.play('land_heavy');
+        this.hud.banner('Thrown', 'Get up', 'He will circle back. Come at him from behind, slowly.');
+      },
+      onTamed: () => {
+        this.player.bronc = false;
+        this.steed.wild = false;
+        this.syncPlayer();
+        audio.play('neigh');
+        audio.stinger('victory');
+      },
+      askName: (names, done) => {
+        this.menus.askName(names, (name) => {
+          done(name);
+          this.steed.name = name;
+        });
+      },
+      onHerdCue: (name, _i, x, z) => {
+        if (name === 'stampede') audio.play('horse_gallop_breath', { x, y: world.ground(x, z), z });
+        else if (name === 'whinny') audio.play('whinny_far', { x, y: world.ground(x, z), z });
+        else if (name === 'snort') audio.play('snort', { x, y: world.ground(x, z), z });
+      },
+      onCountdown: (_id, n) => {
+        audio.play(n > 0 ? 'ui_tab' : 'whistle');
+      },
+      onCheckpoint: () => {
+        audio.play('quest_tick');
+        this.rig.punchFov(2.5);
+      },
+      onMissed: () => {
+        audio.play('ui_error');
+      },
+      onFinish: (r) => {
+        const def = this.logic.data.activities[r.activity];
+        this.rideViews.finish(r, def?.name ?? 'Finish', r.activity === 'kokpar');
+        audio.stinger(r.medal === 'none' ? 'quest_done' : 'medal');
+      },
+      onAbort: (_id, reason) => {
+        this.hud.banner('Abandoned', reason === 'off-route' ? 'You left the course' : reason === 'dismounted' ? 'You left the saddle' : 'The ride is over', '');
+      },
+      onCue: (name) => {
+        audio.play(name === 'goal' ? 'quest_tick' : name === 'whistle' || name === 'end' ? 'whistle' : name === 'lost' ? 'ui_error' : 'cloth');
+        if (name === 'goal') this.rig.shake(0.3);
+      },
+    });
+    this.rideViews = new RidingViews(engine, this.riding, (x, z) => world.ground(x, z), ui);
+    engine.scene.add(this.rideViews.group);
+    this.steed.name = this.logic.getBlob<string>('horse.name') ?? '';
     engine.scene.add(this.barrow.group);
     if (this.director.goldOpen()) this.barrow.setGoldOpen(true, true);
     this.people = new People(engine, this.logic, this.director);
@@ -316,6 +418,18 @@ export class Game {
     if (pr) {
       this.prompt.icon = pr.icon === 'hand' || pr.icon === 'pick' ? 'interact' : pr.icon === 'board' ? 'scroll' : pr.icon;
       this.prompt.text = pr.text;
+      hs.prompt = this.prompt;
+    } else if (this.riding.canLeap && !player.mounted) {
+      this.prompt.icon = 'horse';
+      this.prompt.text = 'Leap onto the stallion';
+      hs.prompt = this.prompt;
+    } else if (this.riding.kokpar?.canGrab) {
+      this.prompt.icon = 'interact';
+      this.prompt.text = 'Grab the goat';
+      hs.prompt = this.prompt;
+    } else if (this.riding.offer && !this.riding.busy) {
+      this.prompt.icon = 'horse';
+      this.prompt.text = this.riding.offer.name;
       hs.prompt = this.prompt;
     } else if (player.canRide && !player.mounted && hd < 3.6 && player.alive) {
       this.prompt.icon = 'horse';
@@ -511,7 +625,7 @@ export class Game {
     if (input.hit('map')) menus.toggle('map');
     const held = menus.blocking || this.fading;
     if (held && !input.blocked && document.pointerLockElement) document.exitPointerLock();
-    input.blocked = held;
+    input.blocked = held || this.frozen;
     if (menus.open && menus.open !== 'shop' && menus.open !== 'board' && menus.open !== 'name') {
       menus.update(rawDt);
       this.fillHud(rawDt);
@@ -520,9 +634,15 @@ export class Game {
       return;
     }
     // use what is in front of you; the horse answers the whistle button when it is beside you
+    const riding = this.riding;
     if (!held && input.hit('interact') && director.prompt && player.alive) {
       director.interact();
       input.pressed.delete('interact');
+    } else if (!held && player.alive && (input.hit('interact') || input.hit('attack')) && (riding.canLeap || riding.kokpar?.canGrab || (riding.offer && !riding.busy && input.hit('interact')))) {
+      if (riding.interact()) {
+        input.pressed.delete('interact');
+        input.pressed.delete('attack');
+      }
     }
     if (!held && input.hit('whistle') && player.canRide && (player.mounted || Math.hypot(steed.x - player.pos.x, steed.z - player.pos.z) < 3.6)) {
       input.pressed.delete('whistle');
@@ -563,8 +683,41 @@ export class Game {
     combat.update(dt, this.time, phase);
     physics.step(dt);
 
+    // ---- the wild stallion wears the horse's body until he is yours
+    const tame = riding.phase;
+    if (!player.canRide || player.bronc) {
+      const st = riding.stallion;
+      const show = (tame === 'approach' || tame === 'riding' || tame === 'thrown') && st.visible;
+      steed.wild = true;
+      steed.visible = show;
+      if (show) {
+        steed.x = st.x;
+        steed.z = st.z;
+        steed.y = world.ground(st.x, st.z);
+        steed.yaw = st.yaw;
+        steed.speed = st.speed;
+      }
+    }
     player.update(dt, input, rig);
+    const kcap = riding.kokpar ? riding.kokpar.speedCap : 99;
+    if (player.mounted && steed.speed > kcap) steed.speed = Math.max(kcap, steed.speed - dt * 14);
     steed.update(dt, !player.mounted && this.calling <= 0);
+    const rd = this.rider;
+    rd.x = player.pos.x;
+    rd.y = player.pos.y;
+    rd.z = player.pos.z;
+    rd.yaw = player.yaw;
+    rd.vx = player.vel.x;
+    rd.vz = player.vel.z;
+    rd.speed = player.speed;
+    rd.mounted = player.mounted && !player.bronc;
+    rd.alive = player.alive;
+    rd.concealed = player.inTallGrass && player.crouching;
+    this.rin.lean = input.moveX;
+    this.rin.hold = input.held('block') || input.held('dodge') || input.held('aim');
+    this.rin.pull = input.held('attack') || input.held('interact') ? 1 : 0;
+    if (!player.room) riding.update(dt, rd, this.rin);
+    this.rideViews.update(rawDt, player.pos.x, player.pos.z);
     if (player.room) player.room = roomAt(player.pos.x, player.pos.y, player.pos.z) ?? player.room;
     this.dp.x = player.pos.x;
     this.dp.y = player.pos.y;
@@ -659,6 +812,7 @@ export class Game {
     audio.update(rawDt);
 
     world.update(dt, engine.camera, engine);
+    G.uFocus.value.set(player.pos.x, player.pos.y + (player.mounted ? 2.2 : 1.2), player.pos.z, 1 - rig.fp);
     // ---- under the mounds: no sky, torch light on every body
     const under = player.room !== '';
     if (under !== this.under) {

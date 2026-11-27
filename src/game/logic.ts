@@ -216,6 +216,8 @@ export interface Logic {
   getBlob<T>(key: string): T | undefined;
   /** Store JSON-safe presentation state in the save. */
   setBlob(key: string, value: unknown): void;
+  /** Testing: finish the current step of an active quest (the main quest when no id is given). Returns the quest and step now current. */
+  debugStep(id?: string): string;
 
   /** Tick buffs, happening timers and the autosave. */
   update(dt: number): void;
@@ -1075,6 +1077,15 @@ export function createLogic(bus: Bus, world: WorldQuery, storage?: StorageLike, 
     getBlob: <T>(key: string) => S.blobs[key] as T | undefined,
     setBlob: (key, value) => {
       S.blobs[key] = value;
+    },
+    debugStep: (id) => {
+      let p = id ? S.quests[id] : Object.values(S.quests).find((q) => !q.done && QUESTS[q.id].kind === 'main');
+      if (!p) {
+        const next = Object.values(QUESTS).find((q) => q.kind === 'main' && questState(q.id) === 'available');
+        if (next && accept(next.id, true)) p = S.quests[next.id];
+      } else if (!p.done) completeStep(p);
+      const cur = Object.values(S.quests).find((q) => !q.done && QUESTS[q.id].kind === 'main');
+      return cur ? cur.id + ':' + cur.step : 'none';
     },
 
     update: (dt) => {

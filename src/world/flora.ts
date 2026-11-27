@@ -342,8 +342,8 @@ export class Flora {
 
     this.stampShade();
 
-    const spruceMat = paintMaterial({ sway: 0.035, snow: true, wrap: 0.42, sheen: 0.3, brush: 0.22, brushScale: 0.55, vary: 0.4, doubleSide: true });
-    const poplarMat = paintMaterial({ sway: 0.07, wrap: 0.6, sheen: 0.55, brush: 0.12, brushScale: 0.8, vary: 0.35, doubleSide: true });
+    const spruceMat = paintMaterial({ sway: 0.035, snow: true, wrap: 0.42, sheen: 0.3, brush: 0.22, brushScale: 0.55, vary: 0.4, doubleSide: true, seeThrough: true });
+    const poplarMat = paintMaterial({ sway: 0.07, wrap: 0.6, sheen: 0.55, brush: 0.12, brushScale: 0.8, vary: 0.35, doubleSide: true, seeThrough: true });
     const rockMat = paintMaterial({ snow: true, wrap: 0.1, sheen: 0.05, brush: 0.2, brushScale: 0.5, vary: 0.25 });
     for (let v = 0; v < 3; v++) {
       const sc = new Scatter(spruce[v], spruceGeo(9, 7, 500 + v), spruceGeo(5, 4, 500 + v), spruceMat, 95, engine);

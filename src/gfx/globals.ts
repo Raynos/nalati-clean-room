@@ -19,6 +19,8 @@ export const G = {
   /** x density, y height falloff, z base height, w max opacity */
   uFog: { value: new THREE.Vector4(0.0011, 0.012, -10, 0.96) },
   uCamPos: { value: new THREE.Vector3() },
+  /** The rider's chest (xyz) and how strongly foliage between it and the camera is cut away (w). */
+  uFocus: { value: new THREE.Vector4(0, -999, 0, 0) },
   uNoiseTex: { value: null as THREE.Texture | null },
   uCloudTex: { value: null as THREE.Texture | null },
   /** xy scroll offset, z coverage 0..1, w shadow strength */
@@ -63,6 +65,7 @@ uniform vec3 uFogColor;
 uniform vec3 uFogSun;
 uniform vec4 uFog;
 uniform vec3 uCamPos;
+uniform vec4 uFocus;
 uniform sampler2D uNoiseTex;
 uniform sampler2D uCloudTex;
 uniform vec4 uCloud;

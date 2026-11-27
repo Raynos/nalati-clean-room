@@ -15,6 +15,9 @@ const _e = new THREE.Euler(0, 0, 0, 'YXZ');
 
 export class Steed {
   readonly quad: QuadMesh;
+  /** The same horse without tack: what he looks like before he is yours. */
+  readonly bare: QuadMesh;
+  wild = false;
   readonly anim: QuadAnim = newAnim();
   x = 0;
   y = 0;
@@ -46,6 +49,10 @@ export class Steed {
     this.quad = new QuadMesh(HORSE, 1, engine, { tack: true, seed: 7 });
     this.quad.count = 1;
     this.quad.setCoat(0, coat, 0.37);
+    this.bare = new QuadMesh(HORSE, 1, engine, { seed: 7 });
+    this.bare.count = 1;
+    this.bare.setCoat(0, coat, 0.37);
+    this.bare.mesh.visible = false;
   }
 
   get gait(): number {
@@ -145,10 +152,12 @@ export class Steed {
         this.lastDown[i] = down;
       }
     }
-    this.quad.mesh.visible = this.visible;
-    this.quad.place(0, this.x, this.y + this.air, this.z, this.yaw, 1, this.pitch);
-    this.quad.setAnim(0, a);
-    this.quad.commit();
+    const q = this.wild ? this.bare : this.quad;
+    this.quad.mesh.visible = this.visible && !this.wild;
+    this.bare.mesh.visible = this.visible && this.wild;
+    q.place(0, this.x, this.y + this.air, this.z, this.yaw, 1, this.pitch);
+    q.setAnim(0, a);
+    q.commit();
   }
 
   /** World transform of the saddle. */
