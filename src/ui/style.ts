@@ -181,7 +181,8 @@ export const HUD_CSS = `
 .hud[data-layout="portrait"] .h-menu { right: calc(var(--sr) + 12px); top: calc(var(--st) + 118px); flex-direction: column; }
 .hud[data-layout="portrait"] .h-quest { left: calc(var(--sl) + 14px); top: calc(var(--st) + 66px); }
 .hud[data-layout="portrait"] .h-boss { top: calc(var(--st) + 168px); width: 74%; }
-.hud[data-layout="portrait"] .h-prompt { bottom: calc(var(--sb) + 300px); }
+/* above the whole thumb arc: a long prompt ran under the guard and whistle buttons */
+.hud[data-layout="portrait"] .h-prompt { bottom: calc(var(--sb) + 402px); max-width: 86vw; }
 .hud[data-layout="portrait"] .h-feed { left: calc(var(--sl) + 12px); bottom: calc(var(--sb) + 342px); }
 .hud[data-layout="portrait"] .h-banner { top: 24%; }
 .hud[data-layout="portrait"][data-boss] .h-banner { top: calc(var(--st) + 252px); }
