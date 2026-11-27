@@ -6,9 +6,12 @@ import * as THREE from 'three';
 import { MeshBuilder, col, paintMaterial } from '../gfx/materials.ts';
 import { fbm, hash2, lerp, makeRng, smoothstep } from '../core/math.ts';
 import type { Engine } from '../core/engine.ts';
-import { type Zone, CELL, GRID_MIN, GRID_N, baseHeight, farForest, farGrove, nearPad, newSurface } from './layout.ts';
+import { type Zone, CELL, GRID_MIN, GRID_N, baseHeight, farForest, farGrove, getPoi, nearPad, newSurface } from './layout.ts';
 import { G } from '../gfx/globals.ts';
 import { MASK_N, maskData } from './terrain.ts';
+
+/** Height of the Wishing Elm, metres. */
+const ELM_H = 16;
 
 export interface Placed {
   x: number;
@@ -18,7 +21,7 @@ export interface Placed {
   r: number;
   /** Height in metres. */
   h: number;
-  kind: 'spruce' | 'poplar' | 'rock';
+  kind: 'spruce' | 'poplar' | 'rock' | 'elm';
 }
 
 // ---------------------------------------------------------------- geometry
@@ -154,6 +157,80 @@ function poplarGeo(detail: number, seed: number): THREE.BufferGeometry {
     const r = lerp(0.085, 0.045, f) * (0.9 + rng() * 0.25);
     dabCrown(b, rng, (rng() - 0.5) * 0.03, y, (rng() - 0.5) * 0.03, r, detail > 1 ? 0.15 : detail > 0 ? 0.17 : 0.3, per, detail > 1 ? 0.021 : detail > 0 ? 0.05 : 0.11, dark, light, 0.6);
   }
+  return b.build();
+}
+
+/** A tapering bough from one point to another. */
+function limb(b: MeshBuilder, ax: number, ay: number, az: number, bx: number, by: number, bz: number, r0: number, r1: number, bark: THREE.Color, sides = 5): void {
+  const d = new THREE.Vector3(bx - ax, by - ay, bz - az).normalize();
+  const u = new THREE.Vector3().crossVectors(d, Math.abs(d.y) < 0.9 ? new THREE.Vector3(0, 1, 0) : new THREE.Vector3(1, 0, 0)).normalize();
+  const v = new THREE.Vector3().crossVectors(d, u);
+  const top = bark.clone().multiplyScalar(0.82);
+  for (let i = 0; i < sides; i++) {
+    const a0 = (i / sides) * Math.PI * 2;
+    const a1 = ((i + 1) / sides) * Math.PI * 2;
+    const n0 = u.clone().multiplyScalar(Math.cos(a0)).addScaledVector(v, Math.sin(a0));
+    const n1 = u.clone().multiplyScalar(Math.cos(a1)).addScaledVector(v, Math.sin(a1));
+    const v0 = b.vert(ax + n0.x * r0, ay + n0.y * r0, az + n0.z * r0, n0.x, n0.y, n0.z, bark, ay * ay);
+    const v1 = b.vert(ax + n1.x * r0, ay + n1.y * r0, az + n1.z * r0, n1.x, n1.y, n1.z, bark, ay * ay);
+    const v2 = b.vert(bx + n1.x * r1, by + n1.y * r1, bz + n1.z * r1, n1.x, n1.y, n1.z, top, by * by);
+    const v3 = b.vert(bx + n0.x * r1, by + n0.y * r1, bz + n0.z * r1, n0.x, n0.y, n0.z, top, by * by);
+    b.quad(v0, v3, v2, v1);
+  }
+}
+
+/**
+ * The Wishing Elm: one great old tree, as broad as it is tall. A short thick bole, heavy boughs reaching out
+ * and up, and a wide domed crown built of many lumps of leaf (unit height; it stands 16 m).
+ */
+function elmGeo(seed: number): THREE.BufferGeometry {
+  const b = new MeshBuilder();
+  const rng = makeRng(seed);
+  const bark = col(0x6e5c48);
+  trunk(b, 0.078, 0.08, 9, bark.clone().multiplyScalar(0.85)); // the root flare
+  trunk(b, 0.05, 0.46, 9, bark);
+  const dark = col(0x2f5a23);
+  const light = col(0xa8c852);
+  const shade = bark.clone().multiplyScalar(0.62); // boughs under the crown stand in its shadow
+  // x, y, z, radius, half height: the dome, then the skirt of lower boughs that hides the forks
+  const lumps: Array<[number, number, number, number, number]> = [
+    [0, 0.8, 0, 0.27, 0.17],
+    [0.3, 0.67, 0.05, 0.22, 0.15],
+    [-0.26, 0.69, 0.16, 0.22, 0.15],
+    [-0.08, 0.65, -0.31, 0.22, 0.15],
+    [0.18, 0.63, 0.3, 0.2, 0.14],
+    [-0.33, 0.59, -0.14, 0.19, 0.13],
+    [0.28, 0.57, -0.26, 0.19, 0.13],
+    [0.46, 0.47, 0.16, 0.15, 0.1],
+    [-0.44, 0.45, 0.24, 0.15, 0.1],
+    [0.06, 0.47, -0.47, 0.14, 0.1],
+    [-0.3, 0.44, -0.36, 0.13, 0.09],
+    [0.34, 0.43, 0.38, 0.13, 0.09],
+    [0.12, 0.5, 0.14, 0.17, 0.09],
+    [-0.14, 0.5, -0.06, 0.17, 0.09],
+    [-0.1, 0.46, 0.4, 0.14, 0.09],
+    [0.44, 0.43, -0.14, 0.13, 0.09],
+  ];
+  lumps.forEach(([x, y, z, r, ry], k) => {
+    // a bough to each lump: it leaves the bole at its own height, reaches out, then turns up into the leaf
+    const y0 = 0.2 + ((k * 7) % 10) * 0.024;
+    const out = Math.hypot(x, z);
+    const w = 0.008 + r * 0.045;
+    const ax = (x / (out || 1)) * 0.03;
+    const az = (z / (out || 1)) * 0.03;
+    const m1x = x * 0.42 + (rng() - 0.5) * 0.07;
+    const m1z = z * 0.42 + (rng() - 0.5) * 0.07;
+    const m1y = y0 + (y - y0) * 0.3 + out * 0.06;
+    const m2x = x * 0.8 + (rng() - 0.5) * 0.05;
+    const m2z = z * 0.8 + (rng() - 0.5) * 0.05;
+    const m2y = y0 + (y - y0) * 0.72;
+    if (out > 0.08) {
+      limb(b, ax, y0, az, m1x, m1y, m1z, w * 1.6, w, shade);
+      limb(b, m1x, m1y, m1z, m2x, m2y, m2z, w, w * 0.6, shade);
+      limb(b, m2x, m2y, m2z, x * 0.95, y - ry * 0.2, z * 0.95, w * 0.6, w * 0.2, shade);
+    }
+    dabCrown(b, rng, x, y, z, r, ry, Math.round(230 * (r / 0.22) * (r / 0.22)), 0.036, dark, light, 0.6);
+  });
   return b.build();
 }
 
@@ -471,6 +548,11 @@ export class Flora {
     ring(lim + 5, 760, 759, fstep, 1);
     ring(760, 1400, 1150, fstep * 2, 1.5);
 
+    // ---- the Wishing Elm stands alone in the Wolf Meadows, where its ribbons are tied
+    const lt = getPoi('lone_tree');
+    const elmY = zone.heightAt(lt.x, lt.z);
+    this.placed.push({ x: lt.x, y: elmY, z: lt.z, r: 0.95, h: ELM_H, kind: 'elm' });
+
     this.stampShade();
 
     const spruceMat = paintMaterial({ sway: 0.035, snow: true, wrap: 0.42, sheen: 0.3, brush: 0.22, brushScale: 0.55, vary: 0.4, doubleSide: true, seeThrough: true, prune: true });
@@ -486,6 +568,11 @@ export class Flora {
     const groveGeo = farPoplarGeo(512);
     for (const list of far) if (list.length) this.group.add(instanced(list, farGeo, farMat));
     for (const list of groves) if (list.length) this.group.add(instanced(list, groveGeo, farMat));
+    {
+      const elm = instanced([{ x: lt.x, y: elmY - 0.25, z: lt.z, rot: 0.6, sx: ELM_H, sy: ELM_H, tilt: 0 }], elmGeo(901), poplarMat);
+      this.group.add(elm);
+      engine?.castShadow(elm);
+    }
     for (let v = 0; v < 2; v++) {
       const sc = new Scatter(poplar[v], poplarGeo(2, 600 + v), poplarGeo(1, 600 + v), poplarMat, 34, engine);
       this.scatters.push(sc);
@@ -506,7 +593,7 @@ export class Flora {
     const m = MASK_N;
     for (const p of this.placed) {
       if (p.kind === 'rock') continue;
-      const rad = (p.kind === 'spruce' ? p.h * 0.2 : p.h * 0.16) + 0.8;
+      const rad = (p.kind === 'spruce' ? p.h * 0.2 : p.kind === 'elm' ? p.h * 0.5 : p.h * 0.16) + 0.8;
       const fx = ((p.x - GRID_MIN) / ext) * m;
       const fz = ((p.z - GRID_MIN) / ext) * m;
       const rt = (rad / ext) * m;
