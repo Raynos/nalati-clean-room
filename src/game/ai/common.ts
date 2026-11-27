@@ -169,13 +169,42 @@ export function ride(a: Actor, w: AiWorld, x: number, z: number, speed: number, 
   const spd = m.spd + clamp(speed - m.spd, -accel * 1.6 * dt, accel * dt);
   m.spd = spd;
   const rate = horseTurn(spd);
-  let want = Math.atan2(x - a.x, z - a.z);
-  // slide round blocked ground: probe ahead along the heading
+  const to = Math.atan2(x - a.x, z - a.z);
+  let want = to;
   const probe = clamp(spd * 0.7, 2, 9);
-  if (w.blocked(a.x + Math.sin(m.hd) * probe, a.z + Math.cos(m.hd) * probe)) {
-    const l = !w.blocked(a.x + Math.sin(m.hd - 0.8) * probe, a.z + Math.cos(m.hd - 0.8) * probe);
-    const r = !w.blocked(a.x + Math.sin(m.hd + 0.8) * probe, a.z + Math.cos(m.hd + 0.8) * probe);
-    want = m.hd + (r && !l ? 1.5 : l && !r ? -1.5 : 1.5 * (m.side || 1));
+  const open = (yaw: number): boolean =>
+    !w.blocked(a.x + Math.sin(yaw) * probe, a.z + Math.cos(yaw) * probe) && !w.blocked(a.x + Math.sin(yaw) * probe * 0.5, a.z + Math.cos(yaw) * probe * 0.5);
+  // The way to the mark is shut: go round. Pick the side with the nearer opening and keep to it until the
+  // straight line has been clear for a second, taking the first open heading on that side. (Turning away from
+  // a bank and straight back at the mark the moment the nose was clear held a rider against a 20 m bank for good.)
+  if (!open(to)) m.roundT = w.time + 1;
+  if (w.time < (m.roundT || 0)) {
+    if (!m.roundS) {
+      let l = 9;
+      let r = 9;
+      for (let k = 1; k <= 8; k++) {
+        if (r === 9 && open(to + k * 0.35)) r = k;
+        if (l === 9 && open(to - k * 0.35)) l = k;
+      }
+      m.roundS = l < r ? -1 : r < l ? 1 : m.side || 1;
+    }
+    let found = false;
+    for (let k = 0; k <= 8 && !found; k++) {
+      const yaw = to + m.roundS * k * 0.35;
+      if (open(yaw)) {
+        want = yaw;
+        found = true;
+      }
+    }
+    if (!found) {
+      // shut in on this side: try the other way round
+      m.roundS = -m.roundS;
+      want = m.hd + 1.5 * m.roundS;
+    }
+  } else m.roundS = 0;
+  // and never ride the nose into a bank while coming about
+  if (w.blocked(a.x + Math.sin(m.hd) * probe, a.z + Math.cos(m.hd) * probe) && Math.abs(angleDelta(m.hd, want)) < 0.2) {
+    want = m.hd + 1.5 * (m.roundS || m.side || 1);
   }
   const turn = clamp(angleDelta(m.hd, want), -rate * dt, rate * dt);
   m.hd = wrapAngle(m.hd + turn);
