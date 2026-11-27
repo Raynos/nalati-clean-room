@@ -488,7 +488,12 @@ function mountedFrame(a) {
   C.yaw = yawTo(Math.sin(yaw + side), Math.cos(yaw + side));
   C.my = 1;
   // riders run at 11 m/s and a canter is 8.6: chase at the gallop
-  if (d > 3.5 && g.steed.stamina > 4) C.hold.add('sprint');
+  // with hysteresis: sprinting on the last drops of stamina only matches a running foe's pace (the khan's
+  // gallop loop held the bot 5-9 m behind for minutes); let the horse get its wind, then close in one burst
+  const st = g.steed.stamina;
+  if (st < 6) B.blown = true;
+  else if (st > 60) B.blown = false;
+  if (d > 3.5 && !B.blown) C.hold.add('sprint');
   const r = 3.6 + g.combat.enc.body(a).radius;
   const ahead = Math.abs(wrap(yaw - g.player.yaw)) < 1.2;
   if (d < r && ahead && B.frames % 8 === 0) C.tap.add('attack');
