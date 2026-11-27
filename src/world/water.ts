@@ -159,7 +159,7 @@ export function buildWater(zone: Zone): WaterBuild {
   const lake = new THREE.Mesh(plane(LAKE.x - 48, LAKE.x + 48, LAKE.z - 48, LAKE.z + 48, LAKE_Y, 0.4, 0.3), waterMaterial(0, 0.18, 0x7fd6d8, 0x14608c, { x: LAKE.x, z: LAKE.z, r: LAKE.r + 9 }));
   lake.renderOrder = 5;
   group.add(lake);
-  const tarn = new THREE.Mesh(plane(TARN.x - 20, TARN.x + 20, TARN.z - 20, TARN.z + 20, TARN.y, 0.3, 0.4), waterMaterial(0, 0.12, 0x86c8d8, 0x1c5a8a, { x: TARN.x, z: TARN.z, r: TARN.r + 5 }));
+  const tarn = new THREE.Mesh(plane(TARN.x - 20, TARN.x + 20, TARN.z - 20, TARN.z + 20, TARN.y, 0.3, 0.4), waterMaterial(0, 0.12, 0x86c8d8, 0x1c5a8a, { x: TARN.x, z: TARN.z, r: TARN.r - 0.5 }));
   tarn.renderOrder = 5;
   group.add(tarn);
 

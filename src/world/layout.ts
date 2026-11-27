@@ -583,7 +583,7 @@ const padY: number[] = [];
 /** The spur below the eagle hunter's clearing: from the shelf's edge, east-south-east and down. */
 const HUT_SPUR = { x: -75.4, z: -101.8, dx: 19.5, dz: 14 };
 
-export const TARN = { x: 118, z: -196, r: 12.5, y: 58.4 };
+export const TARN = { x: 118, z: -196, r: 12.5, y: 58.9 };
 /** Poplar Shallows: an ellipse of ankle-deep water over shingle on the south bank, poplars on its bars and round it. */
 export const SHALLOWS = { x: -150, z: 203, rx: 40, rz: 20 };
 /** 1 inside Poplar Shallows, falling to 0 over its ragged rim. */
@@ -759,7 +759,7 @@ export class Zone {
     const ld = lakeDist(x, z);
     if (ld < LAKE.r + 8 && h < LAKE_Y) return LAKE_Y - h;
     const td = Math.hypot(x - TARN.x, z - TARN.z);
-    if (td < TARN.r + 4 && h < TARN.y) return TARN.y - h;
+    if (td < TARN.r - 0.5 && h < TARN.y) return TARN.y - h;
     return 0;
   }
 
