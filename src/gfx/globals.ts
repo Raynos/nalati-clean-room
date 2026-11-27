@@ -127,7 +127,7 @@ vec3 fireLight(vec3 wp, vec3 N, float wrap) {
     vec3 L = uFires[i].xyz - wp;
     float d2 = dot(L, L);
     float d = sqrt(d2);
-    float fall = w / (1.0 + d2 * 0.06) * (1.0 - smoothstep(14.0, 24.0, d));
+    float fall = w / (1.0 + d2 * 0.09) * (1.0 - smoothstep(14.0, 24.0, d));
     float nl = dot(N, L / max(d, 0.01));
     sum += vec3(1.9, 0.82, 0.3) * fall * mix(max(nl, 0.0) * 0.8 + 0.2, 1.0, wrap * 0.7);
   }

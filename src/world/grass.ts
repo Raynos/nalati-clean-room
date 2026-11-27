@@ -194,7 +194,7 @@ void main() {
   col += alb * uSunColor * back * t * 0.55 * shadow;
   // gust sheen: the bright band you watch travel across the valley
   col += alb * uSunColor * vInfo.w * t * t * 0.42 * shadow * uWind.z;
-  col += alb * fireLight(vWorld, vec3(0.0, 1.0, 0.0), 1.0) * mix(0.55, 1.0, t);
+  col += alb * fireLight(vWorld, vec3(0.0, 1.0, 0.0), 1.0) * mix(0.35, 0.62, t);
   col += alb * vec3(0.75, 0.82, 1.0) * uWeather.y * 2.0;
   gl_FragColor = vec4(applyHaze(col, vWorld), 1.0);
 }`;
