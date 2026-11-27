@@ -71,7 +71,8 @@ function say(s) {
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 async function inject(fresh) {
-  const q = [fresh ? 'fresh' : '', query].filter(Boolean).join('&');
+  // notitle: skip the "Ride out" title card (it blocks input until tapped)
+  const q = ['notitle', fresh ? 'fresh' : '', query].filter(Boolean).join('&');
   ab('open', `${base}/?${q}`);
   ab('set', 'viewport', '402', '874', '2');
   for (let i = 0; i < 60; i++) {
