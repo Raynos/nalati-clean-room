@@ -164,6 +164,23 @@ void main() {
   col *= 1.0 + (grit - 0.5) * 0.5 * nearK * bareK;
   float stones = smoothstep(0.72, 0.8, texture2D(uNoiseTex, xz * 0.47 + 0.3).g) * dirtW * (1.0 - gravW);
   col = mix(col, dirt * 1.35, stones * 0.5 * nearK);
+  // a rock face stood beside is beds and blocks of stone, not a wash: bedding a pace thick running across the
+  // face, each bed its own tone, a dark joint under it and a lit lip over it, broken by upright cracks
+  float nearR = (1.0 - smoothstep(14.0, 70.0, dist)) * rockW * (1.0 - snowW);
+  float bedN = texture2D(uNoiseTex, vWorld.zy * vec2(0.035, 0.11)).r * aw.x + texture2D(uNoiseTex, vWorld.xy * vec2(0.035, 0.11)).r * aw.z + nMid * aw.y;
+  float fineN = texture2D(uNoiseTex, vWorld.zy * vec2(0.9, 1.7) + 0.31).g * aw.x + texture2D(uNoiseTex, vWorld.xy * vec2(0.9, 1.7) + 0.31).g * aw.z + grit * aw.y;
+  float bedC = mix(vWorld.y * 0.8, dot(xz, vec2(0.33, 0.21)), aw.y) + bedN * 2.6;
+  float bedI = floor(bedC);
+  float bedF = bedC - bedI;
+  float bedTone = fract(sin(bedI * 12.9898) * 43758.5453);
+  float joint = smoothstep(0.14, 0.0, bedF) + smoothstep(0.86, 1.0, bedF) * 0.5;
+  float lip = smoothstep(0.3, 0.12, bedF) * smoothstep(0.02, 0.12, bedF);
+  float upC = dot(vWorld.xz, vec2(0.37, 0.29)) + bedTone * 7.0 + fineN * 0.5;
+  float crack = smoothstep(0.045, 0.0, abs(fract(upC) - 0.5)) * step(0.35, bedTone + fineN * 0.4);
+  vec3 rockNear = col * (0.8 + bedTone * 0.42) * (1.0 + (fineN - 0.5) * 0.34);
+  rockNear = mix(rockNear, rockNear * vec3(1.12, 1.06, 0.96), lip * 0.7);
+  rockNear *= 1.0 - max(joint * 0.42, crack * 0.36);
+  col = mix(col, rockNear, nearR * 0.85);
 
   // rain darkens and glosses bare ground
   float bare = max(dirtW, max(gravW, rockW)) * (1.0 - snowW);
