@@ -822,8 +822,13 @@ export class Game {
     };
     p.onJump = () => a.play('jump', { vol: 0.7 });
     p.onBalk = () => {
+      // not in a fight (a horse shouldering a foe is not a horse refusing ground), and not nose to nose with someone
+      // the rider has ridden up to speak to: a rider was told so twenty times in half an hour
+      if (this.combat.inCombat) return false;
+      for (const n of this.people.list) if (n.shown && Math.hypot(n.x - p.pos.x, n.z - p.pos.z) < 4.5) return false;
       a.play('horse_rear', { vol: 0.8 });
       this.bus.emit('toast', { text: `${this.steed.name || 'Your horse'} balks. No way through in the saddle.`, tone: 'info' });
+      return true;
     };
     p.onLand = (v) => {
       a.play(v > 11 ? 'land_heavy' : 'land', { vol: clamp(v / 12, 0.4, 1) });

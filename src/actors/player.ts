@@ -145,7 +145,7 @@ export class Player {
   onStep: ((mounted: boolean, strength: number) => void) | null = null;
   onJump: (() => void) | null = null;
   /** The horse will not take the ground ahead (a cliff, a crag): it has pushed at it and given up. */
-  onBalk: (() => void) | null = null;
+  onBalk: (() => boolean) | null = null;
   onLand: ((speed: number) => void) | null = null;
   onDodge: (() => void) | null = null;
   onMount: ((mounted: boolean) => void) | null = null;
@@ -714,11 +714,12 @@ export class Player {
     else this.balkT = Math.max(0, this.balkT - dt * 2);
     // still held after shouldering at it: this is ground no horse takes, and the horse says so
     this.balkCd = Math.max(0, this.balkCd - dt);
-    if (this.balkT > 1.7 && this.balkCd <= 0) {
+    if (this.balkT > 2.2 && this.balkCd <= 0) {
       this.balkT = 0;
-      this.balkCd = 20;
-      steed.rearT = 0.7;
-      this.onBalk?.();
+      if (this.onBalk?.()) {
+        this.balkCd = 40;
+        steed.rearT = 0.7;
+      }
     }
     // wedged between trunks: after a moment of pushing the horse shoulders through the stand (trees stop meaning anything for a breath)
     if (this.wedgeT > 0.6 && this.threadT <= 0 && this.room === '') {
