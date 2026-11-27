@@ -1441,8 +1441,11 @@ function* fightUntilClear(range, maxSec) {
  */
 function* throughBarrow(x, z, tol) {
   for (let k = 0; k < 10; k++) {
-    yield* travelTo(x, z, { tol, timeout: 60, until: () => !!threat(8) });
+    // on the chasm span the archers across it cannot be reached: cross first, fight on the far ledge
+    const onSpan = () => g.player.room === 'chasm' && P().x < CHASM.crossedX + 1;
+    yield* travelTo(x, z, { tol, timeout: 60, until: () => !onSpan() && !!threat(8) });
     if (dist(x, z) <= tol + 0.5) return;
+    if (onSpan()) continue;
     if (!threat(8)) return; // travel gave up on its own
     yield* fightUntilClear(12, 25);
   }
@@ -1979,7 +1982,7 @@ function brain() {
   const tl = B.task ? B.taskDoing || '' : B.doing;
   // (and on the chasm span: the archers across it cannot be reached, and squaring up to them held the bot
   // half a metre short of the east ledge for minutes)
-  const crossing = g.player.room === 'chasm' && B.cur && B.cur.key === 'mq_barrow:2';
+  const crossing = g.player.room === 'chasm' && P().x < CHASM.crossedX + 1;
   const fighting = tl.startsWith('fight') || tl.startsWith('passes') || tl.startsWith('bronc') || tl.startsWith('courier') || crossing;
   if (th && !fighting && !g.riding.busy && (!p.mounted || dist(th.x, th.z) < 6)) {
     if (p.mounted) mountedFrame(th);
