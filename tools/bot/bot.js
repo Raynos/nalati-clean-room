@@ -188,6 +188,8 @@ function* travelTo(x, z, o = {}) {
     if (o.until && o.until()) return true;
     if (o.timeout !== undefined && (o.timeout -= DT) < 0) return false;
     if (!g.player.alive) return false;
+    // shot at while on the move (the chasm archers): a potion keeps you on the span
+    if (g.player.hp < g.player.maxHp * 0.35) drinkIfLow();
     // put the bow away to travel (first person on the move is half blind)
     if (g.player.hand === 'ranged' && !g.player.act && B.frames % 20 === 0) C.tap.add('swap');
     // the horse: ride anything long when we have one, walk the last bit when asked
@@ -354,6 +356,59 @@ function drinkIfLow() {
     B.potions++;
     if (B.cur) B.cur.potions++;
   }
+}
+
+/** Standing in a ground warning (circle, cone or line) about to land: step or roll out. True if it took the frame. */
+function escapeTelegraph() {
+  const tels = g.combat.enc.telegraphs;
+  if (!tels || !tels.length) return false;
+  const p = P();
+  for (const tl of tels) {
+    const left = tl.dur - tl.t;
+    if (left > 1.1) continue;
+    const dx = p.x - tl.x;
+    const dz = p.z - tl.z;
+    const sy = Math.sin(tl.yaw);
+    const cy = Math.cos(tl.yaw);
+    const fwd = dx * sy + dz * cy;
+    const side = dx * cy - dz * sy;
+    let inside = false;
+    let ox = 0;
+    let oz = 0;
+    if (tl.shape === 'circle') {
+      inside = hyp(dx, dz) < tl.size + 0.8;
+      const l = hyp(dx, dz) || 1;
+      ox = dx / l;
+      oz = dz / l;
+    } else if (tl.shape === 'cone') {
+      const ang = Math.abs(wrap(Math.atan2(dx, dz) - tl.yaw));
+      inside = hyp(dx, dz) < tl.size + 0.8 && ang < tl.width / 2 + 0.25;
+      // out to the side of the cone
+      const sgn = side >= 0 ? 1 : -1;
+      ox = cy * sgn;
+      oz = -sy * sgn;
+    } else {
+      inside = fwd > -1 && fwd < tl.size + 1 && Math.abs(side) < tl.width / 2 + 0.8;
+      const sgn = side >= 0 ? 1 : -1;
+      ox = cy * sgn;
+      oz = -sy * sgn;
+    }
+    if (!inside) continue;
+    B.doing = 'out of the ' + tl.shape + ' warning';
+    if (g.player.mounted) {
+      C.yaw = yawTo(ox, oz);
+      C.my = 1;
+      C.hold.add('sprint');
+      return true;
+    }
+    steerDir(ox, oz, 1);
+    if (left < 0.5 && g.player.stamina >= 22 && B.t - lastDodge > 0.8) {
+      lastDodge = B.t;
+      C.tap.add('dodge');
+    } else C.hold.add('sprint');
+    return true;
+  }
+  return false;
 }
 
 /** One frame of fighting `a` on foot with the sabre. */
@@ -611,7 +666,7 @@ function shopFrame() {
     }
     // potions: keep six heals, the best we can afford
     const heals = def.vendor.map((v) => L.data.items[v.item]).filter((it) => it && it.kind === 'consumable' && (it.heal ?? 0) >= 0.3).sort((a, b) => b.heal - a.heal);
-    for (let guard = 0; guard < 12 && potionCount() < 6; guard++) {
+    for (let guard = 0; guard < 12 && potionCount() < (g.logic.level >= 11 ? 10 : 6); guard++) {
       const it = heals.find((h) => L.price(h.id, 'buy') <= L.tenge && L.stockLeft(npc, h.id) > 0 && L.price(h.id, 'buy') <= 30);
       if (!it || !L.buy(npc, it.id).ok) break;
       bought.push(it.id);
@@ -1088,17 +1143,19 @@ function* barrowHall() {
   yield* enterBarrow();
   // the antechamber's dead first, then the hall's
   while (keyNow() === key) {
+    const kills = objectives()[0];
     const th = threat(18);
-    if (th) {
+    if (th && kills && kills.have < kills.o.count) {
       yield* fightUntilClear(18, 6);
       continue;
     }
-    const kills = objectives()[0];
     if (kills && kills.have < kills.o.count) {
       yield* hunt(kills.o, [{ x: 112, z: 46, r: 3 }, { x: 133, z: 44, r: 5 }, { x: 133, z: 26, r: 4 }], { range: 60 });
       continue;
     }
-    yield* travelTo(BARROW_WAY.hall.x + 4, BARROW_WAY.hall.z, { tol: 1.2 });
+    // the hall counts as crossed past x 144.5: walk into the stair beyond it
+    B.doing = 'crossing the hall';
+    yield* travelTo(147, 44, { tol: 0.8 });
     yield;
   }
 }
@@ -1446,6 +1503,11 @@ function brain() {
   // rest a moment when hurt and nothing is near (health comes back on its own)
   if (p.hp < p.maxHp * 0.45 && !threat(25) && !g.riding.busy && !g.player.room) {
     B.doing = 'catching breath';
+    B.interrupted = true;
+    return;
+  }
+  // a warning on the ground under us: get out first
+  if (!g.riding.busy && !B.doing.startsWith('courier') && escapeTelegraph()) {
     B.interrupted = true;
     return;
   }
