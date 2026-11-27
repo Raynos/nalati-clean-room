@@ -392,7 +392,7 @@ export class Flora {
         const jz = z + (hash2(ix, iz, 52) - 0.5) * pstep;
         zone.surfaceAt(jx, jz, s);
         const grove = fbm(jx * 0.025 + 7, jz * 0.025, 2, 53);
-        if (s.wet > 0.3 && s.gravel < 0.2 && s.road < 0.1 && zone.heightAt(jx, jz) < 12 && hash2(ix, iz, 54) < s.wet * smoothstep(0.42, 0.62, grove) * 0.9 && !nearPad(jx, jz, 4) && zone.roadDistAt(jx, jz) > 10 && zone.waterDepthAt(jx, jz) <= 0) {
+        if (s.wet > 0.3 && s.gravel < 0.2 && s.road < 0.1 && zone.heightAt(jx, jz) < 12 && zone.slopeAt(jx, jz) < 0.5 && hash2(ix, iz, 54) < s.wet * smoothstep(0.42, 0.62, grove) * 0.9 && !nearPad(jx, jz, 4) && zone.roadDistAt(jx, jz) > 10 && zone.waterDepthAt(jx, jz) <= 0) {
           const y = zone.heightAt(jx, jz);
           const h = lerp(11, 20, hash2(ix, iz, 55));
           poplar[Math.floor(hash2(ix, iz, 56) * 2)].push({ x: jx, y: y - 0.2, z: jz, rot: hash2(ix, iz, 57) * 6.28, sx: h * (0.85 + hash2(ix, iz, 58) * 0.4), sy: h, tilt: (hash2(ix, iz, 59) - 0.5) * 0.06 });
