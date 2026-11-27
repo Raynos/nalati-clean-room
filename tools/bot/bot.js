@@ -53,6 +53,7 @@ const B = {
   engaged: new Map(),
   bossHp: new Map(),
   noDefend: new Map(),
+  noWay: 0,
   defTarget: null,
   defHp: 0,
   defT: 0,
@@ -891,7 +892,17 @@ function* hunt(o, where, opt = {}) {
     B.doing = `fight ${tgt.def.id} hp ${Math.round(tgt.hp)}/${tgt.maxHp} at ${bd.toFixed(0)}m`;
     if (bd > 30 && !opt.bow) {
       // close in along the ground
+      const fx = P().x;
+      const fz = P().z;
       yield* travelTo(tgt.x, tgt.z, { tol: 18, timeout: 6, mount: opt.mounted ? 'yes' : undefined });
+      // no way there from here (up on the crags, another region of the nav grid): leave him a while
+      if (hyp(P().x - fx, P().z - fz) < 0.5) {
+        if (++B.noWay >= 10) {
+          B.noWay = 0;
+          B.avoid[tgt.id] = B.t + 40;
+          note(`no way to ${tgt.def.id} at ${tgt.x.toFixed(0)},${tgt.y.toFixed(0)},${tgt.z.toFixed(0)} from ${fx.toFixed(0)},${P().y.toFixed(0)},${fz.toFixed(0)}: leaving it for 40 s`);
+        }
+      } else B.noWay = 0;
       continue;
     }
     if (tgt.hidden) {
