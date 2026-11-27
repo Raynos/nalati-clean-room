@@ -716,6 +716,12 @@ export class Zone {
     forest *= 1 - out.road;
     // the Running Ground is open grass: the herd needs room to run
     forest *= smoothstep(46, 58, Math.hypot(x - 172, z + 138));
+    // no trees on the burial mounds or crowding them: the dead lie under open sky, and the khan needs room to ride
+    for (let i = 0; i < MOUNDS.length; i++) {
+      const m = MOUNDS[i];
+      const d = Math.hypot(x - m.x, z - m.z);
+      if (d < m.r * 1.5 + 6) forest *= smoothstep(m.r * 1.1 + 2, m.r * 1.5 + 6, d);
+    }
     out.forest = clamp01(forest);
 
     // tall grass: the wolf meadows, plus drifts elsewhere on the valley floor

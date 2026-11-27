@@ -20,7 +20,7 @@ import { Hud, newHudState } from '../ui/hud.ts';
 import { ViewModel } from '../actors/viewmodel.ts';
 import { Director } from './director.ts';
 import type { Spot } from './director-types.ts';
-import { roomAt } from './dungeon-plan.ts';
+import { SURFACE_OUT, roomAt } from './dungeon-plan.ts';
 import { People } from './people.ts';
 import { Barrow } from '../world/barrow.ts';
 import { Riding } from './riding.ts';
@@ -59,6 +59,9 @@ export class Game {
   private params = new URLSearchParams(location.search);
   private phase: TimePhase = 'day';
   private deadT = 0;
+  /** The khan's burst through the mound: seconds since it began (0 = none) and where. */
+  private burstT = 0;
+  private readonly burst = new THREE.Vector3();
   private calling = 0;
   readonly hud: Hud;
   readonly view: ViewModel;
@@ -207,10 +210,13 @@ export class Game {
         this.hud.banner('Vista', p?.name ?? '', p?.desc ?? 'The whole steppe lies open below you.', true);
         audio.stinger('discover');
       },
-      onKhanBurst: () => {
+      onKhanBurst: (k) => {
         this.rig.shake(1);
         engine.fx.flash.setRGB(1.6, 1.3, 0.8);
         audio.play('giant_slam');
+        audio.play('gold_shatter', { vol: 0.9 });
+        this.burst.set(k.x, world.ground(k.x, k.z), k.z);
+        this.burstT = 0.0001;
       },
       heightAt: (x, z) => world.ground(x, z),
       startActivity: (id) => {
@@ -903,17 +909,58 @@ export class Game {
     }
     this.people.update(dt, player.pos.x, player.pos.y, player.pos.z, engine.camera.position);
 
+    // ---- the khan tears out of his mound: earth and gold thrown at the sky, and your horse comes to you
+    if (this.burstT > 0) {
+      const b = this.burst;
+      const t0 = this.burstT;
+      const t1 = (this.burstT += rawDt);
+      const fx = combat.fx;
+      // wait out the fade that carries the rider up, so the eruption is seen
+      if (t0 < 0.7 && t1 >= 0.7) {
+        fx.erupt(b.x, b.y, b.z, 1.3);
+        rig.shake(1);
+        engine.fx.flash.setRGB(1.8, 1.4, 0.8);
+        audio.play('giant_slam', { x: b.x, y: b.y, z: b.z, vol: 1 });
+        audio.play('khan_roar', { x: b.x, y: b.y, z: b.z, vol: 1 });
+        if (this.logic.hasFlag('unlock:horse') && !player.mounted && player.room === '') {
+          const yaw = player.yaw;
+          steed.x = player.pos.x + Math.cos(yaw) * 1.7 + Math.sin(yaw) * 1.2;
+          steed.z = player.pos.z - Math.sin(yaw) * 1.7 + Math.cos(yaw) * 1.2;
+          steed.y = world.ground(steed.x, steed.z);
+          steed.yaw = yaw;
+          steed.speed = 0;
+          audio.play('neigh', { x: steed.x, y: steed.y + 1.5, z: steed.z, vol: 0.9 });
+        }
+      }
+      if (t1 > 0.7 && t1 < 4.5) {
+        // the wound keeps breathing gold and shedding dirt
+        if (Math.floor(t1 * 14) !== Math.floor(t0 * 14)) {
+          fx.fountain(b.x + (Math.random() - 0.5) * 3, b.y + 0.2, b.z + (Math.random() - 0.5) * 3);
+          fx.dust(b.x + (Math.random() - 0.5) * 5, b.y + 0.2, b.z + (Math.random() - 0.5) * 5, 2.2, 0.5, 0.42, 0.32, 1.5);
+        }
+        if (Math.floor(t1 * 1.4) !== Math.floor(t0 * 1.4)) fx.shock(b.x, b.y + 0.3, b.z, 9, 1.6, 1.2, 0.5, 0.7);
+      }
+      if (t1 > 4.5) this.burstT = 0;
+    }
+
     // ---- falling in battle: a breath of grey, then back at the camp fire
     if (this.deadT > 0) {
       this.deadT += rawDt;
       engine.fx.grey = clamp(this.deadT / 1.2, 0, 1);
       if (this.deadT > 3.6) {
-        const home = getPoi('start');
+        // wake outside the barrow if it took you there, else by the nearer of the camp fire and the road in
+        const camp = getPoi('camp');
+        const road = getPoi('start');
+        const deep = player.room !== '';
+        const near = (p: { x: number; z: number }): number => Math.hypot(p.x - player.pos.x, p.z - player.pos.z);
+        const home = deep ? SURFACE_OUT : near(camp) < near(road) + 60 ? { x: camp.x - 4, z: camp.z + 5 } : road;
         combat.enc.clear();
         player.room = '';
+        player.setUnderground(false);
         player.revive(home.x, world.zone.heightAt(home.x, home.z) + 0.1, home.z);
         steed.x = home.x + 3;
         steed.z = home.z - 3;
+        this.hud.banner('You fell', deep ? 'The barrow lets you go' : 'You wake by the fire', 'The steppe gives back what it takes. Ride on.', true);
         this.deadT = 0;
         engine.fx.grey = 0;
         engine.fx.flash.setRGB(0.6, 0.6, 0.6);

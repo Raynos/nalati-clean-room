@@ -267,9 +267,9 @@ export const BARROW_DOOR = { x: 112, z: 64, yaw: 0 };
 /** The gold door in the vault's south wall. */
 export const GOLD_DOOR = { x: 168, y: -10, z: 74, yaw: PI };
 /** Where the khan's burst throws the player: on the Golden Mound's north-west shoulder (y: ground). */
-export const BURST_PLAYER = { x: 160, z: 82, yaw: Math.atan2(16, 12) };
-/** Where the khan lands, mounted, south-east of the crown (y: ground). */
-export const BURST_KHAN = { x: 176, z: 94, yaw: Math.atan2(-16, -12) };
+export const BURST_PLAYER = { x: 152.8, z: 76.6, yaw: Math.atan2(16, 12) };
+/** Where the khan tears out of the mound: just below the crown's stone ring, in plain sight of the player (y: ground). */
+export const BURST_KHAN = { x: 161.6, z: 83.2, yaw: Math.atan2(-16, -12) };
 
 // ------------------------------------------------------------ queries
 

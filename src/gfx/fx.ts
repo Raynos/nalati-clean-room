@@ -258,6 +258,34 @@ export class Fx {
     p.emit(P.glow, x, y + 1, z, 0, 0, 0, 0.5, 1.2, 3.2, r * 0.6, g * 0.6, b * 0.6);
   }
 
+  /** The ground torn open from below: clods and turf thrown high, a ring of dust, gold light in the wound. */
+  erupt(x: number, y: number, z: number, size = 1): void {
+    const p = this.particles;
+    for (let i = 0; i < 70; i++) {
+      const a = r01() * 6.283;
+      const d = r01() * 2.2 * size;
+      const out = 2 + r01() * 7;
+      const earth = r01() < 0.7;
+      const k = 0.7 + r01() * 0.5;
+      p.emit(P.shard, x + Math.cos(a) * d, y + 0.2, z + Math.sin(a) * d, Math.cos(a) * out, 9 + r01() * 13, Math.sin(a) * out, 1.6 + r01() * 1.2, (0.16 + r01() * 0.3) * size, 0.05,
+        earth ? 0.34 * k : 0.3 * k, earth ? 0.25 * k : 0.42 * k, earth ? 0.17 * k : 0.14 * k, 15, 0.15, r01() * 0.18);
+    }
+    for (let i = 0; i < 44; i++) {
+      const a = r01() * 6.283;
+      p.emit(P.streak, x + Math.cos(a) * 0.8, y + 0.4, z + Math.sin(a) * 0.8, Math.cos(a) * (1 + r01() * 5), 10 + r01() * 16, Math.sin(a) * (1 + r01() * 5), 1.1 + r01() * 0.9, 0.09, 0.0, 1.9, 1.35, 0.45, 9, 0.3, r01() * 0.3);
+    }
+    for (let i = 0; i < 26; i++) {
+      const a = (i / 26) * 6.283 + r01() * 0.2;
+      const o = 4 + r01() * 5;
+      p.emit(P.puff, x + Math.cos(a) * 1.5, y + 0.3, z + Math.sin(a) * 1.5, Math.cos(a) * o, 1 + r01() * 2.5, Math.sin(a) * o, 1.8 + r01() * 1.2, 0.8 * size, 3.6 * size, 0.5, 0.42, 0.32, -0.3, 1.3);
+    }
+    for (let i = 0; i < 9; i++) p.emit(P.puff, x + rnd(1.2), y + 0.5 + i * 0.5, z + rnd(1.2), rnd(0.8), 5 + r01() * 5, rnd(0.8), 2.2 + r01(), 1.2 * size, 4.4 * size, 0.42, 0.35, 0.27, -0.4, 1.0, i * 0.04);
+    p.emit(P.ring, x, y + 0.25, z, 0, 0, 0, 0.9, 1, 16 * size, 1.7, 1.25, 0.5);
+    p.emit(P.ring, x, y + 0.25, z, 0, 0, 0, 1.3, 0.5, 26 * size, 0.9, 0.7, 0.4, 0, 0, 0.12);
+    p.emit(P.glow, x, y + 1.5, z, 0, 0, 0, 0.6, 3, 13 * size, 1.5, 1.1, 0.45);
+    for (let i = 0; i < 10; i++) p.emit(P.glow, x + rnd(0.5), y + 0.5 + i * 1.3, z + rnd(0.5), 0, 2.5, 0, 1.5, 2.6 - i * 0.16, 0.3, 1.3, 0.92, 0.32, 0, 0, i * 0.03);
+  }
+
   // ---- sword arcs -----------------------------------------------------------
 
   /**
