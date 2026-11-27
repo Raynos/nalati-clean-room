@@ -616,6 +616,8 @@ export class Game {
       const { player, rig } = this;
       if (player.mounted) player.dismount();
       player.room = to.room ?? '';
+      // the mask first: the terrain's safety net would lift a rider placed under it
+      player.setUnderground(player.room !== '');
       const y = to.room ? to.y : this.world.ground(to.x, to.z);
       player.teleport(to.x, y + 0.1, to.z, to.yaw);
       rig.yaw = to.yaw + Math.PI;
