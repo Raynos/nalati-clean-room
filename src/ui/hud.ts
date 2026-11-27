@@ -440,9 +440,9 @@ export class Hud {
     }
     if (this.put('lvl', s.level)) {
       this.el.lvl.textContent = String(s.level);
-      this.el.whosub.textContent = `Level ${s.level} · ${s.horseName ? 'Rider of ' + s.horseName : 'On foot'}`;
+      this.el.whosub.textContent = s.horseName ? `Level ${s.level} · Rider of ${s.horseName}` : `Level ${s.level}`;
     }
-    if (this.put('horse', s.horseName)) this.el.whosub.textContent = `Level ${s.level} · ${s.horseName ? 'Rider of ' + s.horseName : 'On foot'}`;
+    if (this.put('horse', s.horseName)) this.el.whosub.textContent = s.horseName ? `Level ${s.level} · Rider of ${s.horseName}` : `Level ${s.level}`;
     if (this.put('xp', Math.round(s.xp * 400))) (this.el.xp.firstElementChild as HTMLElement).style.transform = `scaleX(${s.xp})`;
     if (this.put('clock', s.clock)) this.el.clock.textContent = s.clock;
     if (this.put('zone', s.zone)) this.el.zone.textContent = s.zone;
