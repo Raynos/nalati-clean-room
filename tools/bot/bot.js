@@ -805,14 +805,20 @@ function* hunt(o, where, opt = {}) {
     // the nearest matching enemy
     let tgt = null;
     let bd = opt.range ?? 140;
+    // score: near, already coming at us, already hurt; skip one running home to heal (it cannot be hurt)
+    let bs = Infinity;
     for (const a of enemies()) {
       if (!a.alive || !sameRoom(a) || !matches(o, a)) continue;
       const d = dist(a.x, a.z);
-      if (d < bd) {
-        bd = d;
+      if (d > bd) continue;
+      if (a.invulnerable && !a.def.tier.startsWith('boss') && d > 6) continue;
+      const sc = d * (a.aggro ? 0.6 : 1) * (0.5 + 0.5 * (a.hp / a.maxHp));
+      if (sc < bs) {
+        bs = sc;
         tgt = a;
       }
     }
+    if (tgt) bd = dist(tgt.x, tgt.z);
     if (opt.mounted && !g.player.mounted && g.player.canRide && !g.player.room) {
       yield* mountUp();
       continue;
@@ -858,6 +864,13 @@ function* hunt(o, where, opt = {}) {
     if (Math.abs(tgt.x) > 238 || Math.abs(tgt.z) > 238) {
       B.doing = 'target at the zone edge: waiting';
       yield;
+      continue;
+    }
+    // the step does not ask for the saddle: fight on foot (rocks and ledges do not stop a man)
+    if (g.player.mounted && !opt.mounted && !slowStrong(tgt) && bd < 16 && !g.player.room) {
+      const was = B.doing;
+      yield* dismount();
+      B.doing = was;
       continue;
     }
     // the horse cannot get at him (a ledge, the rocks): get down and go on foot
@@ -1566,9 +1579,15 @@ function brain() {
   if (!B.task) {
     const q = B.cur ? g.logic.data.quests[B.cur.key.split(':')[0]] : null;
     const slack = B.opts.grindSlack ?? 1;
-    if (B.opts.grind && q && g.logic.level < q.level - slack && !B.cur.grinded && !g.player.room && !g.riding.busy) {
+    // the level wanted: the quest's, or near the elite this step sends you against
+    let need = q ? q.level - slack : 0;
+    for (const x of objectives()) {
+      const d = x.o.type === 'kill' && x.o.enemy ? g.logic.data.enemies[x.o.enemy] : null;
+      if (d && (d.tier === 'elite' || d.tier === 'rare')) need = Math.max(need, d.level - 1 - slack);
+    }
+    if (B.opts.grind && q && g.logic.level < need && !B.cur.grinded && !g.player.room && !g.riding.busy) {
       B.cur.grinded = true;
-      B.task = grindTo(q.level - slack);
+      B.task = grindTo(need);
     } else B.task = planFor(B.cur ? B.cur.key : 'none');
     B.taskRuns++;
     if (B.taskRuns > 1) log(`re-planning ${B.cur ? B.cur.key : ''} (#${B.taskRuns})`);
