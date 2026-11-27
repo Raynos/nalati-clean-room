@@ -453,22 +453,24 @@ export class SkyViews {
       const f = this.fold;
       if (perched) {
         // upright on the rider's left shoulder, looking where they look
-        root.position.set(rx + Math.cos(ryaw) * 0.2, ry, rz - Math.sin(ryaw) * 0.2);
+        root.position.set(rx + Math.cos(ryaw) * 0.25, ry - 0.02, rz - Math.sin(ryaw) * 0.25);
         root.rotation.set(-1.0 + Math.sin(this.time * 0.7) * 0.03, ryaw + Math.sin(this.time * 0.43) * 0.12, 0, 'YXZ');
       } else {
         root.position.set(E.x, E.y, E.z);
         root.rotation.set(-E.pitch, E.yaw, -E.bank, 'YXZ');
       }
-      root.scale.setScalar(1.25 - 0.45 * p);
+      root.scale.setScalar(1.25 - 0.6 * p);
       const amp = perched ? 0 : E.flap * (1 - f);
       this.beat += dt * (8 + amp * 8);
       const up = Math.sin(this.beat) * 0.72 * amp;
       const lag = Math.sin(this.beat - 1.0) * 0.62 * amp;
       for (let k = 0; k < 2; k++) {
         const side = k === 0 ? 1 : -1;
-        this.bird.arms[k].rotation.set(0, side * (1.38 * p - 0.28 * f), side * (0.13 * (1 - p) + up - 0.32 * p));
+        this.bird.arms[k].rotation.set(0, side * (1.46 * p - 0.28 * f), side * (0.13 * (1 - p) + up - 0.36 * p));
         this.bird.hands[k].rotation.set(0, side * (0.12 * p + 1.5 * f), side * (0.1 * (1 - p) * (1 - f) + lag));
-        this.bird.arms[k].scale.x = 1 - 0.45 * p;
+        this.bird.arms[k].scale.x = 1 - 0.5 * p;
+        // primaries tucked short along the flank on the perch, not trailing past the tail
+        this.bird.hands[k].scale.x = 1 - 0.55 * p;
       }
       // feet: tucked under the tail in flight, thrown forward for the strike, straight down on the perch
       this.bird.feet.rotation.x = damp(this.bird.feet.rotation.x, perched ? 0.9 : stoop ? -0.9 : 1.25, 8, dt);
