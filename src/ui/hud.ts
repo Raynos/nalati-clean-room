@@ -524,7 +524,7 @@ export class Hud {
       this.show(P.horse, s.canRide);
       this.show(P.eagle, s.canEagle);
       this.padIcon(P.aim, fp ? 'aim' : 'shield');
-      this.show(P.aim, fp || s.canMelee);
+      this.show(P.aim, true);
       this.show(P.fire2, fp);
       this.show(P.crouch, !s.mounted && !fp);
       this.show(P.dodge, !s.mounted);
