@@ -649,7 +649,7 @@ function dps(sim: Sim, a: Actor, perSec: number, k: number): void {
   for (; k < 60 * 300 && g.alive; k++) {
     const t = sim.time;
     sim.movePlayer(Math.sin(t * 0.5) * 6, Math.cos(t * 0.5) * 6, 4);
-    dps(sim, g, 90, k);
+    dps(sim, g, 66, k); // 7000 hp: a ~105 s fight, long enough to see every move
     sim.step();
     checkFinite(sim);
     checkRooms(sim);
@@ -657,12 +657,12 @@ function dps(sim: Sim, a: Actor, perSec: number, k: number): void {
   }
   assert.ok(!g.alive, 'the Guardian falls');
   assert.deepEqual([...phases].sort(), [1, 2]);
-  assert.equal(sim.summons.filter((s) => s === 'wight').length, 3, 'summons 3 wights once');
+  assert.equal(sim.summons.filter((s) => s === 'wight').length, 2, 'summons 2 wights once');
   assert.ok(sim.actors.filter((a) => a.def.id === 'wight').every((a) => a.room === 'guardian_vault'), 'adds join the vault');
   const moves = sim.attacksSeen.get('guardian') ?? new Set();
   for (const m of ['shield_bash', 'cleave', 'pillar', 'whirl']) assert.ok(moves.has(m), `guardian uses ${m}`);
   noViolations(sim, 'guardian');
-  results.push(`Guardian: phases 1-2, 3 wights, moves ${[...moves].join('/')} in ${(k / 60).toFixed(0)} s`);
+  results.push(`Guardian: phases 1-2, 2 wights, moves ${[...moves].join('/')} in ${(k / 60).toFixed(0)} s`);
 }
 
 {

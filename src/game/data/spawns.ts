@@ -47,7 +47,7 @@ export const SPAWNS: SpawnGroup[] = [
   { id: 'field_stones_e', enemy: 'stone', count: 2, x: 204, z: 64, radius: 12, respawn: 150, phases: DUSK_NIGHT },
   { id: 'field_spears', enemy: 'stone_spear', count: 2, x: 216, z: 96, radius: 10, respawn: 150, phases: DUSK_NIGHT },
   // the Captain's guard stands on the way in, not in his circle: you break them first, then meet him alone
-  { id: 'ring_guard', enemy: 'stone_spear', count: 2, x: 166, z: 138, radius: 5, respawn: 180, phases: DUSK_NIGHT },
+  { id: 'ring_guard', enemy: 'stone_spear', count: 2, x: 166, z: 138, radius: 5, respawn: 900, phases: DUSK_NIGHT },
   // he wakes when the story calls him: felled earlier (riding through the field at step 1) he did not count and stood 20 minutes away from his own fight
   { id: 'ring_captain', enemy: 'stone_captain', count: 1, poi: 'stone_ring', radius: 3, respawn: 1200, phases: DUSK_NIGHT, whenStep: 'mq_stones:2' },
   { id: 'field_mossbeard', enemy: 'stone_rare', count: 1, x: 132, z: 118, radius: 8, respawn: 1200, phases: DUSK_NIGHT },
@@ -74,7 +74,8 @@ export const SPAWNS: SpawnGroup[] = [
 
   // ---------------------------------------------------------------- story and happenings
   { id: 'q_wolves', enemy: 'wolf_yearling', count: 4, x: -62, z: 84, radius: 10, respawn: 25, whenStep: 'mq_wolves:0' },
-  { id: 'q_courier_raiders', enemy: 'raider', count: 4, poi: 'lotus_mouth', radius: 14, respawn: 60, whenStep: 'mq_courier:2' },
+  // in the open below the valley mouth, clear of the spruce: this fight is won from the saddle
+  { id: 'q_courier_raiders', enemy: 'raider', count: 4, x: -36, z: -56, radius: 10, respawn: 60, whenStep: 'mq_courier:2' },
   { id: 'q_storm_walker', enemy: 'storm_walker', count: 1, poi: 'storm_ground', radius: 6, respawn: 0, whenFlag: 'storm:summon', unlessFlag: 'storm:broken' },
   { id: 'hap_wolf_raid', enemy: 'wolf', count: 4, poi: 'corral', radius: 14, respawn: 0, whenStep: 'hap_wolf_raid:0' },
   { id: 'hap_stampede', enemy: 'raider_rider', count: 3, poi: 'herd_range', radius: 24, respawn: 0, whenStep: 'hap_stampede:0' },

@@ -168,7 +168,7 @@ const specs: Record<string, Spec> = {
     loot: [{ item: 'trophy_moss', chance: 1 }, { item: 'watcher_eye', chance: 1 }, { item: 'stone_shard', chance: 1, min: 3, max: 4 }, { item: 'jav_ash', chance: 0.35 }],
   },
   stone_captain: {
-    name: 'Captain of the Watchers', title: 'First of the Balbals', archetype: 'stone', tier: 'elite', level: 8, look: 'ember',
+    name: 'Captain of the Watchers', title: 'First of the Balbals', archetype: 'stone', tier: 'elite', level: 7, look: 'ember',
     loot: [{ item: 'trophy_captain', chance: 1 }, { item: 'axe_watcher', chance: 1 }, { item: 'watcher_eye', chance: 1 }, { item: 'stone_shard', chance: 1, min: 3, max: 5 }],
   },
 
@@ -223,8 +223,8 @@ const specs: Record<string, Spec> = {
     loot: [{ item: 'trophy_storm', chance: 1 }, { item: 'jav_thunder', chance: 1 }, { item: 'charm_storm', chance: 1 }, { item: 'fulgurite', chance: 1, min: 2, max: 3 }],
   },
   tomb_guardian: {
-    name: 'The Guardian of the Vault', title: 'Keeper of the Golden Key', archetype: 'guardian', tier: 'boss', level: 14, look: 'gilded',
-    hp: 8500, damage: 48, armor: 0.25,
+    name: 'The Guardian of the Vault', title: 'Keeper of the Golden Key', archetype: 'guardian', tier: 'boss', level: 13, look: 'gilded',
+    hp: 7000, damage: 44, armor: 0.25,
     loot: [{ item: 'trophy_guardian', chance: 1 }, { item: 'bow_forty', chance: 1 }, { item: 'grave_gold', chance: 1, min: 4, max: 6 }, { item: 'draught', chance: 1, min: 2, max: 2 }],
   },
   altyn_khan: {

@@ -239,8 +239,8 @@ function guardianAction(a: Actor, w: AiWorld): void {
       stop(a);
       face(a, py, 2);
       if (a.attack === 'phase2' && at(a, 0.5)) {
-        for (let k = 0; k < 3; k++) {
-          const ang = (k / 3) * TAU + 0.5;
+        for (let k = 0; k < 2; k++) {
+          const ang = (k / 2) * TAU + 0.5;
           summonAdd(a, w, 'wight', a.homeX + Math.sin(ang) * 7, a.homeZ + Math.cos(ang) * 7, a.group + '+');
         }
       }
@@ -399,13 +399,15 @@ export const guardian: Arch = {
  * Phase 3 gallop-duel loop: from the east foot of the Great Mound north past
  * the eastern mounds, across the Kings Road, west along the open steppe,
  * south down the western edge of the Field of Kings, east between the mounds
- * and the river terrace, and back up the eastern edge. ~611 m, slopes < 17
+ * and the river terrace (through the Circle of the Watchers on a chord that
+ * threads two gaps between its stones, well north of the altar), and back up
+ * the eastern edge. ~611 m, slopes < 17
  * deg, no water or forest (checked in tests/ai.test.ts).
  */
 export const KHAN_ROUTE: readonly P2[] = [
   { x: 214, z: 92 }, { x: 216, z: 60 }, { x: 234, z: 40 }, { x: 232, z: 15 }, { x: 196, z: 12 }, { x: 168, z: 2 },
   { x: 150, z: -20 }, { x: 115, z: -25 }, { x: 72, z: -8 }, { x: 62, z: 30 }, { x: 66, z: 78 }, { x: 76, z: 112 },
-  { x: 100, z: 117 }, { x: 135, z: 118 }, { x: 155, z: 130 }, { x: 200, z: 131 }, { x: 240, z: 131 }, { x: 242, z: 100 },
+  { x: 100, z: 117 }, { x: 135, z: 118 }, { x: 155, z: 130 }, { x: 178, z: 132.3 }, { x: 202, z: 132.3 }, { x: 240, z: 131 }, { x: 242, z: 100 },
 ];
 
 const VOLLEY = [-0.3, -0.15, 0, 0.15, 0.3];
@@ -442,6 +444,16 @@ function khanRun(a: Actor, w: AiWorld, dt: number): void {
     m.wp = (m.wp + 1) % KHAN_ROUTE.length;
     if (m.wp === m.wp0) m.laps++;
     wp = KHAN_ROUTE[m.wp];
+  }
+  // pinned (a stone, a rider's horse across his nose): a horse that has not gone a stride in a breath and a half takes the next leg
+  if (w.time - m.stT > 1.5) {
+    if (m.stT > 0 && Math.hypot(a.x - m.stX, a.z - m.stZ) < 0.8) {
+      m.wp = (m.wp + 1) % KHAN_ROUTE.length;
+      wp = KHAN_ROUTE[m.wp];
+    }
+    m.stX = a.x;
+    m.stZ = a.z;
+    m.stT = w.time;
   }
   kframe(a, w);
   // He is run down, not outrun: level with a rider he holds a pace a canter loses and a gallop beats, so the
@@ -759,6 +771,9 @@ export const khan: Arch = {
     fill(m, 'wp0', 0);
     fill(m, 'laps', 0);
     fill(m, 'band', 1);
+    fill(m, 'stX', 0);
+    fill(m, 'stZ', 0);
+    fill(m, 'stT', 0);
     fill(m, 'p2T', 0);
     fill(m, 'waveT', 0);
     fill(m, 'parth', 0);

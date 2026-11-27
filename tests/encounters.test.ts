@@ -548,7 +548,7 @@ test('summons join the summoner group with a "+" and respect the budget', () => 
   r.enc.damage(g, g.maxHp * 0.55, 'sabre', QUIET.x, QUIET.z, 0.5); // into phase 2: three wights
   run(r, 4);
   const adds = r.enc.actors.filter((a) => a.group === 't_vault+');
-  assert.equal(adds.length, 3, 'three adds');
+  assert.equal(adds.length, 2, 'two adds');
   assert.ok(adds.every((a) => a.def.id === 'wight'));
   assert.equal(r.enc.boss, g, 'the guardian holds the boss bar');
 });
