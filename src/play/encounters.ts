@@ -589,7 +589,8 @@ export class Encounters {
       if (!st.boss && (st.cx - p.x) ** 2 + (st.cz - p.z) ** 2 > SPAWN_RANGE * SPAWN_RANGE) continue;
       for (const s of st.slots) {
         if (s.actor || s.cleared) continue;
-        if (living >= this.maxActors) return;
+        // a crowded night must never keep a boss from his own fight
+        if (living >= this.maxActors && !st.boss) break;
         const fresh = s.deadAt < 0;
         if (!fresh && (g.respawn <= 0 || time - s.deadAt < g.respawn)) continue;
         this.place(s);

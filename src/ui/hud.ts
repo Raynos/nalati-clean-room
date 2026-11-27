@@ -467,7 +467,11 @@ export class Hud {
 
     // ---- boss
     const b = s.boss;
-    if (this.put('bossOn', !!b)) this.el.boss.classList.toggle('on', !!b);
+    if (this.put('bossOn', !!b)) {
+      this.el.boss.classList.toggle('on', !!b);
+      // banners step down out of the boss bar's way
+      this.root.toggleAttribute('data-boss', !!b);
+    }
     if (b) {
       if (this.put('bossN', b.name + b.title + b.phases)) {
         (this.el.boss.querySelector('.b-name') as HTMLElement).textContent = b.name;

@@ -59,6 +59,11 @@ export class Game {
   private params = new URLSearchParams(location.search);
   private phase: TimePhase = 'day';
   private deadT = 0;
+  /** The khan's end: seconds since he fell (0 = none) and where. */
+  private fallenT = 0;
+  private readonly fallen = new THREE.Vector3();
+  private readonly fallCam = { pos: new THREE.Vector3(), look: new THREE.Vector3(), fov: 42, blend: 1 };
+  private fallAng = 0;
   /** The khan's burst through the mound: seconds since it began (0 = none) and where. */
   private burstT = 0;
   private readonly burst = new THREE.Vector3();
@@ -160,6 +165,13 @@ export class Game {
       this.player.hp = this.player.maxHp;
     });
     this.bus.on('flag:set', () => this.syncPlayer());
+    this.bus.on('enemy:killed', (e) => {
+      if (e.def.id !== 'altyn_khan') return;
+      this.fallen.set(e.x, e.y, e.z);
+      this.fallenT = 0.0001;
+      audio.stinger('victory');
+      audio.play('gold_shatter', { x: e.x, y: e.y, z: e.z, vol: 1 });
+    });
 
     this.combat = new Combat(engine, world, physics, this.player, this.rig, audio, this.logic, this.bus, input, document.getElementById('ui') as HTMLElement);
     this.combat.onPlayerDeath = () => {
@@ -217,6 +229,8 @@ export class Game {
         audio.play('gold_shatter', { vol: 0.9 });
         this.burst.set(k.x, world.ground(k.x, k.z), k.z);
         this.burstT = 0.0001;
+        // he rides out to die at sunrise: the sky turns while the fade carries the rider up
+        if (this.player.room !== '') world.sky.hour = 6.05;
       },
       heightAt: (x, z) => world.ground(x, z),
       startActivity: (id) => {
@@ -941,6 +955,56 @@ export class Game {
         if (Math.floor(t1 * 1.4) !== Math.floor(t0 * 1.4)) fx.shock(b.x, b.y + 0.3, b.z, 9, 1.6, 1.2, 0.5, 0.7);
       }
       if (t1 > 4.5) this.burstT = 0;
+    }
+
+    // ---- the khan's end: his gold goes to light, then to dust, and the sun clears the range
+    if (this.fallenT > 0) {
+      const f = this.fallen;
+      const t0 = this.fallenT;
+      const t1 = (this.fallenT += rawDt);
+      const fx = combat.fx;
+      if (t0 < 0.05) {
+        // the camera leaves the saddle to watch him go
+        const cp = engine.camera.position;
+        this.fallAng = Math.atan2(cp.x - f.x, cp.z - f.z);
+        this.frozen = true;
+        fx.erupt(f.x, f.y - 0.6, f.z, 0.8);
+        fx.shock(f.x, f.y, f.z, 14, 1.8, 1.4, 0.6, 1.1);
+        engine.fx.flash.setRGB(2.0, 1.6, 0.9);
+        rig.shake(0.9);
+      }
+      if (t1 < 5 && Math.floor(t1 * 9) !== Math.floor(t0 * 9)) {
+        const a = Math.random() * 6.283;
+        const d = Math.random() * (1 + t1 * 1.4);
+        fx.fountain(f.x + Math.cos(a) * d, world.ground(f.x + Math.cos(a) * d, f.z + Math.sin(a) * d) + 0.1, f.z + Math.sin(a) * d);
+        fx.sparkle(f.x + Math.cos(a) * d * 1.5, f.y + 0.5 + Math.random() * 2.5, f.z + Math.sin(a) * d * 1.5);
+      }
+      if (t1 > 1 && Math.floor(t1 * 0.9) !== Math.floor(t0 * 0.9) && t1 < 5) fx.shock(f.x, f.y - 0.5, f.z, 8 + t1 * 3, 1.5, 1.2, 0.6, 1.2);
+      // sunrise, whatever the hour was
+      const sky = world.sky;
+      if (sky.hour < 6.8 || sky.hour > 12) sky.hour = sky.hour > 12 ? 6.05 : Math.min(6.8, sky.hour + rawDt * 0.14);
+      if (!this.talkWith) {
+        // swing round until the rising sun stands behind what is left of him
+        const sun = G.uSunDir.value;
+        let turn = Math.atan2(-sun.x, -sun.z) - this.fallAng;
+        turn = Math.atan2(Math.sin(turn), Math.cos(turn));
+        const k = clamp((t1 - 0.6) / 4.2, 0, 1);
+        const ang = this.fallAng + turn * k * k * (3 - 2 * k);
+        const back = 8.5 + t1 * 0.5;
+        const cx = f.x + Math.sin(ang) * back;
+        const cz = f.z + Math.cos(ang) * back;
+        this.fallCam.pos.set(cx, Math.max(world.ground(cx, cz) + 1.2, f.y + 1.6 + t1 * 0.35), cz);
+        this.fallCam.look.set(f.x, f.y + 0.8 + t1 * 0.3, f.z);
+        this.fallCam.fov = engine.camera.aspect < 1 ? 50 : 38;
+        rig.cine = t1 < 7 ? this.fallCam : null;
+      }
+      // nothing touches the rider while the steppe goes quiet
+      player.iframes = Math.max(player.iframes, 0.5);
+      if (t1 > 8) {
+        this.fallenT = 0;
+        this.frozen = false;
+        if (!this.talkWith) rig.cine = null;
+      }
     }
 
     // ---- falling in battle: a breath of grey, then back at the camp fire

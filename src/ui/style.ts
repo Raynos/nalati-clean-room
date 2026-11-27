@@ -184,6 +184,7 @@ export const HUD_CSS = `
 .hud[data-layout="portrait"] .h-prompt { bottom: calc(var(--sb) + 300px); }
 .hud[data-layout="portrait"] .h-feed { left: calc(var(--sl) + 12px); bottom: calc(var(--sb) + 286px); }
 .hud[data-layout="portrait"] .h-banner { top: 24%; }
+.hud[data-layout="portrait"][data-boss] .h-banner { top: calc(var(--st) + 252px); }
 
 /* =================== landscape phone =================== */
 .hud[data-layout="landscape"] .h-map { left: calc(var(--sl) + 14px); top: 14px; }
@@ -200,6 +201,7 @@ export const HUD_CSS = `
 .hud[data-layout="landscape"] .h-prompt { bottom: 92px; left: 62%; }
 .hud[data-layout="landscape"] .h-feed { left: calc(var(--sl) + 14px); top: 122px; flex-direction: column; }
 .hud[data-layout="landscape"] .h-banner { top: 17%; }
+.hud[data-layout="landscape"][data-boss] .h-banner { top: 84px; }
 .hud[data-layout="landscape"] .h-banner .text { font-size: 22px; }
 
 /* =================== desktop =================== */
@@ -222,6 +224,7 @@ export const HUD_CSS = `
 .hud[data-layout="desktop"] .h-feed { left: 22px; bottom: 30px; }
 .hud[data-layout="desktop"] .h-feed div { font-size: 13px; }
 .hud[data-layout="desktop"] .h-banner { top: 16%; }
+.hud[data-layout="desktop"][data-boss] .h-banner { top: max(16%, 120px); }
 .hud[data-layout="desktop"] .h-banner .text { font-size: 38px; }
 .hud[data-layout="desktop"] .h-banner.big .text { font-size: 52px; }
 .hud[data-layout="desktop"] .h-bar { display: flex; }
