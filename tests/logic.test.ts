@@ -411,6 +411,11 @@ test('full playthrough: arrival to the Sleeper in Gold', () => {
   enter(r, 'campfire');
   talk(r, 'bard');
   done('mq_riders');
+  // he rides again for his bounty ("The Standard Returns")
+  assert.ok(!DATA.spawns.filter((g) => g.enemy === 'ghost_bek').some((g) => L.spawnActive(g, 'night')), 'no Kara Bek between his step and his bounty');
+  assert.ok(L.accept('b_kara_bek'), 'his bounty can be taken');
+  assert.ok(L.spawnActive(DATA.spawns.find((g) => g.id === 'ridge_bek_again')!, 'night'), 'and he rides for it');
+  L.abandon('b_kara_bek');
 
   // 9. Tengri's Table, plus the vistas and the White Leopard on the way
   phase(r, 'day');

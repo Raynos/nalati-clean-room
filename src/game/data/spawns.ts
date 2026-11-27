@@ -59,6 +59,7 @@ export const SPAWNS: SpawnGroup[] = [
   { id: 'ridge_faceless', enemy: 'ghost_rare', count: 1, x: -214, z: -86, radius: 10, respawn: 1200, phases: NIGHT },
   // like the Captain: he rides out when the story calls him (felled in the host fight at step 2 he did not count, and step 3 waited out his respawn or met him whole after a rest)
   { id: 'ridge_bek', enemy: 'ghost_bek', count: 1, x: -150, z: -62, radius: 6, respawn: 1200, phases: NIGHT, whenStep: 'mq_riders:3' },
+  { id: 'ridge_bek_again', enemy: 'ghost_bek', count: 1, x: -150, z: -62, radius: 6, respawn: 1200, phases: NIGHT, whenStep: 'b_kara_bek:0' },
 
   // ---------------------------------------------------------------- the Barrow of the Forty (12-14)
   { id: 'b_ante', enemy: 'wight', count: 3, poi: 'barrow_door', room: 'antechamber', radius: 6, respawn: 300 },
