@@ -601,9 +601,19 @@ function bowFrame(a, keep = true) {
   C.yaw = yawTo(tx - cam.x, tz - cam.z);
   C.pitch = Math.atan2(ty - cam.y, dh);
   const d = dist(a.x, a.z);
+  // arrows that do not tell for 12 s (a sleeping wolf on a rise, the shafts striking the lip): walk in closer
+  if (a !== B.bowTgt || a.hp < B.bowHp - 0.5) {
+    B.bowTgt = a;
+    B.bowHp = a.hp;
+    B.bowT = B.t;
+  } else if (B.t - B.bowT > 12) {
+    B.bowT = B.t;
+    B.bowClose = B.t + 20;
+  }
+  const far = B.bowClose > B.t ? 18 : 38;
   if (keep) {
     if (d < 7) C.my = -1;
-    else if (d > 38) C.my = 1;
+    else if (d > far) C.my = 1;
   }
   if (g.player.draw < 0.97 && drawT < 1.2) {
     C.hold.add('fire');
