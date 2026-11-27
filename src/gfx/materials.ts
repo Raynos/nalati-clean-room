@@ -55,6 +55,8 @@ export function paintMaterial(o: PaintOpts = {}): THREE.ShaderMaterial {
       uOpacity: { value: 1 },
       /** > 0: do not draw vertices flagged in aData.x (first person: everything but the arms). */
       uNearClip: { value: 0 },
+      /** < 1 squeezes depth toward the lens (first-person view model always draws in front). */
+      uDepthK: { value: 1 },
       ...(o.extraUniforms ?? {}),
     },
     vertexShader: /* glsl */ `
@@ -63,6 +65,7 @@ export function paintMaterial(o: PaintOpts = {}): THREE.ShaderMaterial {
       attribute vec2 aData;
       uniform float uSway;
       uniform float uVary;
+      uniform float uDepthK;
       varying vec3 vWorld;
       varying vec3 vNormal;
       varying vec3 vColor;
@@ -104,6 +107,7 @@ export function paintMaterial(o: PaintOpts = {}): THREE.ShaderMaterial {
         vNormal = normalize(mat3(m) * objectNormal);
         vData = aData;
         gl_Position = projectionMatrix * viewMatrix * wp;
+        gl_Position.z = (gl_Position.z + gl_Position.w) * uDepthK - gl_Position.w;
       }`,
     fragmentShader: /* glsl */ `
       ${GLSL_COMMON}
@@ -117,7 +121,7 @@ export function paintMaterial(o: PaintOpts = {}): THREE.ShaderMaterial {
       varying vec3 vColor;
       varying vec2 vData;
       void main() {
-        if (uNearClip > 0.0 && vData.x > 0.5) discard;
+        if (uNearClip > 0.75 || (uNearClip > 0.0 && vData.x > 0.5)) discard;
         vec3 N = normalize(vNormal);
         if (!gl_FrontFacing) N = -N;
         vec3 alb = vColor * uTint.rgb;

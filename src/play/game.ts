@@ -17,6 +17,7 @@ import type { Bus, GameEvents, TimePhase } from '../game/contract.ts';
 import { createLogic, type Logic } from '../game/logic.ts';
 import { Combat } from './combat.ts';
 import { Hud, newHudState } from '../ui/hud.ts';
+import { ViewModel } from '../actors/viewmodel.ts';
 import { paintMap } from '../ui/mappaint.ts';
 import { POIS } from '../world/layout.ts';
 
@@ -47,6 +48,8 @@ export class Game {
   private deadT = 0;
   private calling = 0;
   readonly hud: Hud;
+  readonly view: ViewModel;
+  private viewLook = '';
   private hs = newHudState();
   private hudT = 0;
   private poi = '';
@@ -73,6 +76,8 @@ export class Game {
     const start = getPoi('start');
     this.player = new Player(engine, physics, 'coat_blue', { tall: (x, z) => world.surface(x, z).tall, water: (x, z) => zone.waterDepthAt(x, z) });
     this.player.setGear({ melee: { cls: 'sabre', look: 'sabre_iron' }, ranged: { cls: 'bow', look: 'bow_horn' } });
+    this.view = new ViewModel({ skin: 0xc68a5e, sleeve: 0x2f4a6e, trim: 0xd8a83a });
+    engine.scene.add(this.view.group);
     this.player.teleport(start.x, zone.heightAt(start.x, start.z) + 0.1, start.z, Math.PI);
 
     this.steed = new Steed(engine, (x, z) => zone.heightAt(x, z));
@@ -164,6 +169,12 @@ export class Game {
       melee: { cls: melee?.weaponClass ?? 'sabre', look: melee?.look ?? 'sabre_iron' },
       ranged: player.canRanged ? { cls: ranged?.weaponClass ?? 'bow', look: ranged?.look ?? 'bow_horn' } : undefined,
     });
+    const rl = (ranged?.look ?? 'bow_horn') + '|' + (ranged?.weaponClass ?? 'bow');
+    if (rl !== this.viewLook) {
+      this.viewLook = rl;
+      if (ranged?.weaponClass === 'javelin') this.view.setJavelin(ranged.look);
+      else this.view.setBow(ranged?.look ?? 'bow_horn');
+    }
   }
 
   /** Where a quest marker id (a place or a spawn group) is in the world. */
@@ -318,6 +329,7 @@ export class Game {
     p.onSwing = (cls, heavy) => a.play(cls === 'spear' ? 'swing_spear' : cls === 'axe' ? 'swing_axe' : heavy ? 'swing_heavy' : 'swing_light', { pitch: 0.95 + Math.random() * 0.1 });
     p.onDrawStart = () => a.play('bow_draw');
     p.onShoot = (cls, power) => {
+      if (cls === 'bow') this.view.shot();
       a.play(cls === 'bow' ? 'bow_release' : 'javelin_throw', { vol: 0.6 + power * 0.4 });
       this.rig.kick(0.012 + power * 0.02);
       this.rig.shake(0.08 + power * 0.1);
@@ -413,6 +425,10 @@ export class Game {
     if (!player.mounted && steed.visible) world.push(steed.x, steed.y, steed.z, 1.4);
 
     rig.update(rawDt, input, player.camera(), physics);
+    this.view.update(rawDt, engine.camera, {
+      show: rig.fp, cls: player.rangedClass === 'javelin' ? 'javelin' : 'bow', draw: player.draw, aim: rig.aim, lookX: input.lookX, lookY: input.lookY,
+      speed: player.speed, mounted: player.mounted, throwT: player.throwProgress, time: this.time,
+    });
     engine.shadowFocus.copy(player.pos);
     combat.present(dt, rawDt);
     this.logic.update(dt);

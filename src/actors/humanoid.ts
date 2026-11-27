@@ -471,6 +471,11 @@ export class Human {
   private meleeMesh: THREE.Mesh | null = null;
   private rangedMesh: THREE.Mesh | null = null;
   bow: Bow | null = null;
+  /** Hide everything carried (first person draws its own hands). */
+  setGearVisible(v: boolean): void {
+    this.gripR.visible = this.gripL.visible = this.back.visible = this.hipSide.visible = v;
+    if (this.shield) this.shield.visible = v;
+  }
   private quiver: THREE.Mesh | null = null;
   private shield: THREE.Mesh | null = null;
   meleeClass: WeaponClass | null = null;

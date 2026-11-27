@@ -171,6 +171,10 @@ export class Player {
   get busy(): boolean {
     return this.act !== '' || this.dashT > 0;
   }
+  /** Javelin throw progress 0..1, or -1 when not throwing. */
+  get throwProgress(): number {
+    return this.act === 'throw' && this.actDur > 0 ? this.actT / this.actDur : -1;
+  }
   get firstPerson(): boolean {
     return this.hand === 'ranged';
   }
@@ -409,7 +413,8 @@ export class Player {
     if (Math.abs(this.twist) > 0.001) this.human.bones[BONE.spine].rotation.y += this.twist;
     this.human.root.updateMatrixWorld(true);
     // first person: the body near the eye is not drawn, the arms and bow are
-    this.human.material.uniforms.uNearClip.value = rig.fp > 0.5 ? 0.5 : 0;
+    this.human.material.uniforms.uNearClip.value = rig.fp > 0.5 ? 1 : 0;
+    this.human.setGearVisible(rig.fp <= 0.5);
     if (this.anim.step && !this.mounted) this.onStep?.(false, this.sprinting ? 1 : 0.6);
 
     // ---- camera target
