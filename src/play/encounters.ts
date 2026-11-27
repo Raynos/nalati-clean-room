@@ -115,6 +115,8 @@ interface Slot {
   deadAt: number;
   /** Killed with respawn 0: stays empty until the group goes inactive. */
   cleared: boolean;
+  /** Health the next actor in this slot starts with (-1 = full): the Khan keeps half his wounds through a fall. */
+  carryHp: number;
 }
 
 interface Rec {
@@ -361,7 +363,7 @@ export class Encounters {
         g, cx, cz, anchorR: 0, anchored: !g.room, activeNow: false, wasActive: false, inactiveSince: 0,
         boss: def.tier === 'boss', slots: [],
       };
-      for (let i = 0; i < g.count; i++) st.slots.push({ st, index: i, actor: null, deadAt: -1, cleared: false });
+      for (let i = 0; i < g.count; i++) st.slots.push({ st, index: i, actor: null, deadAt: -1, cleared: false, carryHp: -1 });
       this.groups.push(st);
       this.groupById.set(g.id, st);
     }
@@ -456,7 +458,14 @@ export class Encounters {
    * must not raise every wight between the door and the Sleeper again.
    */
   clear(): void {
-    for (const rec of this.recs) if (rec.slot && rec.a.alive) rec.slot.deadAt = -1;
+    for (const rec of this.recs) {
+      if (!rec.slot || !rec.a.alive) continue;
+      rec.slot.deadAt = -1;
+      // the Khan in his chamber: the gold closes over only half of what was cut from him, as when the
+      // challenger leaves (bosses.ts); a fall clears the zone and used to bring him back whole every time
+      const a = rec.a;
+      if (a.def.archetype === 'khan' && (a.phase ?? 1) <= 1 && a.hp < a.maxHp) rec.slot.carryHp = a.hp + (a.maxHp - a.hp) * 0.5;
+    }
     while (this.recs.length) this.removeRec(this.recs.length - 1);
     while (this.projs.length) this.dropProj(this.projs.length - 1);
     while (this.tels.length) this.dropTel(this.tels.length - 1);
@@ -517,6 +526,10 @@ export class Encounters {
       rec.brain.init(a, this.world);
       this.cur = prevCur;
       this.curRoom = prevRoom;
+    }
+    if (slot && slot.carryHp > 0) {
+      a.hp = Math.min(a.maxHp, slot.carryHp);
+      slot.carryHp = -1;
     }
     this.computeBody(a, rec.body);
     if (this.physics) {

@@ -342,6 +342,27 @@ test('a foe owed to the saddle cannot be finished on foot (the step would never 
   assert.ok(!w.alive);
 });
 
+test('the Khan keeps half his wounds through the challenger\'s fall (zone clear)', () => {
+  const r = rig('night');
+  r.host.anchors.gold_chamber = { x: QUIET.x, y: 0, z: QUIET.z, r: 12 };
+  r.logic.setFlag('khan:wake');
+  r.enc.player.room = 'gold_chamber';
+  run(r, 0.5);
+  const kh = r.enc.actors.find((a) => a.def.archetype === 'khan' && a.alive)!;
+  assert.ok(kh, 'the Sleeper is on his throne');
+  kh.hp = kh.maxHp - 4000;
+  r.enc.clear();
+  run(r, 0.5);
+  const back = r.enc.actors.find((a) => a.def.archetype === 'khan' && a.alive)!;
+  assert.ok(back && back !== kh, 'a new Sleeper after the clear');
+  assert.ok(Math.abs(back.hp - (back.maxHp - 2000)) < 1, `half the wounds stay (${back.hp})`);
+  // a second clear with no new wounds keeps half of what is left, never more than full
+  r.enc.clear();
+  run(r, 0.5);
+  const again = r.enc.actors.find((a) => a.def.archetype === 'khan' && a.alive)!;
+  assert.ok(Math.abs(again.hp - (again.maxHp - 1000)) < 1, `and half again (${again.hp})`);
+});
+
 // ------------------------------------------------------------ projectiles
 
 test('a player arrow hits a distant wolf and sticks in it; aimTarget finds it', () => {
