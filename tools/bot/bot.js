@@ -188,15 +188,21 @@ function* travelTo(x, z, o = {}) {
     if (o.until && o.until()) return true;
     if (o.timeout !== undefined && (o.timeout -= DT) < 0) return false;
     if (!g.player.alive) return false;
+    // put the bow away to travel (first person on the move is half blind)
+    if (g.player.hand === 'ranged' && !g.player.act && B.frames % 20 === 0) C.tap.add('swap');
     // the horse: ride anything long when we have one, walk the last bit when asked
     const room = g.player.room;
     if (!room && g.player.canRide && o.mount !== 'no' && !g.player.mounted && (o.mount === 'yes' || d > 45)) {
+      const was = B.doing;
       yield* mountUp();
+      B.doing = was;
       path = null;
       continue;
     }
     if (g.player.mounted && (o.mount === 'no' || (o.foot && d < 10))) {
+      const was = B.doing;
       yield* dismount();
+      B.doing = was;
       path = null;
       continue;
     }
@@ -1365,6 +1371,7 @@ function brain() {
   // rest a moment when hurt and nothing is near (health comes back on its own)
   if (p.hp < p.maxHp * 0.45 && !threat(25) && !g.riding.busy && !g.player.room) {
     B.doing = 'catching breath';
+    B.interrupted = true;
     return;
   }
   // defend: something is biting, and the task is not already a fight
@@ -1374,6 +1381,7 @@ function brain() {
     if (p.mounted) mountedFrame(th);
     else meleeFrame(th);
     B.doing = 'fight (defend) ' + th.def.id;
+    B.interrupted = true;
     return;
   }
   if (!B.task) {
@@ -1386,7 +1394,13 @@ function brain() {
     B.taskRuns++;
     if (B.taskRuns > 1) log(`re-planning ${B.cur ? B.cur.key : ''} (#${B.taskRuns})`);
   }
+  // an interrupt (breath, defend) may have overwritten the label: put the task's back
+  if (B.interrupted) {
+    B.doing = B.taskDoing;
+    B.interrupted = false;
+  }
   const r = B.task.next();
+  B.taskDoing = B.doing;
   if (r.done) B.task = null;
 }
 
