@@ -812,7 +812,11 @@ export class Game {
     p.onDodge = () => a.play('dodge');
     p.onSwing = (cls, heavy) => a.play(cls === 'spear' ? 'swing_spear' : cls === 'axe' ? 'swing_axe' : heavy ? 'swing_heavy' : 'swing_light', { pitch: 0.95 + Math.random() * 0.1 });
     p.onDrawStart = () => a.play('bow_draw');
+    // Combat hooked the arrow itself onto onShoot when it was built: keep it, and loose the arrow
+    // before the kick (the kick first would lift every shot off the crosshair)
+    const loose = p.onShoot;
     p.onShoot = (cls, power) => {
+      loose?.(cls, power);
       if (cls === 'bow') this.view.shot();
       a.play(cls === 'bow' ? 'bow_release' : 'javelin_throw', { vol: 0.6 + power * 0.4 });
       this.rig.kick(0.012 + power * 0.02);
