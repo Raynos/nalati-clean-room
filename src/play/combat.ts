@@ -1,0 +1,515 @@
+// The combat director: the host of the enemy simulation. Turns what the
+// simulation decides into what the player sees, hears and feels, and turns
+// what the player does (swings, shots) into questions for the simulation.
+
+import * as THREE from 'three';
+import type { Engine } from '../core/engine.ts';
+import type { CameraRig } from '../core/camera.ts';
+import type { Input } from '../core/input.ts';
+import type { Physics } from '../core/physics.ts';
+import { clamp, lerp } from '../core/math.ts';
+import type { World } from '../world/world.ts';
+import type { Player, MeleeSwing } from '../actors/player.ts';
+import type { AudioEngine, SfxId } from '../audio/audio.ts';
+import type { Bus, TimePhase, WeaponClass } from '../game/contract.ts';
+import type { Logic, LootRoll } from '../game/logic.ts';
+import type { Actor, StrikeSpec } from '../game/ai/types.ts';
+import { Fx } from '../gfx/fx.ts';
+import { Floaters, type PlateInfo } from '../ui/floaters.ts';
+import { ActorViews } from './actorviews.ts';
+import { ShotViews } from './shotviews.ts';
+import { Encounters } from './encounters.ts';
+import type { ActorHit, EncounterHost, LiveTelegraph, PlayerHit, Projectile } from './encounter-types.ts';
+
+const _a = new THREE.Vector3();
+const _b = new THREE.Vector3();
+const _aim = { x: 0, y: 0, z: 0 };
+
+const CUE_SFX: Record<string, SfxId> = {
+  howl: 'wolf_howl', wake: 'stone_wake', petrify: 'stone_crumble', slam: 'stone_slam', stomp: 'giant_step', rise: 'wight_moan',
+  warcry: 'khan_roar', wail: 'ghost_wail', horn: 'horn_start', fade: 'spirit_release', appear: 'ghost_wail', dissolve: 'spirit_release',
+  roar: 'giant_roar', kneel: 'giant_slam', phase2: 'khan_roar', phase3: 'khan_laugh', gale: 'thunder_far', lightning: 'lightning_crack',
+  pillar: 'stone_slam', awaken: 'gold_shatter', summon: 'wight_rattle', gold_wave: 'gold_shatter',
+};
+
+export class Combat implements EncounterHost {
+  readonly fx: Fx;
+  readonly views: ActorViews;
+  readonly shots: ShotViews;
+  readonly floaters: Floaters;
+  readonly enc: Encounters;
+  /** Seconds of hit-stop requested this frame (the game applies it). */
+  hitStop = 0;
+  /** Seconds of slow motion left (boss kills). */
+  slowMo = 0;
+  /** For the HUD: a hit marker to flash on the crosshair. */
+  onMarker: ((kind: 'hit' | 'crit' | 'head' | 'kill') => void) | null = null;
+  onPlayerHurt: ((amount: number, fromX: number, fromZ: number) => void) | null = null;
+  onPlayerDeath: (() => void) | null = null;
+  /** Seconds since the player last dealt or took damage. */
+  calm = 99;
+
+  private engine: Engine;
+  private world: World;
+  private player: Player;
+  private rig: CameraRig;
+  private audio: AudioEngine;
+  private input: Input;
+  private plates: PlateInfo[] = [];
+  private platePool: PlateInfo[] = [];
+  private touched = new Map<number, number>();
+  private time = 0;
+
+  constructor(engine: Engine, world: World, physics: Physics, player: Player, rig: CameraRig, audio: AudioEngine, logic: Logic, bus: Bus, input: Input, ui: HTMLElement) {
+    this.engine = engine;
+    this.world = world;
+    this.player = player;
+    this.rig = rig;
+    this.audio = audio;
+    this.input = input;
+    this.fx = new Fx(engine.quality.grassRange > 60 ? 2048 : 1280);
+    engine.scene.add(this.fx.group);
+    this.views = new ActorViews(engine, (x, z) => world.zone.heightAt(x, z));
+    this.shots = new ShotViews(engine, this.fx);
+    this.floaters = new Floaters(ui);
+    this.enc = new Encounters(logic, bus, physics, this);
+
+    this.views.onStep = (a, x, y, z, weight) => {
+      const d = Math.hypot(x - player.pos.x, z - player.pos.z);
+      if (weight >= 2) {
+        audio.play('giant_step', { x, y, z, vol: 1 });
+        this.fx.shock(x, y, z, 5, 0.8, 0.9, 1.1);
+        this.fx.dust(x, y, z, 3, 0.55, 0.52, 0.48, 1.5);
+        rig.shake(clamp(0.6 - d / 90, 0, 0.5));
+      } else if (d < 60) {
+        audio.play('hoof_grass', { x, y, z, vol: 0.35 + weight * 0.45 });
+        if (Math.random() < 0.4) this.fx.dust(x, y, z, 0.4);
+      }
+      void a;
+    };
+
+    player.onMelee = (s) => this.playerMelee(s);
+    const shoot = player.onShoot;
+    player.onShoot = (cls, power) => {
+      shoot?.(cls, power);
+      this.playerShoot(cls, power);
+    };
+
+    bus.on('xp:gain', (e) => {
+      const p = player.pos;
+      this.floaters.number(`+${e.amount} XP`, p.x, p.y + 2.3, p.z, 'xp');
+    });
+    bus.on('level:up', () => {
+      const p = player.pos;
+      this.fx.fountain(p.x, p.y, p.z);
+      audio.stinger('level_up');
+      engine.fx.flash.setRGB(0.5, 0.4, 0.15);
+    });
+  }
+
+  // ---------------------------------------------------------------- per frame
+
+  update(dt: number, time: number, phase: TimePhase): void {
+    this.time = time;
+    this.calm += dt;
+    const p = this.player;
+    const s = this.enc.player;
+    s.x = p.pos.x;
+    s.y = p.pos.y;
+    s.z = p.pos.z;
+    s.vx = p.vel.x;
+    s.vz = p.vel.z;
+    s.yaw = p.yaw;
+    s.speed = p.speed;
+    s.alive = p.alive;
+    s.mounted = p.mounted;
+    s.concealed = p.concealed;
+    s.room = p.room;
+    s.radius = p.mounted ? 0.62 : 0.32;
+    s.height = p.mounted ? 2.5 : 1.76;
+    s.untouchable = p.iframes > 0 || p.frozen || !p.alive;
+    s.blocking = p.blocking;
+    this.enc.update(dt, time, phase);
+    this.views.update(dt);
+  }
+
+  /** After the camera has moved: everything drawn relative to it. */
+  present(dt: number, rawDt: number): void {
+    const cam = this.engine.camera;
+    this.shots.update(dt, this.enc.projectiles, cam.position);
+    this.fx.telegraphs(this.enc.telegraphs, this.player.room ? this.player.pos.y : undefined);
+    this.fx.update(dt);
+
+    // name plates: whoever is fighting us, or has been hurt lately
+    for (const pl of this.plates) this.platePool.push(pl);
+    this.plates.length = 0;
+    const pp = this.player.pos;
+    for (const a of this.enc.actors) {
+      if (!a.alive || a.hidden || a.def.tier === 'boss') continue;
+      const seen = this.touched.get(a.id);
+      const recent = seen !== undefined && this.time - seen < 6;
+      if (!a.aggro && !recent) continue;
+      const d = Math.hypot(a.x - pp.x, a.z - pp.z);
+      if (d > 46) continue;
+      const pl = this.platePool.pop() ?? { key: 0, name: '', level: 1, tier: 'normal' as const, frac: 1, x: 0, y: 0, z: 0 };
+      pl.key = a.id;
+      pl.name = a.def.name;
+      pl.level = a.def.level;
+      pl.tier = a.def.tier;
+      pl.frac = a.hp / a.maxHp;
+      pl.x = a.x;
+      pl.y = a.y + this.views.top(a);
+      pl.z = a.z;
+      this.plates.push(pl);
+    }
+    this.floaters.setPlates(this.plates, cam);
+    this.floaters.update(rawDt, cam);
+
+    // screen feedback settles on its own
+    const f = this.engine.fx;
+    f.flash.multiplyScalar(Math.exp(-rawDt * 9));
+    f.punch *= Math.exp(-rawDt * 8);
+    if (this.slowMo > 0) this.slowMo -= rawDt;
+  }
+
+  get inCombat(): boolean {
+    return this.enc.inCombat;
+  }
+
+  // ---------------------------------------------------------------- the player's blows
+
+  private playerMelee(s: MeleeSwing): void {
+    const p = this.player;
+    const fx = this.fx;
+    const yaw = p.yaw;
+    const fxd = Math.sin(yaw);
+    const fzd = Math.cos(yaw);
+    const cy = p.pos.y + (s.mounted ? 2.0 : 1.2);
+    const heavy = s.step >= 3;
+    if (s.cls === 'spear' && s.arc < 1.2) {
+      // a thrust: a line of light down the shaft
+      for (let i = 0; i < 6; i++) {
+        const d = 0.8 + (i / 5) * (s.range - 0.8);
+        fx.particles.emit(1, p.pos.x + fxd * d, cy - 0.1, p.pos.z + fzd * d, fxd * 16, 0, fzd * 16, 0.12, 0.09, 0.02, 1.4, 1.3, 1.1);
+      }
+    } else {
+      const tilt = heavy ? 1.05 : s.step === 2 ? 0.42 : -0.36;
+      const dir = s.step === 2 ? -1 : 1;
+      fx.arc(p.pos.x + fxd * 0.15, cy, p.pos.z + fzd * 0.15, yaw, tilt, s.range * 1.02, heavy ? 2.4 : s.arc, dir, s.cls === 'axe' ? 0xffd9a8 : 0xeaf4ff, heavy ? 0.24 : 0.19);
+    }
+    // blades through tall grass leave cuttings in the air
+    const sx = p.pos.x + fxd * s.range * 0.6;
+    const sz = p.pos.z + fzd * s.range * 0.6;
+    const surf = this.world.surface(sx, sz);
+    if (!s.mounted && surf.tall > 0.3) fx.cuttings(sx, this.world.zone.heightAt(sx, sz) + 0.3, sz, heavy ? 16 : 9, fxd * 4, fzd * 4);
+
+    const lance = s.mounted && s.cls === 'spear' && s.gallop > 0.6;
+    const force = clamp(0.32 + (s.power - 1) * 0.7 + s.gallop * 0.45, 0.3, 1);
+    const hits = this.enc.melee({
+      x: p.pos.x, y: p.pos.y, z: p.pos.z, yaw, range: s.range + (s.mounted ? 0.7 : 0), arc: s.arc,
+      hit: { weaponClass: s.cls, power: s.power, mounted: s.mounted, gallop: s.gallop }, force,
+    });
+    if (hits.length === 0) return;
+    let stop = 0.05 + (s.power - 1) * 0.05;
+    let killed = false;
+    let crit = false;
+    for (const h of hits) {
+      if (h.killed) killed = true;
+      if (h.crit) crit = true;
+    }
+    if (crit) stop += 0.035;
+    if (killed) stop += 0.05;
+    if (lance) {
+      stop += 0.07;
+      this.audio.play('lance_impact', { vol: 1 });
+      this.rig.punchFov(5);
+    }
+    this.hitStop = Math.max(this.hitStop, stop);
+    this.rig.shake(0.16 + force * 0.22 + (crit ? 0.1 : 0));
+    this.engine.fx.punch = Math.max(this.engine.fx.punch, 0.35 + force * 0.5);
+  }
+
+  private playerShoot(cls: WeaponClass, power: number): void {
+    const p = this.player;
+    const cam = this.engine.camera;
+    const dir = this.rig.aimDir(_a);
+    const bow = cls === 'bow';
+    const speed = bow ? lerp(42, 80, power) : 36;
+    const gravity = bow ? 7 : 11;
+    const ox = cam.position.x + dir.x * 0.55;
+    const oy = cam.position.y + dir.y * 0.55 - 0.06;
+    const oz = cam.position.z + dir.z * 0.55;
+    // a thumb is not a mouse: bend the shot toward what the crosshair is all but on
+    const cone = (this.input.touch ? 0.075 : 0.032) * (bow ? 1 : 1.3);
+    const target = this.enc.aimTarget(ox, oy, oz, dir.x, dir.y, dir.z, bow ? 95 : 45, cone, _aim);
+    let tx: number;
+    let ty: number;
+    let tz: number;
+    if (target) {
+      const d = Math.hypot(_aim.x - ox, _aim.y - oy, _aim.z - oz);
+      const t = d / speed;
+      tx = _aim.x + target.vx * t * 0.85;
+      tz = _aim.z + target.vz * t * 0.85;
+      ty = _aim.y + 0.5 * gravity * t * t;
+    } else {
+      // zeroed at forty metres
+      const d = 40;
+      const t = d / speed;
+      tx = ox + dir.x * d;
+      ty = oy + dir.y * d + 0.5 * gravity * t * t;
+      tz = oz + dir.z * d;
+    }
+    _b.set(tx - ox, ty - oy, tz - oz).normalize();
+    this.enc.fire({
+      kind: bow ? 'arrow' : 'javelin', x: ox, y: oy, z: oz, dx: _b.x, dy: _b.y, dz: _b.z, speed, gravity,
+      hit: { weaponClass: cls, power: bow ? lerp(0.45, 1.25, power) * (power > 0.97 ? 1.12 : 1) : 1.7, mounted: p.mounted, gallop: p.mounted ? clamp(p.speed / 14.8, 0, 1) : 0 },
+      force: bow ? 0.25 + power * 0.4 : 0.8,
+      radius: 0,
+    });
+  }
+
+  // ---------------------------------------------------------------- EncounterHost
+
+  heightAt(x: number, z: number, room: string): number {
+    if (room) return this.player.room === room ? this.player.pos.y : this.world.zone.heightAt(x, z);
+    return this.world.zone.heightAt(x, z);
+  }
+
+  blocked(x: number, z: number, room: string): boolean {
+    if (room) return false;
+    const zone = this.world.zone;
+    if (Math.abs(x) > 246 || Math.abs(z) > 246) return true;
+    if (zone.waterDepthAt(x, z) > 0.9) return true;
+    // cliffs: too steep to stand on
+    const h = zone.heightAt(x, z);
+    const s = Math.max(Math.abs(zone.heightAt(x + 1, z) - h), Math.abs(zone.heightAt(x, z + 1) - h));
+    return s > 1.25;
+  }
+
+  roomAnchor(): { x: number; y: number; z: number; r: number } | null {
+    return null;
+  }
+
+  storm(): number {
+    return this.world.sky.storm;
+  }
+
+  hitPlayer(hit: PlayerHit): boolean {
+    const p = this.player;
+    if (!p.alive) return false;
+    const before = p.hp;
+    const landed = p.hurt(hit.amount, hit.fromX, hit.fromZ, hit.knock, hit.unhorse);
+    if (!landed) return false;
+    this.calm = 0;
+    const cx = p.pos.x;
+    const cy = p.pos.y + (p.mounted ? 2.1 : 1.2);
+    const cz = p.pos.z;
+    const dx = cx - hit.fromX;
+    const dz = cz - hit.fromZ;
+    const d = Math.hypot(dx, dz) || 1;
+    if (hit.blocked) {
+      this.audio.play('parry', { vol: 0.9 });
+      this.fx.hit('armor', cx - (dx / d) * 0.5, cy, cz - (dz / d) * 0.5, dx / d, dz / d, 0.8);
+      this.floaters.number('Blocked', cx, cy + 0.7, cz, 'block');
+      this.rig.shake(0.22);
+    } else {
+      const heavy = hit.amount > p.maxHp * 0.18;
+      this.audio.play(heavy ? 'hit_flesh_heavy' : 'hit_flesh', { vol: 1 });
+      this.fx.hit('flesh', cx, cy, cz, dx / d, dz / d, heavy ? 1.2 : 0.7);
+      this.rig.shake(clamp(0.28 + (hit.amount / p.maxHp) * 1.6, 0.25, 0.85));
+      this.engine.fx.flash.setRGB(0.55, 0.06, 0.04);
+      this.engine.fx.punch = Math.max(this.engine.fx.punch, heavy ? 1 : 0.6);
+      this.hitStop = Math.max(this.hitStop, heavy ? 0.09 : 0.045);
+    }
+    this.floaters.number(String(Math.max(1, Math.round(before - p.hp))), cx, cy + 0.6, cz, 'hurt');
+    this.onPlayerHurt?.(before - p.hp, hit.fromX, hit.fromZ);
+    if (!p.alive) this.onPlayerDeath?.();
+    return true;
+  }
+
+  onSpawn(a: Actor): void {
+    this.views.add(a);
+  }
+
+  onRemove(a: Actor): void {
+    this.views.remove(a);
+    this.touched.delete(a.id);
+  }
+
+  onActorHit(h: ActorHit): void {
+    const a = h.actor;
+    const p = this.player.pos;
+    this.calm = 0;
+    this.touched.set(a.id, this.time);
+    const mat = this.views.material(a);
+    let dx = h.x - p.x;
+    let dz = h.z - p.z;
+    const d = Math.hypot(dx, dz) || 1;
+    dx /= d;
+    dz /= d;
+    const ranged = h.weaponClass === 'bow' || h.weaponClass === 'javelin';
+    if (h.immune) {
+      this.audio.play('hit_stone', { x: h.x, y: h.y, z: h.z, vol: 0.8, pitch: 1.3 });
+      this.fx.hit('stone', h.x, h.y, h.z, -dx, -dz, 0.5);
+      this.floaters.number('Immune', h.x, h.y + 0.4, h.z, 'miss');
+      return;
+    }
+    const strength = clamp(0.5 + h.amount / Math.max(40, a.maxHp) * 2 + (h.crit ? 0.4 : 0), 0.5, 1.6);
+    this.views.hit(a, strength);
+    this.fx.hit(mat, h.x, h.y, h.z, dx, dz, strength);
+    this.floaters.number(String(Math.round(h.amount)), h.x, h.y + 0.35, h.z, h.headshot ? 'head' : h.crit ? 'crit' : 'hit');
+    const at = { x: h.x, y: h.y, z: h.z, vol: 1 };
+    if (ranged) {
+      this.audio.play(mat === 'stone' ? 'arrow_hit_stone' : h.weaponClass === 'javelin' ? 'javelin_hit' : 'arrow_hit_flesh', at);
+      if (h.headshot) this.audio.play('headshot', { vol: 0.9 });
+      // a distant hit still has to feel like one
+      this.hitStop = Math.max(this.hitStop, h.headshot || h.killed ? 0.06 : 0.025);
+      this.rig.shake(h.headshot ? 0.18 : 0.08);
+    } else {
+      const sfx: SfxId = mat === 'stone' ? 'hit_stone' : mat === 'bone' ? 'hit_bone' : mat === 'ghost' ? 'hit_ghost' : mat === 'armor' || mat === 'gold' ? 'hit_armor' : strength > 1.05 ? 'hit_flesh_heavy' : 'hit_flesh';
+      this.audio.play(sfx, at);
+    }
+    if (h.crit) this.audio.play('crit', { vol: 0.8 });
+    if (!h.killed && Math.random() < 0.5) {
+      const k = a.def.archetype;
+      if (k === 'wolf') this.audio.play('wolf_yelp', { ...at, vol: 0.7 });
+      else if (k === 'boar') this.audio.play('boar_squeal', { ...at, vol: 0.7 });
+      else if (k === 'leopard') this.audio.play('leopard_snarl', { ...at, vol: 0.7 });
+    }
+    this.onMarker?.(h.killed ? 'kill' : h.headshot ? 'head' : h.crit ? 'crit' : 'hit');
+  }
+
+  onDeath(a: Actor, h: ActorHit, loot: LootRoll): void {
+    const mat = this.views.material(a);
+    const big = a.def.tier === 'boss' || a.def.tier === 'elite';
+    this.fx.death(mat, h.x, h.y, h.z, a.def.scale * (big ? 1.6 : 1));
+    this.audio.play('kill', { vol: big ? 1 : 0.75 });
+    if (mat === 'stone') this.audio.play('stone_crumble', { x: a.x, y: a.y, z: a.z });
+    this.hitStop = Math.max(this.hitStop, big ? 0.16 : 0.085);
+    if (a.def.tier === 'boss') this.slowMo = 1.6;
+    // spoils go straight to the bag (Logic grants them on the kill): just say so
+    if (loot.tenge > 0) {
+      this.floaters.number(`+${loot.tenge} tenge`, a.x, a.y + 1.2, a.z, 'loot');
+      this.audio.play('coin', { vol: 0.5, delay: 0.25 });
+    }
+    if (loot.tenge > 0 || loot.items.length > 0) this.fx.sparkle(a.x, a.y + 0.6, a.z);
+  }
+
+  onCue(a: Actor, name: string, x: number, z: number): void {
+    const y = this.world.zone.heightAt(x, z);
+    const k = a.def.archetype;
+    let sfx: SfxId | undefined = CUE_SFX[name];
+    if (name === 'roar' && k === 'leopard') sfx = 'leopard_roar';
+    else if (name === 'roar' && k === 'khan') sfx = 'khan_roar';
+    else if (name === 'warcry' && (k === 'raider' || k === 'ghostRider')) sfx = k === 'raider' ? 'horn_start' : 'ghost_wail';
+    else if (name === 'stomp' && k === 'stone') sfx = 'stone_step';
+    if (sfx) this.audio.play(sfx, { x, y: y + 1, z, vol: 1 });
+    const d = Math.hypot(x - this.player.pos.x, z - this.player.pos.z);
+    const near = clamp(1 - d / 45, 0, 1);
+    switch (name) {
+      case 'wake':
+      case 'rise':
+        this.fx.dust(x, y, z, 2.5, 0.5, 0.46, 0.4, 0.8);
+        this.fx.shock(x, y, z, 2.2, 0.9, 0.8, 0.6);
+        break;
+      case 'slam':
+      case 'stomp':
+      case 'pillar':
+      case 'kneel':
+        this.fx.shock(x, y, z, k === 'giant' ? 9 : 4, 1, 0.8, 0.5);
+        this.fx.dust(x, y, z, k === 'giant' ? 5 : 2.5, 0.55, 0.5, 0.42, k === 'giant' ? 3 : 1.2);
+        this.rig.shake(near * (k === 'giant' ? 0.8 : 0.45));
+        break;
+      case 'lightning':
+        this.engine.fx.flash.setRGB(0.7, 0.8, 1.0);
+        this.fx.shock(x, y, z, 6, 0.6, 0.8, 1.4, 0.35);
+        for (let i = 0; i < 14; i++) this.fx.particles.emit(1, x, y + i * 1.6, z, (Math.random() - 0.5) * 3, -30, (Math.random() - 0.5) * 3, 0.16, 0.5, 0.1, 0.9, 1.1, 1.8);
+        this.rig.shake(near * 0.7);
+        break;
+      case 'roar':
+      case 'phase2':
+      case 'phase3':
+      case 'awaken':
+        this.rig.shake(near * 0.5);
+        this.fx.shock(x, y, z, 7, 1.3, 1.0, 0.5, 0.7);
+        break;
+      case 'gold_wave':
+        this.fx.shock(x, y, z, 10, 1.6, 1.2, 0.4, 0.6);
+        break;
+      case 'appear':
+      case 'fade':
+      case 'dissolve':
+        for (let i = 0; i < 16; i++) this.fx.particles.emit(5, x + (Math.random() - 0.5) * 1.6, y + Math.random() * 2.2, z + (Math.random() - 0.5) * 1.6, 0, 0.6 + Math.random(), 0, 0.9, 0.16, 0.0, 0.35, 0.75, 1.3, -0.3, 0.5);
+        break;
+      default:
+        break;
+    }
+  }
+
+  onTelegraph(t: LiveTelegraph): void {
+    void t;
+  }
+
+  onStrike(a: Actor, s: StrikeSpec, landed: boolean): void {
+    const k = a.def.archetype;
+    const x = s.atX ?? a.x + Math.sin(a.yaw) * s.range * 0.6;
+    const z = s.atZ ?? a.z + Math.cos(a.yaw) * s.range * 0.6;
+    const y = this.world.zone.heightAt(x, z);
+    const at = { x, y: y + 1, z, vol: 0.9 };
+    if (s.kind === 'bite') this.audio.play('wolf_bite', at);
+    else if (s.kind === 'claw') this.audio.play('leopard_snarl', at);
+    else if (s.kind === 'slash' || s.kind === 'thrust') {
+      this.audio.play(s.kind === 'thrust' ? 'swing_spear' : 'swing_heavy', at);
+      const sc = this.views.top(a) / 1.95;
+      if (s.kind === 'slash') this.fx.arc(a.x, a.y + 1.2 * sc, a.z, a.yaw, -0.3, s.range, Math.min(s.arc, 3), 1, k === 'ghostRider' ? 0x9ad8ff : k === 'khan' ? 0xffd070 : 0xffc8a8, 0.22);
+    } else if (s.kind === 'slam' || s.kind === 'shockwave') {
+      const r = s.radius ?? s.range;
+      this.audio.play(k === 'giant' ? 'giant_slam' : 'stone_slam', at);
+      this.fx.shock(x, y, z, r, 1, 0.75, 0.45);
+      this.fx.dust(x, y, z, 2 + r * 0.4, 0.55, 0.5, 0.42, r * 0.4);
+      const d = Math.hypot(x - this.player.pos.x, z - this.player.pos.z);
+      this.rig.shake(clamp(0.6 - d / 40, 0, 0.6));
+    } else if (s.kind === 'charge' || s.kind === 'trample') {
+      this.audio.play(k === 'boar' ? 'boar_grunt' : 'hoof_dirt', at);
+      this.fx.dust(x, y, z, 1.5);
+    } else if (s.kind === 'kick') this.audio.play('swing_light', at);
+    void landed;
+  }
+
+  onShot(p: Projectile): void {
+    if (!p.owner) return;
+    const sfx: SfxId = p.kind === 'arrow' ? 'bow_release' : p.kind === 'javelin' ? 'javelin_throw' : p.kind === 'boulder' ? 'swing_heavy' : 'spirit_release';
+    this.audio.play(sfx, { x: p.x, y: p.y, z: p.z, vol: 0.8 });
+  }
+
+  onImpact(p: Projectile, what: 'ground' | 'static' | 'actor' | 'player' | 'expired', actor: Actor | null): void {
+    void actor;
+    if (what === 'expired') {
+      this.shots.forget(p);
+      return;
+    }
+    const at = { x: p.x, y: p.y, z: p.z, vol: 0.8 };
+    if (p.kind === 'boulder') {
+      this.audio.play('stone_slam', at);
+      this.fx.shock(p.x, p.y, p.z, 3, 0.9, 0.8, 0.6);
+      this.fx.dust(p.x, p.y, p.z, 3, 0.5, 0.48, 0.44, 1);
+      this.fx.hit('stone', p.x, p.y + 0.3, p.z, 0, 0, 1.2);
+      return;
+    }
+    if (p.kind === 'bolt' || p.kind === 'spirit') {
+      this.fx.hit('ghost', p.x, p.y, p.z, 0, 0, 1);
+      this.audio.play('hit_ghost', at);
+      return;
+    }
+    if (what === 'ground') {
+      this.audio.play('arrow_hit_ground', at);
+      const s = this.world.surface(p.x, p.z);
+      if (this.world.zone.waterDepthAt(p.x, p.z) > 0.05) this.fx.splash(p.x, p.y, p.z, 0.4);
+      else if (s.tall > 0.3 || s.road + s.rock + s.gravel + s.snow < 0.4) this.fx.cuttings(p.x, p.y, p.z, 4);
+      else this.fx.dust(p.x, p.y, p.z, 0.5);
+    } else if (what === 'static') {
+      this.audio.play('arrow_hit_wood', at);
+      this.fx.dust(p.x, p.y, p.z, 0.3, 0.5, 0.4, 0.3, 0.1);
+    }
+  }
+}

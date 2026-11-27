@@ -1,0 +1,425 @@
+// What enemies look like: one view per simulated Actor. Beasts are instances
+// of GPU-animated quadrupeds; people are skinned figures; riders are a person
+// seated on a horse instance.
+
+import * as THREE from 'three';
+import type { Engine } from '../core/engine.ts';
+import { clamp, damp } from '../core/math.ts';
+import type { Actor } from '../game/ai/types.ts';
+import type { Archetype } from '../game/contract.ts';
+import { BEAST_COATS, BOAR, HORSE, HORSE_COATS, LEOPARD, QuadMesh, WOLF, gaitForSpeed, newAnim, strideLength, trunkTransform, legDown, type QuadAnim, type QuadSpec } from '../actors/quadruped.ts';
+import { Human, LOOKS, type HumanGear } from '../actors/humanoid.ts';
+import { HumanAnimator, hasClip, type Stance } from '../actors/animator.ts';
+import type { HitMaterial } from '../gfx/fx.ts';
+
+interface BeastKind {
+  spec: QuadSpec;
+  /** m/s at walk, trot, canter, gallop for scale 1. */
+  pace: [number, number, number, number];
+  cap: number;
+}
+const BEASTS: Partial<Record<Archetype, BeastKind>> = {
+  wolf: { spec: WOLF, pace: [1.4, 3.2, 5.6, 8.2], cap: 20 },
+  leopard: { spec: LEOPARD, pace: [1.3, 3.0, 5.6, 8.6], cap: 8 },
+  boar: { spec: BOAR, pace: [1.2, 2.8, 4.8, 7.2], cap: 10 },
+};
+
+/** Extra size on top of def.scale so the silhouettes match their collision bodies. */
+const BUILD: Partial<Record<Archetype, number>> = { stone: 1.24, giant: 4.7, guardian: 1.72, khan: 1.14 };
+
+const MATERIAL: Record<Archetype, HitMaterial> = {
+  wolf: 'flesh', leopard: 'flesh', boar: 'flesh', raider: 'flesh', stone: 'stone', wight: 'bone', wightArcher: 'bone',
+  ghostRider: 'ghost', giant: 'ghost', guardian: 'armor', khan: 'gold',
+};
+
+function lookFor(a: Actor): string {
+  const d = a.def;
+  const k = d.archetype;
+  const key = k === 'stone' ? `stone_${d.look}` : k === 'wight' || k === 'wightArcher' ? `wight_${d.look}` : k === 'raider' ? `raider_${d.look}` : k === 'ghostRider' ? `ghost_${d.look}` : k === 'giant' ? 'giant_storm' : k === 'guardian' ? 'guardian_gilded' : 'khan_gold';
+  if (LOOKS[key]) return key;
+  return k === 'stone' ? 'stone_grey' : k === 'raider' ? 'raider_brown' : k === 'ghostRider' ? 'ghost_pale' : 'wight_bone';
+}
+
+function gearFor(a: Actor): HumanGear {
+  const id = a.def.id;
+  switch (a.def.archetype) {
+    case 'wight':
+      return { melee: { cls: 'sabre', look: a.def.look === 'bone' ? 'sabre_bronze' : 'sabre_dawn' }, shield: a.def.look !== 'bone' };
+    case 'wightArcher':
+      return { ranged: { cls: 'bow', look: 'bow_sinew' } };
+    case 'stone':
+      return id.includes('spear') ? { melee: { cls: 'spear', look: 'spear_iron' } } : { melee: { cls: 'axe', look: 'axe_stone' } };
+    case 'raider':
+      return id.includes('bek') || id.includes('robber') ? { melee: { cls: 'sabre', look: 'sabre_iron' }, ranged: { cls: 'bow', look: 'bow_horn' } } : { melee: { cls: 'spear', look: 'spear_red' }, ranged: { cls: 'bow', look: 'bow_horn' }, lance: true };
+    case 'ghostRider':
+      return id.includes('lancer') ? { melee: { cls: 'spear', look: 'spear_ghost' }, lance: true } : { melee: { cls: 'sabre', look: 'sabre_silver' } };
+    case 'guardian':
+      return { melee: { cls: 'axe', look: 'axe_gold' }, shield: true };
+    case 'khan':
+      return { melee: { cls: 'sabre', look: 'sabre_dawn' }, ranged: { cls: 'bow', look: 'bow_forty' } };
+    default:
+      return {};
+  }
+}
+
+const RANGED_ATTACKS = new Set(['arrow', 'volley', 'parthian', 'spirit']);
+
+interface Pool {
+  quad: QuadMesh;
+  views: View[];
+}
+
+interface View {
+  a: Actor;
+  // beast
+  pool: Pool | null;
+  kind: BeastKind | null;
+  anim: QuadAnim;
+  // person
+  human: Human | null;
+  ha: HumanAnimator | null;
+  stance: Stance;
+  hasRanged: boolean;
+  hasMelee: boolean;
+  // mount
+  horsePool: Pool | null;
+  horseAnim: QuadAnim;
+  horseCoat: number;
+  // shared
+  scale: number;
+  px: number;
+  pz: number;
+  pyaw: number;
+  speed: number;
+  flash: number;
+  flinch: number;
+  deadT: number;
+  buried: number;
+  fade: number;
+  seed: number;
+  wasDown: [boolean, boolean];
+}
+
+const _p = new THREE.Vector3();
+const _q = new THREE.Quaternion();
+const _hq = new THREE.Quaternion();
+const _e = new THREE.Euler(0, 0, 0, 'YXZ');
+
+export class ActorViews {
+  private engine: Engine;
+  private heightAt: (x: number, z: number) => number;
+  private views = new Map<number, View>();
+  private pools = new Map<string, Pool>();
+  readonly group = new THREE.Group();
+  /** A hoof or a giant's foot came down (for sound, dust and shake). */
+  onStep: ((a: Actor, x: number, y: number, z: number, weight: number) => void) | null = null;
+
+  constructor(engine: Engine, heightAt: (x: number, z: number) => number) {
+    this.engine = engine;
+    this.heightAt = heightAt;
+    engine.scene.add(this.group);
+  }
+
+  private pool(key: string, make: () => QuadMesh): Pool {
+    let p = this.pools.get(key);
+    if (!p) {
+      p = { quad: make(), views: [] };
+      this.group.add(p.quad.mesh);
+      this.pools.set(key, p);
+    }
+    return p;
+  }
+
+  material(a: Actor): HitMaterial {
+    return MATERIAL[a.def.archetype];
+  }
+
+  /** Height of the top of the head above the actor's feet (for name plates). */
+  top(a: Actor): number {
+    const v = this.views.get(a.id);
+    if (!v) return 2;
+    if (v.kind) return v.kind.spec.head[0].y * v.scale + 0.45;
+    return (a.mounted ? 2.75 : 1.95) * v.scale;
+  }
+
+  add(a: Actor): void {
+    if (this.views.has(a.id)) return;
+    const arch = a.def.archetype;
+    const kind = BEASTS[arch] ?? null;
+    const seed = ((a.id * 0.6180339) % 1) + 0.01;
+    const v: View = {
+      a, pool: null, kind, anim: newAnim(), human: null, ha: null, stance: 'none', hasRanged: false, hasMelee: false,
+      horsePool: null, horseAnim: newAnim(), horseCoat: Math.floor(seed * 97) % HORSE_COATS.length,
+      scale: a.def.scale * (BUILD[arch] ?? 1), px: a.x, pz: a.z, pyaw: a.yaw, speed: 0, flash: 0, flinch: 0, deadT: 0, buried: 0, fade: a.hidden ? 0 : 1, seed, wasDown: [true, true],
+    };
+    if (kind) {
+      const pool = this.pool(arch, () => new QuadMesh(kind.spec, kind.cap, this.engine));
+      if (pool.views.length >= kind.cap) return;
+      v.pool = pool;
+      pool.views.push(v);
+      const coat = BEAST_COATS[`${arch}_${a.def.look}`] ?? BEAST_COATS[`${arch}_grey`] ?? Object.values(BEAST_COATS)[0];
+      pool.quad.setCoat(pool.views.length - 1, coat, seed);
+      v.anim.phase = seed * 8;
+    } else {
+      const h = new Human(lookFor(a), this.engine);
+      const gear = gearFor(a);
+      h.setGear(gear);
+      v.hasMelee = !!gear.melee;
+      v.hasRanged = !!gear.ranged;
+      v.stance = (gear.melee?.cls ?? gear.ranged?.cls ?? 'none') as Stance;
+      h.hold(gear.melee ? 'melee' : gear.ranged ? 'ranged' : 'none', true);
+      v.human = h;
+      v.ha = new HumanAnimator(h, seed);
+      v.scale *= h.scale;
+      this.group.add(h.root);
+      if (a.def.archetype === 'wight' || a.def.archetype === 'wightArcher') v.buried = a.pose === 'sleep' ? 1 : 0;
+    }
+    this.views.set(a.id, v);
+  }
+
+  private freeFrom(pool: Pool, v: View, coatOf: (o: View) => void): void {
+    const i = pool.views.indexOf(v);
+    if (i < 0) return;
+    const last = pool.views.pop() as View;
+    if (last !== v) {
+      pool.views[i] = last;
+      coatOf(last);
+    }
+  }
+
+  remove(a: Actor): void {
+    const v = this.views.get(a.id);
+    if (!v) return;
+    this.views.delete(a.id);
+    if (v.pool) {
+      const pool = v.pool;
+      this.freeFrom(pool, v, (o) => pool.quad.setCoat(pool.views.indexOf(o), BEAST_COATS[`${o.a.def.archetype}_${o.a.def.look}`] ?? Object.values(BEAST_COATS)[0], o.seed));
+    }
+    this.dismount(v);
+    v.human?.dispose();
+  }
+
+  private mount(v: View): void {
+    const ghost = v.a.def.archetype === 'ghostRider';
+    const khan = v.a.def.archetype === 'khan';
+    const key = ghost ? 'horse_ghost' : 'horse';
+    const pool = this.pool(key, () => new QuadMesh(HORSE, ghost ? 10 : 14, this.engine, { tack: true, spirit: ghost ? new THREE.Vector4(0.45, 0.8, 1.25, 0.72) : undefined, seed: 3 }));
+    if (pool.views.length >= pool.quad.capacity) return;
+    v.horsePool = pool;
+    pool.views.push(v);
+    if (khan) pool.quad.setCoat(pool.views.length - 1, { coat: 0xd8a848, points: 0xf6e6b0, white: 0.2 }, v.seed);
+    else pool.quad.setCoat(pool.views.length - 1, HORSE_COATS[v.horseCoat], v.seed);
+    v.horseAnim.phase = v.seed * 5;
+  }
+
+  private dismount(v: View): void {
+    if (!v.horsePool) return;
+    const pool = v.horsePool;
+    this.freeFrom(pool, v, (o) => pool.quad.setCoat(pool.views.indexOf(o), o.a.def.archetype === 'khan' ? { coat: 0xd8a848, points: 0xf6e6b0, white: 0.2 } : HORSE_COATS[o.horseCoat], o.seed));
+    v.horsePool = null;
+  }
+
+  /** A blow landed: flash white, flinch. */
+  hit(a: Actor, strength: number): void {
+    const v = this.views.get(a.id);
+    if (!v) return;
+    v.flash = 1;
+    v.flinch = Math.max(v.flinch, clamp(strength, 0.3, 1));
+  }
+
+  /** World point of the chest (sparks, numbers, arrows aim here). */
+  chest(a: Actor, out: THREE.Vector3): THREE.Vector3 {
+    const v = this.views.get(a.id);
+    const h = v ? this.top(a) * 0.62 : 1;
+    return out.set(a.x, a.y + h, a.z);
+  }
+
+  update(dt: number): void {
+    const inv = dt > 1e-5 ? 1 / dt : 0;
+    for (const v of this.views.values()) {
+      const a = v.a;
+      const sp = Math.hypot(a.x - v.px, a.z - v.pz) * inv;
+      v.speed = damp(v.speed, sp, 14, dt);
+      let dyaw = a.yaw - v.pyaw;
+      dyaw = Math.atan2(Math.sin(dyaw), Math.cos(dyaw));
+      const turn = clamp(dyaw * inv * 0.25, -1, 1);
+      v.px = a.x;
+      v.pz = a.z;
+      v.pyaw = a.yaw;
+      v.flash = Math.max(0, v.flash - dt * 7);
+      v.flinch = Math.max(0, v.flinch - dt * 3.2);
+      if (!a.alive) v.deadT += dt;
+      v.fade = damp(v.fade, a.hidden ? 0 : 1, 6, dt);
+      if (a.mounted && !v.horsePool && v.human) this.mount(v);
+      else if (!a.mounted && v.horsePool) this.dismount(v);
+      if (v.kind) this.beast(v, dt, turn);
+      else this.person(v, dt, turn);
+    }
+    for (const p of this.pools.values()) {
+      p.quad.count = p.views.length;
+      if (p.views.length) p.quad.commit();
+    }
+  }
+
+  private sink(v: View): number {
+    // the dead settle into the grass before they go
+    return v.deadT > 3.4 ? (v.deadT - 3.4) * 0.6 * v.scale : 0;
+  }
+
+  private beast(v: View, dt: number, turn: number): void {
+    const a = v.a;
+    const k = v.kind as BeastKind;
+    const pool = v.pool as Pool;
+    const an = v.anim;
+    const pose = a.pose;
+    const s = v.speed / v.scale;
+    const lying = pose === 'sleep' || pose === 'dead' || pose === 'down' || !a.alive;
+    const g = lying ? 0 : gaitForSpeed(s, k.pace[0], k.pace[1], k.pace[2], k.pace[3]);
+    an.gait = damp(an.gait, g, 9, dt);
+    if (an.gait > 0.05) an.phase += (dt * s) / strideLength(k.spec, Math.max(1, an.gait));
+    an.turn = damp(an.turn, turn, 8, dt);
+    let head = 0;
+    let rear = 0;
+    let act = 0;
+    switch (pose) {
+      case 'alert': head = 0.7; break;
+      case 'stalk': head = -0.55; break;
+      case 'howl': head = 1; rear = 0.2; break;
+      case 'windup': head = -0.35; rear = -0.14 * clamp(a.poseT / Math.max(0.05, a.poseDur), 0, 1); break;
+      case 'strike': head = 0.25; act = 1; break;
+      case 'recover': head = 0; break;
+      case 'charge': head = -0.6; break;
+      case 'leap': head = 0.3; rear = 0.42; act = 0.6; break;
+      case 'stagger': head = 0.45; rear = -0.2; break;
+      case 'run': head = 0.12; break;
+      case 'sleep': head = -1; break;
+      default: break;
+    }
+    rear -= v.flinch * 0.22;
+    an.head = damp(an.head, head, 9, dt);
+    an.rear = damp(an.rear, rear, 12, dt);
+    an.act = damp(an.act, act, act > an.act ? 34 : 9, dt);
+    an.dead = damp(an.dead, !a.alive || pose === 'dead' ? 1 : pose === 'sleep' ? 0.92 : pose === 'down' ? 0.8 : 0, !a.alive ? 7 : 5, dt);
+    an.flash = v.flash;
+    const i = pool.views.indexOf(v);
+    const fx = Math.sin(a.yaw);
+    const fz = Math.cos(a.yaw);
+    const len = 0.5 * v.scale;
+    const hf = this.heightAt(a.x + fx * len, a.z + fz * len);
+    const hb = this.heightAt(a.x - fx * len, a.z - fz * len);
+    const lift = a.y - this.heightAt(a.x, a.z);
+    const pitch = lift > 0.3 ? 0 : clamp(Math.atan2(hf - hb, len * 2), -0.5, 0.5);
+    const sc = v.scale * (0.02 + 0.98 * v.fade);
+    pool.quad.place(i, a.x, a.y - this.sink(v), a.z, a.yaw, sc, pitch, 0);
+    pool.quad.setAnim(i, an);
+  }
+
+  private person(v: View, dt: number, turn: number): void {
+    const a = v.a;
+    const h = v.human as Human;
+    const ha = v.ha as HumanAnimator;
+    const s = ha.s;
+    const pose = a.pose;
+    const f = a.poseDur > 0.01 ? clamp(a.poseT / a.poseDur, 0, 1) : 0;
+    const undead = a.def.archetype === 'wight' || a.def.archetype === 'wightArcher';
+    const ranged = RANGED_ATTACKS.has(a.attack) && v.hasRanged;
+
+    s.speed = v.speed / v.scale;
+    s.moveYaw = 0;
+    s.grounded = pose !== 'leap';
+    s.stance = pose === 'sleep' ? 'none' : v.stance;
+    s.crouch = damp(s.crouch, pose === 'stalk' ? 0.6 : 0, 8, dt);
+    s.block = damp(s.block, pose === 'block' ? 1 : 0, 14, dt);
+    s.hit = Math.max(v.flinch, pose === 'stagger' ? 1 - f * 0.6 : 0);
+    s.dead = damp(s.dead, !a.alive || pose === 'dead' ? 1 : pose === 'down' ? 0.85 : 0, 6, dt);
+    s.loop = a.def.archetype === 'stone' && pose === 'sleep' ? 'statue' : pose === 'alert' || a.aggro ? 'guard' : 'idle';
+    s.lean = damp(s.lean, turn, 6, dt);
+    let act = '';
+    let actT = 0;
+    let draw = 0;
+    const clipOf = (name: string, fallback: string): string => (hasClip(name) ? name : fallback);
+    if (pose === 'aim' || (ranged && pose === 'windup')) {
+      draw = pose === 'aim' && a.poseDur <= 0.01 ? 1 : 0.15 + 0.85 * f;
+    } else if (pose === 'windup') {
+      act = clipOf(a.attack, 'slash1');
+      actT = 0.44 * (1 - (1 - f) * (1 - f));
+    } else if (pose === 'strike' && !ranged) {
+      act = clipOf(a.attack, 'slash1');
+      actT = 0.44 + 0.2 * f;
+    } else if (pose === 'recover' && !ranged) {
+      act = clipOf(a.attack, 'slash1');
+      actT = 0.64 + 0.36 * f;
+    } else if (pose === 'howl' || pose === 'special') {
+      act = clipOf(a.attack, pose === 'howl' ? 'howl' : 'slash3');
+      actT = a.poseDur > 0.01 ? f : (a.poseT * 0.7) % 1;
+    } else if (pose === 'charge' && v.hasMelee && !a.mounted) {
+      act = 'dash';
+      actT = 0.5;
+    }
+    s.act = act;
+    s.actT = actT;
+    s.draw = damp(s.draw, draw, draw > s.draw ? 12 : 30, dt);
+    const wantRanged = v.hasRanged && (pose === 'aim' || ranged || !v.hasMelee);
+    h.hold(wantRanged ? 'ranged' : v.hasMelee ? 'melee' : 'none');
+
+    // the dead in the ground: under the turf until they claw their way out
+    if (undead) {
+      const rising = pose === 'special' && a.attack === 'rise';
+      v.buried = pose === 'sleep' ? 1 : rising ? 1 - f : damp(v.buried, 0, 10, dt);
+    }
+
+    h.flash(v.flash);
+    const ghost = !!h.look.ghost;
+    const op = (ghost ? 0.62 : 1) * v.fade * (v.deadT > 3.4 ? clamp(1 - (v.deadT - 3.4) / 1.4, 0, 1) : 1);
+    if (ghost || v.fade < 0.99 || v.deadT > 3.4) h.setOpacity(op);
+    h.root.visible = op > 0.02;
+    h.root.scale.setScalar(v.scale);
+
+    const horse = v.horsePool;
+    if (horse && a.mounted) {
+      // the horse carries the pace; the rider sits it
+      const an = v.horseAnim;
+      const sp = v.speed;
+      const g = !a.alive ? 0 : gaitForSpeed(sp, 1.9, 4.4, 8.6, 14.8);
+      an.gait = damp(an.gait, g, 7, dt);
+      if (an.gait > 0.05) an.phase += (dt * sp) / strideLength(HORSE, Math.max(1, an.gait));
+      an.turn = damp(an.turn, turn, 6, dt);
+      an.head = damp(an.head, pose === 'howl' ? 0.8 : 0.15, 5, dt);
+      an.rear = damp(an.rear, pose === 'howl' || (pose === 'special' && a.attack !== 'kneel') ? 0.75 : -v.flinch * 0.3, 7, dt);
+      an.dead = damp(an.dead, !a.alive ? 1 : 0, 6, dt);
+      an.flash = v.flash * 0.6;
+      const hs = a.def.scale * (a.def.archetype === 'khan' ? 1.12 : 1);
+      const fx = Math.sin(a.yaw);
+      const fz = Math.cos(a.yaw);
+      const hf = this.heightAt(a.x + fx, a.z + fz);
+      const hb = this.heightAt(a.x - fx, a.z - fz);
+      const pitch = clamp(Math.atan2(hf - hb, 2), -0.45, 0.45);
+      const i = horse.views.indexOf(v);
+      horse.quad.place(i, a.x, a.y - this.sink(v), a.z, a.yaw, hs * (0.02 + 0.98 * v.fade), pitch, 0);
+      horse.quad.setAnim(i, an);
+      // hoof beats
+      for (let leg = 0; leg < 2; leg++) {
+        const down = legDown(an, leg);
+        if (down && !v.wasDown[leg] && an.gait > 1.5) this.onStep?.(a, a.x, a.y, a.z, an.gait / 4);
+        v.wasDown[leg] = down;
+      }
+      _p.set(0, HORSE.seat[0], HORSE.seat[1]);
+      trunkTransform(HORSE, an, _p, _q);
+      _e.set(-pitch, a.yaw, 0);
+      _hq.setFromEuler(_e);
+      _p.multiplyScalar(hs).applyQuaternion(_hq);
+      h.root.position.set(a.x + _p.x, a.y + _p.y - this.sink(v), a.z + _p.z);
+      h.root.quaternion.copy(_hq).multiply(_q);
+      s.ride = damp(s.ride, a.alive ? 1 : 0, 8, dt);
+      s.rideGait = an.gait;
+      s.ridePhase = an.phase;
+      s.speed = 0;
+    } else {
+      s.ride = damp(s.ride, 0, 8, dt);
+      h.root.position.set(a.x, a.y - v.buried * 1.95 * v.scale - this.sink(v), a.z);
+      h.root.rotation.set(0, a.yaw, 0);
+    }
+    ha.update(dt);
+    if (ha.step && v.scale > 2.5 && s.speed > 0.2) this.onStep?.(a, a.x, a.y, a.z, 2);
+  }
+}

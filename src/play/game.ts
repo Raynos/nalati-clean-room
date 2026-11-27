@@ -12,6 +12,10 @@ import { getPoi } from '../world/layout.ts';
 import { Player } from '../actors/player.ts';
 import { GAITS, Steed } from '../actors/steed.ts';
 import { createAudio, type AudioEngine, type SfxId } from '../audio/audio.ts';
+import { Emitter } from '../core/events.ts';
+import type { Bus, GameEvents, TimePhase } from '../game/contract.ts';
+import { createLogic, type Logic } from '../game/logic.ts';
+import { Combat } from './combat.ts';
 
 const _f = new THREE.Vector3();
 
@@ -24,11 +28,21 @@ export class Game {
   readonly player: Player;
   readonly steed: Steed;
   readonly audio: AudioEngine;
+  readonly bus: Bus = new Emitter<GameEvents>();
+  readonly logic: Logic;
+  readonly combat: Combat;
+  /** Every unlock granted from the start (testing). */
+  readonly dev: boolean;
   /** Seconds of frozen simulation left (hit-stop). */
   hitStop = 0;
+  /** Freeze the simulation but keep drawing (photo mode, tests). */
+  paused = false;
   time = 0;
   private last = 0;
   private params = new URLSearchParams(location.search);
+  private phase: TimePhase = 'day';
+  private deadT = 0;
+  private calling = 0;
 
   private constructor(engine: Engine, world: World, physics: Physics, input: Input, audio: AudioEngine) {
     this.engine = engine;
@@ -60,6 +74,40 @@ export class Game {
     this.steed.yaw = 2.6;
     this.player.steed = this.steed;
 
+    // ---- rules: stats, items, quests, saves
+    this.dev = this.params.has('dev');
+    let store: Storage | undefined;
+    try {
+      store = window.localStorage;
+      if (this.params.has('fresh')) store.clear();
+    } catch {
+      store = undefined;
+    }
+    this.logic = createLogic(this.bus, { phase: () => world.sky.phase, playerPos: () => this.player.pos, isMounted: () => this.player.mounted }, this.params.has('nosave') ? undefined : store);
+    if (!this.logic.load()) this.logic.reset();
+    if (this.dev) {
+      // a full kit from the first step, for testing
+      if (!this.logic.equipped('melee')) this.logic.add('sabre_iron');
+      if (!this.logic.equipped('ranged')) this.logic.add('bow_recurve');
+    }
+    if (this.params.has('level')) while (this.logic.level < Number(this.params.get('level')) && this.logic.xpToNext > 0) this.logic.addXp(this.logic.xpToNext);
+    this.bus.on('gear:change', () => this.syncPlayer());
+    this.bus.on('level:up', () => {
+      this.syncPlayer();
+      this.player.hp = this.player.maxHp;
+    });
+    this.bus.on('flag:set', () => this.syncPlayer());
+
+    this.combat = new Combat(engine, world, physics, this.player, this.rig, audio, this.logic, this.bus, input, document.getElementById('ui') as HTMLElement);
+    this.combat.onPlayerDeath = () => {
+      this.deadT = 0.001;
+      audio.stinger('death');
+      this.bus.emit('player:died', {});
+    };
+    this.syncPlayer();
+    this.player.hp = this.player.maxHp;
+    this.phase = world.sky.phase;
+
     this.wireAudio();
     if (this.params.has('hour')) world.sky.hour = Number(this.params.get('hour'));
     if (this.params.has('freeze')) world.sky.rate = 0;
@@ -74,6 +122,26 @@ export class Game {
     const game = new Game(engine, world, physics, input, audio);
     (window as unknown as { __game: Game }).__game = game;
     return game;
+  }
+
+  /** Pull level, gear and unlocks from the rules into the body that acts on them. */
+  private syncPlayer(): void {
+    const { logic, player, steed } = this;
+    const st = logic.stats();
+    player.maxHp = st.maxHp;
+    player.maxStamina = st.maxStamina;
+    player.hp = Math.min(player.hp, player.maxHp);
+    steed.speedMul = st.horseSpeed;
+    steed.maxStamina = 100 * st.horseStamina;
+    const melee = logic.equipped('melee');
+    const ranged = logic.equipped('ranged');
+    player.canRanged = this.dev || (!!ranged && logic.hasFlag('unlock:bow'));
+    player.canRide = this.dev || logic.hasFlag('unlock:horse');
+    steed.visible = player.canRide;
+    player.setGear({
+      melee: { cls: melee?.weaponClass ?? 'sabre', look: melee?.look ?? 'sabre_iron' },
+      ranged: player.canRanged ? { cls: ranged?.weaponClass ?? 'bow', look: ranged?.look ?? 'bow_horn' } : undefined,
+    });
   }
 
   private stepSound(mounted: boolean): SfxId {
@@ -119,25 +187,39 @@ export class Game {
     const loop = (now: number): void => {
       const dt = Math.min(0.05, (now - this.last) / 1000);
       this.last = now;
-      this.frame(dt);
+      if (this.paused) this.engine.render(0);
+      else this.frame(dt);
       requestAnimationFrame(loop);
     };
     requestAnimationFrame(loop);
   }
 
   frame(rawDt: number): void {
-    const { engine, world, input, rig, player, steed, physics, audio } = this;
+    const { engine, world, input, rig, player, steed, physics, audio, combat } = this;
     let dt = rawDt;
+    if (combat.hitStop > 0) {
+      this.hitStop = Math.max(this.hitStop, combat.hitStop);
+      combat.hitStop = 0;
+    }
     if (this.hitStop > 0) {
       this.hitStop -= rawDt;
       dt = rawDt * 0.04;
-    }
+    } else if (combat.slowMo > 0) dt = rawDt * 0.32;
     this.time += dt;
     input.update();
 
+    // ---- the turning day
+    const phase = world.sky.phase;
+    if (phase !== this.phase) {
+      this.phase = phase;
+      this.bus.emit('time:phase', { phase });
+      if (phase === 'dusk') audio.stinger('dusk');
+      else if (phase === 'dawn') audio.stinger('dawn');
+    }
+
     // ---- the horse when nobody is on it: stays near, comes when whistled
-    if (!player.mounted) {
-      if (input.hit('whistle') && player.canRide) {
+    if (!player.mounted && player.canRide) {
+      if (input.hit('whistle') && player.alive) {
         player.gesture('whistle', 0.9);
         audio.play('whistle');
         this.calling = 12;
@@ -156,17 +238,37 @@ export class Game {
         }
       } else steed.roam(dt, steed.x, steed.z, 0);
     }
+
+    combat.update(dt, this.time, phase);
     physics.step(dt);
 
     player.update(dt, input, rig);
     steed.update(dt, !player.mounted && this.calling <= 0);
 
+    // ---- falling in battle: a breath of grey, then back at the camp fire
+    if (this.deadT > 0) {
+      this.deadT += rawDt;
+      engine.fx.grey = clamp(this.deadT / 1.2, 0, 1);
+      if (this.deadT > 3.6) {
+        const home = getPoi('start');
+        combat.enc.clear();
+        player.revive(home.x, world.zone.heightAt(home.x, home.z) + 0.1, home.z);
+        steed.x = home.x + 3;
+        steed.z = home.z - 3;
+        this.deadT = 0;
+        engine.fx.grey = 0;
+        engine.fx.flash.setRGB(0.6, 0.6, 0.6);
+      }
+    }
+
     // ---- grass parts around feet and hooves
     world.push(player.pos.x, player.pos.y, player.pos.z, player.mounted ? 1.5 : 0.75);
-    if (!player.mounted) world.push(steed.x, steed.y, steed.z, 1.4);
+    if (!player.mounted && steed.visible) world.push(steed.x, steed.y, steed.z, 1.4);
 
     rig.update(rawDt, input, player.camera(), physics);
     engine.shadowFocus.copy(player.pos);
+    combat.present(dt, rawDt);
+    this.logic.update(dt);
 
     // ---- feel: speed blur, wind in the ears
     const rush = player.camera().rush;
@@ -176,15 +278,18 @@ export class Game {
     audio.loop('wind', 0.35 + world.sky.storm * 0.5, 0.4);
     audio.loop('gallop_wind', player.mounted ? clamp(Math.abs(steed.speed) / GAITS.gallop, 0, 1) * 0.8 : 0);
     audio.loop('grass_rustle', clamp(player.speed / 8, 0, 1) * (player.inTallGrass ? 0.9 : 0.25));
-    const phase = world.sky.phase;
     audio.loop('birds_day', phase === 'day' || phase === 'dawn' ? 0.4 : 0);
     audio.loop('crickets_night', phase === 'night' || phase === 'dusk' ? 0.45 : 0);
-    audio.setMusic(player.mounted && rush > 0.3 ? 'gallop' : phase === 'night' ? 'explore_night' : phase === 'dusk' ? 'explore_dusk' : 'explore_day', rush);
+    audio.loop('heartbeat_low', player.alive && player.hp < player.maxHp * 0.3 ? 0.7 : 0);
+    const boss = combat.enc.boss;
+    audio.setMusic(
+      boss ? 'boss' : combat.inCombat ? 'combat' : player.mounted && rush > 0.3 ? 'gallop' : phase === 'night' ? 'explore_night' : phase === 'dusk' ? 'explore_dusk' : 'explore_day',
+      combat.inCombat ? clamp(1 - combat.calm / 8, 0.3, 1) : rush,
+    );
     audio.update(rawDt);
 
     world.update(dt, engine.camera, engine);
     engine.render(rawDt);
     input.endFrame();
   }
-  private calling = 0;
 }

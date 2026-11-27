@@ -15,7 +15,7 @@ while [ $# -gt 2 ]; do
   NAME="$1"; JS="$2"; WAIT="$3"; shift 3
   agent-browser eval "(()=>{const g=window.__game;$JS;return 1})()" >/dev/null
   agent-browser wait "$WAIT" >/dev/null
-  if [ "$NAME" != "-" ]; then python3 "$(dirname "$0")/rawshot.py" "$OUT/$NAME.png"; fi
+  if [ "$NAME" != "-" ]; then if [ -n "$SHOT_DOM" ]; then agent-browser screenshot "$OUT/$NAME.png" >/dev/null; echo "saved $NAME"; else python3 "$(dirname "$0")/rawshot.py" "$OUT/$NAME.png"; fi; fi
 done
 echo "--- errors:"; agent-browser errors 2>/dev/null | head -12
 agent-browser eval "(()=>{const g=window.__game,e=g.engine,p=g.player;return 'fps '+e.fps.toFixed(0)+' calls '+e.drawCalls+' tris '+e.triangles+' pos '+p.pos.x.toFixed(1)+','+p.pos.y.toFixed(1)+','+p.pos.z.toFixed(1)+' hp '+p.hp.toFixed(0)})()" 2>/dev/null
