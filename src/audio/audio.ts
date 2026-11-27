@@ -86,10 +86,10 @@ export { MUSIC_STATES, STINGER_IDS };
 // ---------------------------------------------------------------- tuning
 
 const MAX_VOICES = 28;
-const MASTER_TRIM = 0.6;
+const MASTER_TRIM = 0.5;
 const MUSIC_TRIM = 0.42;
 const AMB_TRIM = 0.75;
-const MEMORY_BUDGET = 56e6;
+const MEMORY_BUDGET = 64e6;
 const SPEED_OF_SOUND = 343;
 
 const dbg = (db: number) => Math.pow(10, db / 20);
@@ -111,6 +111,8 @@ class Assets {
   worker: Worker | null = null;
   fallback: { key: string; sr: number; prio: number }[] = [];
   pinned = new Set<string>();
+  /** never evicted: core families and variant 0 of every sound */
+  keep = new Set<string>();
   bytes = 0;
   onReady: (key: string) => void = () => {};
   rendered = 0;
@@ -201,7 +203,7 @@ class Assets {
   private evict(): void {
     const now = this.ctx.currentTime;
     const list = [...this.map.entries()]
-      .filter(([k, e]) => !this.pinned.has(k) && !k.startsWith('ir:') && now - e.used > 20)
+      .filter(([k, e]) => !this.pinned.has(k) && !this.keep.has(k) && !k.startsWith('ir:') && now - e.used > 20)
       .sort((a, b) => a[1].used - b[1].used);
     for (const [k, e] of list) {
       if (this.bytes < MEMORY_BUDGET * 0.85) break;
@@ -277,6 +279,7 @@ class Engine implements AudioEngine {
   convOpen: ConvolverNode;
   convBarrow: ConvolverNode;
   analyser: AnalyserNode | null = null;
+  voiceTap: ((id: string, node: AudioNode) => void) | null = null;
   voices: Voice[] = [];
   loops = new Map<LoopId, LoopVoice>();
   lastVariant = new Map<string, number>();
@@ -306,9 +309,9 @@ class Engine implements AudioEngine {
     this.enclosureLP.Q.value = 0.5;
     this.master = g(MASTER_TRIM);
     this.limiter = ctx.createDynamicsCompressor();
-    this.limiter.threshold.value = -7;
-    this.limiter.knee.value = 4;
-    this.limiter.ratio.value = 16;
+    this.limiter.threshold.value = -5;
+    this.limiter.knee.value = 3;
+    this.limiter.ratio.value = 14;
     this.limiter.attack.value = 0.002;
     this.limiter.release.value = 0.16;
     // brick-wall safety: soft clip whose curve tops out below 0 dBFS
@@ -444,24 +447,52 @@ class Engine implements AudioEngine {
     const a = this.assets;
     a.want('ir:open', 10);
     a.want('ir:barrow', 3);
+    // core families: every variant, early. Everything else: one variant now,
+    // the rest on first use (keeps memory ~half of the full set).
     const groups: [RegExp, number][] = [
       [/^ui_|^xp_tick|^quest_tick/, 9],
       [/^step_|^hoof_|^jump|^land|^dodge|^cloth/, 8],
       [/^swing_|^hit_|^kill|^crit|^parry|^bow_|^arrow_|^headshot/, 7],
       [/^whistle|^neigh|^snort|^tack_|^horse_/, 6],
-      [/./, 2],
     ];
     for (const id of SFX_IDS) {
       const def = SFX[id] as SfxDef;
-      const prio = groups.find(([re]) => re.test(id))![1];
-      for (let v = 0; v < def.v; v++) a.want(`s:${id}:${v}`, v === 0 ? prio : prio - 1);
+      const g = groups.find(([re]) => re.test(id));
+      if (g) {
+        for (let v = 0; v < def.v; v++) {
+          a.want(`s:${id}:${v}`, v === 0 ? g[1] : g[1] - 1);
+          a.keep.add(`s:${id}:${v}`);
+        }
+      } else {
+        a.want(`s:${id}:0`, 2);
+        a.keep.add(`s:${id}:0`);
+      }
     }
     for (const id of ['wind', 'grass_rustle', 'birds_day', 'gallop_wind'] as LoopId[]) a.want(`l:${id}`, 5);
-    for (const id of LOOP_IDS) a.want(`l:${id}`, 1);
     this.music.prewarm('title', 5);
     this.music.prewarm('explore_day', 4);
+    for (const s of ['camp', 'gallop', 'combat'] as MusicState[]) this.music.prewarm(s, 2);
     this.music.prewarmStingers(2);
-    for (const s of MUSIC_STATES) this.music.prewarm(s, 1);
+  }
+
+  /** Music state hints which set pieces are coming: warm their sounds. */
+  private prewarmFor(state: MusicState): void {
+    const fam: Partial<Record<MusicState, RegExp>> = {
+      boss: /^khan_|^gold_|^mound_|^spirit_|^giant_/,
+      storm: /^thunder_|^lightning_|^giant_/,
+      dungeon: /^wight_|^stone_|^door_|^lever|^chest_|^ghost_/,
+      explore_dusk: /^stone_|^wolf_|^wight_/,
+      explore_night: /^ghost_|^wight_|^wolf_/,
+      gallop: /^kokpar_|^lance_|^javelin_|^horn_|^checkpoint|^finish|^countdown/,
+      camp: /^sheep_|^campfire_|^ribbon_|^crowd_|^kokpar_/,
+    };
+    const re = fam[state];
+    if (!re) return;
+    for (const id of SFX_IDS) {
+      if (!re.test(id)) continue;
+      const def = SFX[id] as SfxDef;
+      for (let v = 0; v < def.v; v++) this.assets.want(`s:${id}:${v}`, 4);
+    }
   }
 
   private onAsset(key: string): void {
@@ -639,6 +670,7 @@ class Engine implements AudioEngine {
       }
     }
     tail.connect(sp?.far ? this.sfxFar : this.sfxBus);
+    this.voiceTap?.(id, tail);
     const when = now + Math.max(0, (o.delay ?? 0) + (sp ? sp.delay : 0));
     // a late start (asset arrived after the request) still plays from the transient
     const offset = 0;
@@ -782,6 +814,7 @@ class Engine implements AudioEngine {
 
   setMusic(state: MusicState, intensity?: number): void {
     try {
+      if (state !== this.music.state) this.prewarmFor(state);
       this.music.setState(state, intensity);
     } catch {
       /* noop */
@@ -863,10 +896,18 @@ class Engine implements AudioEngine {
   tap(): AnalyserNode {
     if (!this.analyser) {
       this.analyser = this.ctx.createAnalyser();
-      this.analyser.fftSize = 2048;
+      this.analyser.fftSize = 4096;
       this.out.connect(this.analyser);
     }
     return this.analyser;
+  }
+
+  /** Analyser on an internal node (debug only). */
+  tapNode(n: AudioNode): AnalyserNode {
+    const a = this.ctx.createAnalyser();
+    a.fftSize = 4096;
+    n.connect(a);
+    return a;
   }
 }
 
@@ -906,6 +947,15 @@ export function createAudio(): AudioEngine {
 export function audioDebug(e: AudioEngine): {
   ctx: AudioContext;
   tap(): AnalyserNode;
+  /** stereo analysers [L, R] on the final output */
+  tapStereo(): [AnalyserNode, AnalyserNode];
+  /** analyser before the limiter */
+  tapPre(): AnalyserNode;
+  /** analyser on the music bus (after volume/duck) */
+  tapMusic(): AnalyserNode;
+  limiterReduction(): number;
+  /** called with every new sfx voice's output node */
+  onVoice(fn: ((id: string, node: AudioNode) => void) | null): void;
   stats: { played: number; stolen: number; dropped: number; peakVoices: number };
   voices(): number;
   loops(): number;
@@ -918,6 +968,22 @@ export function audioDebug(e: AudioEngine): {
   return {
     ctx: e.ctx,
     tap: () => e.tap(),
+    tapStereo: () => {
+      const sp = e.ctx.createChannelSplitter(2);
+      e.out.connect(sp);
+      const l = e.ctx.createAnalyser();
+      const r = e.ctx.createAnalyser();
+      l.fftSize = r.fftSize = 4096;
+      sp.connect(l, 0);
+      sp.connect(r, 1);
+      return [l, r];
+    },
+    tapPre: () => e.tapNode(e.master),
+    tapMusic: () => e.tapNode(e.musicVol),
+    limiterReduction: () => e.limiter.reduction,
+    onVoice: (fn) => {
+      e.voiceTap = fn;
+    },
     stats: e.stats,
     voices: () => e.voices.filter((v) => !v.dead).length,
     loops: () => e.loops.size,

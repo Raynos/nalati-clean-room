@@ -346,20 +346,20 @@ function crowd(r: R, dur: number, voices: number): Float32Array {
 
 const FOOT = { db: -15, sp: 0.07, v: 6, ref: 2, max: 35, prio: 0, cap: 3 } as const;
 const HOOF = { db: -10, sp: 0.06, v: 6, ref: 4, max: 70, prio: 1, cap: 6 } as const;
-const HIT = { db: -3, sp: 0.07, v: 4, ref: 5, max: 90, prio: 2, cap: 4 } as const;
+const HIT = { db: -4, sp: 0.07, v: 4, ref: 5, max: 90, prio: 2, cap: 4 } as const;
 const SWING = { db: -7, sp: 0.08, v: 4, ref: 4, max: 50, prio: 1, cap: 3 } as const;
 const CREATURE = { db: -5, sp: 0.06, v: 3, ref: 8, max: 220, prio: 1, cap: 3, lo: true } as const;
 const UI = { db: -12, sp: 0.02, v: 3, prio: 3, cap: 3 } as const;
-const BIG = { db: 0, sp: 0.04, v: 2, ref: 30, max: 900, prio: 3, cap: 2, lo: true } as const;
+const BIG = { db: -2, sp: 0.04, v: 2, ref: 30, max: 900, prio: 3, cap: 2, lo: true } as const;
 
 export const SFX = {
   // ---- feet
   step_grass: { ...FOOT, r: (r) => step(r, 'grass') },
   step_dirt: { ...FOOT, r: (r) => step(r, 'dirt') },
-  step_stone: { ...FOOT, r: (r) => step(r, 'stone') },
+  step_stone: { ...FOOT, db: -12, r: (r) => step(r, 'stone') },
   step_water: { ...FOOT, db: -13, r: (r) => step(r, 'water') },
-  step_snow: { ...FOOT, r: (r) => step(r, 'snow') },
-  step_wood: { ...FOOT, r: (r) => step(r, 'wood') },
+  step_snow: { ...FOOT, db: -13, r: (r) => step(r, 'snow') },
+  step_wood: { ...FOOT, db: -12, r: (r) => step(r, 'wood') },
   hoof_grass: { ...HOOF, r: (r, v) => hoof(r, 'grass', v) },
   hoof_dirt: { ...HOOF, r: (r, v) => hoof(r, 'dirt', v) },
   hoof_stone: { ...HOOF, r: (r, v) => hoof(r, 'stone', v) },
@@ -570,7 +570,7 @@ export const SFX = {
     },
   },
   hit_armor: {
-    ...HIT,
+    ...HIT, db: 0,
     r: (r) => {
       const g = r.rng;
       const out = buf(r, 1.0);
@@ -613,7 +613,7 @@ export const SFX = {
     },
   },
   hit_wood: {
-    ...HIT,
+    ...HIT, db: -1,
     r: (r) => {
       const g = r.rng;
       const out = buf(r, 0.5);
@@ -766,7 +766,7 @@ export const SFX = {
     },
   },
   arrow_hit_wood: {
-    ...HIT, db: -5,
+    ...HIT, db: -1,
     r: (r) => {
       const sr = r.sr;
       const g = r.rng;
@@ -782,7 +782,7 @@ export const SFX = {
     },
   },
   arrow_hit_stone: {
-    ...HIT, db: -5,
+    ...HIT, db: -1,
     r: (r) => {
       const sr = r.sr;
       const g = r.rng;
@@ -1177,7 +1177,7 @@ export const SFX = {
     },
   },
   giant_step: {
-    ...BIG, db: 0, v: 2, cap: 3, duck: 3,
+    ...BIG, db: -6, v: 2, cap: 3, duck: 3,
     r: (r) => {
       const sr = r.sr;
       const out = buf(r, 3.5);
@@ -1191,7 +1191,7 @@ export const SFX = {
     },
   },
   giant_roar: {
-    ...BIG, db: 0, duck: 6,
+    ...BIG, db: -4, duck: 6,
     r: (r) => {
       const sr = r.sr;
       const g = r.rng;
@@ -1204,7 +1204,7 @@ export const SFX = {
     },
   },
   giant_slam: {
-    ...BIG, db: 1, duck: 7,
+    ...BIG, db: -2, duck: 7,
     r: (r) => {
       const sr = r.sr;
       const out = buf(r, 3.5);
@@ -1242,7 +1242,7 @@ export const SFX = {
     },
   },
   khan_roar: {
-    ...BIG, db: 0, duck: 6,
+    ...BIG, db: -3, duck: 6,
     r: (r) => {
       const sr = r.sr;
       const g = r.rng;
@@ -1268,7 +1268,7 @@ export const SFX = {
     },
   },
   mound_burst: {
-    ...BIG, db: 2, v: 2, prio: 3, duck: 10,
+    ...BIG, db: 0, v: 2, prio: 3, duck: 10,
     r: (r) => {
       const sr = r.sr;
       const d = 6;
@@ -1332,7 +1332,7 @@ export const SFX = {
 
   // ---- world
   pickup: {
-    ...UI, db: -9, ref: 3, max: 30,
+    ...UI, db: -5, ref: 3, max: 30,
     r: (r) => {
       const sr = r.sr;
       const out = buf(r, 0.5);
@@ -1368,7 +1368,7 @@ export const SFX = {
     },
   },
   door_stone: {
-    ...BIG, db: -3, ref: 8, max: 120,
+    ...BIG, db: -6, ref: 8, max: 120,
     r: (r) => {
       const sr = r.sr;
       const out = buf(r, 2.8);
@@ -1494,7 +1494,7 @@ export const SFX = {
     },
   },
   ui_open: {
-    ...UI,
+    ...UI, db: -9,
     r: (r) => {
       const sr = r.sr;
       const out = buf(r, 0.5);
@@ -1566,7 +1566,7 @@ export const SFX = {
     },
   },
   ui_confirm: {
-    ...UI,
+    ...UI, db: -8,
     r: (r) => {
       const sr = r.sr;
       const out = buf(r, 0.6);
@@ -1595,7 +1595,7 @@ export const SFX = {
     },
   },
   heartbeat: {
-    ...UI, db: -6, sp: 0.01,
+    ...UI, db: -11, sp: 0.01,
     r: (r) => {
       const sr = r.sr;
       const out = buf(r, 0.7);
@@ -1678,7 +1678,7 @@ export const SFX = {
       return out;
     },
   },
-  crowd_cheer: { ...BIG, db: -4, v: 2, ref: 15, max: 300, duck: 0, r: (r) => crowd(r, 3.2, 30) },
+  crowd_cheer: { ...BIG, db: 0, v: 2, ref: 15, max: 300, duck: 0, r: (r) => crowd(r, 3.2, 30) },
 } satisfies Record<SfxId, SfxDef>;
 
 // unused-import guards for tree-shake friendly linting

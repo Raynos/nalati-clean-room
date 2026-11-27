@@ -259,12 +259,14 @@ export class Section {
 function strum(s: Section, t: number, hi: number, lo: number, vel: number, down = true): void {
   const gap = 0.012 + 0.01 * s.rng.next();
   const v = vel > 0.6 ? 1 : 0;
+  // the next stroke re-strikes (and so damps) both strings: ring ~3 steps
+  const dur = Math.min(1.6, s.stepDur() * 3);
   if (down) {
-    s.n('dombra', lo, t, vel * 0.8, { b: v });
-    s.n('dombra', hi, t + gap, vel, { b: v });
+    s.n('dombra', lo, t, vel * 0.8, { b: v, dur });
+    s.n('dombra', hi, t + gap, vel, { b: v, dur });
   } else {
-    s.n('dombra', hi, t, vel * 0.8, { b: v });
-    s.n('dombra', lo, t + gap * 0.7, vel * 0.6, { b: v });
+    s.n('dombra', hi, t, vel * 0.8, { b: v, dur });
+    s.n('dombra', lo, t + gap * 0.7, vel * 0.6, { b: v, dur });
   }
 }
 
@@ -544,7 +546,7 @@ export class MusicDirector {
   targetIntensity = 0.5;
   voices: MVoice[] = [];
   seed = (Math.random() * 1e9) | 0;
-  maxVoices = 22;
+  maxVoices = 26;
   onDuck: (db: number, hold: number) => void = () => {};
   constructor(host: MusicHost, out: AudioNode, send: AudioNode, stingerOut: AudioNode) {
     this.host = host;

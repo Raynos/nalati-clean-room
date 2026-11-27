@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Nalati Audio Bench</title>
+<style>
+  :root {
+    --bg: #11161f; --panel: #19212d; --ink: #e8e2d4; --dim: #8d97a6; --accent: #e0a64a; --accent2: #6fb3c9; --bad: #e06a5a;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 13px/1.4 -apple-system, system-ui, sans-serif; padding: 12px 16px 40px; }
+  h1 { font-size: 18px; margin: 4px 0 10px; letter-spacing: .02em; }
+  h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .12em; color: var(--dim); margin: 18px 0 6px; }
+  .bar { position: sticky; top: 0; z-index: 2; background: var(--bg); padding: 6px 0 8px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; border-bottom: 1px solid #263040; }
+  .grid { display: flex; flex-wrap: wrap; gap: 6px; }
+  button { background: var(--panel); color: var(--ink); border: 1px solid #2b3647; border-radius: 6px; padding: 7px 10px; font: inherit; cursor: pointer; min-height: 34px; }
+  button:active, button.on { background: var(--accent); color: #1a1206; border-color: var(--accent); }
+  button.state.on { background: var(--accent2); border-color: var(--accent2); color: #08161b; }
+  label { display: inline-flex; gap: 6px; align-items: center; color: var(--dim); }
+  input[type=range] { width: 110px; }
+  .loop { display: inline-flex; gap: 4px; align-items: center; background: var(--panel); border: 1px solid #2b3647; border-radius: 6px; padding: 3px 6px; }
+  .loop input { width: 80px; }
+  #meter { width: 160px; height: 10px; background: #0b0f15; border-radius: 5px; overflow: hidden; position: relative; }
+  #meter i { position: absolute; inset: 0 auto 0 0; background: linear-gradient(90deg, #4caf7a, #e0a64a 75%, #e06a5a); width: 0; }
+  #stats { color: var(--dim); font: 11px ui-monospace, monospace; }
+  #pad { width: min(100%, 320px); aspect-ratio: 1; background: radial-gradient(circle, #233044 0 2%, #19212d 2% 100%); border: 1px solid #2b3647; border-radius: 50%; position: relative; touch-action: none; }
+  #pad::after { content: "↑ facing"; position: absolute; top: 6px; left: 50%; transform: translateX(-50%); color: var(--dim); font-size: 11px; }
+  pre { background: #0b0f15; padding: 10px; border-radius: 6px; white-space: pre-wrap; font: 11px/1.45 ui-monospace, monospace; max-height: 60vh; overflow: auto; }
+</style>
+</head>
+<body>
+<h1>Nalati Grasslands · procedural audio bench</h1>
+<div class="bar">
+  <button id="unlock">Unlock audio</button>
+  <button id="mute">Mute</button>
+  <label>master <input id="v-master" type="range" min="0" max="1" step="0.01" value="1" /></label>
+  <label>music <input id="v-music" type="range" min="0" max="1" step="0.01" value="1" /></label>
+  <label>sfx <input id="v-sfx" type="range" min="0" max="1" step="0.01" value="1" /></label>
+  <label>amb <input id="v-amb" type="range" min="0" max="1" step="0.01" value="1" /></label>
+  <label>enclosure <input id="enclosure" type="range" min="0" max="1" step="0.01" value="0" /></label>
+  <label>intensity <input id="intensity" type="range" min="0" max="1" step="0.01" value="0.5" /></label>
+  <div id="meter"><i></i></div>
+  <span id="stats"></span>
+</div>
+
+<h2>Music states</h2>
+<div class="grid" id="music"></div>
+<h2>Stingers</h2>
+<div class="grid" id="stingers"></div>
+<h2>Loops (slider = vol, second = pitch)</h2>
+<div class="grid" id="loops"></div>
+<h2>Positional (tap the pad: listener at centre, radius 80 m)</h2>
+<label>sound <select id="pad-sfx"></select></label>
+<div id="pad"></div>
+<h2>One-shots</h2>
+<div id="sfx"></div>
+<h2>Self-test</h2>
+<button id="selftest">Run self-test</button>
+<pre id="result">not run</pre>
+<script type="module" src="./demo.ts"></script>
+</body>
+</html>

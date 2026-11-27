@@ -85,13 +85,13 @@ function birdPhrase(r: R): Float32Array {
 
 export const LOOPS = {
   wind: {
-    len: 9, bus: 'amb', filter: 'lowpass', q: 0.5, db: -12, mod: 'gust',
+    len: 9, bus: 'amb', filter: 'lowpass', q: 0.5, db: -7, mod: 'gust',
     f: (v, p) => 500 + 1600 * Math.min(1, v) + 900 * p,
     rate: () => 1,
     r: (r) => windBed(r, 9),
   },
   wind_high: {
-    len: 8, bus: 'amb', filter: 'bandpass', q: 0.7, db: -14, mod: 'gust',
+    len: 8, bus: 'amb', filter: 'bandpass', q: 0.7, db: -7, mod: 'gust',
     f: (v, p) => 1100 + 700 * p,
     rate: (p) => 0.9 + 0.2 * p,
     r: (r) => {
@@ -131,7 +131,7 @@ export const LOOPS = {
     },
   },
   river: {
-    len: 9, bus: 'amb', filter: 'lowpass', q: 0.5, db: -11,
+    len: 9, bus: 'amb', filter: 'lowpass', q: 0.5, db: -3,
     f: (v) => 2500 + 4000 * Math.min(1, v),
     rate: () => 1,
     r: (r) => {
@@ -202,7 +202,7 @@ export const LOOPS = {
     },
   },
   storm_rumble: {
-    len: 11, bus: 'amb', filter: 'lowpass', q: 0.6, db: -8,
+    len: 11, bus: 'amb', filter: 'lowpass', q: 0.6, db: -11,
     f: (v) => 150 + 350 * Math.min(1, v),
     rate: () => 1,
     mod: 'surge',
@@ -273,7 +273,7 @@ export const LOOPS = {
     },
   },
   crickets_night: {
-    len: 12, bus: 'amb', filter: 'lowpass', q: 0.5, db: -16,
+    len: 12, bus: 'amb', filter: 'lowpass', q: 0.5, db: -10,
     f: () => 9000,
     rate: () => 1,
     r: (r) => {
@@ -303,7 +303,7 @@ export const LOOPS = {
     },
   },
   birds_day: {
-    len: 14, bus: 'amb', filter: 'lowpass', q: 0.5, db: -16,
+    len: 14, bus: 'amb', filter: 'lowpass', q: 0.5, db: 0,
     f: () => 9000,
     rate: () => 1,
     r: (r) => {
@@ -330,7 +330,7 @@ export const LOOPS = {
     },
   },
   stampede: {
-    len: 6, bus: 'sfx', filter: 'lowpass', q: 0.6, db: -2,
+    len: 6, bus: 'sfx', filter: 'lowpass', q: 0.6, db: -5,
     f: (v) => 350 + 6000 * Math.pow(Math.min(1, v), 1.5),
     rate: (p) => 0.9 + 0.2 * p,
     mod: 'surge',
@@ -366,7 +366,7 @@ export const LOOPS = {
     },
   },
   heartbeat_low: {
-    len: 2, bus: 'sfx', filter: 'lowpass', q: 0.5, db: -6,
+    len: 2, bus: 'sfx', filter: 'lowpass', q: 0.5, db: -13,
     f: () => 300,
     rate: (p) => p || 1,
     r: (r) => {
