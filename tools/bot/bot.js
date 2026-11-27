@@ -236,7 +236,7 @@ function* travelTo(x, z, o = {}) {
     let dx = w.x - p.x;
     let dz = w.z - p.z;
     // past the last cells of the map: turn back in before anything else (the zone has no wall)
-    if (!room && (Math.abs(p.x) > 238 || Math.abs(p.z) > 238)) {
+    if (!room && (Math.abs(p.x) > 243 || Math.abs(p.z) > 243)) {
       dx = clamp(p.x, -230, 230) - p.x;
       dz = clamp(p.z, -230, 230) - p.z;
       if (!B.edgeNoted) {
@@ -895,7 +895,8 @@ function* hunt(o, where, opt = {}) {
       yield;
       continue;
     }
-    if (Math.abs(tgt.x) > 238 || Math.abs(tgt.z) > 238) {
+    // the khan's gallop loop runs out to 242 (inside HALF - 5): only a foe past that is out of reach
+    if (Math.abs(tgt.x) > 245 || Math.abs(tgt.z) > 245) {
       B.doing = 'target at the zone edge: waiting';
       yield;
       continue;
