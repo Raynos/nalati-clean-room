@@ -3,7 +3,7 @@
 
 import * as THREE from 'three';
 import { G, GLSL_COMMON, GLSL_GROUND, GLSL_LIGHT, GLSL_SHADOW, globalUniforms } from '../gfx/globals.ts';
-import { CELL, GRID_MIN, GRID_N, type Zone, baseHeight, newSurface } from './layout.ts';
+import { CELL, GRID_MIN, GRID_N, type Zone, baseHeight, farForest, newSurface } from './layout.ts';
 
 export const MASK_N = 416;
 /** Raw mask bytes, kept so vegetation can stamp its shade into them. */
@@ -181,11 +181,14 @@ void main() {
 }`;
 
 const BACK_VERT = /* glsl */ `
+attribute float aForest;
 varying vec3 vWorld;
 varying vec3 vNormal;
+varying float vForest;
 void main() {
   vWorld = position;
   vNormal = normal;
+  vForest = aForest;
   gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.0);
 }`;
 
@@ -194,6 +197,7 @@ ${GLSL_COMMON}
 ${GLSL_LIGHT}
 varying vec3 vWorld;
 varying vec3 vNormal;
+varying float vForest;
 void main() {
   vec2 xz = vWorld.xz;
   vec3 N = normalize(vNormal);
@@ -204,11 +208,12 @@ void main() {
   vec3 grass = mix(hex(74., 138., 46.), hex(128., 176., 58.), nBig * 0.6 + nMid * 0.4);
   grass = mix(grass, hex(96., 160., 74.), nBig * 0.5);
   grass = mix(grass, hex(150., 164., 84.), smoothstep(230., 330., y)); // high pasture goes tawny
-  // spruce stands on the shady middle slopes, serrated so they read as trees
-  float band = smoothstep(8., 34., y) * (1.0 - smoothstep(210., 280., y + nMid * 60.));
-  float shady = smoothstep(-0.3, 0.25, N.z * 0.9 + (nBig - 0.5) * 1.5);
-  float slopeOk = smoothstep(0.985, 0.94, N.y);
-  float forest = smoothstep(0.34, 0.5, band * shady * slopeOk * (0.5 + nMid) + (nFine - 0.5) * 0.2);
+  // meadows of ripe grass lie across the foothills in long drifts, as they do in the valley
+  float ripe = texture2D(uNoiseTex, xz * 0.0013 + 0.37).b;
+  grass = mix(grass, hex(186., 182., 100.), smoothstep(0.5, 0.8, ripe + (nBig - 0.5) * 0.3) * 0.42 * (1.0 - smoothstep(150., 260., y)));
+  // spruce stands (laid out with the far trees that stand in them), the edge ragged so it reads as trees
+  float rag = texture2D(uNoiseTex, xz * 0.0127 + 0.2).r;
+  float forest = smoothstep(0.26, 0.46, vForest + (rag - 0.5) * 0.3 + (nFine - 0.5) * 0.2);
   vec3 col = mix(grass, mix(hex(28., 60., 46.), hex(44., 82., 58.), nFine), forest);
   float blot = texture2D(uNoiseTex, xz * 0.003 + y * 0.004).r;
   float nEdge = texture2D(uNoiseTex, xz * 0.011).b;
@@ -308,6 +313,7 @@ export function buildTerrain(zone: Zone, grassRange: number): TerrainBuild {
   }
   const loop = per * 4;
   const bp = new Float32Array(rings.length * loop * 3);
+  const bf = new Float32Array(rings.length * loop);
   for (let r = 0; r < rings.length; r++) {
     const sz = rings[r];
     for (let k = 0; k < loop; k++) {
@@ -322,7 +328,9 @@ export function buildTerrain(zone: Zone, grassRange: number): TerrainBuild {
       const o = (r * loop + k) * 3;
       bp[o] = x;
       // first ring tucks under the zone mesh edge
-      bp[o + 1] = r === 0 ? zone.heightAt(x, z) - 0.8 : baseHeight(x, z) - (r === 1 ? 0.3 : 0);
+      const y = r === 0 ? zone.heightAt(x, z) : baseHeight(x, z);
+      bp[o + 1] = y - (r === 0 ? 0.8 : r === 1 ? 0.3 : 0);
+      bf[r * loop + k] = farForest(x, z, y);
       bp[o + 2] = z;
     }
   }
@@ -340,6 +348,7 @@ export function buildTerrain(zone: Zone, grassRange: number): TerrainBuild {
   }
   const bgeo = new THREE.BufferGeometry();
   bgeo.setAttribute('position', new THREE.BufferAttribute(bp, 3));
+  bgeo.setAttribute('aForest', new THREE.BufferAttribute(bf, 1));
   bgeo.setIndex(new THREE.BufferAttribute(bi, 1));
   bgeo.computeVertexNormals();
   const bmat = new THREE.ShaderMaterial({ uniforms: globalUniforms(), vertexShader: BACK_VERT, fragmentShader: BACK_FRAG });

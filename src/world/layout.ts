@@ -359,6 +359,24 @@ function plateauMask(x: number, z: number): number {
 }
 
 /**
+ * Spruce cover on the far country beyond the zone, 0..1, at ground height `y`.
+ * The backdrop paints its dark stands from this and the far trees stand in them.
+ */
+export function farForest(x: number, z: number, y: number): number {
+  // stands of a hundred metres with glades between, thicker country here and thinner there
+  const stands = fbm(x * 0.0078 + 11, z * 0.0078 + 5, 3, 71) * 0.62 + fbm(x * 0.0019, z * 0.0019 + 9, 2, 73) * 0.38;
+  const rag = fbm(x * 0.021, z * 0.021, 2, 72);
+  const band = smoothstep(10, 30, y + (rag - 0.5) * 24) * (1 - smoothstep(200, 270, y + (rag - 0.5) * 60));
+  return band * smoothstep(0.49, 0.58, stands + (rag - 0.5) * 0.16);
+}
+
+/** Poplar groves on the far river plains and valley floors, 0..1, at ground height `y`. */
+export function farGrove(x: number, z: number, y: number): number {
+  if (y < 0.6 || y > 16) return 0;
+  return smoothstep(0.6, 0.68, fbm(x * 0.011 + 3, z * 0.011, 2, 74)) * (1 - smoothstep(9, 16, y));
+}
+
+/**
  * Analytic terrain height before roads are cut in. Defined everywhere, so the
  * same function builds the distant backdrop beyond the zone.
  */

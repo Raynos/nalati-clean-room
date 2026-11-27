@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { MeshBuilder, col, paintMaterial } from '../gfx/materials.ts';
 import { fbm, hash2, lerp, makeRng, smoothstep } from '../core/math.ts';
 import type { Engine } from '../core/engine.ts';
-import { type Zone, CELL, GRID_MIN, GRID_N, nearPad, newSurface } from './layout.ts';
+import { type Zone, CELL, GRID_MIN, GRID_N, baseHeight, farForest, farGrove, nearPad, newSurface } from './layout.ts';
 import { G } from '../gfx/globals.ts';
 import { MASK_N, maskData } from './terrain.ts';
 
@@ -157,6 +157,59 @@ function poplarGeo(detail: number, seed: number): THREE.BufferGeometry {
   return b.build();
 }
 
+/** A spruce for the far hills: three skirts overlapping from the ground up, a solid notched spire in fifteen triangles. */
+function farSpruceGeo(seed: number): THREE.BufferGeometry {
+  const rng = makeRng(seed);
+  const b = new MeshBuilder();
+  const dark = col(0x12302a);
+  const mid = col(0x1c4636);
+  const tip = col(0x377650);
+  const sides = 5;
+  const tiers = [[0, 0.5, 0.2], [0.26, 0.78, 0.145], [0.52, 1.02, 0.09]];
+  for (const [y0, y1, r] of tiers) {
+    const twist = rng() * 6.28;
+    const apex = b.vert(0, y1, 0, 0, 1, 0, y1 > 1 ? tip : mid, y1 * y1);
+    const ring: number[] = [];
+    for (let s = 0; s < sides; s++) {
+      const a = twist + (s / sides) * Math.PI * 2;
+      const rr = r * (0.85 + rng() * 0.3);
+      ring.push(b.vert(Math.cos(a) * rr, y0, Math.sin(a) * rr, Math.cos(a) * 0.88, 0.45, Math.sin(a) * 0.88, s % 2 ? dark : mid, y0 * y0));
+    }
+    for (let s = 0; s < sides; s++) b.tri(apex, ring[(s + 1) % sides], ring[s]);
+  }
+  return b.build();
+}
+
+/** A poplar for the far plains: a tall leafy column standing on the ground, rounded at the shoulder. */
+function farPoplarGeo(seed: number): THREE.BufferGeometry {
+  const rng = makeRng(seed);
+  const b = new MeshBuilder();
+  const dark = col(0x3f6e24);
+  const mid = col(0x6f9a3a);
+  const light = col(0xa8c852);
+  const sides = 6;
+  // foot, belly, shoulder: [height, radius, colour]
+  const levels: Array<[number, number, THREE.Color]> = [[0.02, 0.028, dark], [0.2, 0.074, dark], [0.62, 0.066, mid]];
+  const rings: number[][] = [];
+  const tw = rng() * 6.28;
+  for (const [y, r, c] of levels) {
+    const ring: number[] = [];
+    for (let s = 0; s < sides; s++) {
+      const a = tw + (s / sides) * Math.PI * 2;
+      const rr = r * (0.86 + rng() * 0.28);
+      ring.push(b.vert(Math.cos(a) * rr, y + (rng() - 0.5) * 0.04, Math.sin(a) * rr, Math.cos(a), 0.2, Math.sin(a), s % 2 ? c : mid, y * y));
+    }
+    rings.push(ring);
+  }
+  const apex = b.vert(0, 1, 0, 0, 1, 0, light, 1);
+  for (let s = 0; s < sides; s++) {
+    const n = (s + 1) % sides;
+    for (let l = 0; l < rings.length - 1; l++) b.quad(rings[l][s], rings[l + 1][s], rings[l + 1][n], rings[l][n]);
+    b.tri(apex, rings[2][n], rings[2][s]);
+  }
+  return b.build();
+}
+
 function rockGeo(detail: number, seed: number): THREE.BufferGeometry {
   const b = new MeshBuilder();
   const g = new THREE.IcosahedronGeometry(1, detail);
@@ -204,6 +257,29 @@ interface Inst {
 }
 
 const CHUNKS = 8;
+
+const _m = new THREE.Matrix4();
+const _q = new THREE.Quaternion();
+const _e = new THREE.Euler();
+const _s = new THREE.Vector3();
+const _p = new THREE.Vector3();
+
+/** One instanced mesh holding every tree or rock in `list`. */
+function instanced(list: Inst[], geo: THREE.BufferGeometry, mat: THREE.Material): THREE.InstancedMesh {
+  const im = new THREE.InstancedMesh(geo, mat, list.length);
+  list.forEach((it, i) => {
+    _e.set(it.tilt * Math.cos(it.rot * 3), it.rot, it.tilt * Math.sin(it.rot * 3), 'YXZ');
+    _q.setFromEuler(_e);
+    _p.set(it.x, it.y, it.z);
+    _s.set(it.sx, it.sy, it.sx);
+    _m.compose(_p, _q, _s);
+    im.setMatrixAt(i, _m);
+  });
+  im.instanceMatrix.needsUpdate = true;
+  im.computeBoundingSphere();
+  im.matrixAutoUpdate = false;
+  return im;
+}
 
 class Scatter {
   readonly group = new THREE.Group();
@@ -340,6 +416,43 @@ export class Flora {
       }
     }
 
+    // the far country: spruce standing in the dark stands painted on the foothills and poplar groves out on the
+    // river plains, so every skyline is trees
+    const SECTORS = 12;
+    const far: Inst[][] = [];
+    const groves: Inst[][] = [];
+    for (let i = 0; i < SECTORS; i++) {
+      far.push([]);
+      groves.push([]);
+    }
+    const fstep = 9 / Math.sqrt(q.trees);
+    const reach = 760;
+    for (let z = -reach; z < reach; z += fstep) {
+      for (let x = -reach; x < reach; x += fstep) {
+        const ix = Math.round(x / fstep);
+        const iz = Math.round(z / fstep);
+        const jx = x + (hash2(ix, iz, 81) - 0.5) * fstep * 0.95;
+        const jz = z + (hash2(ix, iz, 82) - 0.5) * fstep * 0.95;
+        const dsq = Math.max(Math.abs(jx), Math.abs(jz));
+        if (dsq < lim + 5) continue;
+        const y = baseHeight(jx, jz);
+        const thin = 1 - smoothstep(640, 760, dsq);
+        const sec = Math.min(SECTORS - 1, Math.floor(((Math.atan2(jx, jz) + Math.PI) / (Math.PI * 2)) * SECTORS));
+        const r = hash2(ix, iz, 83);
+        const f = farForest(jx, jz, y) * thin;
+        if (f >= 0.45 && r < f * 0.94) {
+          const h = lerp(15, 27, hash2(ix, iz, 84));
+          far[sec].push({ x: jx, y: y - 1.4, z: jz, rot: hash2(ix, iz, 85) * 6.28, sx: h * (1 + hash2(ix, iz, 86) * 0.45), sy: h, tilt: (hash2(ix, iz, 87) - 0.5) * 0.08 });
+          continue;
+        }
+        const gv = farGrove(jx, jz, y) * thin;
+        if (gv > 0.3 && r < gv * 0.6) {
+          const h = lerp(11, 19, hash2(ix, iz, 84));
+          groves[sec].push({ x: jx, y: y - 0.8, z: jz, rot: hash2(ix, iz, 85) * 6.28, sx: h * (0.9 + hash2(ix, iz, 86) * 0.4), sy: h, tilt: (hash2(ix, iz, 87) - 0.5) * 0.05 });
+        }
+      }
+    }
+
     this.stampShade();
 
     const spruceMat = paintMaterial({ sway: 0.035, snow: true, wrap: 0.42, sheen: 0.3, brush: 0.22, brushScale: 0.55, vary: 0.4, doubleSide: true, seeThrough: true, prune: true });
@@ -350,6 +463,11 @@ export class Flora {
       this.scatters.push(sc);
       this.group.add(sc.group);
     }
+    const farMat = paintMaterial({ wrap: 0.42, sheen: 0.2, brush: 0.22, brushScale: 0.55, vary: 0.4, doubleSide: true });
+    const farGeo = farSpruceGeo(511);
+    const groveGeo = farPoplarGeo(512);
+    for (const list of far) if (list.length) this.group.add(instanced(list, farGeo, farMat));
+    for (const list of groves) if (list.length) this.group.add(instanced(list, groveGeo, farMat));
     for (let v = 0; v < 2; v++) {
       const sc = new Scatter(poplar[v], poplarGeo(2, 600 + v), poplarGeo(1, 600 + v), poplarMat, 34, engine);
       this.scatters.push(sc);
