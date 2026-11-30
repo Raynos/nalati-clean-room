@@ -293,6 +293,8 @@ window.MEDIA_ADAPTER = {
 
   async afterSetup(item, view, M) {
     if (!item.keep) this.hideClutter();
+    // golden frames and pure looks: the canvas only
+    if (item.hud === false) this.trailer.hud(false);
   },
 
   // ============================================================== trailer

@@ -128,6 +128,45 @@ const Z = (name, title, hour, x, z, tx, tz, o = {}) => ({
   what: (ZC[name] || [])[0] || '', where: (ZC[name] || [])[1] || '', why: (ZC[name] || [])[2] || '',
 });
 
+/**
+ * a golden frame: a fixed lens, HUD off, landscape. pos and at are [x, y above the ground there, z];
+ * o.rider puts the rider (and o.ride his horse) at [x, z] facing o.face or the lens target.
+ */
+const GD = (name, title, hour, pos, at, o = {}) => ({
+  id: 'golden/' + name, hour, title, views: o.views || ['l'], hud: false, natural: o.natural,
+  async setup(M, A) {
+    A.progress(o.quest ?? 'mq_stones');
+    if (o.storm) A.stormAt(...o.storm);
+    if (o.room) {
+      A.clear();
+      A.room(o.room, o.rider[0], o.rider[1], o.face ?? 0);
+      M.cam({ pos: pos, at: at, fov: o.fov ?? 50 });
+      await M.secs(o.secs ?? 2);
+    } else await MS.lens(M, A, pos, at, { rider: o.rider ? [o.rider[0], o.rider[1], o.face] : [pos[0], pos[2] + 3], ride: o.ride, fov: o.fov ?? 46, secs: o.secs });
+    if (o.after) await o.after(M, A);
+  },
+  what: (GC[name] || [])[0] || '', where: (GC[name] || [])[1] || '', why: (GC[name] || [])[2] || '',
+});
+const GC = {
+  'valley-from-the-ford': ['The whole south of the zone from 22 m over the River Road: the braided Künes and its plank bridge, poplars, the yurts of Aq Bulaq on the right, the waterfall stream coming down from the cliffs and the snow range behind.', 'Lens at (8, +22, 250) over the south entrance, looking north; 09:00.', 'The first impression: river, camp, steppe and snow peaks in one view (ZONE-DESCRIPTION.md, Look: sky-blue haze layering the far hills, the snow range pale on the horizon).'],
+  'camp-morning': ['Aq Bulaq from 30 m up at 08:30: eight white yurts round the trodden ground, the ribbon pole, the cook shelter with its red awning, the corral and its sheep, archery butts, the camp path and the stream, a lone elm on the far rise.', 'Lens at (96, +30, 136), south-east of the camp, looking at (34, 92).', 'The hub as a whole: a nomad camp of white felt yurts, a corral and a ribbon pole (ZONE-DESCRIPTION.md, In the zone).'],
+  'camp-dusk-fire': ['The camp fire and its cooking tripod at 19:36, the rider and Saule beside it, the ribbon pole, two lit yurts and the bounty board under an orange and violet sky.', 'Lens at (48, +4, 112) looking at (36, 96).', 'Warm low sun, cool sky, shadows that go blue and violet, never grey (ZONE-DESCRIPTION.md, Look); firelight warms what stands round it (src/play/game.ts).'],
+  'camp-night': ['The camp at 22:30 from 14 m up: lamplit doors on the yurts, the fire glowing under the ribbon pole, horses by the corral, the dark cliffs and the stream behind.', 'Lens at (70, +14, 140) looking at (34, 92).', 'Night is blue, not black: the moon and the fires carry the frame (src/world/sky.ts keys; the fire slots in src/play/game.ts).'],
+  'wolf-meadows-afternoon': ['Waist-high golden grass in the foreground, green hills, a broad elm and spruce clumps beyond, the rider small in the grass between two quest flags.', 'Lens at (-80, +8, 96) looking west across Wolf Meadows; 16:00.', 'Grass in wind waving to the horizon (ZONE-DESCRIPTION.md); tall grass is a hiding place and its own colour band (src/world/grass.ts).'],
+  'field-of-kings-golden-hour': ['A great kurgan crowned with standing stones at 18:36, a path at its foot with stone posts, the sky gold and violet.', 'Lens at (96, +12, 6) looking at the mounds round (168, 90).', 'The mound field at the hour the balbals wake; the light is the gouache warm-sun, cool-shadow grade (ZONE-DESCRIPTION.md, Look).'],
+  'north-from-the-crossroads': ['The Panlong Road winding north from the crossroads across green meadow and a band of yellow grass, spruce on both slopes, the snow range at the head of the valley.', 'Lens at (4, +8, 24) just south of Crossroads Cairn, looking north; 10:30.', 'The zone\'s spine: the north road climbs toward the pass and the real Panlong Valley it evokes (ROADS in src/world/layout.ts; ZONE-DESCRIPTION.md).'],
+  'coiling-dragon-from-above': ['The Coiling Dragon road from above: a dirt switchback through spruce on a steep green slope, the rider on horseback on the bend, the valley beyond.', 'Lens at (130, +40, -60) looking at (80, -115).', 'The climb to the sky meadow; trees between the lens and the rider dither away so the rider stays readable (the focus hole in src/gfx/materials.ts). Weak: one spruce mid-frame is half dithered.'],
+  'rim-looking-down': ['From the rim at 09:30: the whole lower valley, Aq Bulaq\'s yurts beside the river, the roads, poplar lines and two spruce in the foreground.', 'Lens at (118, +6, -92) on the Rim of the Sky, looking south-west.', 'The payoff of the climb: the camp "a scatter of white stones" (mq_horse in src/game/data/quests-main.ts).'],
+  'sky-meadow-herd': ['The wild herd grazing on the sky meadow, eighty or more horses in bays, blacks, duns and greys, signposts and a striped cliff behind, spruce and the snow range.', 'Lens at (150, +6, -100) looking at the Running Ground (195, -135); 15:00.', 'The wild herd: hundreds of horses running free (ZONE-DESCRIPTION.md); its size follows the quality tier (herd in src/core/engine.ts QUALITIES).'],
+  'storm-over-tengris-table': ['Rain slanting hard across the plateau, the herd standing in it, signposts and a torch, the striped cliff gone grey; the rider on horseback at the bottom edge.', 'Lens at (176, +5, -150) looking at (200, -196), inside a storm cell forced over the table.', 'Storms are placed cells with rain and lightning (Weather.force in src/play/skylife.ts); Tengri\'s Table is where the Storm Walker walks. Weak: the rider is cut by the bottom edge.'],
+  'snow-lotus-waterfall': ['Veil of the Snow Maiden: a white fall over a pale striped cliff into a stream, a spruce on the right and the snow line above.', 'Lens at (-118, +6, -128) looking at (-138, -152); 11:00.', 'One of the set pieces of Snow Lotus Valley (ZONE-DESCRIPTION.md: inspired by the real Snow Lotus Valley); its sound carries down the valley (src/play/game.ts).'],
+  'glacier-lake': ['The turquoise glacier lake with its pale shingle shore and a wall of spruce under a mackerel sky.', 'Lens at (-150, +16, -164) looking at (-186, -198); 10:30.', 'The top of the west valley, a vista and the lotus ground (sq_lotus; POIS glacier_lake in src/world/layout.ts).'],
+  'dawn-on-the-river': ['The plank bridge over the Künes at 05:48, bunting along its rail, the river grey-violet, the hills soft in dawn haze under pink cloud.', 'Lens at (-30, +6, 190) looking east along the river.', 'Dawn is its own phase with its own stinger (Sky.phase in src/world/sky.ts; the dawn cue in src/play/game.ts).'],
+  'ridge-at-night': ['Three pale ghost riders on the dark slope and one close in the bottom right, the ridge black with spruce under a starry sky.', 'Lens at (-128, +6, -40) looking up the Ridge of Riders; 23:00.', 'At night ghost riders ride the ridges (ZONE-DESCRIPTION.md); their pale ghost look reads against the dark (the ghost looks in src/play/actorviews.ts).'],
+  'hall-of-the-forty': ['The Hall of the Forty: red columns banded in gold, round shields on the walls, torches, a doorway at the far end, the rider in the middle of the flagstones.', 'Lens at (124, -5.2, 47) in the barrow, looking east.', 'Under the mounds: no sky, torch light on every body (src/play/game.ts); the room plan in src/play/dungeon-plan.ts.'],
+  'gold-chamber': ['The Chamber of the Sleeper: two gold columns, a blazing gold sun disc, fire bowls, a red and gold rug, the rider\'s back in the foreground.', 'Lens at (168, -7.5, 76) looking north into the chamber.', 'The final boss sleeps in gold under the greatest mound (ZONE-DESCRIPTION.md, Main quest); gold here blooms (src/core/engine.ts bloom).'],
+};
+
 const MEDIA_SECTIONS = {
   zone: ['The zone, part by part', 'Every part of the 500 x 500 m valley, from the ford in the south to the Pass of Winds in the north, and the barrow under the burial mounds. Portrait, as a phone player sees it, by day unless the title says otherwise. Coordinates are game metres: x east, z south, y up (src/world/layout.ts).'],
   golden: ['Golden frames', 'Fixed cameras at fixed hours, HUD off, landscape: the frames every change to the look is measured against. Only the "now" column exists: there are no painted targets and no earlier baseline.'],
@@ -189,4 +228,22 @@ const MEDIA_SHOTS = [
   Z('barrow-hall-of-the-forty', 'The barrow: Hall of the Forty', 12, 126, 46, 142, 42, { room: 'hall_forty', quest: 'mq_barrow', zoom: 1.4 }),
   Z('barrow-chasm', 'The barrow: the Chasm', 12, 151, 44, 172, 44, { room: 'chasm', quest: 'mq_barrow', zoom: 1.5, pitch: -0.35 }),
   Z('barrow-gold-chamber', 'The barrow: Chamber of the Sleeper', 12, 168, 78, 168, 94, { room: 'gold_chamber', quest: 'mq_khan', zoom: 1.3 }),
+  // ================================================================ golden frames
+  GD('valley-from-the-ford', 'The valley from above the ford', 9, [8, 22, 250], [2, 4, 120], { rider: [1.5, 224], ride: true }),
+  GD('camp-morning', 'Aq Bulaq in the morning', 8.5, [96, 30, 136], [34, 2, 92], { rider: [40, 110], ride: true }),
+  GD('camp-dusk-fire', 'The camp fire at dusk', 19.6, [48, 4, 112], [36, 2, 96], { rider: [42, 104] }),
+  GD('camp-night', 'Aq Bulaq at night', 22.5, [70, 14, 140], [34, 2, 92], { rider: [44, 112] }),
+  GD('wolf-meadows-afternoon', 'Wolf Meadows in the afternoon', 16, [-80, 8, 96], [-150, 2, 60], { rider: [-96, 86] }),
+  GD('field-of-kings-golden-hour', 'The Field of Kings at golden hour', 18.6, [96, 12, 6], [168, 12, 90], { rider: [110, 20], ride: true }),
+  GD('north-from-the-crossroads', 'North from the crossroads to the snow range', 10.5, [4, 8, 24], [-4, 20, -150], { rider: [2, 10], ride: true }),
+  GD('coiling-dragon-from-above', 'The Coiling Dragon road from above', 11, [130, 40, -60], [80, 0, -115], { rider: [88, -108], ride: true, fov: 52 }),
+  GD('rim-looking-down', 'From the Rim of the Sky', 9.5, [118, 6, -92], [40, -20, 40], { rider: [112, -84] }),
+  GD('sky-meadow-herd', 'The sky meadow and the herd', 15, [150, 6, -100], [195, 4, -135], { rider: [158, -106], natural: true, secs: 3 }),
+  GD('storm-over-tengris-table', "In the storm on Tengri's Table", 15, [176, 5, -150], [200, 4, -196], { rider: [182, -158], ride: true, storm: [192, -180, 80], secs: 3 }),
+  GD('snow-lotus-waterfall', 'The waterfall at the head of Snow Lotus Valley', 11, [-118, 6, -128], [-138, 10, -152], { rider: [-126, -136] }),
+  GD('glacier-lake', 'Lake of the Sleeping Sky', 10.5, [-150, 16, -164], [-186, 0, -198], { rider: [-152, -172] }),
+  GD('dawn-on-the-river', 'Dawn on the Künes', 5.8, [-30, 6, 190], [40, 4, 170], { rider: [-20, 184], ride: true }),
+  GD('ridge-at-night', 'The Ridge of Riders at night', 23, [-128, 6, -40], [-160, 10, -72], { rider: [-134, -46], natural: true, secs: 4 }),
+  GD('hall-of-the-forty', 'The Hall of the Forty', 12, [124, -5.2, 47], [142, -6, 42], { room: 'hall_forty', rider: [130, 45], face: Math.PI / 2, quest: 'mq_barrow' }),
+  GD('gold-chamber', 'The Chamber of the Sleeper', 12, [168, -7.5, 76], [168, -5, 96], { room: 'gold_chamber', rider: [168, 80], face: 0, quest: 'mq_khan' }),
 ];
