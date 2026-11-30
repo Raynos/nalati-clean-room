@@ -23,6 +23,9 @@
 //   --side-timeout S  game seconds without progress before a side job is given up (default 600)
 //   --kokpar-pull B  the button kokpar pulls and grabs with: attack (default) or interact
 //   --race-idle ID   test: start race ID and sit still at the start until its clock runs out
+//   --stop-at KEY    end the run when this quest step begins (e.g. mq_courier:3)
+//   --side-stop      end the run once the --side-only jobs are all through
+//   --ledge-flee     test: drop off Lotus Ledge with Ak Bars on the rider, ride 76 m off, trace the leopard
 //   --bot P     where the page imports the bot from (default /tools/bot/bot.js, the dev
 //               server; ./bot/bot.js for a static snapshot, see snapshot.sh)
 
@@ -56,6 +59,9 @@ if (val('--side-only', '')) opts.sideOnly = val('--side-only', '');
 if (val('--side-timeout', '')) opts.sideTimeout = Number(val('--side-timeout', '600'));
 if (val('--kokpar-pull', '')) opts.kokparPull = val('--kokpar-pull', 'attack');
 if (val('--race-idle', '')) opts.raceIdle = val('--race-idle', '');
+if (val('--stop-at', '')) opts.stopAt = val('--stop-at', '');
+if (flag('--side-stop')) opts.sideStop = true;
+if (flag('--ledge-flee')) opts.ledgeFlee = true;
 if (val('--grind-slack', '')) opts.grindSlack = Number(val('--grind-slack', '1'));
 if (val('--hour', '')) opts.hour = Number(val('--hour', ''));
 const minutes = Number(val('--minutes', 60));

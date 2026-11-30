@@ -18,6 +18,7 @@ import { gearScore } from '/src/game/progression.ts';
 import { WAKING_STONES } from '/src/play/skylife.ts';
 import { buildSurface, buildBarrow } from './nav.js';
 import { sidePlan, sideStart, sideObserve, sideKey, sideSummary } from './side.js';
+import { makeTouch } from './touch.js';
 
 const DT = 1 / 60;
 const TAU = Math.PI * 2;
@@ -104,8 +105,15 @@ const newCtl = () => ({ mx: 0, my: 0, yaw: null, pitch: null, hold: new Set(), t
 const ours = new Set(); // buttons the bot is holding down
 const tapRelease = new Set();
 
+let T = null; // the thumbs (--touch)
 function applyCtl() {
   const input = g.input;
+  if (T) {
+    // a menu, a conversation or a card holds the game: every finger comes off the play area
+    if (input.blocked) T.release();
+    else T.apply(C);
+    return;
+  }
   input.touch = true; // a phone: the touch aim assist
   for (const b of tapRelease) {
     input.release(b);
@@ -339,10 +347,37 @@ function* mountUp() {
   B.doing = 'mounting';
   let whistled = -99;
   let tries = 0;
+  let away = null;
   for (let k = 0; k < 60 * 40; k++) {
     if (g.player.mounted || !g.player.canRide || g.player.room) return;
     const s = g.steed;
     const d = hyp(s.x - P().x, s.z - P().z);
+    const pr = g.director.prompt;
+    if (away) {
+      // out of the prompt's reach and a few metres more: whistle the horse over
+      if (hyp(P().x - away.x, P().z - away.z) < away.r) {
+        steerDir(P().x - away.x || 1, P().z - away.z, 0.7);
+        yield;
+        continue;
+      }
+      away = null;
+      C.tap.add('whistle');
+      whistled = B.t;
+      yield;
+      continue;
+    }
+    const off = g.riding.offer && !g.riding.busy ? g.riding.offer : null;
+    if (T && (pr || off) && d < 6) {
+      // by touch the horse button beside the horse is "interact", and an NPC's prompt or a race post takes that
+      // first (the whistle key is turned into a mount only after them): walk out of their reach, then mount
+      if (pr) T.finding('game', 'horse button talks instead of mounting', `the prompt '${pr.text}' is up; the horse button sends interact`);
+      else T.finding('game', `horse button would start ${off.kind} '${off.name}' instead of mounting`, `offer ${off.id} in reach`);
+      const it = pr ? g.director.byId && g.director.byId.get(pr.id) : null;
+      away = it ? { x: it.x, z: it.z, r: (it.radius ?? 3) + 5 } : { x: off.x, z: off.z, r: off.kind === 'kokpar' ? 34 : 10 };
+      B.walkedOff = (B.walkedOff ?? 0) + 1;
+      yield;
+      continue;
+    }
     if (d < 3.0) {
       // the horse button beside the horse mounts (even next to an NPC's prompt)
       if (k % 20 === 0) {
@@ -367,8 +402,25 @@ function* mountUp() {
 
 function* dismount() {
   B.doing = 'dismounting';
+  let away = 0;
   for (let k = 0; k < 60 * 8; k++) {
     if (!g.player.mounted) return;
+    // by touch the horse button sends "interact", and a race post, the kokpar field or an NPC's prompt takes it
+    // first (the whistle key is turned into a dismount only after them): ride clear of them, then get down
+    const off = g.riding.offer && !g.riding.busy ? g.riding.offer : null;
+    const pr = g.director.prompt;
+    if (T && (off || pr) && away < 15) {
+      T.finding('game', off ? `horse button would start ${off.kind} '${off.name}' instead of dismounting` : 'horse button talks instead of dismounting', off ? `offer ${off.id} in reach` : `the prompt '${pr.text}' is up`);
+      const it = pr ? g.director.byId && g.director.byId.get(pr.id) : null;
+      const ox = it ? it.x : off ? off.x : P().x;
+      const oz = it ? it.z : off ? off.z : P().z + 1;
+      steerDir(P().x - ox || 1, P().z - oz, 0.8);
+      away += DT;
+      B.rodeClear = (B.rodeClear ?? 0) + DT;
+      k--;
+      yield;
+      continue;
+    }
     if (Math.abs(g.steed.speed) > 7) {
       C.my = 0;
     } else if (k % 15 === 0) C.tap.add('whistle');
@@ -600,6 +652,8 @@ let drawT = 0;
 /** One frame of shooting at `a` with the bow (first person). */
 function bowFrame(a, keep = true) {
   if (!g.player.canRanged) return meleeFrame(a);
+  if (B.bowKill?.a !== a) B.bowKill = { a, t0: B.t, id: a.def.id, key: B.cur ? B.cur.key : '-' };
+  B.bowKill.last = B.t;
   if (g.player.hand !== 'ranged') {
     if (B.frames % 20 === 0 && !g.player.act) C.tap.add('swap');
     return;
@@ -621,10 +675,13 @@ function bowFrame(a, keep = true) {
     B.bowT = B.t;
   } else if (B.t - B.bowT > 12) {
     B.bowT = B.t;
+    // each further 12 s without a hit closes in more: 18 m, then 12, then 8
+    B.bowCloseTo = B.bowClose > B.t - 1 ? Math.max(8, (B.bowCloseTo ?? 18) - 6) : 18;
     B.bowClose = B.t + 20;
-    log(`BOW walk-in: 12 s of arrows without a hit on ${a.def.id} at ${d.toFixed(0)} m (it at ${a.x.toFixed(0)},${a.y.toFixed(0)},${a.z.toFixed(0)}, me ${P().x.toFixed(0)},${P().y.toFixed(0)},${P().z.toFixed(0)}): closing to 18 m`);
+    const ey = Math.atan2(Math.sin(C.yaw - g.rig.yaw), Math.cos(C.yaw - g.rig.yaw));
+    log(`BOW walk-in: 12 s of arrows without a hit on ${a.def.id} at ${d.toFixed(0)} m (it at ${a.x.toFixed(0)},${a.y.toFixed(0)},${a.z.toFixed(0)}, me ${P().x.toFixed(0)},${P().y.toFixed(0)},${P().z.toFixed(0)}; aim off by yaw ${ey.toFixed(3)} pitch ${(C.pitch - g.rig.pitch).toFixed(3)} rad, view ${g.rig.fp ?? g.rig.mode ?? '-'}): closing to ${B.bowCloseTo} m`);
   }
-  const far = B.bowClose > B.t ? 18 : 38;
+  const far = B.bowClose > B.t ? (B.bowCloseTo ?? 18) : 38;
   if (keep) {
     if (d < 7) C.my = -1;
     else if (d > far) C.my = 1;
@@ -750,7 +807,88 @@ function* shopAt(npc) {
   B.want.shop = null;
 }
 
+/** The next thing worth buying here (same rules as shopFrame), or null. */
+function shopNext(npc, skip) {
+  const L = g.logic;
+  const def = L.data.npcs[npc];
+  if (!def || !def.vendor) return null;
+  for (const v of def.vendor) {
+    const it = L.data.items[v.item];
+    if (!it || !it.slot || (it.level ?? 1) > L.level || skip.has(it.id)) continue;
+    if (L.stockLeft(npc, it.id) <= 0) continue;
+    const slot = it.weaponClass ? (it.weaponClass === 'bow' || it.weaponClass === 'javelin' ? 'ranged' : 'melee') : it.slot;
+    if (slot === 'melee' && it.weaponClass !== (L.equipped('melee')?.weaponClass ?? 'sabre')) continue;
+    if (slot === 'ranged' && it.weaponClass !== 'bow') continue;
+    const cur = L.equipped(slot);
+    const inBag = L.list().some((e) => e.item.id === it.id);
+    if (inBag || (cur && gearScore(it) <= gearScore(cur) * 1.05)) continue;
+    if (L.price(it.id, 'buy') > L.tenge - 20) continue;
+    return it.id;
+  }
+  const heals = def.vendor.map((v) => L.data.items[v.item]).filter((it) => it && it.kind === 'consumable' && (it.heal ?? 0) >= 0.3 && !skip.has(it.id)).sort((a, b) => b.heal - a.heal);
+  const want = B.shopForce ? B.shopForce : g.logic.level >= 11 ? 10 : 6;
+  if (potionCount() >= want) return null;
+  const it = heals.find((h) => L.price(h.id, 'buy') <= L.tenge && L.stockLeft(npc, h.id) > 0 && L.price(h.id, 'buy') <= 30);
+  return it ? it.id : null;
+}
+
+/** --touch: buy by tapping the row, then its Buy button, one tap a frame or so; close with the X. */
+function shopFrameTouch() {
+  const L = g.logic;
+  const npc = g.director.shop.npc;
+  if (B.frames < (B.uiNext ?? 0)) return;
+  B.uiNext = B.frames + 8;
+  let st = B.shopT;
+  if (!st || st.npc !== npc) st = B.shopT = { npc, bought: [], skip: new Set(), taps: 0, t0: B.t, cur: null, curTaps: 0 };
+  const next = B.want.shop === npc ? shopNext(npc, st.skip) : null;
+  if (!next || st.taps > 80) {
+    if (st.bought.length || B.want.shop === npc) log(`bought at ${npc} by touch: ${st.bought.join(', ') || 'nothing'} (${st.taps} taps, ${(B.t - st.t0).toFixed(1)} s; tenge left ${L.tenge})`);
+    B.want.shop = null;
+    B.shopForce = false;
+    B.shopT = null;
+    uiClose('shop', true);
+    return;
+  }
+  if (st.cur !== next) {
+    st.cur = next;
+    st.curTaps = 0;
+  }
+  const pn = document.querySelector('.mn .pn');
+  if (!pn) return;
+  st.taps++;
+  st.curTaps++;
+  if (st.curTaps > 8) {
+    T.finding('stuck', 'shop purchase of ' + next, `${st.curTaps} taps without a sale`);
+    st.skip.add(next);
+    return;
+  }
+  const tab = pn.querySelector('[data-a="tab"][data-v="buy"]');
+  if (tab && !tab.classList.contains('on')) {
+    T.tap(tab, 'shop Buy tab');
+    return;
+  }
+  const buy = pn.querySelector(`.pn-foot [data-a="buy"][data-v="${next}"]`);
+  if (buy) {
+    const before = L.count(next);
+    T.tap(buy, 'shop Buy button');
+    if (L.count(next) > before) {
+      st.curTaps = 0;
+      st.bought.push(next);
+      B.shopsByTouch = (B.shopsByTouch ?? 0) + 1;
+    }
+    return;
+  }
+  const row = pn.querySelector(`.pn-body [data-a="sel"][data-v="${next}"]`);
+  if (!row) {
+    T.finding('missing', 'shop row for ' + next);
+    st.skip.add(next);
+    return;
+  }
+  T.tap(row, 'shop item row');
+}
+
 function shopFrame() {
+  if (T) return shopFrameTouch();
   const L = g.logic;
   const npc = g.director.shop.npc;
   const def = L.data.npcs[npc];
@@ -783,7 +921,7 @@ function shopFrame() {
     if (bought.length) log(`bought at ${npc}: ${bought.join(', ')} (tenge left ${L.tenge})`);
   }
   B.want.shop = null;
-  g.menus.close();
+  uiClose('shop');
 }
 
 /** A melee weapon's worth for the fight ahead: from the saddle a spear at the gallop is a lance. */
@@ -800,8 +938,80 @@ function mountedStep() {
   return objectives().some((x) => x.o.type === 'kill' && x.o.mounted) || (g.player.mounted && !!threat(20));
 }
 
+/** The first upgrade in the bag, or null. */
+function bestUpgrade() {
+  const L = g.logic;
+  const mounted = mountedStep();
+  for (const e of L.list()) {
+    const it = e.item;
+    if (!it.slot || (it.level ?? 1) > L.level) continue;
+    const slot = it.weaponClass ? (it.weaponClass === 'bow' || it.weaponClass === 'javelin' ? 'ranged' : 'melee') : it.slot;
+    if (slot === 'ranged' && it.weaponClass !== 'bow') continue;
+    const cur = L.equipped(slot);
+    if (cur && cur.id === it.id) continue;
+    const better = slot === 'melee' && cur ? meleeWorth(it, mounted) > meleeWorth(cur, mounted) * 1.02 : !cur || gearScore(it) > gearScore(cur);
+    if (better) return { id: it.id, slot };
+  }
+  return null;
+}
+
+/** --touch: put an item on through the bag panel: the bag button, the item, Equip, the X. */
+function bagFrame() {
+  const J = B.bagJob;
+  const L = g.logic;
+  if (B.frames < (B.uiNext ?? 0)) return;
+  B.uiNext = B.frames + 8;
+  J.taps++;
+  const worn = () => Object.values({ a: L.equipped(J.slot) }).some((x) => x && x.id === J.id);
+  // first taken off (Take off), then put on again
+  if (J.off && !worn()) {
+    J.off = false;
+    log(`took ${J.id} off through the bag by touch (${J.taps - 1} taps)`);
+  }
+  if ((worn() && !J.off) || J.taps > 16) {
+    if (g.menus.open === 'bag') {
+      uiClose('bag', true);
+      return;
+    }
+    log(`${worn() ? 'equipped' : 'COULD NOT equip'} ${J.id} (${J.slot}${J.why ? ', ' + J.why : ''}) through the bag by touch: ${J.taps - 1} taps, ${(B.t - J.t0).toFixed(1)} s`);
+    if (!worn()) T.finding('stuck', 'equip ' + J.id + ' from the bag');
+    B.bagJob = null;
+    return;
+  }
+  if (g.menus.open !== 'bag') {
+    if (g.menus.open) {
+      uiClose(g.menus.open, true);
+      return;
+    }
+    T.tap(document.querySelector('.h-menu button[data-m="bag"]'), 'bag button');
+    return;
+  }
+  const pn = document.querySelector('.mn .pn');
+  if (J.off) {
+    // worn gear sits in the row of slots at the top of the bag
+    const cell = pn.querySelector(`.gear [data-a="sel"][data-v="${J.id}"]`);
+    const offB = pn.querySelector('.pn-foot [data-a="unequip"]');
+    if (offB && cell && cell.classList.contains('sel')) T.tap(offB, 'bag Take off button');
+    else T.tap(cell, 'bag worn-gear cell');
+    return;
+  }
+  const eq = pn.querySelector(`.pn-foot [data-a="equip"][data-v="${J.id}"]`);
+  if (eq) {
+    T.tap(eq, 'bag Equip button');
+    return;
+  }
+  const cell = pn.querySelector(`.it-grid [data-a="sel"][data-v="${J.id}"]`);
+  T.tap(cell, 'bag item cell');
+}
+
 /** Equip the best gear in the bag (the bag panel's equip button). */
 function equipBest() {
+  if (T) {
+    if (B.bagJob || g.director.dialogue || g.menus.open || threat(20) || g.riding.busy || !g.player.alive) return;
+    const up = bestUpgrade();
+    if (up) B.bagJob = { ...up, taps: 0, t0: B.t, why: 'an upgrade' };
+    return;
+  }
   const L = g.logic;
   const mounted = mountedStep();
   for (const e of L.list()) {
@@ -817,6 +1027,32 @@ function equipBest() {
 
 // ------------------------------------------------------------------ dialogue, names, panels
 
+/** Tap a DOM control: with --touch a finger on it (elementFromPoint), else the old synthetic pointerdown. */
+function uiTap(el, what) {
+  if (T) return T.tap(el, what);
+  if (!el) return false;
+  el.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+  return true;
+}
+/** Close the open panel: its X (or "Ride on") under a finger, or menus.close() without --touch. */
+function uiClose(what, gated = false) {
+  if (!T) {
+    g.menus.close();
+    return;
+  }
+  if (!gated) {
+    if (B.frames < (B.uiNext ?? 0)) return;
+    B.uiNext = B.frames + 8;
+  }
+  const pn = document.querySelector('.mn .pn');
+  const x = pn && (pn.querySelector('.pn-x') || pn.querySelector('[data-a="close"]'));
+  if (!x) {
+    T.finding('missing', 'close button on panel ' + (g.menus.open || what));
+    return;
+  }
+  T.tap(x, 'close X on ' + (g.menus.open || what));
+}
+
 let tapT = 0;
 function dialogueFrame() {
   const dv = g.director.dialogue;
@@ -828,7 +1064,8 @@ function dialogueFrame() {
   if (dv.options.length) {
     if (!btns.length) {
       // still typing: a tap finishes the line
-      if (box) box.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+      if (box) uiTap(box, 'dialogue box');
+      else if (T) T.finding('missing', 'dialogue box');
       else g.menus.next();
       return;
     }
@@ -838,10 +1075,11 @@ function dialogueFrame() {
     if (pick === B.want.choice) B.want.choice = null;
     const el = btns.find((b) => b.dataset.o === pick);
     log(`dialogue option: ${pick} (of ${ids.join(', ')})`);
-    el.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+    uiTap(el, 'dialogue option ' + pick.split(':')[0]);
     return;
   }
-  if (box) box.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+  if (box) uiTap(box, 'dialogue box');
+  else if (T) T.finding('missing', 'dialogue box');
   else g.menus.next();
 }
 
@@ -857,17 +1095,17 @@ function boardFrame() {
   const want = B.want.board;
   const el = btns.find((b) => b.dataset.v === want);
   log(`bounty board (L${g.logic.level}): ${ids.join(', ') || 'empty'}${want ? (el ? `; taking ${want}` : `; ${want} is not on it`) : ''}`);
-  if (el) el.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+  if (el) uiTap(el, 'board "Take it"');
   B.want.board = undefined;
-  g.menus.close();
+  uiClose('board');
 }
 
 function nameFrame() {
   const sug = document.querySelector('.mn .pn [data-a="sugg"]');
   const ok = document.querySelector('.mn .pn [data-a="named"]');
-  if (sug) sug.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+  if (sug) uiTap(sug, 'name suggestion');
   if (ok) {
-    ok.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+    uiTap(ok, 'name confirm');
     log('named the horse ' + (g.steed.name || '?'));
   } else note('name panel open without a confirm button');
 }
@@ -1701,6 +1939,12 @@ function beginStep(key) {
   };
   if (Number(s) === 0 && q && q.level > g.logic.level) note(`quest level ${q.level} but player level ${g.logic.level}`);
   log(`STEP ${key}: ${B.cur.title}`);
+  if (B.opts.stopAt && key === B.opts.stopAt) {
+    log(`stop-at ${key}: run ends here`);
+    B.done = true;
+    B.running = false;
+  }
+  if (T && Number(s) === 0 && q && q.kind === 'main' && !B.mapJob) B.mapJob = { taps: 0 };
   equipBest();
   B.task = null;
   B.taskRuns = 0;
@@ -1977,6 +2221,15 @@ function observe() {
 
 function brain() {
   const p = g.player;
+  // the title card (a run with --touch starts on it, as a phone player does)
+  if (g.front && g.front.open === 'title') {
+    B.doing = 'title card';
+    if (B.frames % 30 === 0) {
+      const b = document.querySelector('button[data-a="ride"]');
+      if (uiTap(b, 'title "' + (b ? b.textContent.trim() : 'ride') + '"')) log('title card: tapped ' + (b ? b.textContent.trim() : '?'));
+    }
+    return;
+  }
   if (!p.alive) {
     B.doing = 'dead';
     return;
@@ -1991,7 +2244,8 @@ function brain() {
       const btn = [...document.querySelectorAll('button[data-a="close"]')].find((b) => /keep riding/i.test(b.textContent || ''));
       if (btn) {
         log('end card: Keep riding');
-        btn.click();
+        if (T) T.tap(btn, 'end card "Keep riding"');
+        else btn.click();
       }
     }
     return;
@@ -2002,15 +2256,24 @@ function brain() {
   }
   if (g.director.board) {
     if (B.want.board !== undefined) boardFrame();
-    else g.menus.close();
+    else uiClose('board');
     return;
   }
   if (g.director.dialogue) {
     dialogueFrame();
     return;
   }
+  if (T && B.bagJob) {
+    B.doing = 'bag: ' + B.bagJob.id;
+    bagFrame();
+    return;
+  }
+  if (T && B.mapJob) {
+    mapFrame();
+    return;
+  }
   if (g.menus.open) {
-    g.menus.close();
+    uiClose(g.menus.open);
     return;
   }
   if (B.frames % 300 === 0) equipBest();
@@ -2106,8 +2369,90 @@ function brain() {
   if (r.done) B.task = null;
 }
 
+/** --touch: open the map from the minimap, look at it a moment, close it. */
+function mapFrame() {
+  const J = B.mapJob;
+  B.doing = 'reading the map';
+  if (J.tap0 === undefined) J.tap0 = T.stats.taps;
+  if (B.frames < (B.uiNext ?? 0)) return;
+  B.uiNext = B.frames + 8;
+  J.taps++;
+  if (g.menus.open === 'map') {
+    if (!J.openAt) {
+      J.openAt = B.t;
+      const cv = document.querySelector('.mn .pn .mp canvas');
+      J.seen = cv ? `${cv.clientWidth}x${cv.clientHeight} map` : 'no map canvas';
+    }
+    if (B.t - J.openAt < 1.5) return;
+    uiClose('map', true);
+    return;
+  }
+  if (J.openAt || J.taps > 10) {
+    log(`map read by touch: ${J.openAt ? 'opened from the minimap and closed' : 'NEVER OPENED'} (${J.seen ?? '-'}; ${T.stats.taps - J.tap0} taps)`);
+    if (!J.openAt) T.finding('stuck', 'open the map');
+    B.mapJob = null;
+    B.mapsRead = (B.mapsRead ?? 0) + (J.openAt ? 1 : 0);
+    return;
+  }
+  if (g.menus.open) {
+    uiClose(g.menus.open, true);
+    return;
+  }
+  T.tap(g.hud.el.map, 'minimap');
+}
+
+B.chores = {
+  // a purchase at the healer, by touch
+  *chore_shop() {
+    B.shopForce = potionCount() + 1; // one more flask than he has
+    const n0 = B.shopsByTouch ?? 0;
+    yield* shopAt('healer');
+    B.shopForce = false;
+    return (B.shopsByTouch ?? 0) > n0;
+  },
+  // a weapon put on from the bag (and the better one back on)
+  *chore_weapon() {
+    const L = g.logic;
+    const cur = L.equipped('melee');
+    const other = L.list().find((e) => e.item.weaponClass && e.item.weaponClass !== 'bow' && e.item.weaponClass !== 'javelin' && (e.item.level ?? 1) <= L.level && (!cur || e.item.id !== cur.id));
+    if (!other) {
+      if (!cur) {
+        note('chore_weapon: no melee weapon at all');
+        return false;
+      }
+      // nothing else to wield: the sabre is taken off and put back on, both through the bag
+      log(`chore_weapon: no other melee weapon in the bag; taking ${cur.id} off and on again`);
+      B.bagJob = { id: cur.id, slot: 'melee', taps: 0, t0: B.t, why: 'off and on again', off: true };
+      for (let k = 0; k < 900 && B.bagJob; k++) yield;
+      return L.equipped('melee')?.id === cur.id;
+    }
+    B.bagJob = { id: other.item.id, slot: 'melee', taps: 0, t0: B.t, why: 'the chore' };
+    for (let k = 0; k < 600 && B.bagJob; k++) yield;
+    const ok = L.equipped('melee')?.id === other.item.id;
+    if (cur && ok) {
+      B.bagJob = { id: cur.id, slot: 'melee', taps: 0, t0: B.t, why: 'back to the better one' };
+      for (let k = 0; k < 600 && B.bagJob; k++) yield;
+    }
+    return ok;
+  },
+  *chore_map() {
+    B.mapJob = { taps: 0 };
+    for (let k = 0; k < 600 && B.mapJob; k++) yield;
+    return true;
+  },
+};
+
 function frame() {
   C = newCtl();
+  // a target the bow was on has fallen: how long it took from the first draw
+  if (B.bowKill && !(B.bowKill.a.alive && B.bowKill.a.hp > 0)) {
+    const k = B.bowKill;
+    if (B.t - k.last < 3) {
+      (B.bowKills = B.bowKills || []).push({ id: k.id, key: k.key, secs: +(k.last - k.t0).toFixed(1) });
+      log(`bow kill: ${k.id} in ${(k.last - k.t0).toFixed(1)} s of bow work`);
+    }
+    B.bowKill = null;
+  }
   if (surf) surf.now = B.t;
   if (under) under.now = B.t;
   observe();
@@ -2153,6 +2498,7 @@ function pump() {
 function finish() {
   if (B.cur && B.done) endStep(B.cur.result || 'stopped');
   g.paused = false;
+  if (T) T.release();
   g.input.script = null;
   for (const b of ours) g.input.release(b);
   ours.clear();
@@ -2164,7 +2510,8 @@ B.report = () => {
   if (B.cur) rows.push({ ...B.cur, secs: +(B.t - B.cur.t0).toFixed(1), lvl1: g.logic.level, result: B.cur.result || 'in progress' });
   return JSON.stringify({
     t: +B.t.toFixed(1), deaths: B.deaths, potions: B.potions, dmg: Math.round(B.dmg), level: g.logic.level, xp: g.logic.xp, tenge: g.logic.tenge,
-    gear: gearLine(), done: B.done, complete: g.logic.hasFlag('game:complete'), notes: B.notes, side: B.opts.side ? sideSummary() : null, steps: rows.map((r) => ({
+    gear: gearLine(), done: B.done, complete: g.logic.hasFlag('game:complete'), notes: B.notes, side: B.opts.side ? sideSummary() : null,
+    touch: T ? T.summary() : null, bowKills: B.bowKills ?? [], maps: B.mapsRead ?? 0, view: `${innerWidth}x${innerHeight}`, steps: rows.map((r) => ({
       key: r.key, secs: r.secs, deaths: r.deaths, qlevel: r.qlevel, lvl0: r.lvl0, lvl1: r.lvl1, dmg: Math.round(r.dmg), potions: r.potions, gear: r.gearEnd || r.gear,
       result: r.result, notes: r.notes, grind: Math.round(r.grind || 0), side: !!r.side,
     })),
@@ -2178,6 +2525,10 @@ export async function start(opts = {}) {
   g = window.__game;
   if (!g) throw new Error('no window.__game');
   Object.assign(B.opts, opts);
+  if (B.opts.touch) {
+    T = makeTouch(g, log);
+    log(`TOUCH mode: ${innerWidth}x${innerHeight}, layout ${g.hud.layout}, pointer events only (no input.press/script, no rig writes)`);
+  }
   const t0 = performance.now();
   surf = buildSurface(g);
   under = buildBarrow();

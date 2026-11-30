@@ -40,7 +40,12 @@ const AGENDA = [
   ['sq_feathers', 'quest', 'mq_eagle', 7],
   ['sq_ak_bars', 'quest', 'mq_eagle', 9],
   ['b_faceless', 'bounty', 'mq_riders', 10],
+  // chores a player does with the panels (only when asked for with --side-only: the touch slice)
+  ['chore_shop', 'act', 'mq_horse', 1],
+  ['chore_weapon', 'act', 'mq_horse', 1],
+  ['chore_map', 'act', 'mq_arrival', 1],
 ];
+const CHORES = ['chore_shop', 'chore_weapon', 'chore_map'];
 const HAPS = ['hap_wolf_raid', 'hap_stampede', 'hap_caravan', 'hap_storm_front', 'hap_ghost_procession'];
 const MAX_TRIES = { quest: 2, bounty: 4, act: 1 };
 
@@ -80,7 +85,7 @@ function safe() {
 export function sideStart() {
   // (test runs: --side-only a,b keeps just those jobs)
   const only = B.opts.sideOnly ? B.opts.sideOnly.split(',') : null;
-  S.jobs = AGENDA.filter(([id]) => !only || only.includes(id)).map(([id, kind, after, lvl]) => ({ id, kind, after, lvl, state: 'pending', tries: 0, notBefore: 0, runs: [] }));
+  S.jobs = AGENDA.filter(([id]) => (!only && !CHORES.includes(id)) || (only && only.includes(id))).map(([id, kind, after, lvl]) => ({ id, kind, after, lvl, state: 'pending', tries: 0, notBefore: 0, runs: [] }));
   for (const h of HAPS) S.haps[h] = { fired: 0, answered: 0, done: 0, expired: 0, events: [] };
   B.focus = null;
   B.hap = null;
@@ -109,7 +114,7 @@ function pickJob() {
     if (j.kind !== 'act') {
       const st = L().questState(j.id);
       if (st !== 'available' && st !== 'active') continue;
-    } else if (!g.riding.available(j.id)) continue;
+    } else if (!j.id.startsWith('chore_') && !g.riding.available(j.id)) continue;
     return j;
   }
   return null;
@@ -127,7 +132,7 @@ function finishJob(j, result) {
   const run = { result, secs: +(B.t - c.t0).toFixed(1), deaths: B.deaths - c.deaths0, dmg: Math.round(B.dmg - c.dmg0), lvl0: c.lvl0, lvl1: L().level };
   j.runs.push(run);
   if (result === 'done') j.state = 'done';
-  else if (j.tries >= (MAX_TRIES[j.kind] ?? 2)) j.state = 'failed';
+  else if (j.tries >= (j.id.startsWith('chore_') ? 3 : MAX_TRIES[j.kind] ?? 2)) j.state = 'failed';
   else j.notBefore = B.t + 300;
   log(`SIDE end ${j.id}: ${result} in ${run.secs} s, deaths ${run.deaths}, L${run.lvl0}>${run.lvl1}${j.state === 'pending' ? ' (will try again later)' : ''}`);
   B.focus = null;
@@ -221,7 +226,11 @@ export function sideObserve() {
   B.sideCheck = false;
   const j = pickJob();
   if (j) startJob(j);
-  else if (mk === 'none') {
+  else if (B.opts.sideStop && !S.jobs.some((x) => x.state === 'pending')) {
+    log('SIDE slice through: stopping the run');
+    B.done = true;
+    B.running = false;
+  } else if (mk === 'none') {
     // the main quest is over: what is left are happenings never seen to the end
     const left = S.jobs.some((x) => x.state === 'pending');
     const linger = nextLinger();
@@ -270,6 +279,15 @@ export function sidePlan(key) {
         return;
       }
       B.focus.ran = 'no result';
+      if (id.startsWith('chore_')) {
+        const ok = yield* (B.chores && B.chores[id] ? B.chores[id]() : (function* () {
+          note(`no chore ${id}`);
+          return false;
+        })());
+        B.focus.ran = ok ? 'done' : 'no result';
+        B.focus.over = B.focus.ran;
+        return;
+      }
       if (B.opts.raceIdle === id) {
         yield* raceIdle(id);
         B.focus.over = 'done';
@@ -634,6 +652,75 @@ function* climbLedge() {
   return onLedge();
 }
 
+/** Test: the rider drops off the ledge with Ak Bars on him and rides away; trace where the leopard goes. */
+function* fleeLedge(a) {
+  const line = (why) => {
+    const home = hyp(a.x - a.homeX, a.z - a.homeZ);
+    log(`akb flee ${why}: ${a.hp > 0 ? 'alive' : 'dead'} at ${a.x.toFixed(0)},${a.y.toFixed(0)},${a.z.toFixed(0)}, ${home.toFixed(0)} m from home, mode ${a.mem?.mode ?? '-'} pose ${a.pose} aggro ${!!a.aggro} invuln ${!!a.invulnerable} farT ${a.mem?.farT ?? '-'}; rider ${hyp(P().x - a.x, P().z - a.z).toFixed(0)} m off at ${P().x.toFixed(0)},${P().y.toFixed(0)},${P().z.toFixed(0)}`);
+  };
+  log('akb flee: Ak Bars is on the rider: down off the ledge and away');
+  line('start');
+  // off the north lip, straight down (the quick way a rider leaves a ledge)
+  const t0 = B.t;
+  let last = B.t;
+  for (let k = 0; k < 60 * 20 && P().y > 75; k++) {
+    steerDir(-237 - P().x, -139 - P().z, 1);
+    C.hold.add('sprint');
+    if (B.t - last > 2) {
+      last = B.t;
+      line('dropping');
+    }
+    yield;
+  }
+  line(`down after ${(B.t - t0).toFixed(1)} s`);
+  // linger below the lip, out of its reach, until the leopard has come down off the ledge after him (25 s at most)
+  const lure0 = B.t;
+  let lured = false;
+  for (let k = 0; B.t - lure0 < 25; k++) {
+    const gy = g.world.ground(a.x, a.z);
+    if (a.hp > 0 && gy < 80) {
+      lured = true;
+      break;
+    }
+    const dx = P().x - a.x;
+    const dz = P().z - a.z;
+    const d = hyp(dx, dz);
+    // keep 7-14 m off it, on the slope below
+    if (d < 7) steerDir(dx, dz, 1);
+    else if (d > 14) steerDir(-dx, -dz, 0.5);
+    if (B.t - last > 2) {
+      last = B.t;
+      line('luring');
+    }
+    yield;
+  }
+  line(lured ? `off the ledge after ${(B.t - lure0).toFixed(1)} s of luring` : 'never came off the ledge');
+  S.akbLured = lured;
+  // away across the meadow to where he came from (76 m off)
+  let tick = B.t;
+  const far = function* () {
+    yield* travelTo(-175, -81, { tol: 4, timeout: 90, until: () => {
+      if (B.t - tick > 2) {
+        tick = B.t;
+        line('riding off');
+      }
+      return false;
+    } });
+  };
+  yield* far();
+  const tFar = B.t;
+  line('far');
+  while (B.t - tFar < 60) {
+    if (B.t - tick > 3) {
+      tick = B.t;
+      line(`waiting ${(B.t - tFar).toFixed(0)} s`);
+    }
+    yield;
+  }
+  const home = hyp(a.x - a.homeX, a.z - a.homeZ);
+  log(`akb flee result (${S.akbLured ? 'it had followed him off the ledge' : 'it stayed up top'}): after ${(B.t - tFar).toFixed(0)} s at 76 m the leopard is ${home.toFixed(0)} m from home at ${a.x.toFixed(0)},${a.y.toFixed(0)},${a.z.toFixed(0)}, ${onLedgeXZ(a.x, a.z) ? 'ON the ledge' : 'OFF the ledge'}, aggro ${!!a.aggro}`);
+}
+
 /** Ak Bars on the ledge: climb, fight, watch how the leopards and the rider behave up there. */
 function* ledgeHunt(o, spots, opt) {
   const st = { pounces: 0, swipes: 0, attacks: {}, enemyMinY: Infinity, enemyOff: [], falls: [], climbs: 0, hits: 0, hpLost: 0 };
@@ -673,15 +760,23 @@ function* ledgeHunt(o, spots, opt) {
       continue;
     }
     let offT = 0;
+    const akb = () => enemies().find((e) => e.def.id === 'ak_bars');
     yield* hunt(o, [{ x: LEDGE.x, z: LEDGE.z, r: 10 }], {
       ...opt,
       range: 40,
       until: () => {
         watch();
         offT = onLedge() ? 0 : offT + DT;
+        // test (--ledge-flee): once the leopard is on him, the rider leaves
+        if (B.opts.ledgeFlee && !st.fled && akb()?.aggro && hyp(akb().x - P().x, akb().z - P().z) < 8) return true;
         return offT > 2;
       },
     });
+    if (B.opts.ledgeFlee && !st.fled && akb()?.aggro) {
+      st.fled = true;
+      yield* fleeLedge(akb());
+      continue;
+    }
     if (!quest() && !onLedge()) {
       const why = `${P().x.toFixed(0)},${P().y.toFixed(0)},${P().z.toFixed(0)} (hp ${Math.round(g.player.hp)}, alive ${g.player.alive})`;
       st.falls.push(why);
