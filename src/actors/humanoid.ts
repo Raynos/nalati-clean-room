@@ -232,12 +232,61 @@ function box(b: MeshBuilder, cx: number, cy: number, cz: number, sx: number, sy:
 }
 
 const _ico = new THREE.IcosahedronGeometry(1, 1);
-function blob(b: MeshBuilder, cx: number, cy: number, cz: number, sx: number, sy: number, sz: number, c: THREE.Color, bone: number, em = 0, rx = 0, ry = 0): void {
+function blob(b: MeshBuilder, cx: number, cy: number, cz: number, sx: number, sy: number, sz: number, c: THREE.Color, bone: number, em = 0, rx = 0, ry = 0, rz = 0): void {
   b.bone = [bone, bone, 0];
-  b.push().translate(cx, cy, cz).rotate(rx, ry, 0).scale(sx, sy, sz);
+  b.push().translate(cx, cy, cz).rotate(rx, ry, rz).scale(sx, sy, sz);
   b.add(_ico, c, [fpHide, em]);
   b.pop();
 }
+
+const gs = (x: number): number => Math.exp(-x * x);
+const sm = (x: number): number => {
+  const t = Math.max(0, Math.min(1, x));
+  return t * t * (3 - 2 * t);
+};
+/** How much the sides of the face draw in toward the chin (a bearded jaw is squarer). */
+let headTaper = 0.12;
+const HEAD_Z = 0.014;
+const HEAD_S = 1.12;
+/**
+ * The head's surface at angle a (0 = front, pi/2 = the left ear) and height y: an egg with a face modelled into it
+ * (sockets under a brow, cheekbones, the mound of the mouth, a chin). Features are set on this, never at fixed depths.
+ */
+function headAt(a: number, y: number, out: THREE.Vector3): THREE.Vector3 {
+  const up = y >= 1.72;
+  const t = Math.min(0.995, Math.abs(y - 1.72) / (up ? 0.115 : 0.155));
+  const rx = 0.094 * HEAD_S * Math.sqrt(1 - t * t);
+  const rz = rx * (up ? 1.15 : 1.15 + 0.06 * t);
+  const zc = HEAD_Z + (y < 1.7 ? 0.03 * Math.pow((1.7 - y) / 0.128, 1.6) : -0.006 * sm((y - 1.74) / 0.08));
+  const ca = Math.cos(a);
+  const aa = Math.abs(Math.atan2(Math.sin(a), ca));
+  const fr = Math.max(0, ca);
+  let m = 1 - 0.05 * Math.pow(fr, 6) * sm((y - 1.6) / 0.03) * (1 - sm((y - 1.75) / 0.03));
+  m -= 0.07 * (1 - ca) * (1 - sm((y - 1.63) / 0.05));
+  m += 0.034 * gs((y - 1.729) / 0.011) * fr * fr;
+  m -= 0.07 * gs((y - 1.704) / 0.012) * gs((aa - 0.36) / 0.19);
+  m += 0.04 * gs((y - 1.672) / 0.02) * gs((aa - 0.78) / 0.3);
+  m += 0.03 * gs((y - 1.636) / 0.018) * gs(aa / 0.42);
+  m += 0.05 * gs((y - 1.592) / 0.014) * gs(aa / 0.5);
+  m -= 0.025 * gs((y - 1.735) / 0.03) * gs((aa - 1.25) / 0.3);
+  m -= headTaper * sm((1.675 - y) / 0.075) * Math.pow(Math.sin(a), 2) * (0.45 + 0.55 * fr);
+  return out.set(Math.sin(a) * rx * m, y, zc + ca * rz * m);
+}
+const _h0 = new THREE.Vector3();
+const _h1 = new THREE.Vector3();
+const _h2 = new THREE.Vector3();
+const _h3 = new THREE.Vector3();
+const _h4 = new THREE.Vector3();
+/** The outward normal of the head's surface there (into `out`). */
+function headNormal(a: number, y: number, out: THREE.Vector3): THREE.Vector3 {
+  headAt(a - 0.012, y, _h1);
+  headAt(a + 0.012, y, _h2);
+  headAt(a, Math.max(1.567, y - 0.003), _h3);
+  headAt(a, Math.min(1.833, y + 0.003), _h4);
+  return out.subVectors(_h2, _h1).cross(_h4.sub(_h3)).normalize();
+}
+const HEAD_Y = [1.568, 1.576, 1.586, 1.598, 1.611, 1.624, 1.636, 1.648, 1.66, 1.672, 1.684, 1.695, 1.704, 1.713, 1.722, 1.731, 1.741, 1.753, 1.767, 1.782, 1.797, 1.811, 1.822, 1.83];
+const HEAD_N = 32;
 
 export function buildHumanGeometry(L: HumanLook): THREE.BufferGeometry {
   const b = new MeshBuilder();
@@ -395,69 +444,197 @@ export function buildHumanGeometry(L: HumanLook): THREE.BufferGeometry {
       { x: 0.172 * s, y: 1.468, z: 0, rx: 0.024 * k, rz: 0.042 * k, c: coat, bone: [up, B.chest, 0.7] },
     ];
     tube(b, arm, 10, false, true);
-    // hand: palm tapering to the fingers, thumb forward
+    // hand: a palm, four fingers a little curled toward it, the thumb forward and apart
     const hb2: [number, number, number] = [ha, ha, 0];
+    const skinD = col(L.skin, 0.88);
     tube(b, [
-      { x: 0.229 * s, y: 0.802, z: 0.008, rx: 0.011 * k, rz: 0.026 * k, c: skin, bone: hb2 },
-      { x: 0.229 * s, y: 0.832, z: 0.008, rx: 0.018 * k, rz: 0.038 * k, c: skin, bone: hb2 },
-      { x: 0.228 * s, y: 0.874, z: 0.005, rx: 0.021 * k, rz: 0.041 * k, c: skin, bone: hb2 },
-      { x: 0.227 * s, y: 0.918, z: 0.002, rx: 0.024 * k, rz: 0.034 * k, c: skin, bone: hb2 },
+      { x: 0.2285 * s, y: 0.858, z: 0.004, rx: 0.0125 * k, rz: 0.039 * k, c: skinD, bone: hb2 },
+      { x: 0.229 * s, y: 0.868, z: 0.004, rx: 0.0165 * k, rz: 0.0415 * k, c: skin, bone: hb2 },
+      { x: 0.228 * s, y: 0.893, z: 0.004, rx: 0.019 * k, rz: 0.04 * k, c: skin, bone: hb2 },
+      { x: 0.227 * s, y: 0.918, z: 0.002, rx: 0.023 * k, rz: 0.033 * k, c: skin, bone: hb2 },
     ], 8, true, false);
-    blob(b, 0.224 * s, 0.866, 0.05, 0.013 * k, 0.03, 0.015, skin, ha, 0, 0.5);
+    const fingers: Array<[number, number, number, number]> = [
+      // z across the hand, knuckle height, length, thickness
+      [0.0305, 0.866, 0.06, 0.0092],
+      [0.0115, 0.862, 0.067, 0.0096],
+      [-0.0075, 0.864, 0.062, 0.009],
+      [-0.0255, 0.87, 0.049, 0.008],
+    ];
+    for (const [fzz, ky, len, r] of fingers) {
+      const fx = (t: number): number => (0.2285 - 0.034 * t * t * len / 0.06) * s;
+      tube(b, [
+        { x: fx(1), y: ky - len, z: 0.004 + fzz * k * 0.96, rx: r * 0.72 * k, rz: r * 0.7 * k, c: skin, bone: hb2 },
+        { x: fx(0.72), y: ky - len * 0.74, z: 0.004 + fzz * k * 0.98, rx: r * 0.92 * k, rz: r * 0.9 * k, c: skin, bone: hb2 },
+        { x: fx(0.36), y: ky - len * 0.4, z: 0.004 + fzz * k, rx: r * k, rz: r * 0.96 * k, c: skin, bone: hb2 },
+        { x: fx(0), y: ky + 0.006, z: 0.004 + fzz * k, rx: r * 1.08 * k, rz: r * k, c: skinD, bone: hb2 },
+      ], 6, true, false);
+    }
+    tube(b, [
+      { x: 0.2235 * s, y: 0.846, z: 0.062 * k, rx: 0.0078 * k, rz: 0.0078 * k, c: skin, bone: hb2 },
+      { x: 0.2245 * s, y: 0.862, z: 0.057 * k, rx: 0.0102 * k, rz: 0.0102 * k, c: skin, bone: hb2 },
+      { x: 0.226 * s, y: 0.882, z: 0.047 * k, rx: 0.0118 * k, rz: 0.0125 * k, c: skin, bone: hb2 },
+      { x: 0.227 * s, y: 0.902, z: 0.032 * k, rx: 0.013 * k, rz: 0.015 * k, c: skinD, bone: hb2 },
+    ], 6, true, false);
   }
 
   fpHide = 1;
 
   // ---- head
-  const hz = 0.014;
-  const HS = 1.12;
-  const headPaint: Paint = (_ri, _k, a, r) => (!stone && ((Math.cos(a) < 0.12 && r.y > 1.62) || r.y > 1.765) ? hair : undefined);
+  const hz = HEAD_Z;
+  const HS = HEAD_S;
   const hbn: [number, number, number] = [B.head, B.head, 0];
-  // an egg, not a can: the jaw narrows and comes forward, the face is a little flat, the crown closes
-  const jaw = (a: number): number => 1 - 0.07 * (1 - Math.cos(a));
-  const face = (a: number): number => 1 - 0.05 * Math.pow(Math.max(0, Math.cos(a)), 6);
-  const skinAt = (y: number): THREE.Color => col(L.skin, y > 1.74 ? 0.82 : y < 1.6 ? 0.86 : y < 1.64 ? 0.95 : 1);
-  const hd = (y: number, z: number, rx: number, rz: number, f?: (a: number) => number, c = skinAt(y)): Ring => ({ x: 0, y, z: hz + z, rx: rx * HS, rz: rz * HS, c, bone: hbn, f });
-  const head: Ring[] = [
-    hd(1.572, 0.03, 0.03, 0.036, jaw),
-    hd(1.59, 0.022, 0.056, 0.068, jaw),
-    hd(1.618, 0.012, 0.074, 0.088, jaw),
-    hd(1.655, 0.004, 0.087, 0.101, face),
-    hd(1.695, 0, 0.093, 0.107, face),
-    hd(1.735, 0, 0.094, 0.108, face),
-    hd(1.772, -0.003, 0.088, 0.102),
-    hd(1.8, -0.005, 0.072, 0.085, undefined, stone ? skin : hair),
-    hd(1.822, -0.006, 0.044, 0.053, undefined, stone ? skin : hair),
-  ];
-  tube(b, head, 16, true, true, headPaint);
+  // flesh and blood, or stone, bone-light and ghost-fire: only the living get colour in the cheeks and whites to the eyes
+  const alive = !stone && L.eyes === undefined && !L.ghost;
+  headTaper = stone ? 0.03 : L.beard || (L.bulk ?? 1) > 1.05 ? 0.06 : 0.13;
+  const fz = hz + 0.115;
+  {
+    // gouache modelling painted in with the form: sockets and the turn under the jaw go down in value, cheeks warm
+    const skinAt = (a: number, y: number): THREE.Color => {
+      const ca = Math.cos(a);
+      const aa = Math.abs(Math.atan2(Math.sin(a), ca));
+      if (!stone && ((ca < 0.12 - 0.62 * sm((1.704 - y) / 0.05) && y > 1.6) || y > 1.769 - 0.014 * Math.abs(Math.sin(a)))) return hair;
+      let f = y > 1.745 ? 0.88 : 1;
+      f -= 0.2 * gs((y - 1.707) / 0.011) * gs((aa - 0.36) / 0.17);
+      f -= 0.1 * gs((y - 1.653) / 0.007) * gs(aa / 0.13);
+      f -= 0.12 * gs((y - 1.62) / 0.007) * gs(aa / 0.2);
+      f -= 0.22 * (1 - sm((y - 1.582) / 0.034));
+      f += 0.05 * gs((y - 1.74) / 0.012) * gs(aa / 0.5);
+      const c = col(L.skin, f);
+      if (alive) {
+        const bl = 0.6 * gs((y - 1.664) / 0.017) * gs((aa - 0.62) / 0.26) + 0.3 * gs((y - 1.676) / 0.012) * gs(aa / 0.14);
+        c.r *= 1 + 0.06 * bl;
+        c.g *= 1 - 0.2 * bl;
+        c.b *= 1 - 0.22 * bl;
+      }
+      return c;
+    };
+    b.bone = hbn;
+    const P = new THREE.Vector3();
+    const Nn = new THREE.Vector3();
+    const starts: number[] = [];
+    for (const y of HEAD_Y) {
+      starts.push(b.count);
+      for (let i = 0; i < HEAD_N; i++) {
+        // finer toward the face
+        const u = (i / HEAD_N) * Math.PI * 2;
+        const a = u - 0.4 * Math.sin(u);
+        headAt(a, y, P);
+        headNormal(a, y, Nn);
+        b.vert(P.x, P.y, P.z, Nn.x, Nn.y, Nn.z, skinAt(a, y), fpHide, 0);
+      }
+    }
+    for (let r = 0; r < HEAD_Y.length - 1; r++) {
+      for (let i = 0; i < HEAD_N; i++) {
+        const i1 = (i + 1) % HEAD_N;
+        b.tri(starts[r] + i, starts[r] + i1, starts[r + 1] + i);
+        b.tri(starts[r] + i1, starts[r + 1] + i1, starts[r + 1] + i);
+      }
+    }
+    const top = HEAD_Y.length - 1;
+    const crown = b.vert(0, 1.838, hz - 0.006, 0, 1, 0, stone ? skin : hair, fpHide, 0);
+    const under = b.vert(0, 1.562, hz + 0.03, 0, -1, 0, col(L.skin, 0.74), fpHide, 0);
+    for (let i = 0; i < HEAD_N; i++) {
+      const i1 = (i + 1) % HEAD_N;
+      b.tri(starts[top] + i, starts[top] + i1, crown);
+      b.tri(starts[0] + i1, starts[0] + i, under);
+    }
+  }
   const eyeC = L.eyes !== undefined ? col(L.eyes) : col(0x140e0c);
   const eyeEm = L.eyes !== undefined ? 1 : 0;
-  const fz = hz + 0.115;
-  for (const s of [1, -1]) {
-    // almond eyes under a brow; ears
-    blob(b, 0.04 * s, 1.704, fz - 0.004, 0.0145, eyeEm ? 0.011 : 0.0072, 0.007, eyeC, B.head, eyeEm, 0, 0.3 * s);
-    if (!stone) {
-      b.bone = hbn;
-      b.push().translate(0.042 * s, 1.727, fz - 0.001).rotate(0, 0.3 * s, -0.12 * s);
-      b.add(new THREE.BoxGeometry(0.04, 0.007, 0.01), hair, [fpHide, 0]);
-      b.pop();
+  {
+    const E = new THREE.Vector3();
+    const En = new THREE.Vector3();
+    for (const s of [1, -1]) {
+      const ea = 0.345 * s;
+      headAt(ea, 1.704, E);
+      headNormal(ea, 1.704, En);
+      En.y = 0;
+      En.normalize();
+      if (alive) {
+        // an eye: the white, a dark iris that nearly fills it, a point of light, and the lid's line over the top
+        // tipped up at the outer corner
+        const ex = E.x - En.x * 0.0035;
+        const ez = E.z - En.z * 0.0035;
+        blob(b, ex, 1.704, ez, 0.0162, 0.009, 0.0075, col(0xe6dfd2, 0.94), B.head, 0, 0, ea);
+        blob(b, ex - 0.0012 * s + En.x * 0.0052, 1.7038, ez + En.z * 0.0052, 0.0066, 0.0074, 0.003, col(0x1c110b), B.head, 0, 0, ea);
+        blob(b, ex - 0.0012 * s + 0.0022 + En.x * 0.0082, 1.7066, ez + En.z * 0.0082, 0.0017, 0.0017, 0.001, col(0xffffff), B.head, 0.6, 0, ea);
+        blob(b, ex + En.x * 0.003, 1.7124, ez + En.z * 0.003, 0.0188, 0.0026, 0.0062, col(L.hair === 0xe8e4dc || L.hair > 0xb0b0b0 ? 0x3a2e28 : 0x120c0a), B.head, 0, 0, ea, 0.1 * s);
+        // the lower lid: a breath of shadow, so the white does not float
+        blob(b, ex + En.x * 0.0026, 1.6958, ez + En.z * 0.0026, 0.015, 0.0015, 0.0055, col(L.skin, 0.66), B.head, 0, 0, ea, 0.04 * s);
+      } else {
+        blob(b, 0.04 * s, 1.704, E.z + 0.003, 0.0145, eyeEm ? 0.011 : 0.0072, 0.007, eyeC, B.head, eyeEm, 0, 0.3 * s);
+      }
+      if (!stone) {
+        // brow: thick at the bridge, thinning as it arcs out and down
+        headAt(0.3 * s, 1.7318, E);
+        blob(b, E.x, 1.7318, E.z + 0.001, 0.0125, 0.0044, 0.006, hair, B.head, 0, 0, 0.3 * s, 0.02 * s);
+        headAt(0.5 * s, 1.7302, E);
+        blob(b, E.x, 1.7302, E.z + 0.001, 0.012, 0.0032, 0.0055, hair, B.head, 0, 0, 0.5 * s, -0.24 * s);
+      }
+      // ear, and the hollow of it (a scarf or a hood lies over them)
+      if (L.hat !== 'scarf' && L.hat !== 'hood') {
+        blob(b, 0.1 * HS * s, 1.684, hz - 0.004, 0.011, 0.028, 0.019, col(L.skin, 0.92), B.head);
+        if (!stone) blob(b, 0.107 * HS * s, 1.686, hz - 0.001, 0.005, 0.017, 0.011, col(L.skin, 0.62), B.head);
+      }
     }
-    blob(b, 0.1 * HS * s, 1.684, hz - 0.004, 0.011, 0.028, 0.019, col(L.skin, 0.9), B.head);
   }
   {
-    // nose: a wedge from the bridge to the tip
+    // nose: lofted from the bridge down to the tip and its wings, then turned under to the lip
     b.bone = hbn;
-    const nc = col(L.skin, 0.95);
-    const nd = col(L.skin, 0.82);
-    const br = b.vert(0, 1.722, fz - 0.002, 0, 0.3, 1, nc, fpHide, 0);
-    const tip = b.vert(0, 1.672, fz + 0.03, 0, -0.2, 1, nc, fpHide, 0);
-    const nl = b.vert(0.018, 1.664, fz - 0.002, 0.8, -0.1, 0.5, nd, fpHide, 0);
-    const nr = b.vert(-0.018, 1.664, fz - 0.002, -0.8, -0.1, 0.5, nd, fpHide, 0);
-    b.tri(br, tip, nl);
-    b.tri(br, nr, tip);
-    b.tri(tip, nr, nl);
+    const NP: Array<[number, number, number, number]> = [
+      // y, half width, how far it stands off the face, value
+      [1.726, 0.0085, 0.001, 1],
+      [1.71, 0.0088, 0.0065, 1.03],
+      [1.694, 0.0105, 0.0135, 1.04],
+      [1.68, 0.0145, 0.0215, 1.02],
+      [1.6705, 0.0172, 0.0262, 0.98],
+      [1.664, 0.0165, 0.0235, 0.84],
+      [1.6585, 0.011, 0.007, 0.7],
+    ];
+    const NS = 6;
+    const T = new THREE.Vector3();
+    const pts: THREE.Vector3[][] = NP.map(([y, w, d]) => {
+      headAt(0, y, T);
+      const row: THREE.Vector3[] = [];
+      for (let j = 0; j <= NS; j++) {
+        const th = (j / NS - 0.5) * Math.PI;
+        // wings rounder than the ridge
+        row.push(new THREE.Vector3(Math.sin(th) * w, y, T.z - 0.003 + (0.003 + d) * Math.pow(Math.cos(th), 0.8)));
+      }
+      return row;
+    });
+    const idx: number[][] = pts.map((row, r) => row.map((q, j) => {
+      const up = pts[Math.max(0, r - 1)][j];
+      const dn = pts[Math.min(pts.length - 1, r + 1)][j];
+      const lf = row[Math.max(0, j - 1)];
+      const rt = row[Math.min(NS, j + 1)];
+      const n = new THREE.Vector3().subVectors(rt, lf).cross(new THREE.Vector3().subVectors(up, dn)).normalize();
+      const c = col(L.skin, NP[r][3] * (j === 0 || j === NS ? 0.9 : 1));
+      if (alive && r >= 3 && r <= 4) {
+        c.g *= 0.93;
+        c.b *= 0.92;
+      }
+      return b.vert(q.x, q.y, q.z, n.x, n.y, n.z, c, fpHide, 0);
+    }));
+    for (let r = 0; r < NP.length - 1; r++) {
+      for (let j = 0; j < NS; j++) {
+        b.tri(idx[r][j + 1], idx[r][j], idx[r + 1][j]);
+        b.tri(idx[r + 1][j + 1], idx[r][j + 1], idx[r + 1][j]);
+      }
+    }
+    if (!stone) {
+      // nostrils, and a mouth: two lips and the line where they meet, its corners a little up
+      for (const s of [1, -1]) blob(b, 0.0075 * s, 1.6625, pts[5][3].z - 0.0085, 0.0042, 0.0022, 0.004, col(L.skin, 0.4), B.head);
+      headAt(0, 1.636, T);
+      const lip = col(L.skin, 0.9);
+      lip.g *= alive ? 0.74 : 0.9;
+      lip.b *= alive ? 0.74 : 0.9;
+      blob(b, 0, 1.6402, T.z + 0.0012, 0.0205, 0.0042, 0.006, col(L.skin, 0.8).lerp(lip, 0.8), B.head);
+      blob(b, 0, 1.6312, T.z + 0.0006, 0.0158, 0.005, 0.0066, lip, B.head);
+      blob(b, 0, 1.636, T.z + 0.0042, 0.0195, 0.0013, 0.004, col(L.skin, 0.36), B.head);
+      if (alive) for (const s of [1, -1]) blob(b, 0.0212 * s, 1.6378, T.z + 0.0002, 0.0036, 0.002, 0.004, col(L.skin, 0.5), B.head, 0, 0, 0.4 * s, 0.6 * s);
+    }
   }
-  if (!stone) box(b, 0, 1.63, hz + 0.111, 0.04, 0.006, 0.01, col(L.skin, 0.55), B.head);
   if (L.beard) {
     const long = L.beard > 1;
     blob(b, 0, 1.59, hz + 0.088, 0.056, 0.04, 0.034, hair, B.head, 0, 0.1);
