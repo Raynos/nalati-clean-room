@@ -145,6 +145,8 @@ export const HUD_CSS = `
 .pb { position: absolute; pointer-events: auto; border-radius: 50%; display: grid; place-items: center; color: #fff; touch-action: none;
   background: radial-gradient(circle at 50% 35%, rgba(60,56,72,0.5), rgba(18,16,26,0.5)); border: 1.5px solid rgba(255,255,255,0.5); box-shadow: 0 3px 10px rgba(0,0,0,0.3), inset 0 0 10px rgba(255,255,255,0.06);
   transition: transform 0.06s, background 0.1s, opacity 0.2s; -webkit-tap-highlight-color: transparent; }
+/* a finger always lands on the button itself: its icon is replaced while held (sabre to bow), and a press that began on the old icon would never hear its release */
+.pb * { pointer-events: none; }
 .pb .ic { font-size: 0.52em; filter: drop-shadow(0 1px 1px rgba(0,0,0,0.6)); }
 .pb.on { transform: scale(0.9); background: radial-gradient(circle, rgba(255,226,150,0.55), rgba(120,90,30,0.5)); border-color: #ffe6a8; }
 .pb.main { border-width: 2px; border-color: rgba(255,244,214,0.85); box-shadow: 0 0 0 4px rgba(18,16,26,0.28), 0 4px 14px rgba(0,0,0,0.35), inset 0 0 16px rgba(255,255,255,0.08); }

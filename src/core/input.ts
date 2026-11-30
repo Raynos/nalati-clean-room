@@ -129,7 +129,11 @@ export class Input {
       this.lastY = e.clientY;
       this.lastT = e.timeStamp;
     }
-    this.el.setPointerCapture?.(e.pointerId);
+    try {
+      this.el.setPointerCapture?.(e.pointerId);
+    } catch {
+      /* the finger has already lifted */
+    }
   }
 
   private pmove(e: PointerEvent): void {

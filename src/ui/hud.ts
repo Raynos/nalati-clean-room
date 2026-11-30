@@ -285,7 +285,12 @@ export class Hud {
       lx = e.clientX;
       ly = e.clientY;
       lt = e.timeStamp;
-      el.setPointerCapture(e.pointerId);
+      // (capture can be refused when the finger has already lifted: the button must still take the press)
+      try {
+        el.setPointerCapture(e.pointerId);
+      } catch {
+        /* not captured: moves still arrive while the finger stays on the button */
+      }
       el.classList.add('on');
       this.input.touch = e.pointerType !== 'mouse';
       this.input.onGesture?.();
