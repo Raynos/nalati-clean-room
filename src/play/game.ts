@@ -415,6 +415,8 @@ export class Game {
         this.hud.banner('Happening', q?.title ?? '', q?.summary ?? '', true);
         audio.stinger('discover');
       },
+      // a happening's clock would run out while the rider races, plays kokpar, fights a boss or talks
+      busy: () => this.riding.busy || this.combat.enc.boss !== null || !!this.director.dialogue || this.menus.open !== '' || this.front.open !== '',
     });
     let lastCue = 0;
     this.wildlife = new Wildlife({

@@ -678,6 +678,30 @@ test('happenings: start near their place, no more often than the gap, data-drive
   assert.ok(started[1] !== 'hap_wolf_raid' && Math.hypot(p2.x - r.rider.x, p2.z - r.rider.z) <= 170, started[1]);
 });
 
+test('happenings: none starts while the rider is tied up or underground; the roll waits for him', () => {
+  const r = rig('mq_eagle', 4, ['unlock:eagle'], 8);
+  const started: string[] = [];
+  let busy = true;
+  const hap = new Happenings(r.logic, { onHappening: (_d, id) => started.push(id), busy: () => busy }, { seed: 1 });
+  const corral = getPoi('corral');
+  place(r, corral.x + 30, corral.z);
+  const step = (sec: number): void => {
+    for (let t = 0; t < sec; t += 0.5) {
+      hap.update(0.5, 'day', r.rider);
+      r.logic.update(0.5);
+    }
+  };
+  step(400);
+  assert.deepEqual(started, [], 'nothing while racing, at kokpar, in a boss fight or a conversation');
+  busy = false;
+  r.rider.room = 'barrow';
+  step(60);
+  assert.deepEqual(started, [], 'nothing underground');
+  r.rider.room = '';
+  step(3);
+  assert.deepEqual(started, ['hap_wolf_raid'], 'free again: the held roll comes at once');
+});
+
 test('weather: the Storm Front happening brings a storm over the Running Ground', () => {
   const r = rig('mq_eagle', 4, ['unlock:eagle'], 8);
   const w = new Weather(r.logic, r.bus, {}, { seed: 1, firstStorm: 1e9 });

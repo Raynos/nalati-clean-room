@@ -1246,7 +1246,8 @@ export class Weather {
  * `gap` seconds (first one after gap / 2), only when none is running, and only
  * one whose def allows the phase, whose quest is available, whose level is at
  * most the player's + 1, and whose place (poi or x/z) is within `range` of the
- * rider. Each happening rests `repeatGap` seconds after it ran.
+ * rider. Each happening rests `repeatGap` seconds after it ran. Nothing starts
+ * while the rider is underground or tied up (host.busy): the roll waits for him.
  */
 export class Happenings {
   /** Seconds until the next start is allowed. */
@@ -1323,7 +1324,7 @@ export class Happenings {
       this.wait = Math.max(this.wait, this.gap * 0.5);
       return;
     }
-    if (this.wait > 0 || isUnder(rider)) return;
+    if (this.wait > 0 || isUnder(rider) || this.host.busy?.()) return;
     this.pick.length = 0;
     for (const id of this.ids) if (this.eligible(id, phase, rider.x, rider.z)) this.pick.push(id);
     while (this.pick.length) {

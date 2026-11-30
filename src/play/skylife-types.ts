@@ -153,6 +153,8 @@ export interface WeatherOpts {
 
 export interface HappeningsHost {
   onHappening?(def: HappeningDef, id: string): void;
+  /** The rider is tied up (a race, kokpar, a boss fight, a conversation or a menu): no happening starts, the roll waits. */
+  busy?(): boolean;
 }
 
 export interface HappeningsOpts {
