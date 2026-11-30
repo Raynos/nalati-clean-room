@@ -203,7 +203,8 @@ export const HUD_CSS = `
 /* a boss bar takes the middle of the top edge: the quest lines fold into the space left of it */
 .hud[data-layout="landscape"][data-boss] .h-quest { width: 160px; }
 .hud[data-layout="landscape"] .h-boss .b-name { font-size: 16px; }
-.hud[data-layout="landscape"] .h-prompt { bottom: 92px; left: 62%; }
+/* hung from the right, its end always short of the thumb arc however long it reads (centred at 62% it ran under the flask, and further under with a notch pushing the buttons in) */
+.hud[data-layout="landscape"] .h-prompt { bottom: calc(var(--sb) + 92px); left: auto; right: calc(var(--sr) + 254px); transform: none; max-width: 44vw; }
 .hud[data-layout="landscape"] .h-feed { left: calc(var(--sl) + 14px); top: 122px; flex-direction: column; }
 .hud[data-layout="landscape"] .h-banner { top: 17%; }
 .hud[data-layout="landscape"][data-boss] .h-banner { top: 84px; }
