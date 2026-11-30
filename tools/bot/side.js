@@ -11,7 +11,7 @@
 // back and talk" step, never in the barrow or the khan's fight).
 
 import {
-  g, B, C, DT, hyp, clamp, wrap, poi, log, note, P, dist, keyNow, objectives, npcSpot, surf,
+  g, B, C, DT, hyp, clamp, wrap, poi, log, note, P, dist, keyNow, objectives, enemies, npcSpot, surf,
   travelTo, mountUp, dismount, wait, talkTo, restUntil, hunt, steerDir,
 } from './bot.js';
 import { VISTAS } from '/src/play/placements.ts';
@@ -27,6 +27,7 @@ const AGENDA = [
   ['sq_tusks', 'quest', 'mq_wolves', 4],
   ['sq_race', 'quest', 'mq_horse', 4],
   ['sq_kokpar', 'quest', 'mq_horse', 4],
+  ['race_valley', 'act', 'mq_horse', 4],
   ['sq_grey_mother', 'quest', 'mq_wolves', 5],
   ['b_kokzhal', 'bounty', 'mq_wolves', 5],
   ['sq_petroglyphs', 'quest', 'mq_horse', 5],
@@ -157,7 +158,7 @@ function watchHappenings() {
     const def = L().data.happenings[id];
     const pl = def.poi ? poi(def.poi) : def;
     S.hapAnswered = false;
-    log(`HAPPENING ${id} fired (${g.world.sky.phase}, ${L().happeningLeft(id)?.toFixed(0)} s on the clock) at ${pl.x},${pl.z}, the rider ${dist(pl.x, pl.z).toFixed(0)} m off at ${P().x.toFixed(0)},${P().z.toFixed(0)} during ${S.mainKey}${B.focus ? ' / ' + B.focus.id : ''}`);
+    log(`HAPPENING ${id} fired (${g.world.sky.phase}, ${L().happeningLeft(id)?.toFixed(0)} s on the clock) at ${pl.x},${pl.z}, the rider ${dist(pl.x, pl.z).toFixed(0)} m off at ${P().x.toFixed(0)},${P().z.toFixed(0)} during ${S.mainKey}${B.focus ? ' / ' + B.focus.id : ''}${g.riding.race ? ' IN A RACE (' + g.riding.race.id + ')' : ''}${g.riding.kokpar ? ' IN KOKPAR' : ''}${g.director.dialogue ? ' IN DIALOGUE' : ''}${g.menus.open ? ' MENU ' + g.menus.open : ''}`);
   }
   if (id && B.hap !== id && canAnswer()) {
     B.hap = id;
@@ -196,6 +197,7 @@ export function sideObserve() {
     log(`${v.id} started by the main quest (route ${res.len} m, ${res.total} gates; flat-out bound ${res.bound} s; medals ${JSON.stringify(res.medals)}; horse x${g.steed.speedMul.toFixed(2)} speed, ${Math.round(g.steed.maxStamina)} wind)`);
   }
   watchActs();
+  if (B.frames % 300 === 0) trackLeopard();
   if (B.frames % 15 !== 0) return;
   const mk = mainKeyNow();
   if (mk !== S.mainKey) {
@@ -262,7 +264,20 @@ export function sidePlan(key) {
   if (B.focus.kind === 'act') {
     if (id.startsWith('linger_')) return linger(id.slice(7));
     return (function* () {
+      // ridden once for this job already (a re-plan after the finish must not start it again)
+      if (B.focus.ran) {
+        B.focus.over = B.focus.ran;
+        return;
+      }
+      B.focus.ran = 'no result';
+      if (B.opts.raceIdle === id) {
+        yield* raceIdle(id);
+        B.focus.over = 'done';
+        return;
+      }
       const r = yield* activity(id, null, 1);
+      B.focus.ran = r ? 'done' : 'no result';
+      if (r && id !== 'kokpar') yield* postPoke(id);
       B.focus.over = r ? 'done' : 'no result';
     })();
   }
@@ -327,11 +342,15 @@ function* doObjectives(key) {
         break;
       case 'kill': {
         const { spots, opt } = huntFor(o, qid);
-        // Ak Bars keeps to Lotus Ledge, which the bot cannot climb: the nearest it found to stand and shoot from
-        // (a shelf 12 m east and 4 m under the ledge, reached on foot round the north side)
-        if (o.enemy === 'ak_bars' && dist(-199, -166) > 4) {
-          yield* travelTo(-187, -168, { tol: 4, timeout: 90 });
-          yield* travelTo(-199, -166, { tol: 2, mount: 'no', timeout: 60 });
+        if (o.enemy === 'ak_bars') {
+          yield* ledgeHunt(o, spots, opt);
+          break;
+        }
+        if (o.enemy === 'grey_mother') {
+          const gm = enemies().filter((a) => a.def.id === 'grey_mother' && a.hp > 0);
+          const den = poi('wolf_den');
+          const wolves = enemies().filter((a) => a.def.archetype === 'wolf' && a.hp > 0 && hyp(a.x - den.x, a.z - den.z) < 30).length;
+          log(`grey mother check: ${gm.length} at the den${gm.length ? ' (' + gm.map((a) => `${a.x.toFixed(0)},${a.z.toFixed(0)} group ${a.group}`).join('; ') + ')' : ''}; ${wolves} wolves within 30 m of it`);
         }
         // a cull ("eight wolves") is the common sort: the Grey Mother is a wolf too, and her own quest wants her
         const want = o.archetype && !o.enemy ? { ...o, pred: (a) => a.def.archetype === o.archetype && a.def.tier === 'normal' && (!o.group || a.group === o.group) } : o;
@@ -389,6 +408,11 @@ function huntFor(o, qid) {
     if (pp) sp.push({ x: pp.x, z: pp.z, r: Math.min(pp.r, 20) });
   }
   sp.sort((a, b) => dist(a.x, a.z) - dist(b.x, b.z));
+  if (o.archetype === 'wolf' && !o.enemy) {
+    const den = poi('wolf_den');
+    const i = sp.findIndex((q) => hyp(q.x - den.x, q.z - den.z) < 12);
+    if (i > 0) sp.unshift(...sp.splice(i, 1));
+  }
   const opt = { range: 160 };
   // the day-time spawns are listed as dawn, day (and dusk): rest until the first of them
   if (phases && !always) opt.phases = phases.includes('day') ? ['day', ...phases.filter((p) => p !== 'day')] : phases;
@@ -411,10 +435,11 @@ function* collectPickups(kind) {
       yield* wait(5);
       continue;
     }
-    left.sort((a, b) => dist(a.x, a.z) - dist(b.x, b.z));
+    left.sort((a, b) => (onLedgeXZ(b.x, b.z) - onLedgeXZ(a.x, a.z)) || dist(a.x, a.z) - dist(b.x, b.z));
     const p = left[0];
     const t0 = B.t;
     B.doing = `to ${p.id} at ${p.x},${p.z}`;
+    if (onLedgeXZ(p.x, p.z) && !onLedge()) yield* climbLedge();
     yield* travelTo(p.x, p.z, { tol: 1.2, foot: true, timeout: 240 });
     let got = false;
     for (let k = 0; k < 60 * 6; k++) {
@@ -550,7 +575,208 @@ function* startRace(id) {
     yield* talkTo('race_steward', 'activity:' + id);
     for (let k = 0; k < 120 && !R.race; k++) yield;
   }
+  // a choice left waiting would start the race again at the next talk with the steward
+  B.want.choice = null;
   return !!R.race;
+}
+
+/** Every 5 s near the ledge: where Ak Bars is and what it is doing (does it hold to its ledge, leash home, fall?). */
+function trackLeopard() {
+  const a = enemies().find((e) => e.def.id === 'ak_bars');
+  if (!a || hyp(P().x - LEDGE.x, P().z - LEDGE.z) > 90) return;
+  const home = hyp(a.x - a.homeX, a.z - a.homeZ);
+  const k = `${Math.round(a.x / 4)},${Math.round(a.z / 4)},${a.mem?.mode},${Math.round(a.hp / 50)}`;
+  if (k === S.akbK) return;
+  S.akbK = k;
+  log(`akb: ${a.hp > 0 ? 'alive' : 'dead'} at ${a.x.toFixed(0)},${a.y.toFixed(0)},${a.z.toFixed(0)} (ground ${g.world.ground(a.x, a.z).toFixed(0)}) ${home.toFixed(0)} m from home, hp ${Math.round(a.hp)}/${a.maxHp}, mode ${a.mem?.mode ?? '-'} pose ${a.pose} attack ${a.attack || '-'} aggro ${!!a.aggro}; rider ${hyp(P().x - a.x, P().z - a.z).toFixed(0)} m off at ${P().x.toFixed(0)},${P().y.toFixed(0)},${P().z.toFixed(0)}`);
+}
+
+// ---------------------------------------------------------------- Lotus Ledge and its goat track
+const LEDGE = { x: -212, z: -150 };
+// the track's centre line, from the meadow below to the ledge's east end (9b10469)
+const LEDGE_TRACK = [[-237, -139], [-230, -140.2], [-226, -141.4], [-222, -141], [-218, -139.2], [-214, -139.1], [-210, -140.2], [-207.5, -142], [-205.5, -145.5], [-208, -148.5]];
+const onLedgeXZ = (x, z) => (hyp(x - LEDGE.x, z - LEDGE.z) < 11 && g.world.ground(x, z) > 82 ? 1 : 0);
+const onLedge = () => onLedgeXZ(P().x, P().z) === 1 && P().y > 81.5;
+
+/** Up the goat track on foot, a metre at a time. */
+function* climbLedge() {
+  if (onLedge()) return true;
+  B.doing = 'to the foot of the goat track';
+  yield* travelTo(-240, -137, { tol: 3, timeout: 180 });
+  if (g.player.mounted) yield* dismount();
+  yield* travelTo(-237, -139, { tol: 1.5, mount: 'no', timeout: 40 });
+  const t0 = B.t;
+  for (let k = 1; k < LEDGE_TRACK.length; k++) {
+    const [ax, az] = LEDGE_TRACK[k - 1];
+    const [bx, bz] = LEDGE_TRACK[k];
+    const n = Math.max(1, Math.ceil(hyp(bx - ax, bz - az)));
+    for (let m = 1; m <= n; m++) {
+      const x = ax + ((bx - ax) * m) / n;
+      const z = az + ((bz - az) * m) / n;
+      let t = 0;
+      while (hyp(P().x - x, P().z - z) > 0.7 && t < 8) {
+        B.doing = `goat track: leg ${k}, ${P().y.toFixed(1)} m up`;
+        if (g.player.mounted) {
+          yield* dismount();
+          continue;
+        }
+        steerDir(x - P().x, z - P().z, 0.6);
+        t += DT;
+        yield;
+      }
+      if (t >= 8) {
+        note(`goat track: held at ${P().x.toFixed(1)},${P().y.toFixed(1)},${P().z.toFixed(1)} short of ${x.toFixed(1)},${z.toFixed(1)} (leg ${k})`);
+        return false;
+      }
+    }
+  }
+  log(`goat track: on Lotus Ledge at ${P().x.toFixed(1)},${P().y.toFixed(1)},${P().z.toFixed(1)} after ${(B.t - t0).toFixed(0)} s on foot`);
+  return onLedge();
+}
+
+/** Ak Bars on the ledge: climb, fight, watch how the leopards and the rider behave up there. */
+function* ledgeHunt(o, spots, opt) {
+  const st = { pounces: 0, swipes: 0, attacks: {}, enemyMinY: Infinity, enemyOff: [], falls: [], climbs: 0, hits: 0, hpLost: 0 };
+  S.ledge = st;
+  const seen = new Map();
+  let hp = g.player.hp;
+  const watch = () => {
+    for (const a of enemies()) {
+      if (a.def.archetype !== 'leopard' || hyp(a.x - LEDGE.x, a.z - LEDGE.z) > 40) continue;
+      const prev = seen.get(a) || { attack: '', off: false };
+      if (a.attack && a.attack !== prev.attack) st.attacks[`${a.def.id}:${a.attack}`] = (st.attacks[`${a.def.id}:${a.attack}`] ?? 0) + 1;
+      const gy = g.world.ground(a.x, a.z);
+      const off = a.hp > 0 && gy < 80 && hyp(a.x - LEDGE.x, a.z - LEDGE.z) < 30;
+      if (off && !prev.off) {
+        st.enemyOff.push(`${a.def.id} at ${a.x.toFixed(0)},${a.y.toFixed(0)},${a.z.toFixed(0)}`);
+        log(`ledge: ${a.def.id} is off the ledge at ${a.x.toFixed(0)},${a.y.toFixed(0)},${a.z.toFixed(0)} (pose ${a.pose}, attack ${a.attack || '-'})`);
+      }
+      seen.set(a, { attack: a.attack, off });
+    }
+    if (g.player.hp < hp) {
+      st.hits++;
+      st.hpLost += hp - g.player.hp;
+    }
+    hp = g.player.hp;
+    return false;
+  };
+  const quest = () => {
+    const q = g.logic.active().find((x) => x.id === 'sq_ak_bars');
+    return !q || q.step > 0;
+  };
+  for (let round = 0; round < 5 && !quest(); round++) {
+    st.climbs++;
+    const up = yield* climbLedge();
+    if (!up) {
+      note(`goat track: could not get up (round ${round + 1})`);
+      if (round >= 2) break;
+      continue;
+    }
+    let offT = 0;
+    yield* hunt(o, [{ x: LEDGE.x, z: LEDGE.z, r: 10 }], {
+      ...opt,
+      range: 40,
+      until: () => {
+        watch();
+        offT = onLedge() ? 0 : offT + DT;
+        return offT > 2;
+      },
+    });
+    if (!quest() && !onLedge()) {
+      const why = `${P().x.toFixed(0)},${P().y.toFixed(0)},${P().z.toFixed(0)} (hp ${Math.round(g.player.hp)}, alive ${g.player.alive})`;
+      st.falls.push(why);
+      log(`ledge: the rider is off the ledge at ${why}: back up the track`);
+    }
+  }
+  // a feather on the ledge while he is up there
+  const f = g.director.pickups.find((p) => onLedgeXZ(p.x, p.z) && p.shown && !p.taken);
+  if (f && onLedge()) {
+    yield* travelTo(f.x, f.z, { tol: 1, mount: 'no', timeout: 30 });
+    for (let k = 0; k < 240 && !f.taken; k++) {
+      const pr = g.director.prompt;
+      if (pr && pr.id === f.id) C.tap.add('interact');
+      else steerDir(f.x - P().x, f.z - P().z, 0.3);
+      yield;
+    }
+    log(`ledge: ${f.id} ${f.taken ? 'taken' : 'NOT taken'}`);
+  } else if (!f) log(`ledge: no feather shown on the ledge (${g.director.pickups.filter((p) => onLedgeXZ(p.x, p.z)).map((p) => p.id + (p.taken ? ' taken' : ' hidden')).join(', ') || 'none'})`);
+  log(`ledge: ${quest() ? 'Ak Bars dead' : 'Ak Bars NOT dead'}; climbs ${st.climbs}, falls ${st.falls.length}${st.falls.length ? ' (' + st.falls.join(' | ') + ')' : ''}; leopard attacks ${JSON.stringify(st.attacks)}; leopards off the ledge ${st.enemyOff.length ? st.enemyOff.join(' | ') : 'none'}; hits taken ${st.hits} (${Math.round(st.hpLost)} hp)`);
+}
+
+/** After a finish: at the post, press interact as a rider getting down would until 8 s after the finish (the post must not
+ * start the race again), then stop pressing and watch for the offer coming back. */
+function* postPoke(id) {
+  const R = g.riding;
+  const route = R.routes[id];
+  const done = S.doneAt && S.doneAt.id === id ? S.doneAt.t : null;
+  S.doneAt = null;
+  if (!route || id === 'courier_lotus' || done === null) return;
+  const post = (R.offers && R.offers.get && R.offers.get(id)) || route.start;
+  const was = B.doing;
+  let presses = 0;
+  let restarted = false;
+  let offerBack = null;
+  let nearAt = null;
+  let minD = Infinity;
+  while (B.t - done < 16) {
+    const d = dist(post.x, post.z);
+    minD = Math.min(minD, d);
+    if (R.race) {
+      restarted = true;
+      break;
+    }
+    if (d < 7 && nearAt === null) nearAt = B.t - done;
+    if (R.offer && R.offer.id === id && offerBack === null) offerBack = B.t - done;
+    if (d > 3) {
+      steerDir(post.x - P().x, post.z - P().z, d > 10 ? 1 : 0.4);
+    } else C.my = 0;
+    // presses only inside the quiet time, and never into a conversation
+    if (B.t - done < 8 && d < 8 && B.frames % 20 === 0 && !g.director.prompt && !g.director.dialogue) {
+      C.tap.add('interact');
+      presses++;
+    }
+    B.doing = `${id}: at the post after the finish`;
+    yield;
+  }
+  if (restarted) {
+    log(`${id} POST: interact at the post ${(B.t - done).toFixed(1)} s after the finish STARTED THE RACE AGAIN`);
+    while (R.race) {
+      C.my = 0;
+      yield;
+    }
+  } else log(`${id} post: at the post ${nearAt === null ? 'never (closest ' + minD.toFixed(0) + ' m)' : nearAt.toFixed(1) + ' s after the finish'}; ${presses} interact presses before 8 s: no restart; offer back ${offerBack === null ? 'not within 16 s' : 'at ' + offerBack.toFixed(1) + ' s'}`);
+  B.doing = was;
+}
+
+/** Start a race and sit still at the start: the clock should run out at 2.5x the bronze time. */
+function* raceIdle(id) {
+  const R = g.riding;
+  if (!(yield* startRace(id))) {
+    note(`${id}: did not start for the idle test`);
+    return;
+  }
+  const t0 = B.t;
+  let v = R.race;
+  let warnSeen = null;
+  let warnFirst = null;
+  log(`${id} idle test: started, limit ${v.limit} s (bronze ${v.medalTimes?.bronze ?? '?'})`);
+  while (R.race) {
+    v = R.race;
+    B.doing = `${id}: sitting still t=${v.t.toFixed(0)} abortIn ${v.abortIn.toFixed(1)}`;
+    if (!g.player.mounted) yield* mountUp();
+    C.my = 0;
+    const txt = document.body.innerText || '';
+    const m = txt.match(/Time is running out! \d+/);
+    if (m) {
+      if (!warnFirst) warnFirst = `${m[0]} at t=${v.t.toFixed(1)}`;
+      warnSeen = `${m[0]} at t=${v.t.toFixed(1)}`;
+    }
+    yield;
+  }
+  yield;
+  const txt = document.body.innerText || '';
+  const banner = /Time ran out/.test(txt) ? 'Time ran out' : /You left the course|You left the saddle|The ride is over/.exec(txt)?.[0] ?? 'no banner';
+  log(`${id} idle test: ended after ${(B.t - t0).toFixed(1)} s, race t ${v.t.toFixed(1)} of limit ${v.limit}; banner "${banner}"; countdown first ${warnFirst ?? 'never'}, last ${warnSeen ?? 'never'}; medal now ${L().medal(id)}`);
 }
 
 /** A point inside a gate's ring on open ground (the nav grid's), on the short way from here to the gate after. */
@@ -617,7 +843,13 @@ function* raceRun(id) {
       continue;
     }
     if (v.state === 'done') {
-      C.my = 0;
+      // back to the post at once, as a rider who wants another go (the post must keep quiet a while)
+      if (!S.doneAt) S.doneAt = { id, t: B.t };
+      const post = (R.offers && R.offers.get && R.offers.get(id)) || route.start;
+      if (id !== 'courier_lotus' && dist(post.x, post.z) > 3) {
+        steerDir(post.x - P().x, post.z - P().z, 1);
+        C.hold.add('sprint');
+      } else C.my = 0;
       B.doing = `${id}: finished`;
       yield;
       continue;
@@ -747,7 +979,7 @@ function watchActs() {
   delete a.bag0;
   if (a.id === 'kokpar') {
     a.goals = a.score;
-    log(`kokpar FINISHED ${a.score} goals to ${a.rivalGoals}, ${a.medal}; grabs ${a.grabs}, tugs kept ${a.keeps} lost ${a.lostTug}, steals ${a.steals} failed ${a.stealFail}, dropped ${a.dropped}; reward +${a.tenge} tenge${a.gains.length ? ', ' + a.gains.join(', ') : ''}${a.locks.length ? '; locks ' + a.locks.length : ''}`);
+    log(`kokpar FINISHED ${a.score} goals to ${a.rivalGoals}, ${a.medal}; grabs ${a.grabs}, tugs kept ${a.keeps} lost ${a.lostTug}, steals ${a.steals} failed ${a.stealFail}, dropped ${a.dropped}; pulled with ${a.pull}, off the horse ${a.dismounts.length}${a.dismounts.length ? ' (' + a.dismounts.slice(0, 4).join(' | ') + ')' : ''}; reward +${a.tenge} tenge${a.gains.length ? ', ' + a.gains.join(', ') : ''}${a.locks.length ? '; locks ' + a.locks.length : ''}`);
     return;
   }
   a.gallopShare = +(a.gallop / Math.max(1, a.rideT)).toFixed(2);
@@ -780,6 +1012,11 @@ function* kokparRun() {
   let lockZ = 0;
   let lastState = '';
   let lastV = null;
+  const pull = B.opts.kokparPull || 'attack';
+  res.pull = pull;
+  res.dismounts = [];
+  let wasMounted = true;
+  log(`kokpar: pulling with ${pull}`);
   while (R.kokpar) {
     const K = R.kokpar;
     lastV = K;
@@ -797,6 +1034,12 @@ function* kokparRun() {
       yield;
       continue;
     }
+    if (wasMounted && !g.player.mounted && K.state !== 'countdown' && K.state !== 'done') {
+      const why = `${K.t.toFixed(0)} s carrier ${K.carrier}${K.tug ? ' tug ' + K.tug.mode : ''} goat ${hyp(K.carcass.x - P().x, K.carcass.z - P().z).toFixed(1)} m`;
+      res.dismounts.push(why);
+      log(`kokpar: OFF THE HORSE at ${why}`);
+    }
+    wasMounted = g.player.mounted;
     if (!g.player.mounted) {
       if (K.carrier === 'none' && lastCarrier === 'player') res.dropped++;
       lastCarrier = K.carrier;
@@ -834,7 +1077,7 @@ function* kokparRun() {
       // wrestle: hold and tap the button, a thumb's pace (about 7 taps a second)
       mashK++;
       // (the attack button: interact pulls too, but a press of it below a canter is also "get down", and the goat goes with you)
-      if (mashK % 8 < 4) C.hold.add('attack');
+      if (mashK % 8 < 4) C.hold.add(pull);
       const gl = K.goal;
       steerDir(gl.x - p.x, gl.z - p.z, 0.6);
       B.doing = `kokpar tug (${K.tug.mode}) ${K.tug.t.toFixed(2)}/${K.tug.need}`;
@@ -848,7 +1091,7 @@ function* kokparRun() {
       // come in slow enough to snatch it (under a canter)
       steerDir(K.carcass.x - p.x, K.carcass.z - p.z, d < 3 ? 0.25 : d < 9 ? 0.5 : 1);
       if (d > 14) C.hold.add('sprint');
-      if (K.canGrab) C.tap.add('attack');
+      if (K.canGrab) C.tap.add(pull);
       B.doing = `kokpar for the goat ${d.toFixed(1)} m`;
     } else {
       const rv = K.rivals[K.carrier];
@@ -858,7 +1101,7 @@ function* kokparRun() {
       const tz = rv.z + Math.cos(rv.yaw) * rv.speed * 0.3 * lead;
       steerDir(tx - p.x, tz - p.z, 1);
       if (d > 4) C.hold.add('sprint');
-      if (d < 1.8) C.hold.add('attack');
+      if (d < 1.8) C.hold.add(pull);
       B.doing = `kokpar after ${rv.name} ${d.toFixed(1)} m`;
     }
     yield;

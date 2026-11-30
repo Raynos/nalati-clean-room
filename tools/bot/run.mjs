@@ -21,6 +21,8 @@
 //   --side      side content too: side quests, bounties, races, kokpar, happenings (side.js)
 //   --side-only a,b  test: only these side jobs (ids from side.js AGENDA)
 //   --side-timeout S  game seconds without progress before a side job is given up (default 600)
+//   --kokpar-pull B  the button kokpar pulls and grabs with: attack (default) or interact
+//   --race-idle ID   test: start race ID and sit still at the start until its clock runs out
 //   --bot P     where the page imports the bot from (default /tools/bot/bot.js, the dev
 //               server; ./bot/bot.js for a static snapshot, see snapshot.sh)
 
@@ -52,6 +54,8 @@ if (flag('--khan-fall')) opts.khanFall = true;
 if (flag('--side')) opts.side = true;
 if (val('--side-only', '')) opts.sideOnly = val('--side-only', '');
 if (val('--side-timeout', '')) opts.sideTimeout = Number(val('--side-timeout', '600'));
+if (val('--kokpar-pull', '')) opts.kokparPull = val('--kokpar-pull', 'attack');
+if (val('--race-idle', '')) opts.raceIdle = val('--race-idle', '');
 if (val('--grind-slack', '')) opts.grindSlack = Number(val('--grind-slack', '1'));
 if (val('--hour', '')) opts.hour = Number(val('--hour', ''));
 const minutes = Number(val('--minutes', 60));
