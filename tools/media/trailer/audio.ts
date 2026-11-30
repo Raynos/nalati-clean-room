@@ -1,9 +1,7 @@
 /**
  * The trailer soundtrack, rendered offline from the game's own audio code: its
- * score, its effect recipes and its mix, on an OfflineAudioContext. Nothing
- * recorded, nothing from outside the game. Copy to
- * tools/media/trailer/audio.ts and fill in buildSound() with the game's own
- * modules (FILL IN).
+ * score (MusicDirector), its effect recipes (renderKey) and its reverb, on an
+ * OfflineAudioContext. Nothing recorded, nothing from outside the game.
  *
  * Served by a Vite dev server as /tools/media/trailer/audio.html;
  * trailer/render.mjs calls `renderEdit('30', postUrl)` and the page posts a
@@ -13,7 +11,9 @@
  * Wall-clock code in the game's audio (setTimeout, performance.now) does not
  * run offline: schedule everything on the context's clock.
  */
-// import { ... } from '../../../src/audio/...'; // FILL IN: the game's audio modules
+import type { MusicState } from '../../../src/audio/audio.ts';
+import { MusicDirector } from '../../../src/audio/music.ts';
+import { renderKey, keyRate, sfxDef } from '../../../src/audio/synth/render.ts';
 
 const SR = 48000;
 /** a score state takes this long to start after it is set: switch this much early */
@@ -30,10 +30,86 @@ interface Sound {
   music(state: string, until: number): void;
 }
 
-/** FILL IN: build the game's mix (buses, limiter, score, effects) on `ctx` at trailer levels */
+/**
+ * The game's mix at trailer levels: score and stingers through a bus, effects
+ * through theirs, both sending to the open-air reverb, into a limiter. Every
+ * buffer is rendered on demand with the game's own synth (renderKey), so the
+ * score never waits for a worker. The music director schedules a little ahead
+ * of ctx.currentTime; offline that clock stands still between suspends, so it
+ * is handed a clock of its own that music() winds forward to `until`.
+ */
 function buildSound(ctx: OfflineAudioContext): Sound {
-  void ctx;
-  throw new Error('audio.ts: buildSound is not filled in');
+  const sr = ctx.sampleRate;
+  const cache = new Map<string, AudioBuffer | null>();
+  const get = (key: string): AudioBuffer | null => {
+    if (cache.has(key)) return cache.get(key) ?? null;
+    let buf: AudioBuffer | null = null;
+    try {
+      const r = renderKey(key, keyRate(key, sr));
+      if (r.ch) {
+        buf = ctx.createBuffer(r.ch.length, r.ch[0].length, r.sr);
+        r.ch.forEach((c, i) => buf!.getChannelData(i).set(c));
+      }
+    } catch {
+      buf = null;
+    }
+    cache.set(key, buf);
+    return buf;
+  };
+  const gain = (v: number, to: AudioNode): GainNode => {
+    const g = ctx.createGain();
+    g.gain.value = v;
+    g.connect(to);
+    return g;
+  };
+  const lim = ctx.createDynamicsCompressor();
+  lim.threshold.value = -6;
+  lim.knee.value = 4;
+  lim.ratio.value = 12;
+  lim.attack.value = 0.003;
+  lim.release.value = 0.2;
+  lim.connect(ctx.destination);
+  const master = gain(0.9, lim);
+  const verb = ctx.createConvolver();
+  verb.buffer = get('ir:open');
+  verb.connect(gain(0.6, master));
+  const send = gain(0.35, verb);
+  const musicBus = gain(0.75, master);
+  const stingers = gain(0.8, master);
+  const sfx = gain(0.9, master);
+  sfx.connect(gain(0.25, verb));
+
+  // the director's clock: real while rendering live, wound by hand below
+  let t = 0;
+  const clock = new Proxy(ctx, {
+    get(target, k) {
+      if (k === 'currentTime') return t;
+      const v = Reflect.get(target, k, target);
+      return typeof v === 'function' ? v.bind(target) : v;
+    },
+  }) as BaseAudioContext;
+  const dir = new MusicDirector({ ctx: clock, get, want: () => {} }, musicBus, send, stingers);
+
+  return {
+    cue(name, when, o) {
+      const def = sfxDef(name);
+      const buf = def ? get(`s:${name}:0`) : null;
+      if (!def || !buf) return false;
+      const src = ctx.createBufferSource();
+      src.buffer = buf;
+      src.playbackRate.value = o.pm;
+      const g = gain(Math.pow(10, def.db / 20) * o.gain, sfx);
+      src.connect(g);
+      src.start(when);
+      return true;
+    },
+    music(state, until) {
+      t = ctx.currentTime;
+      dir.setState(state as MusicState, 0.85);
+      const step = 0.05;
+      for (; t < until; t += step) dir.update(step);
+    },
+  };
 }
 
 async function renderEdit(id: string, post: string): Promise<string> {

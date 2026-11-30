@@ -1,0 +1,72 @@
+{
+  "about": "The trailer edits as data, read by trailer/cut.mjs and trailer/audio.ts. bpm is the soundtrack's tempo; every length is in beats (0.4 s at 150 bpm, 12 frames). A shot takes `beats` beats of frames from recorded shot `shot` starting at frame `in`. `card: true` is the title card. `music` lists score states by the beat they start on; `cues` are the game's own sound effects by beat.",
+  "fps": 30,
+  "bpm": 150,
+  "name": "nalati",
+  "edits": {
+    "30": {
+      "beats": 75,
+      "shots": [
+        { "shot": "valley", "in": 12, "beats": 8 },
+        { "shot": "gallop", "in": 6, "beats": 6 },
+        { "shot": "herd", "in": 6, "beats": 6 },
+        { "shot": "kokpar", "in": 6, "beats": 5 },
+        { "shot": "wolves", "in": 0, "beats": 6 },
+        { "shot": "archer", "in": 6, "beats": 5 },
+        { "shot": "stones", "in": 0, "beats": 6 },
+        { "shot": "ghosts", "in": 24, "beats": 5 },
+        { "shot": "walker", "in": 6, "beats": 7 },
+        { "shot": "barrow", "in": 0, "beats": 5 },
+        { "shot": "khan", "in": 0, "beats": 6 },
+        { "card": true, "beats": 10 }
+      ],
+      "music": [
+        { "at": 0, "state": "title" },
+        { "at": 8, "state": "gallop" },
+        { "at": 25, "state": "combat" },
+        { "at": 47, "state": "boss" },
+        { "at": 65, "state": "victory" }
+      ],
+      "cues": [
+        { "at": 1, "sfx": "eagle_cry", "gain": 0.7 },
+        { "at": 8, "sfx": "neigh", "gain": 0.8 },
+        { "at": 14, "sfx": "whinny_far", "gain": 0.6 },
+        { "at": 25, "sfx": "wolf_growl", "gain": 0.8 },
+        { "at": 36, "sfx": "stone_wake", "gain": 0.9 },
+        { "at": 42, "sfx": "ghost_wail", "gain": 0.7 },
+        { "at": 47, "sfx": "giant_roar", "gain": 0.9 },
+        { "at": 54, "sfx": "wight_moan", "gain": 0.7 },
+        { "at": 59, "sfx": "khan_roar", "gain": 0.9 },
+        { "at": 65, "sfx": "eagle_cry", "gain": 0.6 }
+      ]
+    },
+    "15": {
+      "beats": 37.5,
+      "shots": [
+        { "shot": "valley", "in": 12, "beats": 4 },
+        { "shot": "gallop", "in": 6, "beats": 4 },
+        { "shot": "herd", "in": 6, "beats": 3.5 },
+        { "shot": "wolves", "in": 0, "beats": 4 },
+        { "shot": "ghosts", "in": 24, "beats": 4 },
+        { "shot": "walker", "in": 6, "beats": 4 },
+        { "shot": "khan", "in": 0, "beats": 4 },
+        { "card": true, "beats": 10 }
+      ],
+      "music": [
+        { "at": 0, "state": "title" },
+        { "at": 4, "state": "gallop" },
+        { "at": 11.5, "state": "combat" },
+        { "at": 19.5, "state": "boss" },
+        { "at": 27.5, "state": "victory" }
+      ],
+      "cues": [
+        { "at": 0.5, "sfx": "eagle_cry", "gain": 0.7 },
+        { "at": 4, "sfx": "neigh", "gain": 0.8 },
+        { "at": 11.5, "sfx": "wolf_growl", "gain": 0.8 },
+        { "at": 19.5, "sfx": "giant_roar", "gain": 0.9 },
+        { "at": 23.5, "sfx": "khan_roar", "gain": 0.9 },
+        { "at": 27.5, "sfx": "eagle_cry", "gain": 0.6 }
+      ]
+    }
+  }
+}
