@@ -498,7 +498,7 @@ export function buildHumanGeometry(L: HumanLook): THREE.BufferGeometry {
         // owl feathers stood in the button: pale, barred with brown, the tallest in the middle
         const pc = col(L.plume);
         const pd = col(0x6a4a30);
-        [[0, 0.19, 0.05], [0.5, 0.15, 0.42], [-0.5, 0.15, -0.36], [0.2, 0.13, -0.1]].forEach(([yaw, len, tilt], fi) => {
+        [[0, 0.25, 0.04], [0.5, 0.2, 0.4], [-0.5, 0.2, -0.34], [0.2, 0.17, -0.12]].forEach(([yaw, len, tilt], fi) => {
           const back = fi === 3 ? 0.03 : 0;
           const at = (f: number, w: number, h: number, c: THREE.Color, lift: number): void => {
             b.bone = hb;
@@ -506,10 +506,10 @@ export function buildHumanGeometry(L: HumanLook): THREE.BufferGeometry {
             b.add(_ico, c, [fpHide, 0]);
             b.pop();
           };
-          at(0.52, 0.026, len * 0.5, pc, 0);
-          at(0.42, 0.027, 0.012, pd, 0.002);
-          at(0.68, 0.024, 0.012, pd, 0.002);
-          at(0.94, 0.014, 0.016, pd, 0.002);
+          // a slim blade, pale to a dark tip, on a dark quill
+          at(0.54, 0.017, len * 0.48, pc, 0);
+          at(0.93, 0.011, len * 0.1, pd, 0.001);
+          at(0.1, 0.005, len * 0.12, pd, 0);
         });
       }
       // ear and neck flaps: wide under the roll, drawn in toward the collar
