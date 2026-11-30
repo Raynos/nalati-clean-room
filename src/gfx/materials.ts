@@ -22,6 +22,8 @@ export interface PaintOpts {
   vary?: number;
   /** Skinned mesh (adds three's skinning chunks). */
   skinned?: boolean;
+  /** Loose cloth: vertices with aData.x above 1 hang free by the excess (uCloth drags them, the wind worries them). */
+  cloth?: boolean;
   /** aData.y is an emissive weight; colour is the vertex colour. */
   emissive?: number;
   transparent?: boolean;
@@ -44,6 +46,7 @@ export function paintMaterial(o: PaintOpts = {}): THREE.ShaderMaterial {
   if (o.sway) defines.SWAY = 1;
   if (o.snow) defines.SNOW = 1;
   if (o.skinned) defines.SKINNED = 1;
+  if (o.cloth) defines.CLOTH = 1;
   if (o.vary) defines.VARY = 1;
   if (o.receiveShadow !== false) defines.RECEIVE = 1;
   if (o.nearFade) defines.NEARFADE = 1;
@@ -69,6 +72,8 @@ export function paintMaterial(o: PaintOpts = {}): THREE.ShaderMaterial {
       uNearClip: { value: 0 },
       /** < 1 squeezes depth toward the lens (first-person view model always draws in front). */
       uDepthK: { value: 1 },
+      /** World-space offset of freely hanging cloth at full weight (metres). */
+      uCloth: { value: new THREE.Vector3() },
       ...(o.extraUniforms ?? {}),
     },
     vertexShader: /* glsl */ `
@@ -78,6 +83,7 @@ export function paintMaterial(o: PaintOpts = {}): THREE.ShaderMaterial {
       uniform float uSway;
       uniform float uVary;
       uniform float uDepthK;
+      uniform vec3 uCloth;
       varying vec3 vWorld;
       varying vec3 vNormal;
       varying vec3 vColor;
@@ -119,6 +125,21 @@ export function paintMaterial(o: PaintOpts = {}): THREE.ShaderMaterial {
           wp.xz += sw * aData.x * uSway * length(m[1].xyz);
         #endif
         vNormal = normalize(mat3(m) * objectNormal);
+        #ifdef CLOTH
+        {
+          float cw = max(0.0, aData.x - 1.0);
+          if (cw > 0.0) {
+            // the body's motion drags it behind and lets it swing back; the wind worries the rest
+            float cph = wp.x * 3.1 + wp.z * 2.3 + wp.y * 4.0;
+            vec3 co = uCloth;
+            co.xz += uWind.xy * (0.012 + 0.05 * uWind.z) * (0.55 + 0.45 * sin(uTime * 2.6 + cph));
+            co += vNormal * 0.01 * sin(uTime * 4.3 + cph * 1.7) * (0.35 + uWind.z);
+            // pushed against the body it presses flat, it does not pass through
+            co -= vNormal * min(0.0, dot(co, vNormal)) * 0.75;
+            wp.xyz += co * cw;
+          }
+        }
+        #endif
         #ifdef STORM
           // the thunderhead boils: everything above the hips swells and sinks along its own surface
           vRestY = position.y;

@@ -138,6 +138,8 @@ interface Ring {
   em?: number;
   /** Radius multiplier by angle (0 = front): jaws, flat faces. */
   f?: (a: number) => number;
+  /** Loose cloth, 0..1: how freely this ring hangs (see paintMaterial's cloth). */
+  cl?: number;
 }
 /** Written to aData.x: 1 = not drawn in first person (everything but the arms). */
 let fpHide = 1;
@@ -168,7 +170,7 @@ function tube(b: MeshBuilder, rings: Ring[], sides: number, capLo: boolean, capH
       const hz = ca / r.rz;
       const hl = Math.hypot(hx, hz) || 1;
       b.bone = boneFn?.(ri, k, a, r) ?? r.bone;
-      b.vert(r.x + sa * r.rx * f, r.y, r.z + ca * r.rz * f, hx / hl, ny, hz / hl, paint?.(ri, k, a, r) ?? r.c, fpHide, r.em ?? 0);
+      b.vert(r.x + sa * r.rx * f, r.y, r.z + ca * r.rz * f, hx / hl, ny, hz / hl, paint?.(ri, k, a, r) ?? r.c, fpHide + (r.cl ?? 0), r.em ?? 0);
     }
   });
   const asc = rings[rings.length - 1].y >= rings[0].y;
@@ -191,7 +193,7 @@ function tube(b: MeshBuilder, rings: Ring[], sides: number, capLo: boolean, capH
   const cap = (ri: number, up: boolean): void => {
     const r = rings[ri];
     b.bone = r.bone;
-    const c = b.vert(r.x, r.y + (up ? 1 : -1) * Math.min(r.rx, r.rz) * 0.35, r.z, 0, up ? 1 : -1, 0, r.c, fpHide, r.em ?? 0);
+    const c = b.vert(r.x, r.y + (up ? 1 : -1) * Math.min(r.rx, r.rz) * 0.35, r.z, 0, up ? 1 : -1, 0, r.c, fpHide + (r.cl ?? 0), r.em ?? 0);
     for (let k = 0; k < sides; k++) {
       const p = starts[ri] + k;
       const q = starts[ri] + ((k + 1) % n);
@@ -213,7 +215,7 @@ function stripe(b: MeshBuilder, rings: Ring[], a: number, da: number, c: THREE.C
     for (const aa of [a - da, a + da]) {
       const sa = Math.sin(aa);
       const ca = Math.cos(aa);
-      b.vert(r.x + sa * r.rx * lift, r.y, r.z + ca * r.rz * lift, Math.sin(a), 0, Math.cos(a), c, fpHide, r.em ?? 0);
+      b.vert(r.x + sa * r.rx * lift, r.y, r.z + ca * r.rz * lift, Math.sin(a), 0, Math.cos(a), c, fpHide + (r.cl ?? 0), r.em ?? 0);
     }
     if (prev >= 0) {
       if (asc) {
@@ -396,6 +398,7 @@ export function buildHumanGeometry(L: HumanLook): THREE.BufferGeometry {
       x: 0, y, z: 0, rx: flare[i] * k, rz: (flare[i] - 0.036) * k, c: cs[i],
       bone: [B.hips, th, skirtW(y)],
       f: stone ? undefined : (a: number): number => 1 + fold[i] * wave(a),
+      cl: stone ? 0 : Math.pow(Math.max(0, (0.98 - y) / (0.98 - hem)), 1.5),
     }));
     const pleat: Paint = (ri, kk, a) => (stone ? undefined : ri === 7 ? (kk % 2 ? trim : undefined) : ri > 0 && ri < 4 ? (wave(a) < -0.4 ? coatV : wave(a) > 0.55 ? coatL : undefined) : undefined);
     tube(b, rings, 18, false, false, pleat, undefined, s > 0 ? 0 : Math.PI, s > 0 ? Math.PI : Math.PI * 2);
@@ -414,7 +417,7 @@ export function buildHumanGeometry(L: HumanLook): THREE.BufferGeometry {
       for (let i = 0; i <= n; i++) {
         const y = 1.07 - (i / n) * len;
         const [x, z] = on(y, a, 1.05 + i * 0.006);
-        rings.push({ x, y, z, rx: w * (0.8 + (i / n) * 0.45), rz: 0.007, c: i === n ? trim : (i + ti) % 2 ? sashD : sash, bone: [B.hips, B.thighL, skirtW(y)] });
+        rings.push({ x, y, z, rx: w * (0.8 + (i / n) * 0.45), rz: 0.007, c: i === n ? trim : (i + ti) % 2 ? sashD : sash, bone: [B.hips, B.thighL, skirtW(y)], cl: Math.pow(i / n, 1.3) * 0.9 });
       }
       rings.reverse();
       tube(b, rings, 6, true, true);
@@ -756,6 +759,7 @@ export function buildHumanGeometry(L: HumanLook): THREE.BufferGeometry {
         x: 0.004 * Math.sin(i * 1.57), y, z: -back(y) - 0.012 - (i === 0 ? 0.004 : 0), rx: (tie ? 0.014 : 0.021 * plait * taper) * (i === 0 ? 0.6 : 1), rz: (tie ? 0.013 : 0.017 * plait * taper) * (i === 0 ? 0.6 : 1),
         c: tie ? sash : i % 2 ? hairL : hair,
         bone: y > 1.54 ? [B.head, B.neck, 0.5] : y > 1.46 ? [B.chest, B.neck, 0.4] : y > 1.27 ? [B.chest, B.chest, 0] : [B.chest, B.spine, 0.6],
+        cl: Math.pow(1 - i / n, 1.4) * 0.75,
       });
     }
     tube(b, rings, 7, true, true);
@@ -847,7 +851,7 @@ export class Human {
       geo = buildHumanGeometry(look);
       _geo.set(key, geo);
     }
-    this.material = paintMaterial({ skinned: true, doubleSide: true, nearFade: true, storm: !!look.storm, wrap: look.stone ? 0.05 : 0.2, sheen: look.ghost ? 0.9 : 0.22, brush: look.stone ? 0.3 : 0.12, brushScale: look.stone ? 2.5 : 0.9, emissive: 3.2, transparent: !!look.ghost, gloss: look.armor !== undefined ? 0.3 : 0 });
+    this.material = paintMaterial({ skinned: true, cloth: !look.stone, doubleSide: true, nearFade: true, storm: !!look.storm, wrap: look.stone ? 0.05 : 0.2, sheen: look.ghost ? 0.9 : 0.22, brush: look.stone ? 0.3 : 0.12, brushScale: look.stone ? 2.5 : 0.9, emissive: 3.2, transparent: !!look.ghost, gloss: look.armor !== undefined ? 0.3 : 0 });
     if (look.ghost) {
       this.material.uniforms.uOpacity.value = 0.62;
       this.material.depthWrite = true;

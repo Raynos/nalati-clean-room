@@ -7,6 +7,7 @@
 // (+ for the left limb, - for the right). Forearm and shin flex with x
 // (forearm negative, shin positive).
 
+import * as THREE from 'three';
 import { BONE, BONE_COUNT, LID_OPEN, REST, type Human } from './humanoid.ts';
 
 const D = Math.PI / 180;
@@ -239,6 +240,10 @@ export class HumanAnimator {
   private first = true;
   private lastSin = 0;
   private blinkT = 1;
+  private clothP = new THREE.Vector3();
+  private clothV = new THREE.Vector3();
+  private clothO = new THREE.Vector3();
+  private clothNew = true;
   private blinkN = 0;
 
   constructor(h: Human, seed = Math.random()) {
@@ -575,6 +580,36 @@ export class HumanAnimator {
     const hips = bones[BONE.hips];
     const r = REST[BONE.hips];
     hips.position.set(r[0] + cur[MV], r[1] + cur[MV + 1], r[2] + cur[MV + 2]);
+    // cloth: skirt, sash ends and braid are dragged behind what the body does and swing back past rest when it stops
+    if (dt > 1e-4) {
+      const e = this.h.root.matrixWorld.elements;
+      const cp = this.clothP;
+      const cv = this.clothV;
+      const co = this.clothO;
+      if (this.clothNew) {
+        cp.set(e[12], e[13], e[14]);
+        this.clothNew = false;
+      }
+      let vx = (e[12] - cp.x) / dt;
+      let vy = (e[13] - cp.y) / dt;
+      let vz = (e[14] - cp.z) / dt;
+      cp.set(e[12], e[13], e[14]);
+      const sp = Math.hypot(vx, vy, vz);
+      if (sp > 16) {
+        // a teleport, not a stride
+        vx = vy = vz = 0;
+      }
+      const lim = 0.19 / Math.max(0.19, Math.hypot(vx, vz) * 0.024);
+      const tx = -vx * 0.024 * lim;
+      const tz = -vz * 0.024 * lim;
+      const ty = Math.max(-0.04, Math.min(0.15, -vy * 0.028));
+      const h = Math.min(dt, 0.033);
+      cv.x += ((tx - co.x) * 64 - cv.x * 6.5) * h;
+      cv.y += ((ty - co.y) * 64 - cv.y * 6.5) * h;
+      cv.z += ((tz - co.z) * 64 - cv.z * 6.5) * h;
+      co.addScaledVector(cv, h);
+      (this.h.material.uniforms.uCloth.value as THREE.Vector3).copy(co);
+    }
     // eyes: a blink every few seconds (now and then two together), shut for good in death
     this.blinkT -= dt;
     if (this.blinkT < -0.14) {
