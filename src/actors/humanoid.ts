@@ -59,6 +59,10 @@ export interface HumanLook {
   ghost?: boolean;
   /** Coat hem: 0.5 = knee (default), higher = shorter. */
   hem?: number;
+  /** A long braid down the back. */
+  braid?: boolean;
+  /** A tuft of owl feathers on the hat's crown (colour). */
+  plume?: number;
 }
 
 const BASE: HumanLook = {
@@ -66,19 +70,21 @@ const BASE: HumanLook = {
   hat: 'fur', hatColor: 0x2f4a6e, hatTrim: 0x6a4a30,
 };
 const mk = (o: Partial<HumanLook>): HumanLook => ({ ...BASE, ...o });
+/** The rider: a braid down the back and owl feathers in the hat, so the figure the camera follows is no one else. */
+const hero = (o: Partial<HumanLook>): HumanLook => mk({ braid: true, plume: 0xf2ecdc, ...o });
 
 export const LOOKS: Record<string, HumanLook> = {
   // the rider, by coat item
-  coat_white: mk({ coat: 0xe8e0cc, trim: 0x8a2a1e, sash: 0x2f4a6e, hatColor: 0xe8e0cc, hatTrim: 0x7a5a3a }),
-  coat_blue: mk({}),
-  coat_brown: mk({ coat: 0x6a4428, trim: 0xd8c08a, sash: 0x2a5a4a, hatColor: 0x6a4428 }),
-  coat_snow: mk({ coat: 0xf2f2f6, trim: 0x8ab4d8, sash: 0x3a5a8a, hatColor: 0xf2f2f6, hatTrim: 0xd8d8e0, collar: 0xe8e8ee }),
-  coat_bronze: mk({ coat: 0x5a3a22, trim: 0xc89a58, sash: 0x7a1f1a, armor: 0xb88a4a, hatColor: 0x5a3a22 }),
-  coat_gold: mk({ coat: 0x7a1a1a, trim: 0xffd060, sash: 0xffd060, armor: 0xe8b84a, hatColor: 0x7a1a1a, hatTrim: 0xffd060 }),
+  coat_white: hero({ coat: 0xe8e0cc, trim: 0x8a2a1e, sash: 0x2f4a6e, hatColor: 0xe8e0cc, hatTrim: 0x7a5a3a }),
+  coat_blue: hero({}),
+  coat_brown: hero({ coat: 0x6a4428, trim: 0xd8c08a, sash: 0x2a5a4a, hatColor: 0x6a4428 }),
+  coat_snow: hero({ coat: 0xf2f2f6, trim: 0x8ab4d8, sash: 0x3a5a8a, hatColor: 0xf2f2f6, hatTrim: 0xd8d8e0, collar: 0xe8e8ee }),
+  coat_bronze: hero({ coat: 0x5a3a22, trim: 0xc89a58, sash: 0x7a1f1a, armor: 0xb88a4a, hatColor: 0x5a3a22 }),
+  coat_gold: hero({ coat: 0x7a1a1a, trim: 0xffd060, sash: 0xffd060, armor: 0xe8b84a, hatColor: 0x7a1a1a, hatTrim: 0xffd060 }),
   // camp
   elder: mk({ coat: 0xe6dcc4, trim: 0x8a2a1e, sash: 0x8a2a1e, hat: 'kalpak', hatColor: 0xf0ead8, hatTrim: 0x1a1614, hair: 0xd8d8d8, beard: 2, skin: 0xb87a52, hem: 0.36 }),
   smith: mk({ coat: 0x4a3a30, trim: 0x2a2220, sash: 0x2a2220, hat: 'cap', hatColor: 0x2a2220, beard: 1, bulk: 1.22, skin: 0xb07048 }),
-  healer: mk({ coat: 0x8a3a5a, trim: 0xe8d8a8, sash: 0xe8d8a8, hat: 'scarf', hatColor: 0xf4f0e6, hatTrim: 0xc8283a, bulk: 0.88, height: 0.94, hem: 0.2, skin: 0xd09a70 }),
+  healer: mk({ braid: true,  coat: 0x8a3a5a, trim: 0xe8d8a8, sash: 0xe8d8a8, hat: 'scarf', hatColor: 0xf4f0e6, hatTrim: 0xc8283a, bulk: 0.88, height: 0.94, hem: 0.2, skin: 0xd09a70 }),
   hunter: mk({ coat: 0x4a5a34, trim: 0x8a6a3a, sash: 0x3a2a1a, hatColor: 0x4a5a34, hatTrim: 0x9a5a2a, beard: 1 }),
   bard: mk({ coat: 0x8a2a4a, trim: 0xf0c85a, sash: 0x2a4a7a, hat: 'kalpak', hatColor: 0xf0ead8, hatTrim: 0x8a2a4a }),
   trader: mk({ coat: 0x2a6a5a, trim: 0xf0c85a, sash: 0xc85a1e, hat: 'cap', hatColor: 0xc85a1e, hatTrim: 0xf0c85a, bulk: 1.2, beard: 1 }),
@@ -248,6 +254,7 @@ export function buildHumanGeometry(L: HumanLook): THREE.BufferGeometry {
   const armor = L.armor !== undefined ? col(L.armor) : null;
   const armorD = L.armor !== undefined ? col(L.armor, 0.72) : null;
   const S = 16;
+  const stone = !!L.stone;
 
   // ---- legs and boots
   for (const s of [1, -1]) {
@@ -259,7 +266,9 @@ export function buildHumanGeometry(L: HumanLook): THREE.BufferGeometry {
       { x, y: 0.06, z: 0, rx: 0.05 * k, rz: 0.058 * k, c: boots, bone: [sh, ft, 0.6] },
       { x, y: 0.14, z: 0, rx: 0.05 * k, rz: 0.055 * k, c: boots, bone: [sh, ft, 0.3] },
       { x, y: 0.3, z: -0.005, rx: 0.062 * k, rz: 0.068 * k, c: boots, bone: [sh, sh, 0] },
-      { x, y: 0.455, z: 0, rx: 0.07 * k, rz: 0.074 * k, c: boots, bone: [sh, th, 0.15] },
+      { x, y: 0.405, z: -0.002, rx: 0.068 * k, rz: 0.072 * k, c: boots, bone: [sh, th, 0.08] },
+      { x, y: 0.41, z: -0.002, rx: 0.07 * k, rz: 0.074 * k, c: L.stone ? boots : trim, bone: [sh, th, 0.08] },
+      { x, y: 0.455, z: 0, rx: 0.072 * k, rz: 0.076 * k, c: L.stone ? boots : trim, bone: [sh, th, 0.15] },
       { x, y: 0.46, z: 0, rx: 0.064 * k, rz: 0.068 * k, c: trous, bone: [sh, th, 0.2] },
       { x, y: 0.51, z: 0.005, rx: 0.066 * k, rz: 0.07 * k, c: trous, bone: [sh, th, 0.5] },
       { x, y: 0.56, z: 0.005, rx: 0.07 * k, rz: 0.075 * k, c: trous, bone: [sh, th, 0.85] },
@@ -314,20 +323,58 @@ export function buildHumanGeometry(L: HumanLook): THREE.BufferGeometry {
     }
   }
 
-  // ---- coat skirt: two halves, each riding its own thigh, split front and back
+  // ---- coat skirt: two halves, each riding its own thigh, split front and back. The cloth falls in folds that
+  // deepen toward the hem, and the hem carries a broad band of ornament between two lines of piping
   const hem = L.hem ?? 0.5;
   const skirtTop = 1.05;
+  const band = col(L.sash, 0.74);
+  const coatV = col(L.coat, 0.52);
+  const coatL = col(L.coat, 1.14);
+  const skirtW = (y: number): number => Math.min(0.9, ((skirtTop - y) / (skirtTop - hem)) * 1.15);
   for (const s of [1, -1]) {
     const th = s > 0 ? B.thighL : B.thighR;
-    const ys = [skirtTop, 0.93, 0.78, hem + 0.07, hem + 0.065, hem];
-    const flare = [0.165, 0.185, 0.2, 0.213, 0.216, 0.222];
+    const ys = [skirtTop, 0.93, 0.78, hem + 0.135, hem + 0.13, hem + 0.108, hem + 0.104, hem + 0.06, hem + 0.02, hem + 0.016, hem];
+    const flare = [0.165, 0.185, 0.2, 0.211, 0.212, 0.214, 0.215, 0.218, 0.221, 0.222, 0.223];
+    const fold = [0, 0.02, 0.042, 0.058, 0.058, 0.06, 0.06, 0.064, 0.068, 0.068, 0.068];
+    const cs = [coat, coat, coatD, coat, trim, trim, band, band, band, trim, trim];
+    // (no folds beside the front opening, where the piping runs)
+    const wave = (a: number): number => Math.sin(a * 9 + s) * Math.min(1, Math.max(0, (Math.min(a, Math.PI * 2 - a) - 0.24) / 0.4));
     const rings: Ring[] = ys.map((y, i) => ({
-      x: 0, y, z: 0, rx: flare[i] * k, rz: (flare[i] - 0.036) * k,
-      c: i >= 4 ? trim : i % 2 ? coatD : coat,
-      bone: [B.hips, th, Math.min(0.9, ((skirtTop - y) / (skirtTop - hem)) * 1.15)],
+      x: 0, y, z: 0, rx: flare[i] * k, rz: (flare[i] - 0.036) * k, c: cs[i],
+      bone: [B.hips, th, skirtW(y)],
+      f: stone ? undefined : (a: number): number => 1 + fold[i] * wave(a),
     }));
-    tube(b, rings, S / 2, false, false, undefined, undefined, s > 0 ? 0 : Math.PI, s > 0 ? Math.PI : Math.PI * 2);
+    const pleat: Paint = (ri, kk, a) => (stone ? undefined : ri === 7 ? (kk % 2 ? trim : undefined) : ri > 0 && ri < 4 ? (wave(a) < -0.4 ? coatV : wave(a) > 0.55 ? coatL : undefined) : undefined);
+    tube(b, rings, 18, false, false, pleat, undefined, s > 0 ? 0 : Math.PI, s > 0 ? Math.PI : Math.PI * 2);
     stripe(b, rings, s > 0 ? 0.11 : -0.11, 0.1, trim, 1.02);
+  }
+  if (!stone && !L.ghost) {
+    // the sash is knotted over the left hip and its ends hang down the skirt
+    const on = (y: number, a: number, lift: number): [number, number] => {
+      const fl = y > 0.93 ? 0.165 + ((skirtTop - y) / 0.12) * 0.02 : y > 0.78 ? 0.185 + ((0.93 - y) / 0.15) * 0.015 : 0.2 + ((0.78 - y) / 0.3) * 0.012;
+      return [Math.sin(a) * fl * k * lift, Math.cos(a) * (fl - 0.036) * k * lift];
+    };
+    const sashD = col(L.sash, 0.78);
+    [[0.5, 0.3, 0.026], [0.74, 0.24, 0.022]].forEach(([a, len, w], ti) => {
+      const n = 5;
+      const rings: Ring[] = [];
+      for (let i = 0; i <= n; i++) {
+        const y = 1.07 - (i / n) * len;
+        const [x, z] = on(y, a, 1.05 + i * 0.006);
+        rings.push({ x, y, z, rx: w * (0.8 + (i / n) * 0.45), rz: 0.007, c: i === n ? trim : (i + ti) % 2 ? sashD : sash, bone: [B.hips, B.thighL, skirtW(y)] });
+      }
+      rings.reverse();
+      tube(b, rings, 6, true, true);
+    });
+    const [kx, kz] = on(1.075, 0.62, 1.08);
+    blob(b, kx, 1.078, kz, 0.036, 0.03, 0.026, sash, B.hips, 0, 0, 0.6);
+    // a belt pouch and a knife on the right hip
+    const [px, pz] = on(1.0, -1.15, 1.07);
+    box(b, px, 0.985, pz, 0.03, 0.085, 0.07, col(0x4a3222), B.hips);
+    box(b, px - 0.004, 1.012, pz, 0.036, 0.03, 0.074, col(0x3a2618), B.hips);
+    const [nx, nz] = on(1.0, -0.62, 1.06);
+    box(b, nx, 0.955, nz, 0.018, 0.16, 0.026, col(0x2e2018), B.hips, 0, 0.12);
+    box(b, nx, 1.06, nz + 0.012, 0.016, 0.06, 0.02, col(0xd8c9a4), B.hips, 0, 0.12);
   }
 
   // ---- arms (the only part of the body seen in first person)
@@ -343,9 +390,9 @@ export function buildHumanGeometry(L: HumanLook): THREE.BufferGeometry {
       { x: 0.218 * s, y: 1.1, z: 0, rx: 0.05 * k, rz: 0.055 * k, c: coat, bone: [fo, up, 0.1] },
       { x: 0.214 * s, y: 1.18, z: -0.004, rx: 0.052 * k, rz: 0.056 * k, c: coatD, bone: [fo, up, 0.5] },
       { x: 0.21 * s, y: 1.26, z: 0, rx: 0.058 * k, rz: 0.062 * k, c: coat, bone: [up, up, 0] },
-      { x: 0.204 * s, y: 1.39, z: 0, rx: 0.064 * k, rz: 0.07 * k, c: coat, bone: [up, B.chest, 0.2] },
-      { x: 0.194 * s, y: 1.45, z: 0, rx: 0.056 * k, rz: 0.066 * k, c: coat, bone: [up, B.chest, 0.55] },
-      { x: 0.178 * s, y: 1.488, z: 0, rx: 0.03 * k, rz: 0.046 * k, c: coat, bone: [up, B.chest, 0.7] },
+      { x: 0.2 * s, y: 1.38, z: 0, rx: 0.056 * k, rz: 0.065 * k, c: coat, bone: [up, B.chest, 0.2] },
+      { x: 0.186 * s, y: 1.435, z: 0, rx: 0.046 * k, rz: 0.058 * k, c: coat, bone: [up, B.chest, 0.55] },
+      { x: 0.172 * s, y: 1.468, z: 0, rx: 0.024 * k, rz: 0.042 * k, c: coat, bone: [up, B.chest, 0.7] },
     ];
     tube(b, arm, 10, false, true);
     // hand: palm tapering to the fingers, thumb forward
@@ -364,7 +411,6 @@ export function buildHumanGeometry(L: HumanLook): THREE.BufferGeometry {
   // ---- head
   const hz = 0.014;
   const HS = 1.12;
-  const stone = !!L.stone;
   const headPaint: Paint = (_ri, _k, a, r) => (!stone && ((Math.cos(a) < 0.12 && r.y > 1.62) || r.y > 1.765) ? hair : undefined);
   const hbn: [number, number, number] = [B.head, B.head, 0];
   // an egg, not a can: the jaw narrows and comes forward, the face is a little flat, the crown closes
@@ -448,6 +494,24 @@ export function buildHumanGeometry(L: HumanLook): THREE.BufferGeometry {
         hr(1.812, 0.102, 0.115, hcD), hr(1.85, 0.098, 0.11, hc), hr(1.888, 0.08, 0.09, hc), hr(1.914, 0.048, 0.054, hc), hr(1.926, 0.016, 0.018, hcD),
       ], 20, false, true, dapple);
       blob(b, 0, 1.938 * 1, hz, 0.02, 0.016, 0.02, ht, B.head);
+      if (L.plume !== undefined) {
+        // owl feathers stood in the button: pale, barred with brown, the tallest in the middle
+        const pc = col(L.plume);
+        const pd = col(0x6a4a30);
+        [[0, 0.19, 0.05], [0.5, 0.15, 0.42], [-0.5, 0.15, -0.36], [0.2, 0.13, -0.1]].forEach(([yaw, len, tilt], fi) => {
+          const back = fi === 3 ? 0.03 : 0;
+          const at = (f: number, w: number, h: number, c: THREE.Color, lift: number): void => {
+            b.bone = hb;
+            b.push().translate(Math.sin(tilt) * len * f, 1.935 + len * f * Math.cos(tilt), hz - back - 0.02 * f * f + lift).rotate(-0.1, yaw, -tilt).scale(w, h, 0.005);
+            b.add(_ico, c, [fpHide, 0]);
+            b.pop();
+          };
+          at(0.52, 0.026, len * 0.5, pc, 0);
+          at(0.42, 0.027, 0.012, pd, 0.002);
+          at(0.68, 0.024, 0.012, pd, 0.002);
+          at(0.94, 0.014, 0.016, pd, 0.002);
+        });
+      }
       // ear and neck flaps: wide under the roll, drawn in toward the collar
       tube(b, [
         fur(1.585, 0.092, 0.098, htD, 5, hz - 0.016), fur(1.62, 0.108, 0.114, ht, 6, hz - 0.013), fur(1.675, 0.114, 0.124, ht, 7, hz - 0.01), fur(1.735, 0.112, 0.126, htD, 8, hz - 0.006),
@@ -490,6 +554,26 @@ export function buildHumanGeometry(L: HumanLook): THREE.BufferGeometry {
       break;
     default:
       if (stone) tube(b, [hr(1.74, 0.1, 0.114, hc), hr(1.83, 0.1, 0.112, hc)], 8, false, true);
+  }
+
+  // ---- a long braid down the back, bound at the end
+  if (L.braid) {
+    const back = (y: number): number => (y > 1.56 ? 0.112 : y > 1.5 ? 0.098 : y > 1.44 ? 0.104 + ((1.5 - y) / 0.06) * 0.022 : y > 1.36 ? 0.134 : y > 1.2 ? 0.138 - ((1.36 - y) / 0.16) * 0.008 : 0.13) * (y > 1.5 ? 1 : k);
+    const rings: Ring[] = [];
+    const n = 15;
+    const hairL = col(L.hair, 1.5);
+    for (let i = 0; i <= n; i++) {
+      const y = 1.19 + (i / n) * 0.44;
+      const plait = i % 2 ? 1 : 0.72;
+      const taper = 0.75 + (i / n) * 0.35;
+      const tie = i === 1 || i === 2;
+      rings.push({
+        x: 0.004 * Math.sin(i * 1.57), y, z: -back(y) - 0.012 - (i === 0 ? 0.004 : 0), rx: (tie ? 0.014 : 0.021 * plait * taper) * (i === 0 ? 0.6 : 1), rz: (tie ? 0.013 : 0.017 * plait * taper) * (i === 0 ? 0.6 : 1),
+        c: tie ? sash : i % 2 ? hairL : hair,
+        bone: y > 1.54 ? [B.head, B.neck, 0.5] : y > 1.46 ? [B.chest, B.neck, 0.4] : y > 1.27 ? [B.chest, B.chest, 0] : [B.chest, B.spine, 0.6],
+      });
+    }
+    tube(b, rings, 7, true, true);
   }
 
   // ---- cloak

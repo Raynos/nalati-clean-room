@@ -308,6 +308,20 @@ export class HumanAnimator {
     this.set(J.aR, -sn * swing, 0, -5 - run * 4 - Math.sin(time * 1.4) * 0.8);
     this.set(J.fL, -fore - Math.max(0, -sn) * run * 18);
     this.set(J.fR, -fore - Math.max(0, sn) * run * 18);
+    // standing still, no one stands to attention: the weight settles on the left leg and the right knee eases,
+    // the arms hang in close with the elbows soft, the chest turns a little off square
+    const still = (1 - mv) * (1 - riding);
+    if (still > 0.01) {
+      const sway = Math.sin(time * 0.5) * 0.6;
+      this.add(J.tR, -7 * still, 0, 0);
+      this.add(J.sR, 13 * still);
+      this.add(J.ftR, -6 * still);
+      this.add(J.ch, 0, (5 + sway) * still, 0);
+      this.add(J.aL, 4 * still, 0, -3.2 * still);
+      this.add(J.aR, -3 * still, 0, 3.2 * still);
+      this.add(J.fL, -12 * still);
+      this.add(J.fR, -7 * still);
+    }
 
     // ---------------- NPC loops
     if (s.loop !== 'idle' && riding < 0.5) {
