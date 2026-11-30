@@ -354,7 +354,8 @@ export class Game {
         audio.stinger(r.medal === 'none' ? 'quest_done' : 'medal');
       },
       onAbort: (_id, reason) => {
-        this.hud.banner('Abandoned', reason === 'off-route' ? 'You left the course' : reason === 'dismounted' ? 'You left the saddle' : 'The ride is over', '');
+        if (reason === 'time') this.hud.banner('Out of time', 'Time ran out', 'No medal this run. Ride back to the post to try again.');
+        else this.hud.banner('Abandoned', reason === 'off-route' ? 'You left the course' : reason === 'dismounted' ? 'You left the saddle' : 'The ride is over', '');
       },
       onCue: (name) => {
         audio.play(name === 'goal' ? 'quest_tick' : name === 'whistle' || name === 'end' ? 'whistle' : name === 'lost' ? 'ui_error' : 'cloth');

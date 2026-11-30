@@ -364,7 +364,7 @@ for (const id of ['race_valley', 'race_dragon', 'race_sky']) {
   });
 }
 
-test('race rules: checkpoints in order, missed checkpoints, abort when dismounted or off the route', () => {
+test('race rules: checkpoints in order, missed checkpoints, abort when dismounted, off the route or out of time', () => {
   const route = RACE_ROUTES.race_valley;
   // skipping ahead flags the miss and does not count
   {
@@ -401,6 +401,28 @@ test('race rules: checkpoints in order, missed checkpoints, abort when dismounte
     r.rd.update(DT, bot.rider());
     assert.equal(r.rd.race, null);
     assert.deepEqual(r.host.aborts, ['off-route']);
+  }
+  // wedged: the clock runs out at 2.5x bronze, warned for the last 10 s, no medal
+  {
+    const r = rig(HORSE_STATE());
+    const bot = new BotHorse();
+    bot.place(route.start.x, route.start.z, 0);
+    r.rd.update(DT, bot.rider());
+    assert.ok(r.rd.start('race_valley'));
+    const race = r.rd.race!;
+    const limit = ACTIVITIES.race_valley.medals.bronze * 2.5;
+    assert.equal(race.limit, limit);
+    let warnedAt = -1;
+    for (let k = 0; k < (limit + 10) / DT && r.rd.race; k++) {
+      r.rd.update(DT, bot.rider());
+      if (warnedAt < 0 && r.rd.race && race.abortIn >= 0) warnedAt = race.t;
+    }
+    assert.equal(r.rd.race, null, 'the run is over');
+    assert.deepEqual(r.host.aborts, ['time']);
+    assert.ok(Math.abs(warnedAt - (limit - 10)) < 0.1, `warned 10 s before the end (at ${warnedAt.toFixed(1)} of ${limit})`);
+    assert.equal(r.host.finishes.length, 0, 'no result');
+    assert.equal(r.logic.medal('race_valley'), 'none');
+    assert.equal(r.events.filter((e) => e.type === 'activity:done').length, 0);
   }
   // no horse, no race
   {

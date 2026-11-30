@@ -52,6 +52,9 @@ export const RIDING = {
   /** Race abort: dismounted this long, or this far from the route. */
   dismountGrace: 5,
   offRoute: 80,
+  /** A race or courier ride still running at this many times its bronze time is over, no medal; warned for the last timeWarn seconds. */
+  timeLimit: 2.5,
+  timeWarn: 10,
   /** Race / kokpar countdown length (3, 2, 1, go). */
   countdown: 3,
   /** Offer prompt radius around a start post. */
@@ -700,7 +703,7 @@ class RaceRival {
 class RaceRun {
   readonly view: RaceView = {
     id: '', name: '', kind: 'race', t: 0, next: { x: 0, z: 0, r: 0 }, index: 0, total: 0, lap: 1, laps: 1, state: 'countdown', count: 3,
-    medalTimes: { gold: 0, silver: 0, bronze: 0 }, missed: false, abortIn: -1, result: null,
+    medalTimes: { gold: 0, silver: 0, bronze: 0 }, limit: 0, missed: false, abortIn: -1, result: null,
   };
   readonly result: FinishResult = { activity: '', score: 0, medal: 'none', best: 0, newBest: false, place: 1 };
   active = false;
@@ -755,6 +758,7 @@ class RaceRun {
     v.medalTimes.gold = def.medals.gold;
     v.medalTimes.silver = def.medals.silver;
     v.medalTimes.bronze = def.medals.bronze;
+    v.limit = def.medals.bronze * RIDING.timeLimit;
     v.missed = false;
     v.abortIn = -1;
     v.result = null;
@@ -883,6 +887,10 @@ class RaceRun {
       v.abortIn = -1;
     }
     if (this.geo.dist(r.x, r.z) > RIDING.offRoute) return this.abort('off-route');
+    // a rider wedged somewhere or lost is not held forever: the clock runs out
+    const left = v.limit - v.t;
+    if (left <= 0) return this.abort('time');
+    if (left < RIDING.timeWarn) v.abortIn = v.abortIn < 0 ? left : Math.min(v.abortIn, left);
 
     // checkpoints, in order, mounted, swept from the last position
     if (r.mounted) {

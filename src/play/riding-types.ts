@@ -133,9 +133,11 @@ export interface RaceView {
   /** Countdown: 3, 2, 1, then 0 = go. */
   count: number;
   medalTimes: { gold: number; silver: number; bronze: number };
+  /** Seconds on the clock at which the run ends with no medal (2.5x bronze). */
+  limit: number;
   /** The rider touched a later checkpoint without this one: show "go back". */
   missed: boolean;
-  /** Seconds left before an abort (dismounted / off the route), or -1. */
+  /** Seconds left before an abort (dismounted / off the route / the clock running out), or -1. */
   abortIn: number;
   /** Set once finished (state 'done'), else null. */
   result: FinishResult | null;
@@ -185,7 +187,7 @@ export interface KokparView {
 }
 
 export type KokparCue = 'whistle' | 'grab' | 'steal' | 'goal' | 'lost' | 'end';
-export type AbortReason = 'dismounted' | 'off-route' | 'died' | 'left-field' | 'cancelled';
+export type AbortReason = 'dismounted' | 'off-route' | 'died' | 'left-field' | 'time' | 'cancelled';
 
 /** Everything the simulation asks of, and tells, the presentation. Only heightAt and blocked are required. */
 export interface RidingHost {
