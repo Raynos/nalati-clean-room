@@ -454,24 +454,30 @@ export class HumanAnimator {
       t[MV + 1] = mix(t[MV + 1], -0.9 + gal * 0.07 + post * 0.05, w);
       t[MV + 2] = mix(t[MV + 2], -gal * 0.05, w);
       this.set(J.hip, mix(0, -6, gal) - roll * 4, 0, 0, w);
-      this.set(J.tL, mix(-72, -58, gal) - post * 8, 0, 30, w);
-      this.set(J.tR, mix(-72, -58, gal) - post * 8, 0, -30, w);
-      this.set(J.sL, mix(80, 76, gal) + post * 10, 0, 0, w);
-      this.set(J.sR, mix(80, 76, gal) + post * 10, 0, 0, w);
+      // the lower leg hangs back under the knee so the boot sits in the stirrup iron (quadruped.ts hangs it there)
+      this.set(J.tL, mix(-63, -55, gal) - post * 8, 0, 30, w);
+      this.set(J.tR, mix(-63, -55, gal) - post * 8, 0, -30, w);
+      this.set(J.sL, mix(91, 88, gal) + post * 10, 0, 0, w);
+      this.set(J.sR, mix(91, 88, gal) + post * 10, 0, 0, w);
       this.set(J.ftL, -12, 14, 0, w);
       this.set(J.ftR, -12, -14, 0, w);
-      this.set(J.sp, mix(6, 26, gal) + roll * 5 + Math.sin(p2 * 2) * 2 * (1 - gal), 0, -s.lean * 12, w);
-      this.set(J.ch, mix(2, 8, gal), 0, -s.lean * 8, w);
-      this.set(J.hd, mix(-4, -24, gal), s.lookYaw / D, 0, w);
+      // into a turn the horse banks and the rider goes with it a little more: the head stays level over the turn and
+      // the hands stay on the withers (rolled far over, the outside arm stuck out at the shoulder and the head lolled)
+      this.set(J.sp, mix(6, 26, gal) + roll * 5 + Math.sin(p2 * 2) * 2 * (1 - gal), 0, -s.lean * 6, w);
+      this.set(J.ch, mix(2, 8, gal), 0, -s.lean * 3, w);
+      this.set(J.hd, mix(-4, -24, gal), s.lookYaw / D, s.lean * 11, w);
       // reins: both hands when unarmed, the left hand otherwise
+      // (crouched over the neck at a gallop the arms come back toward the body, or the hands ride up to the shoulders)
       const bob = Math.sin(p2 * 2) * 3 * sstep(0.5, 2, g) + roll * 6;
+      const reach = mix(-22, -4, gal);
+      const bend = mix(-50, -42, gal);
       if (s.stance !== 'bow') {
-        this.set(J.aL, -36 + bob, -14, 6, w);
-        this.set(J.fL, -64 - bob, 0, 0, w);
+        this.set(J.aL, reach + bob, -29, 3 - s.lean * 5, w);
+        this.set(J.fL, bend - bob, 0, 0, w);
       }
       if (s.stance === 'none') {
-        this.set(J.aR, -36 + bob, 14, -6, w);
-        this.set(J.fR, -64 - bob, 0, 0, w);
+        this.set(J.aR, reach + bob, 29, -3 - s.lean * 5, w);
+        this.set(J.fR, bend - bob, 0, 0, w);
       } else if (s.stance === 'spear') {
         // couched under the arm at a gallop
         this.set(J.aR, mix(20, 10, gal), mix(0, 6, gal), -12, w);

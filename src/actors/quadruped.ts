@@ -737,12 +737,58 @@ export function buildQuadGeometry(spec: QuadSpec, seed = 1): THREE.BufferGeometr
     for (const sx of [-1, 1]) {
       const x = sx * 0.34;
       b.rig = [0, 0, 0, sc(sz)];
-      card(b, [x, sy - 0.2, sz + 0.04], [x + sx * 0.02, sy - 0.74, sz + 0.06], 0.022, 0.022, [0, 0, 1], TACK_L, [0, 0, 0, sc(sz)], 0, 0, [sx, 0, 0]);
-      const g = new THREE.TorusGeometry(0.06, 0.012, 4, 8);
-      b.push().translate(x + sx * 0.02, sy - 0.8, sz + 0.06).rotate(0, Math.PI / 2, 0);
+      // hung where the rider's boot is (animator.ts): the iron faces forward, the foot goes through it
+      card(b, [x, sy - 0.2, sz + 0.11], [x + sx * 0.02, sy - 0.47, sz + 0.17], 0.02, 0.02, [0, 0, 1], TACK_L, [0, 0, 0, sc(sz)], 0, 0, [sx, 0, 0]);
+      const g = new THREE.TorusGeometry(0.062, 0.011, 4, 10);
+      b.push().translate(x + sx * 0.02, sy - 0.53, sz + 0.175);
       b.add(g, new THREE.Color(0, 0, 0.2), [0.8, 0]);
       b.pop();
     }
+    // bridle: a band round the brow and throat, a noseband, cheek straps down to the bit rings, and the reins back
+    // along the neck to lie knotted on the withers under the rider's hands
+    const HEAD_RIG: Rig4 = [5, 1, 1, 1];
+    const TACK_C: V3 = [0, 0, 0.75];
+    const TACK_R: V3 = [0, 0, 0.55];
+    const loop = (i: number, f: number, half: number, mask: V3): V3 => {
+      const h0 = hd[i];
+      const h1 = hd[i + 1];
+      const [ay, az] = dir2(h0.y, h0.z, h1.y, h1.z);
+      const y = lerp(h0.y, h1.y, f);
+      const z = lerp(h0.z, h1.z, f);
+      const rx = lerp(h0.rx, h1.rx, f) + 0.007;
+      const ry = lerp(h0.ry, h1.ry, f) + 0.007;
+      const ryb = lerp(h0.ryb ?? h0.ry, h1.ryb ?? h1.ry, f) + 0.007;
+      tube(b, [-half, half].map((d): TubeRing => ({ c: [0, y + ay * d, z + az * d], ay, az, rx, ry, ryb, mask, shade: 1, rig: HEAD_RIG })), S, false, false);
+      return [rx, y, z];
+    };
+    const brow = loop(0, 0.62, 0.014, TACK_C);
+    const nose = loop(2, 0.62, 0.013, TACK_R);
+    for (const sx of [-1, 1]) {
+      const along: V3 = [0, 0.58, 0.81];
+      const bit: V3 = [sx * 0.077, 1.43, 1.402];
+      const pb: V3 = [sx * (brow[0] + 0.002), brow[1] - 0.02, brow[2] - 0.016];
+      const pn: V3 = [sx * (nose[0] + 0.002), nose[1] - 0.012, nose[2] - 0.01];
+      card(b, pb, pn, 0.012, 0.012, along, TACK_R, HEAD_RIG, 0, 0, [sx, 0, 0]);
+      card(b, pn, bit, 0.012, 0.01, along, TACK_R, HEAD_RIG, 0, 0, [sx, 0, 0]);
+      b.rig = HEAD_RIG;
+      const ring = new THREE.TorusGeometry(0.02, 0.006, 4, 8);
+      b.push().translate(bit[0] + sx * 0.004, bit[1], bit[2]).rotate(0, Math.PI / 2, 0);
+      b.add(ring, new THREE.Color(0, 0, 0.2), [0.8, 0]);
+      b.pop();
+      // the rein: under the jaw, up the side of the neck, over the crest to the knot
+      const r1: V3 = [sx * 0.165, 1.55, 0.98];
+      const r2: V3 = [sx * 0.075, 1.555, 0.54];
+      const up: V3 = [0, 1, 0];
+      const END: Rig4 = [0, 0, 0, sc(0.52)];
+      card(b, bit, r1, 0.012, 0.013, up, TACK_R, HEAD_RIG, 0, 0, [sx, 0, 0], [5, 0.75, 0, 1]);
+      card(b, r1, r2, 0.013, 0.013, up, TACK_R, [5, 0.75, 0, 1], 0, 0, [sx, 0, 0], END);
+      // the two reins are one loop: it closes across the withers, a tassel at the join
+      card(b, r2, [0, 1.555, 0.52], 0.013, 0.013, up, TACK_R, END, 0, 0, [0, 0, -1]);
+    }
+    b.rig = [0, 0, 0, sc(0.52)];
+    b.push().translate(0, 1.538, 0.52);
+    b.add(new THREE.IcosahedronGeometry(0.026, 0), new THREE.Color(0, 0, 0.75), [0.95, 0]);
+    b.pop();
   }
 
   const geo = b.build(false, true);
@@ -1016,7 +1062,9 @@ void main() {
   vec3 alb = coat * vMask.r + points * vMask.g;
   // tack reuses the white channel: 0.35 leather, 0.75 cloth, 1.0 true white
   float isTack = step(vMask.r + vMask.g, 0.01);
-  vec3 tack = mix(uTack, uCloth, step(0.5, vMask.b));
+  vec3 tack = mix(uTack, uCloth, step(0.65, vMask.b));
+  // bridle and reins: pale worked leather, or they are lost against a dark coat
+  tack = mix(tack, vec3(0.74, 0.55, 0.3), step(0.45, vMask.b) * step(vMask.b, 0.65));
   alb = mix(alb, vec3(0.9, 0.88, 0.84), white * (1.0 - isTack));
   alb = mix(alb, tack, isTack);
   alb *= vData.x;
