@@ -640,8 +640,10 @@ export function buildHumanGeometry(L: HumanLook): THREE.BufferGeometry {
       const lip = col(L.skin, 0.9);
       lip.g *= alive ? 0.74 : 0.9;
       lip.b *= alive ? 0.74 : 0.9;
-      blob(b, 0, 1.6402, T.z + 0.0012, 0.0205, 0.0042, 0.006, col(L.skin, 0.8).lerp(lip, 0.8), B.head);
-      blob(b, 0, 1.6312, T.z + 0.0006, 0.0158, 0.005, 0.0066, lip, B.head);
+      if (alive) {
+        blob(b, 0, 1.6402, T.z + 0.0012, 0.0205, 0.0042, 0.006, col(L.skin, 0.8).lerp(lip, 0.8), B.head);
+        blob(b, 0, 1.6312, T.z + 0.0006, 0.0158, 0.005, 0.0066, lip, B.head);
+      }
       blob(b, 0, 1.636, T.z + 0.0042, 0.0195, 0.0013, 0.004, col(L.skin, 0.36), B.head);
       if (alive) for (const s of [1, -1]) blob(b, 0.0212 * s, 1.6378, T.z + 0.0002, 0.0036, 0.002, 0.004, col(L.skin, 0.5), B.head, 0, 0, 0.4 * s, 0.6 * s);
     }
@@ -730,16 +732,23 @@ export function buildHumanGeometry(L: HumanLook): THREE.BufferGeometry {
       tube(b, [hr(1.56, 0.118, 0.12, col(L.hatColor, 0.7), hz - 0.012), hr(1.745, 0.105, 0.12, col(L.hatColor, 0.8), hz - 0.004)], 10, false, false, undefined, undefined, Math.PI * 0.38, Math.PI * 1.62);
       break;
     }
-    case 'hood':
+    case 'hood': {
+      // a raider's hood: a cowl over the crown and a wrap drawn up over the nose, the eyes looking out between
+      // (it was a sack with a flat skin-coloured plate and two slots stuck on the front)
+      const veil = (a: number): number => 1 + 0.17 * Math.pow(Math.max(0, Math.cos(a)), 4);
+      const veilTop = (a: number): number => 1 + 0.075 * Math.pow(Math.max(0, Math.cos(a)), 4);
+      const brow = (a: number): number => 1 + 0.045 * Math.pow(Math.max(0, Math.cos(a)), 2);
       tube(b, [
         { x: 0, y: 1.44, z: -0.01, rx: 0.19 * k, rz: 0.14 * k, c: hc, bone: [B.chest, B.chest, 0] },
         { x: 0, y: 1.53, z: 0, rx: 0.125, rz: 0.12, c: hc, bone: [B.chest, B.head, 0.5] },
-        hr(1.6, 0.108, 0.125, ht), hr(1.602, 0.108, 0.125, hc), hr(1.7, 0.112, 0.128, hc), hr(1.79, 0.1, 0.116, hc), hr(1.845, 0.05, 0.06, hc),
-      ], 16, false, true, undefined, undefined);
-      // the face shows through an opening: paint it back in front
-      box(b, 0, 1.7, hz + 0.118 * HS, 0.11, 0.05, 0.02, skin, B.head);
-      for (const s of [1, -1]) box(b, 0.034 * s, 1.703, hz + 0.13 * HS, 0.03, 0.012, 0.01, eyeC, B.head, eyeEm);
+        hr(1.6, 0.108, 0.125, ht), hr(1.602, 0.108, 0.125, hc),
+        { ...hr(1.642, 0.11, 0.127, hc), f: veil }, { ...hr(1.676, 0.111, 0.128, hc), f: veil },
+        { ...hr(1.688, 0.11, 0.126, ht), f: veilTop }, { ...hr(1.692, 0.106, 0.121, ht), f: veilTop },
+      ], 16, false, false);
+      tube(b, [hr(1.686, 0.111, 0.128, hc), hr(1.736, 0.112, 0.128, hc)], 12, false, false, undefined, undefined, 0.76, Math.PI * 2 - 0.76);
+      tube(b, [{ ...hr(1.727, 0.109, 0.125, ht), f: brow }, { ...hr(1.731, 0.113, 0.13, ht), f: brow }, { ...hr(1.745, 0.113, 0.13, hc), f: brow }, hr(1.79, 0.1, 0.116, hc), hr(1.845, 0.05, 0.06, hc)], 16, false, true);
       break;
+    }
     default:
       if (stone) tube(b, [hr(1.74, 0.1, 0.114, hc), hr(1.83, 0.1, 0.112, hc)], 8, false, true);
   }
