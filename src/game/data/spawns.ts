@@ -16,7 +16,10 @@ export const SPAWNS: SpawnGroup[] = [
   { id: 'wm_hunters', enemy: 'wolf_hunter', count: 2, x: -150, z: 100, radius: 14, respawn: 120 },
   { id: 'wm_kokzhal', enemy: 'wolf_rare', count: 1, x: -170, z: 48, radius: 10, respawn: 900 },
   { id: 'den_guard', enemy: 'wolf_hunter', count: 1, poi: 'wolf_den', radius: 10, respawn: 180 },
-  { id: 'den_mother', enemy: 'grey_mother', count: 1, poi: 'wolf_den', radius: 4, respawn: 1200 },
+  // the Grey Mother waits in her den for her own quest (a wolf cull before it left the den empty for 20 minutes),
+  // and once she is avenged she comes back now and then as a rare
+  { id: 'den_mother', enemy: 'grey_mother', count: 1, poi: 'wolf_den', radius: 4, respawn: 1200, whenStep: 'sq_grey_mother:0' },
+  { id: 'den_mother_again', enemy: 'grey_mother', count: 1, poi: 'wolf_den', radius: 4, respawn: 1200, afterQuest: 'sq_grey_mother' },
   { id: 'pass_wolves', enemy: 'wolf_hunter', count: 2, poi: 'pass_shrine', radius: 14, respawn: 150 },
 
   // ---------------------------------------------------------------- marsh and poplars (3-5)

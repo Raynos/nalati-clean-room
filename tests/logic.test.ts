@@ -324,12 +324,16 @@ test('full playthrough: arrival to the Sleeper in Gold', () => {
   if (L.count('boar_tusk') < 4) L.add('boar_tusk', 4 - L.count('boar_tusk'));
   talk(r, 'smith');
   done('sq_tusks');
+  const mothers = DATA.spawns.filter((g) => g.enemy === 'grey_mother');
+  assert.ok(!mothers.some((g) => L.spawnActive(g)), 'no Grey Mother before her quest: a wolf cull cannot take her from it');
   acceptFrom(r, 'shepherd', 'sq_grey_mother');
+  assert.deepEqual(mothers.filter((g) => L.spawnActive(g)).map((g) => g.id), ['den_mother'], 'she is in her den, fresh, for her quest');
   enter(r, 'wolf_den');
   killGroup(r, 'den_guard', 1);
   killGroup(r, 'den_mother', 1);
   talk(r, 'shepherd');
   done('sq_grey_mother');
+  assert.deepEqual(mothers.filter((g) => L.spawnActive(g)).map((g) => g.id), ['den_mother_again'], 'and comes back now and then as a rare');
   enter(r, 'poplar_grove');
   assert.ok(L.accept('b_kaban') || L.questState('b_kaban') === 'active');
   killGroup(r, 'poplar_boars', 2);
