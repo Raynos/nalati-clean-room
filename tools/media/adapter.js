@@ -68,6 +68,7 @@ window.MEDIA_ADAPTER = {
     this._shake = !!item.shake;
     this._natural = !!item.natural;
     this._god = false;
+    this._godFloor = 0.85;
     // the game's own handles, patched from the page
     if (!g.player.__mediaHurt) {
       const hurt = g.player.hurt.bind(g.player);
@@ -76,7 +77,7 @@ window.MEDIA_ADAPTER = {
         if (!this._god) return hurt(amount, fx, fz, knock, unhorse);
         // the blow lands (knock-back, flinch, the red edge) but the rider never dies
         const r = hurt(Math.min(amount, Math.max(0, g.player.hp - 1)), fx, fz, knock, false);
-        g.player.hp = Math.max(g.player.hp, g.player.maxHp * 0.85);
+        g.player.hp = Math.max(g.player.hp, g.player.maxHp * (this._godFloor ?? 0.85));
         return r;
       };
     }
@@ -260,6 +261,31 @@ window.MEDIA_ADAPTER = {
     h.bannerT = 0;
     if (h.el.banner) h.el.banner.className = 'h-banner';
     if (h.el.feed) h.el.feed.innerHTML = '';
+  },
+
+  // ----------------------------------------------------------- the thumbs
+
+  /** hold the stick and buttons every frame ({ moveX, moveY, hold: [...] }); null lets go of all of them */
+  stick(script) {
+    const inp = this.g.input;
+    if (!script) { for (const b of inp.script?.hold ?? []) inp.release(b); }
+    else for (const b of inp.script?.hold ?? []) if (!(script.hold || []).includes(b)) inp.release(b);
+    inp.script = script;
+  },
+  /** one press of a button, as a tap on the HUD does */
+  async tap(btn, M, frames = 3) {
+    const inp = this.g.input;
+    inp.press(btn);
+    await M.frames(frames);
+    inp.release(btn);
+  },
+  /** turn the rider (and the camera behind) toward (tx, tz) */
+  face(tx, tz) {
+    const g = this.g, p = g.player.pos;
+    const yaw = Math.atan2(tx - p.x, tz - p.z);
+    g.player.yaw = yaw;
+    g.rig.yaw = yaw + Math.PI;
+    return yaw;
   },
 
   // ----------------------------------------------------------- story state
