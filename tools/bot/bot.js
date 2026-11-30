@@ -17,6 +17,7 @@ import { CHASM, GOLD_DOOR, BARROW_DOOR } from '/src/play/dungeon-plan.ts';
 import { gearScore } from '/src/game/progression.ts';
 import { WAKING_STONES } from '/src/play/skylife.ts';
 import { buildSurface, buildBarrow } from './nav.js';
+import { sidePlan, sideStart, sideObserve, sideKey, sideSummary } from './side.js';
 
 const DT = 1 / 60;
 const TAU = Math.PI * 2;
@@ -146,8 +147,20 @@ function steerDir(dx, dz, speed = 1) {
 
 const P = () => g.player.pos;
 const dist = (x, z) => hyp(x - P().x, z - P().z);
-const mainQuest = () => g.logic.active().find((q) => g.logic.data.quests[q.id].kind === 'main');
+// side content (--side, side.js): a happening or a side job may stand in for the main quest; its quest
+// is then the one whose objectives the plans and the watchdog read
+const focusQuest = () => {
+  for (const id of [B.hap, B.focus && B.focus.kind !== 'act' ? B.focus.id : null]) {
+    if (!id) continue;
+    const p = g.logic.active().find((q) => q.id === id);
+    if (p) return p;
+  }
+  return null;
+};
+const mainQuest = () => focusQuest() ?? g.logic.active().find((q) => g.logic.data.quests[q.id].kind === 'main');
 const keyNow = () => {
+  const sk = sideKey();
+  if (sk) return sk;
   const q = mainQuest();
   return q ? `${q.id}:${q.step}` : 'none';
 };
@@ -832,6 +845,23 @@ function dialogueFrame() {
   else g.menus.next();
 }
 
+/** The bounty board panel: read what is pinned up, take B.want.board if it is there, close it. */
+function boardFrame() {
+  const pn = document.querySelector('.mn .pn');
+  const btns = pn ? [...pn.querySelectorAll('[data-a="accept"]')] : [];
+  const empty = pn ? pn.querySelector('.pn-empty') : null;
+  if (!btns.length && !empty && (B.boardWait = (B.boardWait || 0) + 1) < 30) return;
+  B.boardWait = 0;
+  const ids = btns.map((b) => b.dataset.v);
+  B.boardSeen = ids;
+  const want = B.want.board;
+  const el = btns.find((b) => b.dataset.v === want);
+  log(`bounty board (L${g.logic.level}): ${ids.join(', ') || 'empty'}${want ? (el ? `; taking ${want}` : `; ${want} is not on it`) : ''}`);
+  if (el) el.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+  B.want.board = undefined;
+  g.menus.close();
+}
+
 function nameFrame() {
   const sug = document.querySelector('.mn .pn [data-a="sugg"]');
   const ok = document.querySelector('.mn .pn [data-a="named"]');
@@ -962,7 +992,9 @@ function* hunt(o, where, opt = {}) {
       continue;
     }
     B.doing = `fight ${tgt.def.id} hp ${Math.round(tgt.hp)}/${tgt.maxHp} at ${bd.toFixed(0)}m`;
-    if (!opt.bow && !tgt.def.tier.startsWith('boss')) {
+    // out of reach of the blade (up on a ledge it will not leave): the bow, when he has one
+    const bowNow = opt.bow || !!(B.bowOn && B.bowOn[tgt.id]);
+    if (!bowNow && !tgt.def.tier.startsWith('boss')) {
       if (tgt.hp < farHp - 0.5 || hyp(P().x - farX, P().z - farZ) > 3 || farT === 0) {
         farHp = tgt.hp;
         farX = P().x;
@@ -972,11 +1004,20 @@ function* hunt(o, where, opt = {}) {
         farT = 0;
         B.avoid[tgt.id] = B.t + 60;
         const gp = g.world.ground(tgt.x, tgt.z);
+        if (g.player.canRanged && bd < 30 && !(B.bowTried && B.bowTried[tgt.id])) {
+          B.bowOn = B.bowOn || {};
+          B.bowTried = B.bowTried || {};
+          B.bowOn[tgt.id] = true;
+          B.bowTried[tgt.id] = true;
+          delete B.avoid[tgt.id];
+          note(`stood ${bd.toFixed(0)} m from ${tgt.def.id} for 20 s, no blow either way (me ${P().x.toFixed(0)},${P().y.toFixed(0)},${P().z.toFixed(0)}, it ${tgt.x.toFixed(0)},${tgt.y.toFixed(0)},${tgt.z.toFixed(0)}, ground ${gp.toFixed(0)}, pose ${tgt.pose}): taking the bow to it`);
+          continue;
+        }
         note(`stood ${bd.toFixed(0)} m from ${tgt.def.id} for 20 s, no blow either way: me ${P().x.toFixed(0)},${P().y.toFixed(0)},${P().z.toFixed(0)} ${g.player.mounted ? 'mounted' : 'on foot'}, it ${tgt.x.toFixed(0)},${tgt.y.toFixed(0)},${tgt.z.toFixed(0)} (ground ${gp.toFixed(0)}) pose ${tgt.pose} mode ${tgt.mem?.mode ?? '-'} aggro ${!!tgt.aggro} invulnerable ${!!tgt.invulnerable} home ${Math.round(tgt.homeX)},${Math.round(tgt.homeZ)}: leaving it for 60 s`);
         continue;
       }
     }
-    if (bd > 30 && !opt.bow) {
+    if (bd > 30 && !bowNow) {
       // close in along the ground
       const fx = P().x;
       const fz = P().z;
@@ -1032,7 +1073,7 @@ function* hunt(o, where, opt = {}) {
     if (tgt.invulnerable && tgtSeen > 40 && tgtSeen < 40 + DT * 1.5) note(`${tgt.def.id} invulnerable for 40 s while fought (pose ${tgt.pose}, attack ${tgt.attack})`);
     // other things biting us while we shoot or ride: deal with them first on foot
     const th = threat(4);
-    if (opt.bow) {
+    if (bowNow) {
       if (th && th !== tgt && !matches(o, th)) bowFrame(th, false);
       else bowFrame(tgt);
     } else if (slowStrong(tgt) && g.player.canRide && !(th && th !== tgt && th.def.speed >= 7)) {
@@ -1566,6 +1607,8 @@ function* grindTo(level, maxSec = 1800) {
 
 /** What to do for each main-quest step. */
 function planFor(key) {
+  const side = sidePlan(key);
+  if (side) return side;
   const [id, s] = key.split(':');
   const step = Number(s);
   const o = objectives();
@@ -1654,7 +1697,7 @@ function beginStep(key) {
   B.cur = {
     key, title: q ? q.title + ' / ' + (q.steps[Number(s)]?.text ?? '') : key, qlevel: q ? q.level : 0,
     t0: B.t, secs: 0, deaths: 0, lvl0: g.logic.level, lvl1: g.logic.level, dmg: 0, potions: 0, gear: gearLine(), notes: [], result: '', tenge: g.logic.tenge, hits: {}, dodges: 0, landed: {},
-    xp0: g.logic.xp,
+    xp0: g.logic.xp, side: !(q && q.kind === 'main'),
   };
   if (Number(s) === 0 && q && q.level > g.logic.level) note(`quest level ${q.level} but player level ${g.logic.level}`);
   log(`STEP ${key}: ${B.cur.title}`);
@@ -1691,7 +1734,7 @@ function watchdog() {
     B.lastCounts = counts;
     B.progressT = B.t;
   }
-  const limit = B.opts.stepTimeout;
+  const limit = B.cur.side ? B.opts.sideTimeout ?? 600 : B.opts.stepTimeout;
   // levelling up for the step is progress of its own (it has its own time cap)
   if (B.grinding) B.progressT = B.t;
   if (B.t - B.progressT < limit) return;
@@ -1701,7 +1744,12 @@ function watchdog() {
   B.cur.result = 'BLOCKED';
   B.cur.notes.push(`BLOCKED after ${limit}s: ${B.doing}`);
   shot('blocked_' + B.cur.key.replace(':', '_'));
-  if (B.opts.skip) {
+  if (B.cur.side) {
+    // a side job or happening: give it up and go on with the rest
+    B.sideBlocked = B.cur.key;
+    B.progressT = B.t;
+    B.task = null;
+  } else if (B.opts.skip) {
     const now = g.logic.debugStep();
     B.cur.result = 'BLOCKED-skipped';
     log(`--skip: debugStep -> ${now}`);
@@ -1908,14 +1956,18 @@ function observe() {
       }
     }
   }
+  if (B.opts.side) sideObserve();
   const key = keyNow();
   if (!B.cur || B.cur.key !== key) {
     if (key === 'none') {
       if (B.cur) endStep('done');
       if (g.logic.hasFlag('game:complete') || g.logic.questState('mq_khan') === 'done') {
-        log('MAIN QUEST COMPLETE');
-        B.done = true;
-        B.running = false;
+        if (!B.mainDoneLogged) log('MAIN QUEST COMPLETE');
+        B.mainDoneLogged = true;
+        if (!B.opts.side || B.sideDone) {
+          B.done = true;
+          B.running = false;
+        }
       }
     } else beginStep(key);
   }
@@ -1933,12 +1985,24 @@ function brain() {
     if (B.frames % 10 === 0) nameFrame();
     return;
   }
+  // the last card after the khan (it holds every input): "Keep riding"
+  if (g.front && g.front.open === 'end') {
+    if (B.frames % 30 === 0) {
+      const btn = [...document.querySelectorAll('button[data-a="close"]')].find((b) => /keep riding/i.test(b.textContent || ''));
+      if (btn) {
+        log('end card: Keep riding');
+        btn.click();
+      }
+    }
+    return;
+  }
   if (g.director.shop) {
     shopFrame();
     return;
   }
   if (g.director.board) {
-    g.menus.close();
+    if (B.want.board !== undefined) boardFrame();
+    else g.menus.close();
     return;
   }
   if (g.director.dialogue) {
@@ -2024,7 +2088,11 @@ function brain() {
         B.taskRuns = 1;
         B.task = null;
       })();
-    } else B.task = planFor(B.cur ? B.cur.key : 'none');
+    } else if (!B.cur) {
+      // main quest done, the side agenda still going: wait for the next job
+      B.doing = 'idle (side agenda)';
+      return;
+    } else B.task = planFor(B.cur.key);
     B.taskRuns++;
     if (B.taskRuns > 1) log(`re-planning ${B.cur ? B.cur.key : ''} (#${B.taskRuns})`);
   }
@@ -2096,9 +2164,9 @@ B.report = () => {
   if (B.cur) rows.push({ ...B.cur, secs: +(B.t - B.cur.t0).toFixed(1), lvl1: g.logic.level, result: B.cur.result || 'in progress' });
   return JSON.stringify({
     t: +B.t.toFixed(1), deaths: B.deaths, potions: B.potions, dmg: Math.round(B.dmg), level: g.logic.level, xp: g.logic.xp, tenge: g.logic.tenge,
-    gear: gearLine(), done: B.done, complete: g.logic.hasFlag('game:complete'), notes: B.notes, steps: rows.map((r) => ({
+    gear: gearLine(), done: B.done, complete: g.logic.hasFlag('game:complete'), notes: B.notes, side: B.opts.side ? sideSummary() : null, steps: rows.map((r) => ({
       key: r.key, secs: r.secs, deaths: r.deaths, qlevel: r.qlevel, lvl0: r.lvl0, lvl1: r.lvl1, dmg: Math.round(r.dmg), potions: r.potions, gear: r.gearEnd || r.gear,
-      result: r.result, notes: r.notes, grind: Math.round(r.grind || 0),
+      result: r.result, notes: r.notes, grind: Math.round(r.grind || 0), side: !!r.side,
     })),
   });
 };
@@ -2174,6 +2242,7 @@ export async function start(opts = {}) {
       log(`BALK at ${pp.x.toFixed(0)},${pp.y.toFixed(0)},${pp.z.toFixed(0)} doing ${B.doing}`);
     }
   });
+  if (B.opts.side) sideStart();
   B.lastHp = g.player.hp;
   g.paused = true;
   B.running = true;
@@ -2182,3 +2251,9 @@ export async function start(opts = {}) {
   return 'started';
 }
 B.start = start;
+
+// for side.js (the side content plays through the same moves)
+export {
+  g, B, C, DT, TAU, hyp, clamp, wrap, poi, yawTo, log, note, shot, P, dist, keyNow, objectives, enemies, threat, npcSpot, surf,
+  travelTo, mountUp, dismount, wait, talkTo, restUntil, hunt, steerDir, potionCount, shopAt, endStep, matches,
+};

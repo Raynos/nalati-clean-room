@@ -18,6 +18,11 @@
 //   --patch-bow survey: chain player.onShoot to the arrow simulation (missing in game.ts)
 //   --trace     a line every 3 s on a boss fight (distance, speeds, stamina, pose)
 //   --query     extra URL query (e.g. "hour=19&freeze") appended as is
+//   --side      side content too: side quests, bounties, races, kokpar, happenings (side.js)
+//   --side-only a,b  test: only these side jobs (ids from side.js AGENDA)
+//   --side-timeout S  game seconds without progress before a side job is given up (default 600)
+//   --bot P     where the page imports the bot from (default /tools/bot/bot.js, the dev
+//               server; ./bot/bot.js for a static snapshot, see snapshot.sh)
 
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -44,11 +49,15 @@ if (flag('--grind')) opts.grind = true;
 if (flag('--trace')) opts.trace = true;
 if (val('--nodrink-once', '')) opts.noDrinkOnce = val('--nodrink-once', '');
 if (flag('--khan-fall')) opts.khanFall = true;
+if (flag('--side')) opts.side = true;
+if (val('--side-only', '')) opts.sideOnly = val('--side-only', '');
+if (val('--side-timeout', '')) opts.sideTimeout = Number(val('--side-timeout', '600'));
 if (val('--grind-slack', '')) opts.grindSlack = Number(val('--grind-slack', '1'));
 if (val('--hour', '')) opts.hour = Number(val('--hour', ''));
 const minutes = Number(val('--minutes', 60));
 const base = val('--url', 'http://localhost:5183');
 const query = val('--query', '');
+const botPath = val('--bot', '/tools/bot/bot.js');
 // a second bot session must also start with nalati-bot (the developer's nalati-main is never touched)
 const session = val('--session', 'nalati-bot');
 if (!session.startsWith('nalati-bot')) throw new Error('--session must start with nalati-bot');
@@ -85,7 +94,7 @@ async function inject(fresh) {
     await sleep(500);
   }
   await sleep(1500);
-  const r = evalJs(`import('/tools/bot/bot.js?v=${Date.now()}').then((m) => m.start(${JSON.stringify(opts)})).catch((e) => 'ERR ' + e.stack)`);
+  const r = evalJs(`import('${botPath}?v=${Date.now()}').then((m) => m.start(${JSON.stringify(opts)})).catch((e) => 'ERR ' + e.stack)`);
   say(`bot: ${typeof r === 'string' ? r : JSON.stringify(r)}`);
 }
 
@@ -165,6 +174,7 @@ async function main() {
       say(`${s.key.padEnd(20)} ${String(Math.round(s.secs)).padStart(5)} ${String(s.qlevel).padStart(3)} ${String(s.lvl0).padStart(3)}>${String(s.lvl1).padEnd(3)} ${String(s.deaths).padStart(5)} ${String(s.dmg).padStart(5)} ${String(s.potions).padStart(4)} ${s.result}${s.grind ? ' (grind ' + s.grind + 's)' : ''}`);
       for (const n of s.notes) say(`    - ${n}`);
     }
+    if (report.side) say('SIDE ' + JSON.stringify(report.side));
   }
   void last;
 }
