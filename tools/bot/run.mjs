@@ -4,7 +4,7 @@
 // the final report into tools/bot/out/, and always closes the browser.
 //
 // usage: node tools/bot/run.mjs [--skip] [--speed N] [--timeout S] [--minutes M]
-//                               [--resume] [--url http://localhost:5183]
+//                               [--resume] [--url http://localhost:26183]
 //   --skip      on a stalled step: log BLOCKED, screenshot, logic.debugStep(), go on
 //   --speed     simulation frames per animation frame (default 16)
 //   --timeout   game seconds without quest progress before BLOCKED (default 900)
@@ -65,7 +65,7 @@ if (flag('--ledge-flee')) opts.ledgeFlee = true;
 if (val('--grind-slack', '')) opts.grindSlack = Number(val('--grind-slack', '1'));
 if (val('--hour', '')) opts.hour = Number(val('--hour', ''));
 const minutes = Number(val('--minutes', 60));
-const base = val('--url', 'http://localhost:5183');
+const base = val('--url', 'http://localhost:26183');
 const query = val('--query', '');
 const botPath = val('--bot', '/tools/bot/bot.js');
 // a second bot session must also start with nalati-bot (the developer's nalati-main is never touched)

@@ -4,7 +4,7 @@
 // saves screenshots, the report and a touch summary into tools/bot/out/, and always closes the browser.
 // Headless Playwright WebKit only, default launch arguments (never the iOS Simulator).
 //
-// usage: node tools/bot/run-webkit.mjs [--landscape] [--speed N] [--minutes M] [--url http://127.0.0.1:5184]
+// usage: node tools/bot/run-webkit.mjs [--landscape] [--speed N] [--minutes M] [--url http://127.0.0.1:26184]
 //                                      [--grind] [--side --side-only a,b --side-stop] [--stop-at KEY] [--desktop-input]
 //   --landscape      874x402 instead of 402x874
 //   --desktop-input  the old controls (input.press/script, rig writes) in the same browser, for comparison
@@ -41,8 +41,8 @@ if (val('--from', '')) opts.from = val('--from', ''); // test setup through debu
 if (flag('--trace')) opts.trace = true;
 const query = val('--query', '');
 const minutes = Number(val('--minutes', 120));
-const base = val('--url', 'http://127.0.0.1:5184');
-if (/:5183\b/.test(base)) throw new Error('never the dev server: run against the static snapshot (5184)');
+const base = val('--url', 'http://127.0.0.1:26184');
+if (/:26183\b/.test(base)) throw new Error('never the dev server: run against the static snapshot (26184)');
 const viewport = landscape ? { width: 874, height: 402 } : { width: 402, height: 874 };
 const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
 const tag = `wk-${landscape ? 'land' : 'port'}${touch ? '' : '-keys'}-${stamp}`;

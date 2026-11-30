@@ -5,7 +5,7 @@ set -e
 NAME="$1"; QUERY="$2"; WAIT="${3:-2500}"; W="${4:-402}"; H="${5:-874}"; JS="$6"
 OUT="${SHOT_DIR:-/private/tmp/claude-501/-Users-jakeverbaten-projects-game-demos-nalati-clean-room/0a287365-f228-404f-ad95-c13dd7c72cb6/scratchpad}"
 export AGENT_BROWSER_SESSION="nalati-main"
-agent-browser open "http://localhost:5183/?shots&${QUERY}" >/dev/null
+agent-browser open "http://localhost:26183/?shots&${QUERY}" >/dev/null
 agent-browser set viewport "$W" "$H" 2 >/dev/null
 agent-browser wait --fn "window.__dbg !== undefined" >/dev/null 2>&1 || true
 agent-browser wait "$WAIT" >/dev/null

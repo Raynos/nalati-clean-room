@@ -4,8 +4,8 @@
 #   tools/bot/snapshot.sh [rev]     build the game at rev (default HEAD) into
 #                                   tools/bot/out/dist, the bot into dist/bot/
 #   tools/bot/snapshot.sh --bot     rebuild only the bot bundle (after a bot edit)
-# Serve it:  npx vite preview --outDir tools/bot/out/dist --port 5184 --strictPort
-# Run:       node tools/bot/run.mjs --url http://localhost:5184 --bot ./bot/bot.js
+# Serve it:  npx vite preview --outDir tools/bot/out/dist --port 26184 --strictPort
+# Run:       node tools/bot/run.mjs --url http://localhost:26184 --bot ./bot/bot.js
 set -e
 cd "$(dirname "$0")/../.."
 OUT=tools/bot/out

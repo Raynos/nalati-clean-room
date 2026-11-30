@@ -5,7 +5,7 @@
 # More flags: see tools/bot/run.mjs. Output: tools/bot/out/ (gitignored).
 set -e
 cd "$(dirname "$0")/../.."
-if ! curl -s -o /dev/null http://localhost:5183/; then
-  echo "Vite is not running on :5183 (start: npx vite --port 5183 --strictPort)"; exit 1
+if ! curl -s -o /dev/null http://localhost:26183/; then
+  echo "Vite is not running on :26183 (start: npx vite --port 26183 --strictPort)"; exit 1
 fi
 exec node tools/bot/run.mjs "$@"

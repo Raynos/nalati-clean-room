@@ -6,7 +6,7 @@ OUT="${SHOT_DIR:-/private/tmp/claude-501/-Users-jakeverbaten-projects-game-demos
 W="${SHOT_W:-874}"; H="${SHOT_H:-402}"
 export AGENT_BROWSER_SESSION="nalati-main"
 QUERY="$1"; shift
-agent-browser open "http://localhost:5183/?shots&${QUERY}" >/dev/null
+agent-browser open "http://localhost:26183/?shots&${QUERY}" >/dev/null
 agent-browser set viewport "$W" "$H" 2 >/dev/null
 agent-browser wait --fn "window.__dbg !== undefined" >/dev/null 2>&1 || true
 agent-browser wait 2500 >/dev/null
