@@ -37,9 +37,22 @@ export const IS_TOUCH = typeof window !== 'undefined' && ('ontouchstart' in wind
 export const IS_IOS =
   typeof navigator !== 'undefined' && (/iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1));
 
-export function pickQuality(): Quality {
+/** The tier the player chose in the settings ('auto' or nothing: the device decides). */
+export function chosenQuality(): Quality['name'] | 'auto' {
+  try {
+    const s = JSON.parse(localStorage.getItem('nalati.settings') ?? 'null') as { gfx?: string } | null;
+    if (s?.gfx && s.gfx in QUALITIES) return s.gfx as Quality['name'];
+  } catch {
+    // no storage, or a corrupt blob: the device decides
+  }
+  return 'auto';
+}
+
+export function pickQuality(auto = false): Quality {
   const q = new URLSearchParams(location.search).get('q') as Quality['name'] | null;
   if (q && QUALITIES[q]) return QUALITIES[q];
+  const chosen = auto ? 'auto' : chosenQuality();
+  if (chosen !== 'auto') return QUALITIES[chosen];
   if (IS_TOUCH) {
     // recent iPhones (the test device is an iPhone 17 Pro) run the high tier
     const big = Math.max(screen.width, screen.height) * (window.devicePixelRatio || 1);

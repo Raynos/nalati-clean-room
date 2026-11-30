@@ -9,7 +9,24 @@ import type { Input } from '../core/input.ts';
 import { POIS } from '../world/layout.ts';
 import { PICKUPS, VISTAS } from '../play/placements.ts';
 import { icon, hasIcon } from './icons.ts';
+import { IS_TOUCH } from '../core/engine.ts';
 
+/** What each thumb does, in place of the key list a phone has no use for. */
+const TOUCH_GUIDE = `<div class="thumbs">
+  <span class="wide">Left thumb moves: push it all the way to run. Drag anywhere else to look.</span>
+  <span>${icon('sabre')}Strike. With the bow: hold to draw, drag to aim, let go to loose</span>
+  <span>${icon('swap')}Blade or bow</span>
+  <span>${icon('dodge')}Dodge</span>
+  <span>${icon('jump')}Jump</span>
+  <span>${icon('shield')}Guard</span>
+  <span>${icon('flask')}Drink kumis</span>
+  <span>${icon('crouch')}Crouch: tall grass hides you</span>
+  <span>${icon('whistle')}Whistle your horse</span>
+  <span>${icon('eagle')}Send the eagle</span>
+  <span>${icon('interact')}Tap the gold prompt to talk, take or mount</span>
+</div>`;
+
+export type Gfx = 'auto' | 'low' | 'medium' | 'high';
 export type Panel = '' | 'bag' | 'quests' | 'map' | 'pause' | 'shop' | 'board' | 'name';
 
 export interface MenuDeps {
@@ -27,6 +44,8 @@ export interface MenuDeps {
   sound(id: 'open' | 'close' | 'tick' | 'buy' | 'equip' | 'deny' | 'page'): void;
   setVolume(v: number): void;
   volume(): number;
+  /** Graphics tier chosen in the settings: sharpness, shadows and glow change at once, grass and herds on the next start. */
+  setGraphics(g: Gfx): void;
   /** Wipe the save and start over. */
   restart(): void;
 }
@@ -178,6 +197,20 @@ const CSS = `
 .set .tg.on { background: #c99a3c; } .set .tg.on::after { transform: translateX(22px); }
 .pn-btns { display: flex; flex-direction: column; gap: 9px; margin-top: 16px; }
 .pn-btns .btn { padding: 13px; font-size: 15px; }
+.set .seg { flex: 2.1; display: flex; border-radius: 9px; overflow: hidden; border: 1px solid var(--line); }
+.set .seg button { flex: 1; padding: 9px 0; font-size: 12px; font-weight: 600; color: #cfc8ba; background: rgba(255,255,255,0.05); border-right: 1px solid var(--line); }
+.set .seg button:last-child { border-right: 0; }
+.set .seg button.on { background: linear-gradient(#e9c876, #c99a3c); color: #24180a; }
+.thumbs { margin-top: 16px; display: grid; grid-template-columns: 1fr 1fr; gap: 9px 14px; font-size: 13px; color: #cfc8ba; }
+.thumbs span { display: flex; align-items: center; gap: 9px; line-height: 1.25; }
+.thumbs .ic { flex: none; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font-size: 16px; color: #f6efe0; background: rgba(255,255,255,0.1); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.22); }
+.thumbs .wide { grid-column: 1 / -1; color: #b9b2a4; font-size: 12px; }
+@media (orientation: landscape) and (max-height: 560px) {
+  .thumbs { grid-template-columns: 1fr 1fr 1fr; }
+  .pn-btns { flex-direction: row; }
+  .pn-btns .btn { flex: 1; }
+}
+.keys[hidden] { display: none; }
 .keys { margin-top: 14px; font-size: 12px; color: #b9b2a4; line-height: 1.7; }
 .keys kbd { font: 700 11px/1 var(--f-num); background: rgba(255,255,255,0.12); border-radius: 4px; padding: 2px 5px; color: #fff0c8; margin-right: 2px; }
 
@@ -312,17 +345,20 @@ export class Menus {
     this.root.dataset.wide = Math.min(window.innerWidth, window.innerHeight) >= 560 ? '1' : '0';
   }
 
+  private gfx: Gfx = 'auto';
+
   private saveSettings(): void {
     try {
-      localStorage.setItem('nalati.settings', JSON.stringify({ look: this.d.input.settings.touch / 0.0062, inv: this.d.input.settings.invertY, vol: this.d.volume() }));
+      localStorage.setItem('nalati.settings', JSON.stringify({ look: this.d.input.settings.touch / 0.0062, inv: this.d.input.settings.invertY, vol: this.d.volume(), gfx: this.gfx }));
     } catch {
       // storage unavailable: settings last for the session
     }
   }
   private loadSettings(): void {
     try {
-      const s = JSON.parse(localStorage.getItem('nalati.settings') ?? 'null') as { look?: number; inv?: boolean; vol?: number } | null;
+      const s = JSON.parse(localStorage.getItem('nalati.settings') ?? 'null') as { look?: number; inv?: boolean; vol?: number; gfx?: Gfx } | null;
       if (!s) return;
+      if (s.gfx === 'low' || s.gfx === 'medium' || s.gfx === 'high') this.gfx = s.gfx;
       if (s.look) {
         this.d.input.settings.touch = 0.0062 * s.look;
         this.d.input.settings.mouse = 0.0023 * s.look;
@@ -503,12 +539,15 @@ export class Menus {
       html = `${this.head('Nalati Grasslands')}<div class="mp-wrap"><div class="mp"><canvas></canvas></div>${this.zoneProgress()}</div><div class="mp-leg"><span><i style="background:#ffd766;border-radius:2px;transform:rotate(45deg)"></i>Quest</span><span><i style="background:#fff"></i>You</span><span><i style="background:#8af09a"></i>Camp &amp; people</span><span><i style="background:#ffb07a"></i>Dangers</span><span><i style="background:#9ad0ff"></i>Vistas</span></div>`;
     } else if (this.open === 'pause') {
       const s = this.d.input.settings;
+      // a phone gets the thumbs' guide, never the key list (also before the first touch has landed)
+      const thumbs = this.d.input.touch || (IS_TOUCH && this.root.dataset.wide !== '1');
       html = `${this.head('Rest a Moment')}<div class="pn-body">
         <div class="set"><label>Look speed</label><input type="range" min="0.4" max="2.2" step="0.05" value="${(s.touch / 0.0062).toFixed(2)}" data-s="look" data-a="noop"></div>
         <div class="set"><label>Sound</label><input type="range" min="0" max="1" step="0.02" value="${this.d.volume().toFixed(2)}" data-s="vol" data-a="noop"></div>
         <div class="set"><label>Invert look up / down</label><button class="tg${s.invertY ? ' on' : ''}" data-a="inv"></button></div>
+        <div class="set"><label>Graphics</label><div class="seg">${([['auto', 'Auto'], ['low', 'Smooth'], ['medium', 'Balanced'], ['high', 'Rich']] as const).map(([g, n]) => `<button class="${this.gfx === g ? 'on' : ''}" data-a="gfx" data-v="${g}">${n}</button>`).join('')}</div></div>
         <div class="pn-btns"><button class="btn" data-a="close">Ride on</button><button class="btn alt" data-a="save">Save now</button><button class="btn red" data-a="wipe" data-v="0">Start a new journey</button></div>
-        <div class="keys"><kbd>WASD</kbd> move · <kbd>Shift</kbd> run · <kbd>Space</kbd> jump · <kbd>Ctrl</kbd> dodge · <kbd>LMB</kbd> strike / loose · <kbd>RMB</kbd> guard / aim · <kbd>Q</kbd> bow or blade · <kbd>E</kbd> use, mount · <kbd>R</kbd> whistle · <kbd>F</kbd> eagle · <kbd>H</kbd> drink · <kbd>1 2 3</kbd> skills · <kbd>I</kbd> bags · <kbd>J</kbd> journal · <kbd>M</kbd> map</div></div>`;
+        ${thumbs ? TOUCH_GUIDE : ''}<div class="keys"${thumbs ? ' hidden' : ''}><kbd>WASD</kbd> move · <kbd>Shift</kbd> run · <kbd>Space</kbd> jump · <kbd>Ctrl</kbd> dodge · <kbd>LMB</kbd> strike / loose · <kbd>RMB</kbd> guard / aim · <kbd>Q</kbd> bow or blade · <kbd>E</kbd> use, mount · <kbd>R</kbd> whistle · <kbd>F</kbd> eagle · <kbd>H</kbd> drink · <kbd>1 2 3</kbd> skills · <kbd>I</kbd> bags · <kbd>J</kbd> journal · <kbd>M</kbd> map</div></div>`;
     }
     pn.innerHTML = `<div class="pn-sheet">${html}</div>`;
     const body = pn.querySelector('.pn-body') as HTMLElement | null;
@@ -592,6 +631,12 @@ export class Menus {
         break;
       case 'track':
         L.track(v);
+        D.sound('tick');
+        break;
+      case 'gfx':
+        this.gfx = v as Gfx;
+        D.setGraphics(this.gfx);
+        this.saveSettings();
         D.sound('tick');
         break;
       case 'inv':

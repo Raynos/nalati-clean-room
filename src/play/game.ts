@@ -2,7 +2,7 @@
 // audio and (soon) combat, actors, quests and HUD together.
 
 import * as THREE from 'three';
-import { Engine, pickQuality } from '../core/engine.ts';
+import { Engine, QUALITIES, pickQuality } from '../core/engine.ts';
 import { Input } from '../core/input.ts';
 import { CameraRig } from '../core/camera.ts';
 import { GROUP, Physics } from '../core/physics.ts';
@@ -470,6 +470,7 @@ export class Game {
         audio.setVolumes({ master: v });
       },
       volume: () => this.volume,
+      setGraphics: (g) => this.engine.setQuality(g === 'auto' ? pickQuality(true) : QUALITIES[g]),
       restart: () => {
         this.logic.reset();
         try {
@@ -515,7 +516,11 @@ export class Game {
     };
     window.addEventListener('pagehide', keep);
     document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'hidden') keep();
+      if (document.visibilityState !== 'hidden') return;
+      keep();
+      // the phone is put away mid-ride (a call, the home bar): the world waits behind the pause panel rather
+      // than running on under the thumbs as the app comes back
+      if (this.menus.open === '' && this.front.open === '' && !this.director.dialogue && !this.fading && this.player.alive) this.menus.toggle('pause');
     });
 
     // ---- title, death and ending cards
