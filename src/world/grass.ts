@@ -40,6 +40,7 @@ varying vec3 vTip;
 varying vec4 vInfo;     // t, lit, cloud, gust
 varying vec3 vShadowCoord;
 varying vec3 vWorld;
+varying vec3 vFl;       // flower head: the corner (-1..1) and 1 + a random turn; 0 on a blade
 
 mat2 rot(float a) { float c = cos(a), s = sin(a); return mat2(c, -s, s, c); }
 
@@ -124,13 +125,15 @@ void main() {
   if (kind > 0.5) {
     // flower head: a small rosette on a stalk that nods with the wind
     vec3 top = root + vec3(bend.x, 0.0, bend.y) * hgt * 0.55 + vec3(0.0, hgt * (1.0 - 0.18 * blen * blen), 0.0);
-    float hs = (0.035 + r2 * 0.03) * step(0.001, vis) * (uWidth / 0.045);
+    float hs = (0.05 + r2 * 0.04) * step(0.001, vis) * (uWidth / 0.045);
+    vFl = vec3(side, t * 2.0 - 1.0, 1.0 + r1);
     // aVert.x in {-1,1}, t in {0,1} encode the quad corner; cross quads by r1 parity
     vec2 q = vec2(side, t * 2.0 - 1.0) * hs;
     vec3 camR = vec3(right.x, 0.0, right.y);
     p = top + camR * q.x + vec3(0.0, 1.0, 0.0) * q.y * 0.8 + vec3(face.x, 0.0, face.y) * q.y * 0.5;
     t = 1.0;
   } else {
+    vFl = vec3(0.0);
     float taper = 1.0 - t * t * 0.85;
     p.xz += right * side * wid * taper;
     p.xz += bend * hgt * curve;
@@ -178,9 +181,18 @@ varying vec3 vTip;
 varying vec4 vInfo;
 varying vec3 vShadowCoord;
 varying vec3 vWorld;
+varying vec3 vFl;       // flower head: the corner (-1..1) and 1 + a random turn; 0 on a blade
 void main() {
   float t = vInfo.x;
   vec3 alb = mix(vCol * 0.74, vTip, smoothstep(0.0, 1.0, t));
+  if (vFl.z > 0.5) {
+    // a flower, not a scrap of paper: five petals round an eye
+    float fr = length(vFl.xy);
+    float fa = atan(vFl.y, vFl.x);
+    if (fr > 0.46 + 0.54 * abs(cos(fa * 2.5 + vFl.z * 9.0))) discard;
+    alb *= 0.74 + 0.36 * fr;
+    alb = mix(mix(vec3(1.0, 0.72, 0.12), vec3(0.16, 0.1, 0.07), step(alb.b, 0.3)), alb, smoothstep(0.2, 0.3, fr));
+  }
   float sh = 1.0;
   vec3 sp = vShadowCoord;
   if (sp.x > 0.0 && sp.x < 1.0 && sp.y > 0.0 && sp.y < 1.0 && sp.z < 1.0) {
