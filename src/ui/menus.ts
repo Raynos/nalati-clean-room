@@ -103,7 +103,7 @@ const CSS = `
 .pn-head h2 { margin: 0; flex: 1; font: 600 22px/1 var(--f-title); letter-spacing: 0.04em; color: #ffeec4; }
 .pn-head .coin { display: flex; align-items: center; gap: 5px; font: 700 15px/1 var(--f-num); color: #ffe08a; }
 .pn-head .coin .ic { font-size: 16px; }
-.pn-x { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; background: rgba(255,255,255,0.07); font-size: 18px; flex: none; }
+.pn-x { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: rgba(255,255,255,0.07); font-size: 18px; flex: none; }
 .pn-tabs { display: flex; gap: 6px; padding: 8px 12px 0; flex: none; }
 .pn-tabs button { flex: 1; padding: 9px 4px; border-radius: 9px 9px 0 0; font-weight: 600; color: #bdb6a8; border-bottom: 2px solid transparent; }
 .pn-tabs button.on { color: #ffeec4; border-bottom-color: var(--gold); background: rgba(233, 200, 118, 0.08); }
@@ -138,13 +138,15 @@ const CSS = `
 .dt .tx .st em { font-style: normal; color: #7af08a; } .dt .tx .st s { text-decoration: none; color: #f08a7a; }
 .dt .tx p { margin: 3px 0 0; font-size: 12px; color: #b9b2a4; font-style: italic; }
 .dt .act { display: flex; flex-direction: column; gap: 6px; flex: none; }
-.btn { padding: 10px 16px; border-radius: 9px; font-weight: 700; background: linear-gradient(#f1d489, #c99a3c); color: #20160a !important; min-width: 84px; text-align: center; box-shadow: 0 2px 0 rgba(0,0,0,0.35); }
+.btn { min-height: 44px; box-sizing: border-box; padding: 10px 16px; border-radius: 9px; font-weight: 700; background: linear-gradient(#f1d489, #c99a3c); color: #20160a !important; min-width: 84px; text-align: center; box-shadow: 0 2px 0 rgba(0,0,0,0.35); }
 .btn:active { filter: brightness(1.15); transform: translateY(1px); }
 .btn.alt { background: rgba(255,255,255,0.1); color: #f6efe0 !important; box-shadow: inset 0 0 0 1px var(--line); }
 .btn.off { background: rgba(255,255,255,0.08); color: #b9b2a4 !important; box-shadow: inset 0 0 0 1px var(--line); }
 .btn.red { background: linear-gradient(#e0705e, #a8362a); color: #fff !important; }
 
 .gear { display: grid; grid-template-columns: repeat(9, 1fr); gap: 5px; margin-bottom: 10px; }
+/* nine across was 35 px a cell on a phone: five, then four */
+@media (max-width: 560px) { .gear { grid-template-columns: repeat(5, 1fr); } .gear .it { aspect-ratio: auto; height: 46px; } }
 .gear .it { font-size: 20px; border-style: dashed; color: rgba(255,255,255,0.22); }
 .gear .it.has { border-style: solid; color: #e9e4d8; }
 .stats { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-bottom: 10px; font: 600 12px/1.3 inherit; color: #cfc8ba; }
@@ -162,7 +164,7 @@ const CSS = `
 .q .o.done::before { background: var(--gold); }
 .q .o em { font-style: normal; color: #ffe08a; margin-left: auto; font: 700 13px/1.4 var(--f-num); }
 .q .rw { display: flex; gap: 12px; align-items: center; margin-top: 8px; font: 600 12px/1 inherit; color: #d9c48a; flex-wrap: wrap; }
-.q .rw .btn { margin-left: auto; padding: 8px 12px; min-width: 0; }
+.q .rw .btn { margin-left: auto; padding: 8px 16px; min-width: 0; }
 .q .rw span { display: flex; gap: 4px; align-items: center; }
 
 .mp { position: relative; flex: 1; min-height: 0; display: grid; place-items: center; padding: 10px; }
@@ -218,7 +220,7 @@ const CSS = `
 .nmx p { margin: 0; color: #cfc8ba; }
 .nmx input { font: 600 22px/1.2 var(--f-title); color: #fff0c8; background: rgba(0,0,0,0.3); border: 1px solid var(--gold); border-radius: 10px; padding: 12px 14px; text-align: center; outline: none; width: 100%; -webkit-user-select: text; user-select: text; }
 .nmx .sg { display: flex; flex-wrap: wrap; gap: 7px; justify-content: center; }
-.nmx .sg button { padding: 8px 12px; border-radius: 16px; background: rgba(255,255,255,0.08); border: 1px solid var(--line); font-weight: 600; }
+.nmx .sg button { min-height: 44px; box-sizing: border-box; padding: 8px 14px; border-radius: 22px; background: rgba(255,255,255,0.08); border: 1px solid var(--line); font-weight: 600; }
 `;
 
 const SLOTS: EquipSlot[] = ['melee', 'ranged', 'coat', 'hat', 'boots', 'charm', 'saddle', 'bridle', 'blanket'];

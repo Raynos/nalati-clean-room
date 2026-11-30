@@ -65,6 +65,8 @@ export const HUD_CSS = `
 /* ---- menu buttons */
 .h-menu { position: absolute; display: flex; gap: 8px; pointer-events: auto; }
 .h-menu button { all: unset; width: 34px; height: 34px; display: grid; place-items: center; font-size: 19px; border-radius: 50%; background: var(--ink); border: 1px solid var(--line); box-shadow: 0 2px 6px rgba(0,0,0,0.3); cursor: pointer; position: relative; -webkit-tap-highlight-color: transparent; }
+/* the disc stays small; the thumb's target is 44 px */
+.h-menu button::before { content: ""; position: absolute; inset: -4px; border-radius: 50%; }
 .h-menu button:active { transform: scale(0.92); background: rgba(233,200,118,0.3); }
 .h-menu button kbd { display: none; }
 .h-menu button .pip { position: absolute; right: -1px; top: -1px; width: 9px; height: 9px; border-radius: 50%; background: #ff5a3a; border: 1.5px solid #17131d; display: none; }

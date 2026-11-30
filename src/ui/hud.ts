@@ -79,13 +79,13 @@ const PAD: Record<'portrait' | 'landscape', Record<string, PadSpot>> = {
   landscape: {
     main: [18, 24, 82], dodge: [126, 22, 56], skill1: [104, 98, 52], jump: [34, 132, 56],
     potion: [196, 70, 46], skill3: [175, 126, 46], skill2: [136, 170, 46], swap: [62, 204, 48],
-    horse: [16, 268, 46], eagle: [128, 236, 42], aim: [190, 190, 46],
+    horse: [16, 268, 46], eagle: [128, 236, 44], aim: [190, 190, 46],
   },
 };
 /** left, bottom, size for the buttons under the left thumb. */
 const PADL: Record<'portrait' | 'landscape', Record<string, PadSpot>> = {
-  portrait: { fire2: [18, 268, 58], crouch: [20, 208, 42] },
-  landscape: { fire2: [26, 214, 56], crouch: [112, 232, 40] },
+  portrait: { fire2: [18, 268, 58], crouch: [20, 208, 44] },
+  landscape: { fire2: [26, 214, 56], crouch: [112, 232, 44] },
 };
 
 interface PadBtn {
@@ -518,7 +518,10 @@ export class Hud {
     const mainIc = fp || s.hand === 'ranged' ? s.rangedIcon : s.meleeIcon;
     const swapIc = s.hand === 'ranged' ? s.meleeIcon : s.rangedIcon;
     const horseIc = s.horseAction === 'whistle' ? 'whistle' : 'horse';
-    this.horseBtn = s.horseAction === 'whistle' ? 'whistle' : 'interact';
+    // always the whistle: beside the horse or in the saddle the game turns it into mount / dismount after prompts
+    // and offers have had their say. Sent as 'interact' it went to whoever stood nearest instead (Old Bakyt talked
+    // for three minutes and the rider never mounted; getting down by the race steward started the race)
+    this.horseBtn = 'whistle';
     if (!desktop) {
       const P = this.pad;
       this.padIcon(P.main, mainIc);
