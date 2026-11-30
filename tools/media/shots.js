@@ -562,7 +562,7 @@ const MEDIA_SHOTS = [
     await MS.lens(M, A, [-26, 2.6, 30], [0, 1, 58], { fov: 52 });
     await A.tap('whistle', M);
     await M.secs(2.4);
-  }, ['The rider with fingers to mouth, Aqboz cantering in across the meadow toward the whistle.', 'The valley floor north of the camp, (-10, 40).', 'Whistle and he comes (ZONE-DESCRIPTION.md, In the zone; the whistle in src/play/game.ts).']),
+  }, ['The rider with fingers to mouth, Aqboz cantering in across the meadow toward the whistle.', 'The valley floor north of the camp, (-10, 40).', 'Whistle and he comes (ZONE-DESCRIPTION.md, In the zone; the whistle in src/play/game.ts). Weak: rider and horse are both small and far apart.']),
   FT('race-coiling-dragon', 'Race: the Coiling Dragon Run', { hour: 10 }, async (M, A) => {
     A.progress('mq_storm');
     A.clear();
@@ -615,15 +615,15 @@ const MEDIA_SHOTS = [
     await M.secs(1.4);
     track(M, A, w, { yaw: 0.5, pitch: -0.32, zoom: 1.3 });
     await M.secs(0.4);
-  }, ['The rider crouched low in the waist-high grass of Wolf Meadows, wolves passing a few metres off without turning.', 'Wolf Meadows (-130, 70).', 'Crouch in tall grass and you are hidden (the pause panel\'s controls; concealed in src/play/riding.ts and the beast brains).']),
+  }, ['The rider crouched low in the waist-high grass of Wolf Meadows, two wolves spawned a few metres off.', 'Wolf Meadows (-130, 70).', 'Crouch in tall grass and you are hidden (the pause panel\'s controls; concealed in src/play/riding.ts and the beast brains). Weak: the wolves are lost in the grass, which is the point, but the frame does not show them.']),
   PICK('lost-lamb', 'A lost lamb', 'sq_lambs', -22, 122, [[-15, 2.6, 128], [-22, 0.3, 122]],
-    ['A lost lamb in the grass with the prompt "Pick up the lost lamb", the rider beside it.', 'The valley floor (-22, 122), one of six lambs; the side quest "Lambs Scattered".', 'World pickups that quests count (PICKUPS in src/play/placements.ts).']),
+    ['A lost lamb lying in the grass under a soft glow, the rider beside it.', 'The valley floor (-22, 122), one of six lambs; the side quest "Lambs Scattered".', 'World pickups that quests count (PICKUPS in src/play/placements.ts).']),
   PICK('petroglyph', 'A petroglyph stone', 'sq_petroglyphs', 18, -12, [[25, 2.4, -5], [18, 0.6, -12]],
-    ['A petroglyph stone, ibex and riders pecked into dark rock, with the prompt "Copy the petroglyph".', 'Beside the Panlong Road (18, -12), one of eight.', 'The Saka-era rock art of the region, collected for a side quest (sq_petroglyphs; PICKUPS in src/play/placements.ts).']),
+    ['A petroglyph stone, ibex and riders pecked into dark rock, glowing in the grass by the road.', 'Beside the Panlong Road (18, -12), one of eight.', 'The Saka-era rock art of the region, collected for a side quest (sq_petroglyphs; PICKUPS in src/play/placements.ts).']),
   PICK('snow-lotus', 'Gathering snow lotus', 'sq_lotus', -133, -165, [[-126, 2.4, -158], [-133, 0.4, -165]],
-    ['A snow lotus by the glacier lake with the prompt "Gather snow lotus".', 'The cirque of the Lake of the Sleeping Sky (-133, -165).', 'The flower the valley is named for (sq_lotus; PICKUPS in src/play/placements.ts).']),
+    ['A snow lotus glowing white among the spruce above the glacier lake, the rider on the path below.', 'The cirque of the Lake of the Sleeping Sky (-133, -165).', 'The flower the valley is named for (sq_lotus; PICKUPS in src/play/placements.ts).']),
   PICK('raider-hoard', 'A raider hoard', 'sq_vistas', 140, 40, [[147, 2.4, 47], [140, 0.5, 40]],
-    ['A raider hoard in a stone cairn with the prompt "Search the raider hoard".', 'The Field of Kings (140, 40), one of fifteen hoards across the zone.', 'Hoards hide tenge and gear all over the map (cache in PICKUPS, src/play/placements.ts).']),
+    ['A raider hoard, a chest glowing among the stones, and the "Discovered: Field of Kings" banner from walking in.', 'The Field of Kings (140, 40), one of fifteen hoards across the zone.', 'Hoards hide tenge and gear all over the map (cache in PICKUPS, src/play/placements.ts).']),
   FT('camp-life', 'Morning in the camp', { hour: 8.5 }, async (M, A) => {
     A.progress('mq_stones');
     await MS.lens(M, A, [48, 2.4, 110], [34, 1.4, 93], { rider: [42, 104, Math.atan2(-8, -11)], fov: 52 });
@@ -632,11 +632,11 @@ const MEDIA_SHOTS = [
   FT('vista-rim-of-the-sky', 'A vista found: the Rim of the Sky', { hour: 9.5, keep: true }, async (M, A) => {
     A.progress('mq_stones');
     A.place(109, -81, Math.atan2(-60, 120));
-    M.cam({ yaw: Math.atan2(60, -120) + 0.25, pitch: -0.18, zoom: 1.3 });
+    await MS.lens(M, A, [118, 6, -92], [70, -14, -40], { fov: 55 });
     await M.secs(0.3);
     A.g.bus.emit('discover', { poi: 'sky_rim' });
     await M.secs(0.6);
-  }, ['The "Discovered" banner for the Rim of the Sky over the whole lower valley, the rider at the edge.', 'The Rim of the Sky (109, -81), one of five vistas. Staged: the discover event raised by script.', 'Vistas all over (ZONE-DESCRIPTION.md); finding them is the side quest sq_vistas (VISTAS in src/play/placements.ts).']),
+  }, ['The "Discovered" banner for the Rim of the Sky and the "Look out" prompt, the lens looking down past two spruce to the roads and the camp far below.', 'The Rim of the Sky (109, -81), one of five vistas. Staged: the discover event raised by script.', 'Vistas all over (ZONE-DESCRIPTION.md); finding them is the side quest sq_vistas (VISTAS in src/play/placements.ts). Weak: the prompt covers the rider and the spruce block the view.']),
   FT('vista-eagle-rock', 'A vista found: Eagle Rock', { hour: 17.5, keep: true }, async (M, A) => {
     A.progress('mq_stones');
     A.place(230, -78, Math.atan2(-100, 80));
