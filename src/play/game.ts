@@ -916,6 +916,8 @@ export class Game {
         input.pressed.delete('attack');
       }
     }
+    // at kokpar with the goat in reach the interact press is a pull: it never puts the rider down (the whistle key still does)
+    if (riding.saddleBound) input.pressed.delete('interact');
     if (!held && input.hit('whistle') && player.canRide && (player.mounted || Math.hypot(steed.x - player.pos.x, steed.z - player.pos.z) < 3.6)) {
       input.pressed.delete('whistle');
       input.pressed.add('interact');

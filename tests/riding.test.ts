@@ -830,17 +830,24 @@ test('kokpar rules: grab only slow and close, tug can be lost, abort when leavin
   bot.speed = 3;
   r.rd.update(DT, bot.rider());
   assert.ok(kp.canGrab);
+  assert.ok(r.rd.saddleBound, 'over the goat interact is a grab, never "get down"');
   assert.ok(r.rd.grab());
   assert.equal(kp.carrier, 'player');
   // stand still and let them wrestle it off you
   bot.speed = 0;
   let lost = false;
+  let tugBound = true;
   for (let k = 0; k < 15 / DT && !lost; k++) {
     r.rd.update(DT, bot.rider(), input);
+    if (kp.tug && !r.rd.saddleBound) tugBound = false;
     lost = typeof kp.carrier === 'number';
   }
+  assert.ok(tugBound, 'in a tug interact pulls and never puts the rider down');
   assert.ok(lost, 'a rival took it in a tug');
   assert.ok(r.host.cues.includes('lost'));
+  bot.place(KOKPAR_FIELD.x - 20, KOKPAR_FIELD.z + 20, 0);
+  r.rd.update(DT, bot.rider());
+  assert.equal(r.rd.saddleBound, false, 'far from the goat interact gets down as ever');
   bot.place(KOKPAR_FIELD.x + 200, KOKPAR_FIELD.z, 0);
   r.rd.update(DT, bot.rider());
   assert.equal(r.rd.kokpar, null);

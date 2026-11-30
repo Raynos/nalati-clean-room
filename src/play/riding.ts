@@ -1114,6 +1114,20 @@ class KokparMatch {
     if (this.view.state !== 'done') this.host.onAbort?.('kokpar', reason);
   }
 
+  /**
+   * Interact means "pull" here, not "get down": the rider has the goat, is in
+   * a tug, is over the loose goat or alongside the rival who carries it. (A tug
+   * holds the horse under a canter, where interact would otherwise dismount.)
+   */
+  holdsRider(r: RiderState): boolean {
+    const v = this.view;
+    if (!this.active || v.state === 'countdown' || v.state === 'done' || !r.mounted) return false;
+    if (this.carrier === -1 || v.tug) return true;
+    if (this.carrier === -2) return Math.hypot(r.x - v.carcass.x, r.z - v.carcass.z) <= K.grabR * 2;
+    const k = this.rv[this.carrier];
+    return Math.hypot(k.x - r.x, k.z - r.z) <= K.tugR * 2;
+  }
+
   grab(r: RiderState): boolean {
     const v = this.view;
     if (!this.active || v.state !== 'play' || this.carrier !== -2 || !v.canGrab) return false;
@@ -1565,6 +1579,10 @@ export class Riding {
   /** The running kokpar match, or null. */
   get kokpar(): KokparView | null {
     return this.match.active ? this.match.view : null;
+  }
+  /** Kokpar: interact pulls for the goat now and must not put the rider down. */
+  get saddleBound(): boolean {
+    return this.match.holdsRider(this.lastRider);
   }
   /** A minigame owns the rider (bronc ride, race, kokpar). */
   get busy(): boolean {
