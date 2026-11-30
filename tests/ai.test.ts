@@ -389,6 +389,29 @@ function noViolations(sim: Sim, label: string): void {
   results.push('leash: pack chased to its leash, ran home invulnerable, healed to full');
 }
 
+// ------------------------------------------------------------ 2b. a quarry that gets clean away is given up
+
+{
+  const sim = new Sim(31);
+  const bars = sim.spawn('ak_bars', 0, 0, { group: 'ledge', homeR: 4 });
+  sim.player.x = 6;
+  sim.player.z = 0;
+  for (let k = 0; k < 180; k++) sim.step();
+  assert.ok(bars.aggro, 'the White Leopard engaged');
+  // the rider goes over the edge and is a long way off at once; the leopard is well inside its leash
+  sim.player.x = 20;
+  for (let k = 0; k < 120; k++) sim.step();
+  sim.player.x = 160;
+  sim.player.z = 90;
+  for (let k = 0; k < 60 * 26; k++) {
+    sim.step();
+    checkFinite(sim);
+  }
+  assert.ok(Math.hypot(bars.x - bars.homeX, bars.z - bars.homeZ) < 6, `home again (${Math.hypot(bars.x - bars.homeX, bars.z - bars.homeZ).toFixed(1)} m)`);
+  assert.ok(!bars.aggro && !bars.invulnerable, 'and no longer hunting');
+  results.push('given up: a named beast whose quarry got clean away went home instead of waiting where the chase broke off');
+}
+
 // ------------------------------------------------------------ 3. pack etiquette
 
 for (const mounted of [false, true]) {

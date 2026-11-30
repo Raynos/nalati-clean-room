@@ -13,7 +13,7 @@ import type { EnemyDef } from '../contract.ts';
 import { boar, leopard, wolf } from './beasts.ts';
 import { giant, guardian, khan } from './bosses.ts';
 import {
-  type Arch, MODE, canEngage, confine, dropToken, fill, goTo, holdsToken, isAttackPose, loco, mend, react, refreshToken,
+  type Arch, MODE, canEngage, confine, dropToken, fill, goTo, holdsToken, isAttackPose, loco, mend, pDist, react, refreshToken,
   ride, rideOn, setPose,
 } from './common.ts';
 import { stone, wight, wightArcher } from './dead.ts';
@@ -97,6 +97,7 @@ function initCommon(a: Actor, arch: Arch): void {
   fill(m, 'exposed', 0);
   fill(m, 'useAnc', 0);
   fill(m, 'retT', 0);
+  fill(m, 'farT', 0);
   fill(m, 'ancX', a.homeX);
   fill(m, 'ancZ', a.homeZ);
   m.inited = 1;
@@ -216,7 +217,16 @@ export function createBrain(def: EnemyDef): Brain {
           const hx = m.useAnc ? m.ancX : a.homeX;
           const hz = m.useAnc ? m.ancZ : a.homeZ;
           // (the named hold a duel twice as far from home: Kara Bek broke off at a twentieth of his life because the fight had drifted)
-          if (Math.hypot(a.x - hx, a.z - hz) > a.def.leash * (a.def.tier === 'elite' ? 2 : 1) || !canEngage(a, w)) startReturn(a, w);
+          // a quarry that has got clean away is given up: nothing waits where the chase broke off, still hunting,
+          // until the rider comes back (the White Leopard followed him off Lotus Ledge and sat at the foot of the
+          // bluff for five minutes, its quest pointing at an empty ledge)
+          if (pDist(a, w) < Math.max(40, a.def.aggro * 2.2)) m.farT = 0;
+          else if (m.farT === 0) m.farT = w.time;
+          const gone = m.farT > 0 && w.time - m.farT > 8;
+          if (Math.hypot(a.x - hx, a.z - hz) > a.def.leash * (a.def.tier === 'elite' ? 2 : 1) || !canEngage(a, w) || gone) {
+            m.farT = 0;
+            startReturn(a, w);
+          }
         }
         if (m.mode === MODE.ret) returnHome(a, w, dt);
         else arch.think(a, w, dt);
