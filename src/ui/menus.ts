@@ -61,6 +61,15 @@ const CSS = `
 .tk-opts button.accept, .tk-opts button.turnin { border-color: var(--gold); background: linear-gradient(rgba(74, 56, 22, 0.9), rgba(46, 34, 14, 0.9)); color: #fff0c8; }
 .tk-opts button.bye { color: #cfc8ba; font-weight: 500; }
 .mn[data-wide="1"] .tk-line { font-size: 17px; }
+@media (orientation: landscape) and (max-height: 560px) {
+  /* a phone on its side has no height for words and answers in one column (the name climbed over the speaker's
+     face): the speaker keeps the middle, the words run along the bottom left, the answers stack up the right */
+  .tk { padding-left: calc(var(--sl) + 18px); padding-right: calc(var(--sr) + 18px); }
+  .tk-box:has(.tk-opts button) { max-width: none; width: 100%; margin: 0; display: grid; grid-template-columns: minmax(0, 1fr) 292px; column-gap: 26px; align-items: end; }
+  .tk-box:has(.tk-opts button) > .tk-who, .tk-box:has(.tk-opts button) > .tk-rule, .tk-box:has(.tk-opts button) > .tk-line { grid-column: 1; }
+  .tk-box:has(.tk-opts button) > .tk-opts { grid-column: 2; grid-row: 1 / span 3; margin-top: 0; }
+  .tk-box:has(.tk-opts button) > .tk-next { display: none; }
+}
 .mn[data-wide="1"] .tk-who { flex-direction: row; align-items: baseline; gap: 12px; }
 
 /* ---- panels */

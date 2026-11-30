@@ -39,6 +39,8 @@ import { HALF, POIS, braidDist, streamDist } from '../world/layout.ts';
 const _f = new THREE.Vector3();
 const _aimAt = { x: 0, y: 0, z: 0 };
 
+const NO_TAGS: Game['people']['tags'] = [];
+
 export class Game {
   readonly engine: Engine;
   readonly world: World;
@@ -1258,7 +1260,8 @@ export class Game {
       fl.cornerLeft = lay === 'portrait' ? window.innerWidth - 64 : 1e9;
       fl.cornerBottom = lay === 'portrait' ? 300 : 0;
     }
-    this.combat.floaters.setTags(this.people.tags, engine.camera);
+    // in talk the panel names the speaker: no name plates or quest marks from across the camp over its words
+    this.combat.floaters.setTags(this.director.dialogue ? NO_TAGS : this.people.tags, engine.camera);
     menus.update(rawDt);
     this.fillHud(rawDt);
 
