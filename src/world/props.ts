@@ -1097,6 +1097,10 @@ export class Props {
       this.cairn(sr.x + 4.6, sr.z + 3.4, 1.3, 1.2, 0);
     }
 
+    // ---- the goat track to Lotus Ledge: a hunter's cairn with a few blue rags at its foot, the one mark that
+    // the thread of bare earth up the bluff goes anywhere
+    this.cairn(-239.6, -136.4, 1.0, 1.0, 3);
+
     // ---- Tengri's Table: the sky's own ground. Standing stones ring the rim, a tall pole flying the sky's blue
     // between each pair; three ovoo among them; a circle of flat stones at the heart where the storm is called
     // down; and under the crag the Table itself, a slab on four stones with the tallest pole behind it. The floor

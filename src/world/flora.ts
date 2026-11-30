@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { MeshBuilder, col, paintMaterial } from '../gfx/materials.ts';
 import { fbm, hash2, lerp, makeRng, smoothstep } from '../core/math.ts';
 import type { Engine } from '../core/engine.ts';
-import { type Zone, CELL, GRID_MIN, GRID_N, MARSH, SHALLOWS, WATER_Y, baseHeight, farForest, farGrove, getPoi, marshAt, nearPad, newSurface } from './layout.ts';
+import { type Zone, CELL, GRID_MIN, GRID_N, MARSH, SHALLOWS, WATER_Y, baseHeight, farForest, farGrove, getPoi, marshAt, nearLedgeTrack, nearPad, skyRideDist, newSurface } from './layout.ts';
 import { G } from '../gfx/globals.ts';
 import { MASK_N, maskData } from './terrain.ts';
 
@@ -683,7 +683,7 @@ export class Flora {
         const jz = z + (hash2(ix, iz, 42) - 0.5) * step * 0.95;
         zone.surfaceAt(jx, jz, s);
         const r = hash2(ix, iz, 43);
-        if (s.forest > 0.35 && r < s.forest * 0.92 && zone.roadDistAt(jx, jz) > 5.5 && !nearPad(jx, jz, 3) && zone.waterDepthAt(jx, jz) <= 0) {
+        if (s.forest > 0.35 && r < s.forest * 0.92 && zone.roadDistAt(jx, jz) > 5.5 && !nearPad(jx, jz, 3) && !nearLedgeTrack(jx, jz, 3) && skyRideDist(jx, jz) > 5.2 && zone.waterDepthAt(jx, jz) <= 0) {
           const y = zone.heightAt(jx, jz);
           const big = fbm(jx * 0.03, jz * 0.03, 2, 44);
           // shorter and sparser toward the treeline
@@ -744,7 +744,7 @@ export class Flora {
         const iz = Math.round(z / rstep);
         const jx = x + (hash2(ix, iz, 61) - 0.5) * rstep;
         const jz = z + (hash2(ix, iz, 62) - 0.5) * rstep;
-        if (zone.roadDistAt(jx, jz) < 4 || nearPad(jx, jz, -3)) continue;
+        if (zone.roadDistAt(jx, jz) < 4 || nearPad(jx, jz, -3) || nearLedgeTrack(jx, jz, 5.5) || skyRideDist(jx, jz) < 5) continue;
         zone.surfaceAt(jx, jz, s);
         const r = hash2(ix, iz, 63);
         let size = 0;

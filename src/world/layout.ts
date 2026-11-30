@@ -577,9 +577,66 @@ export function baseHeight(x: number, z: number): number {
     const d = Math.hypot(x - HUT_SPUR.x - t * HUT_SPUR.dx, z - HUT_SPUR.z - t * HUT_SPUR.dz);
     if (d < 11) h = lerp(Math.max(h, lerp(32.2, 11.6, t) + (fbm(x * 0.1, z * 0.1, 2, 24) - 0.5) * 0.4), h, smoothstep(3.5, 11, d));
   }
+  // --- the goat track to Lotus Ledge: a bench cut slantwise up the bluff's south face, from the valley's upper
+  // meadow to the ledge's east end (every way up was a 50 degree bank, and the White Leopard's mark stood where
+  // no one could come at it)
+  if (x > -244 && x < -199 && z > -152 && z < -133 && ledgeTrack(x, z) < 4.4) {
+    h = lerp(LT.y + (fbm(x * 0.2, z * 0.2, 2, 27) - 0.5) * 0.25, h, smoothstep(1.2, 4.4, LT.d));
+  }
   return h;
 }
 const padY: number[] = [];
+/** The goat track up to Lotus Ledge: its line on the ground, climbing evenly from the meadow to the ledge. */
+export const LEDGE_TRACK: Array<[number, number]> = [
+  [-237, -139], [-230, -140.2], [-226, -141.4], [-222, -141], [-218, -139.2], [-214, -139.1], [-210, -140.2], [-207.5, -142], [-205.5, -145.5],
+];
+const LEDGE_TRACK_Y: [number, number] = [66, 84];
+const LT = { d: 0, y: 0 };
+/** The ride cut through the spruce wood south of the tarn, where the Sky Circuit turns for home: its line. */
+export const SKY_RIDE: Array<[number, number]> = [[142, -230], [126, -226], [136, -208], [134.6, -202]];
+/** Distance to the centre line of the ride through the tarn wood (999 when nowhere near). */
+export function skyRideDist(x: number, z: number): number {
+  if (x < 112 || x > 156 || z < -244 || z > -190) return 999;
+  let best = 999;
+  for (let i = 1; i < SKY_RIDE.length; i++) {
+    const ax = SKY_RIDE[i - 1][0];
+    const az = SKY_RIDE[i - 1][1];
+    const dx = SKY_RIDE[i][0] - ax;
+    const dz = SKY_RIDE[i][1] - az;
+    const t = clamp(((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz), 0, 1);
+    best = Math.min(best, Math.hypot(x - ax - t * dx, z - az - t * dz));
+  }
+  return best;
+}
+/** True within `margin` metres of the goat track's centre line: nothing may stand in the way up. */
+export function nearLedgeTrack(x: number, z: number, margin: number): boolean {
+  return x > -244 && x < -199 && z > -152 && z < -133 && ledgeTrack(x, z) < margin;
+}
+/** Distance to the goat track's centre line; LT.y is the track's height abreast of the point. */
+export function ledgeTrack(x: number, z: number): number {
+  let best = Infinity;
+  let at = 0;
+  let run = 0;
+  let total = 0;
+  for (let i = 1; i < LEDGE_TRACK.length; i++) {
+    const ax = LEDGE_TRACK[i - 1][0];
+    const az = LEDGE_TRACK[i - 1][1];
+    const dx = LEDGE_TRACK[i][0] - ax;
+    const dz = LEDGE_TRACK[i][1] - az;
+    const len = Math.hypot(dx, dz);
+    const t = clamp(((x - ax) * dx + (z - az) * dz) / (len * len), 0, 1);
+    const d = Math.hypot(x - ax - t * dx, z - az - t * dz);
+    if (d < best) {
+      best = d;
+      at = run + t * len;
+    }
+    run += len;
+    total = run;
+  }
+  LT.d = best;
+  LT.y = lerp(LEDGE_TRACK_Y[0], LEDGE_TRACK_Y[1], at / total);
+  return best;
+}
 /** The spur below the eagle hunter's clearing: from the shelf's edge, east-south-east and down. */
 const HUT_SPUR = { x: -75.4, z: -101.8, dx: 19.5, dz: 14 };
 
@@ -794,6 +851,10 @@ export class Zone {
     if (onRidge) pad = Math.max(pad, (1 - smoothstep(0.7, 2.4, ridgeD + (n2 - 0.5) * 1.8)) * 0.6);
     // before the Grey Mother's den the grass is worn to earth by the pack's coming and going
     pad = Math.max(pad, (1 - smoothstep(5, 9.5, Math.hypot(x + 201, z - 104) + (n2 - 0.5) * 5)) * 0.85);
+    // the goat track to Lotus Ledge: a thread of bare earth up the bluff, the one sign there is a way
+    if (x > -244 && x < -199 && z > -152 && z < -133) pad = Math.max(pad, (1 - smoothstep(0.5, 1.5, ledgeTrack(x, z) + (n2 - 0.5) * 0.9)) * 0.8);
+    // the ride through the tarn wood: hooves have worn a line of earth between the trunks
+    pad = Math.max(pad, (1 - smoothstep(0.6, 2.2, skyRideDist(x, z) + (n2 - 0.5) * 1.6)) * 0.6);
     // the heart of Tengri's Table: where the storm is called down nothing grows
     pad = Math.max(pad, (1 - smoothstep(3.4, 7, Math.hypot(x - STORM_TABLE.x, z - STORM_TABLE.z) + (n2 - 0.5) * 3.5)) * 0.75);
     out.pad = pad;
