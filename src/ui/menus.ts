@@ -7,6 +7,7 @@ import type { Logic, UseEffect } from '../game/logic.ts';
 import type { Director } from '../play/director.ts';
 import type { Input } from '../core/input.ts';
 import { POIS } from '../world/layout.ts';
+import { PICKUPS, VISTAS } from '../play/placements.ts';
 import { icon, hasIcon } from './icons.ts';
 
 export type Panel = '' | 'bag' | 'quests' | 'map' | 'pause' | 'shop' | 'board' | 'name';
@@ -138,6 +139,24 @@ const CSS = `
 
 .mp { position: relative; flex: 1; min-height: 0; display: grid; place-items: center; padding: 10px; }
 .mp canvas { max-width: 100%; max-height: 100%; aspect-ratio: 1; border-radius: 10px; border: 1px solid rgba(233, 200, 118, 0.5); box-shadow: 0 6px 20px rgba(0,0,0,0.5); touch-action: none; }
+.mp-wrap { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.zp { flex: none; display: grid; gap: 8px; padding: 2px 18px 14px; }
+.zp-h { display: flex; align-items: baseline; justify-content: space-between; font: 600 11px/1 inherit; letter-spacing: 0.18em; text-transform: uppercase; color: var(--gold); padding-bottom: 7px; border-bottom: 1px solid var(--line); }
+.zp-h b { font: 700 21px/1 var(--f-num); letter-spacing: 0; color: #ffeec4; }
+.zp-r { display: grid; grid-template-columns: 108px minmax(0, 1fr) 42px; align-items: center; gap: 10px; font-size: 13px; color: #d9d2c4; white-space: nowrap; }
+.zp-r > b { display: block; height: 6px; border-radius: 3px; background: rgba(255, 255, 255, 0.1); overflow: hidden; }
+.zp-r > b i { display: block; height: 100%; border-radius: 3px; background: linear-gradient(90deg, #a87a30, #ffd766); }
+.zp-r.full > b i { background: linear-gradient(90deg, #6fbf7c, #b4f0a8); }
+.zp-r em { font: 700 13px/1 var(--f-num); font-style: normal; text-align: right; color: #fff0c8; }
+.zp-m { display: flex; gap: 7px; }
+.zp-m u { display: block; width: 13px; height: 13px; border-radius: 50%; border: 1.5px solid rgba(255, 255, 255, 0.28); }
+.zp-m u.bronze { background: #c98a55; border-color: #e9b27e; }
+.zp-m u.silver { background: #cfd5dd; border-color: #fff; }
+.zp-m u.gold { background: #ffd766; border-color: #fff3c0; box-shadow: 0 0 6px rgba(255, 215, 102, 0.7); }
+@media (orientation: landscape) and (max-height: 560px) {
+  .mp-wrap { flex-direction: row; }
+  .zp { width: 286px; align-content: center; padding: 8px 20px 8px 2px; }
+}
 .mp-leg { flex: none; display: flex; flex-wrap: wrap; gap: 4px 14px; padding: 8px 14px 12px; font-size: 12px; color: #cfc8ba; border-top: 1px solid var(--line); }
 .mp-leg span { display: flex; align-items: center; gap: 5px; }
 .mp-leg i { width: 9px; height: 9px; border-radius: 50%; display: block; }
@@ -472,7 +491,7 @@ export class Menus {
       const rows = act.map((p) => this.quest(L.data.quests[p.id], 'log')).join('');
       html = `${this.head('Journal')}<div class="pn-body">${rows || '<div class="pn-empty">No tasks. The steppe is wide: ride and listen.</div>'}</div>`;
     } else if (this.open === 'map') {
-      html = `${this.head('Nalati Grasslands')}<div class="mp"><canvas></canvas></div><div class="mp-leg"><span><i style="background:#ffd766;border-radius:2px;transform:rotate(45deg)"></i>Quest</span><span><i style="background:#fff"></i>You</span><span><i style="background:#8af09a"></i>Camp &amp; people</span><span><i style="background:#ffb07a"></i>Dangers</span><span><i style="background:#9ad0ff"></i>Vistas</span></div>`;
+      html = `${this.head('Nalati Grasslands')}<div class="mp-wrap"><div class="mp"><canvas></canvas></div>${this.zoneProgress()}</div><div class="mp-leg"><span><i style="background:#ffd766;border-radius:2px;transform:rotate(45deg)"></i>Quest</span><span><i style="background:#fff"></i>You</span><span><i style="background:#8af09a"></i>Camp &amp; people</span><span><i style="background:#ffb07a"></i>Dangers</span><span><i style="background:#9ad0ff"></i>Vistas</span></div>`;
     } else if (this.open === 'pause') {
       const s = this.d.input.settings;
       html = `${this.head('Rest a Moment')}<div class="pn-body">
@@ -602,6 +621,35 @@ export class Menus {
         return;
     }
     this.render();
+  }
+
+  /** How much of the zone the rider has seen and done: what the map is opened to find out. */
+  private zoneProgress(): string {
+    const L = this.d.logic;
+    const quests = Object.values(L.data.quests);
+    const done = (kind: string): [number, number] => {
+      const l = quests.filter((q) => q.kind === kind);
+      return [l.filter((q) => L.questState(q.id) === 'done').length, l.length];
+    };
+    const places = POIS.filter((p) => p.kind !== 'entrance');
+    const total = (kind: string): number => PICKUPS.filter((p) => p.kind === kind).length;
+    const rows: Array<[string, number, number]> = [
+      ['Story', ...done('main')],
+      ['Side quests', ...done('side')],
+      ['Places found', places.filter((p) => p.known || L.isDiscovered(p.id)).length, places.length],
+      ['Vistas', VISTAS.filter((v) => L.isDiscovered(v.poi)).length, VISTAS.length],
+      ['Raider hoards', Math.min(L.pickupCount('cache'), total('cache')), total('cache')],
+      ['Petroglyphs', Math.min(L.pickupCount('petroglyph'), total('petroglyph')), total('petroglyph')],
+    ];
+    const acts = Object.values(L.data.activities);
+    const won = acts.filter((a) => L.medal(a.id) !== 'none').length;
+    const all = rows.reduce((t, r) => t + r[1] / Math.max(1, r[2]), 0) + won / Math.max(1, acts.length);
+    const pct = Math.round((all / (rows.length + 1)) * 100);
+    const bars = rows
+      .map(([name, have, need]) => `<div class="zp-r${have >= need ? ' full' : ''}"><span>${name}</span><b><i style="width:${Math.round((have / Math.max(1, need)) * 100)}%"></i></b><em>${have}/${need}</em></div>`)
+      .join('');
+    const pips = acts.map((a) => `<u class="${L.medal(a.id)}"></u>`).join('');
+    return `<div class="zp"><div class="zp-h"><span>Zone completion</span><b>${pct}%</b></div>${bars}<div class="zp-r"><span>Medals</span><div class="zp-m">${pips}</div><em>${won}/${acts.length}</em></div></div>`;
   }
 
   private drawMap(): void {
