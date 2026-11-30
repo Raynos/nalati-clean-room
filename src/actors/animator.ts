@@ -7,7 +7,7 @@
 // (+ for the left limb, - for the right). Forearm and shin flex with x
 // (forearm negative, shin positive).
 
-import { BONE, BONE_COUNT, REST, type Human } from './humanoid.ts';
+import { BONE, BONE_COUNT, LID_OPEN, REST, type Human } from './humanoid.ts';
 
 const D = Math.PI / 180;
 const NV = BONE_COUNT * 3 + 3; // 18 joints + hip offset (metres)
@@ -238,10 +238,14 @@ export class HumanAnimator {
   private tmp = new Float32Array(NV);
   private first = true;
   private lastSin = 0;
+  private blinkT = 1;
+  private blinkN = 0;
 
   constructor(h: Human, seed = Math.random()) {
     this.h = h;
     this.time = seed * 50;
+    this.blinkT = 0.4 + (seed % 1) * 3;
+    this.blinkN = Math.floor((seed % 1) * 11);
   }
 
   private set(j: number, x: number, y = 0, z = 0, w = 1): void {
@@ -571,6 +575,14 @@ export class HumanAnimator {
     const hips = bones[BONE.hips];
     const r = REST[BONE.hips];
     hips.position.set(r[0] + cur[MV], r[1] + cur[MV + 1], r[2] + cur[MV + 2]);
+    // eyes: a blink every few seconds (now and then two together), shut for good in death
+    this.blinkT -= dt;
+    if (this.blinkT < -0.14) {
+      this.blinkN = (this.blinkN * 7 + 3) % 11;
+      this.blinkT = this.blinkN === 4 ? 0.16 : 2.2 + this.blinkN * 0.37;
+    }
+    const shut = s.dead > 0 ? 1 : this.blinkT < 0 ? Math.sin((-this.blinkT / 0.14) * Math.PI) : 0;
+    this.h.lid.scale.y = LID_OPEN + (1 - LID_OPEN) * Math.min(1, shut * 1.5);
     void this.tmp;
   }
 }

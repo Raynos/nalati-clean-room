@@ -14,6 +14,10 @@ export const BONE = {
   thighL: 12, shinL: 13, footL: 14, thighR: 15, shinR: 16, footR: 17,
 } as const;
 export const BONE_COUNT = 18;
+/** One more bone, outside the animated set: the eyelids, squashed flat into the lash line until a blink lets them down. */
+export const LID_BONE = 18;
+export const LID_Y = 1.7122;
+export const LID_OPEN = 0.03;
 const PARENT = [-1, 0, 1, 2, 3, 4, 3, 6, 7, 3, 9, 10, 1, 12, 13, 1, 15, 16];
 /** Rest positions in model space. */
 export const REST: Array<[number, number, number]> = [
@@ -559,6 +563,10 @@ export function buildHumanGeometry(L: HumanLook): THREE.BufferGeometry {
         blob(b, ex - 0.0012 * s + En.x * 0.0052, 1.7038, ez + En.z * 0.0052, 0.0066, 0.0074, 0.003, col(0x1c110b), B.head, 0, 0, ea);
         blob(b, ex - 0.0012 * s + 0.0022 + En.x * 0.0082, 1.7066, ez + En.z * 0.0082, 0.0017, 0.0017, 0.001, col(0xffffff), B.head, 0.6, 0, ea);
         blob(b, ex + En.x * 0.003, 1.7124, ez + En.z * 0.003, 0.0188, 0.0026, 0.0062, col(L.hair === 0xe8e4dc || L.hair > 0xb0b0b0 ? 0x3a2e28 : 0x120c0a), B.head, 0, 0, ea, 0.1 * s);
+        b.bone = [LID_BONE, LID_BONE, 0];
+        b.push().translate(ex + En.x * 0.0022, LID_Y - 0.0092, ez + En.z * 0.0022).rotate(0, ea, 0).scale(0.0172, 0.0098, 0.0082);
+        b.add(_ico, col(L.skin, 0.9), [fpHide, 0]);
+        b.pop();
         // the lower lid: a breath of shadow, so the white does not float
         blob(b, ex + En.x * 0.0026, 1.6958, ez + En.z * 0.0026, 0.015, 0.0015, 0.0055, col(L.skin, 0.66), B.head, 0, 0, ea, 0.04 * s);
       } else {
@@ -802,6 +810,8 @@ export class Human {
   readonly root = new THREE.Group();
   readonly mesh: THREE.SkinnedMesh;
   readonly bones: THREE.Bone[] = [];
+  /** The eyelids: scale.y from LID_OPEN (open) to 1 (shut). */
+  readonly lid = new THREE.Bone();
   readonly material: THREE.ShaderMaterial;
   readonly look: HumanLook;
   readonly scale: number;
@@ -851,10 +861,15 @@ export class Human {
       this.bones.push(bone);
       if (p >= 0) this.bones[p].add(bone);
     }
+    this.lid.position.set(0, LID_Y - REST[BONE.head][1], 0);
+    this.bones[BONE.head].add(this.lid);
+    this.bones.push(this.lid);
     this.mesh = new THREE.SkinnedMesh(geo, this.material);
     this.mesh.frustumCulled = false;
     this.mesh.add(this.bones[0]);
     this.mesh.bind(new THREE.Skeleton(this.bones));
+    // after the bind: the lids are modelled shut, and open by being squashed
+    this.lid.scale.y = LID_OPEN;
     this.scale = look.height ?? 1;
     this.root.scale.setScalar(this.scale);
     this.root.add(this.mesh);
