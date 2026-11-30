@@ -515,6 +515,14 @@ export class Game {
       this.logic.save();
     };
     window.addEventListener('pagehide', keep);
+    // a phone dims and locks after half a minute without a touch: reading a long tale, a courier ride on a loose
+    // rein and the ending are all longer. Asked for on a touch (the browser wants a gesture) and again on coming back.
+    const wake = (): void => {
+      const nav = navigator as Navigator & { wakeLock?: { request(type: 'screen'): Promise<unknown> } };
+      if (document.visibilityState === 'visible') void nav.wakeLock?.request('screen').catch(() => {});
+    };
+    window.addEventListener('pointerdown', wake, { once: true });
+    document.addEventListener('visibilitychange', wake);
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState !== 'hidden') return;
       keep();
