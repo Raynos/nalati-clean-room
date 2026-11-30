@@ -59,6 +59,9 @@ export const RIDING = {
   countdown: 3,
   /** Offer prompt radius around a start post. */
   offerR: 8,
+  /** After a race or courier ride ends its post offers nothing for this long, and until the rider has moved this far. */
+  offerQuiet: 8,
+  offerQuietR: 6,
   kokpar: {
     match: 120,
     fieldR: 28,
@@ -1479,6 +1482,13 @@ export class Riding {
   private time = 0;
   private frame = 0;
   private herdAcc = 0;
+  /** The post of the race that just ended, kept quiet so a press meant for the horse does not start it again. */
+  private quietId = '';
+  private quietT = 0;
+  private quietX = 0;
+  private quietZ = 0;
+  private quietMoved = false;
+  private wasRacing = false;
   private lastRider: RiderState = { x: 0, y: 0, z: 0, yaw: 0, vx: 0, vz: 0, speed: 0, mounted: false, alive: true };
 
   constructor(logic: Logic, bus: Bus, host: RidingHost, opts: RidingOpts = {}) {
@@ -1689,6 +1699,15 @@ export class Riding {
     // activities
     if (this.raceRun.active) this.raceRun.update(dt, rider);
     if (this.match.active) this.match.update(dt, rider, input);
+    const racing = this.raceRun.active && this.raceRun.view.state !== 'done';
+    if (this.wasRacing && !racing) {
+      this.quietId = this.raceRun.view.id;
+      this.quietT = this.time;
+      this.quietX = rider.x;
+      this.quietZ = rider.z;
+      this.quietMoved = false;
+    }
+    this.wasRacing = racing;
     this.updateOffer(rider);
   }
 
@@ -1722,13 +1741,17 @@ export class Riding {
 
   private updateOffer(r: RiderState): void {
     this.offer = null;
+    if (this.quietId) {
+      if (Math.hypot(r.x - this.quietX, r.z - this.quietZ) >= RIDING.offerQuietR) this.quietMoved = true;
+      if (this.quietMoved && this.time - this.quietT >= RIDING.offerQuiet) this.quietId = '';
+    }
     if (this.busy || !r.alive || this.taming.phase === 'naming') return;
     let best: ActivityOffer | null = null;
     let bd = Infinity;
     for (const o of this.offers.values()) {
       const d = Math.hypot(r.x - o.x, r.z - o.z);
       const reach = o.kind === 'kokpar' ? KOKPAR_FIELD.r + 4 : RIDING.offerR;
-      if (d > reach || d >= bd || !this.available(o.id)) continue;
+      if (d > reach || d >= bd || o.id === this.quietId || !this.available(o.id)) continue;
       best = o;
       bd = d;
     }

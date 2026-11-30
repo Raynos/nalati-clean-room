@@ -454,6 +454,45 @@ test('offers: near a start post with a horse, mounted or not', () => {
   assert.ok((r.rd.offer as { id: string } | null)?.id !== 'courier_lotus');
 });
 
+test('offers: a race just ended keeps its post quiet for 8 s and until the rider has moved 6 m', () => {
+  const r = rig(HORSE_STATE());
+  const bot = new BotHorse();
+  const s = RACE_ROUTES.race_valley.start;
+  bot.place(s.x, s.z, 0);
+  const run = (sec: number): void => {
+    for (let k = 0; k < sec / DT; k++) r.rd.update(DT, bot.rider());
+  };
+  const offerId = (): string | undefined => r.rd.offer?.id;
+  const quitAtPost = (): void => {
+    bot.place(s.x, s.z, 0);
+    r.rd.update(DT, bot.rider());
+    assert.ok(r.rd.start('race_valley'));
+    run(3.2);
+    r.rd.abort('cancelled');
+    run(DT);
+  };
+  quitAtPost();
+  assert.equal(r.rd.race, null);
+  run(3);
+  assert.equal(r.rd.offer, null, 'quiet right after the run');
+  bot.place(s.x + 7, s.z, 0);
+  run(DT);
+  bot.place(s.x + 1, s.z, 0);
+  run(DT);
+  assert.equal(r.rd.offer, null, 'still quiet inside 8 s');
+  run(5.5);
+  assert.equal(offerId(), 'race_valley', 'offered again after 8 s and a move away');
+  // standing still where it ended keeps it quiet; a few strides away and back brings it back
+  quitAtPost();
+  run(12);
+  assert.equal(r.rd.offer, null, 'not moved: quiet');
+  bot.place(s.x - 6.5, s.z, 0);
+  run(DT);
+  bot.place(s.x, s.z, 0);
+  run(DT);
+  assert.equal(offerId(), 'race_valley');
+});
+
 // ------------------------------------------------------------ the courier
 
 test('courier: the Lotus Ride completes the mq_courier objective (any finish), medal is a bonus', () => {
