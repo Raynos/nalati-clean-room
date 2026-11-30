@@ -150,17 +150,18 @@ const SKY_LAP: XZ[] = [
  * Checkpoint routes, generated from the roads where they follow one.
  * race_valley: north up the River Road, round the crossroads cairn, back
  *   down the valley past the post, along the Camp Path through Aq Bulaq and
- *   back over the open valley floor to the finish at the cairn (about 470 m).
+ *   back over the open valley floor to the finish at the cairn (about 440 m).
  * race_dragon: up the Coiling Dragon switchbacks, round the turn post out on
  *   the Rim of the Sky, and back down (about 600 m).
  * race_sky: two laps of the Sky Grasslands: the Running Ground, the south
  *   meadow, past Mirror Tarn and back up the last rise (about 670 m).
  * courier_lotus: Aq Bulaq camp to the crossroads, up the Snow Lotus Trail to
- *   the eagle hunter's hut (about 330 m).
+ *   the eagle hunter's hut (about 290 m).
  */
 export const RACE_ROUTES: Record<string, RouteDef> = {
   race_valley: makeRoute('race_valley', dedupe([
-    [-9, 62], ...roadPath('south', -3, 42, 1, 8, 30), [8, -4], [0, -12], [-8, -4], ...roadPath('south', -2, 24, -9, 114, 35),
+    // the road leg ends where the Camp Path leaves it (a gate further north sat behind the turn and cried "missed" on a clean run)
+    [-9, 62], ...roadPath('south', -3, 42, 1, 8, 30), [8, -4], [0, -12], [-8, -4], ...roadPath('south', -2, 24, -9, 100, 35),
     ...roadPath('camp', -8, 100, 86, 104, 30), [96, 84], [98, 64], [66, 40], [30, 20], [6, 8],
   ]), 1, 3),
   race_dragon: makeRoute('race_dragon', dedupe([
@@ -169,7 +170,7 @@ export const RACE_ROUTES: Record<string, RouteDef> = {
   ]), 1, 2),
   race_sky: makeRoute('race_sky', [[146, -124], ...SKY_LAP, ...SKY_LAP], 2, 3),
   courier_lotus: makeRoute('courier_lotus', [...dedupe([
-    [30, 94], ...roadPath('camp', 36, 94, -8, 100, 30), ...roadPath('south', -9, 110, -3, 20, 40), [-6, 5], ...roadPath('west', -12, 2, -31, 2, 40),
+    [30, 94], ...roadPath('camp', 36, 94, -8, 100, 30), ...roadPath('south', -9, 100, -3, 20, 40), [-6, 5], ...roadPath('west', -12, 2, -31, 2, 40),
     // the last leg keeps to the trail's own ramp and turns in at the hut (the gate stood on top of a 55 degree bank above the one before it)
     ...roadPath('lotus', -31, 2, -90, -102, 30),
   ]), [-84, -105]], 1, 0),

@@ -250,6 +250,24 @@ test('race routes: gold is reachable at a gallop, the medal times mean something
   }
 });
 
+test('race routes: every gate lies ahead of the last (no leg doubles back on the one before)', () => {
+  // a gate that sits back along the previous leg flashes "Missed a gate" on a clean run
+  for (const id in RACE_ROUTES) {
+    const r = RACE_ROUTES[id];
+    const p: Array<[number, number]> = [[r.start.x, r.start.z], ...r.cps.map((c): [number, number] => [c.x, c.z])];
+    for (let i = 1; i < p.length - 1; i++) {
+      const ax = p[i][0] - p[i - 1][0];
+      const az = p[i][1] - p[i - 1][1];
+      const bx = p[i + 1][0] - p[i][0];
+      const bz = p[i + 1][1] - p[i][1];
+      const la = Math.hypot(ax, az);
+      const lb = Math.hypot(bx, bz);
+      const turn = (Math.acos(clamp((ax * bx + az * bz) / (la * lb), -1, 1)) * 180) / Math.PI;
+      assert.ok(!(turn > 120 && Math.min(la, lb) < 20), `${id}: gate ${i} turns back ${turn.toFixed(0)} deg within ${Math.min(la, lb).toFixed(0)} m`);
+    }
+  }
+});
+
 // ------------------------------------------------------------ races
 
 interface RaceRun {
@@ -330,6 +348,7 @@ for (const id of ['race_valley', 'race_dragon', 'race_sky']) {
     assert.equal(fast.rig.host.countdown.join(','), '3,2,1,0', 'countdown beats');
     assert.equal(fast.rig.host.frozen, false, 'released after the countdown');
     assert.equal(fast.rig.host.checkpoints, RACE_ROUTES[id].cps.length - 1);
+    assert.equal(fast.rig.host.missed, 0, 'a clean run never hears "Missed a gate"');
     assert.equal(fast.rig.logic.medal(id), 'gold');
     assert.equal(fast.rig.logic.bestScore(id), fast.result!.score);
     const ev = fast.rig.events.find((e) => e.type === 'activity:done');
