@@ -139,6 +139,15 @@ export function makeTouch(g, log) {
     const id = ID.padBase + Object.keys(g.hud.pad).indexOf(pid);
     pe('pointerdown', id, at.x, at.y, at.hit);
     T.held.set(pid, { id, x: at.x, y: at.y, x0: at.x, y0: at.y, el: at.hit });
+    // the horse button pressed with a prompt or an activity offer in reach: watch what it does
+    if (pid === 'horse' && !T.probe) {
+      const pr = g.director.prompt;
+      const off = g.riding.offer && !g.riding.busy ? g.riding.offer : null;
+      if (pr || off) {
+        const sd = Math.hypot(g.steed.x - g.player.pos.x, g.steed.z - g.player.pos.z);
+        T.probe = { n: 0, pills: T.stats.pillTaps ?? 0, busy: !!g.riding.busy, mounted: g.player.mounted, near: sd < 3.6, what: pr ? `prompt '${pr.text}'` : `${off.kind} offer '${off.name}'`, sends: g.hud.horseBtn };
+      }
+    }
     T.stats.padPresses[pid] = (T.stats.padPresses[pid] ?? 0) + 1;
     return true;
   }
@@ -161,6 +170,27 @@ export function makeTouch(g, log) {
   }
 
   // ---------------------------------------------------------------- one frame of thumbs
+
+  function probeFrame() {
+    const P = T.probe;
+    if (!P || ++P.n < 20) return;
+    T.probe = null;
+    const dlg = !!g.director.dialogue;
+    // an activity the bot started itself with a tap on the prompt pill in the same moment is not the horse button's
+    const ownTap = (T.stats.pillTaps ?? 0) > P.pills;
+    const act = P.busy || ownTap ? '' : g.riding.race ? 'a race' : g.riding.kokpar ? 'kokpar' : g.riding.busy ? 'an activity' : '';
+    const changed = g.player.mounted !== P.mounted;
+    const verb = P.mounted ? 'dismount' : P.near ? 'mount' : 'whistle';
+    const bad = dlg || act || ((verb === 'mount' || verb === 'dismount') && !changed);
+    const line = `horse button (${P.sends}) to ${verb} beside the ${P.what}: ${changed ? (P.mounted ? 'got down' : 'got up') : 'no change of saddle'}${dlg ? ', OPENED A CONVERSATION' : ''}${act ? ', STARTED ' + act.toUpperCase() : ''}${ownTap ? ` (the prompt pill was tapped too; race ${!!g.riding.race}, kokpar ${!!g.riding.kokpar})` : ''}`;
+    const st = (T.stats.horseProbe = T.stats.horseProbe || { ok: 0, bad: 0, lines: [] });
+    if (bad) st.bad++;
+    else st.ok++;
+    if (st.lines.length < 40) st.lines.push(`${(window.__bot?.t ?? 0).toFixed(1)}s ${line}`);
+    log(`TOUCH ${bad ? 'HORSE BAD' : 'horse ok'}: ${line}`);
+  }
+
+  T.probeFrame = probeFrame;
 
   T.apply = (C, ctl) => {
     // taps from last frame come up

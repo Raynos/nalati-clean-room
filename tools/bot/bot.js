@@ -109,6 +109,7 @@ let T = null; // the thumbs (--touch)
 function applyCtl() {
   const input = g.input;
   if (T) {
+    T.probeFrame();
     // a menu, a conversation or a card holds the game: every finger comes off the play area
     if (input.blocked) T.release();
     else T.apply(C);
@@ -367,7 +368,7 @@ function* mountUp() {
       continue;
     }
     const off = g.riding.offer && !g.riding.busy ? g.riding.offer : null;
-    if (T && (pr || off) && d < 6) {
+    if (T && (pr || off) && d < 6 && g.hud.horseBtn === 'interact') {
       // by touch the horse button beside the horse is "interact", and an NPC's prompt or a race post takes that
       // first (the whistle key is turned into a mount only after them): walk out of their reach, then mount
       if (pr) T.finding('game', 'horse button talks instead of mounting', `the prompt '${pr.text}' is up; the horse button sends interact`);
@@ -409,7 +410,7 @@ function* dismount() {
     // first (the whistle key is turned into a dismount only after them): ride clear of them, then get down
     const off = g.riding.offer && !g.riding.busy ? g.riding.offer : null;
     const pr = g.director.prompt;
-    if (T && (off || pr) && away < 15) {
+    if (T && (off || pr) && away < 15 && g.hud.horseBtn === 'interact') {
       T.finding('game', off ? `horse button would start ${off.kind} '${off.name}' instead of dismounting` : 'horse button talks instead of dismounting', off ? `offer ${off.id} in reach` : `the prompt '${pr.text}' is up`);
       const it = pr ? g.director.byId && g.director.byId.get(pr.id) : null;
       const ox = it ? it.x : off ? off.x : P().x;
