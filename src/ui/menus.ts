@@ -193,14 +193,15 @@ const CSS = `
 
 .set { display: flex; align-items: center; gap: 12px; padding: 10px 2px; border-bottom: 1px solid rgba(255,255,255,0.07); }
 .set label { flex: 1; font-weight: 600; }
-.set input[type=range] { flex: 1.3; accent-color: #e9c876; height: 28px; }
+.set input[type=range] { flex: 1.3; accent-color: #e9c876; height: 44px; margin: -8px 0; }
 .set .tg { width: 52px; height: 30px; border-radius: 15px; background: rgba(255,255,255,0.14); position: relative; flex: none; }
+.set .tg::before { content: ""; position: absolute; inset: -7px 0; }
 .set .tg::after { content: ""; position: absolute; left: 3px; top: 3px; width: 24px; height: 24px; border-radius: 50%; background: #f6efe0; transition: transform 0.15s; }
 .set .tg.on { background: #c99a3c; } .set .tg.on::after { transform: translateX(22px); }
 .pn-btns { display: flex; flex-direction: column; gap: 9px; margin-top: 16px; }
 .pn-btns .btn { padding: 13px; font-size: 15px; }
 .set .seg { flex: 2.1; display: flex; border-radius: 9px; overflow: hidden; border: 1px solid var(--line); }
-.set .seg button { flex: 1; padding: 9px 0; font-size: 12px; font-weight: 600; color: #cfc8ba; background: rgba(255,255,255,0.05); border-right: 1px solid var(--line); }
+.set .seg button { flex: 1; min-height: 44px; box-sizing: border-box; padding: 9px 0; text-align: center; font-size: 12px; font-weight: 600; color: #cfc8ba; background: rgba(255,255,255,0.05); border-right: 1px solid var(--line); }
 .set .seg button:last-child { border-right: 0; }
 .set .seg button.on { background: linear-gradient(#e9c876, #c99a3c); color: #24180a; }
 .thumbs { margin-top: 16px; display: grid; grid-template-columns: 1fr 1fr; gap: 9px 14px; font-size: 13px; color: #cfc8ba; }
