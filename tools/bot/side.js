@@ -327,6 +327,12 @@ function* doObjectives(key) {
         break;
       case 'kill': {
         const { spots, opt } = huntFor(o, qid);
+        // Ak Bars keeps to Lotus Ledge, which the bot cannot climb: the nearest it found to stand and shoot from
+        // (a shelf 12 m east and 4 m under the ledge, reached on foot round the north side)
+        if (o.enemy === 'ak_bars' && dist(-199, -166) > 4) {
+          yield* travelTo(-187, -168, { tol: 4, timeout: 90 });
+          yield* travelTo(-199, -166, { tol: 2, mount: 'no', timeout: 60 });
+        }
         // a cull ("eight wolves") is the common sort: the Grey Mother is a wolf too, and her own quest wants her
         const want = o.archetype && !o.enemy ? { ...o, pred: (a) => a.def.archetype === o.archetype && a.def.tier === 'normal' && (!o.group || a.group === o.group) } : o;
         yield* hunt(want, spots, opt);
