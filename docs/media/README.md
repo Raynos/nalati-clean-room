@@ -37,8 +37,9 @@ caption says so and starts "Weak:".
 | [clips/](clips/README.md)       | Gameplay videos, 10 s or less         |
 | [trailer/](trailer/README.md)   | Two trailers, landscape and portrait  |
 
-In all: 155 stills (zone 44, golden 17, HUD 48, combat 25, features
-21), 15 clips with their posters and 4 trailers, about 75 MB.
+In all: 128 stills, each shot in portrait, landscape and desktop, so
+384 takes (zone 44, golden 17, HUD 21, combat 25, features 21), 15
+clips with their posters and 4 trailers, about 99 MB.
 
 ## What is not here yet
 
@@ -79,12 +80,19 @@ page-side, in `tools/media/adapter.js`. `?dev` was never used.
 
 ## How it was shot
 
-Everything here was shot from the production build of commit
-`d3f733e`, served locally, on 2026-11-30.
+The stills were shot from the production build of commit `62b9bfe`,
+served locally, on 2026-12-01. Its game code is that of `d3f733e`,
+which the clips and trailers were shot from on 2026-11-30.
 
-- **Stills** are JPEG quality 80 at phone size: 402x874 portrait,
-  874x402 landscape (both rendered at device ratio 2 and scaled down),
-  1440x900 desktop.
+- **Stills** are shot three times, once per layout, each with that
+  layout's own HUD: 402x874 portrait and 874x402 landscape (both
+  rendered at device ratio 2 and scaled down), and 1440x900 desktop,
+  JPEG quality 80. Golden frames keep the HUD off in all three. Each
+  section README shows a shot's three takes in one row; click a take
+  for its full size. Where a lens framed for one shape lost the rider
+  or the foe in another, the shot carries a per-view override in
+  `tools/media/shots.js` (a wider field of view, or the camera turned
+  toward the subject).
 - **Clips** are frame-stepped: the page runs on a fixed 60 Hz clock
   (`tools/media/init.js`), the shooter freezes the game every two
   simulation frames, takes a screenshot and thaws it, and ffmpeg
@@ -119,6 +127,7 @@ node tools/media/serve.mjs --dir "$TMPDIR/media-build/dist" \
 # 2. shoot (one agent-browser session, closed at the end)
 node tools/media/shoot.mjs list            # every id
 node tools/media/shoot.mjs zone/ hud/bag   # sections and/or ids
+node tools/media/shoot.mjs --view d zone/  # one view of a section
 node tools/media/shoot.mjs all             # everything
 
 # 3. captions: edit shots.js / clips.js after looking, then
@@ -146,6 +155,7 @@ Judge every picture before committing it: reject a black or loading
 frame, a clipped hero, debug overlays, or a frame that does not show
 what its caption says.
 
-Sizes: this folder is in git, so keep stills at phone resolution (JPEG
+Sizes: this folder is in git, so keep stills at their layout's CSS size (JPEG
 q80), clips under about 3 MB each, trailers under 15 MB, and the whole
-folder under 80 MB.
+folder under 120 MB. Shoot in runs of under 40 stills: a long run
+stalls.
