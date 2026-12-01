@@ -34,9 +34,9 @@ Re-shoot: `node tools/media/shoot.mjs combat/` (see `../README.md`). Captions li
 
 ## The sabre: a three-cut string
 
-![The sabre: a three-cut string](sabre-string.jpg)
+<a href="sabre-string-p.jpg"><img src="sabre-string-p.jpg" height="180" alt="The sabre: a three-cut string, portrait 402x874"></a> <a href="sabre-string-l.jpg"><img src="sabre-string-l.jpg" height="180" alt="The sabre: a three-cut string, landscape 874x402"></a> <a href="sabre-string-d.jpg"><img src="sabre-string-d.jpg" height="180" alt="The sabre: a three-cut string, desktop 1440x900"></a>
 
-(landscape 874x402)
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** The rider mid-string with the iron kylysh among two Steppe Wolves, a white slash arc, hit sparks and damage numbers.
 - **Where:** Wolf Meadows (-130, 70). Staged: wolves spawned, the rider cannot be hurt, the camera held.
@@ -44,9 +44,9 @@ Re-shoot: `node tools/media/shoot.mjs combat/` (see `../README.md`). Captions li
 
 ## Skill: Steppe Whirlwind
 
-![Skill: Steppe Whirlwind](steppe-whirlwind.jpg)
+<a href="steppe-whirlwind-p.jpg"><img src="steppe-whirlwind-p.jpg" height="180" alt="Skill: Steppe Whirlwind, portrait 402x874"></a> <a href="steppe-whirlwind-l.jpg"><img src="steppe-whirlwind-l.jpg" height="180" alt="Skill: Steppe Whirlwind, landscape 874x402"></a> <a href="steppe-whirlwind-d.jpg"><img src="steppe-whirlwind-d.jpg" height="180" alt="Skill: Steppe Whirlwind, desktop 1440x900"></a>
 
-(landscape 874x402)
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** Steppe Whirlwind: the rider spinning with the sabre out, a ring of cuts round him, three wolves thrown back.
 - **Where:** Wolf Meadows. Skill slot 1 with a sabre, from level 2.
@@ -54,9 +54,9 @@ Re-shoot: `node tools/media/shoot.mjs combat/` (see `../README.md`). Captions li
 
 ## The spear becomes a lance at the gallop
 
-![The spear becomes a lance at the gallop](lance-at-the-gallop.jpg)
+<a href="lance-at-the-gallop-p.jpg"><img src="lance-at-the-gallop-p.jpg" height="180" alt="The spear becomes a lance at the gallop, portrait 402x874"></a> <a href="lance-at-the-gallop-l.jpg"><img src="lance-at-the-gallop-l.jpg" height="180" alt="The spear becomes a lance at the gallop, landscape 874x402"></a> <a href="lance-at-the-gallop-d.jpg"><img src="lance-at-the-gallop-d.jpg" height="180" alt="The spear becomes a lance at the gallop, desktop 1440x900"></a>
 
-(landscape 874x402)
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** The Courier's Naiza levelled from the saddle at full gallop into raiders at the mouth of Snow Lotus Valley.
 - **Where:** Below Snow Lotus Valley (-20, -62), where the courier ride's raiders wait. Staged: raiders spawned.
@@ -64,9 +64,9 @@ Re-shoot: `node tools/media/shoot.mjs combat/` (see `../README.md`). Captions li
 
 ## Skill: Impale
 
-![Skill: Impale](impale.jpg)
+<a href="impale-p.jpg"><img src="impale-p.jpg" height="180" alt="Skill: Impale, portrait 402x874"></a> <a href="impale-l.jpg"><img src="impale-l.jpg" height="180" alt="Skill: Impale, landscape 874x402"></a> <a href="impale-d.jpg"><img src="impale-d.jpg" height="180" alt="Skill: Impale, desktop 1440x900"></a>
 
-(landscape 874x402)
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** Impale: the spear driven through a charging Reed Boar in Heron Marsh.
 - **Where:** Heron Marsh (128, 214). Skill slot 1 with a spear, from level 5.
@@ -74,9 +74,9 @@ Re-shoot: `node tools/media/shoot.mjs combat/` (see `../README.md`). Captions li
 
 ## Skill: Mound-Breaker with the axe
 
-![Skill: Mound-Breaker with the axe](mound-breaker.jpg)
+<a href="mound-breaker-p.jpg"><img src="mound-breaker-p.jpg" height="180" alt="Skill: Mound-Breaker with the axe, portrait 402x874"></a> <a href="mound-breaker-l.jpg"><img src="mound-breaker-l.jpg" height="180" alt="Skill: Mound-Breaker with the axe, landscape 874x402"></a> <a href="mound-breaker-d.jpg"><img src="mound-breaker-d.jpg" height="180" alt="Skill: Mound-Breaker with the axe, desktop 1440x900"></a>
 
-(landscape 874x402)
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** Mound-Breaker: an overhead axe blow splitting stone off a Balbal Warrior at dusk, chips flying.
 - **Where:** The Field of Kings (126, 50) at dusk. Bronze Aybalta equipped; skill slot 1 with an axe.
@@ -84,9 +84,9 @@ Re-shoot: `node tools/media/shoot.mjs combat/` (see `../README.md`). Captions li
 
 ## The bow: a shot in first person
 
-![The bow: a shot in first person](bow-shot.jpg)
+<a href="bow-shot-p.jpg"><img src="bow-shot-p.jpg" height="180" alt="The bow: a shot in first person, portrait 402x874"></a> <a href="bow-shot-l.jpg"><img src="bow-shot-l.jpg" height="180" alt="The bow: a shot in first person, landscape 874x402"></a> <a href="bow-shot-d.jpg"><img src="bow-shot-d.jpg" height="180" alt="The bow: a shot in first person, desktop 1440x900"></a>
 
-(landscape 874x402)
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** First person a heartbeat after the loose: the arrow in flight toward a Horse Thief on the Kings Road, the bow arm out, the crosshair on him.
 - **Where:** The Kings Road (142, 4).
@@ -94,9 +94,9 @@ Re-shoot: `node tools/media/shoot.mjs combat/` (see `../README.md`). Captions li
 
 ## Horse archery at the gallop
 
-![Horse archery at the gallop](horse-archer.jpg)
+<a href="horse-archer-p.jpg"><img src="horse-archer-p.jpg" height="180" alt="Horse archery at the gallop, portrait 402x874"></a> <a href="horse-archer-l.jpg"><img src="horse-archer-l.jpg" height="180" alt="Horse archery at the gallop, landscape 874x402"></a> <a href="horse-archer-d.jpg"><img src="horse-archer-d.jpg" height="180" alt="Horse archery at the gallop, desktop 1440x900"></a>
 
-(landscape 874x402)
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** First person from the saddle at a gallop, the bow at full draw on a mounted raider ahead, the horse's ears and mane below and the speed blur at the edges.
 - **Where:** The Wolf Road (-40, -2), riding west.
@@ -104,19 +104,19 @@ Re-shoot: `node tools/media/shoot.mjs combat/` (see `../README.md`). Captions li
 
 ## Skill: Parthian Fan
 
-![Skill: Parthian Fan](parthian-fan.jpg)
+<a href="parthian-fan-p.jpg"><img src="parthian-fan-p.jpg" height="180" alt="Skill: Parthian Fan, portrait 402x874"></a> <a href="parthian-fan-l.jpg"><img src="parthian-fan-l.jpg" height="180" alt="Skill: Parthian Fan, landscape 874x402"></a> <a href="parthian-fan-d.jpg"><img src="parthian-fan-d.jpg" height="180" alt="Skill: Parthian Fan, desktop 1440x900"></a>
 
-(landscape 874x402)
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** Parthian Fan: a fan of arrows loosed at once at three Horse Thieves.
 - **Where:** The Kings Road (142, 4). Skill slot 1 with the bow, from level 3.
-- **Why:** The bow's first skill (sk_volley in src/game/data/skills.ts).
+- **Why:** The bow's first skill (sk_volley in src/game/data/skills.ts). Weak: only one or two of the three thieves are in frame, and the arrows are hard to see against the grass.
 
 ## Javelins
 
-![Javelins](javelin-throw.jpg)
+<a href="javelin-throw-p.jpg"><img src="javelin-throw-p.jpg" height="180" alt="Javelins, portrait 402x874"></a> <a href="javelin-throw-l.jpg"><img src="javelin-throw-l.jpg" height="180" alt="Javelins, landscape 874x402"></a> <a href="javelin-throw-d.jpg"><img src="javelin-throw-d.jpg" height="180" alt="Javelins, desktop 1440x900"></a>
 
-(landscape 874x402)
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** First person mid-throw with Iron-Tipped Javelins: the arm forward, the javelin leaving the hand toward a Reed Boar in the shallows.
 - **Where:** Poplar Shallows (-150, 210). Iron-Tipped Javelins equipped.
@@ -124,9 +124,9 @@ Re-shoot: `node tools/media/shoot.mjs combat/` (see `../README.md`). Captions li
 
 ## Wolves
 
-![Wolves](wolf-pack.jpg)
+<a href="wolf-pack-p.jpg"><img src="wolf-pack-p.jpg" height="180" alt="Wolves, portrait 402x874"></a> <a href="wolf-pack-l.jpg"><img src="wolf-pack-l.jpg" height="180" alt="Wolves, landscape 874x402"></a> <a href="wolf-pack-d.jpg"><img src="wolf-pack-d.jpg" height="180" alt="Wolves, desktop 1440x900"></a>
 
-(landscape 874x402)
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** A Grey Hunter, a Steppe Wolf and a Yearling Wolf circling the rider in the tall grass, plates up.
 - **Where:** Wolf Meadows (-140, 96), levels 1 to 4.
@@ -134,9 +134,9 @@ Re-shoot: `node tools/media/shoot.mjs combat/` (see `../README.md`). Captions li
 
 ## Boars
 
-![Boars](reed-boar.jpg)
+<a href="reed-boar-p.jpg"><img src="reed-boar-p.jpg" height="180" alt="Boars, portrait 402x874"></a> <a href="reed-boar-l.jpg"><img src="reed-boar-l.jpg" height="180" alt="Boars, landscape 874x402"></a> <a href="reed-boar-d.jpg"><img src="reed-boar-d.jpg" height="180" alt="Boars, desktop 1440x900"></a>
 
-(landscape 874x402)
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** A Reed Boar and an Old Tusker charging across the gravel of Poplar Shallows.
 - **Where:** Poplar Shallows (-140, 196), levels 3 to 5, by day.
@@ -144,9 +144,9 @@ Re-shoot: `node tools/media/shoot.mjs combat/` (see `../README.md`). Captions li
 
 ## Raiders on horseback
 
-![Raiders on horseback](mounted-raiders.jpg)
+<a href="mounted-raiders-p.jpg"><img src="mounted-raiders-p.jpg" height="180" alt="Raiders on horseback, portrait 402x874"></a> <a href="mounted-raiders-l.jpg"><img src="mounted-raiders-l.jpg" height="180" alt="Raiders on horseback, landscape 874x402"></a> <a href="mounted-raiders-d.jpg"><img src="mounted-raiders-d.jpg" height="180" alt="Raiders on horseback, desktop 1440x900"></a>
 
-(landscape 874x402)
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** Two Barymta Raiders on horseback wheeling round the mounted rider on the Wolf Road.
 - **Where:** The Wolf Road (-150, 4), levels 4 to 7, by day.
@@ -154,9 +154,9 @@ Re-shoot: `node tools/media/shoot.mjs combat/` (see `../README.md`). Captions li
 
 ## Leopards on the crags
 
-![Leopards on the crags](crag-leopards.jpg)
+<a href="crag-leopards-p.jpg"><img src="crag-leopards-p.jpg" height="180" alt="Leopards on the crags, portrait 402x874"></a> <a href="crag-leopards-l.jpg"><img src="crag-leopards-l.jpg" height="180" alt="Leopards on the crags, landscape 874x402"></a> <a href="crag-leopards-d.jpg"><img src="crag-leopards-d.jpg" height="180" alt="Leopards on the crags, desktop 1440x900"></a>
 
-(landscape 874x402)
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** A Crag Leopard and a Snow Leopard stalking low across the crag shelf toward the rider.
 - **Where:** Leopard Crags (-121, -191), levels 6 to 8.
@@ -164,9 +164,9 @@ Re-shoot: `node tools/media/shoot.mjs combat/` (see `../README.md`). Captions li
 
 ## Stone warriors at dusk
 
-![Stone warriors at dusk](stone-warriors.jpg)
+<a href="stone-warriors-p.jpg"><img src="stone-warriors-p.jpg" height="180" alt="Stone warriors at dusk, portrait 402x874"></a> <a href="stone-warriors-l.jpg"><img src="stone-warriors-l.jpg" height="180" alt="Stone warriors at dusk, landscape 874x402"></a> <a href="stone-warriors-d.jpg"><img src="stone-warriors-d.jpg" height="180" alt="Stone warriors at dusk, desktop 1440x900"></a>
 
-(landscape 874x402)
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** Balbal Warriors and a Balbal Spearman, carved stone men with clubs and a spear, advancing at dusk under a violet sky.
 - **Where:** The Field of Kings (132, 58), levels 7 to 9, dusk and night only.
@@ -174,9 +174,9 @@ Re-shoot: `node tools/media/shoot.mjs combat/` (see `../README.md`). Captions li
 
 ## Ghost riders at night
 
-![Ghost riders at night](ghost-riders.jpg)
+<a href="ghost-riders-p.jpg"><img src="ghost-riders-p.jpg" height="180" alt="Ghost riders at night, portrait 402x874"></a> <a href="ghost-riders-l.jpg"><img src="ghost-riders-l.jpg" height="180" alt="Ghost riders at night, landscape 874x402"></a> <a href="ghost-riders-d.jpg"><img src="ghost-riders-d.jpg" height="180" alt="Ghost riders at night, desktop 1440x900"></a>
 
-(landscape 874x402)
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** A Rider of the Host and a Lancer of the Host, pale ghosts on pale horses, riding at the rider on the dark ridge.
 - **Where:** Ridge of Riders (-150, -62), levels 9 to 11, night only.
@@ -184,9 +184,9 @@ Re-shoot: `node tools/media/shoot.mjs combat/` (see `../README.md`). Captions li
 
 ## Wights in the barrow
 
-![Wights in the barrow](barrow-wights.jpg)
+<a href="barrow-wights-p.jpg"><img src="barrow-wights-p.jpg" height="180" alt="Wights in the barrow, portrait 402x874"></a> <a href="barrow-wights-l.jpg"><img src="barrow-wights-l.jpg" height="180" alt="Wights in the barrow, landscape 874x402"></a> <a href="barrow-wights-d.jpg"><img src="barrow-wights-d.jpg" height="180" alt="Wights in the barrow, desktop 1440x900"></a>
 
-(landscape 874x402)
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** A Barrow Wight and a Gilded Wight closing in the Hall of the Forty, a Wight Archer drawing behind them.
 - **Where:** Hall of the Forty, in the barrow, levels 12 to 14.
@@ -194,9 +194,9 @@ Re-shoot: `node tools/media/shoot.mjs combat/` (see `../README.md`). Captions li
 
 ## Rare: Kaban-Ata, Father of the Marsh
 
-![Rare: Kaban-Ata, Father of the Marsh](rare-kaban-ata.jpg)
+<a href="rare-kaban-ata-p.jpg"><img src="rare-kaban-ata-p.jpg" height="180" alt="Rare: Kaban-Ata, Father of the Marsh, portrait 402x874"></a> <a href="rare-kaban-ata-l.jpg"><img src="rare-kaban-ata-l.jpg" height="180" alt="Rare: Kaban-Ata, Father of the Marsh, landscape 874x402"></a> <a href="rare-kaban-ata-d.jpg"><img src="rare-kaban-ata-d.jpg" height="180" alt="Rare: Kaban-Ata, Father of the Marsh, desktop 1440x900"></a>
 
-(landscape 874x402)
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** Kaban-Ata, a huge moss-backed boar, lowering his tusks at the rider in Poplar Shallows.
 - **Where:** Poplar Shallows (-128, 182).
@@ -204,19 +204,19 @@ Re-shoot: `node tools/media/shoot.mjs combat/` (see `../README.md`). Captions li
 
 ## Rare: The Rider Without a Face
 
-![Rare: The Rider Without a Face](rare-faceless.jpg)
+<a href="rare-faceless-p.jpg"><img src="rare-faceless-p.jpg" height="180" alt="Rare: The Rider Without a Face, portrait 402x874"></a> <a href="rare-faceless-l.jpg"><img src="rare-faceless-l.jpg" height="180" alt="Rare: The Rider Without a Face, landscape 874x402"></a> <a href="rare-faceless-d.jpg"><img src="rare-faceless-d.jpg" height="180" alt="Rare: The Rider Without a Face, desktop 1440x900"></a>
 
-(landscape 874x402)
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** The Rider Without a Face, a void-dark ghost on a pale horse, charging on the ridge at night.
 - **Where:** Ridge of Riders (-214, -86), at night, after the Host's quest.
-- **Why:** The ghost riders' rare (ridge_faceless in src/game/data/spawns.ts). Weak: the rare is cut by the right edge.
+- **Why:** The ghost riders' rare (ridge_faceless in src/game/data/spawns.ts).
 
 ## Elite: Karabas, Bek of the Stolen Herds
 
-![Elite: Karabas, Bek of the Stolen Herds](elite-karabas.jpg)
+<a href="elite-karabas-p.jpg"><img src="elite-karabas-p.jpg" height="180" alt="Elite: Karabas, Bek of the Stolen Herds, portrait 402x874"></a> <a href="elite-karabas-l.jpg"><img src="elite-karabas-l.jpg" height="180" alt="Elite: Karabas, Bek of the Stolen Herds, landscape 874x402"></a> <a href="elite-karabas-d.jpg"><img src="elite-karabas-d.jpg" height="180" alt="Elite: Karabas, Bek of the Stolen Herds, desktop 1440x900"></a>
 
-(landscape 874x402)
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** Karabas in his wolfskin, the raiders' bek, with an outrider at the west gate.
 - **Where:** The Wolf Road gate (-244, 0), by day.
@@ -224,9 +224,9 @@ Re-shoot: `node tools/media/shoot.mjs combat/` (see `../README.md`). Captions li
 
 ## Elite: Ak Bars, the White Leopard
 
-![Elite: Ak Bars, the White Leopard](elite-ak-bars.jpg)
+<a href="elite-ak-bars-p.jpg"><img src="elite-ak-bars-p.jpg" height="180" alt="Elite: Ak Bars, the White Leopard, portrait 402x874"></a> <a href="elite-ak-bars-l.jpg"><img src="elite-ak-bars-l.jpg" height="180" alt="Elite: Ak Bars, the White Leopard, landscape 874x402"></a> <a href="elite-ak-bars-d.jpg"><img src="elite-ak-bars-d.jpg" height="180" alt="Elite: Ak Bars, the White Leopard, desktop 1440x900"></a>
 
-(landscape 874x402)
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** Ak Bars, the white snow leopard, crouched to spring on Lotus Ledge.
 - **Where:** Lotus Ledge (-212, -150), high in the west crags; the side quest "The White Leopard".
@@ -234,9 +234,9 @@ Re-shoot: `node tools/media/shoot.mjs combat/` (see `../README.md`). Captions li
 
 ## Elite: the Captain of the Watchers
 
-![Elite: the Captain of the Watchers](elite-captain.jpg)
+<a href="elite-captain-p.jpg"><img src="elite-captain-p.jpg" height="180" alt="Elite: the Captain of the Watchers, portrait 402x874"></a> <a href="elite-captain-l.jpg"><img src="elite-captain-l.jpg" height="180" alt="Elite: the Captain of the Watchers, landscape 874x402"></a> <a href="elite-captain-d.jpg"><img src="elite-captain-d.jpg" height="180" alt="Elite: the Captain of the Watchers, desktop 1440x900"></a>
 
-(landscape 874x402)
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** The Captain of the Watchers, an ember-veined stone giant of a man, striding out of the Circle at dusk.
 - **Where:** Circle of the Watchers (190, 138), at the main quest "When the Stones Wake".
@@ -244,9 +244,9 @@ Re-shoot: `node tools/media/shoot.mjs combat/` (see `../README.md`). Captions li
 
 ## Elite: Kara Bek, Standard-Bearer of the Host
 
-![Elite: Kara Bek, Standard-Bearer of the Host](elite-kara-bek.jpg)
+<a href="elite-kara-bek-p.jpg"><img src="elite-kara-bek-p.jpg" height="180" alt="Elite: Kara Bek, Standard-Bearer of the Host, portrait 402x874"></a> <a href="elite-kara-bek-l.jpg"><img src="elite-kara-bek-l.jpg" height="180" alt="Elite: Kara Bek, Standard-Bearer of the Host, landscape 874x402"></a> <a href="elite-kara-bek-d.jpg"><img src="elite-kara-bek-d.jpg" height="180" alt="Elite: Kara Bek, Standard-Bearer of the Host, desktop 1440x900"></a>
 
-(landscape 874x402)
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** Kara Bek, a black-armoured ghost with the Host's standard, riding down on the rider at night.
 - **Where:** Ridge of Riders (-150, -62), at the main quest "The Host on the Ridge".
@@ -254,9 +254,9 @@ Re-shoot: `node tools/media/shoot.mjs combat/` (see `../README.md`). Captions li
 
 ## Boss: the Storm Walker
 
-![Boss: the Storm Walker](boss-storm-walker.jpg)
+<a href="boss-storm-walker-p.jpg"><img src="boss-storm-walker-p.jpg" height="180" alt="Boss: the Storm Walker, portrait 402x874"></a> <a href="boss-storm-walker-l.jpg"><img src="boss-storm-walker-l.jpg" height="180" alt="Boss: the Storm Walker, landscape 874x402"></a> <a href="boss-storm-walker-d.jpg"><img src="boss-storm-walker-d.jpg" height="180" alt="Boss: the Storm Walker, desktop 1440x900"></a>
 
-(landscape 874x402)
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** The Storm Walker, a giant of rain and cloud some forty metres high with lightning in his veins, striding across Tengri's Table past the herd; the rider on horseback small below; the boss bar with his title "Who Walks Inside the Weather".
 - **Where:** Tengri's Table (190, -184), the main quest "Tengri's Table", level 12.
@@ -264,9 +264,9 @@ Re-shoot: `node tools/media/shoot.mjs combat/` (see `../README.md`). Captions li
 
 ## Boss: the Guardian of the Vault
 
-![Boss: the Guardian of the Vault](boss-guardian.jpg)
+<a href="boss-guardian-p.jpg"><img src="boss-guardian-p.jpg" height="180" alt="Boss: the Guardian of the Vault, portrait 402x874"></a> <a href="boss-guardian-l.jpg"><img src="boss-guardian-l.jpg" height="180" alt="Boss: the Guardian of the Vault, landscape 874x402"></a> <a href="boss-guardian-d.jpg"><img src="boss-guardian-d.jpg" height="180" alt="Boss: the Guardian of the Vault, desktop 1440x900"></a>
 
-(landscape 874x402)
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** The Guardian of the Vault, a gilded armoured giant, before the gold door; the boss bar reads "Keeper of the Golden Key".
 - **Where:** Vault of the Guardian (168, 64), the barrow's last room before the gold door, level 13.
@@ -274,9 +274,9 @@ Re-shoot: `node tools/media/shoot.mjs combat/` (see `../README.md`). Captions li
 
 ## Final boss: Altyn Khan in his chamber
 
-![Final boss: Altyn Khan in his chamber](boss-altyn-khan.jpg)
+<a href="boss-altyn-khan-p.jpg"><img src="boss-altyn-khan-p.jpg" height="180" alt="Final boss: Altyn Khan in his chamber, portrait 402x874"></a> <a href="boss-altyn-khan-l.jpg"><img src="boss-altyn-khan-l.jpg" height="180" alt="Final boss: Altyn Khan in his chamber, landscape 874x402"></a> <a href="boss-altyn-khan-d.jpg"><img src="boss-altyn-khan-d.jpg" height="180" alt="Final boss: Altyn Khan in his chamber, desktop 1440x900"></a>
 
-(landscape 874x402)
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** Altyn Khan, the Sleeper in Gold, risen in the Chamber of the Sleeper under the gold disc; the boss bar with three phase pips.
 - **Where:** Chamber of the Sleeper (168, 88), the main quest "The Sleeper in Gold", level 15.

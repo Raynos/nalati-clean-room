@@ -204,7 +204,7 @@ const HS = {
 /**
  * a combat still. o: at [x, z] the rider's spot, foe [x, z], enemies [[kind, dx, dz], ...] relative to the foe spot,
  * hour, quest, room, weapon (an item id to equip), ranged (bow or javelins in hand), ride, act(M, A, foes),
- * cam { yaw offset, pitch, zoom } or lens [pos, at] (y above the rider's feet)
+ * cam { yaw offset, pitch, zoom, and p, l or d overrides of those for one view } or lens [pos, at] (y above the rider's feet)
  */
 const CB = (name, title, o, cap) => ({
   id: 'combat/' + name, title, hour: o.hour ?? 11, weather: o.weather, shake: o.shake, keep: o.keep, natural: false,
@@ -228,13 +228,13 @@ const CB = (name, title, o, cap) => ({
       const [p0, p1] = o.lens;
       M.cam({ pos: [p0[0], gy + p0[1], p0[2]], at: [p1[0], gy + p1[1], p1[2]], fov: o.fov });
     } else {
-      const c = o.cam || {};
+      const c = M.lens(o.cam || {});
       M.cam({ yaw: Math.atan2(-(fx - x), -(fz - z)) + (c.yaw ?? 0.3), pitch: c.pitch ?? -0.1, zoom: c.zoom ?? 1.15 });
     }
     if (o.ranged) { await M.frames(10); await A.tap('swap', M); await M.secs(0.5); }
     await M.secs(o.wait ?? 1.2);
     A._foes = foes;
-    if (o.track && foes[0]) { track(M, A, foes[0], o.cam); await M.secs(0.6); }
+    if (o.track && foes[0]) { track(M, A, foes[0], M.lens(o.cam || {})); await M.secs(0.6); }
     if (o.act) await o.act(M, A, foes);
   },
   what: cap[0], where: cap[1], why: cap[2],
@@ -492,12 +492,12 @@ const MEDIA_SHOTS = [
     ['Impale: the spear driven through a charging Reed Boar in Heron Marsh.', 'Heron Marsh (128, 214). Skill slot 1 with a spear, from level 5.', 'The spear\'s first skill (sk_impale in src/game/data/skills.ts).']),
   CB('mound-breaker', 'Skill: Mound-Breaker with the axe', { hour: 19.6, at: [126, 50], foe: [130, 54], weapon: 'axe_bronze', enemies: [['stone', 0, 0], ['stone', 2, 2]], act: ACT.skill(1) },
     ['Mound-Breaker: an overhead axe blow splitting stone off a Balbal Warrior at dusk, chips flying.', 'The Field of Kings (126, 50) at dusk. Bronze Aybalta equipped; skill slot 1 with an axe.', 'Axes break stone (sk_cleave); the balbals wake at dusk (field_stones in src/game/data/spawns.ts).']),
-  CB('bow-shot', 'The bow: a shot in first person', { at: [142, 14], foe: [142, -6], ranged: true, enemies: [['raider', 0, 0]], track: true, act: ACT.loose(0.1), cam: { yaw: 0, pitch: 0.02, zoom: 1 } },
+  CB('bow-shot', 'The bow: a shot in first person', { at: [142, 14], foe: [142, -6], ranged: true, enemies: [['raider', 0, 0]], track: true, act: ACT.loose(0.1), cam: { yaw: 0, pitch: 0.02, zoom: 1, p: { yaw: 0.4 } } },
     ['First person a heartbeat after the loose: the arrow in flight toward a Horse Thief on the Kings Road, the bow arm out, the crosshair on him.', 'The Kings Road (142, 4).', 'With a ranged weapon in hand the game goes first person (README.md, Camera); arrows are real projectiles (Encounters.fire in src/play/encounters.ts). Weak: the thief is at the left edge, not under the crosshair.']),
   CB('horse-archer', 'Horse archery at the gallop', { at: [-40, -2], foe: [-100, -6], ride: true, ranged: true, enemies: [['raider_rider', 0, 0]], wait: 0.3, act: ACT.gallop(1.4, ACT.draw(0.8)), cam: { yaw: 0, pitch: 0, zoom: 1 } },
     ['First person from the saddle at a gallop, the bow at full draw on a mounted raider ahead, the horse\'s ears and mane below and the speed blur at the edges.', 'The Wolf Road (-40, -2), riding west.', 'Every weapon works from the saddle: turn and shoot like the old horse archers (ZONE-DESCRIPTION.md, Weapons). Weak: the raider ahead is small and far.']),
-  CB('parthian-fan', 'Skill: Parthian Fan', { at: [142, 14], foe: [142, 0], ranged: true, enemies: [['raider', -3, 0], ['raider', 0, -2], ['raider', 3, 0]], act: ACT.skill(1), cam: { yaw: 0, pitch: 0.02, zoom: 1 } },
-    ['Parthian Fan: a fan of arrows loosed at once at three Horse Thieves.', 'The Kings Road (142, 4). Skill slot 1 with the bow, from level 3.', 'The bow\'s first skill (sk_volley in src/game/data/skills.ts).']),
+  CB('parthian-fan', 'Skill: Parthian Fan', { at: [142, 14], foe: [142, 0], ranged: true, enemies: [['raider', -3, 0], ['raider', 0, -2], ['raider', 3, 0]], act: ACT.skill(1), cam: { yaw: 0, pitch: 0.02, zoom: 1, p: { yaw: -0.45 } } },
+    ['Parthian Fan: a fan of arrows loosed at once at three Horse Thieves.', 'The Kings Road (142, 4). Skill slot 1 with the bow, from level 3.', 'The bow\'s first skill (sk_volley in src/game/data/skills.ts). Weak: only one or two of the three thieves are in frame, and the arrows are hard to see against the grass.']),
   CB('javelin-throw', 'Javelins', { at: [-150, 210], foe: [-150, 196], weapon: 'jav_iron', ranged: true, enemies: [['boar', 0, 0]], act: async (M, A) => { await A.tap('fire', M); await M.secs(0.42); }, cam: { yaw: 0, pitch: 0.02, zoom: 1 } },
     ['First person mid-throw with Iron-Tipped Javelins: the arm forward, the javelin leaving the hand toward a Reed Boar in the shallows.', 'Poplar Shallows (-150, 210). Iron-Tipped Javelins equipped.', 'Throwing javelins, a committed overhand throw (the javelin branch of Player.ranged in src/actors/player.ts).']),
   // ---- the enemy families
@@ -518,8 +518,8 @@ const MEDIA_SHOTS = [
   // ---- rares
   CB('rare-kaban-ata', 'Rare: Kaban-Ata, Father of the Marsh', { at: [-120, 186], foe: [-128, 182], enemies: [['boar_rare', 0, 0]], wait: 1.4, track: true, cam: { yaw: 0.3, pitch: -0.25, zoom: 1.4 } },
     ['Kaban-Ata, a huge moss-backed boar, lowering his tusks at the rider in Poplar Shallows.', 'Poplar Shallows (-128, 182).', 'The boar family\'s rare (poplar_kaban in src/game/data/spawns.ts). Weak: the boar is half hidden in the grass.']),
-  CB('rare-faceless', 'Rare: The Rider Without a Face', { hour: 22.5, at: [-204, -80], foe: [-214, -86], ride: true, enemies: [['ghost_rare', 0, 0]], wait: 1.8, track: true, cam: { yaw: 0.3, pitch: -0.06, zoom: 1.3 } },
-    ['The Rider Without a Face, a void-dark ghost on a pale horse, charging on the ridge at night.', 'Ridge of Riders (-214, -86), at night, after the Host\'s quest.', 'The ghost riders\' rare (ridge_faceless in src/game/data/spawns.ts). Weak: the rare is cut by the right edge.']),
+  CB('rare-faceless', 'Rare: The Rider Without a Face', { hour: 22.5, at: [-204, -80], foe: [-214, -86], ride: true, enemies: [['ghost_rare', 0, 0]], wait: 1.8, track: true, cam: { yaw: 0.3, pitch: -0.06, zoom: 1.3, p: { yaw: -0.2 }, l: { yaw: 0.15 }, d: { yaw: 0.05 } } },
+    ['The Rider Without a Face, a void-dark ghost on a pale horse, charging on the ridge at night.', 'Ridge of Riders (-214, -86), at night, after the Host\'s quest.', 'The ghost riders\' rare (ridge_faceless in src/game/data/spawns.ts).']),
   // ---- elites
   CB('elite-karabas', 'Elite: Karabas, Bek of the Stolen Herds', { at: [-232, 2], foe: [-244, 0], ride: true, enemies: [['raider_bek', 0, 0], ['raider_outrider', 3, 3]], wait: 1.6, cam: { yaw: 0.4, pitch: -0.06, zoom: 1.3 } },
     ['Karabas in his wolfskin, the raiders\' bek, with an outrider at the west gate.', 'The Wolf Road gate (-244, 0), by day.', 'The raiders\' elite (karabas_camp in src/game/data/spawns.ts).']),
@@ -527,7 +527,7 @@ const MEDIA_SHOTS = [
     ['Ak Bars, the white snow leopard, crouched to spring on Lotus Ledge.', 'Lotus Ledge (-212, -150), high in the west crags; the side quest "The White Leopard".', 'The leopards\' elite (ledge_ak_bars in src/game/data/spawns.ts; sq_ak_bars).']),
   CB('elite-captain', 'Elite: the Captain of the Watchers', { hour: 19.8, at: [182, 128], foe: [190, 138], enemies: [['stone_captain', 0, 0]], wait: 1.8, cam: { yaw: 0.4, pitch: -0.04, zoom: 1.3 } },
     ['The Captain of the Watchers, an ember-veined stone giant of a man, striding out of the Circle at dusk.', 'Circle of the Watchers (190, 138), at the main quest "When the Stones Wake".', 'The stone warriors\' elite, woken by the story (ring_captain in src/game/data/spawns.ts).']),
-  CB('elite-kara-bek', 'Elite: Kara Bek, Standard-Bearer of the Host', { hour: 22.5, at: [-140, -52], foe: [-150, -62], ride: true, enemies: [['ghost_bek', 0, 0]], wait: 1.8, cam: { yaw: 0.4, pitch: -0.06, zoom: 1.3 } },
+  CB('elite-kara-bek', 'Elite: Kara Bek, Standard-Bearer of the Host', { hour: 22.5, at: [-140, -52], foe: [-150, -62], ride: true, enemies: [['ghost_bek', 0, 0]], wait: 1.8, cam: { yaw: 0.4, pitch: -0.06, zoom: 1.3, p: { yaw: 0.15 } } },
     ['Kara Bek, a black-armoured ghost with the Host\'s standard, riding down on the rider at night.', 'Ridge of Riders (-150, -62), at the main quest "The Host on the Ridge".', 'The ghost riders\' elite (ridge_bek in src/game/data/spawns.ts).']),
   // ---- bosses
   CB('boss-storm-walker', 'Boss: the Storm Walker', { hour: 15, quest: 'mq_storm', at: [160, -150], foe: [196, -186], ride: true, enemies: [['storm_walker', 0, 0]], wait: 2.5, act: async (M, A, f) => walkerView(M, A, f[0]) },
