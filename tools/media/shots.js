@@ -134,10 +134,11 @@ const Z = (name, title, hour, x, z, tx, tz, o = {}) => ({
 
 /**
  * a golden frame: a fixed lens, HUD off, in all three views. pos and at are [x, y above the ground there, z];
- * o.rider puts the rider (and o.ride his horse) at [x, z] facing o.face or the lens target.
+ * o.rider puts the rider (and o.ride his horse) at [x, z] facing o.face or the lens target. A tall phone frame
+ * at the wide fov is a narrow slice, so portrait opens to o.pfov (72 degrees unless given); o.per: more per-view overrides.
  */
 const GD = (name, title, hour, pos, at, o = {}) => ({
-  id: 'golden/' + name, hour, title, hud: false, natural: o.natural,
+  id: 'golden/' + name, hour, title, hud: false, natural: o.natural, lens: { p: { fov: o.pfov ?? 72 }, ...o.per },
   async setup(M, A) {
     A.progress(o.quest ?? 'mq_stones');
     if (o.storm) A.stormAt(...o.storm);
@@ -287,7 +288,7 @@ const PICK = (name, title, quest, x, z, lens, cap, o = {}) => FT(name, title, { 
 
 const MEDIA_SECTIONS = {
   zone: ['The zone, part by part', 'Every part of the 500 x 500 m valley, from the ford in the south to the Pass of Winds in the north, and the barrow under the burial mounds. Each shot three times, in portrait, landscape and desktop with that layout\'s HUD, by day unless the title says otherwise. Coordinates are game metres: x east, z south, y up (src/world/layout.ts).'],
-  golden: ['Golden frames', 'Fixed cameras at fixed hours, HUD off, each in portrait, landscape and desktop: the frames every change to the look is measured against. Only the "now" column exists: there are no painted targets and no earlier baseline.'],
+  golden: ['Golden frames', 'Fixed cameras at fixed hours, HUD off, each in portrait, landscape and desktop (the portrait take opens the lens to a 72 degree field of view, so the tall frame is not a narrow slice): the frames every change to the look is measured against. Only the "now" column exists: there are no painted targets and no earlier baseline.'],
   hud: ['The HUD', 'The HUD in its contexts and every panel, in portrait, landscape and desktop (src/ui/hud.ts, src/ui/menus.ts, src/ui/front.ts).'],
   combat: ['Combat', 'Weapons, skills, the eagle, every enemy family, rares, elites and the three bosses. Staged: the rider cannot die and the camera is held.'],
   features: ['Features', 'One showcase per system: horses, races, kokpar, the eagle, weather, the day, the story, pickups and happenings.'],
