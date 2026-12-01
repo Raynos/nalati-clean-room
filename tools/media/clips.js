@@ -3,10 +3,12 @@
 // poster. shots.js is loaded first in the same scope: CB, FT, HS, MS, ACT,
 // walkerView and track come from there.
 
+// clips stay landscape unless they name their views; the stills these helpers make are shot in all three
 /** a combat clip: CB's staging without its action; act runs on camera */
 const CC = (name, title, o, secs, act, cap) => {
   const it = CB(name, title, { ...o, act: null }, cap);
   it.id = 'clips/' + name;
+  it.views = o.views ?? ['l'];
   it.secs = secs;
   it.act = act;
   return it;
@@ -15,6 +17,7 @@ const CC = (name, title, o, secs, act, cap) => {
 const FC = (name, title, o, secs, setup, act, cap) => {
   const it = FT(name, title, o, setup, cap);
   it.id = 'clips/' + name;
+  it.views = o.views ?? ['l'];
   it.secs = secs;
   it.act = act;
   return it;

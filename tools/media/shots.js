@@ -99,7 +99,7 @@ const ZC = {
   'snow-lotus-valley': ['A clear stream beside the Snow Lotus Trail climbing between cliffs and spruce.', 'Snow Lotus Valley (-62, -54), the trail from the Wolf Road north-west to the glacier lake.', 'One of the four real places (ZONE-DESCRIPTION.md); the courier ride runs up it to the eagle hunter (courier_lotus in src/game/data/activities.ts).'],
   'eagle-hunters-hut': ['A low stone hut with a turf roof among spruce, Old Bakyt the eagle hunter in front with a "!" over his name plate.', "The Eagle Hunter's Hut (-84, -108), up Snow Lotus Valley.", 'The berkutchi gives the eagle quest (mq_eagle in quests-main.ts); the eagle is the zone\'s third companion after the horse and the bow.'],
   'veil-of-the-snow-maiden': ['A tall waterfall pouring down a pale cliff into a stream, a boulder at its foot, spruce on the left.', 'Veil of the Snow Maiden (-138, -150); a secret, Behind the Veil, sits at (-140, -152).', 'The fall is heard before it is seen: its loop rises with distance (src/play/game.ts, waterfall). Secrets and vistas all over (ZONE-DESCRIPTION.md).'],
-  'lake-of-the-sleeping-sky': ['A turquoise glacier lake below spruce slopes under a mackerel sky, the rider on its shore, the vista prompt showing.', 'Lake of the Sleeping Sky (-152, -176), a vista at the head of the Snow Lotus Trail.', 'The top of the west valley and a vista; the snow lotus for the healer\'s quest grows around it (sq_lotus; the pickups in src/play/placements.ts).'],
+  'lake-of-the-sleeping-sky': ['A turquoise glacier lake below spruce slopes under a mackerel sky, the rider on its shore, the vista prompt showing.', 'Lake of the Sleeping Sky (-152, -176), a vista at the head of the Snow Lotus Trail.', 'The top of the west valley and a vista; the snow lotus for the healer\'s quest grows around it (sq_lotus; the pickups in src/play/placements.ts). Weak: in landscape and desktop the vista prompt and the bars sit over the rider.'],
   'leopard-crags': ['The crag shelf from above: a grassy slope between boulders and spruce, the eagle\'s eyrie on the rocks top left, the rider small in the middle.', 'Leopard Crags (-104, -196), above the glacier lake; the rider at (-121, -190). Staged with the leopards cleared.', 'Leopards on the crags (ZONE-DESCRIPTION.md, Enemies); the eyrie the eagle quest defends is here (mq_eagle). Weak: from this height the crags read as a slope.'],
   'ridge-of-riders-night': ['At 22:00 a pale ghost rider passes close on the right with his name plate, another rides further up the dark ridge.', 'Ridge of Riders (-150, -62), the west ridge; the rider at (-140, -50), at night.', '"At night ghost riders ride the ridges" (ZONE-DESCRIPTION.md); the host spawns only at night (ridge_host in src/game/data/spawns.ts). Weak: dark, as the night is.'],
   'kings-road-east': ['The Kings Road leaving east between two posts hung with bunting, a spruce valley ahead.', 'The Kings Road (244, 0), the east road entrance; the rider at (214, 4).', 'One of the four road entrances (ZONE-DESCRIPTION.md, Shape); raiders hold the road by day (kings_raiders, gate_shora in src/game/data/spawns.ts).'],
@@ -109,13 +109,17 @@ const ZC = {
   'barrow-gold-chamber': ['The Chamber of the Sleeper: two gold columns, a blazing gold sun disc on the far wall, a red and gold rug, fire bowls; the tracker reads "The Sleeper in Gold: Gold door opened".', 'Chamber of the Sleeper (168, 88) at y -10, under the crown of the Golden Mound.', 'The final boss "sleeps in gold under the greatest burial mound" (ZONE-DESCRIPTION.md, Main quest); this is where Altyn Khan wakes (b_khan in spawns.ts).'],
 };
 
+/** a fixed lens's wider fov for landscape and desktop, where 46 degrees (the wide default) cuts the rider off at the bottom */
+const WIDE = { l: { fov: 60 }, d: { fov: 60 } };
+
 /**
  * a zone still: the rider at (x, z) looking toward (tx, tz). o.lens: a fixed lens [pos, at] (y above the
- * ground), o.over: over-the-shoulder lens options, else the game's own camera held behind the rider.
+ * ground), o.over: over-the-shoulder lens options, else the game's own camera held behind the rider. o.per:
+ * per-view lens overrides (runner.js, M.lens), e.g. a wider fov in landscape and desktop so the rider stays in.
  * The main quest stands at "When the Stones Wake" (level 7, the horse named) unless o.quest says otherwise.
  */
 const Z = (name, title, hour, x, z, tx, tz, o = {}) => ({
-  id: 'zone/' + name, hour, title, weather: o.weather, natural: o.natural,
+  id: 'zone/' + name, hour, title, weather: o.weather, natural: o.natural, lens: o.per,
   async setup(M, A) {
     if (o.quest !== null) A.progress(o.quest ?? 'mq_stones');
     if (o.storm) A.stormAt(...o.storm);
@@ -129,11 +133,11 @@ const Z = (name, title, hour, x, z, tx, tz, o = {}) => ({
 });
 
 /**
- * a golden frame: a fixed lens, HUD off, landscape. pos and at are [x, y above the ground there, z];
+ * a golden frame: a fixed lens, HUD off, in all three views. pos and at are [x, y above the ground there, z];
  * o.rider puts the rider (and o.ride his horse) at [x, z] facing o.face or the lens target.
  */
 const GD = (name, title, hour, pos, at, o = {}) => ({
-  id: 'golden/' + name, hour, title, views: o.views || ['l'], hud: false, natural: o.natural,
+  id: 'golden/' + name, hour, title, hud: false, natural: o.natural,
   async setup(M, A) {
     A.progress(o.quest ?? 'mq_stones');
     if (o.storm) A.stormAt(...o.storm);
@@ -167,9 +171,9 @@ const GC = {
   'gold-chamber': ['The Chamber of the Sleeper: two gold columns, a blazing gold sun disc, fire bowls, a red and gold rug, the rider\'s back in the foreground.', 'Lens at (168, -7.5, 76) looking north into the chamber.', 'The final boss sleeps in gold under the greatest mound (ZONE-DESCRIPTION.md, Main quest); gold here blooms (src/core/engine.ts bloom).'],
 };
 
-/** a HUD still in the given views; setup gets (M, A, view) */
-const HU = (name, title, views, setup, cap, o = {}) => ({
-  id: 'hud/' + name, title, views, hour: o.hour ?? 10.5, keep: o.keep, titleCard: o.titleCard, weather: o.weather,
+/** a HUD still, shot in every layout with that layout's HUD */
+const HU = (name, title, setup, cap, o = {}) => ({
+  id: 'hud/' + name, title, hour: o.hour ?? 10.5, keep: o.keep, titleCard: o.titleCard, weather: o.weather,
   async setup(M, A) { await setup(M, A); },
   what: cap[0], where: cap[1], why: cap[2],
 });
@@ -202,7 +206,7 @@ const HS = {
  * cam { yaw offset, pitch, zoom } or lens [pos, at] (y above the rider's feet)
  */
 const CB = (name, title, o, cap) => ({
-  id: 'combat/' + name, title, views: o.views ?? ['l'], hour: o.hour ?? 11, weather: o.weather, shake: o.shake, keep: o.keep, natural: false,
+  id: 'combat/' + name, title, hour: o.hour ?? 11, weather: o.weather, shake: o.shake, keep: o.keep, natural: false,
   async setup(M, A) {
     const g = A.g;
     A.progress(o.quest ?? 'mq_stones');
@@ -258,9 +262,9 @@ const ACT = {
   gallop: (secs = 1.5, then) => async (M, A, f) => { A.stick({ moveY: 1, hold: ['sprint'] }); await M.secs(secs); if (then) await then(M, A, f); },
 };
 
-/** a feature still: setup(M, A) does the work; o: views (default landscape), hour, weather, keep */
+/** a feature still: setup(M, A) does the work; o: hour, weather, keep */
 const FT = (name, title, o, setup, cap) => ({
-  id: 'features/' + name, title, views: o.views ?? ['l'], hour: o.hour ?? 11, weather: o.weather, keep: o.keep, natural: o.natural,
+  id: 'features/' + name, title, hour: o.hour ?? 11, weather: o.weather, keep: o.keep, natural: o.natural,
   async setup(M, A) { A.god(true); await setup(M, A); },
   what: cap[0], where: cap[1], why: cap[2],
 });
@@ -282,8 +286,8 @@ const PICK = (name, title, quest, x, z, lens, cap, o = {}) => FT(name, title, { 
 }, cap);
 
 const MEDIA_SECTIONS = {
-  zone: ['The zone, part by part', 'Every part of the 500 x 500 m valley, from the ford in the south to the Pass of Winds in the north, and the barrow under the burial mounds. Portrait, as a phone player sees it, by day unless the title says otherwise. Coordinates are game metres: x east, z south, y up (src/world/layout.ts).'],
-  golden: ['Golden frames', 'Fixed cameras at fixed hours, HUD off, landscape: the frames every change to the look is measured against. Only the "now" column exists: there are no painted targets and no earlier baseline.'],
+  zone: ['The zone, part by part', 'Every part of the 500 x 500 m valley, from the ford in the south to the Pass of Winds in the north, and the barrow under the burial mounds. Each shot three times, in portrait, landscape and desktop with that layout\'s HUD, by day unless the title says otherwise. Coordinates are game metres: x east, z south, y up (src/world/layout.ts).'],
+  golden: ['Golden frames', 'Fixed cameras at fixed hours, HUD off, each in portrait, landscape and desktop: the frames every change to the look is measured against. Only the "now" column exists: there are no painted targets and no earlier baseline.'],
   hud: ['The HUD', 'The HUD in its contexts and every panel, in portrait, landscape and desktop (src/ui/hud.ts, src/ui/menus.ts, src/ui/front.ts).'],
   combat: ['Combat', 'Weapons, skills, the eagle, every enemy family, rares, elites and the three bosses. Staged: the rider cannot die and the camera is held.'],
   features: ['Features', 'One showcase per system: horses, races, kokpar, the eagle, weather, the day, the story, pickups and happenings.'],
@@ -297,7 +301,7 @@ const MEDIA_SHOTS = [
   Z('poplar-shallows', 'Poplar Shallows', 11, -126, 214, -156, 200),
   Z('heron-marsh', 'Heron Marsh', 15, 128, 214, 156, 206),
   // ---------------------------------------------------------------- Aq Bulaq camp
-  Z('camp-from-the-road', 'Aq Bulaq Camp from the road', 9, 14, 132, 38, 96, { over: { back: 7, up: 5, look: 22, lookY: 0.5 } }),
+  Z('camp-from-the-road', 'Aq Bulaq Camp from the road', 9, 14, 132, 38, 96, { over: { back: 7, up: 5, look: 22, lookY: 0.5 }, per: WIDE }),
   Z('ribbon-pole', 'The Ribbon Pole at the heart of the camp', 11, 26, 104, 34, 90, { pitch: 0.05 }),
   Z('elders-yurt', "The Elder's Yurt", 10, 52, 92, 46, 79, { over: { back: 5, up: 2.6 } }),
   Z('corral', 'The corral', 16, 56, 120, 72, 106),
@@ -313,14 +317,14 @@ const MEDIA_SHOTS = [
   // ---------------------------------------------------------------- the Field of Kings
   Z('field-of-kings', 'The Field of Kings: burial mounds', 11, 118, 30, 168, 88, { pitch: -0.05 }),
   Z('field-of-kings-dusk', 'The Field of Kings at dusk, the balbals awake', 19.4, 120, 44, 132, 60, { natural: true, over: { back: 7, up: 3.5, look: 20, lookY: 1 }, secs: 3 }),
-  Z('circle-of-the-watchers', 'Circle of the Watchers', 15, 170, 116, 190, 138, { over: { back: 8, up: 5, lookY: 0.5 } }),
+  Z('circle-of-the-watchers', 'Circle of the Watchers', 15, 170, 116, 190, 138, { over: { back: 8, up: 5, lookY: 0.5 }, per: WIDE }),
   Z('barrow-door', 'The Barrow of the Forty: the door in the mound', 14, 112, 80, 112, 62),
-  Z('golden-mound', 'The Golden Mound', 16.5, 122, 134, 168, 88, { over: { back: 6, up: 3, look: 30, lookY: 5 } }),
+  Z('golden-mound', 'The Golden Mound', 16.5, 122, 134, 168, 88, { over: { back: 6, up: 3, look: 30, lookY: 5 }, per: WIDE }),
   Z('crown-of-the-mound', 'Crown of the Mound: the vista', 17.5, 166, 96, 150, 0, { over: { back: 5, up: 3, look: 60, lookY: -6 } }),
   // ---------------------------------------------------------------- the north: valleys and the sky meadow
   Z('panlong-valley', 'Panlong Valley', 10, -2, -58, -4, -110),
   Z('coiling-dragon-climb', 'The Coiling Dragon Climb', 11, 98, -86, 88, -108, { ride: true, lens: [[112, 18, -66], [80, 0, -118]], fov: 60 }),
-  Z('rim-of-the-sky', 'Rim of the Sky: the whole valley below', 9.5, 112, -84, 50, 20, { over: { back: 5, up: 3, side: -1.2, look: 40, lookY: -9 } }),
+  Z('rim-of-the-sky', 'Rim of the Sky: the whole valley below', 9.5, 112, -84, 50, 20, { over: { back: 5, up: 3, side: -1.2, look: 40, lookY: -9 }, per: WIDE }),
   Z('sky-grasslands', 'The Sky Grasslands', 13, 140, -118, 200, -170, { natural: true }),
   Z('horse-masters-yurt', "The Horse-Master's Yurt", 12, 138, -138, 150, -150),
   Z('running-ground', 'The Running Ground and the wild herd', 15, 164, -108, 190, -130, { natural: true }),
@@ -331,9 +335,9 @@ const MEDIA_SHOTS = [
   Z('pass-of-winds', 'The Pass of Winds, the north road out', 13, 0, -206, 0, -250),
   // ---------------------------------------------------------------- the west: Snow Lotus Valley and the crags
   Z('snow-lotus-valley', 'Snow Lotus Valley', 10, -46, -36, -66, -70),
-  Z('eagle-hunters-hut', "The Eagle Hunter's Hut", 12, -76, -98, -84, -110, { over: { back: 6, up: 5, look: 12, lookY: 1 } }),
-  Z('veil-of-the-snow-maiden', 'Veil of the Snow Maiden, the waterfall', 11, -130, -138, -138, -152, { over: { back: 6, up: 3, look: 16, lookY: 4 } }),
-  Z('lake-of-the-sleeping-sky', 'Lake of the Sleeping Sky', 10.5, -146, -166, -182, -194, { over: { back: 6, up: 5, look: 18, lookY: 0 } }),
+  Z('eagle-hunters-hut', "The Eagle Hunter's Hut", 12, -76, -98, -84, -110, { over: { back: 6, up: 5, look: 12, lookY: 1 }, per: WIDE }),
+  Z('veil-of-the-snow-maiden', 'Veil of the Snow Maiden, the waterfall', 11, -130, -138, -138, -152, { over: { back: 6, up: 3, look: 16, lookY: 4 }, per: WIDE }),
+  Z('lake-of-the-sleeping-sky', 'Lake of the Sleeping Sky', 10.5, -146, -166, -182, -194, { over: { back: 6, up: 5, look: 18, lookY: 0 }, per: WIDE }),
   Z('leopard-crags', 'Leopard Crags', 14, -121, -190, -121, -200, { lens: [[-112, 20, -168], [-121, 2, -198]], fov: 56 }),
   Z('ridge-of-riders-night', 'Ridge of Riders at night', 22, -140, -50, -152, -64, { natural: true, secs: 4 }),
   Z('kings-road-east', 'The Kings Road, the east road out', 9, 214, 4, 250, 0),
@@ -361,16 +365,16 @@ const MEDIA_SHOTS = [
   GD('hall-of-the-forty', 'The Hall of the Forty', 12, [124, -5.2, 47], [142, -6, 42], { room: 'hall_forty', rider: [130, 45], face: Math.PI / 2, quest: 'mq_barrow' }),
   GD('gold-chamber', 'The Chamber of the Sleeper', 12, [168, -7.5, 76], [168, -5, 96], { room: 'gold_chamber', rider: [168, 80], face: 0, quest: 'mq_khan' }),
   // ================================================================ the HUD
-  HU('explore', 'Exploring on foot', ['p', 'l', 'd'], async (M, A) => { await HS.camp(M, A); },
+  HU('explore', 'Exploring on foot', async (M, A) => { await HS.camp(M, A); },
     ['The rider on foot at Aq Bulaq: level badge, health and stamina bars top left, the main quest tracker under them, the round minimap with the clock top right and the menu column below it; NPC name plates over the camp. On a phone, the floating stick bottom left and the action pad bottom right; on a desktop, a hotbar of keys at the bottom instead.', 'Aq Bulaq, the rider at (30, 120); mid-story (level 6, "When the Stones Wake").', 'One DOM tree, three layouts chosen from the window and (pointer: coarse) (Hud.relayout in src/ui/hud.ts); landscape follows Genshin Impact, desktop the big PC MMOs (README.md, Platforms).']),
-  HU('gallop', 'At a gallop', ['p', 'l', 'd'], async (M, A) => {
+  HU('gallop', 'At a gallop', async (M, A) => {
     A.progress('mq_stones');
     A.ride(-30, -2, -Math.PI / 2);
     M.cam({ yaw: Math.PI / 2, pitch: -0.12 });
     A.stick({ moveY: 1, hold: ['sprint'] });
     await M.secs(3);
   }, ['The rider at full gallop on the Wolf Road: the horse\'s stamina bar (blue) joins the rider\'s under the health bar, the horse\'s name beside it, a wider field of view and a radial speed blur at the edges; the pad swaps to mounted actions.', 'The Wolf Road west of the crossroads, from (-30, -2) heading west.', 'A land lived on horseback: the gallop widens the lens and streaks the edges (tpFov in src/core/camera.ts; fx.speed in src/play/game.ts); the horse bar is in src/ui/hud.ts.']),
-  HU('bow-aim', 'The bow drawn, first person', ['p', 'l', 'd'], async (M, A) => {
+  HU('bow-aim', 'The bow drawn, first person', async (M, A) => {
     A.progress('mq_stones');
     A.clear();
     A.place(22, 96, Math.atan2(8.8 - 22, 90.6 - 96));
@@ -381,9 +385,9 @@ const MEDIA_SHOTS = [
     A.stick({ hold: ['fire'] });
     await M.secs(0.9);
   }, ['First person with the recurve drawn at the camp\'s straw butts: the bow and the drawing hand in the foreground, the crosshair ring closing as the draw fills, the HUD stripped back to bars, minimap and the fire and aim buttons.', 'The shooting line at Aq Bulaq (22, 96), aiming at the middle butt (8.8, 90.6).', 'With a ranged weapon in hand the game goes first person, like PUBG Mobile (README.md, Camera); the switch is one eased move (CameraRig.fp in src/core/camera.ts), the view model is src/actors/viewmodel.ts.']),
-  HU('combat', 'In a fight', ['p', 'l', 'd'], async (M, A) => { await HS.wolves(M, A, 'wolf', 3); },
+  HU('combat', 'In a fight', async (M, A) => { await HS.wolves(M, A, 'wolf', 3); },
     ['Three Steppe Wolves round the rider mid-swing: red name plates with level and health over each wolf, damage numbers, the attack and skill buttons lit.', 'Wolf Meadows, the rider at (-130, 70). Staged: three level 2 wolves spawned; the rider cannot be hurt.', 'Enemy plates keep out from under the minimap and the menu column (floaters.safeTop in src/play/game.ts; src/ui/floaters.ts).']),
-  HU('boss', 'A boss fight', ['p', 'l', 'd'], async (M, A) => {
+  HU('boss', 'A boss fight', async (M, A) => {
     A.progress('mq_storm');
     A.god(true);
     A.clear();
@@ -392,7 +396,7 @@ const MEDIA_SHOTS = [
     await M.secs(2.5);
     await walkerView(M, A, w);
   }, ['The Storm Walker, a giant of rain and cloud with lightning in his veins, striding across Tengri\'s Table; the boss bar across the top with his name, title and phase pips, the rider on horseback watching from 66 m.', "Tengri's Table (196, -186), at the main quest \"Tengri's Table\". Staged: the walker spawned, the lens held behind the rider.", 'A giant walks inside some storms, fought only from the saddle (ZONE-DESCRIPTION.md, In the zone); the boss bar takes the top of the screen and plates step down under it (src/ui/hud.ts, src/play/game.ts).'], { hour: 15 }),
-  HU('dialogue', 'A conversation', ['p', 'l', 'd'], async (M, A) => {
+  HU('dialogue', 'A conversation', async (M, A) => {
     await HS.camp(M, A, 'mq_stones');
     A.place(48, 86, Math.atan2(45.26 - 48, 81.19 - 86));
     await M.secs(0.5);
@@ -403,8 +407,8 @@ const MEDIA_SHOTS = [
       ['quests', 'The quest log', 'The quest log: the main quest and side quests with their steps, the tracked one marked.', 'The scroll button in the menu column, or J/L on a keyboard.', 'An epic quest line in many steps plus side quests, bounties and happenings (ZONE-DESCRIPTION.md, Quests; src/game/data/quests-main.ts).'],
       ['map', 'The map', 'The zone map: the painted terrain with roads, rivers and lakes, discovered places named, the rider\'s arrow and the quest marker.', 'The map button in the menu column, or M on a keyboard.', 'The whole 500 x 500 m zone on one page (paintMap in src/ui/mappaint.ts).'],
       ['pause', 'The pause panel', 'The pause panel: volume, look sensitivity, invert, the Graphics tier and the new-game button.', 'The cog in the menu column, or Esc/P on a keyboard.', 'Settings sized for a thumb; the Graphics tier picks sharpness, shadows and glow (QUALITIES in src/core/engine.ts).']].map(([n, t, w, wh, y]) =>
-    HU(n, t, ['p', 'l', 'd'], async (M, A) => { await HS.camp(M, A); A.openPanel(n); await M.secs(0.8); }, [w, wh, y], { keep: true })),
-  HU('shop', 'Trading with the smith', ['p', 'l', 'd'], async (M, A) => {
+    HU(n, t, async (M, A) => { await HS.camp(M, A); A.openPanel(n); await M.secs(0.8); }, [w, wh, y], { keep: true })),
+  HU('shop', 'Trading with the smith', async (M, A) => {
     await HS.camp(M, A);
     A.place(29, 113, Math.atan2(26.74 - 29, 110.81 - 113));
     A.g.director.talkTo('smith');
@@ -412,28 +416,28 @@ const MEDIA_SHOTS = [
     A.g.director.choose('vendor');
     await M.secs(1);
   }, ['Temirkhan\'s shop: Buy and Sell tabs, his stock with prices in tenge, the purse at the top.', 'Tack & Blades (26, 112) in Aq Bulaq: talk to the smith and pick Trade.', 'Tenge from fights and quests buys gear and tack (Logic.buy in src/game/logic.ts; npcs.ts vendor lists).'], { keep: true }),
-  HU('bounty-board', 'The bounty board', ['p', 'l', 'd'], async (M, A) => {
+  HU('bounty-board', 'The bounty board', async (M, A) => {
     await HS.camp(M, A);
     A.place(22, 92, Math.atan2(20 - 22, 90 - 92));
     A.g.director.board = true;
     await M.secs(1);
   }, ['The bounty board: three bounties posted with their targets, levels and rewards, and Accept buttons.', 'The Bounty Board (20, 90) at the west edge of Aq Bulaq.', 'A bounty board (ZONE-DESCRIPTION.md, Quests); three at a time, active ones stay (Logic.bountyBoard in src/game/logic.ts).'], { keep: true }),
-  HU('title', 'The title card', ['p', 'l', 'd'], async (M, A) => { await M.secs(2); },
+  HU('title', 'The title card', async (M, A) => { await M.secs(2); },
     ['The title card: "Nalati Grasslands" over the rider and the valley in a slow drift, the line "A herder, a horse and an eagle. A king who sleeps in gold under the hill.", the Ride Out button. Weak: in landscape and desktop the camp poplars hide most of the rider.', 'The first screen of every session.', 'The card lifts and the camera settles behind the rider with no cut (Front.showTitle in src/ui/front.ts; the title camera in src/play/game.ts).'], { titleCard: true, keep: true }),
-  HU('name-the-horse', 'Naming the stallion', ['p'], async (M, A) => {
+  HU('name-the-horse', 'Naming the stallion', async (M, A) => {
     A.progress('mq_horse', 3);
     await MS.vista(M, A, 146, -144, 150, -150);
     A.g.menus.askName(['Aqboz', 'Tulpar', 'Saryala'], () => {});
     await M.secs(0.8);
   }, ['The naming panel: "Name your stallion", a line about what a name means, the name field and three suggestions.', 'After breaking the stallion on the Running Ground, back at the Horse-Master\'s Yurt (the quest "A Horse Is the Wind", step 4).', 'Break a wild stallion and name him; whistle and he comes (ZONE-DESCRIPTION.md, In the zone; Menus.askName in src/ui/menus.ts).'], { keep: true }),
-  HU('fallen', 'Falling in battle', ['p'], async (M, A) => {
+  HU('fallen', 'Falling in battle', async (M, A) => {
     await HS.wolves(M, A, 'wolf', 3);
     A.god(false);
     const p = A.g.player;
     A.g.combat.hitPlayer({ amount: p.hp + 10, fromX: p.pos.x - 1, fromZ: p.pos.z, knock: 1, unhorse: false, blocked: false });
     await M.secs(2.2);
   }, ['The fall: the screen drained to grey and darkened over the fallen rider, wolves standing over him, the death card.', 'Any fight lost; here Wolf Meadows.', 'Falling in battle is a breath of grey, then you wake by the camp fire (deadT in src/play/game.ts; Front.death in src/ui/front.ts).'], { keep: true }),
-  HU('low-health', 'Low health', ['p'], async (M, A) => {
+  HU('low-health', 'Low health', async (M, A) => {
     await HS.wolves(M, A, 'wolf_hunter', 2);
     A.god(false);
     A.g.player.hp = A.g.player.maxHp * 0.18;
@@ -441,18 +445,18 @@ const MEDIA_SHOTS = [
     A._godFloor = 0.18;
     await M.secs(1);
   }, ['Under a fifth of health: the health bar short and pulsing red, a Grey Hunter closing on the right, and the "Discovered: Wolf Meadows" banner from riding into the meadows.', 'Wolf Meadows (-130, 70). Staged: health set to a fifth, two Grey Hunters spawned (one is hidden in the grass).', 'Low health is felt as well as read: a pulsing bar, a red edge and a heartbeat loop (hp.low in src/ui/style.ts; heartbeat_low in src/play/game.ts).'], { keep: true }),
-  HU('discovered', 'A place discovered', ['p'], async (M, A) => {
+  HU('discovered', 'A place discovered', async (M, A) => {
     A.progress('mq_stones');
     await MS.vista(M, A, -118, 52, -128, 44);
     A.g.bus.emit('discover', { poi: 'lone_tree' });
     await M.secs(0.6);
   }, ['The "Discovered" banner across the middle: "The Wishing Elm" over the tree.', 'Riding into a place not yet found; here the Wishing Elm (-128, 44). Staged: the discover event raised by script.', 'Secrets, vistas and places all over, each announced once (ZONE-DESCRIPTION.md; the discover handler in src/play/game.ts).'], { keep: true, hour: 17 }),
-  HU('level-up', 'Level up', ['p'], async (M, A) => {
+  HU('level-up', 'Level up', async (M, A) => {
     await HS.camp(M, A);
     A.g.logic.addXp(A.g.logic.xpToNext);
     await M.secs(0.7);
   }, ['Level 7 reached: the badge turns to 7, +2000 XP rises over the rider and lands in the feed, and the level\'s new bow skill is announced across the middle: "New skill: Eagle\'s Eye" with its one-line how-to.', 'Any time XP crosses a level; here at Aq Bulaq. Staged: XP added by script.', 'Levels 1 to 15, levelled by fighting (ZONE-DESCRIPTION.md); each new skill is told the moment it unlocks (unlockLevel in src/game/data/skills.ts).'], { keep: true }),
-  HU('underground', 'In the barrow', ['p'], async (M, A) => {
+  HU('underground', 'In the barrow', async (M, A) => {
     A.progress('mq_barrow');
     A.god(true);
     A.clear();
@@ -462,7 +466,7 @@ const MEDIA_SHOTS = [
     M.cam({ yaw: -Math.PI / 2, pitch: -0.12, zoom: 1.3 });
     await M.secs(2);
   }, ['In the Hall of the Forty with a Barrow Wight and a Wight Archer closing: torchlit stone, their plates, the HUD unchanged.', 'Hall of the Forty, in the barrow (133, 44). Staged: two wights spawned.', 'Under the mounds the steppe falls silent and the light is torch only (src/play/game.ts); the barrow is levels 12 to 14 (src/game/data/spawns.ts).']),
-  HU('race', 'In a race', ['p', 'l'], async (M, A) => {
+  HU('race', 'In a race', async (M, A) => {
     A.progress('mq_courier');
     A.clear();
     A.g.riding.start('race_valley');
@@ -470,7 +474,7 @@ const MEDIA_SHOTS = [
     A.stick({ moveY: 1, hold: ['sprint'] });
     await M.secs(3);
   }, ['The Valley Sprint under way: the race timer and checkpoint count, the next ring ahead on the course, rival riders.', 'The Valley Sprint, from the post at (-9, 62).', 'Horse racing is a required feature (ZONE-DESCRIPTION.md, Features); the race HUD is in src/play/ridingviews.ts.']),
-  HU('ending', 'The ending card', ['p'], async (M, A) => {
+  HU('ending', 'The ending card', async (M, A) => {
     A.finishAll();
     await MS.vista(M, A, 30, 120, 36, 96);
     await M.secs(2);
