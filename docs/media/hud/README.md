@@ -30,9 +30,7 @@ Re-shoot: `node tools/media/shoot.mjs hud/` (see `../README.md`). Captions live 
 
 ## Exploring on foot
 
-![Exploring on foot, portrait 402x874](explore-p.jpg) ![Exploring on foot, landscape 874x402](explore-l.jpg)
-
-![Exploring on foot, desktop 1440x900](explore-d.jpg)
+<a href="explore-p.jpg"><img src="explore-p.jpg" height="180" alt="Exploring on foot, portrait 402x874"></a> <a href="explore-l.jpg"><img src="explore-l.jpg" height="180" alt="Exploring on foot, landscape 874x402"></a> <a href="explore-d.jpg"><img src="explore-d.jpg" height="180" alt="Exploring on foot, desktop 1440x900"></a>
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
@@ -42,9 +40,7 @@ Re-shoot: `node tools/media/shoot.mjs hud/` (see `../README.md`). Captions live 
 
 ## At a gallop
 
-![At a gallop, portrait 402x874](gallop-p.jpg) ![At a gallop, landscape 874x402](gallop-l.jpg)
-
-![At a gallop, desktop 1440x900](gallop-d.jpg)
+<a href="gallop-p.jpg"><img src="gallop-p.jpg" height="180" alt="At a gallop, portrait 402x874"></a> <a href="gallop-l.jpg"><img src="gallop-l.jpg" height="180" alt="At a gallop, landscape 874x402"></a> <a href="gallop-d.jpg"><img src="gallop-d.jpg" height="180" alt="At a gallop, desktop 1440x900"></a>
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
@@ -54,9 +50,7 @@ Re-shoot: `node tools/media/shoot.mjs hud/` (see `../README.md`). Captions live 
 
 ## The bow drawn, first person
 
-![The bow drawn, first person, portrait 402x874](bow-aim-p.jpg) ![The bow drawn, first person, landscape 874x402](bow-aim-l.jpg)
-
-![The bow drawn, first person, desktop 1440x900](bow-aim-d.jpg)
+<a href="bow-aim-p.jpg"><img src="bow-aim-p.jpg" height="180" alt="The bow drawn, first person, portrait 402x874"></a> <a href="bow-aim-l.jpg"><img src="bow-aim-l.jpg" height="180" alt="The bow drawn, first person, landscape 874x402"></a> <a href="bow-aim-d.jpg"><img src="bow-aim-d.jpg" height="180" alt="The bow drawn, first person, desktop 1440x900"></a>
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
@@ -66,9 +60,7 @@ Re-shoot: `node tools/media/shoot.mjs hud/` (see `../README.md`). Captions live 
 
 ## In a fight
 
-![In a fight, portrait 402x874](combat-p.jpg) ![In a fight, landscape 874x402](combat-l.jpg)
-
-![In a fight, desktop 1440x900](combat-d.jpg)
+<a href="combat-p.jpg"><img src="combat-p.jpg" height="180" alt="In a fight, portrait 402x874"></a> <a href="combat-l.jpg"><img src="combat-l.jpg" height="180" alt="In a fight, landscape 874x402"></a> <a href="combat-d.jpg"><img src="combat-d.jpg" height="180" alt="In a fight, desktop 1440x900"></a>
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
@@ -78,9 +70,7 @@ Re-shoot: `node tools/media/shoot.mjs hud/` (see `../README.md`). Captions live 
 
 ## A boss fight
 
-![A boss fight, portrait 402x874](boss-p.jpg) ![A boss fight, landscape 874x402](boss-l.jpg)
-
-![A boss fight, desktop 1440x900](boss-d.jpg)
+<a href="boss-p.jpg"><img src="boss-p.jpg" height="180" alt="A boss fight, portrait 402x874"></a> <a href="boss-l.jpg"><img src="boss-l.jpg" height="180" alt="A boss fight, landscape 874x402"></a> <a href="boss-d.jpg"><img src="boss-d.jpg" height="180" alt="A boss fight, desktop 1440x900"></a>
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
@@ -90,9 +80,7 @@ Re-shoot: `node tools/media/shoot.mjs hud/` (see `../README.md`). Captions live 
 
 ## A conversation
 
-![A conversation, portrait 402x874](dialogue-p.jpg) ![A conversation, landscape 874x402](dialogue-l.jpg)
-
-![A conversation, desktop 1440x900](dialogue-d.jpg)
+<a href="dialogue-p.jpg"><img src="dialogue-p.jpg" height="180" alt="A conversation, portrait 402x874"></a> <a href="dialogue-l.jpg"><img src="dialogue-l.jpg" height="180" alt="A conversation, landscape 874x402"></a> <a href="dialogue-d.jpg"><img src="dialogue-d.jpg" height="180" alt="A conversation, desktop 1440x900"></a>
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
@@ -102,9 +90,7 @@ Re-shoot: `node tools/media/shoot.mjs hud/` (see `../README.md`). Captions live 
 
 ## The bag
 
-![The bag, portrait 402x874](bag-p.jpg) ![The bag, landscape 874x402](bag-l.jpg)
-
-![The bag, desktop 1440x900](bag-d.jpg)
+<a href="bag-p.jpg"><img src="bag-p.jpg" height="180" alt="The bag, portrait 402x874"></a> <a href="bag-l.jpg"><img src="bag-l.jpg" height="180" alt="The bag, landscape 874x402"></a> <a href="bag-d.jpg"><img src="bag-d.jpg" height="180" alt="The bag, desktop 1440x900"></a>
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
@@ -114,9 +100,7 @@ Re-shoot: `node tools/media/shoot.mjs hud/` (see `../README.md`). Captions live 
 
 ## The quest log
 
-![The quest log, portrait 402x874](quests-p.jpg) ![The quest log, landscape 874x402](quests-l.jpg)
-
-![The quest log, desktop 1440x900](quests-d.jpg)
+<a href="quests-p.jpg"><img src="quests-p.jpg" height="180" alt="The quest log, portrait 402x874"></a> <a href="quests-l.jpg"><img src="quests-l.jpg" height="180" alt="The quest log, landscape 874x402"></a> <a href="quests-d.jpg"><img src="quests-d.jpg" height="180" alt="The quest log, desktop 1440x900"></a>
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
@@ -126,9 +110,7 @@ Re-shoot: `node tools/media/shoot.mjs hud/` (see `../README.md`). Captions live 
 
 ## The map
 
-![The map, portrait 402x874](map-p.jpg) ![The map, landscape 874x402](map-l.jpg)
-
-![The map, desktop 1440x900](map-d.jpg)
+<a href="map-p.jpg"><img src="map-p.jpg" height="180" alt="The map, portrait 402x874"></a> <a href="map-l.jpg"><img src="map-l.jpg" height="180" alt="The map, landscape 874x402"></a> <a href="map-d.jpg"><img src="map-d.jpg" height="180" alt="The map, desktop 1440x900"></a>
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
@@ -138,9 +120,7 @@ Re-shoot: `node tools/media/shoot.mjs hud/` (see `../README.md`). Captions live 
 
 ## The pause panel
 
-![The pause panel, portrait 402x874](pause-p.jpg) ![The pause panel, landscape 874x402](pause-l.jpg)
-
-![The pause panel, desktop 1440x900](pause-d.jpg)
+<a href="pause-p.jpg"><img src="pause-p.jpg" height="180" alt="The pause panel, portrait 402x874"></a> <a href="pause-l.jpg"><img src="pause-l.jpg" height="180" alt="The pause panel, landscape 874x402"></a> <a href="pause-d.jpg"><img src="pause-d.jpg" height="180" alt="The pause panel, desktop 1440x900"></a>
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
@@ -150,9 +130,7 @@ Re-shoot: `node tools/media/shoot.mjs hud/` (see `../README.md`). Captions live 
 
 ## Trading with the smith
 
-![Trading with the smith, portrait 402x874](shop-p.jpg) ![Trading with the smith, landscape 874x402](shop-l.jpg)
-
-![Trading with the smith, desktop 1440x900](shop-d.jpg)
+<a href="shop-p.jpg"><img src="shop-p.jpg" height="180" alt="Trading with the smith, portrait 402x874"></a> <a href="shop-l.jpg"><img src="shop-l.jpg" height="180" alt="Trading with the smith, landscape 874x402"></a> <a href="shop-d.jpg"><img src="shop-d.jpg" height="180" alt="Trading with the smith, desktop 1440x900"></a>
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
@@ -162,9 +140,7 @@ Re-shoot: `node tools/media/shoot.mjs hud/` (see `../README.md`). Captions live 
 
 ## The bounty board
 
-![The bounty board, portrait 402x874](bounty-board-p.jpg) ![The bounty board, landscape 874x402](bounty-board-l.jpg)
-
-![The bounty board, desktop 1440x900](bounty-board-d.jpg)
+<a href="bounty-board-p.jpg"><img src="bounty-board-p.jpg" height="180" alt="The bounty board, portrait 402x874"></a> <a href="bounty-board-l.jpg"><img src="bounty-board-l.jpg" height="180" alt="The bounty board, landscape 874x402"></a> <a href="bounty-board-d.jpg"><img src="bounty-board-d.jpg" height="180" alt="The bounty board, desktop 1440x900"></a>
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
@@ -174,9 +150,7 @@ Re-shoot: `node tools/media/shoot.mjs hud/` (see `../README.md`). Captions live 
 
 ## The title card
 
-![The title card, portrait 402x874](title-p.jpg) ![The title card, landscape 874x402](title-l.jpg)
-
-![The title card, desktop 1440x900](title-d.jpg)
+<a href="title-p.jpg"><img src="title-p.jpg" height="180" alt="The title card, portrait 402x874"></a> <a href="title-l.jpg"><img src="title-l.jpg" height="180" alt="The title card, landscape 874x402"></a> <a href="title-d.jpg"><img src="title-d.jpg" height="180" alt="The title card, desktop 1440x900"></a>
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
@@ -186,7 +160,9 @@ Re-shoot: `node tools/media/shoot.mjs hud/` (see `../README.md`). Captions live 
 
 ## Naming the stallion
 
-![Naming the stallion](name-the-horse.jpg)
+<a href="name-the-horse-p.jpg"><img src="name-the-horse-p.jpg" height="180" alt="Naming the stallion, portrait 402x874"></a> <a href="name-the-horse-l.jpg"><img src="name-the-horse-l.jpg" height="180" alt="Naming the stallion, landscape 874x402"></a> <a href="name-the-horse-d.jpg"><img src="name-the-horse-d.jpg" height="180" alt="Naming the stallion, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** The naming panel: "Name your stallion", a line about what a name means, the name field and three suggestions.
 - **Where:** After breaking the stallion on the Running Ground, back at the Horse-Master's Yurt (the quest "A Horse Is the Wind", step 4).
@@ -194,7 +170,9 @@ Re-shoot: `node tools/media/shoot.mjs hud/` (see `../README.md`). Captions live 
 
 ## Falling in battle
 
-![Falling in battle](fallen.jpg)
+<a href="fallen-p.jpg"><img src="fallen-p.jpg" height="180" alt="Falling in battle, portrait 402x874"></a> <a href="fallen-l.jpg"><img src="fallen-l.jpg" height="180" alt="Falling in battle, landscape 874x402"></a> <a href="fallen-d.jpg"><img src="fallen-d.jpg" height="180" alt="Falling in battle, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** The fall: the screen drained to grey and darkened over the fallen rider, wolves standing over him, the death card.
 - **Where:** Any fight lost; here Wolf Meadows.
@@ -202,7 +180,9 @@ Re-shoot: `node tools/media/shoot.mjs hud/` (see `../README.md`). Captions live 
 
 ## Low health
 
-![Low health](low-health.jpg)
+<a href="low-health-p.jpg"><img src="low-health-p.jpg" height="180" alt="Low health, portrait 402x874"></a> <a href="low-health-l.jpg"><img src="low-health-l.jpg" height="180" alt="Low health, landscape 874x402"></a> <a href="low-health-d.jpg"><img src="low-health-d.jpg" height="180" alt="Low health, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** Under a fifth of health: the health bar short and pulsing red, a Grey Hunter closing on the right, and the "Discovered: Wolf Meadows" banner from riding into the meadows.
 - **Where:** Wolf Meadows (-130, 70). Staged: health set to a fifth, two Grey Hunters spawned (one is hidden in the grass).
@@ -210,7 +190,9 @@ Re-shoot: `node tools/media/shoot.mjs hud/` (see `../README.md`). Captions live 
 
 ## A place discovered
 
-![A place discovered](discovered.jpg)
+<a href="discovered-p.jpg"><img src="discovered-p.jpg" height="180" alt="A place discovered, portrait 402x874"></a> <a href="discovered-l.jpg"><img src="discovered-l.jpg" height="180" alt="A place discovered, landscape 874x402"></a> <a href="discovered-d.jpg"><img src="discovered-d.jpg" height="180" alt="A place discovered, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** The "Discovered" banner across the middle: "The Wishing Elm" over the tree.
 - **Where:** Riding into a place not yet found; here the Wishing Elm (-128, 44). Staged: the discover event raised by script.
@@ -218,7 +200,9 @@ Re-shoot: `node tools/media/shoot.mjs hud/` (see `../README.md`). Captions live 
 
 ## Level up
 
-![Level up](level-up.jpg)
+<a href="level-up-p.jpg"><img src="level-up-p.jpg" height="180" alt="Level up, portrait 402x874"></a> <a href="level-up-l.jpg"><img src="level-up-l.jpg" height="180" alt="Level up, landscape 874x402"></a> <a href="level-up-d.jpg"><img src="level-up-d.jpg" height="180" alt="Level up, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** Level 7 reached: the badge turns to 7, +2000 XP rises over the rider and lands in the feed, and the level's new bow skill is announced across the middle: "New skill: Eagle's Eye" with its one-line how-to.
 - **Where:** Any time XP crosses a level; here at Aq Bulaq. Staged: XP added by script.
@@ -226,7 +210,9 @@ Re-shoot: `node tools/media/shoot.mjs hud/` (see `../README.md`). Captions live 
 
 ## In the barrow
 
-![In the barrow](underground.jpg)
+<a href="underground-p.jpg"><img src="underground-p.jpg" height="180" alt="In the barrow, portrait 402x874"></a> <a href="underground-l.jpg"><img src="underground-l.jpg" height="180" alt="In the barrow, landscape 874x402"></a> <a href="underground-d.jpg"><img src="underground-d.jpg" height="180" alt="In the barrow, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** In the Hall of the Forty with a Barrow Wight and a Wight Archer closing: torchlit stone, their plates, the HUD unchanged.
 - **Where:** Hall of the Forty, in the barrow (133, 44). Staged: two wights spawned.
@@ -234,9 +220,9 @@ Re-shoot: `node tools/media/shoot.mjs hud/` (see `../README.md`). Captions live 
 
 ## In a race
 
-![In a race, portrait 402x874](race-p.jpg) ![In a race, landscape 874x402](race-l.jpg)
+<a href="race-p.jpg"><img src="race-p.jpg" height="180" alt="In a race, portrait 402x874"></a> <a href="race-l.jpg"><img src="race-l.jpg" height="180" alt="In a race, landscape 874x402"></a> <a href="race-d.jpg"><img src="race-d.jpg" height="180" alt="In a race, desktop 1440x900"></a>
 
-(portrait 402x874; landscape 874x402)
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** The Valley Sprint under way: the race timer and checkpoint count, the next ring ahead on the course, rival riders.
 - **Where:** The Valley Sprint, from the post at (-9, 62).
@@ -244,7 +230,9 @@ Re-shoot: `node tools/media/shoot.mjs hud/` (see `../README.md`). Captions live 
 
 ## The ending card
 
-![The ending card](ending.jpg)
+<a href="ending-p.jpg"><img src="ending-p.jpg" height="180" alt="The ending card, portrait 402x874"></a> <a href="ending-l.jpg"><img src="ending-l.jpg" height="180" alt="The ending card, landscape 874x402"></a> <a href="ending-d.jpg"><img src="ending-d.jpg" height="180" alt="The ending card, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** The last card after the final quest: the tale's end with a tally of level, tales told, places found and keepsakes.
 - **Where:** After the elder's last words once Altyn Khan has fallen.
