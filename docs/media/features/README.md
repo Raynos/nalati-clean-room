@@ -30,9 +30,9 @@ Re-shoot: `node tools/media/shoot.mjs features/` (see `../README.md`). Captions 
 
 ## Galloping with the wild herd
 
-![Galloping with the wild herd](gallop-with-the-herd.jpg)
+<a href="gallop-with-the-herd-p.jpg"><img src="gallop-with-the-herd-p.jpg" height="180" alt="Galloping with the wild herd, portrait 402x874"></a> <a href="gallop-with-the-herd-l.jpg"><img src="gallop-with-the-herd-l.jpg" height="180" alt="Galloping with the wild herd, landscape 874x402"></a> <a href="gallop-with-the-herd-d.jpg"><img src="gallop-with-the-herd-d.jpg" height="180" alt="Galloping with the wild herd, desktop 1440x900"></a>
 
-(landscape 874x402)
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** The rider at full gallop on the sky meadow among the wild herd, dozens of horses running the same way, the snow range behind.
 - **Where:** The Running Ground on the Sky Grasslands, from (176, -112) south-west.
@@ -40,9 +40,9 @@ Re-shoot: `node tools/media/shoot.mjs features/` (see `../README.md`). Captions 
 
 ## Breaking the stallion
 
-![Breaking the stallion](breaking-the-stallion.jpg)
+<a href="breaking-the-stallion-p.jpg"><img src="breaking-the-stallion-p.jpg" height="180" alt="Breaking the stallion, portrait 402x874"></a> <a href="breaking-the-stallion-l.jpg"><img src="breaking-the-stallion-l.jpg" height="180" alt="Breaking the stallion, landscape 874x402"></a> <a href="breaking-the-stallion-d.jpg"><img src="breaking-the-stallion-d.jpg" height="180" alt="Breaking the stallion, desktop 1440x900"></a>
 
-(landscape 874x402)
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** On the back of the wild stallion as he bucks: no saddle, the rider leaning to hold on, the balance bar and grip meter on the HUD.
 - **Where:** The Running Ground (195, -135), the main quest "A Horse Is the Wind", step 3.
@@ -50,9 +50,9 @@ Re-shoot: `node tools/media/shoot.mjs features/` (see `../README.md`). Captions 
 
 ## Whistling for the horse
 
-![Whistling for the horse](whistle.jpg)
+<a href="whistle-p.jpg"><img src="whistle-p.jpg" height="180" alt="Whistling for the horse, portrait 402x874"></a> <a href="whistle-l.jpg"><img src="whistle-l.jpg" height="180" alt="Whistling for the horse, landscape 874x402"></a> <a href="whistle-d.jpg"><img src="whistle-d.jpg" height="180" alt="Whistling for the horse, desktop 1440x900"></a>
 
-(landscape 874x402)
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** The rider with fingers to mouth, Aqboz cantering in across the meadow toward the whistle.
 - **Where:** The valley floor north of the camp, (-10, 40).
@@ -60,9 +60,9 @@ Re-shoot: `node tools/media/shoot.mjs features/` (see `../README.md`). Captions 
 
 ## Race: the Coiling Dragon Run
 
-![Race: the Coiling Dragon Run](race-coiling-dragon.jpg)
+<a href="race-coiling-dragon-p.jpg"><img src="race-coiling-dragon-p.jpg" height="180" alt="Race: the Coiling Dragon Run, portrait 402x874"></a> <a href="race-coiling-dragon-l.jpg"><img src="race-coiling-dragon-l.jpg" height="180" alt="Race: the Coiling Dragon Run, landscape 874x402"></a> <a href="race-coiling-dragon-d.jpg"><img src="race-coiling-dragon-d.jpg" height="180" alt="Race: the Coiling Dragon Run, desktop 1440x900"></a>
 
-(landscape 874x402)
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** The Coiling Dragon Run under way: the timer, gate count and medal times at the top, the next gate ring ahead on the switchback.
 - **Where:** The Coiling Dragon road, from its post at the foot of the climb.
@@ -70,9 +70,9 @@ Re-shoot: `node tools/media/shoot.mjs features/` (see `../README.md`). Captions 
 
 ## Race: the Sky Circuit
 
-![Race: the Sky Circuit](race-sky-circuit.jpg)
+<a href="race-sky-circuit-p.jpg"><img src="race-sky-circuit-p.jpg" height="180" alt="Race: the Sky Circuit, portrait 402x874"></a> <a href="race-sky-circuit-l.jpg"><img src="race-sky-circuit-l.jpg" height="180" alt="Race: the Sky Circuit, landscape 874x402"></a> <a href="race-sky-circuit-d.jpg"><img src="race-sky-circuit-d.jpg" height="180" alt="Race: the Sky Circuit, desktop 1440x900"></a>
 
-(landscape 874x402)
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** The Sky Circuit: rival riders alongside on the high meadow, the gate ring ahead, the race HUD at the top.
 - **Where:** The Sky Grasslands circuit, from its post on the meadow.
@@ -80,9 +80,9 @@ Re-shoot: `node tools/media/shoot.mjs features/` (see `../README.md`). Captions 
 
 ## Kokpar
 
-![Kokpar](kokpar.jpg)
+<a href="kokpar-p.jpg"><img src="kokpar-p.jpg" height="180" alt="Kokpar, portrait 402x874"></a> <a href="kokpar-l.jpg"><img src="kokpar-l.jpg" height="180" alt="Kokpar, landscape 874x402"></a> <a href="kokpar-d.jpg"><img src="kokpar-d.jpg" height="180" alt="Kokpar, desktop 1440x900"></a>
 
-(landscape 874x402)
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** A kokpar match: riders crowding the goat carcass on the field, the score and clock at the top, the goal marker.
 - **Where:** Kokpar Field (-74, 108), west of the camp.
@@ -90,9 +90,9 @@ Re-shoot: `node tools/media/shoot.mjs features/` (see `../README.md`). Captions 
 
 ## The courier ride
 
-![The courier ride](courier.jpg)
+<a href="courier-p.jpg"><img src="courier-p.jpg" height="180" alt="The courier ride, portrait 402x874"></a> <a href="courier-l.jpg"><img src="courier-l.jpg" height="180" alt="The courier ride, landscape 874x402"></a> <a href="courier-d.jpg"><img src="courier-d.jpg" height="180" alt="The courier ride, desktop 1440x900"></a>
 
-(landscape 874x402)
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** The Lotus Ride: the courier timer at the top, the rider galloping the road west with the message.
 - **Where:** From Aq Bulaq toward Snow Lotus Valley, the main quest "The Courier's Road".
@@ -100,9 +100,9 @@ Re-shoot: `node tools/media/shoot.mjs features/` (see `../README.md`). Captions 
 
 ## Rain on the camp
 
-![Rain on the camp](rain-on-the-camp.jpg)
+<a href="rain-on-the-camp-p.jpg"><img src="rain-on-the-camp-p.jpg" height="180" alt="Rain on the camp, portrait 402x874"></a> <a href="rain-on-the-camp-l.jpg"><img src="rain-on-the-camp-l.jpg" height="180" alt="Rain on the camp, landscape 874x402"></a> <a href="rain-on-the-camp-d.jpg"><img src="rain-on-the-camp-d.jpg" height="180" alt="Rain on the camp, desktop 1440x900"></a>
 
-(landscape 874x402)
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** Rain over Aq Bulaq: the yurts dark with wet, puddled ground round the fire, the rider in the rain.
 - **Where:** Aq Bulaq, (44, 110).
@@ -110,9 +110,9 @@ Re-shoot: `node tools/media/shoot.mjs features/` (see `../README.md`). Captions 
 
 ## Dawn
 
-![Dawn](dawn.jpg)
+<a href="dawn-p.jpg"><img src="dawn-p.jpg" height="180" alt="Dawn, portrait 402x874"></a> <a href="dawn-l.jpg"><img src="dawn-l.jpg" height="180" alt="Dawn, landscape 874x402"></a> <a href="dawn-d.jpg"><img src="dawn-d.jpg" height="180" alt="Dawn, desktop 1440x900"></a>
 
-(landscape 874x402)
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** Aq Bulaq at dawn from above: pink and violet sky, the yurts pale, the corral and the fire ring still dark.
 - **Where:** A lens 30 m up at (96, 136), south-east of the camp; 05:54.
@@ -120,9 +120,9 @@ Re-shoot: `node tools/media/shoot.mjs features/` (see `../README.md`). Captions 
 
 ## Midday
 
-![Midday](midday.jpg)
+<a href="midday-p.jpg"><img src="midday-p.jpg" height="180" alt="Midday, portrait 402x874"></a> <a href="midday-l.jpg"><img src="midday-l.jpg" height="180" alt="Midday, landscape 874x402"></a> <a href="midday-d.jpg"><img src="midday-d.jpg" height="180" alt="Midday, desktop 1440x900"></a>
 
-(landscape 874x402)
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** The same view at noon: clear light, short shadows, the snow range sharp.
 - **Where:** A lens 30 m up at (96, 136), south-east of the camp; 12:30.
@@ -130,9 +130,9 @@ Re-shoot: `node tools/media/shoot.mjs features/` (see `../README.md`). Captions 
 
 ## Dusk
 
-![Dusk](dusk.jpg)
+<a href="dusk-p.jpg"><img src="dusk-p.jpg" height="180" alt="Dusk, portrait 402x874"></a> <a href="dusk-l.jpg"><img src="dusk-l.jpg" height="180" alt="Dusk, landscape 874x402"></a> <a href="dusk-d.jpg"><img src="dusk-d.jpg" height="180" alt="Dusk, desktop 1440x900"></a>
 
-(landscape 874x402)
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** The same view at dusk: an orange sky, lamps coming on at the yurt doors, long violet shadows.
 - **Where:** A lens 30 m up at (96, 136), south-east of the camp; 19:42.
@@ -140,9 +140,9 @@ Re-shoot: `node tools/media/shoot.mjs features/` (see `../README.md`). Captions 
 
 ## Night
 
-![Night](night.jpg)
+<a href="night-p.jpg"><img src="night-p.jpg" height="180" alt="Night, portrait 402x874"></a> <a href="night-l.jpg"><img src="night-l.jpg" height="180" alt="Night, landscape 874x402"></a> <a href="night-d.jpg"><img src="night-d.jpg" height="180" alt="Night, desktop 1440x900"></a>
 
-(landscape 874x402)
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** The same view at night: a blue moonlit valley, the fire and lamps warm at the camp.
 - **Where:** A lens 30 m up at (96, 136), south-east of the camp; 23:00.
@@ -150,9 +150,9 @@ Re-shoot: `node tools/media/shoot.mjs features/` (see `../README.md`). Captions 
 
 ## Hiding in the tall grass
 
-![Hiding in the tall grass](hiding-in-the-grass.jpg)
+<a href="hiding-in-the-grass-p.jpg"><img src="hiding-in-the-grass-p.jpg" height="180" alt="Hiding in the tall grass, portrait 402x874"></a> <a href="hiding-in-the-grass-l.jpg"><img src="hiding-in-the-grass-l.jpg" height="180" alt="Hiding in the tall grass, landscape 874x402"></a> <a href="hiding-in-the-grass-d.jpg"><img src="hiding-in-the-grass-d.jpg" height="180" alt="Hiding in the tall grass, desktop 1440x900"></a>
 
-(landscape 874x402)
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** The rider crouched low in the waist-high grass of Wolf Meadows, two wolves spawned a few metres off.
 - **Where:** Wolf Meadows (-130, 70).
@@ -160,9 +160,9 @@ Re-shoot: `node tools/media/shoot.mjs features/` (see `../README.md`). Captions 
 
 ## A lost lamb
 
-![A lost lamb](lost-lamb.jpg)
+<a href="lost-lamb-p.jpg"><img src="lost-lamb-p.jpg" height="180" alt="A lost lamb, portrait 402x874"></a> <a href="lost-lamb-l.jpg"><img src="lost-lamb-l.jpg" height="180" alt="A lost lamb, landscape 874x402"></a> <a href="lost-lamb-d.jpg"><img src="lost-lamb-d.jpg" height="180" alt="A lost lamb, desktop 1440x900"></a>
 
-(landscape 874x402)
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** A lost lamb lying in the grass under a soft glow, the rider beside it.
 - **Where:** The valley floor (-22, 122), one of six lambs; the side quest "Lambs Scattered".
@@ -170,9 +170,9 @@ Re-shoot: `node tools/media/shoot.mjs features/` (see `../README.md`). Captions 
 
 ## A petroglyph stone
 
-![A petroglyph stone](petroglyph.jpg)
+<a href="petroglyph-p.jpg"><img src="petroglyph-p.jpg" height="180" alt="A petroglyph stone, portrait 402x874"></a> <a href="petroglyph-l.jpg"><img src="petroglyph-l.jpg" height="180" alt="A petroglyph stone, landscape 874x402"></a> <a href="petroglyph-d.jpg"><img src="petroglyph-d.jpg" height="180" alt="A petroglyph stone, desktop 1440x900"></a>
 
-(landscape 874x402)
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** A petroglyph stone, ibex and riders pecked into dark rock, glowing in the grass by the road.
 - **Where:** Beside the Panlong Road (18, -12), one of eight.
@@ -180,9 +180,9 @@ Re-shoot: `node tools/media/shoot.mjs features/` (see `../README.md`). Captions 
 
 ## Gathering snow lotus
 
-![Gathering snow lotus](snow-lotus.jpg)
+<a href="snow-lotus-p.jpg"><img src="snow-lotus-p.jpg" height="180" alt="Gathering snow lotus, portrait 402x874"></a> <a href="snow-lotus-l.jpg"><img src="snow-lotus-l.jpg" height="180" alt="Gathering snow lotus, landscape 874x402"></a> <a href="snow-lotus-d.jpg"><img src="snow-lotus-d.jpg" height="180" alt="Gathering snow lotus, desktop 1440x900"></a>
 
-(landscape 874x402)
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** A snow lotus glowing white among the spruce above the glacier lake, the rider on the path below.
 - **Where:** The cirque of the Lake of the Sleeping Sky (-133, -165).
@@ -190,9 +190,9 @@ Re-shoot: `node tools/media/shoot.mjs features/` (see `../README.md`). Captions 
 
 ## A raider hoard
 
-![A raider hoard](raider-hoard.jpg)
+<a href="raider-hoard-p.jpg"><img src="raider-hoard-p.jpg" height="180" alt="A raider hoard, portrait 402x874"></a> <a href="raider-hoard-l.jpg"><img src="raider-hoard-l.jpg" height="180" alt="A raider hoard, landscape 874x402"></a> <a href="raider-hoard-d.jpg"><img src="raider-hoard-d.jpg" height="180" alt="A raider hoard, desktop 1440x900"></a>
 
-(landscape 874x402)
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** A raider hoard, a chest glowing among the stones, and the "Discovered: Field of Kings" banner from walking in.
 - **Where:** The Field of Kings (140, 40), one of fifteen hoards across the zone.
@@ -200,9 +200,9 @@ Re-shoot: `node tools/media/shoot.mjs features/` (see `../README.md`). Captions 
 
 ## Morning in the camp
 
-![Morning in the camp](camp-life.jpg)
+<a href="camp-life-p.jpg"><img src="camp-life-p.jpg" height="180" alt="Morning in the camp, portrait 402x874"></a> <a href="camp-life-l.jpg"><img src="camp-life-l.jpg" height="180" alt="Morning in the camp, landscape 874x402"></a> <a href="camp-life-d.jpg"><img src="camp-life-d.jpg" height="180" alt="Morning in the camp, desktop 1440x900"></a>
 
-(landscape 874x402)
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** Aq Bulaq at 08:30 from among the yurts: the camp people at their places, the ribbon pole and its streamers, smoke from the cook fire, the rider walking in.
 - **Where:** The middle of Aq Bulaq, (48, 110) looking north-west to the ribbon pole.
@@ -210,9 +210,9 @@ Re-shoot: `node tools/media/shoot.mjs features/` (see `../README.md`). Captions 
 
 ## A vista found: the Rim of the Sky
 
-![A vista found: the Rim of the Sky](vista-rim-of-the-sky.jpg)
+<a href="vista-rim-of-the-sky-p.jpg"><img src="vista-rim-of-the-sky-p.jpg" height="180" alt="A vista found: the Rim of the Sky, portrait 402x874"></a> <a href="vista-rim-of-the-sky-l.jpg"><img src="vista-rim-of-the-sky-l.jpg" height="180" alt="A vista found: the Rim of the Sky, landscape 874x402"></a> <a href="vista-rim-of-the-sky-d.jpg"><img src="vista-rim-of-the-sky-d.jpg" height="180" alt="A vista found: the Rim of the Sky, desktop 1440x900"></a>
 
-(landscape 874x402)
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** The "Discovered" banner for the Rim of the Sky and the "Look out" prompt, the lens looking down past two spruce to the roads and the camp far below.
 - **Where:** The Rim of the Sky (109, -81), one of five vistas. Staged: the discover event raised by script.
@@ -220,9 +220,9 @@ Re-shoot: `node tools/media/shoot.mjs features/` (see `../README.md`). Captions 
 
 ## A vista found: Eagle Rock
 
-![A vista found: Eagle Rock](vista-eagle-rock.jpg)
+<a href="vista-eagle-rock-p.jpg"><img src="vista-eagle-rock-p.jpg" height="180" alt="A vista found: Eagle Rock, portrait 402x874"></a> <a href="vista-eagle-rock-l.jpg"><img src="vista-eagle-rock-l.jpg" height="180" alt="A vista found: Eagle Rock, landscape 874x402"></a> <a href="vista-eagle-rock-d.jpg"><img src="vista-eagle-rock-d.jpg" height="180" alt="A vista found: Eagle Rock, desktop 1440x900"></a>
 
-(landscape 874x402)
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** The "Discovered" banner for Eagle Rock in late light, the rider on the rock and the zone falling away below.
 - **Where:** Eagle Rock (230, -78), the zone's east edge. Staged: the discover event raised by script.
@@ -230,9 +230,9 @@ Re-shoot: `node tools/media/shoot.mjs features/` (see `../README.md`). Captions 
 
 ## The door into the barrow
 
-![The door into the barrow](the-barrow-door.jpg)
+<a href="the-barrow-door-p.jpg"><img src="the-barrow-door-p.jpg" height="180" alt="The door into the barrow, portrait 402x874"></a> <a href="the-barrow-door-l.jpg"><img src="the-barrow-door-l.jpg" height="180" alt="The door into the barrow, landscape 874x402"></a> <a href="the-barrow-door-d.jpg"><img src="the-barrow-door-d.jpg" height="180" alt="The door into the barrow, desktop 1440x900"></a>
 
-(landscape 874x402)
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** The way into the Golden Mound, the rider before it.
 - **Where:** The barrow door at the foot of the greatest mound, (112, 68).

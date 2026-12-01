@@ -653,7 +653,9 @@ const MEDIA_SHOTS = [
   FT('the-barrow-door', 'The door into the barrow', { hour: 16.5 }, async (M, A) => {
     A.progress('mq_barrow');
     A.g.world.props.setBarrowOpen(true, true);
-    await MS.lens(M, A, [104, 3, 80], [112, 1.5, 66], { rider: [111, 72, Math.PI], fov: 52 });
+    // a tall frame turns a little toward the rider and opens up, or he falls off its right edge
+    const k = M.lens({ at: [112, 1.5, 66], fov: 52, p: { at: [111, 1.5, 69], fov: 64 } });
+    await MS.lens(M, A, [104, 3, 80], k.at, { rider: [111, 72, Math.PI], fov: k.fov });
     await M.secs(0.5);
   }, ['The way into the Golden Mound, the rider before it.', 'The barrow door at the foot of the greatest mound, (112, 68).', 'A mini dungeon under the mounds (ZONE-DESCRIPTION.md); the way in opens with the main quest "The Barrow of the Forty" (setBarrowOpen in src/world/props.ts).']),
 ];
