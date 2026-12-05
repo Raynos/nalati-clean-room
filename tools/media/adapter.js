@@ -41,6 +41,12 @@ window.MEDIA_ADAPTER = {
   // reads performance.now(), so the wall clock is left alone
   init: { touch: true },
 
+  // staging frames pumped back to back (the kit README, "Faster takes"):
+  // checked 2026-12-05 on 31 stills from every section, three views, against
+  // two plain runs: mean pixel difference max 8.15 (plain against plain
+  // 8.55), the worst takes the same picture by eye; staging 8.3 s to 1.0 s a take
+  fastPump: true,
+
   inject: [],
 
   // ====================================================== page side (verbs)
