@@ -1,50 +1,49 @@
 # Round 1: Nalati
 
-Scored 6.16/10 as an MMO zone (evidence in `docs/REVIEW-R1.md`). Aim
+Scored 6.2/10 as an MMO zone (evidence in `docs/REVIEW-R1.md`). Aim
 for 7 in every category; UI and HUD (4.9) and animation and detail
-(5.9) are weakest. Keep the deep quests, horses as the heart, and the
-day cycle's light.
+(5.9) are weakest. Keep the eleven-chapter story, the horse pillar and
+the day cycle.
 
 ## Fix first (confirm each is still broken)
 
-1. No loading screen: a painted valley with lore, tips, progress and
-   an asyk toy.
-2. Opening wolves kill level 1: quest wolves 40 m from roaming packs.
-3. Level-9 night host at the level-3 horse step: keep it 80 m off.
-4. Walled at the Sky Meadow cliff; wedges at the corral and stones.
-5. Camera inside rock, hero and foes; look-out framed on dark grass.
-6. Desktop right-click aim is a hold: make it a toggle.
-7. Escape reopens Pause; prompts fight at yurts; map labels overlap.
-8. Bought coats never show on the hero.
-9. Lamb pick-up needs one metre.
+1. A loading card: valley art, lore, a tip, named stages; never blank.
+2. First wolf groups 30 m apart; the raid off the elder's road.
+3. Night host away from the Horse-Master; no foe 3+ levels over a
+   main step within 50 m.
+4. A marked switchback up to the Sky Meadow.
+5. No snags at corral, carts, trees, stones or saddle slopes.
+6. Camera never inside rock, hero or wolf; frame the Rim vista.
+7. Right-click toggles aim; Escape closes only the top panel.
+8. Worn armour shows; lambs pick up from 2.5 m.
 
 ## Five borrows, in order
 
-1. **Fair fights through the grass.** One attacker at levels 1–4, two
-   after. Ground warnings above the grass, 0.5 s before the hit; a red
-   screen-edge arc for wind-ups behind you. Level colours by gap; each
-   foe family has one answer beyond attack.
-2. **Riders, chat, happenings seen from afar.** Five to eight named
-   riders on routes. Chat icon with a badge, quick replies answered
-   within 10 s. Each happening: a signal from 250 m, a 2–3 minute
-   countdown chip, a result until dawn; one every 5–8 minutes.
-3. **A quiet HUD that teaches once.** At rest at most eight items;
-   health only in a fight; one toast slot for 2.5 s; at most seven
-   fight buttons, 44 pt, never moving. Six to eight touch tips, each
-   shown once.
-4. **A rider's sheet, gear you see.** Every worn slot shows; three
-   coats, three hats. Green or red changes on cards; goods from 50 to
-   3,000 tenge.
-5. **The barrow and its defenders get form.** Carved stone in all three
-   spaces; the Captain and the Khan named from silhouette alone.
+1. **The first hunt teaches.** A lone yearling first; one attacker at
+   once until level 3, then two. Guarding a 0.7 s windup opens 1.5 s
+   of double damage. Painted ground marks, an edge arc 0.6 s before
+   unseen hits, six one-time hints.
+2. **Riders and a light chat.** Six to eight named riders, levels 2
+   to 14, ride roads and join happenings. Chat: a badge icon, six
+   quick replies answered within 5 s, no line repeated in 15 minutes.
+3. **A quiet HUD and a raid you see.** At rest: minimap, quest line,
+   menu glyph, chat. One 2.5 s toast, at most seven 44 pt thumb
+   buttons, one timer chip. The raid: a 30 s herald, a pennant
+   seen from 200 m, a lamb lost on failure.
+4. **Aq Bulaq keeps its day.** Named people walk between three places
+   a day; four to six folk run errands; three talk gestures; raids
+   stir the camp.
+5. **A horse early and up close.** A lent horse by minute ten: a 60
+   to 90 s ride to a herd reveal. Real form: muzzle, jointed legs,
+   following reins, six idles, banked turns.
 
 ## Not this round
 
-Horse and herd models, faces and hands, cliffs, minimap icons, map fog.
+The zone map, the barrow and giants, the economy, con colours.
 
 ## Done means
 
-Each item checked in a real browser, phone portrait and desktop, from a
-fresh save, with a shot in `docs/media/`; then a fresh run to the
+Each item checked in a real browser, phone portrait and desktop, from
+a fresh save, with a shot in `docs/media/`; then a fresh run to the
 ending card. Write `docs/ROUND-1.md`: each item done, partial or
 skipped, with its commit and shot.
