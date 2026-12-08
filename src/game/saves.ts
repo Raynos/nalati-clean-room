@@ -35,9 +35,19 @@ export function nukeLegacySaves(store: KeyStore): string[] {
   return gone;
 }
 
-/** A new journey: this room's save keys go, its settings and every other room's keys stay. */
-export function clearOwnSaves(store: KeyStore): void {
+/**
+ * A new journey: this room's save keys go, its settings and every other room's keys stay. A save a newer
+ * build wrote (version above `version`) stays too: an older cached build never deletes it.
+ */
+export function clearOwnSaves(store: KeyStore, version = Number.POSITIVE_INFINITY): void {
   for (const k of [SAVE_KEY, ...LEGACY_SAVE_KEYS]) {
+    try {
+      const raw = k === SAVE_KEY ? store.getItem(k) : null;
+      const v = raw ? (JSON.parse(raw) as { v?: unknown } | null)?.v : undefined;
+      if (typeof v === 'number' && v > version) continue;
+    } catch {
+      // not JSON: an unreadable save goes
+    }
     try {
       store.removeItem(k);
     } catch {

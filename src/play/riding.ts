@@ -579,6 +579,23 @@ class Taming implements Mover {
     this.host.onThrown?.(dmg, this.landX, this.landZ);
   }
 
+  /**
+   * The rider left the bronc ride by other means (the Unstuck button, a rescue, a fade to elsewhere):
+   * no fall, no hurt, no try counted. The stallion bolts off and circles back as after a throw, so the
+   * ride can be tried again. False when no ride was on.
+   */
+  release(): boolean {
+    if (this.phase !== 'riding') return false;
+    this.balance = 0;
+    this.bv = 0;
+    this.phase = 'thrown';
+    this.bolt(this.x - Math.sin(this.yaw) * 4, this.z - Math.cos(this.yaw) * 4, 6);
+    this.timer = 6;
+    this.rideT = 0;
+    this.sync();
+    return true;
+  }
+
   private afterThrow(dt: number, r: RiderState): void {
     this.rideT += dt;
     if (this.state === 'bolt') {
@@ -1619,6 +1636,11 @@ export class Riding {
 
   leap(): boolean {
     return this.taming.leap();
+  }
+
+  /** End a bronc ride the rider was taken off by an unstuck rescue or a travel (no throw, no hurt). */
+  releaseBronc(): boolean {
+    return this.taming.release();
   }
 
   grab(): boolean {

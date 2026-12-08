@@ -319,6 +319,12 @@ export class Player {
     this.onMount?.(true);
   }
 
+  /**
+   * Where the feet go on stepping down at (x, z) from the saddle at (fromX, fromZ): open ground (the game
+   * wires it to safe-ground). Null keeps the step as it is.
+   */
+  footAt: ((x: number, z: number, fromX: number, fromZ: number) => { x: number; y: number; z: number } | null) | null = null;
+
   dismount(thrown = false): void {
     // off the horse the trees are trees again
     if (this.threadT > 0) this.setUnderground(this.room !== '');
@@ -331,7 +337,9 @@ export class Player {
     const sz = -Math.sin(s.yaw) * 1.25;
     s.x = this.pos.x;
     s.z = this.pos.z;
-    this.body.teleport(this.pos.x + sx, this.pos.y + 0.2, this.pos.z + sz);
+    const foot = this.footAt?.(this.pos.x + sx, this.pos.z + sz, this.pos.x, this.pos.z);
+    if (foot) this.body.teleport(foot.x, foot.y + 0.1, foot.z);
+    else this.body.teleport(this.pos.x + sx, this.pos.y + 0.2, this.pos.z + sz);
     this.yaw = s.yaw;
     this.vel.set(thrown ? sx * 3 : 0, 0, thrown ? sz * 3 : 0);
     this.vy = thrown ? 4 : 1.5;

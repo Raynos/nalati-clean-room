@@ -211,7 +211,11 @@ test('save / load round trip mid-quest', () => {
   kill(b, 'wolf', 2, { weapon: 'bow' });
   assert.equal(b.logic.progress('mq_bow')?.step, 3, 'quest continues after load');
   storage.setItem(SAVE_KEY, '{"v":99}');
-  assert.equal(b.logic.load(), false, 'unknown version rejected');
+  assert.equal(b.logic.load(), false, 'a newer version is not loaded');
+  b.logic.update(31);
+  assert.equal(storage.getItem(SAVE_KEY), '{"v":99}', 'a newer build\'s save is never written over (docs/SAVES.md)');
+  storage.setItem(SAVE_KEY, '{"v":1}');
+  assert.equal(b.logic.load(), false, 'an older version rejected');
   b.logic.update(31);
   assert.ok(JSON.parse(storage.getItem(SAVE_KEY)!).v === SAVE_VERSION, 'autosave after 30 s');
 });

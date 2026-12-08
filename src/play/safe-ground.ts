@@ -32,6 +32,8 @@ export interface Ground {
   footing: number;
   /** Is (x, z) inside the playable area at all (the map square; a room's floor boxes in the barrow)? */
   inside(x: number, z: number): boolean;
+  /** The land's height (the terrain collider) on the surface: feet under it are sunk. None below ground. */
+  underLand?(x: number, z: number): number;
 }
 
 export type Why = 'open' | 'nan' | 'bounds' | 'buried' | 'no-ground' | 'steep' | 'water';
@@ -47,13 +49,55 @@ export function openAt(g: Ground, x: number, z: number): { why: Why; y: number }
   if (!g.inside(x, z)) return { why: 'bounds', y: Number.NaN };
   const y = g.floor(x, z);
   if (!Number.isFinite(y)) return { why: 'no-ground', y };
-  if (g.physics.overlapsCapsule(x, y + 0.1, z, BODY.r - SLIM, BODY.h - SLIM, g.solids)) return { why: 'buried', y };
+  if (buriedAt(g, x, y + 0.1, z, g.solids)) return { why: 'buried', y };
   // footing: a small ball dropped from the knees lands within a short drop (a vertical ray is not enough:
   // Rapier's heightfield lets a ray straight down slip between its triangles on the grid lines)
   if (g.physics.sphereCast(x, y + 0.6, z, 0, -1, 0, 0.1, 1.2, g.footing) >= 1.2) return { why: 'no-ground', y };
   if (slopeAt(g, x, z, y) > MAX_SLOPE) return { why: 'steep', y };
   if (g.water(x, z) > WADE_MAX) return { why: 'water', y };
   return { why: 'open', y };
+}
+
+/** The feet ball: it sits 5 cm inside the capsule's foot, so an overlap is a real penetration (feet sunk in a solid, chest clear). */
+export const FEET = { r: 0.2, up: 0.25 } as const;
+/** Feet this far under the terrain height are sunk in the land (a capsule never sees a heightfield; the land is no solid here). */
+export const UNDER_LAND = 0.3;
+
+/**
+ * The one body test every judged spot goes through (docs/SAVES.md): the slim capsule (feet at y) overlapping
+ * a solid in `mask`, the feet ball overlapping one, or the body inside a closed trimesh (Rapier sees only a
+ * mesh's surface; the barrow's shell is a hollow room, so only STATIC meshes count). On the surface, feet
+ * under the land are buried too.
+ */
+export function buriedAt(g: Ground, x: number, y: number, z: number, mask: number): boolean {
+  const P = g.physics;
+  if (P.overlapsCapsule(x, y, z, BODY.r - SLIM, BODY.h - SLIM, mask)) return true;
+  if (P.overlapsBall(x, y + FEET.up, z, FEET.r, mask)) return true;
+  if (mask & GROUP.STATIC && (P.insideMesh(x, y + 0.3, z, GROUP.STATIC) || P.insideMesh(x, y + 1.2, z, GROUP.STATIC))) return true;
+  if (g.underLand && y < g.underLand(x, z) - UNDER_LAND) return true;
+  return false;
+}
+
+/** Knee and chest heights the reach lines run at. */
+const REACH_AT = [0.5, 1.3];
+/** A target this close needs no line: no wall fits between. */
+export const REACH_FREE = 0.9;
+
+/**
+ * Can the rider at `from` (feet) get to `to` (feet) without crossing a wall, a gate or a door: lines at the
+ * knees and the chest clear of every solid but those he is embedded in now (`skip`).
+ */
+export function reachable(g: Ground, from: Spot, to: Spot, skip: ReadonlySet<number>): boolean {
+  if (Math.hypot(to.x - from.x, to.z - from.z) <= REACH_FREE) return true;
+  for (const h of REACH_AT) {
+    if (!g.physics.lineClear({ x: from.x, y: from.y + h, z: from.z }, { x: to.x, y: to.y + h, z: to.z }, g.solids, skip)) return false;
+  }
+  return true;
+}
+
+/** The colliders the rider's body (feet at y) overlaps now: a rescue's reach lines may leave him through them. */
+export function embedding(g: Ground, x: number, y: number, z: number): Set<number> {
+  return g.physics.embeddingOf(x, y, z, BODY.r - SLIM, BODY.h - SLIM, g.solids);
 }
 
 /** Slope of the floor under a body's width, radians. */
@@ -71,11 +115,11 @@ export const isOpen = (g: Ground, x: number, z: number): boolean => openAt(g, x,
  * The nearest open ground to (x, z): the point itself, then rings every 0.75 m out to `maxR`. Null when
  * none. With `minR` the search starts that far out (the Unstuck button moves a rider who looks free).
  */
-export function nearestOpen(g: Ground, x: number, z: number, maxR = 10, minR = 0): Spot | null {
+export function nearestOpen(g: Ground, x: number, z: number, maxR = 10, minR = 0, accept?: (s: Spot) => boolean): Spot | null {
   if (!Number.isFinite(x) || !Number.isFinite(z)) return null;
   if (minR <= 0) {
     const here = openAt(g, x, z);
-    if (here.why === 'open') return { x, y: here.y, z };
+    if (here.why === 'open' && (!accept || accept({ x, y: here.y, z }))) return { x, y: here.y, z };
   }
   for (let r = Math.max(0.75, minR); r <= maxR + 1e-6; r += 0.75) {
     const n = Math.max(8, Math.ceil((Math.PI * 2 * r) / 0.75));
@@ -86,7 +130,7 @@ export function nearestOpen(g: Ground, x: number, z: number, maxR = 10, minR = 0
       const px = x + Math.cos(a) * r;
       const pz = z + Math.sin(a) * r;
       const o = openAt(g, px, pz);
-      if (o.why === 'open') return { x: px, y: o.y, z: pz };
+      if (o.why === 'open' && (!accept || accept({ x: px, y: o.y, z: pz }))) return { x: px, y: o.y, z: pz };
     }
   }
   return null;
@@ -101,6 +145,7 @@ export function surfaceGround(physics: Physics, ground: (x: number, z: number) =
     solids: SURFACE_SOLIDS,
     footing: SURFACE_SOLIDS | GROUP.TERRAIN,
     inside: (x, z) => Math.abs(x) <= SURFACE_BOUND && Math.abs(z) <= SURFACE_BOUND,
+    underLand: (x, z) => physics.terrainHeightAt(x, z),
   };
 }
 
@@ -148,4 +193,17 @@ export function placeToSave(g: Ground, at: Spot, lastSafe: Spot | null, home: { 
   if (lastSafe && openAt(g, lastSafe.x, lastSafe.z).why === 'open') return { x: lastSafe.x, z: lastSafe.z };
   const h = nearestOpen(g, home.x, home.z, 10);
   return h ? { x: h.x, z: h.z } : { x: home.x, z: home.z };
+}
+
+/**
+ * Where a rider stepping down (or thrown) from the saddle at `from` lands, aiming for (x, z): the nearest
+ * open ground to it he can reach from the saddle (never into a rock, a trunk or a tent beside the horse),
+ * else the nearest open ground round the horse. Null: none within 6 m.
+ */
+export function stepDownAt(g: Ground, x: number, z: number, from: { x: number; z: number; y?: number }): Spot | null {
+  const fy = g.floor(from.x, from.z);
+  const f = { x: from.x, y: Number.isFinite(fy) ? fy : (from.y ?? Number.NaN), z: from.z };
+  if (!Number.isFinite(f.y)) return nearestOpen(g, x, z, 6);
+  const skip = embedding(g, f.x, f.y, f.z);
+  return nearestOpen(g, x, z, 6, 0, (t) => reachable(g, f, t, skip)) ?? nearestOpen(g, from.x, from.z, 6);
 }

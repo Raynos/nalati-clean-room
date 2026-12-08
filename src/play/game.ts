@@ -14,7 +14,7 @@ import { GAITS, Steed } from '../actors/steed.ts';
 import { createAudio, type AudioEngine, type SfxId } from '../audio/audio.ts';
 import { Emitter } from '../core/events.ts';
 import type { Bus, GameEvents, TimePhase } from '../game/contract.ts';
-import { createLogic, type Logic } from '../game/logic.ts';
+import { SAVE_VERSION, createLogic, type Logic } from '../game/logic.ts';
 import { Combat } from './combat.ts';
 import { Hud, newHudState } from '../ui/hud.ts';
 import { ViewModel } from '../actors/viewmodel.ts';
@@ -22,8 +22,8 @@ import { Director } from './director.ts';
 import type { Spot } from './director-types.ts';
 import { SURFACE_OUT, VAULT_LANDING, roomAt } from './dungeon-plan.ts';
 import { addSolids } from './solids.ts';
-import { type Ground, barrowGround, nearestOpen, placeToSave, resumeAt, surfaceGround } from './safe-ground.ts';
-import { type Rescue, Unstuck, campWake } from './unstuck.ts';
+import { type Ground, type Spot as GroundSpot, barrowGround, nearestOpen, openAt, placeToSave, resumeAt, stepDownAt, surfaceGround } from './safe-ground.ts';
+import { type Rescue, Unstuck, campWake, leaveRide } from './unstuck.ts';
 import { SETTINGS_KEY, clearOwnSaves, nukeLegacySaves, readWhere } from '../game/saves.ts';
 import { People } from './people.ts';
 import { Barrow } from '../world/barrow.ts';
@@ -109,6 +109,8 @@ export class Game {
   readonly herons: Herons;
   /** The stamp of the solid world this build put together (docs/SAVES.md). */
   readonly stamp: string;
+  /** The same without the tier's flora: a graphics tier change keeps a save's place (docs/SAVES.md). */
+  readonly coreStamp: string;
   /** Open-ground checks on the surface. */
   private readonly surface: Ground;
   /** The unstuck facility: the watch on the rider's body, the last safe spot, the button. */
@@ -151,6 +153,7 @@ export class Game {
     this.barrow = new Barrow(physics);
     // the world stamp: the solid world is whole and no save has touched it yet (the gold door stands shut)
     this.stamp = physics.stamp();
+    this.coreStamp = physics.stamp(undefined, true);
     this.surface = surfaceGround(physics, (x, z) => world.ground(x, z), (x, z) => world.wade(x, z));
 
     const start = getPoi('start');
@@ -167,6 +170,10 @@ export class Game {
     this.steed.y = zone.heightAt(this.steed.x, this.steed.z);
     this.steed.yaw = 2.6;
     this.player.steed = this.steed;
+    // a dismount (or a throw) steps down on open ground the rider can reach from the saddle, never into a
+    // rock, a trunk or a tent beside the horse (docs/SAVES.md: every teleport goes through open ground)
+    this.player.footAt = (x, z, fromX, fromZ) =>
+      stepDownAt(this.player.room ? barrowGround(physics, this.player.room) : this.surface, x, z, { x: fromX, y: this.player.pos.y, z: fromZ });
 
     // ---- rules: stats, items, quests, saves
     this.dev = this.params.has('dev');
@@ -176,13 +183,13 @@ export class Game {
       // every save an older build wrote goes, once, before anything reads one (docs/SAVES.md)
       nukeLegacySaves(store);
       if (this.params.has('fresh')) {
-        clearOwnSaves(store);
+        clearOwnSaves(store, SAVE_VERSION);
         store.removeItem(SETTINGS_KEY);
       }
     } catch {
       store = undefined;
     }
-    this.logic = createLogic(this.bus, { phase: () => world.sky.phase, playerPos: () => this.player.pos, isMounted: () => this.player.mounted }, this.params.has('nosave') ? undefined : store, { world: this.stamp });
+    this.logic = createLogic(this.bus, { phase: () => world.sky.phase, playerPos: () => this.player.pos, isMounted: () => this.player.mounted }, this.params.has('nosave') ? undefined : store, { world: this.stamp, core: this.coreStamp });
     const loaded = this.logic.load();
     if (!loaded) this.logic.reset();
     if (this.dev) {
@@ -289,6 +296,10 @@ export class Game {
       placeRider: (x, z, yaw) => {
         const { player, steed, rig } = this;
         if (player.mounted) player.dismount();
+        // every teleport goes through open ground (docs/SAVES.md)
+        const at = this.settle({ x, z }, '');
+        x = at.x;
+        z = at.z;
         steed.x = x;
         steed.z = z;
         steed.y = world.ground(x, z);
@@ -479,7 +490,7 @@ export class Game {
       restart: () => {
         this.logic.reset();
         try {
-          clearOwnSaves(window.localStorage);
+          clearOwnSaves(window.localStorage, SAVE_VERSION);
         } catch {
           // nothing stored
         }
@@ -577,7 +588,7 @@ export class Game {
       }, () => {
         this.logic.reset();
         try {
-          clearOwnSaves(window.localStorage);
+          clearOwnSaves(window.localStorage, SAVE_VERSION);
           window.sessionStorage.setItem('nalati.ride', '1');
         } catch {
           // nothing stored
@@ -773,18 +784,39 @@ export class Game {
     this.fadeEl.style.opacity = '1';
     setTimeout(() => {
       const { player, rig } = this;
+      this.endBronc();
       if (player.mounted) player.dismount();
       player.room = to.room ?? '';
       // the mask first: the terrain's safety net would lift a rider placed under it
       player.setUnderground(player.room !== '');
-      const y = to.room ? to.y : this.world.ground(to.x, to.z);
-      player.teleport(to.x, y + 0.1, to.z, to.yaw);
+      // every teleport goes through open ground (docs/SAVES.md)
+      const at = this.settle(to, player.room);
+      player.teleport(at.x, at.y + 0.1, at.z, to.yaw);
       this.unstuck.reset();
       rig.yaw = to.yaw + Math.PI;
       rig.pitch = -0.1;
       this.fadeEl.style.opacity = '0';
       setTimeout(() => (this.fading = false), 250);
     }, 380);
+  }
+
+  /**
+   * Every teleport goes through here (docs/SAVES.md): the spot if it is open ground, else the nearest open
+   * ground to it (10 m), else the designed home. The feet height is the ground's there.
+   */
+  private settle(to: { x: number; z: number }, room: string): GroundSpot {
+    const g = room ? barrowGround(this.physics, room) : this.surface;
+    const o = openAt(g, to.x, to.z);
+    if (o.why === 'open') return { x: to.x, y: o.y, z: to.z };
+    const n = nearestOpen(g, to.x, to.z, 10);
+    if (n) return n;
+    const h = room ? SURFACE_OUT : this.homeSpot();
+    return nearestOpen(this.surface, h.x, h.z, 10) ?? { x: h.x, y: this.world.ground(h.x, h.z), z: h.z };
+  }
+
+  /** A bronc ride the rider is taken off (a rescue, the Unstuck button, a travel) ends quietly, and the stuck watch is back on. */
+  private endBronc(): void {
+    leaveRide(this.player, this.riding);
   }
 
   /** The designed respawn on the surface: the camp fire once the rider has arrived, the road in before that. */
@@ -795,6 +827,7 @@ export class Game {
   /** Put a stuck rider down where the unstuck facility says, on foot, his horse beside him. */
   private rescue(r: Rescue): void {
     const { player, steed, rig } = this;
+    this.endBronc();
     if (player.mounted) player.dismount();
     player.room = r.room;
     player.setUnderground(r.room !== '');
@@ -816,7 +849,7 @@ export class Game {
   private unstuckPress(): void {
     const { player } = this;
     if (!player.alive || this.fading) return;
-    const r = this.unstuck.button({ x: player.pos.x, z: player.pos.z, room: player.room });
+    const r = this.unstuck.button({ x: player.pos.x, y: player.pos.y, z: player.pos.z, room: player.room });
     this.menus.close();
     if (r.kind === 'home') this.hud.banner('Unstuck', r.room === '' && player.room !== '' ? 'Outside the barrow' : 'Back at the fire', 'Pressed twice: home.', false);
     this.travel({ x: r.x, y: r.y, z: r.z, yaw: player.yaw, room: r.room === '' ? null : r.room });
@@ -830,7 +863,8 @@ export class Game {
     const deep = player.room !== '';
     // never a spot that is not open ground: up on a boulder, wedged or in deep water, the last safe spot is kept
     const safe = this.unstuck.lastSafe?.room === '' ? this.unstuck.lastSafe : null;
-    const at = deep ? SURFACE_OUT : placeToSave(this.surface, player.pos, safe, this.homeSpot());
+    // a spot he is pushing against and going nowhere from (a trap no test sees) is never written
+    const at = deep ? SURFACE_OUT : placeToSave(this.surface, this.unstuck.suspect ? { x: Number.NaN, y: 0, z: Number.NaN } : player.pos, safe, this.homeSpot());
     logic.setBlob('where', { x: at.x, z: at.z, yaw: deep ? SURFACE_OUT.yaw : player.yaw, hour: this.world.sky.hour, hp: player.hp });
     logic.setBlob('eagle', this.eagle.save());
     logic.setBlob('director', this.director.save());
@@ -1058,6 +1092,10 @@ export class Game {
         x: player.pos.x, y: player.pos.y, z: player.pos.z, vx: player.vel.x, vy: player.vel.y, vz: player.vel.z,
         grounded: b.grounded, normalY: b.groundNormal.y, push: input.blocked ? 0 : Math.min(1, Math.hypot(input.moveX, input.moveY)),
         room: player.room, collides: b.collides,
+        // the stick in world space, as the player turns it (camera forward (-sin, -cos), right (cos, -sin))
+        pushX: input.blocked ? 0 : -Math.sin(rig.yaw) * input.moveY + Math.cos(rig.yaw) * input.moveX,
+        pushZ: input.blocked ? 0 : -Math.cos(rig.yaw) * input.moveY - Math.sin(rig.yaw) * input.moveX,
+        jump: !input.blocked && input.hit('jump'), mounted: player.mounted,
       });
       if (r) this.rescue(r);
     }
@@ -1292,7 +1330,8 @@ export class Game {
         if (vault) {
           player.room = VAULT_LANDING.room;
           player.setUnderground(true);
-          player.revive(VAULT_LANDING.x, VAULT_LANDING.y + 0.1, VAULT_LANDING.z);
+          const at = this.settle(VAULT_LANDING, VAULT_LANDING.room);
+          player.revive(at.x, at.y + 0.1, at.z);
           this.unstuck.reset();
           player.yaw = VAULT_LANDING.yaw;
           // a breath before anything on the landing can touch you
@@ -1300,7 +1339,8 @@ export class Game {
         } else {
           player.room = '';
           player.setUnderground(false);
-          player.revive(home.x, world.zone.heightAt(home.x, home.z) + 0.1, home.z);
+          const at = this.settle(home, '');
+          player.revive(at.x, at.y + 0.1, at.z);
           this.unstuck.reset();
         }
         rig.yaw = player.yaw + Math.PI;

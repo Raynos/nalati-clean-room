@@ -40,13 +40,52 @@ test('a v1 envelope under the new key is dropped too (no stamp, old version)', (
   assert.equal(s.getItem(SAVE_KEY), null, 'the key is removed, never half-loaded');
 });
 
-test('a save with a bad schema version, or that is not JSON, is dropped', () => {
-  for (const raw of ['{"v":99,"state":{}}', 'garbage{', '[]', 'null', '{"v":2}', '{"v":2,"state":"x"}']) {
+test('a save with an older or bad schema version, or that is not JSON, is dropped', () => {
+  for (const raw of ['{"v":1,"state":{}}', '{"v":"3","state":{}}', 'garbage{', '[]', 'null', '{"v":2}', '{"v":2,"state":"x"}']) {
     const s = new MemStorage();
     s.setItem(SAVE_KEY, raw);
     assert.equal(logic(s).load(), false, raw);
     assert.equal(s.getItem(SAVE_KEY), null, `${raw} removed`);
   }
+});
+
+test('a NEWER build\'s save is left alone: not loaded, not removed, not written over, no Continue; New game keeps it', () => {
+  const raw = JSON.stringify({ v: SAVE_VERSION + 1, world: 'future', savedAt: 1, state: { level: 30 } });
+  const s = new MemStorage();
+  s.setItem(SAVE_KEY, raw);
+  const L = logic(s);
+  assert.equal(L.load(), false, 'not loaded (so the title offers no Continue)');
+  assert.equal(s.getItem(SAVE_KEY), raw, 'not removed by load');
+  assert.ok(L.newerSave);
+  L.reset();
+  assert.equal(s.getItem(SAVE_KEY), raw, 'not removed by reset');
+  assert.equal(L.save(), false, 'save() refuses');
+  assert.equal(s.getItem(SAVE_KEY), raw, 'not written over');
+  clearOwnSaves(s, SAVE_VERSION);
+  assert.equal(s.getItem(SAVE_KEY), raw, 'not removed by a new journey');
+  // an older one still goes
+  s.setItem(SAVE_KEY, JSON.stringify({ v: SAVE_VERSION - 1, state: {} }));
+  clearOwnSaves(s, SAVE_VERSION);
+  assert.equal(s.getItem(SAVE_KEY), null);
+});
+
+test('a graphics tier change (same core stamp, other flora): the place is kept; another core drops it', () => {
+  const s = new MemStorage();
+  const mk = (world: string, core: string) => createLogic(new Emitter<GameEvents>(), { phase: () => 'day', playerPos: () => ({ x: 0, y: 0, z: 0 }), isMounted: () => false }, s, { seed: 3, world, core });
+  const a = mk('high-forest', 'land-1');
+  a.reset();
+  a.setBlob('where', { x: 10, z: 20, yaw: 1, hour: 9, hp: 50 });
+  a.save();
+  assert.equal(JSON.parse(s.getItem(SAVE_KEY)!).core, 'land-1', 'the core stamp is written');
+  const low = mk('low-forest', 'land-1');
+  assert.ok(low.load());
+  assert.equal(low.sameWorld, false);
+  assert.ok(low.samePlace);
+  assert.deepEqual(low.getBlob('where'), { x: 10, z: 20, yaw: 1, hour: 9, hp: 50 }, 'kept: the load puts it on open ground');
+  const moved = mk('low-forest', 'land-2');
+  assert.ok(moved.load());
+  assert.equal(moved.samePlace, false);
+  assert.equal(moved.getBlob('where'), undefined, 'the land itself changed: dropped');
 });
 
 test('save() writes the envelope: version, world stamp, time, state', () => {

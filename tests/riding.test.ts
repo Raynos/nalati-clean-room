@@ -722,6 +722,37 @@ test('stallion: thrown off, he comes back within 20 s, the next try starts calme
   assert.equal(r.rd.phase, 'naming');
 });
 
+test('stallion: Unstuck mid-ride (releaseBronc) ends the ride with no throw, no hurt, no try; he comes back to try again', () => {
+  const r = rig(TAME_STATE());
+  const foot = new BotFoot();
+  foot.x = 150;
+  foot.z = -100;
+  r.rd.update(DT, foot.rider());
+  assert.ok(approach(r, foot) >= 0);
+  assert.equal(r.rd.phase, 'riding');
+  assert.equal(r.rd.busy, true, 'a minigame owns the rider');
+  for (let k = 0; k < 2 / DT; k++) r.rd.update(DT, foot.rider());
+  const tries = r.rd.tries;
+  // game.ts: the rescue puts the rider down elsewhere and calls leaveRide -> releaseBronc
+  assert.equal(r.rd.releaseBronc(), true);
+  assert.equal(r.rd.phase, 'thrown');
+  assert.equal(r.rd.busy, false, 'the ride is over');
+  assert.equal(r.host.thrown.length, 0, 'no throw, no hurt');
+  assert.equal(r.rd.tries, tries, 'no try counted');
+  assert.equal(r.rd.releaseBronc(), false, 'nothing left to release');
+  foot.vx = foot.vz = 0;
+  let back = -1;
+  for (let k = 0; k < 25 / DT; k++) {
+    r.rd.update(DT, foot.rider());
+    if ((r.rd.phase as string) === 'approach') {
+      back = k * DT;
+      break;
+    }
+  }
+  assert.ok(back > 0 && back <= RIDING.returnWithin, `back after ${back.toFixed(1)} s`);
+  assert.ok(approach(r, foot, 30) >= 0, 'he can be ridden again');
+});
+
 test('stallion: nothing to do outside the quest step; naming is asked on load at the naming step', () => {
   const r = rig({});
   r.rd.update(DT, foot0.rider());

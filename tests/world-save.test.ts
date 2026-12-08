@@ -55,8 +55,48 @@ test('the stamp changes when a static collider is added, moved or switched off',
 });
 
 const low = await buildWorld('low');
-test('the graphics tier sets tree density, so each tier is its own world (a tier change sends a save home)', () => {
+const medium = await buildWorld('medium');
+test('the graphics tier sets tree density, so each tier is its own world; the core stamp (no flora) is the same at every tier', () => {
   assert.ok(low.physics.stamp() !== stamp);
+  const core = high.physics.stamp(undefined, true);
+  assert.equal(low.physics.stamp(undefined, true), core, 'low');
+  assert.equal(medium.physics.stamp(undefined, true), core, 'medium');
+  assert.ok(core !== stamp, 'the full stamp holds the flora');
+  // the core still sees the land and every non-flora solid move
+  const w = high.physics.addStaticBox(0, 50, 0, 1, 1, 1);
+  assert.ok(high.physics.stamp(undefined, true) !== core);
+  w.remove();
+  assert.equal(high.physics.stamp(undefined, true), core);
+});
+
+test('a graphics tier change keeps the save\'s place: every open spot of the high forest loads onto open ground near it in the medium and low forests, none at the camp fire', () => {
+  const s = new MemStorage();
+  const q = { phase: () => 'day' as const, playerPos: () => ({ x: 0, y: 0, z: 0 }), isMounted: () => false };
+  const at = createLogic(new Emitter<GameEvents>(), q, s, { world: stamp, core: high.physics.stamp(undefined, true) });
+  at.reset();
+  at.setBlob('where', { x: 12, z: 34, yaw: 0, hour: 10, hp: 90 });
+  at.save();
+  const lo = createLogic(new Emitter<GameEvents>(), q, s, { world: low.physics.stamp(), core: low.physics.stamp(undefined, true) });
+  assert.ok(lo.load());
+  assert.ok(!lo.sameWorld && lo.samePlace, 'another forest, the same land: the place is kept');
+  assert.deepEqual(readWhere(lo.getBlob('where')), { x: 12, z: 34, yaw: 0, hour: 10, hp: 90 });
+  // every 4 m of the map: open in the high forest -> resumeAt in the other forests
+  let open = 0, kept = 0, moved = 0, home = 0;
+  for (let x = -248; x <= 248; x += 4) for (let z = -248; z <= 248; z += 4) {
+    if (!isOpen(high.surface, x, z)) continue;
+    open++;
+    for (const w of [medium, low]) {
+      const to = resumeAt(w.surface, { x, z }, campWake());
+      assert.ok(isOpen(w.surface, to.x, to.z));
+      if (to.from === 'saved') kept++;
+      else if (to.from === 'nearest') {
+        moved++;
+        assert.ok(Math.hypot(to.x - x, to.z - z) < 3, `a buried spot moves out from under the tree, not far (${x}, ${z})`);
+      } else home++;
+    }
+  }
+  console.log(`# ${open} open high-forest spots x 2 tiers: ${kept} kept, ${moved} moved beside a tree or rock, ${home} home`);
+  assert.equal(home, 0);
 });
 
 // ---------------------------------------------------------------- designed spots
@@ -78,6 +118,24 @@ test('every designed respawn and checkpoint is open ground in this world, at eve
       assert.ok(p.room, `${name} is in a room`);
       const o = openAt(w.room(p.room), p.x, p.z);
       assert.equal(o.why, 'open', `${name} in ${p.room}: ${o.why}`);
+    }
+  }
+});
+
+test('every designed spot is open at the EXACT height it is teleported to', () => {
+  // the barrow's spots carry their own y (director travel and the respawns teleport to it): it is the room's floor
+  for (const w of [high, low]) {
+    for (const [name, p] of BARROW_SPOTS) {
+      const sp = p as { x: number; y: number; z: number; room: string };
+      const o = openAt(w.room(sp.room), sp.x, sp.z);
+      assert.equal(o.why, 'open', name);
+      assert.ok(Math.abs(o.y - sp.y) < 0.02, `${name}: teleported to y ${sp.y}, floor ${o.y.toFixed(3)}`);
+    }
+    // on the surface game.ts settles every teleport on the ground's own height (deck or land); the stand there is open
+    for (const [name, p] of SURFACE_SPOTS) {
+      const o = openAt(w.surface, p.x, p.z);
+      assert.equal(o.y, w.ground(p.x, p.z), name);
+      assert.equal(w.physics.overlapsCapsule(p.x, o.y + 0.1, p.z, 0.32, 1.76, w.surface.solids), false, `${name}: the full body stands free at y + 0.1`);
     }
   }
 });

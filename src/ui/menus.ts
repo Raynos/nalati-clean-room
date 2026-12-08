@@ -195,6 +195,7 @@ const CSS = `
 
 .set { display: flex; align-items: center; gap: 12px; padding: 10px 2px; border-bottom: 1px solid rgba(255,255,255,0.07); }
 .set label { flex: 1; font-weight: 600; }
+.set-note { font-size: 12px; opacity: 0.62; padding: 4px 2px 10px; line-height: 1.35; }
 .set input[type=range] { flex: 1.3; accent-color: #e9c876; height: 44px; margin: -8px 0; }
 .set .tg { width: 52px; height: 30px; border-radius: 15px; background: rgba(255,255,255,0.14); position: relative; flex: none; }
 .set .tg::before { content: ""; position: absolute; inset: -7px 0; }
@@ -551,6 +552,7 @@ export class Menus {
         <div class="set"><label>Sound</label><input type="range" min="0" max="1" step="0.02" value="${this.d.volume().toFixed(2)}" data-s="vol" data-a="noop"></div>
         <div class="set"><label>Invert look up / down</label><button class="tg${s.invertY ? ' on' : ''}" data-a="inv"></button></div>
         <div class="set"><label>Graphics</label><div class="seg">${([['auto', 'Auto'], ['low', 'Smooth'], ['medium', 'Balanced'], ['high', 'Rich']] as const).map(([g, n]) => `<button class="${this.gfx === g ? 'on' : ''}" data-a="gfx" data-v="${g}">${n}</button>`).join('')}</div></div>
+        <div class="set-note">Trees and grass follow a new setting on the next start. Your place is kept: if a tree grows where you stood, you wake beside it.</div>
         <div class="pn-btns"><button class="btn" data-a="close">Ride on</button><button class="btn alt" data-a="save">Save now</button><button class="btn alt" data-a="unstuck">Unstuck</button><button class="btn red" data-a="wipe" data-v="0">Start a new journey</button></div>
         ${thumbs ? TOUCH_GUIDE : ''}<div class="keys"${thumbs ? ' hidden' : ''}><kbd>WASD</kbd> move · <kbd>Shift</kbd> run · <kbd>Space</kbd> jump · <kbd>Ctrl</kbd> dodge · <kbd>LMB</kbd> strike / loose · <kbd>RMB</kbd> guard / aim · <kbd>Q</kbd> bow or blade · <kbd>E</kbd> use, mount · <kbd>R</kbd> whistle · <kbd>F</kbd> eagle · <kbd>H</kbd> drink · <kbd>1 2 3</kbd> skills · <kbd>I</kbd> bags · <kbd>J</kbd> journal · <kbd>M</kbd> map</div></div>`;
     }

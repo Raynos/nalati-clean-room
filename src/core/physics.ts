@@ -16,6 +16,7 @@ import RAPIER from '@dimforge/rapier3d-compat';
 import type { Ball, Capsule, Collider, KinematicCharacterController, Ray, World } from '@dimforge/rapier3d-compat';
 import { type StampCollider, type StampField, type StampWorld, worldStamp } from './world-stamp.ts';
 import { Quaternion, Vector3 } from 'three';
+import { type P3, insideMesh, lineClear, overlapsInto } from './unstuck.ts';
 import type { Zone } from '../world/layout.ts';
 import { CELL, GRID_MIN } from '../world/layout.ts';
 
@@ -24,6 +25,9 @@ export const GROUP = { TERRAIN: 1, STATIC: 2, PLAYER: 4, ACTOR: 8, DUNGEON: 16, 
 
 /** The solid world: what the world stamp fingerprints (never the player, actors or triggers). */
 export const SOLID_GROUPS = GROUP.TERRAIN | GROUP.STATIC | GROUP.TRUNK | GROUP.EDGE | GROUP.DUNGEON;
+
+/** The user value of a flora collider (a tree or boulder flora placed; their number follows the graphics tier). */
+export const FLORA = 'flora';
 
 /** Default query mask: everything but TRIGGER and PLAYER. */
 const DEFAULT_MASK = 0xffff & ~(GROUP.TRIGGER | GROUP.PLAYER);
@@ -408,10 +412,52 @@ export class Physics {
   }
 
   /**
+   * The closed trimesh in `mask` that (x, y, z) is inside, if any (core/unstuck.ts insideMesh: per-mesh ray
+   * parity; Rapier's overlap tests see only a trimesh's surface). A hollow room shell the rider walks inside
+   * must be left out of `mask`.
+   */
+  insideMesh(x: number, y: number, z: number, mask: number): boolean {
+    this.flush();
+    return insideMesh(RAPIER, this.world, x, y, z, queryGroups(mask), (c) => !c.isSensor()) !== null;
+  }
+
+  /** True when a ball overlaps any collider in `mask` (a ball, unlike a capsule, sees a heightfield). */
+  overlapsBall(x: number, y: number, z: number, radius: number, mask: number): boolean {
+    this.flush();
+    this.pos.x = x;
+    this.pos.y = y;
+    this.pos.z = z;
+    this.ball.radius = radius;
+    this.overlapHit = false;
+    this.world.intersectionsWithShape(this.pos, IDENTITY, this.ball, this.overlapAny, queryFlags(mask), queryGroups(mask));
+    return this.overlapHit;
+  }
+
+  /** The handles of the colliders in `mask` an upright capsule (feet at y) overlaps, and those a ball at its feet does. */
+  embeddingOf(x: number, y: number, z: number, radius: number, height: number, mask: number): Set<number> {
+    this.flush();
+    const out = new Set<number>();
+    const d = capsuleDims(radius, height);
+    this.capsule.radius = radius;
+    this.capsule.halfHeight = d.half;
+    this.world.intersectionsWithShape({ x, y: y + d.centre, z }, IDENTITY, this.capsule, (c) => { out.add(c.handle); return true; }, queryFlags(mask), queryGroups(mask));
+    overlapsInto(RAPIER, this.world, x, y + 0.25, z, 0.2, queryGroups(mask), out);
+    return out;
+  }
+
+  /** Nothing in `mask` on the straight line a -> b but the colliders in `skip`. */
+  lineClear(a: P3, b: P3, mask: number, skip: ReadonlySet<number>): boolean {
+    this.flush();
+    return lineClear(RAPIER, this.world, a, b, queryGroups(mask), skip);
+  }
+
+  /**
    * The solid world as the world stamp reads it: only colliders registered in SOLID_GROUPS. The
    * player's and the actors' capsules are body-less colliders too, so they are left out here by group.
+   * `core`: leave out the colliders added with user FLORA too (trees and boulders, whose number the
+   * graphics tier sets).
    */
-  stampView(): StampWorld {
+  stampView(core = false): StampWorld {
     const world = this.world;
     const entries = this.entries;
     return {
@@ -419,6 +465,7 @@ export class Physics {
         forEach(f: (c: StampCollider) => void): void {
           world.colliders.forEach((c) => {
             const e = entries.get(c.handle);
+            if (core && e?.ref.user === FLORA) return;
             if (e && e.group & SOLID_GROUPS && !(e.group & (GROUP.PLAYER | GROUP.ACTOR | GROUP.TRIGGER))) f(c as unknown as StampCollider);
           });
         },
@@ -426,9 +473,12 @@ export class Physics {
     };
   }
 
-  /** The world stamp of every solid built so far (docs/SAVES.md). Take it once the world is whole, before a save is applied. */
-  stamp(fields?: StampField[]): string {
-    return worldStamp(this.stampView(), { fields });
+  /**
+   * The world stamp of every solid built so far (docs/SAVES.md). Take it once the world is whole, before a save is applied.
+   * `core`: the world without the tier-dependent flora (a graphics tier change leaves it alone).
+   */
+  stamp(fields?: StampField[], core = false): string {
+    return worldStamp(this.stampView(core), { fields });
   }
 
   /** Advance queries/broad-phase after moving kinematic things. Call once per frame after moving actors. */

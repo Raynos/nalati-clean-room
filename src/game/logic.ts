@@ -57,6 +57,12 @@ export interface LogicOptions {
    * save; a save written in any other world keeps its progress but loses its place ('where').
    */
   world?: string;
+  /**
+   * The stamp of the same world without the flora whose number the graphics tier sets (trees and
+   * boulders). A save whose world stamp differs but whose core matches (a tier change, the zoom or the
+   * monitor flipping 'auto') keeps its place: the load puts it on open ground in the forest it finds.
+   */
+  core?: string;
 }
 
 /** Everything that is saved. */
@@ -221,8 +227,12 @@ export interface Logic {
   save(): boolean;
   /** Read the save; false if none or unreadable (an unreadable or other-version save is removed). */
   load(): boolean;
-  /** After load(): whether the save was written in this same world (same stamp). False: its place was dropped. */
+  /** After load(): whether the save was written in this same world (same stamp). */
   readonly sameWorld: boolean;
+  /** After load(): whether the save's place was kept (same world, or the same core under another tier's flora). */
+  readonly samePlace: boolean;
+  /** A save a newer build wrote is in storage: it is never loaded, removed or written over by this build. */
+  readonly newerSave: boolean;
   /** Wipe the save and begin a new game (emits the opening quest and intro). */
   reset(): void;
   /** Read presentation state stored in the save (position, hp, horse name, time of day...). */
@@ -306,6 +316,7 @@ export function createLogic(bus: Bus, world: WorldQuery, storage?: StorageLike, 
   let autosaveIn = AUTOSAVE_EVERY;
   let loading = false;
   let sameWorld = false;
+  let samePlace = false;
   /** Quest ids currently being advanced (guards re-entrant flag/step events). */
   const busy = new Set<string>();
   /** While a conversation is open, dialogue is collected here instead of emitted. */
@@ -888,10 +899,24 @@ export function createLogic(bus: Bus, world: WorldQuery, storage?: StorageLike, 
 
   // ---------------------------------------------------------- save
 
+  /** The version of the save in storage, when it is a number (else NaN). */
+  function storedVersion(): number {
+    try {
+      const raw = storage?.getItem(SAVE_KEY);
+      const v = raw ? (JSON.parse(raw) as { v?: unknown } | null)?.v : undefined;
+      return typeof v === 'number' ? v : Number.NaN;
+    } catch {
+      return Number.NaN;
+    }
+  }
+  const newer = (): boolean => storedVersion() > SAVE_VERSION;
+
   function save(): boolean {
     if (!storage) return false;
+    // a newer build's save is the player's real journey: never written over by an older build
+    if (newer()) return false;
     try {
-      storage.setItem(SAVE_KEY, JSON.stringify({ v: SAVE_VERSION, world: opts.world ?? null, savedAt: Date.now(), state: S }));
+      storage.setItem(SAVE_KEY, JSON.stringify({ v: SAVE_VERSION, world: opts.world ?? null, core: opts.core ?? null, savedAt: Date.now(), state: S }));
     } catch {
       return false;
     }
@@ -906,7 +931,7 @@ export function createLogic(bus: Bus, world: WorldQuery, storage?: StorageLike, 
 
   function load(): boolean {
     if (!storage) return false;
-    sameWorld = false;
+    sameWorld = samePlace = false;
     let parsed: unknown;
     try {
       const raw = storage.getItem(SAVE_KEY);
@@ -915,9 +940,11 @@ export function createLogic(bus: Bus, world: WorldQuery, storage?: StorageLike, 
     } catch {
       parsed = null;
     }
-    const env = parsed as { v?: unknown; world?: unknown; state?: unknown } | null;
+    const env = parsed as { v?: unknown; world?: unknown; core?: unknown; state?: unknown } | null;
+    // a newer build wrote it (an older cached build on the shared origin): left alone, not loaded
+    if (env && typeof env === 'object' && typeof env.v === 'number' && env.v > SAVE_VERSION) return false;
     if (!env || typeof env !== 'object' || env.v !== SAVE_VERSION || typeof env.state !== 'object' || env.state === null) {
-      // unreadable, or another version with no migration: dropped, never half-loaded
+      // unreadable, or an older version with no migration: dropped, never half-loaded
       try {
         storage.removeItem(SAVE_KEY);
       } catch {
@@ -928,7 +955,9 @@ export function createLogic(bus: Bus, world: WorldQuery, storage?: StorageLike, 
     const st = sanitizeProgress(env.state, freshState(), SAVE_IDS) as SaveState;
     // a place is only worth keeping in the world it was written in
     sameWorld = typeof env.world === 'string' && env.world === (opts.world ?? null);
-    if (!sameWorld) delete st.blobs.where;
+    // another graphics tier grows another forest over the same land: the place is kept (and put on open ground)
+    samePlace = sameWorld || (typeof env.core === 'string' && env.core === (opts.core ?? null));
+    if (!samePlace) delete st.blobs.where;
     S = st;
     flags = new Set(S.flags);
     capture = null;
@@ -944,7 +973,7 @@ export function createLogic(bus: Bus, world: WorldQuery, storage?: StorageLike, 
   }
 
   function reset(): void {
-    storage?.removeItem(SAVE_KEY);
+    if (!newer()) storage?.removeItem(SAVE_KEY);
     S = freshState();
     flags = new Set();
     busy.clear();
@@ -1121,6 +1150,8 @@ export function createLogic(bus: Bus, world: WorldQuery, storage?: StorageLike, 
     save,
     load,
     get sameWorld() { return sameWorld; },
+    get samePlace() { return samePlace; },
+    get newerSave() { return newer(); },
     reset,
     getBlob: <T>(key: string) => S.blobs[key] as T | undefined,
     setBlob: (key, value) => {

@@ -2,7 +2,7 @@
 // the game and the headless tests build exactly the same world (and so the same world stamp,
 // docs/SAVES.md). The barrow's colliders are added by `new Barrow(physics)` (world/barrow.ts).
 
-import { GROUP, type Physics } from '../core/physics.ts';
+import { FLORA, GROUP, type Physics } from '../core/physics.ts';
 import { HALF, type Zone } from '../world/layout.ts';
 import type { PropCollider } from '../world/props.ts';
 import { BUTTS, BUTT_Y } from './placements.ts';
@@ -21,8 +21,9 @@ export interface SolidSource {
 export function addSolids(physics: Physics, src: SolidSource): void {
   physics.addTerrain(src.zone);
   for (const p of src.placed) {
-    if (p.kind === 'rock') physics.addStaticBall(p.x, p.y + p.r * 0.2, p.z, p.r);
-    else physics.addStaticCylinder(p.x, p.y + 3, p.z, p.r, 3.5, GROUP.TRUNK);
+    // tagged FLORA: the core stamp leaves them out, since the graphics tier sets how many there are
+    if (p.kind === 'rock') physics.addStaticBall(p.x, p.y + p.r * 0.2, p.z, p.r, GROUP.STATIC, FLORA);
+    else physics.addStaticCylinder(p.x, p.y + 3, p.z, p.r, 3.5, GROUP.TRUNK, FLORA);
   }
   for (const c of src.props) {
     if (c.kind === 'cyl') physics.addStaticCylinder(c.x, c.y, c.z, c.r, c.hy);
