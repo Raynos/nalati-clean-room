@@ -21,6 +21,10 @@ import { ViewModel } from '../actors/viewmodel.ts';
 import { Director } from './director.ts';
 import type { Spot } from './director-types.ts';
 import { SURFACE_OUT, VAULT_LANDING, roomAt } from './dungeon-plan.ts';
+import { addSolids } from './solids.ts';
+import { type Ground, barrowGround, nearestOpen, placeToSave, resumeAt, surfaceGround } from './safe-ground.ts';
+import { type Rescue, Unstuck, campWake } from './unstuck.ts';
+import { SETTINGS_KEY, clearOwnSaves, nukeLegacySaves, readWhere } from '../game/saves.ts';
 import { People } from './people.ts';
 import { Barrow } from '../world/barrow.ts';
 import { Riding } from './riding.ts';
@@ -103,6 +107,12 @@ export class Game {
   readonly skyViews: SkyViews;
   readonly worldViews: WorldViews;
   readonly herons: Herons;
+  /** The stamp of the solid world this build put together (docs/SAVES.md). */
+  readonly stamp: string;
+  /** Open-ground checks on the surface. */
+  private readonly surface: Ground;
+  /** The unstuck facility: the watch on the rider's body, the last safe spot, the button. */
+  private readonly unstuck: Unstuck;
   private wolfXZ = new Float32Array(32);
   private frozen = false;
   private rider = { x: 0, y: 0, z: 0, yaw: 0, vx: 0, vz: 0, speed: 0, mounted: false, alive: true, concealed: false };
@@ -136,24 +146,14 @@ export class Game {
     this.rig = new CameraRig(engine.camera);
     this.rig.groundAt = (x, z) => world.ground(x, z);
 
-    // colliders: the ground, trunks and boulders
-    physics.addTerrain(zone);
-    for (const p of world.flora.placed) {
-      if (p.kind === 'rock') physics.addStaticBall(p.x, p.y + p.r * 0.2, p.z, p.r);
-      else physics.addStaticCylinder(p.x, p.y + 3, p.z, p.r, 3.5, GROUP.TRUNK);
-    }
-    for (const c of world.props.colliders) {
-      if (c.kind === 'cyl') physics.addStaticCylinder(c.x, c.y, c.z, c.r, c.hy);
-      else if (c.kind === 'box') physics.addStaticBox(c.x, c.y, c.z, c.hx, c.hy, c.hz, c.yaw);
-      else if (c.verts && c.tris) physics.addStaticTrimesh(c.verts, c.tris);
-    }
+    // colliders: the ground, trunks and boulders, props, the butts, the edge walls, and the barrow under the mounds
+    addSolids(physics, { zone, placed: world.flora.placed, props: world.props.colliders, ground: (x, z) => world.ground(x, z) });
+    this.barrow = new Barrow(physics);
+    // the world stamp: the solid world is whole and no save has touched it yet (the gold door stands shut)
+    this.stamp = physics.stamp();
+    this.surface = surfaceGround(physics, (x, z) => world.ground(x, z), (x, z) => world.wade(x, z));
 
     const start = getPoi('start');
-    // the zone ends where the map does: four unseen walls a stride past the edge (the lens passes through them)
-    for (const s of [-1, 1]) {
-      physics.addStaticBox(s * (HALF + 11.5), 0, 0, 10, 600, HALF + 40, 0, GROUP.EDGE);
-      physics.addStaticBox(0, 0, s * (HALF + 11.5), HALF + 40, 600, 10, 0, GROUP.EDGE);
-    }
     this.player = new Player(engine, physics, 'coat_blue', { tall: (x, z) => world.surface(x, z).tall, water: (x, z) => world.wade(x, z) });
     this.player.setGear({ melee: { cls: 'sabre', look: 'sabre_iron' }, ranged: { cls: 'bow', look: 'bow_horn' } });
     this.view = new ViewModel({ skin: 0xc68a5e, sleeve: 0x2f4a6e, trim: 0xd8a83a });
@@ -173,11 +173,16 @@ export class Game {
     let store: Storage | undefined;
     try {
       store = window.localStorage;
-      if (this.params.has('fresh')) store.clear();
+      // every save an older build wrote goes, once, before anything reads one (docs/SAVES.md)
+      nukeLegacySaves(store);
+      if (this.params.has('fresh')) {
+        clearOwnSaves(store);
+        store.removeItem(SETTINGS_KEY);
+      }
     } catch {
       store = undefined;
     }
-    this.logic = createLogic(this.bus, { phase: () => world.sky.phase, playerPos: () => this.player.pos, isMounted: () => this.player.mounted }, this.params.has('nosave') ? undefined : store);
+    this.logic = createLogic(this.bus, { phase: () => world.sky.phase, playerPos: () => this.player.pos, isMounted: () => this.player.mounted }, this.params.has('nosave') ? undefined : store, { world: this.stamp });
     const loaded = this.logic.load();
     if (!loaded) this.logic.reset();
     if (this.dev) {
@@ -273,7 +278,6 @@ export class Game {
     }, { actors: this.combat.enc.actors });
     this.combat.rooms = this.director;
     if (this.director.barrowOpen()) world.props.setBarrowOpen(true, true);
-    this.barrow = new Barrow(physics);
 
     // ---- horses: the wild herd, the stallion, races, the courier ride, kokpar
     this.riding = new Riding(this.logic, this.bus, {
@@ -471,10 +475,11 @@ export class Game {
       },
       volume: () => this.volume,
       setGraphics: (g) => this.engine.setQuality(g === 'auto' ? pickQuality(true) : QUALITIES[g]),
+      unstuck: () => this.unstuckPress(),
       restart: () => {
         this.logic.reset();
         try {
-          window.localStorage.clear();
+          clearOwnSaves(window.localStorage);
         } catch {
           // nothing stored
         }
@@ -497,19 +502,35 @@ export class Game {
 
     // ---- pick the journey up where it was left
     this.director.load(this.logic.getBlob('director'));
-    const w = loaded && !this.params.has('hour') && !this.params.has('level') ? this.logic.getBlob<{ x: number; z: number; yaw: number; hour: number; hp: number }>('where') : undefined;
-    if (w && Number.isFinite(w.x) && Number.isFinite(w.z) && Math.abs(w.x) < 249 && Math.abs(w.z) < 249) {
-      const yaw = Number.isFinite(w.yaw) ? w.yaw : 0;
-      this.player.teleport(w.x, world.ground(w.x, w.z) + 0.1, w.z, yaw);
+    // the save's place is trusted only in the world it was written in (logic.load drops it otherwise), and
+    // only on open ground: a spot inside a boulder or a tent, under deep water or on a cliff face becomes
+    // the nearest open ground, and with no place at all the rider wakes at the camp fire (docs/SAVES.md)
+    const w = loaded && !this.params.has('hour') && !this.params.has('level') ? readWhere(this.logic.getBlob('where')) : null;
+    if (loaded && !this.params.has('hour') && !this.params.has('level')) {
+      const to = resumeAt(this.surface, w, this.homeSpot());
+      const yaw = w && to.from === 'saved' ? w.yaw : Math.PI;
+      this.player.teleport(to.x, to.y + 0.1, to.z, yaw);
       this.rig.yaw = yaw + Math.PI;
-      this.steed.x = w.x + Math.cos(yaw) * 2.4;
-      this.steed.z = w.z - Math.sin(yaw) * 2.4;
-      this.steed.y = world.ground(this.steed.x, this.steed.z);
+      const sx = to.x + Math.cos(yaw) * 2.4;
+      const sz = to.z - Math.sin(yaw) * 2.4;
+      const sp = nearestOpen(this.surface, sx, sz, 6) ?? to;
+      this.steed.x = sp.x;
+      this.steed.z = sp.z;
+      this.steed.y = world.ground(sp.x, sp.z);
       this.steed.yaw = yaw;
-      if (Number.isFinite(w.hour)) world.sky.hour = ((w.hour % 24) + 24) % 24;
-      if (Number.isFinite(w.hp) && w.hp > 0) this.player.hp = Math.min(this.player.maxHp, Math.max(this.player.maxHp * 0.3, w.hp));
+      if (w && Number.isFinite(w.hour)) world.sky.hour = ((w.hour % 24) + 24) % 24;
+      if (w && Number.isFinite(w.hp) && w.hp > 0) this.player.hp = Math.min(this.player.maxHp, Math.max(this.player.maxHp * 0.3, w.hp));
       this.phase = world.sky.phase;
     }
+    this.unstuck = new Unstuck({
+      ground: (room) => (room ? barrowGround(physics, room) : this.surface),
+      terrain: (x, z) => physics.terrainHeightAt(x, z),
+      home: () => {
+        // below ground, home is outside the barrow door (where a fall down there wakes you too)
+        const h = this.player.room !== '' ? SURFACE_OUT : this.homeSpot();
+        return { x: h.x, y: world.ground(h.x, h.z), z: h.z, room: '' };
+      },
+    });
     const keep = (): void => {
       this.notePlace();
       this.logic.save();
@@ -556,7 +577,7 @@ export class Game {
       }, () => {
         this.logic.reset();
         try {
-          window.localStorage.clear();
+          clearOwnSaves(window.localStorage);
           window.sessionStorage.setItem('nalati.ride', '1');
         } catch {
           // nothing stored
@@ -758,11 +779,47 @@ export class Game {
       player.setUnderground(player.room !== '');
       const y = to.room ? to.y : this.world.ground(to.x, to.z);
       player.teleport(to.x, y + 0.1, to.z, to.yaw);
+      this.unstuck.reset();
       rig.yaw = to.yaw + Math.PI;
       rig.pitch = -0.1;
       this.fadeEl.style.opacity = '0';
       setTimeout(() => (this.fading = false), 250);
     }, 380);
+  }
+
+  /** The designed respawn on the surface: the camp fire once the rider has arrived, the road in before that. */
+  private homeSpot(): { x: number; z: number } {
+    return this.logic.completions('mq_arrival') > 0 ? campWake() : getPoi('start');
+  }
+
+  /** Put a stuck rider down where the unstuck facility says, on foot, his horse beside him. */
+  private rescue(r: Rescue): void {
+    const { player, steed, rig } = this;
+    if (player.mounted) player.dismount();
+    player.room = r.room;
+    player.setUnderground(r.room !== '');
+    player.teleport(r.x, r.y + 0.1, r.z, player.yaw);
+    this.unstuck.reset();
+    if (r.room === '') {
+      const sp = nearestOpen(this.surface, r.x + Math.cos(player.yaw) * 2.4, r.z - Math.sin(player.yaw) * 2.4, 6) ?? r;
+      steed.x = sp.x;
+      steed.z = sp.z;
+      steed.y = this.world.ground(sp.x, sp.z);
+      steed.speed = 0;
+    }
+    rig.yaw = player.yaw + Math.PI;
+    this.engine.fx.flash.setRGB(0.5, 0.5, 0.5);
+    if (r.kind !== 'button' && r.kind !== 'home') this.hud.banner('Freed', 'Back on open ground', '', false);
+  }
+
+  /** The pause panel's Unstuck button. */
+  private unstuckPress(): void {
+    const { player } = this;
+    if (!player.alive || this.fading) return;
+    const r = this.unstuck.button({ x: player.pos.x, z: player.pos.z, room: player.room });
+    this.menus.close();
+    if (r.kind === 'home') this.hud.banner('Unstuck', r.room === '' && player.room !== '' ? 'Outside the barrow' : 'Back at the fire', 'Pressed twice: home.', false);
+    this.travel({ x: r.x, y: r.y, z: r.z, yaw: player.yaw, room: r.room === '' ? null : r.room });
   }
 
   /** Write where the rider stands (and the eagle, and what the director remembers) into the save's blobs. */
@@ -771,9 +828,10 @@ export class Game {
     if (!player.alive || this.fading) return;
     // never wake inside the barrow: outside its door instead
     const deep = player.room !== '';
-    const x = deep ? SURFACE_OUT.x : player.pos.x;
-    const z = deep ? SURFACE_OUT.z : player.pos.z;
-    logic.setBlob('where', { x, z, yaw: deep ? SURFACE_OUT.yaw : player.yaw, hour: this.world.sky.hour, hp: player.hp });
+    // never a spot that is not open ground: up on a boulder, wedged or in deep water, the last safe spot is kept
+    const safe = this.unstuck.lastSafe?.room === '' ? this.unstuck.lastSafe : null;
+    const at = deep ? SURFACE_OUT : placeToSave(this.surface, player.pos, safe, this.homeSpot());
+    logic.setBlob('where', { x: at.x, z: at.z, yaw: deep ? SURFACE_OUT.yaw : player.yaw, hour: this.world.sky.hour, hp: player.hp });
     logic.setBlob('eagle', this.eagle.save());
     logic.setBlob('director', this.director.save());
   }
@@ -993,6 +1051,16 @@ export class Game {
       }
     }
     player.update(dt, input, rig);
+    // ---- never stuck: buried, wedged, in a crease, held under water, out of or under the world (docs/SAVES.md)
+    if (player.alive && !player.frozen && !player.bronc && !this.frozen && !this.fading && !director.dialogue && this.front.open === '' && dt > 0) {
+      const b = player.body;
+      const r = this.unstuck.update(dt, {
+        x: player.pos.x, y: player.pos.y, z: player.pos.z, vx: player.vel.x, vy: player.vel.y, vz: player.vel.z,
+        grounded: b.grounded, normalY: b.groundNormal.y, push: input.blocked ? 0 : Math.min(1, Math.hypot(input.moveX, input.moveY)),
+        room: player.room, collides: b.collides,
+      });
+      if (r) this.rescue(r);
+    }
     const kcap = riding.kokpar ? riding.kokpar.speedCap : 99;
     if (player.mounted && steed.speed > kcap) steed.speed = Math.max(kcap, steed.speed - dt * 14);
     steed.update(dt, !player.mounted && this.calling <= 0);
@@ -1219,12 +1287,13 @@ export class Game {
         // fallen before the Guardian or the Sleeper: wake at the door of the stair down to the vault, not out under the sky
         const vault = player.room === 'guardian_vault' || player.room === 'gold_chamber';
         const near = (p: { x: number; z: number }): number => Math.hypot(p.x - player.pos.x, p.z - player.pos.z);
-        const home = deep ? SURFACE_OUT : near(camp) < near(road) + 60 ? { x: camp.x - 4, z: camp.z + 5 } : road;
+        const home = deep ? SURFACE_OUT : near(camp) < near(road) + 60 ? campWake() : road;
         combat.enc.clear();
         if (vault) {
           player.room = VAULT_LANDING.room;
           player.setUnderground(true);
           player.revive(VAULT_LANDING.x, VAULT_LANDING.y + 0.1, VAULT_LANDING.z);
+          this.unstuck.reset();
           player.yaw = VAULT_LANDING.yaw;
           // a breath before anything on the landing can touch you
           player.iframes = 3;
@@ -1232,6 +1301,7 @@ export class Game {
           player.room = '';
           player.setUnderground(false);
           player.revive(home.x, world.zone.heightAt(home.x, home.z) + 0.1, home.z);
+          this.unstuck.reset();
         }
         rig.yaw = player.yaw + Math.PI;
         rig.pitch = -0.1;

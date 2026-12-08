@@ -5,7 +5,7 @@
 
 import * as THREE from 'three';
 import type { Engine } from '../core/engine.ts';
-import { GROUP, type Physics } from '../core/physics.ts';
+import type { Physics } from '../core/physics.ts';
 import { globalUniforms } from '../gfx/globals.ts';
 import { MeshBuilder, col, paintMaterial } from '../gfx/materials.ts';
 import { P } from '../gfx/particles.ts';
@@ -190,7 +190,8 @@ export class WorldViews {
     this.director = director;
     this.fx = fx;
 
-    // ---- archery butts
+    // ---- archery butts (their colliders are part of the solid world: play/solids.ts)
+    void physics;
     const mat = paintMaterial({ wrap: 0.4, brush: 0.2, brushScale: 3 });
     for (const t of director.targets) {
       const drop = 1.1;
@@ -199,7 +200,6 @@ export class WorldViews {
       mesh.rotation.y = t.yaw;
       engine.castShadow(mesh);
       this.group.add(mesh);
-      physics.addStaticBox(t.x, t.y, t.z, 0.62, 0.62, 0.16, t.yaw, GROUP.STATIC);
     }
 
     // ---- pickups

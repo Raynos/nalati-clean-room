@@ -48,6 +48,8 @@ export interface MenuDeps {
   setGraphics(g: Gfx): void;
   /** Wipe the save and start over. */
   restart(): void;
+  /** Stuck: to the nearest open ground; pressed again within a few seconds, back to the camp fire. */
+  unstuck(): void;
 }
 
 const CSS = `
@@ -549,7 +551,7 @@ export class Menus {
         <div class="set"><label>Sound</label><input type="range" min="0" max="1" step="0.02" value="${this.d.volume().toFixed(2)}" data-s="vol" data-a="noop"></div>
         <div class="set"><label>Invert look up / down</label><button class="tg${s.invertY ? ' on' : ''}" data-a="inv"></button></div>
         <div class="set"><label>Graphics</label><div class="seg">${([['auto', 'Auto'], ['low', 'Smooth'], ['medium', 'Balanced'], ['high', 'Rich']] as const).map(([g, n]) => `<button class="${this.gfx === g ? 'on' : ''}" data-a="gfx" data-v="${g}">${n}</button>`).join('')}</div></div>
-        <div class="pn-btns"><button class="btn" data-a="close">Ride on</button><button class="btn alt" data-a="save">Save now</button><button class="btn red" data-a="wipe" data-v="0">Start a new journey</button></div>
+        <div class="pn-btns"><button class="btn" data-a="close">Ride on</button><button class="btn alt" data-a="save">Save now</button><button class="btn alt" data-a="unstuck">Unstuck</button><button class="btn red" data-a="wipe" data-v="0">Start a new journey</button></div>
         ${thumbs ? TOUCH_GUIDE : ''}<div class="keys"${thumbs ? ' hidden' : ''}><kbd>WASD</kbd> move · <kbd>Shift</kbd> run · <kbd>Space</kbd> jump · <kbd>Ctrl</kbd> dodge · <kbd>LMB</kbd> strike / loose · <kbd>RMB</kbd> guard / aim · <kbd>Q</kbd> bow or blade · <kbd>E</kbd> use, mount · <kbd>R</kbd> whistle · <kbd>F</kbd> eagle · <kbd>H</kbd> drink · <kbd>1 2 3</kbd> skills · <kbd>I</kbd> bags · <kbd>J</kbd> journal · <kbd>M</kbd> map</div></div>`;
     }
     pn.innerHTML = `<div class="pn-sheet">${html}</div>`;
@@ -650,6 +652,10 @@ export class Menus {
         L.save();
         D.sound('equip');
         this.close();
+        return;
+      case 'unstuck':
+        D.sound('tick');
+        D.unstuck();
         return;
       case 'wipe':
         if (v === '0') {

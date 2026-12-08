@@ -1,0 +1,173 @@
+// The world stamp and the open-ground checks a loaded save goes through, against the real world
+// (docs/SAVES.md). Run: node tests/world-save.test.ts
+
+import assert from 'node:assert/strict';
+import { Emitter } from '../src/core/events.ts';
+import { GROUP } from '../src/core/physics.ts';
+import type { GameEvents } from '../src/game/contract.ts';
+import { createLogic } from '../src/game/logic.ts';
+import { readWhere } from '../src/game/saves.ts';
+import { BURST_PLAYER, CHASM, ENTRY, SURFACE_OUT, VAULT_LANDING } from '../src/play/dungeon-plan.ts';
+import { BUTTS, BUTT_Y, NPC_SPOTS } from '../src/play/placements.ts';
+import { isOpen, nearestOpen, openAt, placeToSave, resumeAt } from '../src/play/safe-ground.ts';
+import { campWake } from '../src/play/unstuck.ts';
+import { getPoi } from '../src/world/layout.ts';
+import { MemStorage, buildWorld, deepWater, done, test } from './world-fixture.ts';
+
+const high = await buildWorld('high');
+const stamp = high.physics.stamp();
+
+test('the stamp is 16 hex digits', () => {
+  assert.ok(/^[0-9a-f]{16}$/.test(stamp), stamp);
+});
+const again = await buildWorld('high');
+test('a second build of the same world has the same stamp', () => {
+  assert.equal(again.physics.stamp(), stamp);
+});
+
+test('the rider and the mobs are not the world: making and moving them leaves the stamp alone', () => {
+  const ph = again.physics;
+  const body = ph.createCharacter({ radius: 0.32, height: 1.76 });
+  body.teleport(10, high.ground(10, 10) + 0.1, 10);
+  body.move(0.5, -0.1, 0.2);
+  const wolf = ph.addActor(0.5, 1.2);
+  wolf.setPosition(30, high.ground(30, 30), 30);
+  assert.equal(ph.stamp(), stamp);
+  body.remove();
+  wolf.remove();
+});
+
+test('the stamp changes when a static collider is added, moved or switched off', () => {
+  const ph = again.physics;
+  const rock = ph.addStaticBall(20, high.ground(20, 40), 40, 1);
+  const added = ph.stamp();
+  assert.ok(added !== stamp, 'a boulder added');
+  rock.remove();
+  assert.equal(ph.stamp(), stamp, 'removed: back to the same world');
+  const moved = ph.addStaticBall(20.5, high.ground(20, 40), 40, 1);
+  assert.ok(ph.stamp() !== added && ph.stamp() !== stamp, 'the boulder 0.5 m over');
+  moved.remove();
+  // the gold door is a progress switch: this is why the stamp is taken before the save is applied
+  again.barrow.setGoldOpen(true, true);
+  assert.ok(ph.stamp() !== stamp);
+  again.barrow.setGoldOpen(false, true);
+  assert.equal(ph.stamp(), stamp);
+});
+
+const low = await buildWorld('low');
+test('the graphics tier sets tree density, so each tier is its own world (a tier change sends a save home)', () => {
+  assert.ok(low.physics.stamp() !== stamp);
+});
+
+// ---------------------------------------------------------------- designed spots
+
+const SURFACE_SPOTS: Array<[string, { x: number; z: number }]> = [
+  ['road in (start)', getPoi('start')], ['camp fire wake', campWake()], ['outside the barrow', SURFACE_OUT], ['the burst throw', BURST_PLAYER],
+];
+const BARROW_SPOTS: Array<[string, { x: number; z: number; room: string | null }]> = [
+  ['barrow entry', ENTRY], ['chasm respawn', CHASM.respawn], ['vault landing', VAULT_LANDING],
+];
+
+test('every designed respawn and checkpoint is open ground in this world, at every graphics tier', () => {
+  for (const w of [high, low]) {
+    for (const [name, p] of SURFACE_SPOTS) {
+      const o = openAt(w.surface, p.x, p.z);
+      assert.equal(o.why, 'open', `${name} (${p.x}, ${p.z}): ${o.why}`);
+    }
+    for (const [name, p] of BARROW_SPOTS) {
+      assert.ok(p.room, `${name} is in a room`);
+      const o = openAt(w.room(p.room), p.x, p.z);
+      assert.equal(o.why, 'open', `${name} in ${p.room}: ${o.why}`);
+    }
+  }
+});
+
+test('every NPC spot has open ground within 3 m (where a quest sends the rider to talk)', () => {
+  for (const [id, s] of Object.entries(NPC_SPOTS)) assert.ok(nearestOpen(high.surface, s.x, s.z, 3), id);
+});
+
+// ---------------------------------------------------------------- loading a save
+
+const boulders = high.flora.placed.filter((p) => p.kind === 'rock' && p.r > 0.6 && Math.abs(p.x) < 240 && Math.abs(p.z) < 240);
+
+test('a save whose place is inside a boulder loads onto open ground beside it (home when on a cliff)', () => {
+  assert.ok(boulders.length > 50);
+  let near = 0;
+  for (const b of boulders) {
+    assert.equal(openAt(high.surface, b.x, b.z).why, 'buried', 'the saved spot is inside the rock');
+    const to = resumeAt(high.surface, { x: b.x, z: b.z }, campWake());
+    assert.ok(isOpen(high.surface, to.x, to.z), 'always onto open ground');
+    if (to.from === 'nearest') {
+      near++;
+      assert.ok(Math.hypot(to.x - b.x, to.z - b.z) <= 10.01, 'beside the rock, not across the map');
+    } else assert.equal(nearestOpen(high.surface, b.x, b.z, 10), null, 'home only when nothing within 10 m is open');
+  }
+  assert.ok(near >= boulders.length * 0.95, `${near} / ${boulders.length} beside the rock`);
+});
+
+test('a save inside a prop (tent, cart, stone) loads onto open ground', () => {
+  let n = 0;
+  for (const c of high.props.colliders) {
+    if (c.kind === 'mesh' || Math.abs(c.x) > 240 || Math.abs(c.z) > 240) continue;
+    if (openAt(high.surface, c.x, c.z).why !== 'buried') continue;
+    n++;
+    const to = resumeAt(high.surface, { x: c.x, z: c.z }, campWake());
+    assert.ok(isOpen(high.surface, to.x, to.z), `${c.kind} at ${c.x}, ${c.z}`);
+  }
+  assert.ok(n > 20, `${n} props tested`);
+});
+
+test('a save in deep water, off the map or NaN never puts the rider there', () => {
+  const deep = deepWater(high, 2);
+  const a = resumeAt(high.surface, deep, campWake());
+  assert.ok(isOpen(high.surface, a.x, a.z) && high.water(a.x, a.z) <= 1);
+  const home = campWake();
+  for (const bad of [{ x: 400, z: 0 }, { x: Number.NaN, z: 3 }]) {
+    const b = resumeAt(high.surface, bad, home);
+    assert.equal(b.from, 'home');
+    assert.ok(isOpen(high.surface, b.x, b.z));
+  }
+});
+
+test('a save written in another world keeps its progress and wakes the rider at the camp fire', () => {
+  const s = new MemStorage();
+  const bus = new Emitter<GameEvents>();
+  const q = { phase: () => 'day' as const, playerPos: () => ({ x: 0, y: 0, z: 0 }), isMounted: () => false };
+  const old = createLogic(bus, q, s, { world: low.physics.stamp() });
+  old.reset();
+  old.debugStep();
+  old.setBlob('where', { x: 12, z: 34, yaw: 0, hour: 10, hp: 90 });
+  old.save();
+  const now = createLogic(new Emitter<GameEvents>(), q, s, { world: stamp });
+  assert.ok(now.load());
+  assert.equal(now.sameWorld, false);
+  const to = resumeAt(high.surface, readWhere(now.getBlob('where')), campWake());
+  assert.equal(to.from, 'home');
+  assert.ok(Math.hypot(to.x - campWake().x, to.z - campWake().z) < 1);
+});
+
+test('save() never writes a buried spot: on top of a boulder or inside it, the last safe spot is written', () => {
+  const safe = { x: SURFACE_OUT.x, y: high.ground(SURFACE_OUT.x, SURFACE_OUT.z), z: SURFACE_OUT.z };
+  for (const b of boulders.slice(0, 30)) {
+    const top = { x: b.x, y: b.y + b.r * 1.2, z: b.z };
+    const w = placeToSave(high.surface, top, safe, campWake());
+    assert.ok(isOpen(high.surface, w.x, w.z), 'written spot is open');
+    assert.deepEqual(w, { x: safe.x, z: safe.z }, 'standing on the rock: the last safe spot');
+    const w2 = placeToSave(high.surface, { x: b.x, y: high.ground(b.x, b.z), z: b.z }, null, campWake());
+    assert.ok(isOpen(high.surface, w2.x, w2.z), 'inside it, no safe spot: home, and open');
+  }
+  const flat = campWake();
+  const here = { x: flat.x + 1, y: high.ground(flat.x + 1, flat.z), z: flat.z };
+  assert.deepEqual(placeToSave(high.surface, here, null, campWake()), { x: here.x, z: here.z }, 'open ground is written as it is');
+});
+
+test('the archery butts are part of the solid world', () => {
+  // Director.targets puts the butts where play/solids.ts builds their colliders (WorldViews only draws them)
+  for (const b of BUTTS) {
+    let hit = 0;
+    high.physics.overlapSphere(b.x, high.ground(b.x, b.z) + BUTT_Y, b.z, 0.1, GROUP.STATIC, () => hit++);
+    assert.ok(hit > 0, `butt at ${b.x}, ${b.z}`);
+  }
+});
+
+done();

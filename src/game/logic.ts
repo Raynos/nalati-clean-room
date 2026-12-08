@@ -11,13 +11,19 @@ import { POIS } from '../world/layout.ts';
 import { DATA, type GameData } from './data/index.ts';
 import { stackOf } from './data/items.ts';
 import { MEDAL_RANK } from './data/activities.ts';
+import { SAVE_KEY, type SaveIds, sanitizeProgress } from './saves.ts';
 import {
   type Buff, MAX_LEVEL, XP_TO_NEXT, computeDamageToEnemy, computeDamageToPlayer, deriveStats, gearScore, levelMult,
   weaponSlot, xpBonus, xpLevelFactor,
 } from './progression.ts';
 
-export const SAVE_KEY = 'nalati.save.v1';
-export const SAVE_VERSION = 1;
+export { LEGACY_SAVE_KEYS, SAVE_KEY } from './saves.ts';
+/**
+ * The save envelope's version: { v, world, savedAt, state }. Bump it when the shape of `state` changes,
+ * and either migrate the old shape in load() or let it be dropped (docs/SAVES.md).
+ * v2: the envelope carries the world stamp; v1 saves (key nalati.save.v1) are removed on boot.
+ */
+export const SAVE_VERSION = 2;
 const AUTOSAVE_EVERY = 30;
 
 // ------------------------------------------------------------ public shapes
@@ -46,6 +52,11 @@ export type { Buff } from './progression.ts';
 export interface LogicOptions {
   /** Seed for loot, crit and spread rolls (default: Math.random). */
   seed?: number;
+  /**
+   * The stamp of the solid world this build put together (core/world-stamp.ts). Written into every
+   * save; a save written in any other world keeps its progress but loses its place ('where').
+   */
+  world?: string;
 }
 
 /** Everything that is saved. */
@@ -208,8 +219,10 @@ export interface Logic {
   // ---- save
   /** Write the save to storage; false without storage. */
   save(): boolean;
-  /** Read the save; false if none or unreadable. */
+  /** Read the save; false if none or unreadable (an unreadable or other-version save is removed). */
   load(): boolean;
+  /** After load(): whether the save was written in this same world (same stamp). False: its place was dropped. */
+  readonly sameWorld: boolean;
   /** Wipe the save and begin a new game (emits the opening quest and intro). */
   reset(): void;
   /** Read presentation state stored in the save (position, hp, horse name, time of day...). */
@@ -259,6 +272,18 @@ const ACTIVITY_HOSTS: Record<string, string[]> = {
 const CACHE_LOOT = ['kumis', 'kurt', 'baursak', 'stolen_silver', 'grave_gold', 'honey', 'kazy', 'kumis_old'];
 const DISCOVER_XP: Partial<Record<string, number>> = { vista: 80, secret: 60, den: 40, arena: 40, dungeon: 40 };
 
+/** The ids a save is checked against on load (saves.ts sanitizeProgress). */
+const SAVE_IDS: SaveIds = {
+  item: (id) => !!ITEMS[id],
+  quest: (id) => {
+    const q = QUESTS[id];
+    return q ? { steps: q.steps.length, objectives: (step) => q.steps[step].objectives.length } : null;
+  },
+  activity: (id) => !!DATA.activities[id],
+  poi: (id) => POI_BY_ID.has(id),
+  maxLevel: MAX_LEVEL,
+};
+
 const need = (o: Objective): number => ('count' in o ? o.count : 1);
 
 function freshState(): SaveState {
@@ -280,6 +305,7 @@ export function createLogic(bus: Bus, world: WorldQuery, storage?: StorageLike, 
   let flags = new Set<string>();
   let autosaveIn = AUTOSAVE_EVERY;
   let loading = false;
+  let sameWorld = false;
   /** Quest ids currently being advanced (guards re-entrant flag/step events). */
   const busy = new Set<string>();
   /** While a conversation is open, dialogue is collected here instead of emitted. */
@@ -865,7 +891,7 @@ export function createLogic(bus: Bus, world: WorldQuery, storage?: StorageLike, 
   function save(): boolean {
     if (!storage) return false;
     try {
-      storage.setItem(SAVE_KEY, JSON.stringify({ v: SAVE_VERSION, savedAt: Date.now(), state: S }));
+      storage.setItem(SAVE_KEY, JSON.stringify({ v: SAVE_VERSION, world: opts.world ?? null, savedAt: Date.now(), state: S }));
     } catch {
       return false;
     }
@@ -880,26 +906,29 @@ export function createLogic(bus: Bus, world: WorldQuery, storage?: StorageLike, 
 
   function load(): boolean {
     if (!storage) return false;
-    let parsed: { v?: number; state?: Partial<SaveState> };
+    sameWorld = false;
+    let parsed: unknown;
     try {
       const raw = storage.getItem(SAVE_KEY);
       if (!raw) return false;
       parsed = JSON.parse(raw);
     } catch {
+      parsed = null;
+    }
+    const env = parsed as { v?: unknown; world?: unknown; state?: unknown } | null;
+    if (!env || typeof env !== 'object' || env.v !== SAVE_VERSION || typeof env.state !== 'object' || env.state === null) {
+      // unreadable, or another version with no migration: dropped, never half-loaded
+      try {
+        storage.removeItem(SAVE_KEY);
+      } catch {
+        // storage refused
+      }
       return false;
     }
-    if (!parsed || parsed.v !== SAVE_VERSION || !parsed.state) return false;
-    const st: SaveState = { ...freshState(), ...parsed.state };
-    // drop anything this build no longer knows
-    for (const id of Object.keys(st.bag)) if (!ITEMS[id]) delete st.bag[id];
-    for (const s of Object.keys(st.gear) as EquipSlot[]) if (!ITEMS[st.gear[s]!]) delete st.gear[s];
-    for (const id of Object.keys(st.quests)) {
-      const q = QUESTS[id];
-      const p = st.quests[id];
-      if (!q || p.step >= q.steps.length) delete st.quests[id];
-      else if (p.counts.length !== q.steps[p.step].objectives.length) p.counts = q.steps[p.step].objectives.map((_, i) => p.counts[i] ?? 0);
-    }
-    st.level = Math.max(1, Math.min(MAX_LEVEL, st.level | 0));
+    const st = sanitizeProgress(env.state, freshState(), SAVE_IDS) as SaveState;
+    // a place is only worth keeping in the world it was written in
+    sameWorld = typeof env.world === 'string' && env.world === (opts.world ?? null);
+    if (!sameWorld) delete st.blobs.where;
     S = st;
     flags = new Set(S.flags);
     capture = null;
@@ -1091,6 +1120,7 @@ export function createLogic(bus: Bus, world: WorldQuery, storage?: StorageLike, 
 
     save,
     load,
+    get sameWorld() { return sameWorld; },
     reset,
     getBlob: <T>(key: string) => S.blobs[key] as T | undefined,
     setBlob: (key, value) => {

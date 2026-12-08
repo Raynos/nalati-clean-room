@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { Emitter } from '../src/core/events.ts';
 import type { GameEvents, HitInfo, Medal, TimePhase, WeaponClass } from '../src/game/contract.ts';
 import { DATA } from '../src/game/data/index.ts';
-import { type Logic, SAVE_KEY, createLogic } from '../src/game/logic.ts';
+import { type Logic, SAVE_KEY, SAVE_VERSION, createLogic } from '../src/game/logic.ts';
 import { XP_TO_NEXT, xpForLevel } from '../src/game/progression.ts';
 
 // ------------------------------------------------------------ harness
@@ -213,7 +213,7 @@ test('save / load round trip mid-quest', () => {
   storage.setItem(SAVE_KEY, '{"v":99}');
   assert.equal(b.logic.load(), false, 'unknown version rejected');
   b.logic.update(31);
-  assert.ok(JSON.parse(storage.getItem(SAVE_KEY)!).v === 1, 'autosave after 30 s');
+  assert.ok(JSON.parse(storage.getItem(SAVE_KEY)!).v === SAVE_VERSION, 'autosave after 30 s');
 });
 
 // ------------------------------------------------------------ the playthrough

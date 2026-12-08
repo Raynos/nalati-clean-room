@@ -13,13 +13,17 @@
 // Pure TypeScript, no DOM: tests run it under plain node.
 
 import RAPIER from '@dimforge/rapier3d-compat';
-import type { Ball, Collider, KinematicCharacterController, Ray, World } from '@dimforge/rapier3d-compat';
+import type { Ball, Capsule, Collider, KinematicCharacterController, Ray, World } from '@dimforge/rapier3d-compat';
+import { type StampCollider, type StampField, type StampWorld, worldStamp } from './world-stamp.ts';
 import { Quaternion, Vector3 } from 'three';
 import type { Zone } from '../world/layout.ts';
 import { CELL, GRID_MIN } from '../world/layout.ts';
 
 /** TRUNK: tree trunks. Bodies and shots stop on them like on any STATIC thing; the camera does not (it passes a trunk, the foliage fades around it). */
 export const GROUP = { TERRAIN: 1, STATIC: 2, PLAYER: 4, ACTOR: 8, DUNGEON: 16, TRIGGER: 32, TRUNK: 64, EDGE: 128 } as const;
+
+/** The solid world: what the world stamp fingerprints (never the player, actors or triggers). */
+export const SOLID_GROUPS = GROUP.TERRAIN | GROUP.STATIC | GROUP.TRUNK | GROUP.EDGE | GROUP.DUNGEON;
 
 /** Default query mask: everything but TRIGGER and PLAYER. */
 const DEFAULT_MASK = 0xffff & ~(GROUP.TRIGGER | GROUP.PLAYER);
@@ -79,6 +83,8 @@ export interface CharacterBody {
   setSize(radius: number, height: number): void;
   /** Which groups this body collides with (bitmask of GROUP values). Used to walk under the terrain inside the barrow: mask = STATIC|ACTOR|DUNGEON. */
   setMask(mask: number): void;
+  /** The groups it collides with now (a horse threading a stand of trees leaves TRUNK out for a breath). */
+  readonly collides: number;
   setOptions(o: Partial<CharacterOpts>): void;
   remove(): void;
 }
@@ -120,6 +126,12 @@ export class Physics {
   // reused query scratch
   private readonly ray: Ray;
   private readonly ball: Ball;
+  private readonly capsule: Capsule;
+  private overlapHit = false;
+  private readonly overlapAny = (): boolean => {
+    this.overlapHit = true;
+    return false;
+  };
   private readonly pos = { x: 0, y: 0, z: 0 };
   private readonly vel = { x: 0, y: 0, z: 0 };
   private readonly hit: RayHit = { x: 0, y: 0, z: 0, nx: 0, ny: 1, nz: 0, dist: 0, group: 0, user: null };
@@ -135,6 +147,7 @@ export class Physics {
     this.world.timestep = 1 / 60;
     this.ray = new RAPIER.Ray({ x: 0, y: 0, z: 0 }, { x: 0, y: -1, z: 0 });
     this.ball = new RAPIER.Ball(0.5);
+    this.capsule = new RAPIER.Capsule(0.5, 0.3);
   }
 
   static async create(): Promise<Physics> {
@@ -376,6 +389,48 @@ export class Physics {
     this.overlapFn = null;
   }
 
+  /**
+   * True when an upright capsule (feet at y, `height` feet to crown) overlaps any collider in `mask`
+   * (sensors skipped). The safe-ground checks ask this with a body a few cm slimmer than the player's,
+   * so standing against a wall is not "inside" it.
+   */
+  overlapsCapsule(x: number, y: number, z: number, radius: number, height: number, mask: number): boolean {
+    this.flush();
+    const d = capsuleDims(radius, height);
+    this.capsule.radius = radius;
+    this.capsule.halfHeight = d.half;
+    this.pos.x = x;
+    this.pos.y = y + d.centre;
+    this.pos.z = z;
+    this.overlapHit = false;
+    this.world.intersectionsWithShape(this.pos, IDENTITY, this.capsule, this.overlapAny, queryFlags(mask), queryGroups(mask));
+    return this.overlapHit;
+  }
+
+  /**
+   * The solid world as the world stamp reads it: only colliders registered in SOLID_GROUPS. The
+   * player's and the actors' capsules are body-less colliders too, so they are left out here by group.
+   */
+  stampView(): StampWorld {
+    const world = this.world;
+    const entries = this.entries;
+    return {
+      colliders: {
+        forEach(f: (c: StampCollider) => void): void {
+          world.colliders.forEach((c) => {
+            const e = entries.get(c.handle);
+            if (e && e.group & SOLID_GROUPS && !(e.group & (GROUP.PLAYER | GROUP.ACTOR | GROUP.TRIGGER))) f(c as unknown as StampCollider);
+          });
+        },
+      },
+    };
+  }
+
+  /** The world stamp of every solid built so far (docs/SAVES.md). Take it once the world is whole, before a save is applied. */
+  stamp(fields?: StampField[]): string {
+    return worldStamp(this.stampView(), { fields });
+  }
+
   /** Advance queries/broad-phase after moving kinematic things. Call once per frame after moving actors. */
   step(_dt: number): void {
     this.dirty = true;
@@ -578,6 +633,10 @@ class Character implements CharacterBody {
 
   setMask(mask: number): void {
     this.mask = mask & 0xffff & ~(GROUP.PLAYER | GROUP.TRIGGER);
+  }
+
+  get collides(): number {
+    return this.mask;
   }
 
   remove(): void {

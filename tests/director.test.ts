@@ -8,7 +8,7 @@ import { Emitter } from '../src/core/events.ts';
 import type { Actor } from '../src/game/ai/types.ts';
 import type { GameEvents, TimePhase } from '../src/game/contract.ts';
 import { DATA } from '../src/game/data/index.ts';
-import { type Logic, SAVE_KEY, createLogic } from '../src/game/logic.ts';
+import { type Logic, SAVE_KEY, SAVE_VERSION, createLogic } from '../src/game/logic.ts';
 import { POIS, getPoi, getZone } from '../src/world/layout.ts';
 import { Director } from '../src/play/director.ts';
 import type { DirectorHost, DirectorPlayer, PickupState, Prompt, Spot } from '../src/play/director-types.ts';
@@ -71,7 +71,7 @@ interface Rig {
 function rig(opts: { save?: object; actors?: Actor[] } = {}): Rig {
   const bus = new Emitter<GameEvents>();
   const storage = new MemStorage();
-  if (opts.save) storage.setItem(SAVE_KEY, JSON.stringify({ v: 1, savedAt: 0, state: opts.save }));
+  if (opts.save) storage.setItem(SAVE_KEY, JSON.stringify({ v: SAVE_VERSION, savedAt: 0, state: opts.save }));
   const r = { phase: 'day' } as Rig;
   const p: DirectorPlayer = { x: 1.5, y: 0, z: 226, yaw: Math.PI, mounted: false, room: null, alive: true };
   const logic = createLogic(bus, { phase: () => r.phase, playerPos: () => p, isMounted: () => p.mounted }, storage, { seed: 5 });
