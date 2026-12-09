@@ -32,7 +32,7 @@ export interface BodyState {
   /** The stick in world space (x, z), for the no-progress watch. Without it only a fall is watched. */
   pushX?: number;
   pushZ?: number;
-  /** A jump pressed this frame. */
+  /** A jump that really started this frame (never a press the player refused). */
   jump?: boolean;
   /** On horseback: the horse moves the body, so the no-progress watch rests. */
   mounted?: boolean;
@@ -139,7 +139,7 @@ export class Unstuck {
     this.buriedT = inside ? this.buriedT + dt : 0;
     if (this.buriedT >= HOLD.buried) return this.near('buried', s, g);
 
-    // going nowhere whatever holds him: pushed one way and back (or a dead jump) and never 5 cm on; a wall
+    // going nowhere whatever holds him: pushed one way and back and never 5 cm on; a wall
     // lets him go some other way, so a rider leaning on a wall, a fence or a corner is never moved
     this.watch.step(dt, s, !s.mounted, s.pushX ?? 0, s.pushZ ?? 0, !!s.jump, !s.grounded && s.vy < 0);
     if (!s.mounted && this.watch.trapped(inside)) return this.near('trapped', s, g);

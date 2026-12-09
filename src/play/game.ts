@@ -1095,7 +1095,7 @@ export class Game {
         // the stick in world space, as the player turns it (camera forward (-sin, -cos), right (cos, -sin))
         pushX: input.blocked ? 0 : -Math.sin(rig.yaw) * input.moveY + Math.cos(rig.yaw) * input.moveX,
         pushZ: input.blocked ? 0 : -Math.cos(rig.yaw) * input.moveY - Math.sin(rig.yaw) * input.moveX,
-        jump: !input.blocked && input.hit('jump'), mounted: player.mounted,
+        jump: player.jumped, mounted: player.mounted,
       });
       if (r) this.rescue(r);
     }

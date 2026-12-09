@@ -305,11 +305,13 @@ test('no-progress: a post cage no geometric check sees is freed when the stick s
   assert.equal(u.lastSafe, null, 'the cage spot was never kept as safe');
 });
 
-test('no-progress: under a lid, a push one way and a dead jump free him too', () => {
+test('no-progress: under a lid, dead jumps one way are a wall; the push back frees him', () => {
   const hs = cage(C.x, C.z, true);
   const u = watch();
   const h = foot(C.x, C.z);
-  const { r } = until(u, 6, (i) => h.step(0, 1, i % 30 === 0));
+  const one = until(u, 3, (i) => h.step(0, 1, i % 30 === 0));
+  assert.equal(one.r, null, 'a dead jump alone is never a trap');
+  const { r } = until(u, 3, (i) => h.step(0, -1, i % 30 === 0));
   h.b.remove();
   for (const c of hs) c.remove();
   assert.equal(r?.kind, 'trapped');

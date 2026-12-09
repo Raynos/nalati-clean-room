@@ -146,6 +146,8 @@ export class Player {
   onShoot: ((cls: WeaponClass, power: number) => void) | null = null;
   onStep: ((mounted: boolean, strength: number) => void) | null = null;
   onJump: (() => void) | null = null;
+  /** a jump really started this update (jump speed given): the no-progress watch sees only these, never a refused press */
+  jumped = false;
   /** The horse will not take the ground ahead (a cliff, a crag): it has pushed at it and given up. */
   onBalk: (() => boolean) | null = null;
   /** Terrain height (set by the game): the horse's sense of a brink. */
@@ -662,8 +664,10 @@ export class Player {
 
     // jump and gravity
     this.coyote = grounded ? 0.12 : this.coyote - dt;
+    this.jumped = false;
     if (live && input.hit('jump') && this.coyote > 0 && this.dashT <= 0 && !acting) {
       this.vy = 7.2;
+      this.jumped = true;
       this.coyote = 0;
       this.crouching = false;
       this.onJump?.();
