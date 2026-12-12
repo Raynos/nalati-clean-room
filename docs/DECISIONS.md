@@ -51,3 +51,7 @@ line once written. Approaches are named here before their first try.
 - 2026-12-12 · lead · Risk: under load the stuck scan timed out (300 s)
   inside a gate and still read as its expected red. Order 1.11 makes a
   timeout its own failure, never matched by an expected-red line.
+- 2026-12-12 · 0.3 · A review's key is held by the lead in
+  ~/nalati-keys/ (outside the repo) until both answers are filed, then
+  copied into its gate folder. V1's keyboard cannot walk the horse (W
+  canters), so walk captures use a half-tilt of the touch stick.
