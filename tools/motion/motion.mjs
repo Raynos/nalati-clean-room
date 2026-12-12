@@ -86,10 +86,19 @@ try {
       ffmpeg(['-i', join(dir, '%02d.png'), '-vf', `tile=${nFrames}x1:padding=2:color=white`, '-frames:v', '1', join(out, gait + '.png')]);
       // the measure
       const tr = await G.shoot('track', { gait, strides });
+      // every frame should be one 60th of a second of the game: the ground he makes a frame says so
+      let lo = Infinity, hi = 0;
+      for (let i = 1; i < tr.frames.length; i++) {
+        const b0 = tr.frames[i - 1].body, b1 = tr.frames[i].body;
+        const k = Math.hypot(b1[0] - b0[0], b1[1] - b0[1]) / (tr.speed / 60);
+        lo = Math.min(lo, k); hi = Math.max(hi, k);
+      }
+      const steady = hi - lo < 0.01;
+      if (!steady) say(`  ${gait}: frames are not even: ground a frame ${lo.toFixed(3)} to ${hi.toFixed(3)} of speed / 60`);
       const rule = slideReport(tr, RULE);
       const hasStance = tr.frames[0].feet.every((f) => typeof f.down === 'boolean');
       const stance = hasStance ? slideReport(tr, RULE, { by: 'stance' }) : null;
-      const r = { gait, speed: tr.speed, strides, frames: tr.frames.length, strip: gait + '.png', board, rule: figs(rule), stance: stance && figs(stance) };
+      const r = { gait, speed: tr.speed, strides, frames: tr.frames.length, evenFrames: steady, groundPerFrame: [+lo.toFixed(4), +hi.toFixed(4)], strip: gait + '.png', board, rule: figs(rule), stance: stance && figs(stance) };
       results.push(r);
       say(`${gait}: ${tr.frames.length} frames (${strides} strides at ${tr.speed} m/s): by the rule ${rule.all.contacts} contacts, slide max ${cm(rule.all.max)} cm, mean ${cm(rule.all.mean)} cm` +
         (stance ? `; over the body's own stance ${stance.all.contacts}, max ${cm(stance.all.max)} cm, mean ${cm(stance.all.mean)} cm, sole up to ${cm(stance.maxHeight)} cm off the ground` : '') + ` (${((Date.now() - t0) / 1000).toFixed(0)} s)`);

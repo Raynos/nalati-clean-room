@@ -327,7 +327,7 @@
       const v = body.gaits[gait];
       if (!v) throw new Error('no gait ' + gait);
       S.viewer(L.x, L.z + 6);
-      body.move({ mode: 'path', x: L.x + 2, z: L.z, yaw: L.yaw, speed: v });
+      body.move({ mode: 'path', x: L.x + 2, z: L.z, yaw: L.yaw, speed: v, phase: 0 });
       yield* S.frames(Math.round(lead * 60));
       return v;
     },
@@ -400,7 +400,7 @@
       const F = window.FEEL, L = F.LANE;
       S.viewer(L.x, L.z + 6);
       const x = L.x + 4, z = L.z;
-      body.move({ mode: 'stand', x, z, yaw: L.yaw });
+      body.move({ mode: 'stand', x, z, yaw: L.yaw, phase: 0 });
       yield* S.frames(60);
       const frames = [];
       const rec = (n) => function* () { for (let i = 0; i < n; i++) { yield* S.frames(1); const s = S.sample(); s.t = frames.length * DT; frames.push(s); } };

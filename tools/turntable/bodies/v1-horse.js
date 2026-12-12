@@ -238,6 +238,8 @@
       // placed now, so this frame starts where the motion does
       s.x = drive.x; s.z = drive.z; s.yaw = drive.yaw; s.y = g().world.ground(s.x, s.z);
       if (o.speed !== undefined) s.speed = o.speed;
+      // a measure starts from a known stride phase, so two runs sample the same moments
+      if (o.phase !== undefined) s.anim.phase = o.phase;
     },
     /** where he is: ground point, heading, ground speed */
     pos() { const s = g().steed; return { x: s.x, y: s.y, z: s.z, yaw: s.yaw, speed: s.speed, gait: s.anim.gait, phase: s.anim.phase }; },
