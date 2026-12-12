@@ -14,9 +14,14 @@ Stage 0, the instrument. Read `docs/V2-BUILD.md` section 2 first.
   "page errors: 0" and left tools/bot/out/wk-port-*.log. agent-browser
   0.45.0 and playwright-core 1.66.0 installed.
 
+- 0.7 Frame log: done. `pnpm gate` printed "pass frame-log ... PASS
+  commit e1c6e4e = HEAD, 48 frames in the log". Page: `?frames`.
+- 1.1 Gate: done. `node tools/gate/self-test.mjs` printed "self-test:
+  the gate answers pass, fail, fail, fail, pass".
+
 ## In hand
 
-- 0.2 refs, 0.4a inventory, 0.5 ground and map, 0.7 frame log, 1.1 gate.
+- 0.2 refs, 0.4a inventory, 0.5 ground and map.
 
 ## Next
 
