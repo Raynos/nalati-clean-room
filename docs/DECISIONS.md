@@ -67,3 +67,11 @@ line once written. Approaches are named here before their first try.
   hit 47 at 16:22 and another session's commits failed). From here: at
   most three browser-heavy lanes at once, and the swarm's concurrency
   is capped at the figure order 1.4 measures, never above 4.
+- 2026-12-12 · 1.5 · The noticing recorder reads the game's own lists
+  (pickups, vistas, people, enemy bands, animal groups, the wild herd,
+  birds aloft, herons, the layout's small named sights) and calls a
+  thing noticed when it is on screen, within its kind's range, 4 px
+  tall, out of tall grass if under 1.5 m, and two of three rays reach
+  it, for half a second. Calls are the world's sounds within hearing.
+  The River Road ride is mounted without waiting for 1.8: the ride
+  file carries a setup that runs debugStep to the end of mq_horse.

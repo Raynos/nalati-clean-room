@@ -274,3 +274,86 @@ What it says:
   board starts every measure from stride phase 0 so runs agree.
 - At rest the sole's lowest vertex sits 3.2 cm under the ground
   (the hoof's mesh, `quadruped.ts`, rests below y 0).
+
+## Noticing on the River Road (order 1.5, control)
+
+Untouched V1 (the control), measured by
+`node tools/notice/notice.mjs tools/replay/rides/river-road.json --control`
+on 2026-12-12. Its last line: `notice: river-road on the control,
+mounted, 35 s: 9 noticed in 5 moments (6 view, 3 creature), mean gap
+7 s, longest gap 11.42 s (23.6 s and the end)`. The timeline is
+`tools/notice/timelines/river-road-control.json`.
+
+The ride: `tools/replay/rides/river-road.json`, recorded on the
+control from device input (W held, four thumb drags on the right of
+the screen) at the phone view. Mounted: its setup runs the game's own
+`debugStep` to the end of `mq_horse`, then puts the rider up at the
+south gate (0, 244) facing north. A canter up the road, over the
+bridge and past the camp, stopping at (-1.7, 6.6) beside the
+Crossroads Cairn; never more than 4.5 m off the road's centreline.
+Two playbacks agree to 0.005 m.
+
+| Figure              | River Road, control                 |
+|---------------------|-------------------------------------|
+| Ride                | 35 s, mounted, 244 m of road        |
+| Noticed             | 9 (6 views, 3 creatures, no finds,  |
+|                     | no calls) in 5 moments              |
+| Mean gap            | 7.0 s                               |
+| Longest gap         | 11.4 s (the raiders at 23.6 s to    |
+|                     | the end of the ride)                |
+| Gaps                | 8.8, 3.3, 2.3, 9.1, 11.4 s          |
+
+What it saw: at the start the Ford, the bridge, the camp, the ribbon
+pole and the Crossroads Cairn; Snow Lotus Valley's mouth at 8.8 s;
+the camp's sheep at 12.2 s; Zhanibek at 14.5 s; two Barymta raiders
+at 23.6 s. Every one is a sight or a creature: no find comes into
+view on V1's River Road, and nothing calls. Most of the ride's eye
+catches are the road's own landmarks, all seen in its first second.
+
+With `--markers`, three things put in from outside through
+`window.__game` (a 3 m red post at (9, 140), a sheep added to the
+wildlife sim at (-20, 75), V1's cache 9 moved to (4, -6)) are each
+listed: the post at 1.3 s (111 m), the sheep at 10.5 s (100 m), the
+hoard at 25.0 s (59 m). Last line: `notice: PASS river-road on the
+control, mounted, 35 s: 12 noticed ... test markers 3 of 3 listed`.
+The gate's `notice` check runs the same on the build (13 s).
+
+The rule (`tools/notice/page.js`): every 5 frames each thing on the
+game's own lists is tested at its foot, each member of a group up to
+16. It is in view when one member's middle is inside 95% of the frame
+and in front of the lens, within its kind's range, at least 4 CSS px
+tall, not under 1.5 m in tall grass (7.6), and two of three rays from
+the lens (to foot, middle, top) miss terrain, buildings, rocks and
+trunks. In view for half a second is noticed, logged at the run's
+first check, once a ride. Calls are world sounds within hearing (a
+howl 250 m, a bleat 60 m, thunder 1000 m), once a kind in 20 s, and
+a happening starting. Notices within 2 s of a moment's first are one
+moment; gaps run from the start to the first moment (a moment in the
+first 2 s is the start), between moments, and to the end; the mean is
+the ride's length over the gaps.
+
+| Kind              | Range | Height | From                       |
+|-------------------|-------|--------|----------------------------|
+| hoard             | 60 m  | 1.0 m  | director.pickups (cache)   |
+| ribbon            | 40 m  | 0.8 m  | director.pickups           |
+| petroglyph        | 50 m  | 1.0 m  | director.pickups           |
+| lamb              | 40 m  | 0.7 m  | director.pickups           |
+| feather, lotus    | 25 m  | 0.4 m  | director.pickups           |
+| vista             | 220 m | 4 m    | director.interactables     |
+| sight             | 250 m | 4 m    | POIs: landmark, arena, den,|
+|                   |       |        | barrow, r 20 m or less;    |
+|                   |       |        | the camp                   |
+| person            | 80 m  | 1.75 m | people.list                |
+| enemy band        | 100 m | 1.4 m  | combat.enc.actors by group |
+| sheep, deer, ibex | 100 to| 1.0 to | wildlife.groups            |
+|                   | 120 m | 1.4 m  |                            |
+| marmots           | 40 m  | 0.4 m  | wildlife.groups            |
+| the wild herd     | 300 m | 1.6 m  | riding.herd                |
+| birds aloft       | 60 m  | 1.0 m  | birds (flying, landing)    |
+| herons            | 120 m | 1.0 m  | herons                     |
+
+Read with care: the portrait view's lens is narrow (some 33 to 40 degrees
+across), so a thing 16 degrees off the line of travel is off screen;
+V1's cache 4 at (30, 232), 32 m from the start, is never seen. Tree
+crowns are not solid (only trunks are), so a thing behind a crown
+counts as seen.
