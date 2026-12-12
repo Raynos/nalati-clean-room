@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { Engine, QUALITIES, pickQuality } from '../core/engine.ts';
 import { Input } from '../core/input.ts';
+import { frameLog } from '../core/frame-log.ts';
 import { CameraRig } from '../core/camera.ts';
 import { GROUP, Physics } from '../core/physics.ts';
 import { clamp, damp } from '../core/math.ts';
@@ -975,6 +976,7 @@ export class Game {
   start(): void {
     this.last = performance.now();
     const loop = (now: number): void => {
+      frameLog.push(Math.max(0, now - this.last));
       const dt = Math.min(0.05, (now - this.last) / 1000);
       this.last = now;
       if (this.paused) this.engine.render(0);
