@@ -97,3 +97,20 @@ line once written. Approaches are named here before their first try.
   it is code and node tests in files no stage-1 machine touches, and it
   lands only through `pnpm gate`. The control is fixed at v1-control, so
   1.12's record of V1's red is untouched by it.
+- 2026-12-12 · 1.11 · Fourteen probes, one per item A1–A17 a machine can
+  see; each judge has synthetic cases run by the gate's self-test. A3,
+  A4 and A17 have no outside stand-in (said in their files). A12 counts
+  only a screen shown before the game exists. A16 fits V1's best scale
+  for the shader strength; 7.3's builder points the shader at one wind.
+- 2026-12-12 · 1.11 · A check past its limit fails as `<check>:timeout`,
+  which no expected-red line can cover and --record refuses. The gate
+  runs non-browser checks beside the browser ones on one preview server:
+  22 checks in 3m42s (was 10 in 4m00s).
+- 2026-12-12 · 1.11 · A1's red line is "no full quick swarm yet", not a
+  proven fault. 1.12 records A1 from a real quick swarm; if V1 has no
+  death before level 3 there, the line is dropped and that is written
+  here as "V1 does not fail A1".
+- 2026-12-12 · 1.4b · Swarm runs repeat: frame pump held until the bot
+  starts, virtual clock at zero, 16 sim frames per animation frame
+  (--steady), silent audio. Seed 1 and seed 3 each matched to the sim
+  frame twice. The bot's barrow door gap is now 40 game s (was ~12).

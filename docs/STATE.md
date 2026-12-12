@@ -77,10 +77,15 @@ Stage 0, the instrument. Read `docs/V2-BUILD.md` section 2 first.
   --control` printed "swarm: 3/5 passed in 23:29"; a --skip run printed
   "swarm: 0/1 passed" with cause skip. Figures in FEEL.md.
 
+- 1.4b Swarm repeats: done. Lead ran seed 3 twice: both "pass,
+  1427.57 game s ... deaths 2".
+- 1.11 Probes: merged, not pushed. Lead's gate: "FAIL: new red: tests"
+  (ai-herd's 2 ms budget at load 39, beside the stuck scan); 1.11b
+  fixes the gate's order. Push waits for a green gate.
+
 ## In hand
 
-- 1.4b swarm seeds repeat; 1.11 probes; 0.9 V1 shot for every bar;
-  sourcing for 2.8 (beside).
+- 1.11b gate timing; 0.9 reviews (8, two at a time); 2.4 gait model.
 
 ## Next
 
