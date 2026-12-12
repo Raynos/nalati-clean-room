@@ -14,3 +14,5 @@ docs/look/gates/*/page/refs/
 tools/compare/out/
 tools/fixtures/out/
 tools/swarm/out/
+# the set-piece clips (order 1.9): cut at each ship, never committed
+tools/clips/out/

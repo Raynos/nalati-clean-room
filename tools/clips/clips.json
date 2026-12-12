@@ -1,0 +1,60 @@
+{
+ "about": "Order 1.9. The set pieces, each shot as a ten-second portrait clip from its door fixture (tools/fixtures/fixtures.json) by tools/clips/clips.mjs, cut at every ship. fixture: the door fixture the clip starts from (its first frame is the clip's first frame). event: the game event that proves the set piece happened, matched as tools/fixtures/page.js logs it ({ e, d }: a bus event, an enemy cue, a herd cue); it must fire inside the clip's ten seconds. drive: what the player does on camera, by the game's own input, at `at` seconds into the clip: stick (hold the stick and buttons, as input.script; null lets go), tap (one press of a button), steer (turn the camera toward a place or the nearest enemy of a kind every frame, as a drag would; null stops), stampede (the game's own riding.stampede, as a storm spooks the herd). hour, setup: where a clip names them, they take the place of the fixture's hour and set-up steps (tools/fixtures/page.js SET), so that the set piece starts on camera and not before the first frame. The list starts with V1's five set pieces, the five of V2-PLAN 7 (the zone description's), each the fixture of kind \"set piece\"; the two moves (6.9) and the rest join it later.",
+ "secs": 10,
+ "fps": 30,
+ "size": [402, 874],
+ "clips": [
+  {
+   "id": "wild-herd",
+   "title": "The wild herd at a run",
+   "fixture": "set-wild-herd",
+   "setup": [],
+   "event": {"event": "herd", "match": {"name": "stampede"}},
+   "drive": [
+    {"at": 0.5, "do": "stampede", "x": 205, "z": -150},
+    {"at": 1, "do": "steer", "steer": {"dir": [-26, 12]}},
+    {"at": 1, "do": "stick", "stick": {"moveY": 1, "hold": ["sprint"]}}
+   ]
+  },
+  {
+   "id": "stones-wake",
+   "title": "The stones waking at dusk",
+   "fixture": "set-stones-wake",
+   "hour": 18.9,
+   "event": {"event": "cue", "match": {"enemy": "stone", "name": "wake"}},
+   "drive": []
+  },
+  {
+   "id": "host-ridge",
+   "title": "The host on the ridge",
+   "fixture": "set-host-ridge",
+   "event": {"event": "cue", "match": {"enemy": "ghost", "name": "appear"}},
+   "drive": [
+    {"at": 0, "do": "steer", "steer": {"enemy": "ghost"}},
+    {"at": 0, "do": "stick", "stick": {"moveY": 1, "hold": ["sprint"]}},
+    {"at": 1.5, "do": "tap", "button": "attack", "every": 0.6, "until": 9.5}
+   ]
+  },
+  {
+   "id": "giant-storm",
+   "title": "The giant in the storm",
+   "fixture": "set-giant-storm",
+   "event": {"event": "cue", "match": {"enemy": "storm_walker", "name": "lightning"}},
+   "drive": []
+  },
+  {
+   "id": "sunrise",
+   "title": "The sunrise: the Khan broken at the gallop",
+   "fixture": "set-sunrise",
+   "setup": [
+    {"do": "khan", "hp": 0.01}
+   ],
+   "event": {"event": "enemy:killed", "match": {"def": "altyn_khan"}},
+   "drive": [
+    {"at": 0, "do": "steer", "steer": {"enemy": "altyn_khan"}},
+    {"at": 0, "do": "stick", "stick": {"moveY": 1, "hold": ["sprint"]}},
+    {"at": 0.5, "do": "tap", "button": "attack", "every": 0.5, "until": 9.5}
+   ]
+  }
+ ]
+}

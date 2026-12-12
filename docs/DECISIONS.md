@@ -142,3 +142,13 @@ line once written. Approaches are named here before their first try.
   and it was. 232 faults filed by bar in docs/look/gates/0.9-FAULTS.md.
   The ledger's State cell reads "open F" (faults filed) or "open N"
   (V1 has none) to keep the table within 80 columns.
+- 2026-12-12 · 1.9 · The five set pieces are the five of V2-PLAN 7, the
+  door fixtures of kind "set piece": wild herd, stones, host, giant,
+  sunrise. A clip starts on its fixture's first frame and is driven by
+  the game's own input (input.script, a drag's camera yaw), not keys,
+  so a phone's touch prompts stay. 30 fps: two 60 Hz frames a frame.
+- 2026-12-12 · 1.9 · An event before the first frame does not count.
+  So the stones start at 18.9 h (19.05 woke them in the set-up), the
+  herd's stampede runs on camera at 0.5 s, and the Khan starts at 1%
+  (at 4% the sabre takes longer than ten seconds). The host's appear
+  cue moved between runs (6.2 s, 7.3 s): fast-pump wall-time drift.
