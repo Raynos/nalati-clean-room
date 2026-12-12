@@ -15,6 +15,18 @@ const KEYS: Record<string, Btn> = {
   Digit1: 'skill1', Digit2: 'skill2', Digit3: 'skill3', KeyM: 'map', KeyI: 'bag', KeyB: 'bag', KeyJ: 'quests', KeyL: 'quests', Escape: 'pause', KeyP: 'pause',
 };
 
+/** Arrows and WASD: read every frame in update(), not through KEYS. */
+const MOVE_KEYS = ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'];
+/** Bound keys that never count as a keyboard taking over: a Bluetooth keyboard's lone modifier. */
+const MODIFIERS = new Set(['ShiftLeft', 'ShiftRight', 'ControlLeft', 'AltLeft']);
+/**
+ * Keys whose press means a keyboard is being played on, so prompts become key
+ * names: the movement keys and every key the game binds except the modifiers.
+ * Anything else (volume, media, a lone modifier, a key the game does not bind)
+ * leaves the last device as it was. Appendix A item 14.
+ */
+export const PLAY_KEYS: ReadonlySet<string> = new Set([...MOVE_KEYS, ...Object.keys(KEYS).filter((k) => !MODIFIERS.has(k))]);
+
 export interface InputSettings {
   /** Mouse radians per pixel. */
   mouse: number;
@@ -84,7 +96,7 @@ export class Input {
     if (e.repeat) return;
     const t = e.target as HTMLElement | null;
     if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA')) return;
-    this.touch = false;
+    if (down && PLAY_KEYS.has(e.code)) this.touch = false;
     if (down) this.onGesture?.();
     if (down) this.keys.add(e.code);
     else this.keys.delete(e.code);
