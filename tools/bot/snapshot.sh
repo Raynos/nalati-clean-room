@@ -6,9 +6,12 @@
 #   tools/bot/snapshot.sh --bot     rebuild only the bot bundle (after a bot edit)
 # Serve it:  npx vite preview --outDir tools/bot/out/dist --port 26184 --strictPort
 # Run:       node tools/bot/run.mjs --url http://localhost:26184 --bot ./bot/bot.js
+# BOT_OUT=<dir> puts snap/ and dist/ there instead (the swarm: one per swarm).
 set -e
 cd "$(dirname "$0")/../.."
-OUT=tools/bot/out
+OUT=${BOT_OUT:-tools/bot/out}
+mkdir -p "$OUT"
+export BOT_OUT="$(cd "$OUT" && pwd)"
 if [ "$1" != "--bot" ]; then
   REV=${1:-HEAD}
   rm -rf "$OUT/snap" "$OUT/dist"

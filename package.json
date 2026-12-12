@@ -9,6 +9,7 @@
     "typecheck": "tsc --noEmit",
     "gate": "node tools/gate/gate.mjs",
     "feel": "node tools/feel/feel.mjs",
+    "swarm": "node tools/swarm/swarm.mjs",
     "test": "for f in tests/*.test.ts; do echo \"# $f\"; node \"$f\" || exit 1; done",
     "preview": "vite preview --host --port 26184"
   },

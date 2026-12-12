@@ -13,3 +13,4 @@ docs/look/gates/*/page/refs/
 # raw captures and frames of the comparison tools
 tools/compare/out/
 tools/fixtures/out/
+tools/swarm/out/

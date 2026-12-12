@@ -357,3 +357,99 @@ across), so a thing 16 degrees off the line of travel is off screen;
 V1's cache 4 at (30, 232), 32 m from the start, is never seen. Tree
 crowns are not solid (only trunks are), so a thing behind a crown
 counts as seen.
+## The swarm (order 1.4)
+
+`pnpm swarm quick|stage|full [--control] [--record]`
+(`tools/swarm/swarm.mjs`): honest bot runs from a new save to
+`game:complete`, five, forty or two hundred, on seeds 1 to N. A seed
+sets the start hour (11:00, then 5 hours on a seed), side work (even
+seeds), the route jitter (1 m) and the page's `Math.random`.
+Measured 2026-12-12 on the control (V1 c24e8d3), an M5 Max with 18
+cores shared with other lanes (load average 8 before, 25 to 72
+during). Each run: headless Chromium through agent-browser, its
+30 fps cap, 402 by 874 at 2x, the bot's 16 frames a frame.
+
+### One run
+
+Eleven control runs, two at once (seeds 10 and 11 were cut short by
+a SIGTERM from outside and are not counted). Game seconds are the
+bot's own clock; wall time includes the page's load.
+
+| Kind         | Runs | Game s, fastest | Game s, slowest | Wall    |
+|--------------|------|-----------------|-----------------|---------|
+| Main only    | 5    | 1398            | 1730            | 5.3-6.1 |
+| Main + side  | 4    | 4066            | 4867            | 13-16   |
+
+Wall is in minutes. Clean main runs (passed): 1641, 1398, 1730 s.
+No side run on V1 was clean: every one was rescued by the unstuck
+watch, most in the hills near (155, 30, -80) on the hoards quest.
+
+### Runs at once
+
+`pnpm swarm bench --control --jobs 1,2,4,6,8 --secs 150`: one run
+alone, then N together, all seed 1 at 10:00, main quest only; game
+seconds each run plays per wall second over 150 s after a 20 s
+warm-up. Two rounds:
+
+| At once | Round 1 slowest | vs alone | Round 2 slowest | vs alone |
+|---------|-----------------|----------|-----------------|----------|
+| 1       | 5.88            | 100%     | 5.40            | 100%     |
+| 2       | 5.12            | 87%      | 5.76            | 107%     |
+| 3       |                 |          | 4.06            | 75%      |
+| 4       | 3.25            | 55%      |                 |          |
+| 6       | 2.14            | 36%      |                 |          |
+| 8       | 1.64            | 28%      |                 |          |
+
+All runs together top out near 13 game seconds a wall second, from
+four at once. Three sits on the line (75% of its own round's alone,
+69% of round 1's), so the swarm runs **two at once** (`JOBS`). The
+lead caps the swarm at four (2026-12-12); two is under it.
+
+A quick swarm takes about 24 minutes (two side runs set the pace); a
+stage swarm about 3.5 hours; a full swarm about 17 hours.
+
+### Time limits (frozen at order 1.12)
+
+| Kind        | Game s | Wall min | From                              |
+|-------------|--------|----------|-----------------------------------|
+| Main only   | 2600   | 22       | 1.5 x 1730, the slowest clean run |
+| Main + side | 7300   | 61       | 1.5 x 4867, the slowest to finish |
+
+Game seconds are the rule; the wall limit only catches a page that
+stops playing (the game limit at 2 game seconds a wall second). No
+side run was clean on V1, so its limit is from the slowest side run
+that reached `game:complete`.
+
+### The quick swarm on the control, under these limits
+
+`pnpm swarm quick --control` (swarm
+`quick-control-20261212-213338`) printed "swarm: 3/5 passed in
+23:29". Five folders, each with its own `summary.json`:
+
+| Run       | Seed | Hour | Side | Result | Cause   | Game s | Wall  | Deaths |
+|-----------|------|------|------|--------|---------|--------|-------|--------|
+| r001-s1   |    1 |   11 | no   | pass   | -       |   1420 |  4:39 |      2 |
+| r002-s2   |    2 |   16 | yes  | fail   | rescue  |   3781 | 12:29 |      0 |
+| r003-s3   |    3 |   21 | no   | pass   | -       |   1524 |  5:26 |      2 |
+| r004-s4   |    4 |    2 | yes  | fail   | rescue  |   4595 | 13:24 |      0 |
+| r005-s5   |    5 |    7 | no   | pass   | -       |   1663 |  5:01 |      3 |
+
+Both rescues are the unstuck watch's `wedged`: seed 2 at
+(-125, 62, -163), seed 4 at (152, 33, -80).
+
+A run started with `--skip` counts as failed:
+`pnpm swarm quick --control --seeds 1 --skip --wall-limit 2` printed
+"end r001-s1: fail (skip), 741 game s in 2:01, deaths 0; started
+with --skip; over 2 wall min".
+
+**A seed does not repeat its run.** Seed 1 took 1641 game s in the
+first quick swarm and 1420 in this one; seed 5 was rescued once
+(wedged at (102, 38, -99)) and passed the next time; seed 3 passed
+twice and then died five times (`--record --seeds 3`, a test whose
+file was deleted). The likely
+cause, not yet proven: the seeded `Math.random` is also drawn by
+the effects (`src/gfx/fx.ts`) and the page's own frames, and how
+many sim frames fall between two rendered frames depends on the
+wall clock (the bot's 60 ms budget a frame), so the draws drift
+apart. A seed's line in the expected red can therefore
+pass or fail by chance; order 1.12 should know it.
