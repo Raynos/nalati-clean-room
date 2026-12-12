@@ -63,3 +63,7 @@ line once written. Approaches are named here before their first try.
   page's reference media must be rebuilt from the pack on the machine
   that serves it; tools/compare must regenerate refs without the raw
   captures (owed by the instrument lane before order 0.9).
+- 2026-12-12 · lead · The MacBook is shared with other sessions (load
+  hit 47 at 16:22 and another session's commits failed). From here: at
+  most three browser-heavy lanes at once, and the swarm's concurrency
+  is capped at the figure order 1.4 measures, never above 4.
