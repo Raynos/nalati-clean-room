@@ -7,7 +7,8 @@ import type { Engine } from '../core/engine.ts';
 import { clamp, damp } from '../core/math.ts';
 import { globalUniforms } from '../gfx/globals.ts';
 import { MeshBuilder, col, paintMaterial } from '../gfx/materials.ts';
-import { HORSE, HORSE_COATS, QuadMesh, newAnim, strideLength, trunkTransform, type QuadAnim } from '../actors/quadruped.ts';
+import { Gait } from '../actors/gait.ts';
+import { HORSE, HORSE_COATS, HORSE_RIG, QuadMesh, newAnim, trunkTransform, type QuadAnim } from '../actors/quadruped.ts';
 import { Human } from '../actors/humanoid.ts';
 import { HumanAnimator } from '../actors/animator.ts';
 import type { Riding } from './riding.ts';
@@ -91,6 +92,8 @@ interface RivalBody {
   human: Human;
   anim: HumanAnimator;
   horse: QuadAnim;
+  /** The horse's stride (the gait model). */
+  stride: Gait;
   look: string;
   px: number;
   pz: number;
@@ -103,7 +106,8 @@ export class RidingViews {
   private engine: Engine;
   private heightAt: (x: number, z: number) => number;
   private herd: QuadMesh;
-  private phase: Float32Array;
+  /** Each herd horse's stride (the gait model, the cheap way). */
+  private strides: Gait[] = [];
   private headUp: Float32Array;
   private slot: Int32Array;
   private vis: number[] = [];
@@ -127,12 +131,17 @@ export class RidingViews {
     this.heightAt = heightAt;
     const n = riding.herd.n;
     const cap = Math.min(n, engine.quality.grassRange > 60 ? 150 : 80);
-    this.herd = new QuadMesh(HORSE, cap, engine, { seed: 11 });
-    this.phase = new Float32Array(n);
+    this.herd = new QuadMesh(HORSE, cap, engine, { seed: 11, posed: true });
     this.headUp = new Float32Array(n);
     this.slot = new Int32Array(cap).fill(-1);
-    for (let i = 0; i < n; i++) this.phase[i] = (i * 0.618) % 1;
-    this.rivalHorses = new QuadMesh(HORSE, 6, engine, { tack: true, seed: 5 });
+    // each herd horse strides by the gait model, the cheap way: its pose is the table's, no leg is solved.
+    // No one turns the herd's leads, so a third of them start on the left
+    for (let i = 0; i < n; i++) {
+      const g = new Gait(HORSE_RIG, { plant: false, phase: (i * 0.618) % 1 });
+      if (i % 3 === 0) g.lead = -1;
+      this.strides.push(g);
+    }
+    this.rivalHorses = new QuadMesh(HORSE, 6, engine, { tack: true, seed: 5, posed: true });
     this.group.add(this.herd.mesh, this.rivalHorses.mesh);
 
     // a race gate: a ring of light on the grass and a column you can see from across the valley
@@ -224,30 +233,36 @@ export class RidingViews {
       body?.human.dispose();
       if (body) this.group.remove(body.human.root);
       const human = new Human(RIVAL_LOOK[r.look] ?? 'herder', this.engine);
-      body = { human, anim: new HumanAnimator(human), horse: newAnim(), look: r.look, px: r.x, pz: r.z, pyaw: r.yaw };
-      body.horse.phase = i * 0.37;
+      body = { human, anim: new HumanAnimator(human), horse: newAnim(), stride: new Gait(HORSE_RIG, { phase: i * 0.37 }), look: r.look, px: r.x, pz: r.z, pyaw: r.yaw };
       this.rivals[i] = body;
       this.group.add(human.root);
       this.rivalHorses.setCoat(i, HORSE_COATS[RIVAL_COAT[r.look] ?? 0], 0.2 + i * 0.17);
     }
     const an = body.horse;
+    const stride = body.stride;
     const sp = r.speed;
-    const g = sp < 0.3 ? 0 : sp < 2.2 ? 1 : sp < 5.2 ? 2 : sp < 9 ? 3 : 4;
-    an.gait = damp(an.gait, g, 9, dt);
-    if (sp > 0.2) an.phase += (dt * sp) / strideLength(HORSE, Math.max(1, an.gait));
     let dy = r.yaw - body.pyaw;
     dy = Math.atan2(Math.sin(dy), Math.cos(dy));
-    an.turn = damp(an.turn, clamp((dy / Math.max(dt, 1e-3)) * 0.5, -1, 1), 6, dt);
+    const yawRate = dy / Math.max(dt, 1e-3);
+    an.turn = damp(an.turn, clamp(yawRate * 0.5, -1, 1), 6, dt);
     an.head = damp(an.head, sp > 8 ? 0.15 : 0.35, 3, dt);
     body.pyaw = r.yaw;
+    const moved = Math.hypot(r.x - body.px, r.z - body.pz);
+    body.px = r.x;
+    body.pz = r.z;
     const y = this.heightAt(r.x, r.z);
     const fx = Math.sin(r.yaw);
     const fz = Math.cos(r.yaw);
     const pitch = clamp(Math.atan2(this.heightAt(r.x + fx, r.z + fz) - this.heightAt(r.x - fx, r.z - fz), 2), -0.45, 0.45);
+    // his stride is the gait model's: it goes by the ground he covered
+    stride.step({ dt, x: r.x, y, z: r.z, yaw: r.yaw, speed: sp, dist: moved, turn: yawRate, ground: this.heightAt, pitch, lean: an.turn });
+    an.gait = stride.number;
+    an.phase = stride.ridePhase;
     this.rivalHorses.place(i, r.x, y, r.z, r.yaw, 1, pitch);
     this.rivalHorses.setAnim(i, an);
+    this.rivalHorses.setPose(i, stride.pose);
     _p.set(0, HORSE.seat[0], HORSE.seat[1]);
-    trunkTransform(HORSE, an, _p, _q);
+    trunkTransform(HORSE, an, _p, _q, stride.trunk);
     _e.set(-pitch, r.yaw, 0);
     _hq.setFromEuler(_e);
     _p.applyQuaternion(_hq);
@@ -298,19 +313,23 @@ export class RidingViews {
       }
       const sp = H.speed[i];
       const g = H.gait[i];
-      if (sp > 0.15) this.phase[i] += (dt * sp) / strideLength(HORSE, Math.max(1, g));
       // grazing heads go down and come up on their own time
       const graze = H.state[i] === 0 && Math.sin(this.time * 0.23 + i * 1.9) > -0.35;
       this.headUp[i] = damp(this.headUp[i], graze ? -1 : g > 2.5 ? 0.15 : 0.4, 2.2, dt);
-      an.phase = this.phase[i];
-      an.gait = g;
+      const role = H.role[i];
+      const sc = role === 2 ? 0.6 : role === 1 ? 1.05 : 0.92 + R.herdCoat[i] * 0.1;
+      const y = this.heightAt(H.x[i], H.z[i]);
+      // his stride is the gait model's, by the ground the herd moved him over
+      const stride = this.strides[i];
+      stride.step({ dt, x: H.x[i], y, z: H.z[i], yaw: H.yaw[i], speed: sp, dist: sp * dt, turn: 0, scale: sc });
+      an.phase = stride.ridePhase;
+      an.gait = stride.number;
       an.turn = 0;
       an.head = this.headUp[i];
       an.rear = 0;
-      const role = H.role[i];
-      const sc = role === 2 ? 0.6 : role === 1 ? 1.05 : 0.92 + R.herdCoat[i] * 0.1;
-      this.herd.place(k, H.x[i], this.heightAt(H.x[i], H.z[i]), H.z[i], H.yaw[i], sc);
+      this.herd.place(k, H.x[i], y, H.z[i], H.yaw[i], sc);
       this.herd.setAnim(k, an);
+      this.herd.setPose(k, stride.pose);
     }
     this.herd.count = vis.length;
     if (vis.length) this.herd.commit();

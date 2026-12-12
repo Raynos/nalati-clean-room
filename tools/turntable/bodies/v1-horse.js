@@ -23,6 +23,14 @@
 // lines in the same order); every number it works on is read from the scene.
 // The strip's dots are drawn where this puts the soles, so a board shows by
 // eye whether it agrees with the picture.
+//
+// From order 2.4 our build draws him another way: his stride is the gait
+// model's (src/actors/gait.ts) and the shader applies the pose it is handed,
+// a row of the material's uPose texture (quadruped.ts, QUAD_POSED). Where the
+// material has that texture this body reads the pose row the GPU gets and
+// does the posed arithmetic instead (footPosed below), takes "down" from the
+// model's own feet, and starts a measure by setting the model's phase. On the
+// control nothing changes.
 (() => {
   const g = () => window.__game;
   const BODIES = (window.NALATI_BODIES = window.NALATI_BODIES || {});
@@ -130,6 +138,48 @@
     }
     return p;
   }
+  /** quadAnimate's posed leg branch and whole-body motion (QUAD_POSED): the pose is the gait model's, read from uPose */
+  function footPosed(rest, rig, li, pose, A1, A2, seed, U, uTime) {
+    const p = rest.slice();
+    const sc = rig[3];
+    const gt = A1[1], turn = A1[2];
+    const rear = A2[0], act = A2[1], dead = A2[2];
+    const tIdle = uTime * (0.8 + seed * 0.5) + seed * 40;
+    const hind = step(1.5, li);
+    const ang = [pose[li * 4], pose[li * 4 + 1], pose[li * 4 + 2]];
+    const splay = pose[li * 4 + 3], slide = pose[16 + li], stretch = pose[20 + li];
+    ang[0] += act * mix(0.75, -0.6, hind);
+    ang[1] += act * mix(0.25, 0, hind);
+    const fetW = step(1.5, rig[2]);
+    const tipW = step(2.75, rig[2]);
+    const kneeW = clamp(rig[2], 0, 1);
+    const hip = U.hip[li], fet = U.fet[li];
+    rX(p, fet, ang[2] * tipW + ang[2] * 0.5 * (fetW - tipW));
+    rX(p, U.knee[li], ang[1] * kneeW);
+    p[1] += (stretch - 1) * (clamp(rest[1], fet[1], hip[1]) - hip[1]) * rig[1];
+    rX(p, hip, ang[0] * rig[1]);
+    rZ(p, [hip[0], hip[1], 0], splay * rig[1]);
+    p[2] += slide * rig[1];
+    // the whole body
+    const bc = [0, U.body[0], 0];
+    const flex = pose[26], pitch = pose[25];
+    let bounce = pose[24];
+    rX(p, bc, sc < 0 ? flex * -sc : -flex * 0.5 * sc);
+    rX(p, bc, pitch);
+    bounce += (1 - rig[1]) * (1 - smoothstep(0, 0.6, gt)) * Math.sin(tIdle * 1.6) * 0.004;
+    p[1] += bounce;
+    if (rear > 0) rX(p, [0, U.body[2] * 0.5, U.hip[2][2]], rear * 0.82);
+    else if (rear < 0) rX(p, [0, U.body[3] * 0.5, U.hip[0][2]], rear * 0.5);
+    p[2] += act * 0.3 * U.body[1];
+    p[1] -= act * 0.06 * (1 - Math.abs(sc)) * U.body[0];
+    const roll = -turn * 0.22 * smoothstep(0.5, 4, gt);
+    rZ(p, [0, 0, 0], roll);
+    if (dead > 0) {
+      rZ(p, [0, 0, 0], dead * 1.5);
+      p[1] += dead * U.body[0] * 0.22;
+    }
+    return p;
+  }
   /** the stance the shader itself gives a leg: true while legAng has it on the ground (p < duty) */
   function stanceOf(li, A1) {
     const gp = gaitPar(A1[1]);
@@ -220,11 +270,15 @@
       } else if (d.mode === 'turn') {
         s.speed = 0; s.yawRate = 0; s.yaw = d.yaw + d.omega * d.t;
         s.x = d.x; s.z = d.z;
+        // a turntable turns him as one piece: on the gait model he would step round, so his feet go with him
+        s.stride?.warp();
       } else if (d.mode === 'slide') {
         // standing (gait 0, every foot down), the whole horse moved (dx, dz) over secs: a slide made on purpose
         const k = Math.min(1, Math.max(0, d.t / d.secs));
         s.speed = 0; s.yawRate = 0; s.yaw = d.yaw;
         s.x = d.x + d.dx * k; s.z = d.z + d.dz * k;
+        // on the gait model a planted foot would stay where it is: for the slide made on purpose his feet go with him
+        s.stride?.warp();
       } else {
         s.speed = 0; s.yawRate = 0; s.yaw = d.yaw; s.x = d.x; s.z = d.z;
       }
@@ -239,7 +293,12 @@
       s.x = drive.x; s.z = drive.z; s.yaw = drive.yaw; s.y = g().world.ground(s.x, s.z);
       if (o.speed !== undefined) s.speed = o.speed;
       // a measure starts from a known stride phase, so two runs sample the same moments
-      if (o.phase !== undefined) s.anim.phase = o.phase;
+      if (o.phase !== undefined) {
+        if (s.stride) s.stride.setPhase(o.phase);
+        else s.anim.phase = o.phase;
+      }
+      // put down where the motion starts, his feet under him
+      s.stride?.warp();
     },
     /** where he is: ground point, heading, ground speed */
     pos() { const s = g().steed; return { x: s.x, y: s.y, z: s.z, yaw: s.yaw, speed: s.speed, gait: s.anim.gait, phase: s.anim.phase }; },
@@ -257,6 +316,12 @@
       mesh.updateMatrixWorld();
       const M = mulM(mesh.matrixWorld.elements, Array.from(mesh.instanceMatrix.array.slice(0, 16)));
       const uTime = U0.uTime.value;
+      if (U0.uPose) {
+        // our build from order 2.4: the pose row the GPU reads for instance 0, and the gait model's own word on each foot
+        const pose = U0.uPose.value.image.data;
+        const feet = g().steed.stride.feet;
+        return soleCache.map((o, li) => ({ foot: FEET[li], p: mul(M, footPosed(o.rest, o.rig, li, pose, A1, A2, c2[3], U, uTime)), down: feet[li].down }));
+      }
       return soleCache.map((o, li) => ({ foot: FEET[li], p: mul(M, footPoint(o.rest, o.rig, li, A1, A2, c2[3], U, uTime)), down: stanceOf(li, A1) }));
     },
   };

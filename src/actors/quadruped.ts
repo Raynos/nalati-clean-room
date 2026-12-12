@@ -8,12 +8,17 @@
 // The same gait maths exists twice, in GLSL (to move vertices) and in
 // TypeScript (to seat the rider, time hoof-beats and aim attacks). Keep the
 // two in step: every constant below is shared through GAIT.
+//
+// The horse is the exception. It has no stride here: its stride, footfalls
+// and pose are the gait model's (src/actors/gait.ts), and the shader only
+// applies the pose it is handed (QUAD_POSED below).
 
 import * as THREE from 'three';
 import { GLSL_COMMON, GLSL_LIGHT, GLSL_SHADOW, globalUniforms } from '../gfx/globals.ts';
 import { MeshBuilder } from '../gfx/materials.ts';
 import type { Engine } from '../core/engine.ts';
 import { clamp01, lerp, makeRng } from '../core/math.ts';
+import { POSE_SIZE, makeRig, type GaitRig } from './gait.ts';
 
 // ---------------------------------------------------------------- spec
 
@@ -36,7 +41,8 @@ interface LegSpec {
   r: [number, number, number, number, number];
 }
 
-export interface QuadSpec {
+/** A body's shape. */
+export interface QuadBody {
   name: string;
   sides: number;
   spine: Ring[]; // rear -> front
@@ -52,8 +58,6 @@ export interface QuadSpec {
   belly: number;
   /** Where a rider sits: y, z. */
   seat: [number, number];
-  /** Stride length in metres at walk, trot, canter, gallop (scale 1). */
-  stride: [number, number, number, number];
   /** 0 plain, 1 rosettes, 2 dapple, 3 wool. */
   pattern: number;
   /** Paw instead of hoof. */
@@ -62,7 +66,14 @@ export interface QuadSpec {
   tack?: boolean;
 }
 
-export const HORSE: QuadSpec = {
+/** A body that strides by the shader's own clock: every animal but the horse. */
+export interface QuadSpec extends QuadBody {
+  /** Stride length in metres at walk, trot, canter, gallop (scale 1). */
+  stride: [number, number, number, number];
+}
+
+/** The horse. No stride table: he strides by the gait model, and the type keeps V1's stride clock off him. */
+export const HORSE: QuadBody = {
   name: 'horse',
   sides: 12,
   spine: [
@@ -99,9 +110,11 @@ export const HORSE: QuadSpec = {
   mane: { len: 0.36, cards: 20 },
   belly: 1.0,
   seat: [1.43, 0.12],
-  stride: [1.7, 2.6, 3.5, 5.4],
   pattern: 2,
 };
+
+/** The horse's legs and trunk as the gait model moves them, with its pose table (V1's motion on 7.1's footfalls). */
+export const HORSE_RIG: GaitRig = makeRig(HORSE);
 
 export const WOLF: QuadSpec = {
   name: 'wolf',
@@ -228,31 +241,9 @@ export const BEAST_COATS: Record<string, CoatLook> = {
 
 // ---------------------------------------------------------------- gait maths (TS mirror of the GLSL)
 
-/** Offsets FL, FR, HL, HR for walk, trot, canter, gallop. */
-const OFF = [
-  [0.25, 0.75, 0.0, 0.5],
-  [0.5, 0.0, 0.0, 0.5],
-  [0.3, 0.6, 0.0, 0.3],
-  [0.5, 0.62, 0.0, 0.12],
-];
-/** duty, stride amplitude (rad), fold (rad) for stand, walk, trot, canter, gallop. */
-const PAR = [
-  [0.62, 0.0, 0.0],
-  [0.62, 0.26, 0.55],
-  [0.5, 0.36, 0.85],
-  [0.42, 0.46, 1.05],
-  [0.32, 0.62, 1.35],
-];
+// The legs' footfall offsets and duty live in the shader alone (gaitOff, gaitPar): nothing in TypeScript times a
+// beast's footfall. A horse's footfalls are the gait model's events.
 
-export function gaitOffset(g: number, leg: number): number {
-  if (g < 2) return lerp(OFF[0][leg], OFF[1][leg], clamp01(g - 1));
-  if (g < 3) return lerp(OFF[1][leg], OFF[2][leg], g - 2);
-  return lerp(OFF[2][leg], OFF[3][leg], clamp01(g - 3));
-}
-export function gaitParam(g: number, k: number): number {
-  const i = Math.min(3, Math.max(0, Math.floor(g)));
-  return lerp(PAR[i][k], PAR[i + 1][k], clamp01(g - i));
-}
 const sstep = (a: number, b: number, v: number): number => {
   const t = clamp01((v - a) / (b - a));
   return t * t * (3 - 2 * t);
@@ -288,10 +279,16 @@ const _e = new THREE.Euler();
 
 /**
  * Transform a point fixed to the trunk (model space, e.g. the saddle) by the
- * same body motion the shader applies. Returns orientation as well.
+ * same body motion the shader applies. Returns orientation as well. A horse
+ * passes its gait model's trunk motion; other bodies' comes from their anim.
  */
-export function trunkTransform(spec: QuadSpec, a: QuadAnim, p: THREE.Vector3, quat?: THREE.Quaternion): THREE.Vector3 {
-  bodyMotion(a, _bm);
+export function trunkTransform(spec: QuadBody, a: QuadAnim, p: THREE.Vector3, quat?: THREE.Quaternion, motion?: { bounce: number; pitch: number; flex: number; roll: number }): THREE.Vector3 {
+  if (motion) {
+    _bm.bounce = motion.bounce;
+    _bm.pitch = motion.pitch;
+    _bm.flex = motion.flex;
+    _bm.roll = motion.roll;
+  } else bodyMotion(a, _bm);
   const half = spec.spine[spec.spine.length - 1].z;
   const sc = Math.max(-1, Math.min(1, p.z / half));
   const cy = (spec.front.hip[0] + spec.hind.hip[0]) * 0.5 + 0.08;
@@ -335,12 +332,6 @@ function rotX(p: THREE.Vector3, _px: number, py: number, pz: number, a: number):
   const dz = p.z - pz;
   p.y = py + dy * c + dz * s;
   p.z = pz - dy * s + dz * c;
-}
-
-/** True while the given leg (0 FL, 1 FR, 2 HL, 3 HR) is on the ground. */
-export function legDown(a: QuadAnim, leg: number): boolean {
-  const p = (((a.phase + gaitOffset(a.gait, leg)) % 1) + 1) % 1;
-  return p < gaitParam(a.gait, 0);
 }
 
 /** Gait number for a ground speed (m/s) given the spec's top speed. */
@@ -449,7 +440,7 @@ const dir2 = (y0: number, z0: number, y1: number, z1: number): [number, number] 
   return [(y1 - y0) / l, (z1 - z0) / l];
 };
 
-export function buildQuadGeometry(spec: QuadSpec, seed = 1): THREE.BufferGeometry {
+export function buildQuadGeometry(spec: QuadBody, seed = 1): THREE.BufferGeometry {
   const b = new MeshBuilder();
   const rng = makeRng(seed);
   const S = spec.sides;
@@ -812,6 +803,15 @@ uniform vec3 uNeckBase;
 uniform vec3 uHeadPivot;
 uniform vec3 uTailBase;
 uniform vec4 uBody; // centre y, half length, hind pivot y, front pivot y
+#ifdef QUAD_POSED
+// A posed body (the horse) has no stride in here. Its legs and trunk come
+// from the gait model (src/actors/gait.ts), a row of this texture an
+// instance, seven texels: the four legs' (hip, knee, hoof, splay), how far
+// the top of each leg slides along the trunk, how far each leg lengthens,
+// then the trunk's (bounce, pitch, flex, nod). The model does this same
+// arithmetic to know where a sole is: keep the two in step.
+uniform highp sampler2D uPose;
+#endif
 
 void rX(inout vec3 p, inout vec3 n, vec3 piv, float a) {
   float c = cos(a), s = sin(a);
@@ -869,10 +869,22 @@ void quadAnimate(inout vec3 p, inout vec3 n) {
   float wGal = smoothstep(2.2, 3.2, g);
   float gFull = smoothstep(3.0, 4.0, g);
   float tIdle = uTime * (0.8 + seed * 0.5) + seed * 40.0;
+#ifdef QUAD_POSED
+  vec4 trunk = texelFetch(uPose, ivec2(6, gl_InstanceID), 0);
+#endif
 
   if (part > 0.5 && part < 4.5) {
     int li = int(part - 0.5);
     float hind = step(1.5, float(li));
+#ifdef QUAD_POSED
+    // rear, buck and death are in the pose already
+    vec4 leg = texelFetch(uPose, ivec2(li, gl_InstanceID), 0);
+    vec3 ang = leg.xyz;
+    float slide = texelFetch(uPose, ivec2(4, gl_InstanceID), 0)[li];
+    float stretch = texelFetch(uPose, ivec2(5, gl_InstanceID), 0)[li];
+    ang.x += act * mix(0.75, -0.6, hind);
+    ang.y += act * mix(0.25, 0.0, hind);
+#else
     vec3 gp = gaitPar(g);
     vec4 offs = gaitOff(g);
     float off = li == 0 ? offs.x : li == 1 ? offs.y : li == 2 ? offs.z : offs.w;
@@ -894,6 +906,7 @@ void quadAnimate(inout vec3 p, inout vec3 n) {
     // death: legs go slack and fold
     ang.x = mix(ang.x, mix(0.5, -0.35, hind), dead);
     ang.y = mix(ang.y, mix(-0.9, 0.7, hind), dead);
+#endif
     float fetW = step(1.5, aRig.z);
     float kneeW = aRig.z - 2.0 * fetW;
     float tipW = step(2.75, aRig.z);
@@ -901,10 +914,23 @@ void quadAnimate(inout vec3 p, inout vec3 n) {
     vec3 hip = uHip[li], knee = uKnee[li], fet = uFet[li];
     rX(p, n, fet, ang.z * tipW + ang.z * 0.5 * (fetW - tipW));
     rX(p, n, knee, ang.y * kneeW);
+#ifdef QUAD_POSED
+    // the leg lengthens between hip and fetlock
+    p.y += (stretch - 1.0) * (clamp(position.y, fet.y, hip.y) - hip.y) * aRig.y;
+#endif
     rX(p, n, hip, ang.x * aRig.y);
+#ifdef QUAD_POSED
+    // it splays at the hip, and its top slides along the trunk
+    rZ(p, n, vec3(hip.x, hip.y, 0.0), leg.w * aRig.y);
+    p.z += slide * aRig.y;
+#endif
   } else if (part > 4.5 && part < 5.5) {
     float w = aRig.y;
+#ifdef QUAD_POSED
+    float nod = trunk.w;
+#else
     float nod = wWalk * 0.05 * sin(p2 * 2.0) + wGal * 0.13 * cos(p2 - 3.4);
+#endif
     float idle = (1.0 - smoothstep(0.0, 0.6, g)) * (sin(tIdle * 0.5) * 0.03);
     float neckA = (headP < 0.0 ? headP * 1.2 : headP * 0.28) + nod + idle + act * -0.25 - dead * 0.8 + max(rear, 0.0) * 0.2;
     vec3 hp = uHeadPivot; vec3 hn = vec3(0.0, 1.0, 0.0);
@@ -935,13 +961,22 @@ void quadAnimate(inout vec3 p, inout vec3 n) {
 
   // ---- whole-body motion (must match trunkTransform() in TypeScript)
   vec3 bc = vec3(0.0, uBody.x, 0.0);
+#ifdef QUAD_POSED
+  float flex = trunk.z;
+  float pitch = trunk.y;
+  float bounce = trunk.x;
+  // breath lifts the trunk, not a planted leg
+  float breath = part > 0.5 && part < 4.5 ? 1.0 - aRig.y : 1.0;
+#else
   float flex = smoothstep(2.6, 4.0, g) * 0.17 * cos(p2 - 5.78);
-  rX(p, n, bc, sc < 0.0 ? flex * -sc : -flex * 0.5 * sc);
   float pitch = wGal * mix(0.045, 0.075, gFull) * cos(p2 - 0.63);
-  rX(p, n, bc, pitch);
   float bounce = wWalk * 0.012 * sin(p2 * 2.0) + wTrot * 0.04 * sin(p2 * 2.0 + 0.6) + wGal * mix(0.045, 0.075, gFull) * cos(p2 - 5.97);
+  float breath = 1.0;
+#endif
+  rX(p, n, bc, sc < 0.0 ? flex * -sc : -flex * 0.5 * sc);
+  rX(p, n, bc, pitch);
   // breathing
-  bounce += (1.0 - smoothstep(0.0, 0.6, g)) * sin(tIdle * 1.6) * 0.004;
+  bounce += breath * (1.0 - smoothstep(0.0, 0.6, g)) * sin(tIdle * 1.6) * 0.004;
   p.y += bounce;
   if (rear > 0.0) rX(p, n, vec3(0.0, uBody.z * 0.5, uHip[2].z), rear * 0.82);
   else if (rear < 0.0) rX(p, n, vec3(0.0, uBody.w * 0.5, uHip[0].z), rear * 0.5);
@@ -1097,7 +1132,7 @@ export interface CoatLook {
 }
 
 export class QuadMesh {
-  readonly spec: QuadSpec;
+  readonly spec: QuadBody;
   readonly mesh: THREE.InstancedMesh;
   readonly material: THREE.ShaderMaterial;
   readonly capacity: number;
@@ -1111,8 +1146,12 @@ export class QuadMesh {
   private s = new THREE.Vector3();
   private p = new THREE.Vector3();
   private c = new THREE.Color();
+  /** A posed body's poses (the gait model's), POSE_SIZE numbers an instance, and the texture the shader reads them from. */
+  private pose: Float32Array | null = null;
+  private poseTex: THREE.DataTexture | null = null;
 
-  constructor(spec: QuadSpec, capacity: number, engine: Engine | null, opts: { tack?: boolean; spirit?: THREE.Vector4; seed?: number } = {}) {
+  /** `posed`: the body is moved by the gait model's pose (setPose) and not by the shader's own stride: the horse. */
+  constructor(spec: QuadBody, capacity: number, engine: Engine | null, opts: { tack?: boolean; spirit?: THREE.Vector4; seed?: number; posed?: boolean } = {}) {
     this.spec = spec;
     this.capacity = capacity;
     const geo = buildQuadGeometry({ ...spec, tack: opts.tack ?? spec.tack }, opts.seed ?? 1);
@@ -1135,8 +1174,22 @@ export class QuadMesh {
       uHeadPivot: { value: new THREE.Vector3(0, spec.head[0].y, spec.head[0].z) },
       uTailBase: { value: new THREE.Vector3(0, spec.tail.y, spec.tail.z) },
       uBody: { value: new THREE.Vector4((F.hip[0] + H.hip[0]) * 0.5 + 0.08, spec.spine[spec.spine.length - 1].z, H.hip[0], F.hip[0]) },
-    };
+    } as Record<string, THREE.IUniform>;
+    const defines: Record<string, string> = {};
+    if (opts.posed) {
+      this.pose = new Float32Array(capacity * POSE_SIZE);
+      // the pose at rest: no joint turned, no leg lengthened
+      for (let i = 0; i < capacity; i++) for (let f = 0; f < 4; f++) this.pose[i * POSE_SIZE + 20 + f] = 1;
+      this.poseTex = new THREE.DataTexture(this.pose, POSE_SIZE / 4, capacity, THREE.RGBAFormat, THREE.FloatType);
+      this.poseTex.minFilter = THREE.NearestFilter;
+      this.poseTex.magFilter = THREE.NearestFilter;
+      this.poseTex.generateMipmaps = false;
+      this.poseTex.needsUpdate = true;
+      rig.uPose = { value: this.poseTex };
+      defines.QUAD_POSED = '';
+    }
     this.material = new THREE.ShaderMaterial({
+      defines,
       uniforms: {
         ...globalUniforms(),
         ...rig,
@@ -1158,6 +1211,7 @@ export class QuadMesh {
     this.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     if (engine) {
       const depth = new THREE.ShaderMaterial({
+        defines,
         uniforms: { uTime: globalUniforms().uTime, ...rig },
         vertexShader: QUAD_DEPTH_VERT,
         fragmentShader: `void main(){ gl_FragColor = vec4(1.0); }`,
@@ -1199,6 +1253,11 @@ export class QuadMesh {
     B[o + 3] = a.flash;
   }
 
+  /** The gait model's pose for instance i of a posed body (Gait.pose). */
+  setPose(i: number, pose: Float32Array): void {
+    this.pose!.set(pose, i * POSE_SIZE);
+  }
+
   setCoat(i: number, look: CoatLook, seed: number): void {
     const A = this.aCoat.array as Float32Array;
     const B = this.aCoat2.array as Float32Array;
@@ -1221,6 +1280,7 @@ export class QuadMesh {
     this.mesh.instanceMatrix.needsUpdate = true;
     this.aAnim.needsUpdate = true;
     this.aAnim2.needsUpdate = true;
+    if (this.poseTex) this.poseTex.needsUpdate = true;
   }
 }
 

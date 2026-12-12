@@ -93,3 +93,11 @@ line once written. Approaches are named here before their first try.
 - 2026-12-12 · 1.4 · The same seed did not repeat (seed 3 passed twice
   then died five times). 1.12 waits until seeds repeat; the swarm's
   lane owes that fix first.
+- 2026-12-12 · 2.4 · The gait model, approach 1: one pure module
+  (`src/actors/gait.ts`) keeps the stride clock, a per-foot schedule
+  from 7.1's table, and solves each leg on the processor; horses are
+  drawn from the pose it writes (a row of a small float texture an
+  instance), so the shader holds no stride of its own. V1's swing,
+  fold and trunk curves are baked into the first 32-pose table; a
+  planted foot is held by the leg solve, not the table. Other animals
+  keep V1's shader path.
