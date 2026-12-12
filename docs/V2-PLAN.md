@@ -1253,7 +1253,9 @@ the sound on and off.
 > For the run: does the phone hold its floor? If Jake is away, the
 > phone's result is marked as owed and the build goes on. A half
 > with nothing that carries over has no skill in it yet, and stage 4
-> does not start on it.
+> does not start on it. As at gate 1, it gets five rounds at most,
+> each a change of approach. After that the half goes forward as V1
+> had it, and the ledger says so.
 
 **4. The opening, and the screens.** Chapters 1 to 4, from the river
 to the named stallion and the bow, on ground at the corner's

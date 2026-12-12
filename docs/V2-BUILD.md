@@ -164,9 +164,9 @@ Opus at high there is only the stuck rule.
      failed, then take the order's "If stuck", mark it short, and
      move on. Where an order names no "If stuck", the fallback is to
      keep what V1 has.
-   - *The look loop* turns inside one order until two turns in a row
-     clear nothing from the board's top ten, or eight turns,
-     whichever comes first.
+   - *The look loop* turns inside one order for as long as it
+     gains. It stops when two turns in a row clear nothing from the
+     board's top ten. Jake has put no limit on it.
    - *A gate* has five rounds. A round is one whole candidate put to
      the reviewers. The gate's count outranks the other two.
 5. **A change lands whole.** A change to a chapter lands with its
@@ -203,25 +203,31 @@ the machines are built to find them before they are fixed. So the
 gate does not ask for green. It asks for exactly the red that is
 expected.
 
-- `tools/gate/v1-red.json` lists every check that untouched V1
-  fails, each with its appendix A item. It is written in order 1.12
-  and never changed after.
+- `tools/gate/v1-red.json` lists the checks that exist at order
+  1.12, the swarm's seeds, and which of those checks untouched V1
+  fails, each with its appendix A item. `pnpm gate --control
+  --record` writes it, once, in order 1.12. It is never changed
+  after.
 - `tools/gate/expected-red.json` starts as a copy of it. A fix
   removes its own line in the same commit.
 - `pnpm gate` passes when the checks that fail are exactly the
   lines of `expected-red.json`. A new failure fails the gate. So
   does a listed check that has begun to pass while its line is
   still there.
-- `pnpm gate --control` runs the same machines on `.control/dist`
-  and passes when the failures are exactly `v1-red.json`. That is
-  the failing control, and it is run at every gate.
+- `pnpm gate --control` runs only the checks and seeds that file
+  names, on `.control/dist`, with the bot as it was at order 1.12
+  (kept in `.control/bot`). It passes when the failures are exactly
+  the ones recorded. That is the failing control, and it is run at
+  every gate. A check written later is never run on it.
 
 **The swarm.** A run is one bot playing from a new save to the
 game's completion flag.
 
 - Each run has an id and a seed, its own browser context and its
-  own output folder. At most four run at once, in one headless
-  browser process, which is closed when the swarm ends.
+  own output folder. All run in one headless browser process, which
+  is closed when the swarm ends. Order 1.4 finds how many can run
+  at once without slowing any one by more than a quarter, and that
+  number is used.
 - The seed sets the hour the run starts at, whether it takes side
   work, and a small jitter on its routes.
 - A run passes when the game sets `game:complete` with no page
@@ -230,7 +236,9 @@ game's completion flag.
   times out has failed; it is not run again to see.
 - An order that adds or changes a step teaches the bot that step in
   the same merge.
-- Three sizes: *quick*, 5 runs; *stage*, 40; *full*, 200.
+- Three sizes: *quick*, 5 runs; *stage*, 40; *full*, 200. A full
+  swarm may run beside the next orders. If it fails, the gate it
+  belongs to is open again.
 
 **The proof owed, by stage.**
 
@@ -243,8 +251,9 @@ game's completion flag.
 |        |                           | credits; saves              |
 | 9      | `pnpm gate`               | Gate; control; full swarm   |
 
-From stage 2 on, each order also ends with a quick swarm, and each
-numbered gate with a full one. "Saves" means that every save fixture
+From stage 2 on, an order that changes a step, a save, an enemy or
+solid ground also ends with a quick swarm, and each numbered gate
+with a full one. "Saves" means that every save fixture
 kept from earlier ships loads and can be played on (7.13).
 
 **Who marks an order done.** You, after running its check yourself.
@@ -265,8 +274,11 @@ ship lane owns it, and nobody else deploys.
   and it is not this game, the project is named
   `nalati-grasslands-v2`. It writes nothing about the account down.
 - It deploys `dist` to production. The build stamps its commit into
-  the page, and the ship lane reads that stamp back from the live
-  address before it reports.
+  the page. Before it reports, the ship lane opens the live address
+  for thirty seconds and reads back that stamp, and a frame count
+  above zero from the frame log there.
+- "What it cost" is the usage the tool reports for the stage's
+  sessions, in dollars. What cannot be read is said to be unknown.
 - Only the production address is written down or sent. A preview
   address carries the account's name and is never shared.
 
@@ -315,23 +327,27 @@ only is used for those, and the rest come from the next best route.
 
 **Sound made by a model** is chosen by a script, never by ear.
 
-- Thirty takes a sound. A take is thrown out if it clips, if its
-  loudness is more than 2 units off the target, or, where it must
-  loop, if its seam can be seen in the waveform.
+- Thirty takes a sound. A take is thrown out if its true peak is
+  above -1 dB, if its loudness by ffmpeg's EBU R128 meter is more
+  than 2 LU from its target (-16 LUFS for a single sound, -20 for a
+  bed or a loop), or, where it must loop, if the step across its
+  seam is larger than the largest step inside it.
 - Of the rest, the take whose content best matches its description
-  wins, by a free text-to-audio matching model. The script records
-  that score. If the best score is below the score of our own sound
-  made in code for the same description, the sound made in code
-  stays.
+  wins, scored by CLAP, a free model that matches text to audio. The
+  script records that score. If the best score is below the score
+  of our own sound made in code for the same description, the sound
+  made in code stays.
 - Every sound kept is credited as generated, with the model's name.
 
 **Generated voice** ships only if every shipped line reads back
-through a free speech-to-text model with no more than one word in
-twenty wrong, and scores 4.0 of 5 or better on a free naturalness
-measure. Try short greetings and calls only, in English like the
-game's text. If they fail, there is no speech: people keep text, and
-get recorded human sounds without words (a laugh, a call, a
-whistle). A setting turns voices off.
+through Whisper, a free speech-to-text model, with no more than one
+word in twenty wrong, and scores 4.0 of 5 or better on UTMOS, a free
+measure of how natural speech sounds. If either cannot be installed,
+a free equal is used and named in `docs/DECISIONS.md`. Try short
+greetings and calls only, in English like the game's text. If they
+fail, there is no speech: people keep text, and get recorded human
+sounds without words (a laugh, a call, a whistle). A setting turns
+voices off.
 
 **Music.** The score made in code stays the base, because it is what
 lets the hoofbeat be the drum. A recorded dombra from a free source
@@ -342,9 +358,11 @@ layer, and only by the rule for sound above.
 sixty horses. If sixty holds, try 90, 120 and 160, and keep the
 largest that holds. If sixty does not hold, cut in this order and
 measure again after each: the dust, then the distance at which the
-near body is drawn, then the count, to 45 and then 30. The size is
-measured twice: in stage 3 on a clear day, and in stage 7 with the
-storm on.
+near body is drawn, then the count, to 45 and then 30. If thirty
+does not hold, the run ships at thirty with those cuts and the
+phone's bar is filed short. The size is measured twice: in stage 3
+on a clear day, as a first figure only, and in stage 7 with the
+finished body and motion and the storm on.
 
 **Phone figures are of two kinds, and are never mixed.** *Proxy* is
 a headless browser at 402 by 874 with the processor slowed four
@@ -361,7 +379,9 @@ triangles, a pixel ratio of 2 at most. Tuned values go in
 `src/world/layout.ts` uses them; north is toward negative z, and the
 river runs toward positive x. Every new site was sampled for height
 and water at head. A new place may still shift up to fifteen metres;
-order 0.5 checks each one again and writes where it landed.
+order 0.5 checks each one again and writes where it landed. Each new
+camp gets a levelled pad, as V1's camp has (`PADS` in
+`src/world/layout.ts`), and all of it lies inside the play space.
 
 | Place              | x, z      | Note                                |
 |--------------------|-----------|-------------------------------------|
@@ -371,12 +391,12 @@ order 0.5 checks each one again and writes where it landed.
 | The bend           | -5, 142   | V1 road point; the fold's gate      |
 | The fold's pen     | 7, 140    | Flat and dry, east of the road      |
 | The corner's wolf  | -34, 150  | North bank; needs tall grass set    |
-| The far-bank rider | 16, 156   | North bank, seen from the start     |
+| The far-bank rider | 16, 168   | North shore, seen from the start    |
 | River camp         | 36, 96    | V1's Aq Bulaq                       |
 | The corral         | 70, 108   | V1; use its gate, not its centre    |
 | The crossroads     | 0, 0      | V1; the move up's hard place        |
 | High camp (new)    | 152, -146 | Round Kozhakhmet's yurt             |
-| Road camp (new)    | 28, 238   | South bank, by the road out         |
+| Road camp (new)    | 26, 232   | South bank, by the road out; small  |
 | Red camp (new)     | 180, -12  | Level ground by the Kings Road      |
 | The small mound    | 112, 64   | V1: door of the Barrow of the Forty |
 | Kokpar field       | -74, 108  | V1; the one field                   |
@@ -403,16 +423,19 @@ order 0.5 checks each one again and writes where it landed.
   sheep breaks away from him. He does not attack. The mare's ears
   find him first.
 - **The far-bank rider** is one of the ten riders, watering his
-  horse. He is there to be seen across the river.
+  horse at the north shore, within two metres of the water. He is
+  there to be seen across the river from the start.
 - **The high camp** takes V1's pad at Kozhakhmet's yurt, widened to
   a radius of thirty metres. If the camp and the wild herd's running
   lines collide, move the herd's home east by no more than thirty
   metres, and move the taming, the race start and the quest marks
   with it. Never move the camp.
 - **The road camp** stands on the south bank, at the valley's door.
-  The camp crosses the river to reach it. Order 0.5 checks that its
-  north edge has a clear line of sight to the ford, and shifts the
-  site until it has.
+  The camp crosses the river to reach it. It is a camp loaded to
+  leave: the loads stay roped on the camels, and only the elder's
+  yurt and yours are pitched, so it fits inside a radius of
+  fourteen metres. Order 0.5 checks that its north edge has a clear
+  line of sight to the ford, and shifts the site until it has.
 - **The red camp** has a lesser mound in sight across the road
   (176, 22). Order 6.5 shows it dug open.
 
@@ -428,8 +451,10 @@ game's own camera uses on foot.
 | C      | 5, 146    | South, from the fold to the river     |
 | D      | 0, 176    | West, upstream from the bridge's deck |
 
-D is also A's reciprocal: the nine that look back from the subject.
-Shoot all thirty-six at 13:00, and the first camera of each anchor
+Each anchor's nine look every way, so each looks back at the
+others' subjects, and nothing in the corner stands more than fifty
+metres from an anchor. No further set is needed here. Shoot all
+thirty-six at 13:00, and the first camera of each anchor
 again at 08:00, 18:30 and 21:30, with the clock frozen. The cameras
 are pinned again after order 2.2 changes the ground, and every
 target is made again from the new frames.
@@ -453,18 +478,24 @@ at a set beat (section 10). That is a promise that the player has it
 by then, not a lock. A shop or a side quest may put it in the bag
 sooner, and nothing is ever taken away. A stance can be used from
 the level at which V1 unlocks the skill it is named from
-(`src/game/data/skills.ts`); the chapter that teaches it is where
-the game first shows it, to a player who may already have it.
+(`src/game/data/skills.ts`), or from the beat that shows it,
+whichever the player reaches first. So nobody meets a lesson they
+cannot use, and a player who hunted ahead may already have it.
 
-**Levels.** Until order 8.8, every chapter, enemy and skill keeps
-V1's level, and a new chapter takes the level of the V1 chapter
-before it. Order 8.8 cuts all of them to the plan's 1 to 20 at once.
-The levels in section 10 are the final ones.
+**Levels.** Until order 8.8, every enemy and skill keeps V1's
+level. A chapter keeps V1's level too, with one rule so that levels
+never fall along the chain: a chapter that has moved, or is new,
+takes the higher of its own V1 level and the level of the chapter
+now before it. Order 8.8 cuts all of them to the plan's 1 to 20 at
+once. The levels in section 10 are the final ones.
 
 **Twelve mares.** In chapter 7, twelve mares are taken, each with a
 name. Nine are driven; three are tied at the red camp, Marat's old
-mare among them. Each mare, each load and each household has an id
-that the save keeps (7.7).
+mare among them. Any of the nine that the player does not turn is
+tied there with the three, and all that are tied are cut loose, so
+all twelve come home. Each mare, each load and each household has an
+id that the save keeps (7.7). Which of them live to the parley is
+decided by the move down.
 
 **Households.** Order 0.5 names three, one a site, from the thirteen
 people V1 has: Marat's (the flock), Temirkhan's (the forge, the
@@ -499,8 +530,9 @@ against film.
   advances by the distance covered divided by the stride length at
   that speed. A horse that slows mid-stride takes a shorter stride;
   his feet do not skate.
-- **In:** speed, distance covered this step, turn rate, the ground's
-  height and slope under each foot. **Out:** gait, phase, lead, and
+- **In:** the horse's place and heading, his speed, the distance
+  covered this step, his turn rate, and the ground's height and
+  slope under each foot. **Out:** gait, phase, lead, and
   footfall events, each a foot, down or up, and its place in the
   world.
 - Stride length between the table's speeds is a straight blend. A
@@ -560,10 +592,12 @@ are sources.
   a source (7.6) feels nothing from it. That is how a herd is
   stalked through tall grass, and why a wolf lying still moves no
   sheep until he shows.
-- Each animal has a distance at which a noticed source starts to
+- Each animal has a distance at which a noticed rider starts to
   move it: sheep 9 m, a mare with a foal 14 m, a wild horse 30 m. It
   grows by an eighth for each metre a second the source is moving.
-  Several sources add as pushes, each away from its source.
+  Other sources reach farther: a wolf two and a half times as far,
+  the storm four times. Several sources add as pushes, each away
+  from its source.
 - The shoulder decides the way. A source behind the shoulder sends
   the animal forward. A source ahead of it turns the animal away.
 - Flocking: keep within 6 m of neighbours, no closer than 1.2 m, and
@@ -600,12 +634,20 @@ the rest. That is the whole of "strong against". V1's rules for
 elites and bosses stand: a boss is not staggered. Against a boss, a
 strong stance does a quarter more damage and nothing else.
 
-**A kind belongs to what an enemy is doing,** not to the enemy. A
-wolf circling with others is a pack; the same wolf alone and
-rushing is a charge. Each attack and each waiting pose in
-`src/game/ai/` is tagged with one of ten kinds, the ten the plan's
-table names, and the body shows it with no icon. A boss changes kind
-with its phase.
+**A kind belongs to what an enemy is doing,** not to the enemy. Each
+attack and each waiting pose in `src/game/ai/` is tagged with one of
+ten kinds, the ten the plan's table names, and the body shows it
+with no icon. A boss changes kind with its phase. For the first
+four, in this order of precedence:
+
+1. *Charge:* anything in a rush, a leap or a run at you.
+2. *Blade:* an armed man, or one of the armed dead, squared up.
+3. *Pack:* beasts closing from more than one side, inside 3 m.
+4. *Many, small:* beasts coming on from one side, outside 3 m.
+
+So the same wolves ask for Herder's while they can still be held
+off, and for Whirlwind once they are round you. That is the two good
+answers the plan asks every fight to have.
 
 The first four, built and proven before any other:
 
@@ -628,6 +670,9 @@ The first four, built and proven before any other:
 - The other six stances are written only if these four pass gate 2,
   one weapon at a time, in the orders that name them. Until then
   each of those weapons keeps V1's two skills as plain moves.
+
+A switch turns every lesson prompt off. The reviewers play gate 2,
+and every later proof of a stance, with it off.
 
 *Check:* a test puts each of the four stances against each of the
 four kinds and finds heavy hits on its own kind only. Then gate 2.
@@ -676,6 +721,13 @@ for it is on the screen.
   half-way.
 - **A load that fords the river is wet.** A load that takes the
   bridge is dry, and the bridge takes one camel at a time.
+- **What can be lost, and how.** Nothing is lost by luck. An animal
+  that scatters has left the route, and can be gathered back. It is
+  lost for good by one of three things, each with a sign before it:
+  it panics within six metres of a brink; it is left more than
+  eighty metres behind the last rider; or, in the storm, it has not
+  been gathered when the camp reaches the river. A load is lost only
+  if it is not roped when the camp leaves.
 - **What reads it.** At the feast, the household whose flock came up
   whole or short says so. At the parley, the mares are offered by
   name. A lost load is a yurt that stands without its felt or its
@@ -684,7 +736,9 @@ for it is on the screen.
 *Check:* order 3.5. One yurt is moved across the river twice from
 the same save, once by the bridge and once by the ford. After a save
 and a reload at the far end, the first has a dry load and the second
-a wet one, and a save made in mid-river resumes there.
+a wet one, and a save made in mid-river resumes there. Two more
+replays from that save show one sheep scattered and gathered back,
+and one left behind and lost.
 
 ### 7.8 The run
 
@@ -695,19 +749,24 @@ with the count.
 
 *Check:* a scripted rider turns the herd once through the pressure
 field on the Running Ground, for ten minutes, with the game's own
-camera, bodies and dust. After the first sixty seconds, ninety-nine
-frames in a hundred take 33 ms or less and none takes more than
-66 ms. The figure is filed as proxy or device (section 6).
+camera, bodies and dust. After the first sixty seconds, no one
+second of the ten minutes holds fewer than thirty frames. The figure
+is filed as proxy or device (section 6), and as a first figure until
+it has been taken with the finished body and motion.
 
 ### 7.9 The clock
 
 V1's sky clock (`src/world/sky.ts`) is the one clock. The people's
 days, the herd's pasture, the board's day, the shadow puzzles and
 the story's dusk, night and sunrise read it and keep no time of
-their own.
+their own. V1's clock knows the hour and not the day, so it gains a
+day number, which the save keeps. Resting, a story's jump to dusk or
+to night, and loading move it forward and never back. The board, the
+rivals' times and what a call leaves behind read the day number.
 
 *Check:* a test sets the hour and finds each reader in the state
-that hour asks for.
+that hour asks for; and a rest past midnight, saved and loaded,
+gives the next day's board and not the same one.
 
 ### 7.10 The fighting body
 
@@ -734,7 +793,9 @@ script to a GLB to the turntable; motion clips to the gait model's
 pose tables; sound to compressed files.
 
 *Check:* a gate check fails if any file under `public/` that was not
-made by a script in this repo has no line in `docs/CREDITS.md`.
+made by a script in this repo has no line in `docs/CREDITS.md`. And
+a test loads one body, one gait and one sound that came through
+these lines, and finds each in use in the game.
 
 ### 7.13 Saves
 
@@ -742,10 +803,17 @@ Saves follow `docs/SAVES.md`. No save moves backwards.
 
 - Each ship lane keeps a set of save fixtures from its build, one at
   the start of every chapter and one in the middle of every new kind
-  of step.
+  of step. These are real saves, made by playing.
 - A chapter put into the chain later is marked done for a save that
-  is already past it, with its rewards given and its story written
-  in the journal.
+  is already past it, and its story is written in the journal. A
+  reward the save already holds is not given again. Where a later
+  beat reads what that chapter would have set, the save is given the
+  outcome of a clean run: all twelve mares home, every load dry.
+- A *door fixture* is a different thing: a restore for review only,
+  which sets the step, the place, mounted or on foot, the hour and
+  the enemies, so that a fight inside the barrow or in the saddle
+  can be begun at its door. A player's save cannot do that
+  (`docs/SAVES.md`), and the game's own menus never offer one.
 
 *Check:* every fixture ever kept loads in the current build, and a
 bot plays on from it to the end.
@@ -829,9 +897,17 @@ be compared", with the reason.
 
 **A bar is met** when its machines pass and both reviewers answer
 "taste only". If one names faults and the other does not, it is not
-met, and the faults are the next round's work. Bars only a person
-can judge are filed as unheard or unfelt, with the best measure a
-machine has.
+met, and the faults are the next round's work. Every bar is filed
+as one of these:
+
+- *met*, and frozen as a reference;
+- *short*, with its reference beside it and what is missing;
+- *one model only*: met, but by two Opus reviewers. It is not frozen
+  as a reference, and is put again to Codex at the next gate;
+- *cannot be compared*, with the reason. It is tried again at the
+  next gate with a new comparison;
+- *unheard* or *unfelt*: only a person can judge it, and it carries
+  the best measure a machine has.
 
 **What is filed.** For every review, in `docs/look/gates/`: the
 page, the key to its controls, each reviewer's answer as given, and
@@ -883,9 +959,11 @@ routes: the opening (start, ford, fold, corral), the move up (river
 camp, crossroads, Coiling Dragon, high camp) and the move down (high
 camp, crossroads, bridge or ford, road camp). Then one drawing of
 the valley with all of it on, and the three households. *Done
-when:* `docs/look/sites.md` has a line for each place, each new
-site is dry with less than 4 m of fall across it or has been
-shifted, the sightline is clear, and the map is filed.
+when:* `docs/look/sites.md` has a line for each place; each new
+camp's ground is dry, with less than eight metres of fall for its
+pad to level, or has been shifted; the ford is wet between dry
+banks; the far-bank rider stands within two metres of water and in
+view from the start; the sightline is clear; and the map is filed.
 
 **0.6 The look cameras** (instrument). *Read:* the graphics bible,
 section 11. *Do:* the corner's camera file from section 6. Shoot V1
@@ -937,15 +1015,17 @@ ground free, and on the control it lists the places of A5.
 **1.3 The lens assert** (machines). *Do:* each frame of a test
 build, the lens is inside no rock, animal, building or body. In
 first person the player's own body is left out; mounted, nothing is.
-*Done when:* it is clean on a clear ride and on drawing the bow on
-foot, and fails on a lens pushed into a rock for the test. On the
-control it fails in a talk under cover, as A6 says.
+*Done when:* it is clean on a clear ride, on drawing the bow and the
+javelin on foot, and on getting down beside a wall; and it fails on
+a lens pushed into a rock for the test. On the control it fails in
+a talk under cover, as A6 says.
 
 **1.4 The swarm** (machines). *Read:* `tools/bot/run.mjs`; section
 5. *Do:* the swarm as section 5 defines it, in its three sizes, with
 one summary file. *Done when:* a quick swarm on the control ends
-with five summaries in five folders, and a run started with the skip
-flag is counted as failed.
+with five summaries in five folders; a run started with the skip
+flag is counted as failed; and the time one run takes, and how many
+can run at once, are in `docs/FEEL.md`.
 
 **1.5 The noticing recorder** (machines). *Do:* on a recorded ride,
 log each thing a rider could notice (a find, a creature, a call, a
@@ -966,10 +1046,11 @@ minute, played back three times, is within half a metre of the
 first run at every second and raises the same events in the same
 order.
 
-**1.8 Saves at the doors** (machines). *Read:* `docs/SAVES.md`.
-*Do:* a named save at the door of every fight and every set piece,
-and the first save fixtures (7.13) from the control. *Done when:*
-each loads by name and the bot reaches its fight inside two minutes.
+**1.8 Fixtures** (machines). *Read:* `docs/SAVES.md`; 7.13. *Do:* a
+door fixture for every fight and every set piece, and the first
+save fixtures, made on the control. *Done when:* the first frame of
+each door fixture is on the fight's own ground, with its enemies
+there and the player in control; and each save fixture loads.
 
 **1.9 The clips** (machines). *Do:* a list of set pieces, each with
 its save and the event that proves it happened; a ten-second
@@ -984,29 +1065,30 @@ finds it not silent.
 **1.11 A probe for each fault** (machines). *Do:* one check for
 each item of appendix A that a machine can see.
 
-| Item | The check                                              |
-|------|--------------------------------------------------------|
-| A1   | No death before level 3 in a quick swarm               |
-| A3   | No enemy four levels over the chapter beside its route |
-| A4   | The tracker points within 60 degrees of the way to go  |
-| A5   | The stuck scan                                         |
-| A6   | The lens assert, in a talk under cover                 |
-| A8   | A setting makes right-click aim a toggle               |
-| A9   | One press of Escape closes every open panel            |
-| A10  | A coat that is bought is on the body                   |
-| A12  | A loading screen is shown before the first frame       |
-| A13  | The camera's shape equals the window's, at three sizes |
-| A14  | A stray key leaves a phone's prompts as touch prompts  |
-| A15  | Ten seconds standing in a ford brings no rescue        |
-| A16  | The wind's test (7.3)                                  |
-| A17  | `?tier=phone` exists, and a phone is given it          |
+| Item | The check                                                 |
+|------|-----------------------------------------------------------|
+| A1   | No death before level 3 in a quick swarm                  |
+| A3   | No enemy four levels over the chapter beside its route    |
+| A4   | The tracker points within 60 degrees of the way to go     |
+| A5   | The stuck scan                                            |
+| A6   | The lens assert, in a talk under cover                    |
+| A8   | A setting makes right-click aim a toggle                  |
+| A9   | One press of Escape closes every open panel               |
+| A10  | A coat that is bought is on the body                      |
+| A12  | A loading screen is shown before the first frame          |
+| A13  | The camera's shape equals the window's, at three sizes    |
+| A14  | A stray key leaves a phone's prompts as touch prompts     |
+| A15  | Ten seconds in the river's deepest water brings no rescue |
+| A16  | The wind's test (7.3)                                     |
+| A17  | `?tier=phone` exists, and a phone is given it             |
 
 A2 and A7 are judged by the reviewers at gate 3, and A11 by a test
 in order 5.6. *Done when:* each check has a test that makes it fail
 and one that makes it pass.
 
-**1.12 V1 fails by name** (lead). *Do:* run `pnpm gate --control`,
-and write what failed to `tools/gate/v1-red.json` and its copy.
+**1.12 V1 fails by name** (lead). *Do:* copy `tools/bot` to
+`.control/bot`. Run `pnpm gate --control --record`, which writes
+`tools/gate/v1-red.json`. Copy that to `expected-red.json`.
 *Done when:* every failure is one of 1.11's fourteen. A failure that
 is not one of them is a fault in a machine, and is fixed before this
 order ends. Any of the fourteen that V1 does not fail has a line in
@@ -1019,7 +1101,8 @@ order ends. Any of the fourteen that V1 does not fail has a line in
 *Read first:* P3, P4, P8; sections 6 and 7; the faults filed in 0.9.
 
 **2.1 The seven faults.** Seven orders, each done when its check in
-1.11 passes and its line has left `expected-red.json`.
+1.11 passes on main and its line, if it had one, has left
+`expected-red.json`.
 
 - 2.1a A13, the stretched frame (fix-first). Then the ship lane
   shoots the media again.
@@ -1062,10 +1145,10 @@ that drops one gait, and the mare never above a canter.
 **2.6 The riding camera** (build). *Read:* P4, "The camera rides
 with him"; `src/core/camera.ts`, `src/actors/player.ts:372,538`.
 *Do:* as the plan says. *Done when:* over the corner's job the lens
-assert is clean, a test finds the horse's middle in the lower third
-of a portrait frame at every gait, the camera on the outside of a
-turn, and the view over the shoulder when the bow is drawn in the
-saddle.
+assert is clean; and on a test horse that can gallop, with a rider
+given a bow for the test, the horse's middle is in the lower third
+of a portrait frame at every gait, the camera is on the outside of a
+turn, and the view is over the shoulder when the bow is drawn.
 
 **2.7 The horse's body** (horse). *Read:* 7.2, 7.12. *Do:* the body
 twice, once by a Blender script and once in code, each far enough to
@@ -1117,9 +1200,9 @@ job by hand from an approach they choose. Between rounds, the faults
 named are the work. Five rounds at most. A part that has passed is
 frozen at its commit, and a later round may not make it worse: if it
 does, the frozen commit's version of that part is put back. *Done
-when:* every bar the corner can show is filed as met and frozen, or
-as short with its reference beside it, and round five's build, or
-the round that met everything, is on main.
+when:* every bar the corner can show is filed in one of section 8's
+states, and round five's build, or the round that met everything, is
+on main.
 
 **2.14 Ship 2** (ship).
 
@@ -1129,13 +1212,14 @@ the round that met everything, is on main.
 and 2.7 are done. *Read:* 7.8; section 6, "The size of the run".
 *Do:* the run of 7.8 on V1's Sky Meadow, at the sizes section 6
 gives. *Done when:* the size, the cuts made to reach it, and whether
-the figure is proxy or device are in `docs/FEEL.md`.
+the figure is proxy or device are in `docs/FEEL.md`, marked as a
+first figure to be taken again in 7.4.
 
 **3.2 The flock** (build). *Read:* P4, "Herding" and "The pass". *Do:*
 the corral's gate as a second gate, come at from the north; a mare
 and her foal; one wolf that does attack, stopped with one pass.
 *Done when:* a seeded bot brings the mare and foal through calm and
-stops the wolf, and 7.14's check passes.
+stops the wolf, and 7.14's check passes for a drive.
 
 **3.3 The fighting body and its turns** (build). *Read:* 7.10; P5,
 "Fair first"; `src/game/ai/common.ts:302`. *Do:* attack turns shared
@@ -1167,12 +1251,16 @@ two unmarked clips, whether and how they found the beat.
 **3.8 Gate 2** (instrument, gate-prep, reviewers, lead). *Read:*
 P11, gate 2. *Do:* the reviewers play the three encounters by hand.
 Their page gives each one's situation and nothing else: no stance
-is named, and nothing tells them to get down. Each of the plan's
+is named, nothing tells them to get down, and the lesson prompts
+are off (7.5). Each of the plan's
 questions is put, and each is filed as one of three answers:
 *carries over*, *rework* or *owed* (the phone). *Done when:* all are
-filed. A half filed as rework is worked again, for three rounds at
-most, before stage 4 builds on it; after three it goes forward as it
-is and the ledger says so.
+filed. A half filed as rework is held: nothing in stage 4 that leans
+on it starts, while the screens, the ground and the people go on.
+Each round after that changes the approach, not the polish. If five
+rounds do not carry it over, that half goes forward as V1 had it,
+the ledger files the plan's promise for it as short, and the build
+goes on.
 
 **3.9 Ship 3** (ship).
 
@@ -1186,7 +1274,8 @@ is and the ledger says so.
 `tools/bot/bot.js`, `tests/data.test.ts`. *Do:* the horse before the
 bow, in data. The horse now follows the wolves; the bow follows the
 horse; the courier follows the bow. The bow's unlock moves from the
-wolves' reward to the bow chapter. Every spawn and bot step keyed to
+wolves' reward to the bow chapter. Levels follow section 6's rule,
+so none falls along the chain. Every spawn and bot step keyed to
 a chapter's step follows it. A save at any V1 step is carried to the
 matching step. *Done when:* the data tests pass on the new order, a
 quick swarm passes, and every fixture from the control loads and is
@@ -1262,6 +1351,11 @@ panel on a desktop. A line is said only if it is true as it is said.
 **5.3 The people's days** (build). *Read:* 7.9. *Do:* thirteen days
 off the one clock, and what each does in a storm. *Done when:* 7.9's
 check passes for all thirteen.
+
+**5.3a The other nine people** (look). *Do:* bodies, faces and
+walks for the nine people order 4.6 did not reach. *Done when:* each
+has a turntable and a walk-past, and both reviewers, shown the
+thirteen walks unnamed, match each to its face.
 
 **5.4 The five calls** (build). *Read:* P6, "Calls". *Do:* each with
 a sign seen or heard from three hundred metres, its own ask, and a
@@ -1349,20 +1443,24 @@ chain by 7.13. *Done when:* its beats play, a save holding his
 bounty loads with it paid and closed, and every earlier fixture
 still plays to the end.
 
-**6.6 Chapter 8** (build; words). *Read:* 7.9. *Do:* the axe; the
-puzzle of shadows off the one clock; the Captain on foot in the
-circle.
-
-**6.7 The move up** (build). *Read:* P7, "The two moves"; 7.7. *Do:*
-the whole camp from the river to the high camp, with the player on
+**6.6 The move up** (build). *Read:* P7, "The two moves"; 7.7. *Do:*
+built and proved from a door fixture set at the Captain's fall: the
+whole camp from the river to the high camp, with the player on
 point and the riders on the flanks; the crossroads; the brink.
 *Done when:* a bot rides it well and badly, the two saves differ in
 which animals arrived, each plays on, and a save made half-way
 resumes there.
 
+**6.7 Chapter 8** (build; words). *Read:* 7.9. *Do:* the axe; the
+puzzle of shadows off the one clock; the Captain on foot in the
+circle. It ends in the move of 6.6, and lands whole with it.
+
 **6.8 The axe's stances** (build). Only if gate 2 filed the four as
 carrying over. Breaker's and Uran, by 7.5. Otherwise skip, and say
-so in the ledger.
+so in the ledger. *Done when:* 7.5's test passes for the pair, and
+both reviewers, playing a fight built round the axe with the prompts
+off, can each say when changing stance was worth it. If they cannot,
+the pair is withdrawn and the axe keeps V1's two skills.
 
 **6.9 The ground and the clips** (look). *Do:* the Snow Lotus
 valley, the crags, the Field of Kings, the circle and the high camp
@@ -1379,7 +1477,8 @@ and both clips pass 1.9's check.
 **7.1 Chapter 9** (build; words). *Do:* the feast at the high camp;
 the household that says how its flock came up; the bout; the
 council; kokpar under truce on V1's field; the Host through the
-game. It joins the chain by 7.13.
+live match, which closes as broken off, neither won nor lost, and
+hands the player the reins. It joins the chain by 7.13.
 
 **7.2 Chapter 10** (build; words). His first comes before the fight.
 
@@ -1393,7 +1492,15 @@ again with a storm on. *Done when:* 7.8's check passes with the
 storm, the figure is filed, and the run joins the list of set
 pieces.
 
-**7.5 The weather of the move** (build). *Read:* P10, "The camp";
+**7.5 The move down** (build). *Read:* P7; 7.7. *Do:* built and
+proved from a door fixture, with the storm forced on: the high camp
+loaded in the storm; the switchbacks; the river, by the bridge or
+the ford; the road camp. *Done when:* a bot brings it down by each
+crossing, the ford's loads are wet and the bridge's dry, what was
+lost is missing at the road camp after a reload, and the mares that
+arrived are named in the save.
+
+**7.6 The weather of the move** (build). *Read:* P10, "The camp";
 `src/play/skylife.ts:800,905,1021-1026`. *Do:* the storm begins with
 the move down and lasts until the camp arrives. It comes again when
 the player rides back up, and ends ten seconds after the Walker
@@ -1401,17 +1508,11 @@ falls, as V1. *Done when:* a test finds storm at every moment of the
 move, clear sky never between the move's end and the ride back by
 more than a minute, and no second storm after the kill.
 
-**7.6 The move down** (build). *Read:* P7; 7.7. *Do:* the high camp
-loaded in the storm; the switchbacks; the river, by the bridge or
-the ford; the road camp. *Done when:* a bot brings it down by each
-crossing, the ford's loads are wet and the bridge's dry, what was
-lost is missing at the road camp after a reload, and the mares that
-arrived are named in the save.
-
 **7.7 Chapter 12** (build; words).
 
 **7.8 The bow's and the javelin's stances** (build). Only if the
-four carried over. One weapon, then the other. Otherwise skip.
+four carried over. One weapon, then the other, each proved as 6.8
+proves the axe's. Otherwise skip.
 
 **7.9 The ground and the clips** (look). *Do:* the ridge, the fall,
 Tengri's Table and the road camp, with a place check. The host on
@@ -1434,17 +1535,27 @@ with every rider on a flank. It joins the chain.
 **8.3 Chapter 15** (build; words). *Do:* V1's barrow, with the
 Guardian's two phases given two different kinds.
 
-**8.4 Chapter 16** (build; words). *Do:* the ending as section 10
-gives it. *Done when:* a bot plays it, the horn brings as many
-riders as the player's name allows, and the camp unloads.
+**8.4 Chapter 16** (build; words). *Read:*
+`src/game/ai/bosses.ts:399-413`. *Do:* the ending as section 10
+gives it. V1's chase loops on the Field of Kings and never nears the
+river. At the horn he leaves the loop for the South Road, by the
+ford. If the herd is not across his path when he reaches it, he
+wheels back onto the loop and comes for the ford again. *Done when:*
+a bot plays a miss and then a turn, the horn brings as many riders
+as the player's name allows, and the camp unloads.
 
 **8.5 The Forty** (build; words). *Read:* P6, "Two side stories".
 *Do:* each hoard put back in its mound; fewer of the Forty in the
 last chase for each. *Done when:* a save with every hoard returned
 meets fewer riders in the chase than one with none.
 
-**8.6 The Leopard and the Snow** (build; words; look). *Do:* V1's
-two quests on the crags as one climb to the snow line.
+**8.6 The Leopard and the Snow** (build; words; look). *Read:* P6,
+"Two side stories"; the two crag quests in
+`src/game/data/quests-side.ts`. *Do:* V1's two quests on the crags
+as one climb to the snow line: the White Leopard, the snow lotus,
+and the highest view in the valley. *Done when:* a bot climbs it,
+meets the leopard and finds the lotus, and the view is shot as a
+clip that passes 1.9's check.
 
 **8.7 The summer goes on** (build). *Read:* P6, the last
 paragraph. *Do:* after the Khan: the herd's pasture by the hour, the
@@ -1455,9 +1566,12 @@ when:* three days of the clock after the ending give each of them.
 **8.8 Levels to 20** (build). *Read:* section 6, "Levels"; P6,
 "Levels and reward"; `src/game/progression.ts:7`. *Do:* the cap, the
 curve in five bands of four, every chapter's level as section 10
-gives it, every enemy's and every skill's. *Done when:* a full swarm
-arrives at each chapter within one level of its level, a bot that
-only hunts crosses every band, and a save from before the change
+gives it, every enemy's and every skill's. The main story alone, with
+no side work, brings a player to each chapter one level under its
+level; side work makes up the rest. *Done when:* a swarm that takes
+no side work arrives at each chapter at its level or one under; one
+that takes side work arrives at its level or one over; a bot that
+only hunts crosses every band; and a save from before the change
 keeps its level or gains.
 
 **8.9 The ground and the clip** (look). *Do:* the red camp, the
@@ -1502,23 +1616,24 @@ brackets). New kinds of step are *drive*, *move* and *climb* (7.14).
 Beats marked † are this book's own way of doing what the plan asks;
 if one does not work in play, drop it and keep the plan's sentence.
 
-**What the story puts in the hand, and where.** The sabre at the
-start of chapter 1; Whirlwind in 2; the horse in 3; the bow and the
+**What the story puts in the hand, and where.** The sabre in
+chapter 1; Whirlwind in 2; the horse in 3; the bow and the
 javelins in 4; the spear, which is the lance, in 5; Impaler's and
 the eagle in 6; Herder's and Falcon's in 7; the axe in 8.
 
 **1. The Summer Road** [mq_arrival], level 1.
 1. The start, on the south bank. V1's two opening lines. Marat has
-   a hurt ewe across his knees and a saddled old mare; he lends her,
-   with the plain sabre that hangs on her saddle†. Mount.
+   a hurt ewe across his knees and a saddled old mare. He lends her.
+   Mount.
 2. *Drive:* the twelve sheep over the ford, through the gate of
    Marat's fold, and up the road into the corral at camp. It passes
    with nine or more through the corral's gate. The wolf in the
    grass only watches.
 3. Sarybai has watched you bring them in. His welcome, in V1's
-   lines; the sabre is yours to keep.
-4. Wolves at the flock, fought from the mare: one, in the open, then
-   a pair.
+   lines.
+4. Wolves at the flock. Sarybai hands the plain sabre up to you,
+   with V1's line for it. Fought from the mare: one wolf, in the
+   open, then a pair.
 
 **2. Grass Taller Than a Saddle** [mq_wolves], level 2.
 1. Sarybai sends you west, in V1's lines: stay low, keep the wind in
@@ -1572,20 +1687,19 @@ waking stones, and Sarybai's lines.
    first: he runs at night.
 3. *Drive:* cut the nine driven mares out and turn them west. It
    passes with six or more turned before the drive reaches the Kings
-   Road gate. The riders of the camp take the ones you turn.
-4. Follow the raiders to the red camp. The other three are tied on
-   a picket line among tents and rock, where a horse cannot go.
+   Road gate. The riders of the camp take the ones you turn; the
+   raiders keep the rest.
+4. Follow the raiders to the red camp. The three, and any they
+   kept, are tied on a picket line among tents and rock, where a
+   horse cannot go.
 5. On foot at the picket line: wolves that trailed the drive come
-   for the tied mares†. Herder's is shown here. Cut the three loose.
+   for the tied mares†. Herder's is shown here. Cut them all loose.
 6. Karabas, on foot. Falcon's is shown here. At half his strength
    he whistles up his horse and is gone. He has named the four you
    killed on the Lotus Ride.
 7. In his tent, gold that came out of a grave. Take one plaque†.
-8. Bring the three home. The camp raises your yurt and gives you
-   your second name.
-
-Failing the drive loses no mare for good: those not turned are the
-ones Sarybai later shares with the riders in red.
+8. Bring them home. All twelve are back. The camp raises your yurt
+   and gives you your second name.
 
 **8. When the Stones Wake** [mq_stones], level 10. As V1, with
 four changes.
@@ -1609,10 +1723,10 @@ four changes.
    leave the valley at the summer's end.
 5. Ride down with the camps to the kokpar field. Kokpar at dusk for
    Aq Bulaq, against Karabas and his riders, under truce.
-6. When the match is over and the player is free, night falls and
-   the Host rides off the ridge and through the field. Every horse
-   bolts, yours with you†. Ride it out and bring him round. Nobody
-   can answer them.
+6. With the match live, night falls and the Host rides off the
+   ridge and through the game. The match is broken off, neither won
+   nor lost. Every horse bolts, yours with you†. Ride it out and
+   bring him round. Nobody can answer them.
 7. Sarybai: someone has to.
 
 **10. The Host on the Ridge** [mq_riders], level 12. As V1: night,
@@ -1645,9 +1759,11 @@ stands when the dead ride past.
 **13. What Was Taken** (new), level 16.
 1. Ride with Sarybai to the red camp.
 2. The parley. Karabas refuses: the gold is their winter. Sarybai
-   offers the river pasture, for good, and a share of the mares, by
-   name, from those that came down. The four dead are spoken of.
-   Karabas hands over his brand.
+   offers the river pasture, for good, and four of the mares that
+   came down with the camp, by name. If fewer than four came down
+   he offers those, and if none did, his own horse; the words lane
+   writes each case. The four dead are spoken of. Karabas hands over
+   his brand.
 3. You and Karabas carry the gold across the Field of Kings at
    dusk, in the saddle, with the dead riding after it.
 4. At the door of the Barrow of the Forty, on foot, back to back
@@ -1683,8 +1799,9 @@ gold door and the key to the last lines, with these added.
 3. The chase across the Field of Kings, as V1. Those of the Forty
    laid to rest by the side story do not ride in it.
 4. The horn. The riders you helped answer it, the riders in red
-   among them. *Drive:* the freed herd across his path at the ford.
-   If the herd is not turned in time the chase goes round again.
+   among them, and he breaks for the South Road. *Drive:* the freed
+   herd across his path at the ford. If it is not across when he
+   reaches it, he wheels back onto the field and comes again.
 5. He is broken at the gallop as the sun clears the snow range, as
    V1; any weapon will do it.
 6. The camp, loaded to leave on the bank above the ford, unloads.
