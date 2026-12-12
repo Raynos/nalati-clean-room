@@ -74,12 +74,13 @@ export async function serveDist(dist, port) {
 }
 
 /** one page under ?media with page.js in record or play mode, started; { P, errors, frame, close } */
-async function openPage(base, session, view, opts) {
+async function openPage(base, session, view, opts, extra = '') {
   const [w, h, dpr] = views()[view];
   const init = 'window.__MEDIA_OPTS = ' + JSON.stringify({ touch: true, virtualNow: true }) + ';\n'
     + readFileSync(join(ROOT, 'tools/media/init.js'), 'utf8') + '\n'
     + 'window.__REPLAY_OPTS = ' + JSON.stringify(opts) + ';\n'
-    + readFileSync(join(HERE, 'page.js'), 'utf8');
+    + readFileSync(join(HERE, 'page.js'), 'utf8') + '\n'
+    + extra;
   const P = await connect(await browserUrlAsync(session));
   // agent-browser closes a browser idle for its idleTimeout, counting CLI calls only (the kit README)
   const ping = setInterval(() => { ab(session, 'get', 'url').catch(() => {}); }, 30000);
@@ -127,11 +128,14 @@ async function device(P, a) {
 }
 
 /**
- * Record a ride: the script is { name, frames, actions: [{ f, key, down } | { f, touch, x, y }] }
- * in game frames. Each action goes in once the page has reached its frame.
+ * Record a ride: the script is { name, frames, actions: [{ f, key, down } | { f, touch, x, y }], setup? }
+ * in game frames. Each action goes in once the page has reached its frame. `setup`, if the script
+ * has one, is a function run in the page once before the first frame (page.js); its source is kept
+ * in the ride file, so playback starts from the same state.
  */
 export async function record({ base, script, session, view = 'p' }) {
-  const page = await openPage(base, session, view, { mode: 'record' });
+  const setup = script.setup ? '(' + String(script.setup) + ')();' : undefined;
+  const page = await openPage(base, session, view, { mode: 'record', setup });
   const { P } = page;
   try {
     await P.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
@@ -145,15 +149,18 @@ export async function record({ base, script, session, view = 'p' }) {
     }
     await P.eval('window.__replay.stop()');
     const r = await P.eval('window.__replay.result()');
-    return { name: script.name, query: QUERY, view, recorded: new Date().toISOString(), ...r, pageErrors: page.errors };
+    return { name: script.name, query: QUERY, view, recorded: new Date().toISOString(), ...(setup ? { setup } : {}), ...r, pageErrors: page.errors };
   } finally {
     await page.close();
   }
 }
 
-/** Play a ride once; the run's { frames, events, track, errors }; peek: an expression read at the end, as run.peek */
-export async function play({ base, ride, session, fast = true, peek = null }) {
-  const page = await openPage(base, session, ride.view, { mode: 'play', ride: ride.input, frames: ride.frames, fast });
+/**
+ * Play a ride once; the run's { frames, events, track, errors }; peek: an expression read at the end,
+ * as run.peek; extra: more page source put in after page.js (a machine riding along, tools/notice/).
+ */
+export async function play({ base, ride, session, fast = true, peek = null, extra = '' }) {
+  const page = await openPage(base, session, ride.view, { mode: 'play', ride: ride.input, frames: ride.frames, fast, setup: ride.setup }, extra);
   const { P } = page;
   try {
     const t0 = Date.now();

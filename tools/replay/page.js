@@ -4,6 +4,13 @@
 //   ride   (play) the ride file's input: [{ f, type, ...fields }]
 //   frames (play) how many frames the ride runs
 //   fast   (play, default true) pump frames back to back (init.js's fast pump)
+//   setup  (optional) the ride's setup: page source run once, through
+//          window.__game, when the game is ready and before its first frame
+//          (a ride on horseback unlocks and mounts the horse here). The ride
+//          file keeps it, so playback starts from the same state.
+// Machines that ride along (tools/notice/page.js) push functions onto
+// window.__replayStart; each is called with the game after the setup and
+// before the first frame.
 //
 // It works from outside the game, so it runs on the control as on the build:
 //   - The clock: init.js's fixed 60 Hz clock with virtualNow, and its zero put
@@ -162,6 +169,12 @@
     const g = window.__game;
     if (!g || !g.hud || !g.hud.mapImage || document.readyState !== 'complete') return;
     clearInterval(wait);
+    if (O.setup) {
+      try { new Function(O.setup)(); } catch (err) { R.errors.push('setup: ' + String(err)); }
+    }
+    for (const f of window.__replayStart || []) {
+      try { f(g); } catch (err) { R.errors.push('start hook: ' + String(err)); }
+    }
     hookGame(g);
     R.started = true;
     if (O.mode === 'play') H.fast = O.fast !== false;
