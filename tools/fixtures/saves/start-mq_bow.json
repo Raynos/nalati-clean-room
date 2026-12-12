@@ -1,0 +1,25 @@
+{
+ "id": "start-mq_bow",
+ "kind": "save",
+ "why": "the start of the chapter",
+ "chapter": "mq_bow",
+ "step": 0,
+ "stepText": "Find Erbol the hunter in camp",
+ "stepKind": "talk",
+ "counts": [
+  1
+ ],
+ "level": 2,
+ "botSecs": 105.3,
+ "at": {
+  "x": 43.53,
+  "z": 81.93,
+  "room": ""
+ },
+ "mounted": false,
+ "hour": 10.56,
+ "made": "2026-12-12T21:01:27.082Z",
+ "keys": {
+  "nalati.save.v2": "{\"v\":2,\"world\":\"b9d2b162c8c831fb\",\"core\":\"8c4c6fc570500334\",\"savedAt\":1797109270125,\"state\":{\"level\":2,\"xp\":367,\"tenge\":101,\"bag\":{\"kumis\":8,\"baursak\":2,\"wolf_pelt\":5,\"wolf_fang\":5},\"gear\":{\"coat\":\"coat_felt\",\"boots\":\"boots_felt\",\"melee\":\"sabre_iron\",\"ranged\":\"bow_recurve\"},\"buffs\":[],\"quests\":{\"mq_arrival\":{\"id\":\"mq_arrival\",\"step\":1,\"counts\":[1],\"done\":true},\"mq_wolves\":{\"id\":\"mq_wolves\",\"step\":1,\"counts\":[1],\"done\":true},\"mq_bow\":{\"id\":\"mq_bow\",\"step\":0,\"counts\":[0],\"done\":false}},\"completions\":{\"mq_arrival\":1,\"mq_wolves\":1},\"tracked\":\"mq_bow\",\"flags\":[\"unlock:bow\"],\"discovered\":[\"gate_south\",\"gate_north\",\"gate_east\",\"gate_west\",\"start\",\"bridge\",\"camp\",\"crossroads\",\"healer_yurt\",\"smith\",\"ribbon_pole\",\"elder_yurt\",\"kokpar_field\",\"wolf_meadows\",\"bounty_board\"],\"pickups\":[],\"pickupKinds\":{},\"medals\":{},\"best\":{},\"board\":[],\"stock\":{},\"happenings\":{},\"kills\":{\"wolf_yearling\":9},\"blobs\":{\"where\":{\"x\":43.52741386382985,\"z\":81.93200612785563,\"yaw\":1.9754292666239084,\"hour\":10.55892661817959,\"hp\":130},\"eagle\":{\"marks\":[]},\"director\":{\"v\":1,\"viewed\":[]}},\"playTime\":102.24096399994748}}"
+ }
+}

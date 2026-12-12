@@ -1,0 +1,29 @@
+{
+ "id": "mid-name_horse",
+ "kind": "save",
+ "why": "a step of kind name_horse that ended before 8 s of play: taken at its start",
+ "chapter": "mq_horse",
+ "step": 3,
+ "stepText": "Give your stallion a name",
+ "stepKind": "name_horse",
+ "counts": [
+  1
+ ],
+ "level": 3,
+ "botSecs": 262.6,
+ "at": {
+  "x": 160.56,
+  "z": -149.73,
+  "room": ""
+ },
+ "mounted": true,
+ "hour": 13.4,
+ "made": "2026-12-12T21:02:03.630Z",
+ "keys": {
+  "nalati.save.v2": "{\"v\":2,\"world\":\"b9d2b162c8c831fb\",\"core\":\"8c4c6fc570500334\",\"savedAt\":1797109279958,\"state\":{\"level\":3,\"xp\":447,\"tenge\":169,\"bag\":{\"kumis\":8,\"baursak\":2,\"wolf_pelt\":7,\"wolf_fang\":7,\"jav_reed\":1},\"gear\":{\"coat\":\"coat_felt\",\"boots\":\"boots_felt\",\"melee\":\"sabre_iron\",\"ranged\":\"bow_recurve\"},\"buffs\":[],\"quests\":{\"mq_arrival\":{\"id\":\"mq_arrival\",\"step\":1,\"counts\":[1],\"done\":true},\"mq_wolves\":{\"id\":\"mq_wolves\",\"step\":1,\"counts\":[1],\"done\":true},\"mq_bow\":{\"id\":\"mq_bow\",\"step\":3,\"counts\":[1],\"done\":true},\"mq_horse\":{\"id\":\"mq_horse\",\"step\":3,\"counts\":[0],\"done\":false},\"hap_wolf_raid\":{\"id\":\"hap_wolf_raid\",\"step\":0,\"counts\":[0],\"done\":false}},\"completions\":{\"mq_arrival\":1,\"mq_wolves\":1,\"mq_bow\":1},\"tracked\":\"mq_horse\",\"flags\":[\"unlock:bow\",\"unlock:horse\"],\"discovered\":[\"gate_south\",\"gate_north\",\"gate_east\",\"gate_west\",\"start\",\"bridge\",\"camp\",\"crossroads\",\"healer_yurt\",\"smith\",\"ribbon_pole\",\"elder_yurt\",\"kokpar_field\",\"wolf_meadows\",\"bounty_board\",\"sky_rim\",\"sky_grasslands\",\"herd_range\",\"herd_yurt\",\"storm_ground\"],\"pickups\":[],\"pickupKinds\":{},\"medals\":{},\"best\":{},\"board\":[],\"stock\":{},\"happenings\":{\"hap_wolf_raid\":42.5500000000044},\"kills\":{\"wolf_yearling\":10,\"wolf\":3},\"blobs\":{\"where\":{\"x\":160.56338510797906,\"z\":-149.72873684267213,\"yaw\":0.4789351376457054,\"hour\":13.404635709086172,\"hp\":150},\"eagle\":{\"marks\":[]},\"director\":{\"v\":1,\"viewed\":[]}},\"playTime\":258.75496400004505}}"
+ },
+ "control": {
+  "fails": "reading 'askName'",
+  "why": "V1 cannot load a save made while the horse is being named: the game builds Riding (game.ts 291) before Menus (game.ts 475), Riding's constructor resolves the naming step and calls host.askName, which reads this.menus, still undefined, and the boot throws (TypeError: Cannot read properties of undefined (reading 'askName'))"
+ }
+}
