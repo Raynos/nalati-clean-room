@@ -33,3 +33,7 @@ line once written. Approaches are named here before their first try.
 - 2026-12-12 · 0.6 · Five anchors (A to E, as the table has), so 45
   cameras and 60 frames. Camera 1 of each faces the anchor's way and is
   the one shot at four hours and given a target. Frames are JPEG q92.
+- 2026-12-12 · 1.3 · The lens is a ball reaching the near plane's
+  corners (~0.14 m). Trees are left out (V1 lets the lens pass them).
+  In first person the rider's own body is left out mounted too, or every
+  bow shot from the saddle would fail; the horse is never left out.

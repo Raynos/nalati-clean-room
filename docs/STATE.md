@@ -31,10 +31,14 @@ Stage 0, the instrument. Read `docs/V2-BUILD.md` section 2 first.
   FEEL.md. `pnpm gate` printed "gate: pass: 6 checks, red exactly as
   tools/gate/expected-red.json (1)".
 
+- 1.3 Lens assert: done. `node tools/gate/lens.mjs --control` passed
+  ride, bow, javelin, getting down, and caught rock, body, animal; it
+  FAILs "a talk under cover [A6]: 145/152 frames inside prop cylinder".
+
 ## In hand
 
 - 0.2 refs; 0.6 look cameras (60 frames filed; Codex targets running,
-  then the hand pages); 0.8 feel numbers; 1.3 lens assert.
+  then the hand pages); 0.8 feel numbers; 1.4 swarm; 1.7 replay.
 
 ## Next
 
