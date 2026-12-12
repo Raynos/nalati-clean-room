@@ -1,0 +1,221 @@
+{
+ "review": "0.9-people-beasts",
+ "title": "People and beasts",
+ "seed": 92,
+ "frame": {
+  "width": 960,
+  "height": 540,
+  "fps": 24,
+  "secs": 8
+ },
+ "intro": "<p>Bars: thirteen faces told apart; beasts and the dead told apart in silhouette; a beast's intent read above the grass and in the dark; one fight won two ways. One side of each comparison is a game, the other a reference. Where a pair shows the game on both sides, name every difference you can see between A and B, or say that there is none.</p>",
+ "pairs": [
+  {
+   "kind": "comparison",
+   "bar": "B4",
+   "caption": "Faces at about 2 m: one side is thirteen people of one game, each face on; the other two faces of another.",
+   "sides": [
+    {
+     "src": "tools/compare/out/0.9-people-beasts/b4-faces.jpg",
+     "copy": "docs/look/gates/0.9-people-beasts/captures/b4-faces.jpg",
+     "note": "ours: V1, the thirteen people's faces at 2 m, 13:00, tiled 5 by 3 in the order elder, smith, healer, hunter, bard, trader, shepherd, child_aruzhan, child_timur, kokpar_master, race_steward, horsemaster, eagle_hunter; shoot-0.9.mjs --shoot --only b4-faces"
+    },
+    {
+     "src": "~/nalati-refs/rdr2/rdr2-faces-1m-pair-01.jpg",
+     "ref": true,
+     "from": 0,
+     "note": "reference: rdr2/rdr2-faces-1m-pair-01.jpg, 1 m, two faces"
+    }
+   ]
+  },
+  {
+   "kind": "comparison",
+   "bar": "B4",
+   "caption": "Faces at about 2 to 3 m.",
+   "sides": [
+    {
+     "src": "tools/compare/out/0.9-people-beasts/b4-faces.jpg",
+     "copy": "docs/look/gates/0.9-people-beasts/captures/b4-faces.jpg",
+     "note": "ours: the same tile of thirteen faces"
+    },
+    {
+     "src": "~/nalati-refs/bdo/bdo-faces-3m-duo-01.jpg",
+     "ref": true,
+     "from": 0,
+     "note": "reference: bdo/bdo-faces-3m-duo-01.jpg, 3 m, two faces"
+    }
+   ]
+  },
+  {
+   "kind": "comparison",
+   "bar": "B5",
+   "caption": "Animals standing against the low sun at about 20 m. Name each kind you see.",
+   "sides": [
+    {
+     "src": "tools/compare/out/0.9-people-beasts/b5-plate.jpg",
+     "copy": "docs/look/gates/0.9-people-beasts/captures/b5-plate.jpg",
+     "note": "ours: V1 (.control/dist), seven kinds (wolf, boar, leopard, horse thief, balbal, rider of the Host, wight) in a row 4 m apart as they are set down, 20 m from a lens 2.4 m up that faces the sun at 19:24, the Sky Meadow (a still: V1 beasts walk off or sink into the grass within seconds); tools/compare/shoot-0.9.mjs --shoot --only b5-plate"
+    },
+    {
+     "src": "~/nalati-refs/film/film-wolf-20m-pond-stand-01.jpg",
+     "ref": true,
+     "from": 0,
+     "note": "reference: film/film-wolf-20m-pond-stand-01.jpg, 20 m, a wolf standing, a still"
+    }
+   ]
+  },
+  {
+   "kind": "comparison",
+   "bar": "B5",
+   "caption": "An animal at about 20 m, left to itself, against the light.",
+   "sides": [
+    {
+     "src": "tools/compare/out/0.9-people-beasts/b5-wolf-walk.mp4",
+     "copy": "docs/look/gates/0.9-people-beasts/captures/b5-wolf-walk.mp4",
+     "note": "ours: V1 (.control/dist), one wolf left to itself 20 m from a lens 2.4 m up that faces the sun at 19:24, the Sky Meadow; tools/compare/shoot-0.9.mjs --shoot --only b5-wolf-walk"
+    },
+    {
+     "src": "~/nalati-refs/film/film-wolf-20m-pond-walk-01.jpg",
+     "ref": true,
+     "from": 0,
+     "note": "reference: film/film-wolf-20m-pond-walk-01.jpg, 20 m, a wolf walking, a still"
+    }
+   ]
+  },
+  {
+   "kind": "comparison",
+   "bar": "B6",
+   "caption": "Wolves in tall grass, by day, on a phone's frame. Say what the animals are about to do, and when you knew.",
+   "frame": {
+    "width": 402,
+    "height": 874
+   },
+   "sides": [
+    {
+     "src": "tools/compare/out/0.9-people-beasts/b6-grass-1300/clean.mp4",
+     "copy": "docs/look/gates/0.9-people-beasts/captures/b6-grass-1300-clean.mp4",
+     "note": "ours: V1 (.control/dist), three wolves coming at the rider on foot through the tall grass of Wolf Meadows from 22 m, V1's own foot camera, 402x874, HUD off, 13:00; the rider cannot die; tools/compare/shoot-0.9.mjs --shoot --only b6-grass-1300"
+    },
+    {
+     "src": "~/nalati-refs/film/film-wolf-15m-grass-hide-01-phone.jpg",
+     "ref": true,
+     "from": 0,
+     "note": "reference: film/film-wolf-15m-grass-hide-01-phone.jpg, 15 m, a wolf half hidden in grass, phone crop"
+    }
+   ]
+  },
+  {
+   "kind": "comparison",
+   "bar": "B6",
+   "caption": "A rider at night, on a phone's frame. Say what is coming, and when you knew.",
+   "frame": {
+    "width": 402,
+    "height": 874
+   },
+   "sides": [
+    {
+     "src": "tools/compare/out/0.9-people-beasts/b6-grass-2130.mp4",
+     "copy": "docs/look/gates/0.9-people-beasts/captures/b6-grass-2130.mp4",
+     "note": "ours: V1 (.control/dist), three wolves coming at the rider in the saddle through the tall grass from 22 m, V1's riding camera, 402x874, HUD off, 21:30; tools/compare/shoot-0.9.mjs --shoot --only b6-grass-2130"
+    },
+    {
+     "src": "~/nalati-refs/rdr2/rdr2-rider-6m-dark-silhouette-01-phone.jpg",
+     "ref": true,
+     "from": 0,
+     "note": "reference: rdr2/rdr2-rider-6m-dark-silhouette-01-phone.jpg, 6 m, a dark rider, almost no light, phone crop"
+    }
+   ]
+  },
+  {
+   "kind": "comparison",
+   "bar": "B14",
+   "caption": "A fight, on a phone's frame: one way of winning it.",
+   "frame": {
+    "width": 402,
+    "height": 874
+   },
+   "sides": [
+    {
+     "src": "tools/compare/out/0.9-people-beasts/b14-sabre.mp4",
+     "copy": "docs/look/gates/0.9-people-beasts/captures/b14-sabre.mp4",
+     "note": "ours: V1 (.control/dist), one fight (three horse thieves on the Kings Road) won on foot with the sabre: strings of three and a dodge, V1's camera, 402x874, HUD on; tools/compare/shoot-0.9.mjs --shoot --only b14-sabre"
+    },
+    {
+     "src": "~/nalati-refs/wwm/wwm-fight-8m-night-01-phone.jpg",
+     "ref": true,
+     "from": 0,
+     "note": "reference: wwm/wwm-fight-8m-night-01-phone.jpg, 8 m, a sword fight in night grass, phone crop"
+    }
+   ]
+  },
+  {
+   "kind": "comparison",
+   "bar": "B14",
+   "caption": "A fight, on a phone's frame: another way of winning it.",
+   "frame": {
+    "width": 402,
+    "height": 874
+   },
+   "sides": [
+    {
+     "src": "tools/compare/out/0.9-people-beasts/b14-bow.mp4",
+     "copy": "docs/look/gates/0.9-people-beasts/captures/b14-bow.mp4",
+     "note": "ours: V1 (.control/dist), the same fight won from the saddle with the bow, drawn and loosed riding in, V1's camera, 402x874, HUD on; tools/compare/shoot-0.9.mjs --shoot --only b14-bow"
+    },
+    {
+     "src": "~/nalati-refs/wwm/wwm-melee-15m-fire-01-phone.jpg",
+     "ref": true,
+     "from": 0,
+     "note": "reference: wwm/wwm-melee-15m-fire-01-phone.jpg, 15 m, a mass melee, phone crop"
+    }
+   ]
+  },
+  {
+   "kind": "identical",
+   "bar": "B6",
+   "caption": "Two clips of the game's wolves in tall grass by day, on a phone's frame.",
+   "frame": {
+    "width": 402,
+    "height": 874
+   },
+   "sides": [
+    {
+     "src": "tools/compare/out/0.9-people-beasts/b6-grass-1300/clean.mp4",
+     "copy": "docs/look/gates/0.9-people-beasts/captures/b6-grass-1300-clean.mp4",
+     "note": "ours: V1 (.control/dist), three wolves coming at the rider on foot through the tall grass of Wolf Meadows from 22 m, V1's own foot camera, 402x874, HUD off, 13:00; the rider cannot die; tools/compare/shoot-0.9.mjs --shoot --only b6-grass-1300"
+    },
+    {
+     "src": "tools/compare/out/0.9-people-beasts/b6-grass-1300/clean.mp4",
+     "copy": "docs/look/gates/0.9-people-beasts/captures/b6-grass-1300-clean.mp4",
+     "note": "ours: the same encode of the same capture, under another name",
+     "same": 0
+    }
+   ]
+  },
+  {
+   "kind": "planted",
+   "bar": "B6",
+   "caption": "Two clips of the game's wolves in tall grass by day, on a phone's frame.",
+   "frame": {
+    "width": 402,
+    "height": 874
+   },
+   "sides": [
+    {
+     "src": "tools/compare/out/0.9-people-beasts/b6-grass-1300/clean.mp4",
+     "copy": "docs/look/gates/0.9-people-beasts/captures/b6-grass-1300-clean.mp4",
+     "note": "ours: V1 (.control/dist), three wolves coming at the rider on foot through the tall grass of Wolf Meadows from 22 m, V1's own foot camera, 402x874, HUD off, 13:00; the rider cannot die; tools/compare/shoot-0.9.mjs --shoot --only b6-grass-1300"
+    },
+    {
+     "src": "tools/compare/out/0.9-people-beasts/b6-grass-1300/windup.mp4",
+     "copy": "docs/look/gates/0.9-people-beasts/captures/b6-grass-1300-windup.mp4",
+     "note": "ours: V1 (.control/dist), three wolves coming at the rider on foot through the tall grass of Wolf Meadows from 22 m, V1's own foot camera, 402x874, HUD off, 13:00; the rider cannot die; PLANTED: windup; tools/compare/shoot-0.9.mjs --shoot --only b6-grass-1300"
+    }
+   ]
+  }
+ ],
+ "own": {
+  "caption": "Choose one view yourself: a person met in the camp, a beast and an angle, or a fight from where you like. Get it from the game and judge it as you judged the pairs. Say what you chose and why.",
+  "html": "<p>Run these from the root of the Nalati repo (node 22+, ffmpeg, agent-browser). They use untouched V1, the main checkout's <code>.control/dist</code>, served on a free port above 26184, under the media kit's <code>?media</code> mode (fresh save, seeded random, fixed 60 Hz clock); the tools put that mode in, so a plain browser will not do.</p><p><b>A face</b> (person: elder, smith, healer, hunter, bard, trader, shepherd, child_aruzhan, child_timur, kokpar_master, race_steward, horsemaster, eagle_hunter):</p><pre>node tools/compare/capture.mjs --control --scene compare/face --out /tmp/face.jpg \\\n  --opts '{\"person\":\"bard\",\"dist\":2,\"fov\":30,\"hour\":13}'</pre><p><b>Beasts</b> (kinds: wolf, wolf_yearling, wolf_hunter, boar, leopard, raider, stone, ghost, wight and the rest of V1's enemy ids), at the distance and hour you choose:</p><pre>node tools/compare/capture.mjs --control --scene compare/beasts --out /tmp/my-view.mp4 --secs 8 \\\n  --opts '{\"kinds\":[\"wolf\",\"leopard\"],\"dist\":20,\"height\":1.3,\"hour\":19.4,\"at\":[175,-140]}'</pre><p><b>Wolves coming</b> through grass, on a phone: <code>--scene compare/wolves --view p --opts '{\"hour\":13,\"mounted\":false,\"n\":3,\"far\":22}'</code>. <b>A fight</b>: <code>--scene compare/fight --view p --hud --opts '{\"way\":\"sabre\"}'</code>.</p><p><b>Or play it yourself</b> at 402 by 874 as a phone, in the saddle on the Kings Road; to meet the people, start at the camp with <code>--at 30,120,3.4</code> (or where <code>--at x,z,yaw</code> and <code>--hour</code> say); from then on the game runs in real time and only your input moves it:</p><pre>node tools/compare/ride.mjs [--at &lt;x,z,yaw&gt;] [--hour &lt;h&gt;]</pre><p>It reads commands on its standard input: <code>walk &lt;secs&gt; [px]</code> pushes the left thumb's stick up px (default 16; past about 17 px he trots, at the rim, 56 px, he gallops); <code>steer &lt;secs&gt; &lt;dx&gt; &lt;dy&gt;</code> holds the stick anywhere; <code>look &lt;dx&gt; &lt;dy&gt;</code> drags the right thumb to turn the camera; <code>tap &lt;x&gt; &lt;y&gt;</code> touches the screen there (a HUD button); <code>key &lt;code&gt; &lt;secs&gt;</code> holds a key; <code>shot &lt;file.png&gt;</code> takes a screenshot; <code>quit</code> ends it.</p>"
+ }
+}
