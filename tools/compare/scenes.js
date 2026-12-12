@@ -181,7 +181,8 @@ window.COMPARE_MORE = (() => {
       const p = g.people.list.find((q) => q.id === o.person);
       if (!p) throw new Error('no person ' + o.person + ' (have ' + g.people.list.map((q) => q.id).join(', ') + ')');
       const fx = Math.sin(p.home), fz = Math.cos(p.home);
-      const eye = p.top * o.eye;
+      // a seated habit (the akyn at the fire) holds the head lower: the lens goes down with it
+      const eye = p.top * o.eye * (p.habit === 'sit' ? 0.62 : 1);
       A.place(p.x + fx * (o.dist + 1.6), p.z + fz * (o.dist + 1.6), p.home + Math.PI);
       g.steed.visible = false;
       M.cam({ pos: [p.x + fx * o.dist, p.y + eye, p.z + fz * o.dist], at: [p.x, p.y + eye - 0.05, p.z], fov: o.fov });
@@ -252,7 +253,11 @@ window.COMPARE_MORE = (() => {
       wolves._foes = [];
       for (let i = 0; i < o.n; i++) {
         const t = (i - (o.n - 1) / 2) * 3.5;
-        wolves._foes.push(A.spawn(o.kind, x + fx * (o.far + (i % 2) * 2) + rx * t, z + fz * (o.far + (i % 2) * 2) + rz * t, { yaw: yaw + Math.PI }));
+        const w = A.spawn(o.kind, x + fx * (o.far + (i % 2) * 2) + rx * t, z + fz * (o.far + (i % 2) * 2) + rz * t, { yaw: yaw + Math.PI });
+        // a wolf set down by day sleeps unless provoked (src/game/ai/beasts.ts):
+        // these have found the rider, as a pack sent at the flock has
+        if (w) w.mem.provoked = 1;
+        wolves._foes.push(w);
       }
       M.cam({ yaw: Math.atan2(-fx, -fz) + o.camYaw, pitch: o.pitch, zoom: o.zoom });
       finish(M, A, o);

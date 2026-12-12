@@ -98,8 +98,19 @@ export async function plant(opts) {
   const takes = [['clean', ''], [opts.fault, opts.fault]];
   if (opts.repeat) takes.push(['clean-2', '']);
   const info = {};
+  // The game reports ready after a number of frames that the page's load sets
+  // (one more or fewer, take to take), and everything it simulated before
+  // then (the weather's gusts, which bend all the grass) is that many frames
+  // on. Two takes are the same picture only when they were staged on the same
+  // frame, so a take staged on another frame than the clean one is taken
+  // again, up to five times.
   for (const [name, fault] of takes) {
-    info[name] = await capture({ ...base, fault, out: join(out, name + ext), frames: fr(name) });
+    for (let t = 0; t < 5; t++) {
+      info[name] = await capture({ ...base, fault, out: join(out, name + ext), frames: fr(name) });
+      if (name === 'clean' || info[name].first.frame === info.clean.first.frame) break;
+      log(`plant: ${name} staged at frame ${info[name].first.frame}, the clean take at ${info.clean.first.frame}: taken again`);
+    }
+    if (name !== 'clean' && info[name].first.frame !== info.clean.first.frame) throw new Error(`${name}: never staged on the clean take's frame (${info.clean.first.frame})`);
   }
   const report = { fault: opts.fault, planted: info[opts.fault].fault, cam: opts.cam, distM: opts.distM, fov: opts.fov, secs: opts.secs, at: new Date().toISOString() };
   report.diff = diffTakes(fr('clean'), fr(opts.fault), w, h, join(out, `diff-${opts.fault}.png`));

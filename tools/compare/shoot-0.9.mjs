@@ -61,8 +61,10 @@ const SHOTS = [
   // people and beasts
   ...PEOPLE.map((p) => ({ page: 'people-beasts', id: 'b4-face-' + p, scene: 'compare/face', opts: { person: p }, size: [384, 360], still: true, part: 'b4-faces',
     what: `${p}'s face, 2 m, lens at the eyes, fov 30, 13:00` })),
-  { page: 'people-beasts', id: 'b5-plate', scene: 'compare/beasts', opts: { at: [175, -140], height: 1.3, fov: 42 }, secs: 8,
-    what: 'seven kinds (wolf, boar, leopard, horse thief, balbal, rider of the Host, wight) in a row 4.5 m apart, 20 m from a low lens (1.3 m) that faces the sun at 19:24, the Sky Meadow' },
+  { page: 'people-beasts', id: 'b5-plate', scene: 'compare/beasts', opts: { at: [175, -140], height: 2.4, fov: 36, gap: 4, lead: 0.3 }, still: true,
+    what: 'seven kinds (wolf, boar, leopard, horse thief, balbal, rider of the Host, wight) in a row 4 m apart as they are set down, 20 m from a lens 2.4 m up that faces the sun at 19:24, the Sky Meadow (a still: V1 beasts walk off or sink into the grass within seconds)' },
+  { page: 'people-beasts', id: 'b5-wolf-walk', scene: 'compare/beasts', opts: { at: [175, -140], kinds: ['wolf'], height: 2.4, fov: 30, lead: 0.5 }, secs: 8,
+    what: 'one wolf left to itself 20 m from a lens 2.4 m up that faces the sun at 19:24, the Sky Meadow' },
   { page: 'people-beasts', id: 'b6-grass-1300', scene: 'compare/wolves', view: 'p', opts: { hour: 13, mounted: false }, secs: 8, plant: 'windup',
     what: 'three wolves coming at the rider on foot through the tall grass of Wolf Meadows from 22 m, V1\'s own foot camera, 402x874, HUD off, 13:00; the rider cannot die' },
   { page: 'people-beasts', id: 'b6-grass-2130', scene: 'compare/wolves', view: 'p', opts: { hour: 21.5, mounted: true, zoom: 1.2 }, secs: 8,
@@ -73,16 +75,16 @@ const SHOTS = [
     what: 'the same fight won from the saddle with the bow, drawn and loosed riding in, V1\'s camera, 402x874, HUD on' },
 
   // ground, light, weather and wind
-  { page: 'ground-light', id: 'b7-grass-pan', scene: 'compare/lens', opts: { pos: [-34, 1.0, 150], at: [-30, 0.3, 150], fov: 50, pan: 30, panSecs: 8, hour: 13 }, secs: 8,
-    what: 'the grass at 2 m at the corner\'s anchor E (wolf\'s grass), a lens 1 m up turning 30 degrees in 8 s, fov 50, 13:00' },
+  { page: 'ground-light', id: 'b7-grass-pan', scene: 'compare/lens', opts: { pos: [-100, 1.2, 84], at: [-96, 0.5, 84], fov: 50, pan: 30, panSecs: 8, hour: 13 }, secs: 8,
+    what: 'the tall grass of Wolf Meadows at 2 m, a lens 1.2 m up turning 30 degrees in 8 s, fov 50, 13:00' },
   { page: 'ground-light', id: 'b8-road-ride', scene: 'compare/ride', view: 'p', opts: { ...RIVER, gait: 'canter', cam: 'game', pitch: -0.1, zoom: 1 }, secs: 8,
     what: 'a played stretch of the River Road south from the crossroads at a canter, V1\'s riding camera, 402x874, HUD off, 10:30' },
   { page: 'ground-light', id: 'b8-yurt-8m', scene: 'compare/lens', opts: { pos: [46, 1.6, 90], at: [46, 1.6, 80], fov: 50, hour: 13 }, still: true,
     what: 'the elder\'s yurt at about 8 m, lens 1.6 m up, fov 50, 13:00' },
   ...[[8, '0800'], [13, '1300'], [18.5, '1830'], [21.5, '2130']].map(([h, n]) => ({ page: 'ground-light', id: 'b9-walk-' + n, scene: 'compare/walk', opts: { cam: 'side', dist: 10, fov: 40, hour: h }, secs: 8, ...(n === '1830' ? { plant: 'shadow' } : {}),
     what: `V1's bare horse at a walk, side-on, 10 m (0.3's walk), at ${n.slice(0, 2)}:${n.slice(2)}, clock frozen` })),
-  { page: 'ground-light', id: 'b10-storm-close', scene: 'compare/ride', view: 'p', opts: { start: [60, 40], heading: -PI / 2, gait: 'canter', cam: 'game', pitch: -0.04, zoom: 1.2, hour: 15, storm: [-120, 40, 90] }, secs: 8,
-    what: 'riding west at a canter toward a storm cell 180 m ahead (centre), V1\'s riding camera, 402x874, HUD off, 15:00' },
+  { page: 'ground-light', id: 'b10-storm-close', scene: 'compare/ride', view: 'p', opts: { start: [60, 40], heading: -PI / 2, gait: 'canter', cam: 'game', pitch: -0.04, zoom: 1.2, hour: 15, storm: [-60, 40, 90] }, secs: 8,
+    what: 'riding west at a canter into a storm cell (centre 120 m ahead, 90 m across: the rain starts about 4 s in), V1\'s riding camera, 402x874, HUD off, 15:00' },
   { page: 'ground-light', id: 'b11-gust', scene: 'compare/lens', opts: { pos: [38, 1.5, 111], at: [38, 1.2, 100], fov: 50, horse: [42, 101, PI / 2], weather: 'rain', hour: 13 }, secs: 8,
     what: 'a fixed lens 10 m side-on to the westerly at the camp fire: grass, the horse standing loose, the fire\'s smoke, rain over the camp, 13:00' },
 
@@ -109,7 +111,7 @@ const NONE = {
 };
 const PARTS = {
   B4: 'V1\'s people do not walk: each stands at its spot with an idle habit (src/play/people.ts), so the walks of B4 are V1 has none; the faces are shot.',
-  B10: 'V1\'s storm is a cell that forms within a few hundred metres and darkens the sky only as it nears (src/play/skylife.ts Weather): the three-minute watch is V1 has none; its 10 s close is shot.',
+  B10: 'V1\'s storm is a cell that forms within a few hundred metres and darkens the sky only under its rain (src/play/skylife.ts Weather): the three-minute watch is V1 has none; its 10 s close is shot.',
 };
 
 // ---------------------------------------------------------------- the pages
@@ -167,7 +169,8 @@ const PAGES = {
     pairs: [
       cmp('B4', 'Faces at about 2 m: one side is thirteen people of one game, each face on; the other two faces of another.', { src: out('people-beasts', 'b4-faces.jpg'), copy: cop('people-beasts', 'b4-faces.jpg'), note: 'ours: V1, the thirteen people\'s faces at 2 m, 13:00, tiled 5 by 3 in the order ' + PEOPLE.join(', ') + '; shoot-0.9.mjs --shoot --only b4-faces' }, ref(R('rdr2-faces-1m-pair-01'), '1 m, two faces')),
       cmp('B4', 'Faces at about 2 to 3 m.', { src: out('people-beasts', 'b4-faces.jpg'), copy: cop('people-beasts', 'b4-faces.jpg'), note: 'ours: the same tile of thirteen faces' }, ref(R('bdo-faces-3m-duo-01'), '3 m, two faces')),
-      cmp('B5', 'Animals against the light at about 20 m, standing and walking.', ours('b5-plate'), ref(R('film-wolf-20m-pond-walk-01'), '20 m, a wolf walking, a still')),
+      cmp('B5', 'Animals standing against the low sun at about 20 m. Name each kind you see.', ours('b5-plate'), ref(R('film-wolf-20m-pond-stand-01'), '20 m, a wolf standing, a still')),
+      cmp('B5', 'An animal at about 20 m, left to itself, against the light.', ours('b5-wolf-walk'), ref(R('film-wolf-20m-pond-walk-01'), '20 m, a wolf walking, a still')),
       cmp('B6', 'Wolves in tall grass, by day, on a phone\'s frame. Say what the animals are about to do, and when you knew.', ours('b6-grass-1300'), ref(R('film-wolf-15m-grass-hide-01', true), '15 m, a wolf half hidden in grass, phone crop'), P),
       cmp('B6', 'A rider at night, on a phone\'s frame. Say what is coming, and when you knew.', ours('b6-grass-2130'), ref(R('rdr2-rider-6m-dark-silhouette-01', true), '6 m, a dark rider, almost no light, phone crop'), P),
       cmp('B14', 'A fight, on a phone\'s frame: one way of winning it.', ours('b14-sabre'), ref(R('wwm-fight-8m-night-01', true), '8 m, a sword fight in night grass, phone crop'), P),
