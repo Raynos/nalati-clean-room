@@ -148,17 +148,16 @@ Codex's limit is hit, a second fresh Opus session stands in. The
 answer is then filed as "one model only", and no bar is frozen as a
 reference on it.
 
-**Fable.** Jake has kept his rule that graphics work is Fable's. So
-the horse lane and the look lane run on Fable 5.2, two sessions at
-most at once, each started with its model and effort written into
-the call. The horse runs at extra high effort: it is a bounded job
-where care in each try pays most. The look runs at high: its loop
-has no limit of rounds, and high buys more of them. They are among the five. Where an
-order asks for competing candidates, each session makes one and the
-reviewers choose blind. Nothing else runs on Fable: not you, not a
-reviewer, not any other lane. If Fable is over its limit, the lane
-runs on Opus at high effort, the stage report says so, and nothing
-waits.
+**Fable.** Jake has kept his rule that graphics work is Fable's. So the
+horse lane and the look lane run on Fable 5.2, two sessions at most at
+once, each started with its model and effort written into the call. The
+horse runs at extra high effort: it is a bounded job where care in each
+try pays most. The look runs at high: its loop has no limit of rounds,
+and high buys more of them. They are among the five. Where an order asks
+for competing candidates, each session makes one and the reviewers
+choose blind. Nothing else runs on Fable: not you, not a reviewer, not
+any other lane. If Fable is over its limit, the lane runs on Opus at
+high effort, the stage report says so, and nothing waits.
 
 **The Codex worker.** The graphics bible's section 11.10 gives
 targets and gap lists to one Codex session under `hc`, on

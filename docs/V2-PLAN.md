@@ -1126,21 +1126,21 @@ restart it, so main is always left working. I commit and push as
 early and as often as the work needs. No session both builds a thing
 and judges it. Each stage ends on a better game than the one before.
 
-**Who builds.** Jake has asked that the build be led by Opus 5.5 at
-high effort, not by the Fable session that wrote this plan. He
-starts it in a fresh session, which has these files and nothing of
-the planning talk. So the builder is not the director, and a plan that leaves its hard choices
-to the builder's taste gets built at the builder's taste. The
-builder's book, `docs/V2-BUILD.md`, closes that gap. It turns each
-stage below into orders that end in a check. It settles the choices
-this plan left open. It gives a specification for each system in
-section 10 and the beats of all sixteen chapters. And it says which
-model does which work: Opus at high effort to build and to judge,
-Opus at medium for work that is fully specified, Sonnet to fetch,
-measure and ship, and Fable for the horse and the look alone. At
-most five sessions run at once besides the lead, two of them Fable
-at most. Where the builder needs taste it makes three candidates and
-my reviewers choose; it never picks between its own.
+**Who builds.** Jake has asked that the build be led by Opus 5.5 at high
+effort, not by the Fable session that wrote this plan. He starts it in a
+fresh session, which has these files and nothing of the planning talk.
+So the builder is not the director, and a plan that leaves its hard
+choices to the builder's taste gets built at the builder's taste. The
+builder's book, `docs/V2-BUILD.md`, closes that gap. It turns each stage
+below into orders that end in a check. It settles the choices this plan
+left open. It gives a specification for each system in section 10 and
+the beats of all sixteen chapters. And it says which model does which
+work: Opus at high effort to build and to judge, Opus at medium for work
+that is fully specified, Sonnet to fetch, measure and ship, and Fable
+for the horse and the look alone. At most five sessions run at once
+besides the lead, two of them Fable at most. Where the builder needs
+taste it makes three candidates and my reviewers choose; it never picks
+between its own.
 
 **0. The instrument.** Before anything is built, the means of
 telling good from excellent.
