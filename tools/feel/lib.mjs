@@ -29,7 +29,7 @@ export function controlDist() {
   return dist;
 }
 
-async function freePort(from = 26185) {
+export async function freePort(from = 26185) {
   for (let p = from; p < from + 200; p++) {
     const ok = await new Promise((done) => {
       const s = createServer().once('error', () => done(false)).once('listening', () => s.close(() => done(true)));
@@ -42,7 +42,11 @@ async function freePort(from = 26185) {
 
 /** vite preview on the control; returns { url, stop } */
 export async function serveControl() {
-  const dist = controlDist();
+  return serveDist(controlDist());
+}
+
+/** vite preview on any built game (the control, or our build's dist/); returns { url, port, stop, rev } */
+export async function serveDist(dist) {
   const port = await freePort();
   const child = spawn(join(ROOT, 'node_modules/.bin/vite'), ['preview', '--outDir', dist, '--port', String(port), '--strictPort', '--host', '127.0.0.1'],
     { cwd: ROOT, stdio: 'ignore', detached: true });
@@ -50,7 +54,7 @@ export async function serveControl() {
   const stop = () => { try { process.kill(-child.pid, 'SIGTERM'); } catch { /* gone */ } };
   process.once('exit', stop);
   for (let i = 0; i < 150; i++) {
-    try { if ((await fetch(url)).ok) return { url, port, stop, rev: readFileSync(join(dist, 'REV'), 'utf8').trim() }; } catch { /* not up yet */ }
+    try { if ((await fetch(url)).ok) return { url, port, stop, rev: existsSync(join(dist, 'REV')) ? readFileSync(join(dist, 'REV'), 'utf8').trim() : 'build' }; } catch { /* not up yet */ }
     await sleep(100);
   }
   stop();
@@ -60,9 +64,10 @@ export async function serveControl() {
 /**
  * Open the control in a fresh browser session, boot it under ?media, load the
  * page side and run its setup. Returns { P, session, setup, eval, key, close }.
+ * Other machines (the turntable, the motion boards) name their own session and
+ * the page files to load after tools/feel/page.js, and run their own setup.
  */
-export async function openGame(url, { view = 'p', run = 1, noSetup = false } = {}) {
-  const session = `nalati-bot-${process.pid}-${run}`;
+export async function openGame(url, { view = 'p', run = 1, noSetup = false, session = `nalati-bot-${process.pid}-${run}`, pages = ['tools/feel/page.js'] } = {}) {
   const adapterSrc = readFileSync(join(ROOT, 'tools/media/adapter.js'), 'utf8');
   const adapter = new Function('window', adapterSrc + '\n;return window.MEDIA_ADAPTER;')({});
   const [w, h, dpr] = adapter.views[view];
@@ -90,7 +95,7 @@ export async function openGame(url, { view = 'p', run = 1, noSetup = false } = {
       await sleep(500);
     }
     await P.eval(adapterSrc + '\n;0');
-    await P.eval(readFileSync(join(ROOT, 'tools/feel/page.js'), 'utf8') + '\n;0');
+    for (const page of pages) await P.eval(readFileSync(join(ROOT, page), 'utf8') + '\n;0');
     // a long page promise is not awaited over the protocol (an awaited evaluate
     // can stall the frame pump); it is started, and its answer polled for
     const ev = async (expr, ms = 600000) => {
