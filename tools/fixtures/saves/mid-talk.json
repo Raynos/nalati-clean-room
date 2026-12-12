@@ -1,0 +1,25 @@
+{
+ "id": "mid-talk",
+ "kind": "save",
+ "why": "the middle of a step of kind talk",
+ "chapter": "mq_arrival",
+ "step": 1,
+ "stepText": "Find Grandfather Sarybai at the Elder's Yurt",
+ "stepKind": "talk",
+ "counts": [
+  0
+ ],
+ "level": 1,
+ "botSecs": 27.1,
+ "at": {
+  "x": 30.81,
+  "z": 110.96,
+  "room": ""
+ },
+ "mounted": false,
+ "hour": 9.19,
+ "made": "2026-12-12T21:01:10.240Z",
+ "keys": {
+  "nalati.save.v2": "{\"v\":2,\"world\":\"b9d2b162c8c831fb\",\"core\":\"8c4c6fc570500334\",\"savedAt\":1797109265241,\"state\":{\"level\":1,\"xp\":50,\"tenge\":7,\"bag\":{\"kumis\":3,\"baursak\":2},\"gear\":{\"coat\":\"coat_felt\",\"boots\":\"boots_felt\"},\"buffs\":[],\"quests\":{\"mq_arrival\":{\"id\":\"mq_arrival\",\"step\":1,\"counts\":[0],\"done\":false}},\"completions\":{},\"tracked\":\"mq_arrival\",\"flags\":[],\"discovered\":[\"gate_south\",\"gate_north\",\"gate_east\",\"gate_west\",\"start\",\"bridge\",\"camp\",\"crossroads\",\"healer_yurt\",\"smith\"],\"pickups\":[],\"pickupKinds\":{},\"medals\":{},\"best\":{},\"board\":[],\"stock\":{},\"happenings\":{},\"kills\":{},\"blobs\":{\"where\":{\"x\":30.810551284262772,\"z\":110.96015236019662,\"yaw\":4.6755184778578665,\"hour\":9.192938739392623,\"hp\":110},\"eagle\":{\"marks\":[]},\"director\":{\"v\":1,\"viewed\":[]}},\"playTime\":27.111630666618726}}"
+ }
+}

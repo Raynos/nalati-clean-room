@@ -1,0 +1,25 @@
+{
+ "id": "mid-reach",
+ "kind": "save",
+ "why": "the middle of a step of kind reach",
+ "chapter": "mq_arrival",
+ "step": 0,
+ "stepText": "Follow the River Road north to Aq Bulaq Camp",
+ "stepKind": "reach",
+ "counts": [
+  0
+ ],
+ "level": 1,
+ "botSecs": 8,
+ "at": {
+  "x": -6.66,
+  "z": 179.41,
+  "room": ""
+ },
+ "mounted": false,
+ "hour": 8.85,
+ "made": "2026-12-12T21:01:06.368Z",
+ "keys": {
+  "nalati.save.v2": "{\"v\":2,\"world\":\"b9d2b162c8c831fb\",\"core\":\"8c4c6fc570500334\",\"savedAt\":1797109264058,\"state\":{\"level\":1,\"xp\":0,\"tenge\":15,\"bag\":{\"kumis\":2,\"baursak\":2},\"gear\":{\"coat\":\"coat_felt\",\"boots\":\"boots_felt\"},\"buffs\":[],\"quests\":{\"mq_arrival\":{\"id\":\"mq_arrival\",\"step\":0,\"counts\":[0],\"done\":false}},\"completions\":{},\"tracked\":\"mq_arrival\",\"flags\":[],\"discovered\":[\"gate_south\",\"gate_north\",\"gate_east\",\"gate_west\",\"start\",\"bridge\",\"camp\",\"crossroads\"],\"pickups\":[],\"pickupKinds\":{},\"medals\":{},\"best\":{},\"board\":[],\"stock\":{},\"happenings\":{},\"kills\":{},\"blobs\":{\"where\":{\"x\":-6.655917403837805,\"z\":179.4085560795436,\"yaw\":3.9265757716435017,\"hour\":8.846575103029302,\"hp\":110},\"eagle\":{\"marks\":[]},\"director\":{\"v\":1,\"viewed\":[]}},\"playTime\":8.061630666618962}}"
+ }
+}

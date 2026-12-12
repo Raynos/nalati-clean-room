@@ -1,0 +1,25 @@
+{
+ "id": "start-mq_courier",
+ "kind": "save",
+ "why": "the start of the chapter",
+ "chapter": "mq_courier",
+ "step": 0,
+ "stepText": "Ride to Aq Bulaq and report to Grandfather Sarybai",
+ "stepKind": "talk",
+ "counts": [
+  0
+ ],
+ "level": 4,
+ "botSecs": 262.7,
+ "at": {
+  "x": 160.8,
+  "z": -149.28,
+  "room": ""
+ },
+ "mounted": true,
+ "hour": 13.41,
+ "made": "2026-12-12T21:02:03.664Z",
+ "keys": {
+  "nalati.save.v2": "{\"v\":2,\"world\":\"b9d2b162c8c831fb\",\"core\":\"8c4c6fc570500334\",\"savedAt\":1797109279975,\"state\":{\"level\":4,\"xp\":17,\"tenge\":219,\"bag\":{\"kumis\":8,\"baursak\":2,\"wolf_pelt\":7,\"wolf_fang\":7,\"jav_reed\":1},\"gear\":{\"coat\":\"coat_felt\",\"boots\":\"boots_felt\",\"melee\":\"sabre_iron\",\"ranged\":\"bow_recurve\",\"saddle\":\"saddle_plain\"},\"buffs\":[],\"quests\":{\"mq_arrival\":{\"id\":\"mq_arrival\",\"step\":1,\"counts\":[1],\"done\":true},\"mq_wolves\":{\"id\":\"mq_wolves\",\"step\":1,\"counts\":[1],\"done\":true},\"mq_bow\":{\"id\":\"mq_bow\",\"step\":3,\"counts\":[1],\"done\":true},\"mq_horse\":{\"id\":\"mq_horse\",\"step\":3,\"counts\":[1],\"done\":true},\"hap_wolf_raid\":{\"id\":\"hap_wolf_raid\",\"step\":0,\"counts\":[0],\"done\":false},\"mq_courier\":{\"id\":\"mq_courier\",\"step\":0,\"counts\":[0],\"done\":false}},\"completions\":{\"mq_arrival\":1,\"mq_wolves\":1,\"mq_bow\":1,\"mq_horse\":1},\"tracked\":\"mq_courier\",\"flags\":[\"unlock:bow\",\"unlock:horse\"],\"discovered\":[\"gate_south\",\"gate_north\",\"gate_east\",\"gate_west\",\"start\",\"bridge\",\"camp\",\"crossroads\",\"healer_yurt\",\"smith\",\"ribbon_pole\",\"elder_yurt\",\"kokpar_field\",\"wolf_meadows\",\"bounty_board\",\"sky_rim\",\"sky_grasslands\",\"herd_range\",\"herd_yurt\",\"storm_ground\"],\"pickups\":[],\"pickupKinds\":{},\"medals\":{},\"best\":{},\"board\":[],\"stock\":{},\"happenings\":{\"hap_wolf_raid\":42.43333333333774},\"kills\":{\"wolf_yearling\":10,\"wolf\":3},\"blobs\":{\"where\":{\"x\":160.7984075373559,\"z\":-149.27612488592675,\"yaw\":0.4789351376457054,\"hour\":13.406756921207382,\"hp\":170},\"eagle\":{\"marks\":[]},\"director\":{\"v\":1,\"viewed\":[]},\"horse.name\":\"Tulpar\"},\"playTime\":258.8716306667116}}"
+ }
+}

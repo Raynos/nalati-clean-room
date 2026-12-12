@@ -1,0 +1,25 @@
+{
+ "id": "mid-tame",
+ "kind": "save",
+ "why": "the middle of a step of kind tame",
+ "chapter": "mq_horse",
+ "step": 2,
+ "stepText": "Run with the wild herd and break a stallion",
+ "stepKind": "tame",
+ "counts": [
+  0
+ ],
+ "level": 3,
+ "botSecs": 226,
+ "at": {
+  "x": 191.18,
+  "z": -139.41,
+  "room": ""
+ },
+ "mounted": false,
+ "hour": 12.74,
+ "made": "2026-12-12T21:01:53.746Z",
+ "keys": {
+  "nalati.save.v2": "{\"v\":2,\"world\":\"b9d2b162c8c831fb\",\"core\":\"8c4c6fc570500334\",\"savedAt\":1797109277675,\"state\":{\"level\":3,\"xp\":407,\"tenge\":169,\"bag\":{\"kumis\":8,\"baursak\":2,\"wolf_pelt\":7,\"wolf_fang\":7,\"jav_reed\":1},\"gear\":{\"coat\":\"coat_felt\",\"boots\":\"boots_felt\",\"melee\":\"sabre_iron\",\"ranged\":\"bow_recurve\"},\"buffs\":[],\"quests\":{\"mq_arrival\":{\"id\":\"mq_arrival\",\"step\":1,\"counts\":[1],\"done\":true},\"mq_wolves\":{\"id\":\"mq_wolves\",\"step\":1,\"counts\":[1],\"done\":true},\"mq_bow\":{\"id\":\"mq_bow\",\"step\":3,\"counts\":[1],\"done\":true},\"mq_horse\":{\"id\":\"mq_horse\",\"step\":2,\"counts\":[0],\"done\":false},\"hap_wolf_raid\":{\"id\":\"hap_wolf_raid\",\"step\":0,\"counts\":[0],\"done\":false}},\"completions\":{\"mq_arrival\":1,\"mq_wolves\":1,\"mq_bow\":1},\"tracked\":\"mq_horse\",\"flags\":[\"unlock:bow\"],\"discovered\":[\"gate_south\",\"gate_north\",\"gate_east\",\"gate_west\",\"start\",\"bridge\",\"camp\",\"crossroads\",\"healer_yurt\",\"smith\",\"ribbon_pole\",\"elder_yurt\",\"kokpar_field\",\"wolf_meadows\",\"bounty_board\",\"sky_rim\",\"sky_grasslands\",\"herd_range\",\"herd_yurt\"],\"pickups\":[],\"pickupKinds\":{},\"medals\":{},\"best\":{},\"board\":[],\"stock\":{},\"happenings\":{\"hap_wolf_raid\":79.13333333333566},\"kills\":{\"wolf_yearling\":10,\"wolf\":3},\"blobs\":{\"where\":{\"x\":191.1842344443382,\"z\":-139.40783800274437,\"yaw\":2.9773393760042044,\"hour\":12.739484193935262,\"hp\":150},\"eagle\":{\"marks\":[]},\"director\":{\"v\":1,\"viewed\":[]}},\"playTime\":222.17163066668732}}"
+ }
+}

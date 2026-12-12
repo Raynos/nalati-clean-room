@@ -1,0 +1,26 @@
+{
+ "id": "mid-kill-flag",
+ "kind": "save",
+ "why": "the middle of a step of kind kill+flag",
+ "chapter": "mq_barrow",
+ "step": 1,
+ "stepText": "Fight through the Hall of the Forty",
+ "stepKind": "kill+flag",
+ "counts": [
+  3,
+  0
+ ],
+ "level": 13,
+ "botSecs": 1023.4,
+ "at": {
+  "x": 109.98,
+  "z": 45.67,
+  "room": "antechamber"
+ },
+ "mounted": false,
+ "hour": 2.65,
+ "made": "2026-12-12T21:04:59.329Z",
+ "keys": {
+  "nalati.save.v2": "{\"v\":2,\"world\":\"b9d2b162c8c831fb\",\"core\":\"8c4c6fc570500334\",\"savedAt\":1797109327508,\"state\":{\"level\":13,\"xp\":171,\"tenge\":1222,\"bag\":{\"baursak\":2,\"wolf_pelt\":8,\"wolf_fang\":8,\"jav_reed\":1,\"arrowhead\":6,\"stolen_silver\":1,\"sabre_iron\":1,\"boots_felt\":1,\"leopard_claw\":2,\"leopard_pelt\":1,\"stone_shard\":10,\"trophy_moss\":1,\"watcher_eye\":2,\"jav_ash\":1,\"trophy_captain\":1,\"seal_watchers\":1,\"kurt\":3,\"pale_hair\":7,\"grave_gold\":1,\"trophy_bek\":1,\"horn_host\":1,\"kumis_old\":4,\"bow_recurve\":1,\"coat_felt\":1,\"saddle_plain\":1,\"trophy_storm\":1,\"jav_thunder\":1,\"fulgurite\":2,\"spear_courier\":1,\"spear_bek\":1,\"boots_riding\":1,\"storm_heart\":1,\"draught\":2,\"charm_owl\":1},\"gear\":{\"coat\":\"coat_quilted\",\"boots\":\"boots_host\",\"melee\":\"axe_watcher\",\"ranged\":\"bow_sinew\",\"saddle\":\"saddle_silver\",\"bridle\":\"bridle_wind\",\"charm\":\"charm_storm\",\"hat\":\"hat_fox\",\"blanket\":\"blanket_felt\"},\"buffs\":[],\"quests\":{\"mq_arrival\":{\"id\":\"mq_arrival\",\"step\":1,\"counts\":[1],\"done\":true},\"mq_wolves\":{\"id\":\"mq_wolves\",\"step\":1,\"counts\":[1],\"done\":true},\"mq_bow\":{\"id\":\"mq_bow\",\"step\":3,\"counts\":[1],\"done\":true},\"mq_horse\":{\"id\":\"mq_horse\",\"step\":3,\"counts\":[1],\"done\":true},\"mq_courier\":{\"id\":\"mq_courier\",\"step\":3,\"counts\":[1],\"done\":true},\"mq_eagle\":{\"id\":\"mq_eagle\",\"step\":4,\"counts\":[1],\"done\":true},\"mq_stones\":{\"id\":\"mq_stones\",\"step\":3,\"counts\":[1],\"done\":true},\"mq_riders\":{\"id\":\"mq_riders\",\"step\":4,\"counts\":[1],\"done\":true},\"mq_storm\":{\"id\":\"mq_storm\",\"step\":3,\"counts\":[1],\"done\":true},\"hap_ghost_procession\":{\"id\":\"hap_ghost_procession\",\"step\":0,\"counts\":[0],\"done\":false},\"mq_barrow\":{\"id\":\"mq_barrow\",\"step\":1,\"counts\":[1,0],\"done\":false}},\"completions\":{\"mq_arrival\":1,\"mq_wolves\":1,\"mq_bow\":1,\"mq_horse\":1,\"mq_courier\":1,\"mq_eagle\":1,\"mq_stones\":1,\"mq_riders\":1,\"mq_storm\":1},\"tracked\":\"mq_barrow\",\"flags\":[\"unlock:bow\",\"unlock:horse\",\"unlock:eagle\",\"storm:summon\",\"storm:broken\",\"barrow:open\"],\"discovered\":[\"gate_south\",\"gate_north\",\"gate_east\",\"gate_west\",\"start\",\"bridge\",\"camp\",\"crossroads\",\"healer_yurt\",\"smith\",\"ribbon_pole\",\"elder_yurt\",\"kokpar_field\",\"wolf_meadows\",\"bounty_board\",\"sky_rim\",\"sky_grasslands\",\"herd_range\",\"herd_yurt\",\"storm_ground\",\"race_sky\",\"dragon_climb\",\"race_valley\",\"lotus_mouth\",\"eagle_hut\",\"panlong\",\"leopard_crags\",\"kurgan_field\",\"great_mound\",\"stone_ring\",\"riders_ridge\",\"ridge_cairn\",\"campfire\",\"barrow_door\"],\"pickups\":[],\"pickupKinds\":{},\"medals\":{\"courier_lotus\":\"gold\"},\"best\":{\"courier_lotus\":25.93},\"board\":[],\"stock\":{\"smith:saddle_silver\":0},\"happenings\":{\"hap_ghost_procession\":141.11533333330257},\"kills\":{\"wolf_yearling\":10,\"wolf\":5,\"raider\":4,\"leopard\":3,\"leopard_snow\":1,\"raider_robber\":1,\"stone\":4,\"stone_spear\":2,\"stone_rare\":1,\"stone_captain\":1,\"ghost\":3,\"ghost_lancer\":2,\"ghost_bek\":1,\"storm_walker\":1,\"wight\":1},\"blobs\":{\"where\":{\"x\":112,\"z\":68.5,\"yaw\":0,\"hour\":2.6524054060471016,\"hp\":352},\"eagle\":{\"marks\":[\"waking_stone_1\",\"waking_stone_2\",\"waking_stone_3\",\"waking_stone_5\",\"waking_stone_4\"]},\"director\":{\"v\":1,\"viewed\":[]},\"horse.name\":\"Tulpar\"},\"playTime\":987.3822973327563}}"
+ }
+}

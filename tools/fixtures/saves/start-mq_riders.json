@@ -1,0 +1,25 @@
+{
+ "id": "start-mq_riders",
+ "kind": "save",
+ "why": "the start of the chapter, its first step already met",
+ "chapter": "mq_riders",
+ "step": 1,
+ "stepText": "Ride up onto the Ridge of Riders",
+ "stepKind": "reach",
+ "counts": [
+  0
+ ],
+ "level": 8,
+ "botSecs": 741.7,
+ "at": {
+  "x": 46.81,
+  "z": 82.16,
+  "room": ""
+ },
+ "mounted": false,
+ "hour": 21.85,
+ "made": "2026-12-12T21:03:52.651Z",
+ "keys": {
+  "nalati.save.v2": "{\"v\":2,\"world\":\"b9d2b162c8c831fb\",\"core\":\"8c4c6fc570500334\",\"savedAt\":1797109309908,\"state\":{\"level\":8,\"xp\":2086,\"tenge\":1146,\"bag\":{\"kumis\":3,\"baursak\":2,\"wolf_pelt\":7,\"wolf_fang\":7,\"jav_reed\":1,\"arrowhead\":6,\"stolen_silver\":1,\"sabre_iron\":1,\"boots_felt\":1,\"leopard_claw\":2,\"leopard_pelt\":1,\"stone_shard\":10,\"trophy_moss\":1,\"watcher_eye\":2,\"jav_ash\":1,\"trophy_captain\":1,\"axe_watcher\":1,\"seal_watchers\":1,\"kurt\":3},\"gear\":{\"coat\":\"coat_felt\",\"boots\":\"boots_riding\",\"melee\":\"spear_courier\",\"ranged\":\"bow_recurve\",\"saddle\":\"saddle_plain\",\"bridle\":\"bridle_wind\",\"charm\":\"charm_owl\"},\"buffs\":[],\"quests\":{\"mq_arrival\":{\"id\":\"mq_arrival\",\"step\":1,\"counts\":[1],\"done\":true},\"mq_wolves\":{\"id\":\"mq_wolves\",\"step\":1,\"counts\":[1],\"done\":true},\"mq_bow\":{\"id\":\"mq_bow\",\"step\":3,\"counts\":[1],\"done\":true},\"mq_horse\":{\"id\":\"mq_horse\",\"step\":3,\"counts\":[1],\"done\":true},\"mq_courier\":{\"id\":\"mq_courier\",\"step\":3,\"counts\":[1],\"done\":true},\"mq_eagle\":{\"id\":\"mq_eagle\",\"step\":4,\"counts\":[1],\"done\":true},\"mq_stones\":{\"id\":\"mq_stones\",\"step\":3,\"counts\":[1],\"done\":true},\"mq_riders\":{\"id\":\"mq_riders\",\"step\":1,\"counts\":[0],\"done\":false}},\"completions\":{\"mq_arrival\":1,\"mq_wolves\":1,\"mq_bow\":1,\"mq_horse\":1,\"mq_courier\":1,\"mq_eagle\":1,\"mq_stones\":1},\"tracked\":\"mq_riders\",\"flags\":[\"unlock:bow\",\"unlock:horse\",\"unlock:eagle\"],\"discovered\":[\"gate_south\",\"gate_north\",\"gate_east\",\"gate_west\",\"start\",\"bridge\",\"camp\",\"crossroads\",\"healer_yurt\",\"smith\",\"ribbon_pole\",\"elder_yurt\",\"kokpar_field\",\"wolf_meadows\",\"bounty_board\",\"sky_rim\",\"sky_grasslands\",\"herd_range\",\"herd_yurt\",\"storm_ground\",\"race_sky\",\"dragon_climb\",\"race_valley\",\"lotus_mouth\",\"eagle_hut\",\"panlong\",\"leopard_crags\",\"kurgan_field\",\"great_mound\",\"stone_ring\"],\"pickups\":[],\"pickupKinds\":{},\"medals\":{\"courier_lotus\":\"gold\"},\"best\":{\"courier_lotus\":25.93},\"board\":[],\"stock\":{},\"happenings\":{},\"kills\":{\"wolf_yearling\":10,\"wolf\":3,\"raider\":4,\"leopard\":3,\"leopard_snow\":1,\"raider_robber\":1,\"stone\":4,\"stone_spear\":2,\"stone_rare\":1,\"stone_captain\":1},\"blobs\":{\"where\":{\"x\":46.806959035886244,\"z\":82.16383711038675,\"yaw\":-2.1326372755793352,\"hour\":21.848235709080065,\"hp\":260},\"eagle\":{\"marks\":[\"waking_stone_1\",\"waking_stone_2\",\"waking_stone_3\",\"waking_stone_5\",\"waking_stone_4\"]},\"director\":{\"v\":1,\"viewed\":[]},\"horse.name\":\"Tulpar\"},\"playTime\":723.1529639996437}}"
+ }
+}

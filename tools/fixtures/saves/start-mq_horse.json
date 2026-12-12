@@ -1,0 +1,25 @@
+{
+ "id": "start-mq_horse",
+ "kind": "save",
+ "why": "the start of the chapter",
+ "chapter": "mq_horse",
+ "step": 0,
+ "stepText": "Climb the Coiling Dragon road on foot to the Rim of the Sky",
+ "stepKind": "reach",
+ "counts": [
+  0
+ ],
+ "level": 3,
+ "botSecs": 173,
+ "at": {
+  "x": 32.97,
+  "z": 95.36,
+  "room": ""
+ },
+ "mounted": false,
+ "hour": 11.78,
+ "made": "2026-12-12T21:01:40.878Z",
+ "keys": {
+  "nalati.save.v2": "{\"v\":2,\"world\":\"b9d2b162c8c831fb\",\"core\":\"8c4c6fc570500334\",\"savedAt\":1797109274358,\"state\":{\"level\":3,\"xp\":237,\"tenge\":169,\"bag\":{\"kumis\":8,\"baursak\":2,\"wolf_pelt\":7,\"wolf_fang\":7,\"jav_reed\":1},\"gear\":{\"coat\":\"coat_felt\",\"boots\":\"boots_felt\",\"melee\":\"sabre_iron\",\"ranged\":\"bow_recurve\"},\"buffs\":[],\"quests\":{\"mq_arrival\":{\"id\":\"mq_arrival\",\"step\":1,\"counts\":[1],\"done\":true},\"mq_wolves\":{\"id\":\"mq_wolves\",\"step\":1,\"counts\":[1],\"done\":true},\"mq_bow\":{\"id\":\"mq_bow\",\"step\":3,\"counts\":[1],\"done\":true},\"mq_horse\":{\"id\":\"mq_horse\",\"step\":0,\"counts\":[0],\"done\":false}},\"completions\":{\"mq_arrival\":1,\"mq_wolves\":1,\"mq_bow\":1},\"tracked\":\"mq_horse\",\"flags\":[\"unlock:bow\"],\"discovered\":[\"gate_south\",\"gate_north\",\"gate_east\",\"gate_west\",\"start\",\"bridge\",\"camp\",\"crossroads\",\"healer_yurt\",\"smith\",\"ribbon_pole\",\"elder_yurt\",\"kokpar_field\",\"wolf_meadows\",\"bounty_board\"],\"pickups\":[],\"pickupKinds\":{},\"medals\":{},\"best\":{},\"board\":[],\"stock\":{},\"happenings\":{},\"kills\":{\"wolf_yearling\":10,\"wolf\":3},\"blobs\":{\"where\":{\"x\":32.96688113503677,\"z\":95.35712518360754,\"yaw\":1.0472006740211768,\"hour\":11.777059951511895,\"hp\":150},\"eagle\":{\"marks\":[]},\"director\":{\"v\":1,\"viewed\":[]}},\"playTime\":169.23829733331186}}"
+ }
+}
