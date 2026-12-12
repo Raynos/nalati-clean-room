@@ -1,0 +1,272 @@
+{
+ "b12-arc-ride": {
+  "page": "hands-screens",
+  "id": "b12-arc-ride",
+  "scene": "compare/screen",
+  "view": "p",
+  "hud": true,
+  "opts": {
+   "mounted": true
+  },
+  "still": true,
+  "plant": "getdown",
+  "what": "V1's phone HUD in the saddle at the camp, 402x874: the stick, the right thumb's arc of buttons",
+  "planted": "the horse button moved off the thumb arc, to the top middle",
+  "diff": {
+   "framesDiffering": 1,
+   "frames": 1,
+   "pixelsPerFrame": 3960,
+   "core": [
+    70,
+    25,
+    401,
+    638
+   ]
+  },
+  "secsTaken": 8
+ },
+ "b12-arc-foot": {
+  "page": "hands-screens",
+  "id": "b12-arc-foot",
+  "scene": "compare/screen",
+  "view": "p",
+  "hud": true,
+  "opts": {
+   "mounted": false
+  },
+  "still": true,
+  "what": "V1's phone HUD on foot at the camp, 402x874",
+  "first": {
+   "x": 25.319,
+   "y": 0.378,
+   "z": 121.407,
+   "speed": 0,
+   "gait": 0,
+   "frame": 78
+  },
+  "last": {
+   "x": 25.319,
+   "y": 0.378,
+   "z": 121.407,
+   "speed": 0,
+   "gait": 0,
+   "frame": 78
+  },
+  "secsTaken": 4
+ },
+ "b15-getdown": {
+  "page": "hands-screens",
+  "id": "b15-getdown",
+  "scene": "compare/getdown",
+  "view": "p",
+  "hud": true,
+  "opts": {},
+  "secs": 8,
+  "what": "riding up to the barrow's door, getting down by the horse button and walking to the door, V1's camera, 402x874, HUD on, 11:00",
+  "first": {
+   "x": 106.002,
+   "y": 5.56,
+   "z": 79.995,
+   "speed": 0.216,
+   "gait": 0.025,
+   "frame": 36
+  },
+  "last": {
+   "x": 106.322,
+   "y": 5.503,
+   "z": 67.632,
+   "speed": 0,
+   "gait": 0,
+   "frame": 516
+  },
+  "secsTaken": 25
+ },
+ "b16-call": {
+  "page": "hands-screens",
+  "id": "b16-call",
+  "scene": "compare/call",
+  "view": "p",
+  "hud": true,
+  "opts": {
+   "call": "hap_wolf_raid",
+   "far": 290,
+   "bearing": 265
+  },
+  "secs": 8,
+  "what": "the call \"Wolves at the Flock\" starting as V1 starts it, the rider 290 m west of the corral riding toward it at a canter, V1's riding camera, 402x874, HUD on, 13:00",
+  "first": {
+   "x": -216.041,
+   "y": -3.784,
+   "z": 82.976,
+   "speed": 8.6,
+   "gait": 2.893,
+   "frame": 36
+  },
+  "last": {
+   "x": -149.644,
+   "y": 1.838,
+   "z": 89.547,
+   "speed": 8.6,
+   "gait": 3,
+   "frame": 516
+  },
+  "secsTaken": 25
+ },
+ "b20-bag": {
+  "page": "hands-screens",
+  "id": "b20-bag",
+  "scene": "compare/screen",
+  "view": "p",
+  "hud": true,
+  "opts": {
+   "panel": "bag",
+   "mounted": false
+  },
+  "still": true,
+  "what": "V1's bag screen at 402x874, opened at the camp",
+  "first": {
+   "x": 25.319,
+   "y": 0.378,
+   "z": 121.407,
+   "speed": 0,
+   "gait": 0,
+   "frame": 114
+  },
+  "last": {
+   "x": 25.319,
+   "y": 0.378,
+   "z": 121.407,
+   "speed": 0,
+   "gait": 0,
+   "frame": 114
+  },
+  "secsTaken": 4
+ },
+ "b20-quests": {
+  "page": "hands-screens",
+  "id": "b20-quests",
+  "scene": "compare/screen",
+  "view": "p",
+  "hud": true,
+  "opts": {
+   "panel": "quests",
+   "mounted": false
+  },
+  "still": true,
+  "what": "V1's quests screen at 402x874, opened at the camp",
+  "first": {
+   "x": 25.319,
+   "y": 0.378,
+   "z": 121.407,
+   "speed": 0,
+   "gait": 0,
+   "frame": 115
+  },
+  "last": {
+   "x": 25.319,
+   "y": 0.378,
+   "z": 121.407,
+   "speed": 0,
+   "gait": 0,
+   "frame": 115
+  },
+  "secsTaken": 4
+ },
+ "b20-map": {
+  "page": "hands-screens",
+  "id": "b20-map",
+  "scene": "compare/screen",
+  "view": "p",
+  "hud": true,
+  "opts": {
+   "panel": "map",
+   "mounted": false
+  },
+  "still": true,
+  "what": "V1's map screen at 402x874, opened at the camp",
+  "first": {
+   "x": 25.319,
+   "y": 0.378,
+   "z": 121.407,
+   "speed": 0,
+   "gait": 0,
+   "frame": 114
+  },
+  "last": {
+   "x": 25.319,
+   "y": 0.378,
+   "z": 121.407,
+   "speed": 0,
+   "gait": 0,
+   "frame": 114
+  },
+  "secsTaken": 4
+ },
+ "b20-pause": {
+  "page": "hands-screens",
+  "id": "b20-pause",
+  "scene": "compare/screen",
+  "view": "p",
+  "hud": true,
+  "opts": {
+   "panel": "pause",
+   "mounted": false
+  },
+  "still": true,
+  "what": "V1's pause screen at 402x874, opened at the camp",
+  "first": {
+   "x": 25.319,
+   "y": 0.378,
+   "z": 121.407,
+   "speed": 0,
+   "gait": 0,
+   "frame": 114
+  },
+  "last": {
+   "x": 25.319,
+   "y": 0.378,
+   "z": 121.407,
+   "speed": 0,
+   "gait": 0,
+   "frame": 114
+  },
+  "secsTaken": 4
+ },
+ "b21-ride": {
+  "page": "hands-screens",
+  "id": "b21-ride",
+  "scene": "compare/ride",
+  "view": "p",
+  "hud": true,
+  "opts": {
+   "start": [
+    1,
+    24
+   ],
+   "heading": 0,
+   "gait": "canter",
+   "cam": "game",
+   "pitch": -0.1,
+   "zoom": 1
+  },
+  "secs": 8,
+  "what": "an open ride at a canter on the River Road, V1's riding camera, 402x874, HUD on, 10:30",
+  "first": {
+   "x": 1,
+   "y": -0.228,
+   "z": 32.887,
+   "speed": 8.6,
+   "gait": 3,
+   "frame": 77
+  },
+  "last": {
+   "x": 0.87,
+   "y": -0.182,
+   "z": 101.669,
+   "speed": 8.6,
+   "gait": 3,
+   "frame": 557
+  },
+  "secsTaken": 24
+ }
+}

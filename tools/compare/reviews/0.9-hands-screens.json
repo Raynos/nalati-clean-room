@@ -1,0 +1,259 @@
+{
+ "review": "0.9-hands-screens",
+ "title": "Hands, screens and the valley",
+ "seed": 94,
+ "frame": {
+  "width": 960,
+  "height": 540,
+  "fps": 24,
+  "secs": 8
+ },
+ "intro": "<p>Bars: the hands (ride, look back, draw, get down, guard, mend, whistle, swing up: no hunting for a button); why a rider gets down; a call seen from across the valley; each screen worth a screenshot; on a ride, two readouts and the middle of the screen clear. All of ours are a phone at 402 by 874; the references are landscape where the pack has no phone frame. Where a pair shows the game on both sides, name every difference you can see between A and B, or say that there is none.</p>",
+ "pairs": [
+  {
+   "kind": "comparison",
+   "bar": "B12",
+   "caption": "A phone's screen in the saddle: the thumbs' controls.",
+   "frame": {
+    "width": 402,
+    "height": 874
+   },
+   "sides": [
+    {
+     "src": "tools/compare/out/0.9-hands-screens/b12-arc-ride/clean.jpg",
+     "copy": "docs/look/gates/0.9-hands-screens/captures/b12-arc-ride-clean.jpg",
+     "note": "ours: V1 (.control/dist), V1's phone HUD in the saddle at the camp, 402x874: the stick, the right thumb's arc of buttons; tools/compare/shoot-0.9.mjs --shoot --only b12-arc-ride"
+    },
+    {
+     "src": "~/nalati-refs/wwm/wwm-hud-ride-sunset-01.jpg",
+     "ref": true,
+     "from": 0,
+     "note": "reference: wwm/wwm-hud-ride-sunset-01.jpg, a phone ride HUD, landscape"
+    }
+   ]
+  },
+  {
+   "kind": "comparison",
+   "bar": "B12",
+   "caption": "A phone's screen on foot: the thumbs' controls.",
+   "frame": {
+    "width": 402,
+    "height": 874
+   },
+   "sides": [
+    {
+     "src": "tools/compare/out/0.9-hands-screens/b12-arc-foot.jpg",
+     "copy": "docs/look/gates/0.9-hands-screens/captures/b12-arc-foot.jpg",
+     "note": "ours: V1 (.control/dist), V1's phone HUD on foot at the camp, 402x874; tools/compare/shoot-0.9.mjs --shoot --only b12-arc-foot"
+    },
+    {
+     "src": "~/nalati-refs/genshin/genshin-hud-4m-plaza-01.jpg",
+     "ref": true,
+     "from": 0,
+     "note": "reference: genshin/genshin-hud-4m-plaza-01.jpg, a field HUD, landscape"
+    }
+   ]
+  },
+  {
+   "kind": "comparison",
+   "bar": "B15",
+   "caption": "A rider gets down from the horse, on a phone's frame. Say why he got down.",
+   "frame": {
+    "width": 402,
+    "height": 874
+   },
+   "sides": [
+    {
+     "src": "tools/compare/out/0.9-hands-screens/b15-getdown.mp4",
+     "copy": "docs/look/gates/0.9-hands-screens/captures/b15-getdown.mp4",
+     "note": "ours: V1 (.control/dist), riding up to the barrow's door, getting down by the horse button and walking to the door, V1's camera, 402x874, HUD on, 11:00; tools/compare/shoot-0.9.mjs --shoot --only b15-getdown"
+    },
+    {
+     "src": "~/nalati-refs/tsushima/tsushima-rider-4m-cliff-silhouette-01-phone.jpg",
+     "ref": true,
+     "from": 0,
+     "note": "reference: tsushima/tsushima-rider-4m-cliff-silhouette-01-phone.jpg, 4 m, a rider at a cliff edge, phone crop"
+    }
+   ]
+  },
+  {
+   "kind": "comparison",
+   "bar": "B16",
+   "caption": "Riding with something happening across the valley, on a phone's frame. Say what is calling, where, and when you knew.",
+   "frame": {
+    "width": 402,
+    "height": 874
+   },
+   "sides": [
+    {
+     "src": "tools/compare/out/0.9-hands-screens/b16-call.mp4",
+     "copy": "docs/look/gates/0.9-hands-screens/captures/b16-call.mp4",
+     "note": "ours: V1 (.control/dist), the call \"Wolves at the Flock\" starting as V1 starts it, the rider 290 m west of the corral riding toward it at a canter, V1's riding camera, 402x874, HUD on, 13:00; tools/compare/shoot-0.9.mjs --shoot --only b16-call"
+    },
+    {
+     "src": "~/nalati-refs/wwm/wwm-smoke-300m-water-01-phone.jpg",
+     "ref": true,
+     "from": 0,
+     "note": "reference: wwm/wwm-smoke-300m-water-01-phone.jpg, 300 m, smoke columns over a wetland, phone crop"
+    }
+   ]
+  },
+  {
+   "kind": "comparison",
+   "bar": "B20",
+   "caption": "A game's bag or profile screen.",
+   "frame": {
+    "width": 402,
+    "height": 874
+   },
+   "sides": [
+    {
+     "src": "tools/compare/out/0.9-hands-screens/b20-bag.jpg",
+     "copy": "docs/look/gates/0.9-hands-screens/captures/b20-bag.jpg",
+     "note": "ours: V1 (.control/dist), V1's bag screen at 402x874, opened at the camp; tools/compare/shoot-0.9.mjs --shoot --only b20-bag"
+    },
+    {
+     "src": "~/nalati-refs/genshin/genshin-profile-card-01.jpg",
+     "ref": true,
+     "from": 0,
+     "note": "reference: genshin/genshin-profile-card-01.jpg, a profile page, landscape"
+    }
+   ]
+  },
+  {
+   "kind": "comparison",
+   "bar": "B20",
+   "caption": "A game's journal or menu screen.",
+   "frame": {
+    "width": 402,
+    "height": 874
+   },
+   "sides": [
+    {
+     "src": "tools/compare/out/0.9-hands-screens/b20-quests.jpg",
+     "copy": "docs/look/gates/0.9-hands-screens/captures/b20-quests.jpg",
+     "note": "ours: V1 (.control/dist), V1's quests screen at 402x874, opened at the camp; tools/compare/shoot-0.9.mjs --shoot --only b20-quests"
+    },
+    {
+     "src": "~/nalati-refs/genshin/genshin-profile-menu-01.jpg",
+     "ref": true,
+     "from": 0,
+     "note": "reference: genshin/genshin-profile-menu-01.jpg, a menu popup, landscape"
+    }
+   ]
+  },
+  {
+   "kind": "comparison",
+   "bar": "B20",
+   "caption": "A game's map or menu screen.",
+   "frame": {
+    "width": 402,
+    "height": 874
+   },
+   "sides": [
+    {
+     "src": "tools/compare/out/0.9-hands-screens/b20-map.jpg",
+     "copy": "docs/look/gates/0.9-hands-screens/captures/b20-map.jpg",
+     "note": "ours: V1 (.control/dist), V1's map screen at 402x874, opened at the camp; tools/compare/shoot-0.9.mjs --shoot --only b20-map"
+    },
+    {
+     "src": "~/nalati-refs/genshin/genshin-menu-paimon-01.jpg",
+     "ref": true,
+     "from": 0,
+     "note": "reference: genshin/genshin-menu-paimon-01.jpg, a menu grid, landscape"
+    }
+   ]
+  },
+  {
+   "kind": "comparison",
+   "bar": "B20",
+   "caption": "A game's pause or settings screen.",
+   "frame": {
+    "width": 402,
+    "height": 874
+   },
+   "sides": [
+    {
+     "src": "tools/compare/out/0.9-hands-screens/b20-pause.jpg",
+     "copy": "docs/look/gates/0.9-hands-screens/captures/b20-pause.jpg",
+     "note": "ours: V1 (.control/dist), V1's pause screen at 402x874, opened at the camp; tools/compare/shoot-0.9.mjs --shoot --only b20-pause"
+    },
+    {
+     "src": "~/nalati-refs/genshin/genshin-menu-paimon-01.jpg",
+     "ref": true,
+     "from": 0,
+     "note": "reference: genshin/genshin-menu-paimon-01.jpg, a menu grid, landscape"
+    }
+   ]
+  },
+  {
+   "kind": "comparison",
+   "bar": "B21",
+   "caption": "An open ride with the game's readouts, on a phone's frame.",
+   "frame": {
+    "width": 402,
+    "height": 874
+   },
+   "sides": [
+    {
+     "src": "tools/compare/out/0.9-hands-screens/b21-ride.mp4",
+     "copy": "docs/look/gates/0.9-hands-screens/captures/b21-ride.mp4",
+     "note": "ours: V1 (.control/dist), an open ride at a canter on the River Road, V1's riding camera, 402x874, HUD on, 10:30; tools/compare/shoot-0.9.mjs --shoot --only b21-ride"
+    },
+    {
+     "src": "~/nalati-refs/wwm/wwm-hud-ride-grass-01.jpg",
+     "ref": true,
+     "from": 0,
+     "note": "reference: wwm/wwm-hud-ride-grass-01.jpg, a phone ride HUD on grass, landscape"
+    }
+   ]
+  },
+  {
+   "kind": "identical",
+   "bar": "B12",
+   "caption": "Two stills of the game's phone screen in the saddle.",
+   "frame": {
+    "width": 402,
+    "height": 874
+   },
+   "sides": [
+    {
+     "src": "tools/compare/out/0.9-hands-screens/b12-arc-ride/clean.jpg",
+     "copy": "docs/look/gates/0.9-hands-screens/captures/b12-arc-ride-clean.jpg",
+     "note": "ours: V1 (.control/dist), V1's phone HUD in the saddle at the camp, 402x874: the stick, the right thumb's arc of buttons; tools/compare/shoot-0.9.mjs --shoot --only b12-arc-ride"
+    },
+    {
+     "src": "tools/compare/out/0.9-hands-screens/b12-arc-ride/clean.jpg",
+     "copy": "docs/look/gates/0.9-hands-screens/captures/b12-arc-ride-clean.jpg",
+     "note": "ours: the same still, under another name",
+     "same": 0
+    }
+   ]
+  },
+  {
+   "kind": "planted",
+   "bar": "B12",
+   "caption": "Two stills of the game's phone screen in the saddle.",
+   "frame": {
+    "width": 402,
+    "height": 874
+   },
+   "sides": [
+    {
+     "src": "tools/compare/out/0.9-hands-screens/b12-arc-ride/clean.jpg",
+     "copy": "docs/look/gates/0.9-hands-screens/captures/b12-arc-ride-clean.jpg",
+     "note": "ours: V1 (.control/dist), V1's phone HUD in the saddle at the camp, 402x874: the stick, the right thumb's arc of buttons; tools/compare/shoot-0.9.mjs --shoot --only b12-arc-ride"
+    },
+    {
+     "src": "tools/compare/out/0.9-hands-screens/b12-arc-ride/getdown.jpg",
+     "copy": "docs/look/gates/0.9-hands-screens/captures/b12-arc-ride-getdown.jpg",
+     "note": "ours: V1 (.control/dist), V1's phone HUD in the saddle at the camp, 402x874: the stick, the right thumb's arc of buttons; PLANTED: getdown; tools/compare/shoot-0.9.mjs --shoot --only b12-arc-ride"
+    }
+   ]
+  }
+ ],
+ "own": {
+  "caption": "Do this by hand at 402 by 874 with real input: ride, look back, draw the bow, get down, guard, mend, whistle the horse and swing back up, and open each screen. Say what you tried, where you hunted for a button, what you understood and what you wanted to do again.",
+  "html": "<p>Run these from the root of the Nalati repo (node 22+, ffmpeg, agent-browser). They use untouched V1, the main checkout's <code>.control/dist</code>, served on a free port above 26184, under the media kit's <code>?media</code> mode (fresh save, seeded random, fixed 60 Hz clock); the tools put that mode in, so a plain browser will not do.</p><p><b>Play it yourself</b> at 402 by 874 as a phone, in the saddle on the Kings Road (or where <code>--at x,z,yaw</code> and <code>--hour</code> say); from then on the game runs in real time and only your input moves it:</p><pre>node tools/compare/ride.mjs [--at &lt;x,z,yaw&gt;] [--hour &lt;h&gt;]</pre><p>It reads commands on its standard input: <code>walk &lt;secs&gt; [px]</code> pushes the left thumb's stick up px (default 16; past about 17 px he trots, at the rim, 56 px, he gallops); <code>steer &lt;secs&gt; &lt;dx&gt; &lt;dy&gt;</code> holds the stick anywhere; <code>look &lt;dx&gt; &lt;dy&gt;</code> drags the right thumb to turn the camera; <code>tap &lt;x&gt; &lt;y&gt;</code> touches the screen there (a HUD button); <code>key &lt;code&gt; &lt;secs&gt;</code> holds a key; <code>shot &lt;file.png&gt;</code> takes a screenshot; <code>quit</code> ends it.</p><p>Where the buttons are: take a <code>shot</code> first and read it. Some places: the camp (<code>--at 30,120,3.4</code>), the barrow's door (<code>--at 106,80,3.5</code>), the corral (<code>--at 70,120,3.14</code>).</p>"
+ }
+}
