@@ -19,4 +19,20 @@ async function boot(): Promise<void> {
   }
 }
 
+// The frame page (src/dev/frames.ts): ?frames at load, or #frames added to a
+// running game's address, which shows that session's log without a reload.
+let closeFrames: (() => void) | undefined;
+function showFrames(): void {
+  const want = params.has('frames') || location.hash === '#frames';
+  if (want && !closeFrames) {
+    closeFrames = () => {};
+    import('./dev/frames.ts').then(({ mountFrames }) => (closeFrames = mountFrames())).catch(fail);
+  } else if (!want && closeFrames) {
+    closeFrames();
+    closeFrames = undefined;
+  }
+}
+window.addEventListener('hashchange', showFrames);
+showFrames();
+
 boot().catch(fail);
