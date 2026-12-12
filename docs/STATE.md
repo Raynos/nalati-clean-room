@@ -35,9 +35,12 @@ Stage 0, the instrument. Read `docs/V2-BUILD.md` section 2 first.
   ride, bow, javelin, getting down, and caught rock, body, animal; it
   FAILs "a talk under cover [A6]: 145/152 frames inside prop cylinder".
 
+- 0.2 Reference pack: done. ~/nalati-refs/INDEX.tsv: 174 references,
+  every picture bar at 3 or more (B15 lowest, 4); 339 files, 476 MB.
+
 ## In hand
 
-- 0.2 refs; 0.6 look cameras (60 frames filed; Codex targets running,
+- 0.3 comparison page; 0.6 look cameras (60 frames filed; Codex targets running,
   then the hand pages); 0.8 feel numbers; 1.4 swarm; 1.7 replay.
 
 ## Next

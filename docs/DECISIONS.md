@@ -37,3 +37,6 @@ line once written. Approaches are named here before their first try.
   corners (~0.14 m). Trees are left out (V1 lets the lens pass them).
   In first person the rider's own body is left out mounted too, or every
   bow shot from the saddle would fail; the horse is never left out.
+- 2026-12-12 · 0.2 · B15 (why a rider got down) has four references
+  that show a rider stopped by a visible cause, not a dismount; kept as
+  the nearest a picture gets. B13 and B24 are "not a picture".
