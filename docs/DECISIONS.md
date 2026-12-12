@@ -93,3 +93,7 @@ line once written. Approaches are named here before their first try.
 - 2026-12-12 · 1.4 · The same seed did not repeat (seed 3 passed twice
   then died five times). 1.12 waits until seeds repeat; the swarm's
   lane owes that fix first.
+- 2026-12-12 · lead · Order 2.4 (gait model) starts beside stage 1:
+  it is code and node tests in files no stage-1 machine touches, and it
+  lands only through `pnpm gate`. The control is fixed at v1-control, so
+  1.12's record of V1's red is untouched by it.
