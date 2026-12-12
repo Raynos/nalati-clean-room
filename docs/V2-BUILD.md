@@ -17,7 +17,7 @@ Three things follow from the builder not being the director.
 
 - **The game is settled.** Sections 1 to 9 and 14 of the plan are
   not yours to reopen: the horse, the two crafts, the story, the two
-  moves, the run, and Jake's 56 decisions. If something there looks
+  moves, the run, and Jake's 59 decisions. If something there looks
   wrong, build it as written and write the doubt in
   `docs/DECISIONS.md`.
 - **The how is yours,** inside the orders in section 9.
@@ -29,15 +29,15 @@ session are in section 15 of the plan.
 
 ## 2. Every session
 
-**To start the build, or to start it again,** Jake types one line:
-"Continue the Nalati V2 build from `docs/STATE.md`, by
-`docs/V2-BUILD.md`."
+**To start the build, or to start it again,** Jake types one line
+into a fresh session on Opus 5.5 at high effort: "Continue the
+Nalati V2 build from `docs/STATE.md`, by `docs/V2-BUILD.md`." That
+line is his approval. Nothing more is asked of him.
 
 **The first session.** If `docs/STATE.md` does not exist, the build
 has not begun. Read the whole plan and this whole book once, then
-start at order 0.1. You may be carrying a summary of the talk in
-which the plan was made. Do not build from it. The files are the
-record, and where the summary and a file differ, the file wins.
+start at order 0.1. You start with no memory of the talk in which
+the plan was made, by Jake's choice. The files are the record.
 
 **Every later session reads, in this order,** and nothing more until
 an order sends it there:
@@ -123,7 +123,7 @@ call. A lane runs at the tier of the hardest work in it.
 | fix-first  | Appendix A items 6, 13, 14, 15          | Opus, medium   |
 | core-fix   | Appendix A items 5, 16, 17              | Opus, high     |
 | horse      | The body, the bake-off, the gait model  | Fable, xhigh   |
-| look       | Ground, grass, water, light, bodies,    | Fable, xhigh   |
+| look       | Ground, grass, water, light, bodies,    | Fable, high    |
 |            | screens, by the look loop               |                |
 | sound      | Sound in code; the scoring script       | Opus, high     |
 | build      | One system or one chapter               | Opus, high     |
@@ -149,9 +149,11 @@ answer is then filed as "one model only", and no bar is frozen as a
 reference on it.
 
 **Fable.** Jake has kept his rule that graphics work is Fable's. So
-the horse lane and the look lane run on Fable 5.2 at extra high
-effort, two sessions at most at once, each started with its model
-and effort written into the call. They are among the five. Where an
+the horse lane and the look lane run on Fable 5.2, two sessions at
+most at once, each started with its model and effort written into
+the call. The horse runs at extra high effort: it is a bounded job
+where care in each try pays most. The look runs at high: its loop
+has no limit of rounds, and high buys more of them. They are among the five. Where an
 order asks for competing candidates, each session makes one and the
 reviewers choose blind. Nothing else runs on Fable: not you, not a
 reviewer, not any other lane. If Fable is over its limit, the lane

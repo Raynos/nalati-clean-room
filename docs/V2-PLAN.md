@@ -1,7 +1,7 @@
 # Nalati V2: the plan
 
 > Written by: Claude (Fable 5.2), with Jake, 2026-12-12, at `0105b53`.
-> One voice, the game director's. It carries Jake's 56 decisions of
+> One voice, the game director's. It carries Jake's 59 decisions of
 > the same day (section 14) and two cold reads of the gap between an
 > 8 and a 9.5 (section 2). The 179-idea draft is
 > `docs/V2-BRAINSTORM.md` and commits us to nothing. Where the two
@@ -1127,11 +1127,9 @@ early and as often as the work needs. No session both builds a thing
 and judges it. Each stage ends on a better game than the one before.
 
 **Who builds.** Jake has asked that the build be led by Opus 5.5 at
-high effort, not by the Fable session that wrote this plan. He will
-switch this session down to it before he gives the go, so the
-builder may carry a summary of the planning talk. The files are the
-record: where a summary and a file differ, the file wins. So the
-builder is not the director, and a plan that leaves its hard choices
+high effort, not by the Fable session that wrote this plan. He
+starts it in a fresh session, which has these files and nothing of
+the planning talk. So the builder is not the director, and a plan that leaves its hard choices
 to the builder's taste gets built at the builder's taste. The
 builder's book, `docs/V2-BUILD.md`, closes that gap. It turns each
 stage below into orders that end in a check. It settles the choices
@@ -1435,7 +1433,7 @@ He also gave the idea, for the horse's motion, of animating a still
 with a local video model and reading the frames as motion capture.
 It is one of the five routes in section 3.
 
-**Fourteen more**, with the plan in hand:
+**Seventeen more**, with the plan in hand:
 
 | Question     | Decision                                                |
 |--------------|---------------------------------------------------------|
@@ -1453,6 +1451,9 @@ It is one of the five routes in section 3.
 | Pushing      | "Commit and push as early and often as you need"        |
 | Look, horse  | Two Fable helpers, for those two lanes only             |
 | Small jobs   | Sonnet fetches, measures, assembles pages and ships     |
+| Where        | A fresh session on Opus 5.5 at high effort              |
+| Reports      | One at each stage, sent once, no answer expected        |
+| Fable effort | The horse at extra high, the look at high               |
 
 His words on the build: "don't wait for me, don't ask me questions,
 don't ask me permission, don't ask me for help." And on my part in
