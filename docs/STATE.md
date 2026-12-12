@@ -73,9 +73,14 @@ Stage 0, the instrument. Read `docs/V2-BUILD.md` section 2 first.
 - 1.10 Listening page: done. `node tools/gate/listen.mjs --no-build`
   printed "listen: PASS all 150 heard over -60 dBFS". Page: listen.html.
 
+- 1.4 Swarm: done (repeatability owed before 1.12). `pnpm swarm quick
+  --control` printed "swarm: 3/5 passed in 23:29"; a --skip run printed
+  "swarm: 0/1 passed" with cause skip. Figures in FEEL.md.
+
 ## In hand
 
-- 1.4 swarm; 0.9 V1 shot for every bar.
+- 1.4b swarm seeds repeat; 1.11 probes; 0.9 V1 shot for every bar;
+  sourcing for 2.8 (beside).
 
 ## Next
 

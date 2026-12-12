@@ -85,3 +85,11 @@ line once written. Approaches are named here before their first try.
 - 2026-12-12 · 1.10 · The gate is near its ten-minute limit under load
   (9m22s). Order 1.11 owes: a timeout is its own failure, never an
   expected red; and the gate back under seven minutes.
+- 2026-12-12 · 1.4 · The swarm runs two at a time (three slows a run
+  by about a quarter on this shared machine). Limits: 2600 game s main
+  only, 7300 with side work, frozen at 1.12. Every V1 side run so far is
+  rescued "wedged" near (155, 30, -80) by the hoards' caches: filed as
+  V1's, nearest A5, and not tuned out of the bot.
+- 2026-12-12 · 1.4 · The same seed did not repeat (seed 3 passed twice
+  then died five times). 1.12 waits until seeds repeat; the swarm's
+  lane owes that fix first.
