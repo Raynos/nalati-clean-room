@@ -55,3 +55,6 @@ line once written. Approaches are named here before their first try.
   ~/nalati-keys/ (outside the repo) until both answers are filed, then
   copied into its gate folder. V1's keyboard cannot walk the horse (W
   canters), so walk captures use a half-tilt of the touch stick.
+- 2026-12-12 · 0.6 · The hand is candidate 2 (docs/look/hand/HAND.md),
+  won on the book's third tie rule (cost to draw) after a tie on ranks
+  and faults. Its two named faults go to the look loop as watch items.
