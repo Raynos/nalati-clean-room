@@ -70,6 +70,16 @@
       "check": "tier",
       "item": "A17",
       "line": "no phone tier: ?tier=phone and a phone both get high; on the control and on main"
+    },
+    {
+      "check": "first-load",
+      "item": null,
+      "line": "the title at 7.1 to 7.7 s on the 10 Mbit/s line, over 5 s: the opening's 6.0 MB is one 5.0 MB script the title waits for (riding at 8.3 to 11.4 s passes); on the control and on main (order 1.10a)"
+    },
+    {
+      "check": "first-load-memory",
+      "item": null,
+      "line": "page memory 735 to 1013 MB (renderer footprint 400 to 580 MB, script heap 160 to 260 MB, plus the GPU process's growth of 280 to 470 MB), over 600 MB; on the control and on main (order 1.10a)"
     }
   ]
 }

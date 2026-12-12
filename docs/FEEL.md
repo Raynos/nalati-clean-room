@@ -495,3 +495,71 @@ prints "the first 104568 sim frames draw the same" for seed 1 and
 are now taken at the sim frame that sets `game:complete`, not at the
 next 2.5 s poll. The pace is the same as before: 5.5 game s a wall
 second, two at once.
+
+## The first load (order 1.10a)
+
+`node tools/gate/probes/run.mjs first-load-bytes first-load
+first-load-memory first-load-return --control` (the machine:
+`tools/gate/first-load.mjs`; its four checks run in `pnpm gate`).
+Measured 2026-12-12 on the control (V1 c24e8d3) and on main's build
+(`dist/` built at e39cf49), an M5 Max shared with
+other lanes. Proxy phone: headless Chromium through agent-browser,
+402 by 874 at 2x, touch, a fresh save, the real clock (no `?media`).
+"Slow" is the line 7.18 names: 10 Mbit/s down and up and 40 ms more
+a request, cache and service workers bypassed; "open" is unthrottled.
+Times are from navigation. Budgets are judged on the slow line.
+
+| Figure                  | Budget  | Control, slow | Main, slow | Open    |
+|-------------------------|---------|---------------|------------|---------|
+| Title                   | 5 s     | 7.1-7.7 s     | 7.4 s      | 2.5-3.4 |
+| Riding                  | 20 s    | 8.3-11.4 s    | 9.2 s      | 4.1-5.4 |
+| Bytes to the saddle     | 25 MB   | 6.04 MB       | 6.04 MB    | 6.04 MB |
+| Longest load stall      | 250 ms  | 0 ms          | 0 ms       | 0 ms    |
+| Page memory             | 600 MB  | 735-859 MB    | 890 MB     | 841-1013|
+| Back from a minute away | yes     | yes           | yes        | (slow)  |
+| Lost context rebuilt    | yes     | yes           | yes        | (slow)  |
+
+Open times are in seconds, open memory in MB (control and main
+together). Control: two full runs and three quick ones (slow line,
+no background) from `node tools/gate/probes/first-load-test.mjs`;
+main: one full run. V1 fails two of the four: **the title** (one 5.0
+MB script, `game-*.js`, is 4 s of the line before the world is even
+built) and **memory**. Both are in `tools/gate/expected-red.json` as
+V1's red, failed on the control and on main.
+
+- *Riding.* V1's horse comes ten minutes into chapter one. The
+  machine taps "Ride out" as soon as the title is up, moves the story
+  to the horse by the game's own `debugStep`, leads him beside the
+  rider and presses E: it times the load, not the play. Riding is
+  then 0.6-0.9 s after the tap.
+- *Bytes.* Nine to thirteen requests; `game-*.js` 5.04 MB,
+  `animator-*.js` 0.94 MB, the rest under 0.1 MB. Nothing is fetched
+  once playing but the home-screen icon.
+- *Stalls.* No frame gap over 100 ms once playing was tied to a
+  fetch or decode. The longest gap of any kind was 50 ms, once
+  333 ms (main, no load near it: the shared machine).
+- *Memory* is what the operating system counts, because a phone kills
+  a tab on its footprint, not its script heap: macOS `footprint`
+  (phys_footprint, iOS's measure) of the page's renderer, 400-580
+  MB, plus the GPU process's growth over a blank page, 280-470 MB
+  (its blank size, 280-440 MB, varies from launch to launch).
+  `performance.memory`'s script heap, 160-260 MB, leaves out
+  textures, buffers and the DOM and is reported only. The reading
+  spreads by a quarter between runs; every reading is over 600 MB.
+- *A minute away.* Told hidden from outside (visibilityState and
+  visibilitychange) and its main thread stopped 60 s by the debugger
+  (headless Chromium has no hidden tab, and refuses to freeze a
+  visible page). V1 puts up its pause panel; a tap on "Ride on" and
+  the rider is in control: W held 2 s moved him 13.8-16.4 m, no page
+  error, no reload. V1's Escape does not close that panel (it closes
+  and opens again), so the machine taps, as a thumb would.
+- *Lost context.* `WEBGL_lose_context`: lost, restored after 1 s;
+  three.js rebuilds it. 7998-8140 draws and 43-44 frames in the next
+  2 s, the picture not blank (brightness spread 37 of 255), no
+  reload, no error.
+
+The checks fail a build that breaks the budget, shown on the control
+with breaks put in from outside (`FIRST_LOAD_BREAK`):
+`first-load-test.mjs` printed "first-load: passes as V1 is, and fails
+with 30 MB more and with a 0.5 s stall": 36.0 MB to the saddle (title
+at 29.4 s), and a 533 ms stall as a fetch landed.

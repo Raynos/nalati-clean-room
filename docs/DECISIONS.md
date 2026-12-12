@@ -122,3 +122,22 @@ line once written. Approaches are named here before their first try.
   so recording the gate first would file "no swarm yet" as V1's red.
   Its seed lines (swarm-v1-red.json) are folded into v1-red.json by
   hand, once, the same as the swarm's own --record would.
+- 2026-12-12 · 1.10a · The first load is four gate checks, one a figure of
+  7.18 (first-load, -bytes, -memory, -return), sharing one measurement in
+  tools/gate/first-load.mjs: V1 fails the title and memory, and one listed
+  check would hide a new break in bytes or the return.
+- 2026-12-12 · 1.10a · Riding is timed from navigation to the first frame
+  mounted and in control; the story is moved to V1's horse by the game's own
+  debugStep (the load is timed, not ten minutes of chapter one). The opening
+  that lands Marat's mare changes `toSaddle`.
+- 2026-12-12 · 1.10a · The line: 10 Mbit/s down and up, 40 ms more a request,
+  cache and service workers bypassed. MB is 10^6 bytes, on the wire. A load
+  stall is a frame gap tied to a fetch landing (or a decode in flight) once
+  playing; the machine's own debugStep jump is not counted.
+- 2026-12-12 · 1.10a · Page memory is the OS footprint (macOS `footprint`,
+  phys_footprint, iOS's measure) of the renderer plus the GPU process's growth
+  over a blank page; the script heap leaves out textures and is reported only.
+- 2026-12-12 · 1.10a · The background: headless Chromium has no hidden tab and
+  will not freeze a visible page, so the page is told hidden from outside and
+  its main thread stopped 60 s by the debugger. Back to play is by a tap on
+  the panel's button: V1's Escape closes its pause panel and opens it again.
