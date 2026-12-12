@@ -37,10 +37,12 @@
 // own failure, which no line of a red file can stand for (a listed `<name>`
 // does not match it, and a listed `<name>:timeout` is ignored).
 //
-// Order, for speed (order 1.11): the type check, the tests, the self-test, the
-// build and every machine that opens no browser start at once; the machines
-// that open a browser run one at a time, after the build, against one shared
-// preview server. Lines print as each ends.
+// Order, for speed (order 1.11): the tests run first, alone, because V1's tests
+// hold wall-time budgets (performance.now in ai-herd, ai, physics, skylife) that the
+// stuck scan's workers and the browsers would break. Then the type check, the
+// self-test, the build and every machine that opens no browser start at once;
+// the machines that open a browser run one at a time, after the build, against
+// one shared preview server. Lines print as each ends.
 
 import { spawn, execFileSync } from 'node:child_process';
 import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
@@ -276,11 +278,14 @@ const runCheck = async (c) => {
   results.push(r);
   print(r);
 };
-// at once: the base steps but the build, and the machines that open no browser; the build, then the
-// browser machines one at a time
+// first, alone: the tests, whose timing budgets must not share the machine with the heavy lanes.
+// Then at once: the other base steps but the build, and the machines that open no browser; the
+// build, then the browser machines one at a time
+const tests = steps.find((s) => s.name === 'tests');
+if (tests) await runStep(tests);
 const build = steps.find((s) => s.name === 'build');
 const lanes = [
-  ...steps.filter((s) => s !== build).map(runStep),
+  ...steps.filter((s) => s !== build && s !== tests).map(runStep),
   ...checks.filter((c) => !c.browser).map(runCheck),
   (async () => {
     if (build) await runStep(build);
