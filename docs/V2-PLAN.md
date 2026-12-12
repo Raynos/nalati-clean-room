@@ -1052,8 +1052,9 @@ kind: a Blender script to a GLB to a turntable; motion clips to the
 gait model's pose tables; recorded sound to compressed files. Every
 file that was not made here has its source and licence in
 `docs/CREDITS.md`. The machine has its own models for music, sound
-effects, pictures, video and motion (`~/projects/localai`). What they make
-is treated like any other outside file. Its 3D models are not used.
+effects, pictures, video and motion (`~/projects/localai`). What
+they make is treated like any other outside file. Its 3D models are
+not used.
 
 **Proof** has three instruments, and section 11 says who uses which.
 There is no gate script today. `pnpm gate` is the first instrument:
