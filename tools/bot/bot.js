@@ -31,7 +31,7 @@ const yawTo = (dx, dz) => Math.atan2(-dx, -dz);
 
 let g = null;
 const B = {
-  opts: { skip: false, speed: 16, stepTimeout: 900 },
+  opts: { skip: false, speed: 16, stepTimeout: 900, jitter: 0, seed: 1 },
   running: false,
   t: 0, // game seconds the bot has played
   frames: 0,
@@ -198,6 +198,39 @@ function gridFor() {
   return g.player.room ? under : surf;
 }
 
+// --jitter (the swarm, tools/swarm): each run's routes move a little, by its own seed.
+// A planned path's inner corners on the surface shift by up to opts.jitter metres,
+// where the grid still sees a straight walk from the corner before and to the one
+// after. The ends and the jump cells never move. Off (0) by default.
+let jitRand = null;
+function jitterPath(path, grid) {
+  const J = B.opts.jitter || 0;
+  if (!(J > 0) || !grid || path.length < 3) return path;
+  if (!jitRand) {
+    let s = (B.opts.seed ?? 1) | 0;
+    jitRand = () => {
+      s = (s + 0x6d2b79f5) | 0;
+      let t = Math.imul(s ^ (s >>> 15), 1 | s);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  const out = path.map((w) => ({ ...w }));
+  for (let i = 1; i < out.length - 1; i++) {
+    const w = out[i];
+    if (w.jump || out[i - 1].jump || out[i + 1].jump) continue;
+    const a = jitRand() * TAU;
+    const r = J * Math.sqrt(jitRand());
+    const nx = w.x + Math.cos(a) * r;
+    const nz = w.z + Math.sin(a) * r;
+    if (grid.los(out[i - 1].x, out[i - 1].z, nx, nz) && grid.los(nx, nz, out[i + 1].x, out[i + 1].z)) {
+      w.x = nx;
+      w.z = nz;
+    }
+  }
+  return out;
+}
+
 /** Drive toward (x, z) along a planned path. Returns when within tol. */
 function* travelTo(x, z, o = {}) {
   const tol = o.tol ?? 2.5;
@@ -254,7 +287,7 @@ function* travelTo(x, z, o = {}) {
         noPath++;
         if (noPath === 1) log(`no path from ${p.x.toFixed(0)},${p.z.toFixed(0)} to ${x.toFixed(0)},${z.toFixed(0)} (${key}): going straight`);
         path = [{ x, z, jump: false }];
-      }
+      } else if (!room) path = jitterPath(path, grid);
     }
     // pick the next waypoint
     const look = g.player.mounted ? 5 : 1.6;
