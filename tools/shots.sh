@@ -2,7 +2,7 @@
 # Several looks in one browser session, then close.
 # usage: tools/shots.sh "<base query>" name1 "x,z,yaw,pitch,h[,hour]" name2 "..." ...
 set -e
-OUT="${SHOT_DIR:-/private/tmp/claude-501/-Users-jakeverbaten-projects-game-demos-nalati-clean-room/0a287365-f228-404f-ad95-c13dd7c72cb6/scratchpad}"
+OUT="${SHOT_DIR:-$(cd "$(dirname "$0")/.." && pwd)/shots}"; mkdir -p "$OUT"
 W="${SHOT_W:-402}"; H="${SHOT_H:-874}"
 export AGENT_BROWSER_SESSION="nalati-main"
 QUERY="$1"; shift

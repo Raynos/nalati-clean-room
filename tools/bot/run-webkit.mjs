@@ -10,13 +10,11 @@
 //   --desktop-input  the old controls (input.press/script, rig writes) in the same browser, for comparison
 //   other flags as in run.mjs
 
-import { createRequire } from 'node:module';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const require = createRequire('/Users/jakeverbaten/Library/pnpm/store/v11/links/@/playwright-core/1.65.0/a2da94e9e5ca623fa5f072a293c2767f941f198fc5f5b5acf766aa7d8cb396ad/node_modules/playwright-core/');
-const { webkit } = require('playwright-core');
+import { webkit } from 'playwright-core';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const OUT = join(here, 'out');
