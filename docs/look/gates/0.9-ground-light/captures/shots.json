@@ -1,0 +1,319 @@
+{
+ "b7-grass-pan": {
+  "page": "ground-light",
+  "id": "b7-grass-pan",
+  "scene": "compare/lens",
+  "opts": {
+   "pos": [
+    -100,
+    1.2,
+    84
+   ],
+   "at": [
+    -96,
+    0.5,
+    84
+   ],
+   "fov": 50,
+   "pan": 30,
+   "panSecs": 8,
+   "hour": 13
+  },
+  "secs": 8,
+  "what": "the tall grass of Wolf Meadows at 2 m, a lens 1.2 m up turning 30 degrees in 8 s, fov 50, 13:00",
+  "first": {
+   "x": -104.5,
+   "y": 3.86,
+   "z": 79.8,
+   "speed": 0,
+   "gait": 0,
+   "frame": 45
+  },
+  "last": {
+   "x": -104.5,
+   "y": 3.86,
+   "z": 79.8,
+   "speed": 0,
+   "gait": 0,
+   "frame": 525
+  },
+  "secsTaken": 32
+ },
+ "b8-road-ride": {
+  "page": "ground-light",
+  "id": "b8-road-ride",
+  "scene": "compare/ride",
+  "view": "p",
+  "opts": {
+   "start": [
+    1,
+    24
+   ],
+   "heading": 0,
+   "gait": "canter",
+   "cam": "game",
+   "pitch": -0.1,
+   "zoom": 1
+  },
+  "secs": 8,
+  "what": "a played stretch of the River Road south from the crossroads at a canter, V1's riding camera, 402x874, HUD off, 10:30",
+  "first": {
+   "x": 1,
+   "y": -0.228,
+   "z": 32.887,
+   "speed": 8.6,
+   "gait": 3,
+   "frame": 78
+  },
+  "last": {
+   "x": 0.87,
+   "y": -0.182,
+   "z": 101.669,
+   "speed": 8.6,
+   "gait": 3,
+   "frame": 558
+  },
+  "secsTaken": 30
+ },
+ "b8-yurt-8m": {
+  "page": "ground-light",
+  "id": "b8-yurt-8m",
+  "scene": "compare/lens",
+  "opts": {
+   "pos": [
+    46,
+    1.6,
+    90
+   ],
+   "at": [
+    46,
+    1.6,
+    80
+   ],
+   "fov": 50,
+   "hour": 13
+  },
+  "still": true,
+  "what": "the elder's yurt at about 8 m, lens 1.6 m up, fov 50, 13:00",
+  "first": {
+   "x": 41.8,
+   "y": 0.412,
+   "z": 97.5,
+   "speed": 0,
+   "gait": 0,
+   "frame": 45
+  },
+  "last": {
+   "x": 41.8,
+   "y": 0.412,
+   "z": 97.5,
+   "speed": 0,
+   "gait": 0,
+   "frame": 45
+  },
+  "secsTaken": 4
+ },
+ "b9-walk-0800": {
+  "page": "ground-light",
+  "id": "b9-walk-0800",
+  "scene": "compare/walk",
+  "opts": {
+   "cam": "side",
+   "dist": 10,
+   "fov": 40,
+   "hour": 8
+  },
+  "secs": 8,
+  "what": "V1's bare horse at a walk, side-on, 10 m (0.3's walk), at 08:00, clock frozen",
+  "first": {
+   "x": 53.788,
+   "y": 1.087,
+   "z": 2.643,
+   "speed": 1.9,
+   "gait": 1,
+   "frame": 195
+  },
+  "last": {
+   "x": 68.694,
+   "y": 1.357,
+   "z": -0.335,
+   "speed": 1.9,
+   "gait": 1,
+   "frame": 675
+  },
+  "secsTaken": 38
+ },
+ "b9-walk-1300": {
+  "page": "ground-light",
+  "id": "b9-walk-1300",
+  "scene": "compare/walk",
+  "opts": {
+   "cam": "side",
+   "dist": 10,
+   "fov": 40,
+   "hour": 13
+  },
+  "secs": 8,
+  "what": "V1's bare horse at a walk, side-on, 10 m (0.3's walk), at 13:00, clock frozen",
+  "first": {
+   "x": 53.788,
+   "y": 1.087,
+   "z": 2.643,
+   "speed": 1.9,
+   "gait": 1,
+   "frame": 195
+  },
+  "last": {
+   "x": 68.694,
+   "y": 1.357,
+   "z": -0.335,
+   "speed": 1.9,
+   "gait": 1,
+   "frame": 675
+  },
+  "secsTaken": 34
+ },
+ "b9-walk-1830": {
+  "page": "ground-light",
+  "id": "b9-walk-1830",
+  "scene": "compare/walk",
+  "opts": {
+   "cam": "side",
+   "dist": 10,
+   "fov": 40,
+   "hour": 18.5
+  },
+  "secs": 8,
+  "plant": "shadow",
+  "what": "V1's bare horse at a walk, side-on, 10 m (0.3's walk), at 18:30, clock frozen",
+  "planted": "horse casts no shadow",
+  "diff": {
+   "framesDiffering": 480,
+   "frames": 480,
+   "pixelsPerFrame": 3557,
+   "core": [
+    534,
+    307,
+    957,
+    374
+   ]
+  },
+  "secsTaken": 55
+ },
+ "b9-walk-2130": {
+  "page": "ground-light",
+  "id": "b9-walk-2130",
+  "scene": "compare/walk",
+  "opts": {
+   "cam": "side",
+   "dist": 10,
+   "fov": 40,
+   "hour": 21.5
+  },
+  "secs": 8,
+  "what": "V1's bare horse at a walk, side-on, 10 m (0.3's walk), at 21:30, clock frozen",
+  "first": {
+   "x": 53.788,
+   "y": 1.087,
+   "z": 2.643,
+   "speed": 1.9,
+   "gait": 1,
+   "frame": 194
+  },
+  "last": {
+   "x": 68.694,
+   "y": 1.357,
+   "z": -0.335,
+   "speed": 1.9,
+   "gait": 1,
+   "frame": 674
+  },
+  "secsTaken": 26
+ },
+ "b10-storm-close": {
+  "page": "ground-light",
+  "id": "b10-storm-close",
+  "scene": "compare/ride",
+  "view": "p",
+  "opts": {
+   "start": [
+    60,
+    40
+   ],
+   "heading": -1.5707963267948966,
+   "gait": "canter",
+   "cam": "game",
+   "pitch": -0.04,
+   "zoom": 1.2,
+   "hour": 15,
+   "storm": [
+    -60,
+    40,
+    90
+   ]
+  },
+  "secs": 8,
+  "what": "riding west at a canter into a storm cell (centre 120 m ahead, 90 m across: the rain starts about 4 s in), V1's riding camera, 402x874, HUD off, 15:00",
+  "first": {
+   "x": 51.113,
+   "y": 0.636,
+   "z": 40,
+   "speed": 8.6,
+   "gait": 3,
+   "frame": 77
+  },
+  "last": {
+   "x": -17.679,
+   "y": -0.158,
+   "z": 39.987,
+   "speed": 8.6,
+   "gait": 3,
+   "frame": 557
+  },
+  "secsTaken": 26
+ },
+ "b11-gust": {
+  "page": "ground-light",
+  "id": "b11-gust",
+  "scene": "compare/lens",
+  "opts": {
+   "pos": [
+    38,
+    1.5,
+    111
+   ],
+   "at": [
+    38,
+    1.2,
+    100
+   ],
+   "fov": 50,
+   "horse": [
+    42,
+    101,
+    1.5707963267948966
+   ],
+   "weather": "rain",
+   "hour": 13
+  },
+  "secs": 8,
+  "what": "a fixed lens 10 m side-on to the westerly at the camp fire: grass, the horse standing loose, the fire's smoke, rain over the camp, 13:00",
+  "first": {
+   "x": 42,
+   "y": 0.388,
+   "z": 101,
+   "speed": 0,
+   "gait": 0,
+   "frame": 45
+  },
+  "last": {
+   "x": 42,
+   "y": 0.388,
+   "z": 101,
+   "speed": 0,
+   "gait": 0,
+   "frame": 525
+  },
+  "secsTaken": 27
+ }
+}
