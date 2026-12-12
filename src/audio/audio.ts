@@ -70,6 +70,8 @@ export interface AudioEngine {
   loop(id: LoopId, vol: number, pitch?: number): void;
   /** cross-fades; intensity 0..1 adds layers/drive */
   setMusic(state: MusicState, intensity?: number): void;
+  /** the ridden horse's strides a second, from his footfalls (0: no horse): the gallop tune takes its beat from it */
+  setStride(rate: number): void;
   /** short musical phrases, ducks music */
   stinger(id: StingerId): void;
   setVolumes(v: { master?: number; music?: number; sfx?: number; ambience?: number }): void;
@@ -821,6 +823,10 @@ class Engine implements AudioEngine {
     }
   }
 
+  setStride(rate: number): void {
+    this.music.setStride(rate);
+  }
+
   stinger(id: StingerId): void {
     try {
       if (this.ctx.state !== 'running' || this.muted) return;
@@ -918,6 +924,7 @@ class NoopEngine implements AudioEngine {
   play(): void {}
   loop(): void {}
   setMusic(): void {}
+  setStride(): void {}
   stinger(): void {}
   setVolumes(): void {}
   setMuted(): void {}

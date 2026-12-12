@@ -123,8 +123,8 @@ function readme(m) {
   const L = [];
   const f = (v) => v.toFixed(1).padStart(5);
   L.push(`# ${m.body} on the motion board`, '');
-  L.push(`${m.label}. Made by \`node tools/motion/motion.mjs --body ${m.body} --build ${m.build}\``);
-  L.push(`on ${m.date}, on the ${m.build === 'control' ? 'control (untouched V1, `.control/dist`)' : m.build === 'head' ? 'our build (this checkout)' : 'build at ' + m.build}, REV ${m.rev}.`, '');
+  L.push(`${m.label}. Made by \`node tools/motion/motion.mjs --body ${m.body} --build ${m.build}${a.out ? ' --out ' + relative(ROOT, out) : ''}\``);
+  L.push(`on ${m.date}, on ${m.build === 'control' ? 'the control (untouched V1, `.control/dist`)' : m.build === 'head' ? 'our build (this checkout)' : 'the build at ' + m.build}, REV ${m.rev}.`, '');
   L.push('Each strip is one stride cut into ' + m.frames + ' even steps of his own stride');
   L.push('phase, side-on from his right, the lens 5 m off at 0.9 m and moving with');
   L.push('him. Dots mark the soles: red LF, yellow RF, blue LH, green RH;');
@@ -136,7 +136,8 @@ function readme(m) {
   L.push(`${m.rule.speedFloor} m/s, for ${m.rule.minFrames} frames or more. A contact's slide is the farthest`);
   L.push('the sole gets, over the ground, from where it landed. "Stance" is the');
   L.push('same measure over the windows in which the body itself holds the foot');
-  L.push('down (for V1, the shader\'s own stance), with the highest the sole rose');
+  L.push('down (for V1, the shader\'s own stance; from order 2.4 on our build, the gait');
+  L.push('model\'s feet, which it holds where they landed), with the highest the sole rose');
   L.push('off the ground in them.', '');
   L.push(`Self-test, on the same scene: standing, moved 6 cm: ${Object.entries(m.selfTest.feet).map(([k, v]) => `${k} ${v.toFixed(2)}`).join(', ')} cm (${m.selfTest.pass ? 'pass' : 'FAIL'}).`, '');
   L.push('Slide in cm. Rule: contacts by the rule. Stance: the body\'s own.', '');

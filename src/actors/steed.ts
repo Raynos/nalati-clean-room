@@ -1,12 +1,16 @@
 // The rider's own horse: gaits, steering with a real turning circle, slope
-// pitch, jumps, and the seat the rider is pinned to.
+// pitch, jumps, and the seat the rider is pinned to. His stride (gait, phase,
+// lead, footfalls, the pose of his legs and trunk) is the gait model's
+// (gait.ts); this file moves him and hands the model where he went.
 
 import * as THREE from 'three';
 import type { Engine } from '../core/engine.ts';
 import { clamp, damp, dampAngle, lerp, wrapAngle } from '../core/math.ts';
-import { HORSE, QuadMesh, gaitForSpeed, newAnim, strideLength, trunkTransform, legDown, type CoatLook, type QuadAnim } from './quadruped.ts';
+import { GAIT_TABLE, Gait, LH, RH, gaitNumber, type FootEvent } from './gait.ts';
+import { HORSE, HORSE_RIG, QuadMesh, newAnim, trunkTransform, type CoatLook, type QuadAnim } from './quadruped.ts';
 
-export const GAITS = { walk: 1.9, trot: 4.4, canter: 8.6, gallop: 14.8 };
+/** The four gaits' speeds, m/s: the gait table's (V1's own). */
+export const GAITS = { walk: GAIT_TABLE[0].speed, trot: GAIT_TABLE[1].speed, canter: GAIT_TABLE[2].speed, gallop: GAIT_TABLE[3].speed };
 
 const _p = new THREE.Vector3();
 const _q = new THREE.Quaternion();
@@ -18,6 +22,9 @@ export class Steed {
   /** The same horse without tack: what he looks like before he is yours. */
   readonly bare: QuadMesh;
   wild = false;
+  /** His stride: gait, phase, lead, this step's footfalls, and the pose he is drawn in. */
+  readonly stride = new Gait(HORSE_RIG);
+  /** What the shader and the rider are handed besides the pose. Its phase and gait are the stride's, set each update. */
   readonly anim: QuadAnim = newAnim();
   x = 0;
   y = 0;
@@ -38,27 +45,43 @@ export class Steed {
   /** Top speed multiplier from tack. */
   speedMul = 1;
   name = '';
-  /** Set on the frame a hoof lands: 1 light .. 4 gallop beat; 0 otherwise. */
+  /** Set on the step a hoof comes down, from the stride's footfalls: 1 walk, 2 trot, 3 canter and gallop, 4 landing a jump; 0 otherwise. */
   beat = 0;
+  /** Where that hoof came down. */
+  readonly hoof = new THREE.Vector3();
+  /**
+   * Strides a second as his footfalls give it: one over the time between the
+   * last two times the stride's first foot came down. 0 when he is not
+   * striding. The music takes its beat from it.
+   */
+  strideRate = 0;
+  /**
+   * Every footfall of his as it happens: the foot, down or up, and its place
+   * in the world. The pressed grass is to read these; nothing does yet.
+   */
+  onFootfall: ((e: FootEvent) => void) | null = null;
+  private sinceFirst = 9;
   /** Seconds of rearing left (mounting flourish, hard stops, fright). */
   rearT = 0;
   visible = true;
-  private lastDown = [true, true, true, true];
+  private time = 0;
+  private lastX = NaN;
+  private lastZ = NaN;
   private heightAt: (x: number, z: number) => number;
 
   constructor(engine: Engine, heightAt: (x: number, z: number) => number, coat: CoatLook = { coat: 0x2a1c16, points: 0x0c0a09, white: 0.9 }) {
     this.heightAt = heightAt;
-    this.quad = new QuadMesh(HORSE, 1, engine, { tack: true, seed: 7 });
+    this.quad = new QuadMesh(HORSE, 1, engine, { tack: true, seed: 7, posed: true });
     this.quad.count = 1;
     this.quad.setCoat(0, coat, 0.37);
-    this.bare = new QuadMesh(HORSE, 1, engine, { seed: 7 });
+    this.bare = new QuadMesh(HORSE, 1, engine, { seed: 7, posed: true });
     this.bare.count = 1;
     this.bare.setCoat(0, coat, 0.37);
     this.bare.mesh.visible = false;
   }
 
   get gait(): number {
-    return gaitForSpeed(Math.abs(this.speed), GAITS.walk, GAITS.trot, GAITS.canter, GAITS.gallop);
+    return gaitNumber(this.speed);
   }
   get top(): number {
     return GAITS.gallop * this.speedMul;
@@ -121,9 +144,7 @@ export class Steed {
   update(dt: number, grazing = false): void {
     const a = this.anim;
     const sp = Math.abs(this.speed);
-    const g = this.gait;
-    a.gait = damp(a.gait, g, 10, dt);
-    a.phase += (dt * sp) / strideLength(HORSE, Math.max(1, g));
+    this.time += dt;
     a.turn = damp(a.turn, clamp(this.yawRate / 1.5, -1, 1), 6, dt);
     a.head = damp(a.head, grazing && sp < 0.1 ? -1 : sp > GAITS.canter ? 0.2 : 0.35, 2.5, dt);
     // jump arc
@@ -133,7 +154,6 @@ export class Steed {
       if (this.air <= 0) {
         this.air = 0;
         this.vy = 0;
-        this.beat = 4;
       }
     }
     this.rearT = Math.max(0, this.rearT - dt);
@@ -145,27 +165,45 @@ export class Steed {
     const hf = this.heightAt(this.x + fx * 0.75, this.z + fz * 0.75);
     const hb = this.heightAt(this.x - fx * 0.75, this.z - fz * 0.75);
     this.pitch = damp(this.pitch, clamp(Math.atan2(hf - hb, 1.5), -0.5, 0.5), 8, dt);
-    // hoof beats
-    this.beat = this.beat === 4 && this.air === 0 ? 4 : 0;
-    if (sp > 0.4 && this.air === 0) {
-      for (let i = 0; i < 4; i++) {
-        const down = legDown(a, i);
-        if (down && !this.lastDown[i]) this.beat = Math.max(this.beat, g > 2.6 ? 3 : g > 1.5 ? 2 : 1);
-        this.lastDown[i] = down;
+    // the stride: it goes by the ground he covered, not by the speed he was asked for
+    const m = this.stride;
+    const dist = Number.isNaN(this.lastX) ? 0 : Math.hypot(this.x - this.lastX, this.z - this.lastZ);
+    this.lastX = this.x;
+    this.lastZ = this.z;
+    m.step({
+      dt, x: this.x, y: this.y + this.air, z: this.z, yaw: this.yaw, speed: this.speed, dist, turn: this.yawRate,
+      ground: this.heightAt, pitch: this.pitch, lean: a.turn, rear: a.rear, air: this.air > 0, time: this.time,
+    });
+    a.gait = m.number;
+    a.phase = m.ridePhase;
+    // hoof beats: the feet that came down this step
+    this.beat = 0;
+    const first = m.lead < 0 && m.gait >= 3 ? RH : LH;
+    this.sinceFirst += dt;
+    for (const e of m.events) {
+      this.onFootfall?.(e);
+      if (!e.down) continue;
+      this.beat = Math.max(this.beat, e.landing ? 4 : e.gait >= 3 ? 3 : e.gait === 2 ? 2 : 1);
+      this.hoof.set(e.x, e.y, e.z);
+      if (e.foot === first) {
+        this.strideRate = this.sinceFirst < 2 ? 1 / Math.max(this.sinceFirst, 0.2) : 0;
+        this.sinceFirst = 0;
       }
     }
+    if (this.sinceFirst > 2) this.strideRate = 0;
     const q = this.wild ? this.bare : this.quad;
     this.quad.mesh.visible = this.visible && !this.wild;
     this.bare.mesh.visible = this.visible && this.wild;
     q.place(0, this.x, this.y + this.air, this.z, this.yaw, 1, this.pitch);
     q.setAnim(0, a);
+    q.setPose(0, m.pose);
     q.commit();
   }
 
   /** World transform of the saddle. */
   seat(pos: THREE.Vector3, quat: THREE.Quaternion): void {
     _p.set(0, HORSE.seat[0], HORSE.seat[1]);
-    trunkTransform(HORSE, this.anim, _p, _q);
+    trunkTransform(HORSE, this.anim, _p, _q, this.stride.trunk);
     _e.set(-this.pitch, this.yaw, 0);
     _hq.setFromEuler(_e);
     pos.copy(_p).applyQuaternion(_hq);

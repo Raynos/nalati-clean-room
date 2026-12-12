@@ -934,7 +934,9 @@ export class Game {
     const p = this.player;
     const a = this.audio;
     p.onStep = (mounted, strength) => {
-      a.play(this.stepSound(mounted), { x: p.pos.x, y: p.pos.y, z: p.pos.z, vol: 0.5 + strength * 0.5, pitch: 0.94 + Math.random() * 0.12 });
+      // a hoof is heard where the gait model put it down; a footstep where the walker is
+      const at = mounted ? this.steed.hoof : p.pos;
+      a.play(this.stepSound(mounted), { x: at.x, y: at.y, z: at.z, vol: 0.5 + strength * 0.5, pitch: 0.94 + Math.random() * 0.12 });
       if (mounted && strength > 0.9) this.rig.shake(0.035);
     };
     p.onJump = () => a.play('jump', { vol: 0.7 });
@@ -1366,11 +1368,13 @@ export class Game {
     // ---- grass parts around feet and hooves
     world.push(player.pos.x, player.pos.y, player.pos.z, player.mounted ? 1.5 : 0.75);
     if (!player.mounted && steed.visible) world.push(steed.x, steed.y, steed.z, 1.4);
+    // The pressed grass does not exist yet. When it does it reads the horse's footfalls, not his middle: set
+    // steed.onFootfall (each foot down or up, with its place), or read steed.stride.events after steed.update.
 
     rig.update(rawDt, input, player.camera(), physics);
     this.view.update(rawDt, engine.camera, {
       show: rig.fp, cls: player.rangedClass === 'javelin' ? 'javelin' : 'bow', draw: player.draw, aim: rig.aim, lookX: input.lookX, lookY: input.lookY,
-      speed: player.speed, mounted: player.mounted, throwT: player.throwProgress, time: this.time,
+      speed: player.speed, mounted: player.mounted, stride: steed.stride.phase, throwT: player.throwProgress, time: this.time,
     });
     engine.shadowFocus.copy(player.pos);
     combat.present(dt, rawDt);
@@ -1436,6 +1440,8 @@ export class Game {
         : phase === 'night' ? 'explore_night' : phase === 'dusk' ? 'explore_dusk' : 'explore_day',
       combat.inCombat ? clamp(1 - combat.calm / 8, 0.3, 1) : this.weather.storm > 0.5 ? this.weather.storm : rush,
     );
+    // the gallop tune takes its beat from the horse's footfalls
+    audio.setStride(player.mounted ? steed.strideRate : 0);
     audio.update(rawDt);
 
     world.update(dt, engine.camera, engine);

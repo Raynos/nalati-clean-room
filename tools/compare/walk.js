@@ -54,6 +54,8 @@ window.COMPARE_SCENES = (() => {
       s.visible = true;
       s.x = x0; s.z = z0; s.y = g.world.ground(x0, z0); s.yaw = head; s.speed = WALK; s.yawRate = 0;
       s.anim.gait = 1; s.anim.phase = 0;
+      // from order 2.4 the build's stride is the gait model's: start it at the same phase
+      s.stride?.setPhase(0);
       // V1's own free walk, toward a point far along the line, at V1's walk pace
       const roam = Object.getPrototypeOf(s).roam;
       s.roam = function (dt) { return roam.call(this, dt, this.x + fx * 60, this.z + fz * 60, WALK, 0.5); };
