@@ -34,6 +34,11 @@
 // A run passes when the game sets game:complete with no page error, no rescue
 // by the unstuck watch, no debug step and no skip, inside its time limit, with
 // three deaths at most. A run that times out has failed and is not run again.
+// A run ends at game:complete. A failed run's causes, the first names it: skip
+// (started with --skip, or any debug step), error (a page error, a bot error,
+// or the harness), rescue, death (more than three), timeout, blocked (the bot's
+// own step watchdog ended the honest run), stopped (ended short for any other
+// reason).
 //
 // Each run is one agent-browser session, nalati-bot-<n> (n is 100 plus the run's
 // number, 900 up in the bench: other lanes' bot runs use the low numbers),
@@ -57,13 +62,15 @@ const SIZES = { quick: 5, stage: 40, full: 200 };
 /** Runs at once: the most that slow no one run by more than a quarter (docs/FEEL.md, "The swarm"). */
 const JOBS = 2;
 /**
- * Time limits, 1.5 times the slowest clean run measured in order 1.4
- * (docs/FEEL.md): game seconds, the rule; wall minutes, the guard for a page
- * that stops playing.
+ * Time limits from the control's runs in order 1.4 (docs/FEEL.md, "The swarm"):
+ * game seconds are the rule, 1.5 times the slowest clean run (main: 1730 s;
+ * side: no side run on V1 was clean, so the slowest side run to game:complete,
+ * 4867 s). Wall minutes are the guard for a page that stops playing: the game
+ * limit at 2 game seconds a wall second, a third of one run alone.
  */
 const LIMITS = {
-  main: { game: 20000, wall: 90 },
-  side: { game: 40000, wall: 180 },
+  main: { game: 2600, wall: 22 },
+  side: { game: 7300, wall: 61 },
 };
 /** Route jitter, metres (tools/bot/bot.js jitterPath). */
 const JITTER = 1.0;
@@ -198,10 +205,14 @@ async function closeAll() {
   live.clear();
   if (server) { server.close(); server = null; }
 }
+/** Set by runSwarm: writes the summary of what has ended, the rest marked cut short. */
+let onInterrupt = null;
 for (const sig of ['SIGINT', 'SIGTERM']) {
   process.on(sig, async () => {
     log(`\nswarm: ${sig}, closing ${live.size} sessions`);
     await closeAll();
+    // a run cut short is not a verdict: it is listed, never recorded
+    try { if (onInterrupt) onInterrupt(sig); } catch (e) { log('swarm: no summary: ' + e); }
     process.exit(130);
   });
 }
@@ -349,8 +360,8 @@ function judge(v) {
   if (v.pageErrors.length || v.botError) c.add('error');
   if (v.rescues.length) c.add('rescue');
   if (v.deaths > MAX_DEATHS) c.add('death');
-  if (!v.complete && !c.size) c.add(v.blocked && v.blocked.length ? 'blocked' : 'incomplete');
-  const order = ['skip', 'error', 'rescue', 'death', 'timeout', 'blocked', 'incomplete'];
+  if (!v.complete && !c.size) c.add(v.blocked && v.blocked.length ? 'blocked' : 'stopped');
+  const order = ['skip', 'error', 'rescue', 'death', 'timeout', 'blocked', 'stopped'];
   v.causes = order.filter((k) => c.has(k));
   v.cause = v.causes[0] || '';
   v.result = v.complete && !v.causes.length ? 'pass' : 'fail';
@@ -432,18 +443,37 @@ async function runSwarm(base) {
     return { n: i + 1, id, ...p, skip: flag('skip'), gameLimit: Number(opt('game-limit', lim.game)), wallLimit: Number(opt('wall-limit', lim.wall)), base, dir: join(swarmDir, id) };
   });
   const T0 = Date.now();
+  const ended = [];
+  const going = new Map();
+  onInterrupt = (sig) => {
+    const cut = [...going.values()].map((r) => ({ id: r.id, seed: r.seed, hour: r.hour, side: r.side, skip: !!r.skip, result: 'cut', cause: 'stopped', causes: ['stopped'],
+      wallSecs: Math.round((Date.now() - r.t0) / 1000), gameSecs: 0, deaths: 0, rescues: [], debugSteps: 0, pageErrors: [], level: 0, detail: `cut short by ${sig}; not a verdict` }));
+    const notRun = runs.filter((r) => !going.has(r.id) && !ended.some((v) => v.id === r.id)).length;
+    writeSummary([...ended, ...cut], T0, jobs, `interrupted by ${sig}: ${cut.length} runs cut short, ${notRun} never started`, false);
+  };
   const done = await pool(runs, jobs, async (r) => {
     log(`start ${r.id}: seed ${r.seed}, hour ${r.hour}, side ${r.side ? 'yes' : 'no'}, session nalati-bot-${r.n + 100}`);
+    going.set(r.id, { ...r, t0: Date.now() });
     const v = await runOne(r);
+    going.delete(r.id);
+    if (closing) return v;
+    ended.push(v);
     log(`end   ${v.id}: ${v.result}${v.cause ? ' (' + v.cause + ')' : ''}, ${v.gameSecs} game s in ${mmss(v.wallSecs)}, deaths ${v.deaths}${v.detail ? '; ' + v.detail : ''}`);
     return v;
   });
+  onInterrupt = null;
+  return writeSummary(done, T0, jobs, '', record);
+}
+
+/** summary.json and summary.md in the swarm's folder; returns the failures. */
+function writeSummary(done, T0, jobs, note, rec) {
   done.sort((a, b) => a.id.localeCompare(b.id));
   const wall = Math.round((Date.now() - T0) / 1000);
   const passed = done.filter((v) => v.result === 'pass').length;
+  const failed = done.filter((v) => v.result === 'fail').length;
   const summary = {
     swarm: swarmId, size, control, built: builtFrom, jobs, started: new Date(T0).toISOString(), wallSecs: wall,
-    limits: LIMITS, maxDeaths: MAX_DEATHS, jitter: JITTER, passed, failed: done.length - passed,
+    limits: LIMITS, maxDeaths: MAX_DEATHS, jitter: JITTER, passed, failed, ...(note ? { interrupted: note } : {}),
     runs: done.map((v) => ({ id: v.id, seed: v.seed, hour: v.hour, side: v.side, result: v.result, cause: v.cause, causes: v.causes,
       wallSecs: v.wallSecs, gameSecs: v.gameSecs, deaths: v.deaths, rescues: v.rescues.length, debugSteps: v.debugSteps,
       pageErrors: v.pageErrors.length, level: v.level, detail: v.detail, folder: v.id })),
@@ -451,16 +481,16 @@ async function runSwarm(base) {
   writeFileSync(join(swarmDir, 'summary.json'), JSON.stringify(summary, null, 2) + '\n');
   const md = [
     `# Swarm ${swarmId}`, '',
-    `${control ? 'Control (.control/dist, V1 ' + builtFrom.v1 + ')' : 'Snapshot of ' + rev}; ${done.length} runs, ${jobs} at once; ${passed} passed, ${done.length - passed} failed; ${mmss(wall)} wall.`, '',
-    '| Run       | Seed | Hour | Side | Result | Cause     | Game s | Wall  | Deaths |',
-    '|-----------|------|------|------|--------|-----------|--------|-------|--------|',
-    ...done.map((v) => `| ${v.id.padEnd(9)} | ${String(v.seed).padStart(4)} | ${String(v.hour).padStart(4)} | ${(v.side ? 'yes' : 'no').padEnd(4)} | ${v.result.padEnd(6)} | ${(v.cause || '-').padEnd(9)} | ${String(Math.round(v.gameSecs)).padStart(6)} | ${mmss(v.wallSecs).padStart(5)} | ${String(v.deaths).padStart(6)} |`),
+    `${control ? 'Control (.control/dist, V1 ' + builtFrom.v1 + ')' : 'Snapshot of ' + rev}; ${done.length} runs, ${jobs} at once; ${passed} passed, ${failed} failed; ${mmss(wall)} wall.${note ? ' ' + note[0].toUpperCase() + note.slice(1) + '.' : ''}`, '',
+    '| Run       | Seed | Hour | Side | Result | Cause   | Game s | Wall  | Deaths |',
+    '|-----------|------|------|------|--------|---------|--------|-------|--------|',
+    ...done.map((v) => `| ${v.id.padEnd(9)} | ${String(v.seed).padStart(4)} | ${String(v.hour).padStart(4)} | ${(v.side ? 'yes' : 'no').padEnd(4)} | ${v.result.padEnd(6)} | ${(v.cause || '-').padEnd(7)} | ${String(Math.round(v.gameSecs)).padStart(6)} | ${mmss(v.wallSecs).padStart(5)} | ${String(v.deaths).padStart(6)} |`),
     '', ...done.filter((v) => v.detail).map((v) => `- ${v.id}: ${v.detail}`), '',
   ];
   writeFileSync(join(swarmDir, 'summary.md'), md.join('\n'));
   for (const l of md.slice(4, 6 + done.length)) log(l);
-  if (record) recordRed(summary);
-  log(`swarm: ${passed}/${done.length} passed in ${mmss(wall)}; tools/swarm/out/${swarmId}/summary.md`);
+  if (rec) recordRed(summary);
+  log(`swarm: ${passed}/${done.length} passed in ${mmss(wall)}${note ? ', ' + note : ''}; tools/swarm/out/${swarmId}/summary.md`);
   return done.length - passed;
 }
 
