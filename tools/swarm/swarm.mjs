@@ -20,6 +20,8 @@
 //   --hour H             test: every run starts at hour H
 //   --game-limit S       test: game seconds a run may take (default by side)
 //   --wall-limit M       test: wall minutes a run may take (default by side)
+//   --trace              each run writes trace.json, its Math.random draws a sim
+//                        frame; tools/swarm/trace-diff.mjs compares two runs
 //   bench                one run alone, then N together, on the same seed,
 //                        main quest only, for --secs wall seconds each: the
 //                        game seconds each run plays per wall second
@@ -40,11 +42,14 @@
 // own step watchdog ended the honest run), stopped (ended short for any other
 // reason).
 //
-// Each run is one agent-browser session, nalati-bot-<n> (n is 100 plus the run's
-// number, 900 up in the bench: other lanes' bot runs use the low numbers),
+// Each run is one agent-browser session, nalati-bot-<n>: n is the run's number
+// plus the first thousand (1000, 2000, ...) no other swarm holds, 900 up in the
+// bench (other lanes' bot runs use the low numbers),
 // in Chromium, under the media kit's ?media mode (tools/media/init.js: a
-// seeded Math.random). The swarm talks to it over CDP (tools/media/cdp.mjs)
-// and closes every session at the end, on a failure and on Ctrl-C.
+// seeded Math.random, a fixed clock) and START below, so the same seed on the
+// same build plays the same run. The swarm talks to it over CDP
+// (tools/media/cdp.mjs) and closes every session at the end, on a failure and
+// on Ctrl-C.
 import { execFileSync } from 'node:child_process';
 import { createServer } from 'node:http';
 import { createReadStream, existsSync, mkdirSync, readFileSync, statSync, writeFileSync, appendFileSync } from 'node:fs';
@@ -198,6 +203,8 @@ async function serve() {
 // ------------------------------------------------------------ sessions
 
 const live = new Set();
+/** Run n's session is nalati-bot-<sessionBase + n>. */
+let sessionBase = 900;
 let closing = false;
 async function closeAll() {
   closing = true;
@@ -226,6 +233,54 @@ function sessionsInUse(names) {
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const initJs = readFileSync(join(repo, 'tools/media/init.js'), 'utf8');
 
+// Repeatable runs (after init.js, as the replay's page.js does). The same seed on
+// the same build plays the same frames:
+//   - the clock: init.js's fixed 60 Hz clock with virtualNow, its zero at 0;
+//   - the start: the frame pump is held until the game exists and its map is
+//     painted; the swarm starts the bot and then lets frames run, so the bot's
+//     first frame is the game's first, however long the load took;
+//   - no audio: AudioContext is hidden, so the game builds its silent engine
+//     (the audio engine draws on the seeded Math.random by its own clock);
+//   - timers: a timer with a delay set while the bot's frames run (the game's
+//     fades: travel 380 ms, rest 600 ms, 250 ms after) fires by the game's own
+//     time, after the sim frame that reaches it, not by the wall clock;
+//   - the bot runs --steady: a fixed count of sim frames a frame (bot.js pump).
+const START = `(() => {
+  const H = window.__media;
+  if (!H || window.__swarmClock) return;
+  H.t0 = 0;
+  H.frozen = true;
+  try { window.AudioContext = undefined; } catch (e) { /* read-only */ }
+  try { window.webkitAudioContext = undefined; } catch (e) { /* read-only */ }
+  const T = { setTimeout: window.setTimeout, clearTimeout: window.clearTimeout, setInterval: window.setInterval, clearInterval: window.clearInterval };
+  const S = (window.__swarmClock = { now: 0, timers: new Map(), id: 2e9, fired: 0 });
+  const sim = (ms) => ms > 0 && !!(window.__bot && window.__bot.inPump);
+  window.setTimeout = (fn, ms = 0, ...a) => {
+    if (!sim(ms)) return T.setTimeout(fn, ms, ...a);
+    S.timers.set(++S.id, { fn, a, due: S.now + ms / 1000 });
+    return S.id;
+  };
+  window.clearTimeout = (id) => { if (!S.timers.delete(id)) T.clearTimeout(id); };
+  const tick = (dt) => {
+    S.now += dt;
+    if (!S.timers.size) return;
+    const due = [...S.timers].filter(([, t]) => t.due <= S.now + 1e-9).sort((x, y) => x[1].due - y[1].due || x[0] - y[0]);
+    for (const [id, t] of due) {
+      if (!S.timers.delete(id)) continue;
+      S.fired++;
+      try { if (typeof t.fn === 'function') t.fn(...t.a); } catch (e) { console.error(e); }
+    }
+  };
+  const wait = T.setInterval(() => {
+    const g = window.__game;
+    if (!g || !g.hud || !g.hud.mapImage || document.readyState !== 'complete') return;
+    T.clearInterval(wait);
+    const frame = g.frame;
+    g.frame = function (dt) { const r = frame.call(this, dt); tick(dt); return r; };
+    window.__swarmReady = true;
+  }, 20);
+})();`;
+
 // The watch put in from outside, ahead of the bot: every rescue the game's unstuck
 // facility makes, and every debug step, whoever calls it.
 const WATCH = `(() => {
@@ -244,7 +299,51 @@ const WATCH = `(() => {
     W.debugSteps.push({ t: window.__bot ? +window.__bot.t.toFixed(1) : 0, to: out });
     return out;
   };
+  // the exact sim frame game:complete is set, and what the run had then (the swarm polls
+  // every 2.5 s, and the frames between are not the run)
+  const frame = g.frame;
+  g.frame = function (dt) {
+    const r = frame.call(this, dt);
+    if (!W.complete && window.__bot && g.logic.hasFlag('game:complete')) {
+      const B = window.__bot;
+      W.complete = { t: +B.t.toFixed(2), frames: B.frames, deaths: B.deaths, rescues: W.rescues.length, debugSteps: W.debugSteps.length };
+    }
+    return r;
+  };
   return typeof rescue === 'function' ? 'watching' : 'no rescue hook';
+})()`;
+
+// --trace: where the page draws from Math.random. Every sim frame (g.frame) logs
+// the draws made before it since the last one (outside: the paused render, the
+// audio engine, timers) and the draws inside it; each paused render's draws too.
+// Two runs of one seed are compared with tools/swarm/trace-diff.mjs.
+const TRACE = `(() => {
+  const g = window.__game;
+  if (!g || window.__trace) return 'no game';
+  const T = window.__trace = { frames: [], renders: 0, renderDraws: 0, draws: 0, pumps: [] };
+  const rnd = Math.random;
+  Math.random = () => { T.draws++; return rnd(); };
+  let mark = 0;
+  const frame = g.frame;
+  g.frame = function (dt) {
+    const before = T.draws;
+    const r = frame.call(this, dt);
+    T.frames.push(before - mark, T.draws - before);
+    mark = T.draws;
+    return r;
+  };
+  const render = g.engine.render;
+  g.engine.render = function (...a) {
+    const before = T.draws;
+    const r = render.apply(this, a);
+    T.renders++;
+    T.renderDraws += T.draws - before;
+    return r;
+  };
+  const raf = window.requestAnimationFrame;
+  let sims = 0;
+  window.requestAnimationFrame = (cb) => raf((t) => { const n = T.frames.length; cb(t); if (T.frames.length !== n) T.pumps.push((T.frames.length - n) / 2); });
+  return 'tracing';
 })()`;
 
 /**
@@ -252,7 +351,7 @@ const WATCH = `(() => {
  * o: { n, id, seed, hour, side, jitter, skip, gameLimit, wallLimit, base, dir, until(st) }
  */
 async function runOne(o) {
-  const session = `nalati-bot-${o.n + (bench ? 900 : 100)}`;
+  const session = `nalati-bot-${o.n + sessionBase}`;
   const dir = o.dir;
   mkdirSync(dir, { recursive: true });
   const lines = [];
@@ -279,23 +378,25 @@ async function runOne(o) {
         L('PAGE ERROR ' + String(text).slice(0, 2000));
       }
     });
-    await P.initScript(`window.__MEDIA_OPTS = ${JSON.stringify({ touch: false, seed: o.seed, fresh: false })};\n${initJs}`);
+    await P.initScript(`window.__MEDIA_OPTS = ${JSON.stringify({ touch: false, seed: o.seed, fresh: false, virtualNow: true })};\n${initJs}\n${START}`);
     await P.viewport(402, 874, 2);
     const q = ['media', 'notitle', 'fresh', `hour=${o.hour}`].join('&');
     await P.open(`${o.base}/?${q}`);
+    // the frame pump is held (START) until the game is ready: then the watch, the bot, and frames
     let ok = false;
-    for (let i = 0; i < 120 && !ok; i++) {
-      ok = (await P.eval('typeof window.__game', 10000)) === 'object';
-      if (!ok) await sleep(500);
+    for (let i = 0; i < 240 && !ok; i++) {
+      ok = (await P.eval('window.__swarmReady === true', 10000)) === true;
+      if (!ok) await sleep(250);
     }
-    if (!ok) throw new Error('window.__game never came');
-    await sleep(1500);
+    if (!ok) throw new Error('the game was never ready (window.__game and its map)');
     v.fpsCap = await P.eval('window.__agentFpsCap ?? null');
-    L(`watch: ${await P.eval(WATCH)}; fps cap ${v.fpsCap}; seeded ${await P.eval('!!window.__media')}`);
-    const opts = { skip: !!o.skip, speed: 16, stepTimeout: 900, side: o.side, seed: o.seed, jitter: o.jitter };
+    L(`watch: ${await P.eval(WATCH)}; fps cap ${v.fpsCap}; seeded ${await P.eval('!!window.__media')}; held at frame ${await P.eval('window.__media.frame')}`);
+    if (flag('trace')) L(`trace: ${await P.eval(TRACE)}`);
+    const opts = { skip: !!o.skip, speed: 16, stepTimeout: 900, side: o.side, seed: o.seed, jitter: o.jitter, steady: true };
     const r = await P.eval(`import('${botUrl}?v=${Date.now()}').then((m) => m.start(${JSON.stringify(opts)})).catch((e) => 'ERR ' + e.stack)`);
     L(`bot: ${r} ${JSON.stringify(opts)} hour ${o.hour}`);
     if (String(r).startsWith('ERR')) throw new Error('bot did not start: ' + r);
+    await P.eval('window.__media.thaw()');
     const tStart = Date.now();
     for (;;) {
       await sleep(2500);
@@ -311,7 +412,6 @@ async function runOne(o) {
         if (o.until(last, (Date.now() - tStart) / 1000)) { v.complete = complete; break; }
       } else if (complete) {
         v.complete = true;
-        L(`game:complete at ${last.t} game s`);
         break;
       }
       if (!last.running || last.done) break;
@@ -324,10 +424,14 @@ async function runOne(o) {
     if (rep) writeFileSync(join(dir, 'report.json'), JSON.stringify(JSON.parse(rep), null, 2) + '\n');
     const report = rep ? JSON.parse(rep) : null;
     const W = await P.eval('window.__swarm || null');
-    v.rescues = W ? W.rescues : [];
-    v.debugSteps = W ? W.debugSteps.length : 0;
+    if (flag('trace')) writeFileSync(join(dir, 'trace.json'), JSON.stringify(await P.eval('window.__trace || null')) + '\n');
+    L(`clock: ${await P.eval('window.__swarmClock ? window.__swarmClock.fired : null')} timers fired on game time`);
+    const C = W && W.complete;
+    v.rescues = W ? (C ? W.rescues.slice(0, C.rescues) : W.rescues) : [];
+    v.debugSteps = W ? (C ? C.debugSteps : W.debugSteps.length) : 0;
+    if (C) { v.complete = true; v.gameSecs = C.t; v.frames = C.frames; L(`game:complete at sim frame ${C.frames}, ${C.t} game s`); }
     if (report) {
-      v.deaths = report.deaths;
+      v.deaths = C ? C.deaths : report.deaths;
       v.level = report.level;
       v.complete = v.complete || report.complete;
       const lastStep = report.steps[report.steps.length - 1];
@@ -432,9 +536,11 @@ async function runBench(base) {
 
 async function runSwarm(base) {
   const jobs = Number(opt('jobs', JOBS));
-  const names = seeds.map((_, i) => `nalati-bot-${i + 101}`);
-  const busy = sessionsInUse(names);
-  if (busy.length) die(`sessions in use: ${busy.join(', ')} (another swarm?)`);
+  // the first block of a thousand session numbers no other swarm holds
+  for (sessionBase = 1000; ; sessionBase += 1000) {
+    if (sessionBase > 9000) die('no free block of nalati-bot sessions');
+    if (!sessionsInUse(seeds.map((_, i) => `nalati-bot-${sessionBase + i + 1}`)).length) break;
+  }
   log(`swarm ${swarmId}: ${seeds.length} runs, ${jobs} at once, seeds ${seeds.join(',')}${flag('skip') ? ', --skip (each run counts as failed)' : ''}`);
   const runs = seeds.map((seed, i) => {
     const p = plan(seed);
@@ -452,7 +558,7 @@ async function runSwarm(base) {
     writeSummary([...ended, ...cut], T0, jobs, `interrupted by ${sig}: ${cut.length} runs cut short, ${notRun} never started`, false);
   };
   const done = await pool(runs, jobs, async (r) => {
-    log(`start ${r.id}: seed ${r.seed}, hour ${r.hour}, side ${r.side ? 'yes' : 'no'}, session nalati-bot-${r.n + 100}`);
+    log(`start ${r.id}: seed ${r.seed}, hour ${r.hour}, side ${r.side ? 'yes' : 'no'}, session nalati-bot-${r.n + sessionBase}`);
     going.set(r.id, { ...r, t0: Date.now() });
     const v = await runOne(r);
     going.delete(r.id);
