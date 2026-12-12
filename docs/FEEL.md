@@ -498,68 +498,85 @@ second, two at once.
 
 ## The first load (order 1.10a)
 
-`node tools/gate/probes/run.mjs first-load-bytes first-load
-first-load-memory first-load-return --control` (the machine:
-`tools/gate/first-load.mjs`; its four checks run in `pnpm gate`).
-Measured 2026-12-12 on the control (V1 c24e8d3) and on main's build
-(`dist/` built at e39cf49), an M5 Max shared with
-other lanes. Proxy phone: headless Chromium through agent-browser,
-402 by 874 at 2x, touch, a fresh save, the real clock (no `?media`).
-"Slow" is the line 7.18 names: 10 Mbit/s down and up and 40 ms more
-a request, cache and service workers bypassed; "open" is unthrottled.
-Times are from navigation. Budgets are judged on the slow line.
+The machine is `tools/gate/first-load.mjs`; its four checks
+(`first-load`, `-bytes`, `-memory`, `-return`) run in `pnpm gate`,
+last and alone. By hand: `node tools/gate/probes/run.mjs first-load-bytes
+first-load first-load-memory first-load-return --control --url <a vite
+preview of .control/dist>`. Measured 2026-12-12 on the control (V1
+c24e8d3) and on main's build (`dist/` at a7554ee), an M5 Max shared
+with other lanes. Proxy phone: headless Chromium through
+agent-browser, 402 by 874 at 2x, touch, a fresh save, the real clock
+(no `?media`), served by `vite preview` as the gate serves it
+(compressed, as a host would). "Slow" is 7.18's line: 10 Mbit/s down
+and up, 40 ms more a request, cache and service workers bypassed;
+"open" is unthrottled. Times are from navigation. The budget is
+judged on the slow line; memory on the larger of the two.
 
 | Figure                  | Budget  | Control, slow | Main, slow | Open    |
 |-------------------------|---------|---------------|------------|---------|
-| Title                   | 5 s     | 7.1-7.7 s     | 7.4 s      | 2.5-3.4 |
-| Riding                  | 20 s    | 8.3-11.4 s    | 9.2 s      | 4.1-5.4 |
-| Bytes to the saddle     | 25 MB   | 6.04 MB       | 6.04 MB    | 6.04 MB |
+| Title                   | 5 s     | 3.0-3.7 s     | 3.1-3.4 s  | 1.2-1.9 |
+| Riding                  | 20 s    | 3.9-5.0 s     | 3.9-4.6 s  | 2.1-3.1 |
+| Bytes to the saddle     | 25 MB   | 2.21 MB       | 2.21 MB    | 2.21 MB |
 | Longest load stall      | 250 ms  | 0 ms          | 0 ms       | 0 ms    |
-| Page memory             | 600 MB  | 735-859 MB    | 890 MB     | 841-1013|
+| Page memory             | 600 MB  | 965 MB        | 972-1017   | 1023-   |
+|                         |         |               | MB         | 1185 MB |
 | Back from a minute away | yes     | yes           | yes        | (slow)  |
 | Lost context rebuilt    | yes     | yes           | yes        | (slow)  |
 
-Open times are in seconds, open memory in MB (control and main
-together). Control: two full runs and three quick ones (slow line,
-no background) from `node tools/gate/probes/first-load-test.mjs`;
-main: one full run. V1 fails two of the four: **the title** (one 5.0
-MB script, `game-*.js`, is 4 s of the line before the world is even
-built) and **memory**. Both are in `tools/gate/expected-red.json` as
-V1's red, failed on the control and on main.
+Open times are in seconds, control and main together. Control: one
+full run and five quick ones (slow line only, no minute away); main:
+one full run by hand and one in the gate. **V1 fails one of the four:
+memory**, on the control and on main, so `first-load-memory` is in
+`tools/gate/expected-red.json` as V1's red. The rest pass with room.
 
 - *Riding.* V1's horse comes ten minutes into chapter one. The
   machine taps "Ride out" as soon as the title is up, moves the story
   to the horse by the game's own `debugStep`, leads him beside the
   rider and presses E: it times the load, not the play. Riding is
-  then 0.6-0.9 s after the tap.
-- *Bytes.* Nine to thirteen requests; `game-*.js` 5.04 MB,
-  `animator-*.js` 0.94 MB, the rest under 0.1 MB. Nothing is fetched
-  once playing but the home-screen icon.
+  0.6-0.9 s after the tap.
+- *Bytes* are on the wire. Ten to thirteen requests: `game-*.js`
+  1.89 MB (5.04 MB unpacked), `animator-*.js` 0.26 MB (0.94), the
+  rest under 0.1 MB. Served without compression
+  (`tools/media/serve.mjs`) the opening is 6.04 MB and the title
+  comes at 7.1-7.7 s, over the budget: a host must compress. Nothing
+  is fetched once playing but the home-screen icon.
+- *Timed alone.* In a gate where the first load ran beside the stuck
+  scan's workers, V1's title read 4.9 s and riding 9.3 s; so the four
+  checks run after every other lane.
 - *Stalls.* No frame gap over 100 ms once playing was tied to a
-  fetch or decode. The longest gap of any kind was 50 ms, once
-  333 ms (main, no load near it: the shared machine).
+  fetch or decode. The longest gap of any kind was 50 ms, twice
+  333-550 ms with no load near (the shared machine).
 - *Memory* is what the operating system counts, because a phone kills
   a tab on its footprint, not its script heap: macOS `footprint`
-  (phys_footprint, iOS's measure) of the page's renderer, 400-580
-  MB, plus the GPU process's growth over a blank page, 280-470 MB
-  (its blank size, 280-440 MB, varies from launch to launch).
-  `performance.memory`'s script heap, 160-260 MB, leaves out
-  textures, buffers and the DOM and is reported only. The reading
-  spreads by a quarter between runs; every reading is over 600 MB.
+  (phys_footprint, iOS's measure) of the page's renderer, 450-610
+  MB, plus what the GPU process grew by over a blank page that has
+  drawn one WebGL frame, 390-600 MB (the GPU process is 700-770 MB
+  with the game, 270-300 MB blank). The script heap
+  (`performance.memory`), 130-270 MB, leaves out textures, buffers
+  and the DOM and is reported only. A blank page after the game is
+  no base: the GPU process keeps 580-630 MB of what the game freed.
 - *A minute away.* Told hidden from outside (visibilityState and
   visibilitychange) and its main thread stopped 60 s by the debugger
   (headless Chromium has no hidden tab, and refuses to freeze a
   visible page). V1 puts up its pause panel; a tap on "Ride on" and
-  the rider is in control: W held 2 s moved him 13.8-16.4 m, no page
+  the rider is in control: W held 2 s moved him 10.9-16.7 m, no page
   error, no reload. V1's Escape does not close that panel (it closes
   and opens again), so the machine taps, as a thumb would.
 - *Lost context.* `WEBGL_lose_context`: lost, restored after 1 s;
-  three.js rebuilds it. 7998-8140 draws and 43-44 frames in the next
-  2 s, the picture not blank (brightness spread 37 of 255), no
+  three.js rebuilds it. 7998-8370 draws and 43-45 frames in the next
+  2 s, the picture not blank (brightness spread 36-37 of 255), no
   reload, no error.
 
 The checks fail a build that breaks the budget, shown on the control
-with breaks put in from outside (`FIRST_LOAD_BREAK`):
-`first-load-test.mjs` printed "first-load: passes as V1 is, and fails
-with 30 MB more and with a 0.5 s stall": 36.0 MB to the saddle (title
-at 29.4 s), and a 533 ms stall as a fetch landed.
+and on main with breaks put in from outside (`FIRST_LOAD_BREAK`):
+
+- `node tools/gate/probes/first-load-test.mjs` (control) printed
+  "first-load: passes as V1 is, and fails with 30 MB more and with a
+  0.5 s stall": 32.2 MB to the saddle, and a 533 ms stall as a fetch
+  landed.
+- The gate itself, on main's build with only the four checks and
+  memory listed: `FIRST_LOAD_BREAK=bytes` printed "gate: FAIL: new
+  red: first-load-bytes, first-load (against fl-red.json); 1m55s"
+  (32.2 MB, and the title at 26.1 s); `FIRST_LOAD_BREAK=stall`
+  printed "gate: FAIL: new red: first-load-bytes (against
+  fl-red.json); 1m31s" (a load held the game 517 ms).
