@@ -1257,8 +1257,8 @@ the sound on and off.
 > phone's result is marked as owed and the build goes on. A half
 > with nothing that carries over has no skill in it yet, and stage 4
 > does not start on it. As at gate 1, it gets five rounds at most,
-> each a change of approach. After that the half goes forward as V1
-> had it, and the ledger says so.
+> each a change of approach. After that the half goes forward in the
+> plain form the builder's book gives it, and the ledger says so.
 
 **4. The opening, and the screens.** Chapters 1 to 4, from the river
 to the named stallion and the bow, on ground at the corner's
@@ -1338,11 +1338,12 @@ What I can tell him straight:
 - Both said that nothing technical prevents a 9.5, and that the
   thing missing was a way to see a 9 while building one.
 - Every forecast above assumed that the session which wrote this
-  plan would build it. Nobody has read it again for a lead on Opus
-  5.5 at high effort. My own estimate, which is not a measurement:
-  the same floor, and a ceiling that is harder to reach, because the
-  horse and the look lean hardest on judgment. The builder's book is
-  my answer to that, and gate 1 is the first evidence either way.
+  plan would build it. Codex read the plan and the builder's book
+  again for a lead on Opus 5.5 at high effort, and forecast 8.3,
+  between 7.8 and 9.1: the same floor, and a ceiling a little lower,
+  because the horse and the look lean hardest on judgment. The
+  builder's book is my answer to that, and gate 1 is the first
+  evidence either way.
 
 Jake has decided that the reviewers stay as they are, and that the
 build is not to be shaped to them. So this plan makes a plainer bet.
@@ -1474,7 +1475,8 @@ measuring and shipping.
 - My reviewers compare against the references and the bars. They do
   not score.
 - Proof is a played capture by real input at 402 by 874 on
-  `?tier=phone`, then landscape, then desktop. A bot proves reach
+  `?tier=phone` (V1 as it serves a phone, until that tier exists),
+  then landscape, then desktop. A bot proves reach
   and absence, never feel.
 - Motion is never judged from a still.
 - A number from research is a starting value. The tuned value goes
@@ -1492,9 +1494,11 @@ measuring and shipping.
   listed in its stage's report.
 - Look work follows the graphics bible and the look loop: fixed
   cameras, target over capture, form first. A target never sets a
-  light number, and look work never runs ahead of play.
-- One browser session, closed after each look; ports 26183 and
-  26184; no iOS Simulator.
+  light number, and look work never runs ahead of play. Where V2
+  departs from the bible, the builder's book lists it.
+- One browser session for looking, closed after each look; ports
+  26183 and 26184; no iOS Simulator. The machines' own sessions are
+  counted in the builder's book.
 - Saves keep their `nalati.` keys. Nothing calls
   `localStorage.clear()`.
 - Small commits on main whose subjects say what the game now does.

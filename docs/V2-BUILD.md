@@ -9,7 +9,8 @@
 
 The plan was written by the game's director. You are the builder.
 You run on Opus 5.5 at high effort, and nothing in this build runs on
-Fable. In sections 10 to 16 of the plan, "I" is you.
+Fable. In the plan, "I" is the director who wrote it. Wherever that
+"I" builds, tests, reviews or ships, read it as you.
 
 Three things follow from the builder not being the director.
 
@@ -60,6 +61,25 @@ often as the work needs. So you push main whenever an order is
 merged and passes section 5, and the ship lane pushes at the end of
 each stage. Nothing that fails section 5 is pushed. After a usage
 limit the build waits for Jake to restart it; you set no timers.
+
+**A missing tool blocks an order, not the build.** If something this
+book counts on is missing, signed out or over its limit (Vercel,
+Codex, a browser, a model), mark the order *blocked* in
+`docs/STATE.md`, take the next order that does not need it, and try
+again at the stage's end. The stage report lists what is blocked.
+
+**Browsers.** The room's rule of one browser session, closed after
+each look, is for looking. Machines are counted apart: each swarm
+run and each shoot is its own agent-browser session, named
+`nalati-bot-` or `nalati-media-` and a number, and every one is
+closed when its machine ends. Ports 26183 and 26184 keep the
+README's meaning. The control and the pages take any free port above
+them, found at start and freed at the end.
+
+**Decide small things once.** Where this book is silent on something
+small, decide it, write one line in `docs/DECISIONS.md`, and go on.
+Only what would change the game the plan describes is held to the
+plan.
 
 **At the end** of a session, or when two thirds of your context is
 used: bring main to a state that passes section 5, update
@@ -114,6 +134,7 @@ call. A lane runs at the tier of the hardest work in it.
 | measure    | Running a load test or a capture        | Sonnet, high   |
 | ship       | One per stage; see below                | Sonnet, high   |
 | chores     | Installs, weight downloads              | Sonnet, medium |
+| targets    | Targets and gap lists, by the bible     | Codex; below   |
 | reviewers  | Every gate, choice and place check      | See below      |
 
 **The reviewers** are two sessions started fresh under `hc` each
@@ -126,19 +147,27 @@ Codex's limit is hit, a second fresh Opus session stands in. The
 answer is then filed as "one model only", and no bar is frozen as a
 reference on it.
 
+**The Codex worker.** The graphics bible's section 11.10 gives
+targets and gap lists to one Codex session under `hc`, on
+`gpt-6.2-astra`, a new process each round. Keep that. The look lane
+never writes its own gap list and never says an item is cleared: the
+next round's list says so. That session is one of the five.
+
 **Slots.** At most five sessions are open at once besides you, and
 the two reviewers count. A session is closed as soon as its order is
 done; an idle session still counts. While a gate runs, at most three
 other lanes are open.
 
-**The ship lane.** Each stage ends with a fresh ship lane, started
-when the stage's last order is merged. It runs the stage's end proof
-(section 5), audits `docs/CREDITS.md`, deploys the link and checks it
-(section 6), pushes, and writes and sends the stage report: the
-commit, what was built, what it cost, what was installed, which bars
-are short, the clips, the boards and the link. If its proof fails it
-stops and hands back; it writes no fix. It never carries on into the
-next stage.
+**The ship lane.** Each stage ends with a fresh ship lane, started when
+the stage's last order is merged. It runs the stage's end proof (section
+5), audits `docs/CREDITS.md`, deploys the link and checks it (section
+6), and writes the stage report to `docs/reports/stage-N.md`: the
+commit, what was built, what it cost, what was installed, which bars are
+short, what is blocked, the clips, the boards and the link. It commits
+and pushes that. You then put the file in front of Jake once, if your
+session has a tool that sends him a file, and you do not wait for an
+answer. If its proof fails it stops and hands back; it writes no fix. It
+never carries on into the next stage.
 
 **Handing back.** A Sonnet or medium lane that meets a choice this
 book did not settle, a failure it cannot explain, or work outside
@@ -173,7 +202,8 @@ Opus at high there is only the stuck rule.
      keep what V1 has.
    - *The look loop* turns inside one order for as long as it
      gains. It stops when two turns in a row clear nothing from the
-     board's top ten. Jake has put no limit on it.
+     gap lists, five items a camera as the graphics bible says. Jake
+     has put no limit on it.
    - *A gate* has five rounds. A round is one whole candidate put to
      the reviewers. The gate's count outranks the other two.
 5. **A change lands whole.** A change to a chapter lands with its
@@ -196,44 +226,74 @@ Opus at high there is only the stuck rule.
 9. **Leave V1 alone where you are not replacing it.** No tidying,
    no renaming, no moving of files for neatness.
 10. **One session builds, another judges.** Never both.
+11. **Evidence, not memory.** `docs/STATE.md`'s line for a finished
+    order quotes the command you ran and the last line it printed.
+    The ledger links each answer file and paraphrases nothing. An
+    approach is named in `docs/DECISIONS.md` before its first try,
+    so that tries can be counted. A run that times out is not run
+    again to see. Time limits and seeds do not change after order
+    1.12.
 
 ## 5. What passes
 
 **The control.** Before anything in `src/` changes, the head commit
-is tagged `v1-control`. That commit, built once into `.control/dist`
-(a folder git ignores), is untouched V1. A machine that has to be
-shown V1 is pointed at it. The harness lives on main and grows; the
-control never changes.
+is tagged `v1-control`. V1's own `tools/bot/snapshot.sh` builds that
+commit, and bundles the bot with that commit's tables beside it. The
+result is copied once to `.control/dist` (a folder git ignores) and
+never built again. That is untouched V1, with a bot that can play
+it. A machine that has to be shown V1 is pointed at it, served by
+`vite preview`. Machines reach it as the bot does, through
+`window.__game`, and put in from outside whatever they need that V1
+lacks: the lens assert, a pen for a test, a door fixture. Nothing is
+ever added to the control itself. A machine that reads the game's
+source without a browser, such as the stuck scan, reads the same tag
+from a git worktree at `.control/src`. The harness lives on main and
+grows; the control never changes.
 
 **Expected red.** V1 has known faults (the plan's appendix A), and
 the machines are built to find them before they are fixed. So the
 gate does not ask for green. It asks for exactly the red that is
 expected.
 
-- `tools/gate/v1-red.json` lists the checks that exist at order
-  1.12, the swarm's seeds, and which of those checks untouched V1
-  fails, each with its appendix A item. `pnpm gate --control
-  --record` writes it, once, in order 1.12. It is never changed
-  after.
+- `tools/gate/v1-red.json` names the commit the harness was at in
+  order 1.12, the checks that existed then, the swarm's seeds, and
+  which of those checks untouched V1 fails, each with its appendix
+  A item. `pnpm gate --control --record` writes it, once, in order
+  1.12. It is never changed after.
 - `tools/gate/expected-red.json` starts as a copy of it. A fix
   removes its own line in the same commit.
 - `pnpm gate` passes when the checks that fail are exactly the
   lines of `expected-red.json`. A new failure fails the gate. So
   does a listed check that has begun to pass while its line is
   still there.
-- `pnpm gate --control` runs only the checks and seeds that file
-  names, on `.control/dist`, with the bot as it was at order 1.12
-  (kept in `.control/bot`). It passes when the failures are exactly
-  the ones recorded. That is the failing control, and it is run at
-  every gate. A check written later is never run on it.
+- `pnpm gate --control` runs the harness of that commit, kept as a
+  git worktree in `.control/harness`, on `.control/dist` with the
+  bot bundled there. It runs only the checks and seeds the file
+  names, and passes when the failures are exactly the ones
+  recorded. That is the failing control, and it is run at every
+  gate. A check written later is never run on it.
+
+**The gate is fast, and the swarm is not in it.** `pnpm gate` runs
+the type check, the tests, the build and every probe, and must
+finish inside ten minutes. The swarm is its own command, `pnpm
+swarm quick`, `stage` or `full`, and runs only where the table below
+asks. Its failures are held in the same two files, a line a seed,
+each with its cause.
+
+**Every machine is repeatable.** Read `tools/media/README.md` before
+writing one. The media kit already shoots, pools browsers, benches
+and checks, and its `?media` mode gives a fresh save, a seeded
+`Math.random` and a fixed 60 Hz clock (`tools/media/init.js`). Every
+machine, swarm run, replay and capture runs under it, and a new
+machine is built on the kit.
 
 **The swarm.** A run is one bot playing from a new save to the
 game's completion flag.
 
-- Each run has an id and a seed, its own browser context and its
-  own output folder. All run in one headless browser process, which
-  is closed when the swarm ends. Order 1.4 finds how many can run
-  at once without slowing any one by more than a quarter, and that
+- Each run has an id and a seed, its own agent-browser session and
+  its own output folder, in Chromium as V1's bot runs. Every session
+  is closed when the swarm ends. Order 1.4 finds how many can run at
+  once without slowing any one by more than a quarter, and that
   number is used.
 - The seed sets the hour the run starts at, whether it takes side
   work, and a small jitter on its routes.
@@ -244,8 +304,10 @@ game's completion flag.
 - An order that adds or changes a step teaches the bot that step in
   the same merge.
 - Three sizes: *quick*, 5 runs; *stage*, 40; *full*, 200. A full
-  swarm may run beside the next orders. If it fails, the gate it
-  belongs to is open again.
+  swarm runs on a snapshot of its gate's commit, so later merges
+  cannot touch it, and work goes on beside it. The stage's ship
+  waits for it. If it fails, the fault is fixed on main ahead of
+  other work, and the full swarm runs again on the fixed commit.
 
 **The proof owed, by stage.**
 
@@ -260,8 +322,11 @@ game's completion flag.
 
 From stage 2 on, an order that changes a step, a save, an enemy or
 solid ground also ends with a quick swarm, and each numbered gate
-with a full one. "Saves" means that every save fixture
-kept from earlier ships loads and can be played on (7.13).
+with a full one. "Saves" means that every save fixture kept from
+earlier ships loads and can be played on (7.13). Clips and proof are
+shot in the media kit's three views: a phone at 402 by 874,
+landscape and desktop. Until order 2.1g lands `?tier=phone`, the
+phone view is V1 as it serves a phone.
 
 **Who marks an order done.** You, after running its check yourself.
 A helper's report that it passed is not the check. The reviewers'
@@ -332,6 +397,10 @@ the near legs from the far, or no gait passes in two days of work,
 drop the route and write it down. A route that passes for some gaits
 only is used for those, and the rest come from the next best route.
 
+**Models not yet on this machine.** Whisper, CLAP, UTMOS and an
+animal-pose model are not installed. The chores lane installs each
+when an order first needs it.
+
 **Sound made by a model** is chosen by a script, never by ear.
 
 - Thirty takes a sound. A take is thrown out if its true peak is
@@ -372,7 +441,7 @@ on a clear day, as a first figure only, and in stage 7 with the
 finished body and motion and the storm on.
 
 **Phone figures are of two kinds, and are never mixed.** *Proxy* is
-a headless browser at 402 by 874 with the processor slowed four
+a headless Chromium at 402 by 874 with the processor slowed four
 times. *Device* is a real phone in Jake's hand. Every figure in
 `docs/FEEL.md` and the ledger says which it is. A proxy figure never
 closes the phone's bar: without a device figure the bar reads
@@ -398,7 +467,7 @@ camp gets a levelled pad, as V1's camp has (`PADS` in
 | The bend           | -5, 142   | V1 road point; the fold's gate      |
 | The fold's pen     | 7, 140    | Flat and dry, east of the road      |
 | The corner's wolf  | -34, 150  | North bank; needs tall grass set    |
-| The far-bank rider | 16, 168   | North shore, seen from the start    |
+| The far-bank rider | 16, 170   | North shore, seen from the start    |
 | River camp         | 36, 96    | V1's Aq Bulaq                       |
 | The corral         | 70, 108   | V1; use its gate, not its centre    |
 | The crossroads     | 0, 0      | V1; the move up's hard place        |
@@ -451,20 +520,36 @@ the graphics bible's section 11.9 sets the nine. The eye is 1.6 m
 above the ground, or above the deck on the bridge, with the lens the
 game's own camera uses on foot.
 
-| Anchor | Stands at | Faces                                 |
-|--------|-----------|---------------------------------------|
-| A      | 1.5, 232  | North, down the bank to the river     |
-| B      | -18, 204  | North, over the ford                  |
-| C      | 5, 146    | South, from the fold to the river     |
-| D      | 0, 176    | West, upstream from the bridge's deck |
+| Anchor | Stands at | Faces                                   |
+|--------|-----------|-----------------------------------------|
+| A      | 1.5, 232  | North, down the bank to the river       |
+| B      | -18, 204  | North, over the ford                    |
+| C      | 5, 146    | South, from the fold to the river       |
+| D      | 0, 176    | West, upstream from the bridge's deck   |
+| E      | -34, 150  | East, from the wolf's grass to the fold |
 
-Each anchor's nine look every way, so each looks back at the
-others' subjects, and nothing in the corner stands more than fifty
-metres from an anchor. No further set is needed here. Shoot all
-thirty-six at 13:00, and the first camera of each anchor
+D and E are the sets that look back, as the plan asks where a
+subject stands 30 to 50 m off: D from the river at what A and B
+see, and E from the wolf, which stands 39 m from C. Shoot all
+forty-five at 13:00, and the first camera of each anchor
 again at 08:00, 18:30 and 21:30, with the clock frozen. The cameras
 are pinned again after order 2.2 changes the ground, and every
 target is made again from the new frames.
+
+**The graphics bible, and where V2 departs from it.** Look work
+follows `docs/HOW-TO-GRAPHICS-BIBLE.md`. Five things differ, and on
+these this book wins:
+
+- No board goes to Jake (11.9), and no count of rounds ends the
+  loop (11.5, 11.9). Rule 4's look clock decides.
+- The look's hands are the look lane, on Opus. The bible's 11.10
+  says Fable; Jake has since asked for an Opus build.
+- The critic's severity, 1 to 3, orders a list of faults. It is not
+  a score of the game, is never summed and never enters the ledger.
+- The Codex worker runs on `gpt-6.2-astra`, and the reviewers on
+  `gpt-6.2-sol`.
+- Faults left open at a stage's end go to the ledger, not to
+  `NEXT.md`.
 
 **The leader of the riders in red** is V1's own Karabas, Bek of the
 Stolen Herds (`raider_bek` in `src/game/data/enemies.ts`). He rides
@@ -504,10 +589,11 @@ all twelve come home. Each mare, each load and each household has an
 id that the save keeps (7.7). Which of them live to the parley is
 decided by the move down.
 
-**Households.** Order 0.5 names three, one a site, from the thirteen
-people V1 has: Marat's (the flock), Temirkhan's (the forge, the
-heaviest load) and Apa Gulzhan's (the healer's yurt). These are the
-yurts the player strikes, loads and finds again.
+**Households.** There are three, from the thirteen people V1 has, and
+order 0.5 gives each its place at every site: Marat's (the flock),
+Temirkhan's (the forge, the heaviest load) and Apa Gulzhan's (the
+healer's yurt). These are the yurts the player strikes, loads and finds
+again.
 
 ## 7. Specifications
 
@@ -649,8 +735,8 @@ four, in this order of precedence:
 
 1. *Charge:* anything in a rush, a leap or a run at you.
 2. *Blade:* an armed man, or one of the armed dead, squared up.
-3. *Pack:* beasts closing from more than one side, inside 3 m.
-4. *Many, small:* beasts coming on from one side, outside 3 m.
+3. *Pack:* any beast inside 3 m that is not rushing.
+4. *Many, small:* any beast beyond 3 m that is not rushing.
 
 So the same wolves ask for Herder's while they can still be held
 off, and for Whirlwind once they are round you. That is the two good
@@ -681,8 +767,10 @@ The first four, built and proven before any other:
 A switch turns every lesson prompt off. The reviewers play gate 2,
 and every later proof of a stance, with it off.
 
-*Check:* a test puts each of the four stances against each of the
-four kinds and finds heavy hits on its own kind only. Then gate 2.
+*Check:* a test puts each stance a weapon has against each kind
+built so far, and finds heavy hits on its own kind only. It is run
+for the sabre and the spear here, and again for each weapon that
+gains stances. Then gate 2.
 
 ### 7.6 Noticing
 
@@ -724,8 +812,11 @@ for it is on the screen.
   other riders hold the flanks the player leaves.
 - **What is kept.** Each household, each load and each named animal
   has an id. The save keeps, for each load: dry, wet or lost; for
-  each herd: which animals arrived. A move saved half-way resumes
-  half-way.
+  each herd: which animals arrived. A move's state is its own blob
+  in the save: which move, how far along its route, and each id's
+  state. It is kept when the world stamp changes. A load in mid-move
+  follows `docs/SAVES.md`: the player wakes on foot beside the lead
+  camel, his horse beside him, and the column is where it was.
 - **A load that fords the river is wet.** A load that takes the
   bridge is dry, and the bridge takes one camel at a time.
 - **What can be lost, and how.** Nothing is lost by luck. An animal
@@ -735,6 +826,10 @@ for it is on the screen.
   eighty metres behind the last rider; or, in the storm, it has not
   been gathered when the camp reaches the river. A load is lost only
   if it is not roped when the camp leaves.
+- **A brink** is ground that falls more than three metres within six
+  metres of the route. The move up has one: forty-four metres of
+  the Coiling Dragon Climb round its second hairpin, from (79, -125)
+  to (84, -151). Order 0.5 maps any other.
 - **What reads it.** At the feast, the household whose flock came up
   whole or short says so. At the parley, the mares are offered by
   name. A lost load is a yurt that stands without its felt or its
@@ -767,13 +862,15 @@ V1's sky clock (`src/world/sky.ts`) is the one clock. The people's
 days, the herd's pasture, the board's day, the shadow puzzles and
 the story's dusk, night and sunrise read it and keep no time of
 their own. V1's clock knows the hour and not the day, so it gains a
-day number, which the save keeps. Resting, a story's jump to dusk or
-to night, and loading move it forward and never back. The board, the
+day number, which the save keeps with the hour. A load puts back the
+saved day and hour exactly. Only play, a rest, and a story's jump to
+dusk or to night move the clock, and only forward. The board, the
 rivals' times and what a call leaves behind read the day number.
 
 *Check:* a test sets the hour and finds each reader in the state
-that hour asks for; and a rest past midnight, saved and loaded,
-gives the next day's board and not the same one.
+that hour asks for; a rest past midnight, saved and loaded, gives
+the next day's board; and loading one save twice gives the same day
+and the same board both times.
 
 ### 7.10 The fighting body
 
@@ -816,11 +913,20 @@ Saves follow `docs/SAVES.md`. No save moves backwards.
   reward the save already holds is not given again. Where a later
   beat reads what that chapter would have set, the save is given the
   outcome of a clean run: all twelve mares home, every load dry.
+- When the chain's order changes, a save keeps every chapter it has
+  finished and everything it holds. Its chapter in hand becomes the
+  first one it has not finished in the new order, at that chapter's
+  first step; if that was already its chapter in hand, its step is
+  kept. So a V1 save in the middle of the bow chapter, with no horse
+  yet, wakes at the start of the horse chapter with its bow.
 - A *door fixture* is a different thing: a restore for review only,
   which sets the step, the place, mounted or on foot, the hour and
   the enemies, so that a fight inside the barrow or in the saddle
   can be begun at its door. A player's save cannot do that
-  (`docs/SAVES.md`), and the game's own menus never offer one.
+  (`docs/SAVES.md`), and the game's own menus never offer one. On
+  the control it is set from outside, with V1's `?hour`, its
+  `debugStep` and writes through `window.__game`. A swarm run never
+  uses one.
 
 *Check:* every fixture ever kept loads in the current build, and a
 bot plays on from it to the end.
@@ -891,7 +997,11 @@ designs them; the gate-prep lane only assembles the page, from files
 whose names give nothing away. The key is kept by the lead.
 
 - one pair that is the same footage twice;
-- one pair with a planted fault, such as a hoof sliding 6 cm;
+- one pair with a planted fault. The fault is planted in the game,
+  not in the picture: the same seeded capture is taken twice, once
+  with one known thing wrong, set from outside through
+  `window.__game` (the horse sunk 5 cm, a hoof's plant moved 6 cm
+  along its stride, a shadow off). Film is never altered;
 - one approach or view the reviewer chooses for themselves. On a
   page of stills, that is one camera of the reviewer's own choosing.
 
@@ -916,6 +1026,9 @@ as one of these:
 - *unheard* or *unfelt*: only a person can judge it, and it carries
   the best measure a machine has.
 
+The last gate has no next one. A bar still *one model only* or
+*cannot be compared* there keeps that word in the final ledger.
+
 **What is filed.** For every review, in `docs/look/gates/`: the
 page, the key to its controls, each reviewer's answer as given, and
 which model gave it.
@@ -930,27 +1043,39 @@ Lanes that do not touch the same files may run side by side.
 
 ### Stage 0: the instrument
 
-**0.1 State and control** (lead). *Do:* tag `v1-control`; build it
-into `.control/dist` and add `.control/` to `.gitignore`; make the
-five files and the folder of section 2; put the plan's appendix B
-into `docs/LEDGER.md`, one line a bar. *Done when:* the tag exists,
-`.control/dist/index.html` exists, and `docs/STATE.md` names 0.2.
+**0.1 State and control** (lead). *Do:* tag `v1-control`; run
+`tools/bot/snapshot.sh v1-control` and copy `tools/bot/out/dist` to
+`.control/dist`; add `.control/` to `.gitignore`; make the five
+files and the folder of section 2; put the plan's appendix B into
+`docs/LEDGER.md`, one line a bar. *Done when:* the tag exists,
+`.control/dist/index.html` and `.control/dist/bot/bot.js` exist, and
+`docs/STATE.md` names 0.1a.
+
+**0.1a The tools run on this machine** (chores). V1's tools were
+written on another machine. `tools/bot/run-webkit.mjs:18` loads
+Playwright from a folder that is not here, and `tools/shot.sh`,
+`shots.sh`, `poses.sh` and `play.sh` write to a scratch folder that
+is not here. *Do:* add `playwright-core` to the project and load it
+by name; send the four scripts' output to `shots/`, which git
+already ignores. *Done when:* a ten-second WebKit run, and one still
+from `tools/shot.sh`, each leave a file inside this repo.
 
 **0.2 The reference pack** (refs). *Read:* section 6. *Do:* gather
-stills and clips for every bar a picture can show, by section 6's
-checklist, with the index. *Done when:* the index lists at least
+stills and clips for every bar a picture can show (the rows of the
+plan's appendix B judged by a pair), by section 6's checklist, with
+the index. *Done when:* the index lists at least
 three kept references for each such bar, each with its source,
 subject, distance and gait or speed.
 
-**0.3 The comparison page and its controls** (instrument). *Read:*
-P11 "Who judges"; section 8. *Do:* a local page that shows two clips
-or stills side by side, unnamed, matched in size and speed. A tool
-that plants a fault in a clip (a foot slid by a set distance). The
-first comparison: V1's horse at a walk beside film. Run it with both
-reviewers. *Done when:* the filed answers show that each reviewer
-found no difference in the identical pair and found the planted
-fault. *If stuck:* change the comparison, as section 8 allows; if
-the walk cannot be compared at all, say so in the ledger and go on.
+**0.3 The comparison page and its controls** (instrument). *Read:* P11
+"Who judges"; section 8. *Do:* a local page that shows two clips or
+stills side by side, unnamed, matched in size and speed. A tool that
+plants a fault, as section 8 says. The first comparison: V1's horse at a
+walk beside film. Run it with both reviewers. *Done when:* the filed
+answers show that each reviewer found no difference in the identical
+pair, found the planted fault, and judged one view of their own
+choosing. *If stuck:* change the comparison, as section 8 allows; if the
+walk cannot be compared at all, say so in the ledger and go on.
 
 **0.4 The briefs and the ledger** (instrument). *Do:* save section
 8's three briefs under `docs/look/`. For each line of the ledger,
@@ -965,8 +1090,11 @@ line of sight from the road camp's edge to the ford, and the three
 routes: the opening (start, ford, fold, corral), the move up (river
 camp, crossroads, Coiling Dragon, high camp) and the move down (high
 camp, crossroads, bridge or ford, road camp). Then one drawing of
-the valley with all of it on, and the three households. *Done
-when:* `docs/look/sites.md` has a line for each place; each new
+the valley with all of it on, and the three households. Dry means
+water under 5 cm. In view means that a straight line from eye
+height, 1.7 m, clears the ground at every metre. A site that fails
+shifts a metre at a time toward the nearest point of its road.
+*Done when:* `docs/look/sites.md` has a line for each place; each new
 camp's ground is dry, with less than eight metres of fall for its
 pad to level, or has been shifted; the ford is wet between dry
 banks; the far-bank rider stands within two metres of water and in
@@ -974,16 +1102,18 @@ view from the start; the sightline is clear; and the map is filed.
 
 **0.6 The look cameras** (instrument). *Read:* the graphics bible,
 section 11. *Do:* the corner's camera file from section 6. Shoot V1
-from all thirty-six and at the four hours. Make a target for the
-first camera of each anchor, and the page that says what the hand
-is: the edges, the palette at each hour, how far detail goes at 2 m
-and at 2 km. *Done when:* forty-eight frames, four targets, the
+from all forty-five and at the four hours. The Codex worker makes
+a target for the first camera of each anchor. The look lane writes
+two pages that say what the hand is (the edges, the palette at each
+hour, how far detail goes at 2 m and at 2 km), and the reviewers
+choose one. *Done when:* sixty frames, five targets, the
 first board of target over capture, and the hand page are filed.
 
 **0.7 The frame log** (feel). *Do:* the build keeps its last ten
 minutes of frame times and shows them on a page, with the build's
-commit. *Done when:* a test reads the page and finds the commit and
-a frame count above zero.
+commit. *Done when:* a machine under `tools/gate/` opens the page in
+a browser and finds the commit and a frame count above zero. V1's
+tests run in node and cannot.
 
 **0.8 V1's feel numbers** (feel). *Do:* scripts that measure, on the
 control: the speed and stride of each gait, the turning circle at
@@ -993,9 +1123,12 @@ first motion. *Done when:* each is in `docs/FEEL.md` with its unit
 and its script, and three runs of each agree within one part in
 twenty.
 
-**0.9 V1 against the references** (reviewers). *Do:* the acceptance
-brief, on V1, for every bar a picture can show. *Done when:* both
-answers are filed with their controls passed. The faults they name
+**0.9 V1 against the references** (gate-prep, then reviewers). *Do:*
+shoot V1 for every bar a picture can show, matched to its reference
+in subject, distance and gait, with the two controls; then the
+acceptance brief on each. *Done when:* every such row of the ledger
+has a filed page with both answers and its controls passed, or reads
+"V1 has none". The faults they name
 on the corner's ground are the corner's work list.
 
 **0.10 Ship 0** (ship). The link shows V1 with the frame log, and
@@ -1006,26 +1139,29 @@ the page's commit matches. Push.
 *Read first:* `tools/bot/`, `tools/media/`, `tests/`, `NEXT.md`
 section 3; section 5.
 
-**1.1 The gate** (machines). *Do:* `pnpm gate` runs the type check,
-the tests and the build, then every machine that exists, prints one
-line a check, and exits with a failure as section 5 says; `--control`
-points it at `.control/dist`. *Done when:* a test gives it one check
-that should fail and is listed, one that should fail and is not, and
-one listed that passes, and it answers pass, fail, fail.
+**1.1 The gate** (machines). *Do:* `pnpm gate` runs the type check, the
+tests and the build, then every machine that exists, prints one line a
+check, and exits with a failure as section 5 says; `--control` points it
+at `.control/dist`. The swarm is not in it. *Done when:* a test gives it
+one check that should fail and is listed, one that should fail and is
+not, and one listed that passes, and it answers pass, fail, fail.
 
 **1.2 The stuck scan** (machines). *Do:* from every two metres of
 ground a player can reach, mounted and on foot, try to leave. A
 place is a trap if no direction gains two metres in four seconds.
-*Done when:* it calls a pen built for the test a trap and open
-ground free, and on the control it lists the places of A5.
+It runs without a browser, on the game's source; for the control,
+on `.control/src`. *Done when:* it calls a pen built for the test a
+trap and open ground free; and what it lists on the control is
+filed in `docs/FEEL.md` as A5's places, which the plan left to be
+confirmed.
 
 **1.3 The lens assert** (machines). *Do:* each frame of a test
 build, the lens is inside no rock, animal, building or body. In
 first person the player's own body is left out; mounted, nothing is.
 *Done when:* it is clean on a clear ride, on drawing the bow and the
 javelin on foot, and on getting down beside a wall; and it fails on
-a lens pushed into a rock for the test. On the control it fails in
-a talk under cover, as A6 says.
+a lens pushed into a rock for the test. On the control, where it
+is put in from outside, it fails in a talk under cover, as A6 says.
 
 **1.4 The swarm** (machines). *Read:* `tools/bot/run.mjs`; section
 5. *Do:* the swarm as section 5 defines it, in its three sizes, with
@@ -1047,21 +1183,23 @@ centimetres, how far each planted foot slides. *Done when:* a test
 clip with a foot slid 6 cm on purpose measures between 5 and 7, and
 V1's horse has both pages.
 
-**1.7 Replay** (machines). *Read:* `src/core/input.ts`. *Do:* record
-real input and play it back. *Done when:* a recorded ride of a
-minute, played back three times, is within half a metre of the
-first run at every second and raises the same events in the same
-order.
+**1.7 Replay** (machines). *Read:* `src/core/input.ts`;
+`tools/media/README.md`. *Do:* record real input and play it back
+under `?media`. *Done when:* a recorded ride of a minute, played
+back three times, is within half a metre of the first run at every
+second and raises the same events in the same order.
 
-**1.8 Fixtures** (machines). *Read:* `docs/SAVES.md`; 7.13. *Do:* a
-door fixture for every fight and every set piece, and the first
-save fixtures, made on the control. *Done when:* the first frame of
-each door fixture is on the fight's own ground, with its enemies
-there and the player in control; and each save fixture loads.
+**1.8 Fixtures** (machines). *Read:* `docs/SAVES.md`; 7.13. *Do:* a door
+fixture for every fight and every set piece, and the first save
+fixtures, made on the control. The list of fixtures names, for each, its
+ground, the actors that must be there (enemies for a fight, the herd for
+the wild herd) and the event that proves it. *Done when:* the first
+frame of each door fixture is on its own ground with its actors there
+and the player in control; and each save fixture loads.
 
 **1.9 The clips** (machines). *Do:* a list of set pieces, each with
 its save and the event that proves it happened; a ten-second
-portrait clip of each, cut on every build. The list starts with
+portrait clip of each, cut at every ship. The list starts with
 V1's five. *Done when:* each clip is ten seconds long and its event
 fired while it was shot.
 
@@ -1072,33 +1210,41 @@ finds it not silent.
 **1.11 A probe for each fault** (machines). *Do:* one check for
 each item of appendix A that a machine can see.
 
-| Item | The check                                                 |
-|------|-----------------------------------------------------------|
-| A1   | No death before level 3 in a quick swarm                  |
-| A3   | No enemy four levels over the chapter beside its route    |
-| A4   | The tracker points within 60 degrees of the way to go     |
-| A5   | The stuck scan                                            |
-| A6   | The lens assert, in a talk under cover                    |
-| A8   | A setting makes right-click aim a toggle                  |
-| A9   | One press of Escape closes every open panel               |
-| A10  | A coat that is bought is on the body                      |
-| A12  | A loading screen is shown before the first frame          |
-| A13  | The camera's shape equals the window's, at three sizes    |
-| A14  | A stray key leaves a phone's prompts as touch prompts     |
-| A15  | Ten seconds in the river's deepest water brings no rescue |
-| A16  | The wind's test (7.3)                                     |
-| A17  | `?tier=phone` exists, and a phone is given it             |
+| Item | The check                                              |
+|------|--------------------------------------------------------|
+| A1   | No death before level 3 in a quick swarm               |
+| A3   | No enemy four levels over the chapter beside its route |
+| A4   | The tracker points within 60 degrees of the way to go  |
+| A5   | The stuck scan                                         |
+| A6   | The lens assert, in a talk under cover                 |
+| A8   | A setting makes right-click aim a toggle               |
+| A9   | One press of Escape closes every open panel            |
+| A10  | A coat that is bought is on the body                   |
+| A12  | A loading screen is shown before the first frame       |
+| A13  | The camera's shape equals the window's, at three sizes |
+| A14  | A stray key leaves a phone's prompts as touch prompts  |
+| A15  | Ten seconds still in the deep lake brings no rescue    |
+| A16  | The wind's test (7.3)                                  |
+| A17  | `?tier=phone` exists, and a phone is given it          |
 
+A15's lake is the Lake of the Sleeping Sky, the valley's deepest
+water: 2.8 m near (-186, -194). V1's rescue needs more than 1.56 m
+(`src/play/unstuck.ts:157-160`), and the river is never that deep.
 A2 and A7 are judged by the reviewers at gate 3, and A11 by a test
 in order 5.6. *Done when:* each check has a test that makes it fail
 and one that makes it pass.
 
-**1.12 V1 fails by name** (lead). *Do:* copy `tools/bot` to
-`.control/bot`. Run `pnpm gate --control --record`, which writes
-`tools/gate/v1-red.json`. Copy that to `expected-red.json`.
-*Done when:* every failure is one of 1.11's fourteen. A failure that
-is not one of them is a fault in a machine, and is fixed before this
-order ends. Any of the fourteen that V1 does not fail has a line in
+**1.12 V1 fails by name** (lead). *Do:* commit the harness. Add that
+commit as a git worktree at `.control/harness`. Run `pnpm gate
+--control --record`, which writes `tools/gate/v1-red.json` with that
+commit's id. Run `pnpm swarm quick --control --record`, which adds
+each seed's end to it. Copy the file to `expected-red.json`. *Done
+when:* every failing probe is one of 1.11's fourteen, and every
+swarm run that failed is recorded with its cause: a timeout, a
+death, a rescue. Check each against `NEXT.md` before calling a
+machine wrong. A fault of V1's goes into the file as V1's and onto
+the work list; the bot is not tuned until the fault goes away. Any
+of the fourteen that V1 does not fail has a line in
 `docs/DECISIONS.md` saying why.
 
 **1.13 Ship 1** (ship).
@@ -1129,12 +1275,13 @@ walks a sheep's body from the start to the gate, and the stuck scan
 is clean on the corner.
 
 **2.3 The job, rough** (build). *Read:* 7.4, 7.6, 7.14. *Do:* the
-pressure field and noticing, as far as the corner needs; twelve
-sheep, the mare, Marat and the wolf in V1's bodies; the drive as a
-step. The mare is lent: the player can ride her and does not own a
-horse. *Done when:* 7.4's four tests pass, and a seeded bot does the
-job from two different approaches with nine or more through the
-gate, one sheep having broken away and been brought back.
+pressure field and noticing, as far as the corner needs; twelve sheep,
+the mare, Marat and the wolf in V1's bodies; the drive as a step. The
+mare is lent: the player can ride her and does not own a horse. Until
+order 4.2 puts it into chapter 1, the job is reached by a door fixture
+and V1's chain is untouched. *Done when:* 7.4's four tests pass, and a
+seeded bot does the job from two different approaches with nine or more
+through the gate, one sheep having broken away and been brought back.
 
 **2.4 The gait model** (horse). *Read:* 7.1. *Do:* the module, with
 V1's motion as its first pose table, and every reader moved onto its
@@ -1166,8 +1313,11 @@ stuck:* the better of the two as it stands; file it short.
 **2.8 The bake-off** (horse; sourcing beside). *Read:* P3, "Where
 his motion comes from"; section 6, "Video as motion capture". *Do:*
 the walk by each of the five routes on the body from 2.7, as five
-unnamed clips beside film. The reviewers choose. Then the trot, the
-canter and the gallop, on both leads, by the winning route. *Done
+unnamed clips beside film. The reviewers choose. Before a route is
+taken, the best two go through the same canter, turn and stop with
+the rider up, judged from the riding camera beside film of a ridden
+horse. Then the trot, the canter and the gallop, on both leads, by
+the winning route. *Done
 when:* each gait and lead has a clip and passes 7.1's check. *If
 stuck:* gaits keyed in scripted Blender over Muybridge's plates.
 
@@ -1180,7 +1330,11 @@ and the mare's ears turning to him can both be seen.
 *Read:* P8; the graphics bible, section 11. *Do:* the corner by the
 look loop, from the cameras pinned in 2.2: board, list of what the
 target has that the frame lacks, fix, shoot again. Grass in clumps
-that take the wind and are pressed by hooves. *Done when:* the look
+that take the wind and are pressed by hooves. The Codex worker
+writes each round's gap list. Once, make a quieter variant with the
+busiest layer held down, replay the same breakaway in both, and have
+each reviewer mark the first frame in which they can pick out the
+ewe; keep the one that shows her sooner. *Done when:* the look
 loop's clock stops (section 4), and the last board is filed.
 
 **2.11 The sound of the corner** (sound; takes beside). *Read:* P8;
@@ -1203,8 +1357,14 @@ and the check for A12 passes.
 P11, gate 1. *Do:* each round is one build of the whole corner, put
 to the reviewers by the acceptance brief on every bar the corner can
 show, with a full swarm and the control. Both reviewers also do the
-job by hand from an approach they choose. Between rounds, the faults
-named are the work. Five rounds at most. A part that has passed is
+job by hand from an approach they choose. The corner's bars are the
+ledger's rows for the horse, the rider, the ground, the light
+without the storm, the wind, the screens, the seen twins and
+nothing wrong; and, as far as the corner shows them, the people,
+the beasts and the hands. Between rounds, a bar that is not met
+changes its approach: the faults named say what was wrong, and the
+next round makes that part another way, named in
+`docs/DECISIONS.md`. Five rounds at most. A part that has passed is
 frozen at its commit, and a later round may not make it worse: if it
 does, the frozen commit's version of that part is put back. *Done
 when:* every bar the corner can show is filed in one of section 8's
@@ -1215,11 +1375,12 @@ on main.
 
 ### Stage 3: three encounters and a load test
 
-**3.1 The load test** (build, then measure; beside). Starts when 2.3
-and 2.7 are done. *Read:* 7.8; section 6, "The size of the run".
-*Do:* the run of 7.8 on V1's Sky Meadow, at the sizes section 6
-gives. *Done when:* the size, the cuts made to reach it, and whether
-the figure is proxy or device are in `docs/FEEL.md`, marked as a
+**3.1 The load test** (build, then measure; beside). Starts when 2.3 and
+2.7 are done. It measures on V1's ground and ships nothing, so it does
+not wait for the corner to be frozen. *Read:* 7.8; section 6, "The size
+of the run". *Do:* the run of 7.8 on V1's Sky Meadow, at the sizes
+section 6 gives. *Done when:* the size, the cuts made to reach it, and
+whether the figure is proxy or device are in `docs/FEEL.md`, marked as a
 first figure to be taken again in 7.4.
 
 **3.2 The flock** (build). *Read:* P4, "Herding" and "The pass". *Do:*
@@ -1255,19 +1416,31 @@ without. Neither clip marks the still moment. A third, for the
 record only, does. *Done when:* both reviewers have said, from the
 two unmarked clips, whether and how they found the beat.
 
-**3.8 Gate 2** (instrument, gate-prep, reviewers, lead). *Read:*
-P11, gate 2. *Do:* the reviewers play the three encounters by hand.
-Their page gives each one's situation and nothing else: no stance
-is named, nothing tells them to get down, and the lesson prompts
-are off (7.5). Each of the plan's
-questions is put, and each is filed as one of three answers:
-*carries over*, *rework* or *owed* (the phone). *Done when:* all are
-filed. A half filed as rework is held: nothing in stage 4 that leans
-on it starts, while the screens, the ground and the people go on.
-Each round after that changes the approach, not the polish. If five
-rounds do not carry it over, that half goes forward as V1 had it,
-the ledger files the plan's promise for it as short, and the build
-goes on.
+**3.8 Gate 2** (instrument, gate-prep, reviewers, lead). *Read:* P11,
+gate 2. *Do:* the reviewers play the three encounters by hand. Their
+page gives each one's situation and nothing else: no stance is named,
+nothing tells them to get down, and the lesson prompts are off (7.5).
+Each of the plan's questions is put, and each is filed as one of three
+answers: *carries over*, *rework* or *owed* (the phone). A half carries
+over only when both reviewers answer its question yes, in their own
+words. "The ground would not take a horse" is a yes; "a prompt told me"
+is not. *Done when:* all are filed. A half filed as rework is held:
+nothing in stage 4 that leans on it starts, while the screens, the
+ground and the people go on. Each round after that changes the approach,
+not the polish. If five rounds do not carry it over, that half goes
+forward in its fallback, the ledger files the plan's promise for it as
+short, and the build goes on.
+
+- *Herding's fallback: the animals follow.* On a drive they string
+  out behind the rider at a walk and nothing scatters them. A drive
+  step passes on arrival and cannot be failed, and nothing is lost
+  on a move. Every drive in section 10 keeps its place and words.
+- *The stances' fallback: V1's fighting.* Weapons keep V1's skills
+  at V1's levels. A beat that would show a stance gives V1's skill
+  of that name, in V1's words. No enemy asks for a kind.
+
+A fallback is an order of its own, done when a quick swarm plays
+every chapter built so far.
 
 **3.9 Ship 3** (ship).
 
@@ -1283,8 +1456,8 @@ bow, in data. The horse now follows the wolves; the bow follows the
 horse; the courier follows the bow. The bow's unlock moves from the
 wolves' reward to the bow chapter. Levels follow section 6's rule,
 so none falls along the chain. Every spawn and bot step keyed to
-a chapter's step follows it. A save at any V1 step is carried to the
-matching step. *Done when:* the data tests pass on the new order, a
+a chapter's step follows it. A save at any V1 step is carried by
+7.13's rule. *Done when:* the data tests pass on the new order, a
 quick swarm passes, and every fixture from the control loads and is
 played to the end.
 
@@ -1336,7 +1509,7 @@ alone, by hand, from a new save, and files what they tried,
 understood and wanted to do again; then the acceptance brief on the
 opening's bars, A2 and A7 among them. *Done when:* both are filed,
 and whatever was named as below the corner has been worked again, in
-three rounds at most.
+five rounds at most.
 
 **4.11 Ship 4** (ship).
 
@@ -1344,12 +1517,13 @@ three rounds at most.
 
 *Read first:* P6.
 
-**5.1 The ten riders** (build; words). *Do:* ten riders with names
-and horses, who come and go by the four roads, take the board's
-work, ride the races, sit at the fire, answer a one-tap greeting,
-and hold a flank at a call. *Done when:* over one day of the clock a
-test finds each of the ten somewhere the plan says, and at a call
-one within reach takes the flank the player is not on.
+**5.1 The ten riders** (build; words). *Do:* ten riders with names and
+horses, written by the words lane as one batch, who come and go by the
+four roads, take the board's work, ride the races, sit at the fire,
+answer a one-tap greeting, and hold a flank at a call. *Done when:* over
+one day of the clock a test finds each of the ten somewhere the plan
+says, and at a call one within reach takes the flank the player is not
+on.
 
 **5.2 The chat** (build; words). *Do:* one fading line on a phone, a
 panel on a desktop. A line is said only if it is true as it is said.
@@ -1444,16 +1618,19 @@ pole, each shop, the elder and the waking place all at the new one,
 and none at the old.
 
 **6.5 Chapter 7** (build; words; look). *Read:* section 6, "Twelve
-mares" and the leader. *Do:* the chapter in full, the red camp and
-its opened mound, and the four changes to Karabas. It joins the
-chain by 7.13. *Done when:* its beats play, a save holding his
-bounty loads with it paid and closed, and every earlier fixture
-still plays to the end.
+mares" and the leader. *Do:* the chapter in full, the red camp and its
+opened mound, and the four changes to Karabas. One words session writes
+his lines for this chapter and for chapter 13 in one batch, and the
+reviewers read the two scenes back to back before either is voiced. It
+joins the chain by 7.13. *Done when:* its beats play, a save holding his
+bounty loads with it paid and closed, and every earlier fixture still
+plays to the end.
 
 **6.6 The move up** (build). *Read:* P7, "The two moves"; 7.7. *Do:*
 built and proved from a door fixture set at the Captain's fall: the
 whole camp from the river to the high camp, with the player on
-point and the riders on the flanks; the crossroads; the brink.
+point and the riders on the flanks; the crossroads; the brink of
+7.7.
 *Done when:* a bot rides it well and badly, the two saves differ in
 which animals arrived, each plays on, and a save made half-way
 resumes there.
@@ -1464,7 +1641,7 @@ circle. It ends in the move of 6.6, and lands whole with it.
 
 **6.8 The axe's stances** (build). Only if gate 2 filed the four as
 carrying over. Breaker's and Uran, by 7.5. Otherwise skip, and say
-so in the ledger. *Done when:* 7.5's test passes for the pair, and
+so in the ledger. *Done when:* 7.5's test passes for the axe, and
 both reviewers, playing a fight built round the axe with the prompts
 off, can each say when changing stance was worth it. If they cannot,
 the pair is withdrawn and the axe keeps V1's two skills.
@@ -1496,8 +1673,9 @@ chain.
 **7.4 The run** (build, then measure). *Read:* 7.8; section 6. *Do:*
 the run at its size, in the Stampede call and in chapter 3, measured
 again with a storm on. *Done when:* 7.8's check passes with the
-storm, the figure is filed, and the run joins the list of set
-pieces.
+storm, or the run is at thirty with every cut of section 6 made and
+its shortfall is in the ledger; the figure is filed; and the run
+joins the list of set pieces.
 
 **7.5 The move down** (build). *Read:* P7; 7.7. *Do:* built and
 proved from a door fixture, with the storm forced on: the high camp
@@ -1570,16 +1748,21 @@ board, the rivals, the calls, and the camp moving between the bridge
 and the high pasture with the player on point if they choose. *Done
 when:* three days of the clock after the ending give each of them.
 
-**8.8 Levels to 20** (build). *Read:* section 6, "Levels"; P6,
-"Levels and reward"; `src/game/progression.ts:7`. *Do:* the cap, the
-curve in five bands of four, every chapter's level as section 10
-gives it, every enemy's and every skill's. The main story alone, with
-no side work, brings a player to each chapter one level under its
-level; side work makes up the rest. *Done when:* a swarm that takes
-no side work arrives at each chapter at its level or one under; one
-that takes side work arrives at its level or one over; a bot that
-only hunts crosses every band; and a save from before the change
-keeps its level or gains.
+**8.8 Levels to 20** (build). *Read:* section 6, "Levels"; P6, "Levels
+and reward"; `src/game/progression.ts:7`. *Do:* the cap, the curve in
+five bands of four, every chapter's level as section 10 gives it, every
+enemy's and every skill's. The curve keeps V1's figures to level 13 and
+goes on rising by 400 a level: 4,800 from 13, then 5,200, 5,600, 6,000,
+6,400, 6,800 and 7,200 to reach 20. It is not tuned; rewards are. The
+main story alone, its steps and the kills they ask for, brings a player
+to chapters 1 to 4 at their level and to each later chapter one level
+under it. So the main story's XP before chapter n is the curve's figure
+for that level, give or take a quarter of the next level. Side work
+makes up the rest. A run "with side work" is the bot's `--side` agenda
+and the calls it passes, with no extra hunting. *Done when:* a swarm
+with no side work arrives at each chapter as above; one with side work
+arrives at its level or one over; a bot that only hunts crosses every
+band; and a save from before the change keeps its level or gains.
 
 **8.9 The ground and the clip** (look). *Do:* the red camp, the
 Golden Mound, the barrow and the road camp at sunrise, with a place
@@ -1590,7 +1773,7 @@ P11, gate 4. *Do:* from the saves at the doors, each reviewer plays
 by hand: one call, one race, a kokpar match, both moves, a fight in
 the saddle and a fight on foot from each act, and the last fifteen
 minutes. Then the acceptance brief on every bar. *Done when:* both
-are filed, and what was named has been worked again, in three rounds
+are filed, and what was named has been worked again, in five rounds
 at most.
 
 **8.11 Ship 8** (ship).
@@ -1609,7 +1792,8 @@ phone line reads "device unverified" unless Jake has given a figure
 from his own phone.
 
 **9.4 The ledger** (lead). Every line reads met, short with its
-picture and reason, unheard, unfelt, or cannot be compared. No line
+picture and reason, one model only, unheard, unfelt, or cannot be
+compared. No line
 is empty.
 
 **9.5 Ship 9** (ship). The last report to Jake, with the ledger.
