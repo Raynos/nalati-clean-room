@@ -4,8 +4,8 @@
 // sheep, a hoard beside the road), and fails unless each of the three is in
 // the list of what the rider noticed. The timeline is in
 // tools/gate/out/notice[-control].json.
-import { spawnSync } from 'node:child_process';
 import { join } from 'node:path';
+import { runChild } from '../spawn.mjs';
 
 export const name = 'notice';
 
@@ -15,9 +15,9 @@ export async function run(ctx) {
     '--url', url, '--session', 'nalati-bot-gate-notice-' + process.pid,
     '--out', join(ctx.root, 'tools/gate/out', ctx.mode === 'control' ? 'notice-control.json' : 'notice.json')];
   if (ctx.mode === 'control') args.push('--control');
-  const r = spawnSync(process.execPath, args, { cwd: ctx.root, encoding: 'utf8', timeout: 300000 });
+  const r = await runChild(process.execPath, args, { cwd: ctx.root, timeout: 300000, signal: ctx.signal });
   const out = ((r.stdout || '') + (r.stderr || '')).trim().split('\n');
   ctx.log?.(out.join('\n'));
-  const last = out.filter((l) => l.startsWith('notice:')).pop() || out.pop() || (r.error ? String(r.error.message) : 'no output');
+  const last = out.filter((l) => l.startsWith('notice:')).pop() || out.pop() || 'no output';
   return { ok: r.status === 0, line: last.replace(/^notice:\s*/, '') };
 }

@@ -17,6 +17,8 @@ import { dirname, join } from 'node:path';
 
 export const name = 'swarm-deaths';
 export const item = 'A1';
+/** no browser: it reads files, beside the browser checks */
+export const browser = false;
 
 const BELOW = 3;
 /** runs in a quick swarm (V2-BUILD section 5) */

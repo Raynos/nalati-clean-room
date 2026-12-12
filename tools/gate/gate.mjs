@@ -18,14 +18,29 @@
 // A machine is a module in the checks folder:
 //   export const name = 'frame-log';        // one word, the line's name
 //   export const item = 'A5';               // optional: its appendix A item
+//   export const browser = false;           // optional: it opens no browser (default true)
+//   export const timeout = 300;             // optional: seconds it may take (default 420)
 //   export async function run(ctx) { return { ok: true, line: '...' }; }
-// ctx: { mode: 'branch' | 'control', root, dist, serve, log }
+// ctx: { mode: 'branch' | 'control', root, dist, serve, log, signal }
 //   root   the repo (or the harness worktree) the machine belongs to
 //   dist   the built game to look at: dist/ or .control/dist
 //   serve  async () => url of dist under `vite preview` on a free port above
-//          26184; started on first call, stopped when the gate ends
+//          26184; started on first call, shared by every check, stopped when
+//          the gate ends
 //   log    (text) => appends to tools/gate/out/<name>.log
+//   signal an AbortSignal the gate fires when the check runs past its time;
+//          tools/gate/spawn.mjs's runChild kills its child on it
 // A machine that throws has failed. The swarm is never a check.
+//
+// A machine that runs past its time, or throws an error marked `timeout`
+// (runChild's, when its child runs too long), fails as `<name>:timeout`: its
+// own failure, which no line of a red file can stand for (a listed `<name>`
+// does not match it, and a listed `<name>:timeout` is ignored).
+//
+// Order, for speed (order 1.11): the type check, the tests, the self-test, the
+// build and every machine that opens no browser start at once; the machines
+// that open a browser run one at a time, after the build, against one shared
+// preview server. Lines print as each ends.
 
 import { spawn, execFileSync } from 'node:child_process';
 import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
@@ -35,6 +50,9 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const T0 = Date.now();
 const LIMIT_MS = 10 * 60 * 1000;
+/** seconds a machine may take unless it says */
+const CHECK_SECS = 420;
+const TIMEOUT = ':timeout';
 const here = dirname(fileURLToPath(import.meta.url));
 const repo = resolve(here, '../..');
 const args = process.argv.slice(2);
@@ -78,7 +96,8 @@ function readRed(file) {
   if (!existsSync(file)) return null;
   const j = JSON.parse(readFileSync(file, 'utf8'));
   const list = Array.isArray(j) ? j : j.failed ?? [];
-  return list.map((e) => (typeof e === 'string' ? e : e.check));
+  // a timeout is never expected: such a line is ignored
+  return list.map((e) => (typeof e === 'string' ? e : e.check)).filter((n) => !String(n).endsWith(TIMEOUT));
 }
 
 // ------------------------------------------------------------ the server
@@ -95,7 +114,13 @@ async function freePort(from) {
   }
   throw new Error('no free port above ' + from);
 }
-async function serve() {
+let serving = null;
+function serve() {
+  // one server for every check, even two asking at once
+  if (!serving) serving = startServer().catch((e) => { serving = null; throw e; });
+  return serving;
+}
+async function startServer() {
   if (server) return server.url;
   const port = await freePort(26185);
   const vite = join(repo, 'node_modules/.bin/vite');
@@ -115,6 +140,7 @@ function stopServer() {
   if (!server) return;
   try { process.kill(-server.child.pid, 'SIGTERM'); } catch {}
   server = null;
+  serving = null;
 }
 process.on('exit', stopServer);
 process.on('SIGINT', () => { stopServer(); process.exit(130); });
@@ -154,19 +180,37 @@ async function loadChecks() {
     const m = await import(pathToFileURL(join(checksDir, f)).href);
     const c = m.default && typeof m.default.run === 'function' ? m.default : m;
     if (typeof c.run !== 'function') die(`${f} exports no run function`);
-    out.push({ name: c.name || basename(f, '.mjs'), item: c.item ?? null, run: c.run });
+    out.push({
+      name: c.name || basename(f, '.mjs'), item: c.item ?? null, run: c.run,
+      browser: c.browser !== false, secs: Number(c.timeout) > 0 ? Number(c.timeout) : CHECK_SECS,
+    });
   }
   return out;
 }
 
 async function runOne(c, ctx) {
   const t = Date.now();
+  const stop = new AbortController();
+  let timer;
   let r;
   try {
-    r = await c.run(ctx);
+    const late = new Promise((_, bad) => {
+      timer = setTimeout(() => {
+        stop.abort();
+        bad(Object.assign(new Error(`ran past its ${c.secs} s`), { timeout: true }));
+      }, c.secs * 1000);
+    });
+    r = await Promise.race([c.run({ ...ctx, signal: stop.signal }), late]);
     if (!r || typeof r.ok !== 'boolean') r = { ok: false, line: 'returned no {ok, line}' };
   } catch (e) {
-    r = { ok: false, line: 'threw: ' + String(e?.message ?? e).split('\n')[0] };
+    const why = String(e?.message ?? e).split('\n')[0];
+    if (e?.timeout) {
+      stop.abort();
+      return { name: c.name + TIMEOUT, item: c.item, ok: false, line: `timed out: ${why}`, ms: Date.now() - t };
+    }
+    r = { ok: false, line: 'threw: ' + why };
+  } finally {
+    clearTimeout(timer);
   }
   return { name: c.name, item: c.item, ok: r.ok, line: String(r.line ?? '').split('\n')[0], ms: Date.now() - t };
 }
@@ -192,7 +236,7 @@ if (control) {
     : expectedFile.startsWith(repo + '/') ? expectedFile.slice(repo.length + 1) : basename(expectedFile);
 }
 
-const listed = new Set(expected ?? []);
+const listed = new Set((expected ?? []).filter((n) => !n.endsWith(TIMEOUT)));
 const results = [];
 function print(r) {
   const tag = r.ok ? 'pass' : 'FAIL';
@@ -201,13 +245,14 @@ function print(r) {
 }
 
 const steps = control || noBase ? [] : BASE;
-for (const s of steps) {
+const runStep = async (s) => {
   const t = Date.now();
   const r = await s.run();
   const res = { name: s.name, item: null, ok: r.ok, line: r.line, ms: Date.now() - t };
   results.push(res);
   print(res);
-}
+  return res;
+};
 
 let checks = await loadChecks();
 const missing = [];
@@ -226,11 +271,23 @@ const ctx = {
   serve,
   log: null,
 };
-for (const c of checks) {
+const runCheck = async (c) => {
   const r = await runOne(c, { ...ctx, log: (s) => appendFileSync(join(OUT, c.name + '.log'), s + '\n') });
   results.push(r);
   print(r);
-}
+};
+// at once: the base steps but the build, and the machines that open no browser; the build, then the
+// browser machines one at a time
+const build = steps.find((s) => s.name === 'build');
+const lanes = [
+  ...steps.filter((s) => s !== build).map(runStep),
+  ...checks.filter((c) => !c.browser).map(runCheck),
+  (async () => {
+    if (build) await runStep(build);
+    for (const c of checks.filter((k) => k.browser)) await runCheck(c);
+  })(),
+];
+await Promise.all(lanes);
 stopServer();
 if (!checks.length) say(`      (no machines in ${checksDir.replace(root + '/', '')})`);
 
@@ -243,6 +300,10 @@ if (overTime) {
 
 const failed = results.filter((r) => !r.ok).map((r) => r.name);
 
+if (record && failed.some((n) => n.endsWith(TIMEOUT))) {
+  say(`gate: not recorded: ${failed.filter((n) => n.endsWith(TIMEOUT)).join(', ')} timed out, and a timeout is never V1's red; ${elapsed()}`);
+  process.exit(1);
+}
 if (record) {
   const commit = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: root }).toString().trim();
   const file = {
@@ -265,9 +326,12 @@ if (control && !expected) {
   process.exit(0);
 }
 
-const newRed = failed.filter((n) => !listed.has(n));
-const nowGreen = [...listed].filter((n) => !failed.includes(n) && !missing.includes(n));
+const timedOut = failed.filter((n) => n.endsWith(TIMEOUT));
+const newRed = failed.filter((n) => !listed.has(n) && !n.endsWith(TIMEOUT));
+// a listed check that timed out is not "now green": its timeout is the failure named
+const nowGreen = [...listed].filter((n) => !failed.includes(n) && !missing.includes(n) && !timedOut.includes(n + TIMEOUT));
 const parts = [];
+if (timedOut.length) parts.push(`timed out: ${timedOut.join(', ')}`);
 if (missing.length) parts.push(`missing: ${missing.join(', ')}`);
 if (newRed.length) parts.push(`new red: ${newRed.join(', ')}`);
 if (nowGreen.length) parts.push(`listed red that is not red: ${nowGreen.join(', ')}`);
