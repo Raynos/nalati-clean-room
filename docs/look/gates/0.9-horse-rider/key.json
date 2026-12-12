@@ -1,0 +1,322 @@
+{
+ "review": "0.9-horse-rider",
+ "seed": 91,
+ "generated": "2026-12-12T22:13:46.641Z",
+ "manifest": "tools/compare/reviews/0.9-horse-rider.json",
+ "frame": {
+  "width": 960,
+  "height": 540,
+  "fps": 24,
+  "secs": 8
+ },
+ "slots": [
+  {
+   "slot": 1,
+   "kind": "comparison",
+   "bar": "B1",
+   "caption": "A horse and rider at a gallop, side-on, about 10 m off.",
+   "manifestPair": 3,
+   "A": {
+    "label": "A",
+    "file": "refs/3f1a544836fa349e.mp4",
+    "src": "~/nalati-refs/sotc/sotc-agro-10m-gallop-clip-01.mp4",
+    "from": 0,
+    "ref": true,
+    "note": "reference: sotc/sotc-agro-10m-gallop-clip-01.mp4, 10 m, gallop, whole clip 0-8 s",
+    "still": false
+   },
+   "B": {
+    "label": "B",
+    "file": "media/dc50cd60d4e9e593.mp4",
+    "src": "tools/compare/out/0.9-horse-rider/b1-gallop-10m.mp4",
+    "from": 0,
+    "ref": false,
+    "note": "ours: V1 (.control/dist), V1 in the saddle at a gallop (14.8 m/s), side-on, 10 m, fov 40, 10:30 clear, Kings Road; tools/compare/shoot-0.9.mjs --shoot --only b1-gallop-10m",
+    "still": false,
+    "encodedFrom": "docs/look/gates/0.9-horse-rider/captures/b1-gallop-10m.mp4"
+   }
+  },
+  {
+   "slot": 2,
+   "kind": "comparison",
+   "bar": "B19",
+   "caption": "Ten seconds of a herd at a full run, close, on a phone's frame (the pack's clip is 7 s).",
+   "manifestPair": 8,
+   "frame": {
+    "width": 402,
+    "height": 874,
+    "fps": 24,
+    "secs": 7,
+    "frames": 168
+   },
+   "A": {
+    "label": "A",
+    "file": "refs/064eaa6be492ee62.mp4",
+    "src": "~/nalati-refs/film/film-herd-4m-gallop-clip-01-phone.mp4",
+    "from": 0,
+    "ref": true,
+    "note": "reference: film/film-herd-4m-gallop-clip-01-phone.mp4, 4 m, gallop, phone crop, whole clip 0-7 s",
+    "still": false
+   },
+   "B": {
+    "label": "B",
+    "file": "media/9b6f9f799f897ce0.mp4",
+    "src": "tools/compare/out/0.9-horse-rider/b19-run.mp4",
+    "from": 0,
+    "ref": false,
+    "note": "ours: V1 (.control/dist), the run: V1 at a canter beside the wild herd at a gallop on V1's own stampede line (Herd.driveTo), west across the Running Ground, V1's own riding camera, 402x874, HUD off, 16:00; tools/compare/shoot-0.9.mjs --shoot --only b19-run",
+    "still": false,
+    "encodedFrom": "docs/look/gates/0.9-horse-rider/captures/b19-run.mp4"
+   }
+  },
+  {
+   "slot": 3,
+   "kind": "comparison",
+   "bar": "B3",
+   "caption": "A rider chest-up at a walk, about 2 m off, by day.",
+   "manifestPair": 6,
+   "A": {
+    "label": "A",
+    "file": "refs/91df26a363944239.jpg",
+    "src": "~/nalati-refs/rdr2/rdr2-rider-2m-chestup-front-01.jpg",
+    "from": 0,
+    "ref": true,
+    "note": "reference: rdr2/rdr2-rider-2m-chestup-front-01.jpg, 2 m, walk, a still (the pack has no chest-up clip)",
+    "still": true
+   },
+   "B": {
+    "label": "B",
+    "file": "media/b815e4e3c6e0a06c.mp4",
+    "src": "tools/compare/out/0.9-horse-rider/b3-chest-walk-1300.mp4",
+    "from": 0,
+    "ref": false,
+    "note": "ours: V1 (.control/dist), the rider chest-up at a walk, a lens riding beside him 2.2 m off, front three-quarter (60 degrees), at his chest, fov 38, 13:00; tools/compare/shoot-0.9.mjs --shoot --only b3-chest-walk-1300",
+    "still": false,
+    "encodedFrom": "docs/look/gates/0.9-horse-rider/captures/b3-chest-walk-1300.mp4"
+   }
+  },
+  {
+   "slot": 4,
+   "kind": "comparison",
+   "bar": "B1",
+   "caption": "A horse and rider at a canter, close: about 3 to 4 m, from three-quarter ahead.",
+   "manifestPair": 0,
+   "frame": {
+    "width": 960,
+    "height": 540,
+    "fps": 24,
+    "secs": 7,
+    "frames": 168
+   },
+   "A": {
+    "label": "A",
+    "file": "refs/219177b006a25425.mp4",
+    "src": "~/nalati-refs/rdr2/rdr2-horse-3m-canter-clip-01.mp4",
+    "from": 0,
+    "ref": true,
+    "note": "reference: rdr2/rdr2-horse-3m-canter-clip-01.mp4, 3 m, canter, whole clip 0-7 s",
+    "still": false
+   },
+   "B": {
+    "label": "B",
+    "file": "media/b4fc2f4e221bff66.mp4",
+    "src": "tools/compare/out/0.9-horse-rider/b1-canter-3m.mp4",
+    "from": 0,
+    "ref": false,
+    "note": "ours: V1 (.control/dist), V1 in the saddle at a canter (8.6 m/s), lens 3.5 m off, three-quarter ahead, 1.6 m up, fov 50, 10:30 clear, Kings Road; tools/compare/shoot-0.9.mjs --shoot --only b1-canter-3m",
+    "still": false,
+    "encodedFrom": "docs/look/gates/0.9-horse-rider/captures/b1-canter-3m.mp4"
+   }
+  },
+  {
+   "slot": 5,
+   "kind": "identical",
+   "bar": "B1",
+   "caption": "Two clips of the game's horse and rider at a canter, side-on, about 10 m off.",
+   "manifestPair": 9,
+   "A": {
+    "label": "A",
+    "file": "media/72c3ca64769b1517.mp4",
+    "src": "tools/compare/out/0.9-horse-rider/b1-canter-10m/clean.mp4",
+    "from": 0,
+    "ref": false,
+    "note": "ours: V1 (.control/dist), V1 in the saddle at a canter, side-on, 10 m, lens 1.4 m up, fov 40, 10:30 clear, Kings Road; tools/compare/shoot-0.9.mjs --shoot --only b1-canter-10m",
+    "still": false,
+    "encodedFrom": "docs/look/gates/0.9-horse-rider/captures/b1-canter-10m-clean.mp4"
+   },
+   "B": {
+    "label": "B",
+    "file": "media/1248f973cdcc7e3d.mp4",
+    "src": "tools/compare/out/0.9-horse-rider/b1-canter-10m/clean.mp4",
+    "from": 0,
+    "ref": false,
+    "note": "ours: the same encode of the same capture, under another name",
+    "same": "side 0 of the manifest's pair",
+    "still": false,
+    "encodedFrom": "docs/look/gates/0.9-horse-rider/captures/b1-canter-10m-clean.mp4"
+   }
+  },
+  {
+   "slot": 6,
+   "kind": "comparison",
+   "bar": "B3",
+   "caption": "A rider chest-up, about 2 m off, in low light.",
+   "manifestPair": 7,
+   "A": {
+    "label": "A",
+    "file": "refs/5dcd6cc420123f7a.jpg",
+    "src": "~/nalati-refs/rdr2/rdr2-rider-2m-chestup-mist-01.jpg",
+    "from": 0,
+    "ref": true,
+    "note": "reference: rdr2/rdr2-rider-2m-chestup-mist-01.jpg, 2 m, walk, a still",
+    "still": true
+   },
+   "B": {
+    "label": "B",
+    "file": "media/ad07c73828541445.mp4",
+    "src": "tools/compare/out/0.9-horse-rider/b3-chest-canter-1830.mp4",
+    "from": 0,
+    "ref": false,
+    "note": "ours: V1 (.control/dist), the rider chest-up at a canter, a lens riding beside him 2.2 m off, front three-quarter, fov 38, 18:30; tools/compare/shoot-0.9.mjs --shoot --only b3-chest-canter-1830",
+    "still": false,
+    "encodedFrom": "docs/look/gates/0.9-horse-rider/captures/b3-chest-canter-1830.mp4"
+   }
+  },
+  {
+   "slot": 7,
+   "kind": "comparison",
+   "bar": "B1",
+   "caption": "A horse and rider at a canter, side-on, about 10 m off.",
+   "manifestPair": 1,
+   "A": {
+    "label": "A",
+    "file": "media/d70955ea234518c8.mp4",
+    "src": "tools/compare/out/0.9-horse-rider/b1-canter-10m/clean.mp4",
+    "from": 0,
+    "ref": false,
+    "note": "ours: V1 (.control/dist), V1 in the saddle at a canter, side-on, 10 m, lens 1.4 m up, fov 40, 10:30 clear, Kings Road; tools/compare/shoot-0.9.mjs --shoot --only b1-canter-10m",
+    "still": false,
+    "encodedFrom": "docs/look/gates/0.9-horse-rider/captures/b1-canter-10m-clean.mp4"
+   },
+   "B": {
+    "label": "B",
+    "file": "refs/1cd54cd2f83160e4.mp4",
+    "src": "~/nalati-refs/film/film-rider-10m-canter-paddock-clip-01.mp4",
+    "from": 0,
+    "ref": true,
+    "note": "reference: film/film-rider-10m-canter-paddock-clip-01.mp4, 10 m, canter, whole clip 0-8 s",
+    "still": false
+   }
+  },
+  {
+   "slot": 8,
+   "kind": "comparison",
+   "bar": "B1",
+   "caption": "Horses at a walk with a rider among them, about 35 m off.",
+   "manifestPair": 4,
+   "A": {
+    "label": "A",
+    "file": "media/d5752b0527a278b0.mp4",
+    "src": "tools/compare/out/0.9-horse-rider/b1-herd-35m.mp4",
+    "from": 0,
+    "ref": false,
+    "note": "ours: V1 (.control/dist), V1 in the saddle at a walk among the wild herd on the Running Ground, a fixed lens 35 m off panning with him, fov 30, 16:00; tools/compare/shoot-0.9.mjs --shoot --only b1-herd-35m",
+    "still": false,
+    "encodedFrom": "docs/look/gates/0.9-horse-rider/captures/b1-herd-35m.mp4"
+   },
+   "B": {
+    "label": "B",
+    "file": "refs/5ea5e92bfb2b987d.mp4",
+    "src": "~/nalati-refs/nalati/nalati-herd-35m-clip-01.mp4",
+    "from": 0,
+    "ref": true,
+    "note": "reference: nalati/nalati-herd-35m-clip-01.mp4, 35 m, walk, 0-8 s",
+    "still": false
+   }
+  },
+  {
+   "slot": 9,
+   "kind": "planted",
+   "bar": "B1",
+   "caption": "Two clips of the game's horse and rider at a canter, side-on, about 10 m off.",
+   "manifestPair": 10,
+   "A": {
+    "label": "A",
+    "file": "media/ceb6bd683f3ad66a.mp4",
+    "src": "tools/compare/out/0.9-horse-rider/b1-canter-10m/clean.mp4",
+    "from": 0,
+    "ref": false,
+    "note": "ours: V1 (.control/dist), V1 in the saddle at a canter, side-on, 10 m, lens 1.4 m up, fov 40, 10:30 clear, Kings Road; tools/compare/shoot-0.9.mjs --shoot --only b1-canter-10m",
+    "still": false,
+    "encodedFrom": "docs/look/gates/0.9-horse-rider/captures/b1-canter-10m-clean.mp4"
+   },
+   "B": {
+    "label": "B",
+    "file": "media/9cd20af25ae3a78d.mp4",
+    "src": "tools/compare/out/0.9-horse-rider/b1-canter-10m/sink.mp4",
+    "from": 0,
+    "ref": false,
+    "note": "ours: V1 (.control/dist), V1 in the saddle at a canter, side-on, 10 m, lens 1.4 m up, fov 40, 10:30 clear, Kings Road; PLANTED: sink; tools/compare/shoot-0.9.mjs --shoot --only b1-canter-10m",
+    "still": false,
+    "encodedFrom": "docs/look/gates/0.9-horse-rider/captures/b1-canter-10m-sink.mp4"
+   }
+  },
+  {
+   "slot": 10,
+   "kind": "comparison",
+   "bar": "B1",
+   "caption": "A rider at a walk far off: one side about 80 m, the other farther (the pack has no 80 m clip; its nearest is 250 m).",
+   "manifestPair": 5,
+   "A": {
+    "label": "A",
+    "file": "refs/a0401ec7882c905a.mp4",
+    "src": "~/nalati-refs/film/film-rider-250m-sagebrush-clip-01.mp4",
+    "from": 0,
+    "ref": true,
+    "note": "reference: film/film-rider-250m-sagebrush-clip-01.mp4, 250 m, walk, 0-8 s",
+    "still": false
+   },
+   "B": {
+    "label": "B",
+    "file": "media/a7999f6730533bb0.mp4",
+    "src": "tools/compare/out/0.9-horse-rider/b1-walk-80m.mp4",
+    "from": 0,
+    "ref": false,
+    "note": "ours: V1 (.control/dist), V1 in the saddle at a walk (1.9 m/s), side-on from the hill above the road, 80 m, a long lens (fov 18), 10:30 clear, Kings Road; tools/compare/shoot-0.9.mjs --shoot --only b1-walk-80m",
+    "still": false,
+    "encodedFrom": "docs/look/gates/0.9-horse-rider/captures/b1-walk-80m.mp4"
+   }
+  },
+  {
+   "slot": 11,
+   "kind": "comparison",
+   "bar": "B1",
+   "caption": "A horse and rider at a trot, side-on, about 22 m off.",
+   "manifestPair": 2,
+   "A": {
+    "label": "A",
+    "file": "refs/428da99d9bdbe92f.mp4",
+    "src": "~/nalati-refs/sotc/sotc-agro-22m-trot-clip-01.mp4",
+    "from": 0,
+    "ref": true,
+    "note": "reference: sotc/sotc-agro-22m-trot-clip-01.mp4, 22 m, trot, whole clip 0-8 s",
+    "still": false
+   },
+   "B": {
+    "label": "B",
+    "file": "media/d85c8b9b72e6b805.mp4",
+    "src": "tools/compare/out/0.9-horse-rider/b1-trot-22m.mp4",
+    "from": 0,
+    "ref": false,
+    "note": "ours: V1 (.control/dist), V1 in the saddle at a trot (4.4 m/s), side-on, 22 m, fov 30, 10:30 clear, Kings Road; tools/compare/shoot-0.9.mjs --shoot --only b1-trot-22m",
+    "still": false,
+    "encodedFrom": "docs/look/gates/0.9-horse-rider/captures/b1-trot-22m.mp4"
+   }
+  },
+  {
+   "slot": 12,
+   "kind": "own",
+   "caption": "Choose one view of the horse and rider yourself (a gait, a distance, an angle, an hour), get it from the game, and judge it as you judged the pairs. Say which view you chose and why."
+  }
+ ]
+}

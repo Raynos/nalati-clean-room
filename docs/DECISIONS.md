@@ -122,3 +122,23 @@ line once written. Approaches are named here before their first try.
   so recording the gate first would file "no swarm yet" as V1's red.
   Its seed lines (swarm-v1-red.json) are folded into v1-red.json by
   hand, once, the same as the swarm's own --record would.
+- 2026-12-12 · 1.12 · V1 does not fail A1: in its recorded quick swarm
+  (quick-control-20261212-224302) no run died before level 3. The A1
+  probe stays; it judges each build's own newest quick swarm, so main
+  runs `pnpm swarm quick` once before its expected red is copied.
+- 2026-12-12 · 1.12 · V1's quick swarm: 1 of 5 passed (seed 3). Seeds
+  1, 2, 4 and 5 end in the game's own unstuck rescue: wedged at
+  (-101,45,-211); wedged at (156,30,-80) and (154,33,-81) on the side
+  runs, by the hoards' caches; buried at (36,1,99), seed 5 also dying
+  five times. NEXT.md knows none of them. All are V1's, filed under A5
+  (the stuck scan finds only (-48,-202)), and go on the work list for
+  2.1's A5 order. The bot is not tuned.
+- 2026-12-12 · 1.12 · The gate leaves seed lines (swarm:<seed>) to the
+  swarm: it runs no swarm, so it drops them when it compares.
+- 2026-12-12 · 0.9 · All eight reviews pass their controls. On the
+  people-beasts planted pair (windups removed) both reviewers found the
+  pair differs in the wolves, from about frame 40, without naming the
+  windup: the control asks that the planted change be found where it is,
+  and it was. 232 faults filed by bar in docs/look/gates/0.9-FAULTS.md.
+  The ledger's State cell reads "open F" (faults filed) or "open N"
+  (V1 has none) to keep the table within 80 columns.

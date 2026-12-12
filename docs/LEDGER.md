@@ -6,36 +6,41 @@ it is judged, are under "How each bar is judged"; its evidence under
 compared, unheard, unfelt (V2-BUILD section 8).
 Answers are linked, never paraphrased.
 
-| #   | Bar            | What must be true                           | State |
-|-----|----------------|---------------------------------------------|-------|
-| B1  | The horse      | Moving at 2, 20 and 80 m, never a toy       | open  |
-| B2  | The horse      | True footfall; feet slide under 2 cm        | open  |
-| B3  | The rider      | Holds a chest-up shot; hands on the reins   | open  |
-| B4  | The people     | Thirteen faces and walks told apart         | open  |
-| B5  | Beasts, dead   | Told apart in black silhouette              | open  |
-| B6  | Beasts, dead   | Intent read above the grass and in the dark | open  |
-| B7  | The ground     | One painted hand at 2 m and at 2 km         | open  |
-| B8  | The ground     | No box, stripe or slab in any played frame  | open  |
-| B9  | Light, weather | Every hour seats every object               | open  |
-| B10 | Light, weather | A storm you watch coming for minutes        | open  |
-| B11 | The wind       | One gust crosses grass, mane, smoke, rain   | open  |
-| B12 | The hands      | Ride, look back, draw, get down, guard,     | open  |
-|-----|----------------|---------------------------------------------|-------|
-| B13 | In the saddle  | A line learned at one gate works at another | open  |
-| B14 | On foot        | Two players win one fight two ways          | open  |
-| B15 | Up and down    | Players can say why they got down           | open  |
-| B16 | The valley     | A call seen from across the valley          | open  |
-| B17 | The valley     | Riders who want something, and say it once  | open  |
-| B18 | The camp moves | A move is herding; what arrives is kept     | open  |
-| B19 | The run        | Ten seconds beside a console trailer        | open  |
-| B20 | The screens    | Each one worth a screenshot                 | open  |
-| B21 | The screens    | On a ride: two readouts, mid-screen clear   | open  |
-| B22 | The sound      | Every gait on every ground                  | open  |
-| B23 | The sound      | A seen twin for every warning               | open  |
-| B24 | The story      | Fifteen minutes that play like a short film | open  |
-| B25 | Nothing wrong  | No snag or trap in 200 runs; no error       | open  |
-| B26 | Nothing wrong  | The lens is inside nothing, ever            | open  |
-| B27 | The phone      | 60 on a ride; never under 30 in the run     | open  |
+| #   | Bar            | What must be true                           | State  |
+|-----|----------------|---------------------------------------------|--------|
+| B1  | The horse      | Moving at 2, 20 and 80 m, never a toy       | open F |
+| B2  | The horse      | True footfall; feet slide under 2 cm        | open   |
+| B3  | The rider      | Holds a chest-up shot; hands on the reins   | open F |
+| B4  | The people     | Thirteen faces and walks told apart         | open F |
+| B5  | Beasts, dead   | Told apart in black silhouette              | open F |
+| B6  | Beasts, dead   | Intent read above the grass and in the dark | open F |
+| B7  | The ground     | One painted hand at 2 m and at 2 km         | open F |
+| B8  | The ground     | No box, stripe or slab in any played frame  | open F |
+| B9  | Light, weather | Every hour seats every object               | open F |
+| B10 | Light, weather | A storm you watch coming for minutes        | open F |
+| B11 | The wind       | One gust crosses grass, mane, smoke, rain   | open F |
+| B12 | The hands      | Ride, look back, draw, get down, guard,     | open F |
+|-----|----------------|---------------------------------------------|--------|
+| B13 | In the saddle  | A line learned at one gate works at another | open   |
+| B14 | On foot        | Two players win one fight two ways          | open F |
+| B15 | Up and down    | Players can say why they got down           | open F |
+| B16 | The valley     | A call seen from across the valley          | open F |
+| B17 | The valley     | Riders who want something, and say it once  | open N |
+| B18 | The camp moves | A move is herding; what arrives is kept     | open N |
+| B19 | The run        | Ten seconds beside a console trailer        | open F |
+| B20 | The screens    | Each one worth a screenshot                 | open F |
+| B21 | The screens    | On a ride: two readouts, mid-screen clear   | open F |
+| B22 | The sound      | Every gait on every ground                  | open   |
+| B23 | The sound      | A seen twin for every warning               | open   |
+| B24 | The story      | Fifteen minutes that play like a short film | open   |
+| B25 | Nothing wrong  | No snag or trap in 200 runs; no error       | open   |
+| B26 | Nothing wrong  | The lens is inside nothing, ever            | open   |
+| B27 | The phone      | 60 on a ride; never under 30 in the run     | open   |
+
+Open states from 0.9 (the table is held to 80 columns, so the words are
+here): "open F" is "open: 0.9 faults filed", listed in
+docs/look/gates/0.9-FAULTS.md; "open N" is "open: V1 has none". A plain
+"open" has no 0.9 page.
 
 ## How each bar is judged
 
