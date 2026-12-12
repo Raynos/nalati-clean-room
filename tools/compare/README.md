@@ -34,6 +34,28 @@ to `page/refs/`, which git ignores, so the pack's media is never committed
 (`.gitignore`). A page holding refs is complete only on a machine with the
 pack.
 
+On another machine, or after a worktree is gone, fill `page/refs/` again
+from the pack without our raw captures:
+
+```sh
+node tools/compare/page.mjs tools/compare/reviews/<review>.json --refs-only
+```
+
+It replays the manifest's seeded draws, so it writes the same names the key
+holds (it checks them against the key, and writes nothing if they differ),
+and it never touches `page/media/`, `index.html` or the key. A full build
+checks every source first and builds beside the old page (`page.new/`),
+swapping it in only when whole, so a missing raw capture never costs the
+committed page. A side of ours may name `copy`, its committed copy under
+`docs/look/gates/<review>/captures/`, used when the raw capture under
+`tools/compare/out/` is gone.
+
+A pair may set its own `frame` (`width`, `height`, `secs`; the rate is the
+page's), so a phone clip at 402 by 874 or a 7 s reference sits on a page of
+960 by 540 clips at 8 s. A pair may hold a clip beside a still, for a
+reference that exists only as a still: the page plays the clip and shows the
+still. `bar` names the ledger row, for the key only.
+
 To serve it: `node tools/compare/serve.mjs <review>`, which prints its
 address (the first free port above 26184). It sends byte ranges, which a
 video needs to seek; without them (python's `http.server`, the media kit's
