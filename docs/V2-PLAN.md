@@ -50,6 +50,19 @@ game can be set beside ten seconds of the best games he named and
 not look like the smaller thing. Where I must choose between one
 more thing and a finished thing, I finish.
 
+**Everything is remade.** Finished does not mean the horse alone.
+Everything V1 has is brought to the standard the corner sets, in the
+stage whose chapters first need it: its thirty-five kinds of enemy
+in ten bodies of their own; its thirteen people and the ten riders;
+the animals; every weapon and coat, seen on the body; its forty-three
+places, with the sky and the ranges behind them; every screen; and
+every sound, with a score for each act. Each living thing gets a
+body, a way of moving and a voice. Fighting from the saddle is built
+for all five weapons, and the enemies ride against you. Stage 0
+lists every one of these from V1's own data, and the build is not
+done while a line of that list is open. A thing that cannot reach
+the standard is cut, and the cut is written down.
+
 **Two things nobody has made.** Daring means two things, which he
 chose. *The camp moves.* Twice in the summer the whole of Aq Bulaq
 strikes its yurts, loads its camels and goes, with every flock and

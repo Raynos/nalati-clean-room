@@ -123,6 +123,7 @@ call. A lane runs at the tier of the hardest work in it.
 | fix-first  | Appendix A items 6, 13, 14, 15          | Opus, medium   |
 | core-fix   | Appendix A items 5, 16, 17              | Opus, high     |
 | horse      | The body, the bake-off, the gait model  | Fable, xhigh   |
+|            | then the motion of people and beasts    |                |
 | look       | Ground, grass, water, light, bodies,    | Fable, high    |
 |            | screens, by the look loop               |                |
 | sound      | Sound in code; the scoring script       | Opus, high     |
@@ -199,7 +200,9 @@ Opus at high there is only the stuck rule.
    its picture) or *blocked* (it waits on a named order).
 2. **Never widen.** If an order seems to need something the plan
    and this book do not have, do not add it. Take the smaller
-   reading and write the doubt down.
+   reading and write the doubt down. Remaking what V1 already has
+   is never widening: every line of the inventory (order 0.4a) is
+   owed.
 3. **Taste is chosen by the reviewers, not by you.** Where an order
    asks for a look, a motion or a layout, make the candidates it
    names (three, unless it names another number), and let the
@@ -222,6 +225,9 @@ Opus at high there is only the stuck rule.
    prerequisites, rewards, spawns, the bot's steps, the tests and
    the save migration in the same merge, and with a playable
    hand-off into the next chapter, even if that one is still V1's.
+   A beat where people speak is staged: where each stands, what
+   their hands are doing, where the camera sits, and how it comes
+   back to the player. V1's talk camera is the floor, not the bar.
 6. **Every new objective has one success, one failure and one
    retry.** Failing returns the player to the start of that beat
    with the world as it was then. Nothing is paid twice and no
@@ -340,6 +346,12 @@ shot in the media kit's three views: a phone at 402 by 874,
 landscape and desktop. Until order 2.1g lands `?tier=phone`, the
 phone view is V1 as it serves a phone.
 
+**Everything is remade.** A chapter may be built on V1's bodies,
+sounds and ground, and takes the new ones when their orders land.
+But a stage's gate is not put to the reviewers, and the stage is not
+shipped, until every line of the inventory that belongs to that
+stage reads remade, kept, retired or short.
+
 **Who marks an order done.** You, after running its check yourself.
 A helper's report that it passed is not the check. The reviewers'
 answers are files in `docs/look/gates/`, and you quote them; you do
@@ -451,6 +463,12 @@ does not hold, the run ships at thirty with those cuts and the
 phone's bar is filed short. The size is measured twice: in stage 3
 on a clear day, as a first figure only, and in stage 7 with the
 finished body and motion and the storm on.
+
+**Two tiers.** The desktop tier is the picture the look loop works
+to. The phone tier is cut from it, never the other way round. A
+place, a body or an effect is filed only when its last board has
+been shot on both. On the desktop tier every clip holds sixty
+frames a second at 2560 by 1440 on this machine.
 
 **Phone figures are of two kinds, and are never mixed.** *Proxy* is
 a headless Chromium at 402 by 874 with the processor slowed four
@@ -889,17 +907,45 @@ The player, the riders, the men in red and the armed dead are V1's
 one human (`src/actors/humanoid.ts`) with one set of guards, hits
 and falls, read from the same data.
 
+**Its motion is made new,** by the route the reviewers choose for
+people (3.4a), from free and openly licensed motion or from film:
+
+- On foot, for each stance: its strikes, its guard, its move, and
+  how it stands and steps. A dodge and a jump. Three hits (a flinch,
+  a stagger, a knock-down) and getting up. A death.
+- In the saddle: the seat at each gait; a strike to each side; the
+  lance couched; the bow drawn ahead and behind; the javelin thrown;
+  being thrown; mounting at a stand and on the run.
+- At rest: standing, walking, running, talking, sitting, working.
+
+The sabre and the spear come first (3.4a). The bow, the axe and the
+javelin get theirs in the order that puts each in the hand, whether
+or not they get stances.
+
 *Check:* a test plays guard, stagger and fall on the player, a
-raider and a wight and finds the same poses and timings.
+raider and a wight and finds the same poses and timings. Each motion
+is on the motion board (1.6) with its planted feet inside 2 cm, and
+the first frame of a strike shows inside a tenth of a second of the
+press.
 
 ### 7.11 The mounted body
 
 Mounted, the horse has a shape as long as he is, that turns with
 him, and he looks ahead for footing, fences and brinks.
 
+**The pass.** Fighting in the saddle is P4's table. The force of a
+blow is the speed of the pass, each weapon has the pass it wants,
+and a miss costs the turning circle. A hard blow can throw either
+rider. The enemies answer as P4 says: wolves at the hocks, the men
+in red on a line of their own, stone as a wall to ride outside of,
+the Host beside you, the giant to pass under, and the Khan all of
+it at once.
+
 *Check:* the stuck scan, mounted, finds no trap on any rail, cart or
 stone. A test rides him through a gap three metres wide and finds
-him refused by one of 1.2 m.
+him refused by one of 1.2 m. A test rides each weapon's pass at each
+gait past a post and finds the force rising with speed, highest for
+the lance head on at a gallop.
 
 ### 7.12 Files
 
@@ -950,6 +996,35 @@ marked ledges. Each obeys rule 6 of section 4.
 
 *Check:* for each kind, a test fails the step and finds the world
 as it was at the beat's start, and passes it and finds it paid once.
+
+### 7.15 The enemies' bodies
+
+V1 draws every enemy from a few shapes made in code. Each is remade
+as a body of its own, by 7.2's method: a low mesh, a skeleton, three
+levels of detail.
+
+- **Ten bodies:** the wolf, the boar, the leopard, the man in red,
+  the stone warrior, the rider of the Host, the wight, the Storm
+  Walker, the Guardian and the Khan. V1 has thirty-five kinds of
+  enemy among them (`src/game/data/enemies.ts`). A kind inside a
+  body (a yearling, a hunter, a gilded wight) differs in size, coat,
+  gear and marks, enough to be told at 20 m.
+- **Budget, to start:** 8,000, 2,500 and 600 triangles at the
+  horse's three distances; a boss up to 14,000 near.
+- **Motion:** four-footed beasts run on the gait model (7.1) with
+  tables of their own. Men and the armed dead use the fighting body
+  (7.10). Each has a way of standing that shows its kind (7.5), a
+  windup for every attack that shows above the grass, three hits and
+  a death.
+- **One thing only it does.** Every rare, elite and boss has one,
+  written as a line in the inventory before it is built.
+- **Riders.** A man in red or a rider of the Host who rides, rides
+  the one horse (7.2) and can be unhorsed.
+
+*Check:* for each body, a turntable and a walk-past (1.6) and a
+board of its windups. Both reviewers, shown every kind in black
+silhouette at 20 m, tell each from the others; and shown a clip cut
+before the blow lands, say what was coming.
 
 ## 8. The judges
 
@@ -1093,6 +1168,20 @@ walk cannot be compared at all, say so in the ledger and go on.
 name its machine, its comparison and its references. *Done when:*
 every line names at least one way to be judged, or reads unheard or
 unfelt.
+
+**0.4a The inventory** (instrument). *Read:* `src/game/data/`,
+`src/world/layout.ts`, `src/ui/`, `src/audio/`. *Do:* a script that
+lists everything V1 has, from its own data: every kind of enemy,
+every person, every animal, every weapon and thing worn, every
+skill, every chapter, side quest, happening, bounty and race, every
+named place, every screen and every sound. It writes
+`docs/INVENTORY.md`, a line a thing. Beside each line goes the order
+that remakes it; or "kept", with the reason; or "retired", with what
+takes its place. *Done when:* the count of each kind equals the
+count in V1's data (thirty-five enemies, thirteen people, forty-three
+places, thirteen side quests among them), and no line is without one
+of the three. A line that no order covers is given to the stage
+whose chapters first use it.
 
 **0.5 The ground and the map** (instrument). *Read:*
 `src/world/layout.ts`; section 6, "Places". *Do:* a script that
@@ -1400,11 +1489,13 @@ and her foal; one wolf that does attack, stopped with one pass.
 *Done when:* a seeded bot brings the mare and foal through calm and
 stops the wolf, and 7.14's check passes for a drive.
 
-**3.3 The fighting body and its turns** (build). *Read:* 7.10; P5,
-"Fair first"; `src/game/ai/common.ts:302`. *Do:* attack turns shared
-by every group near the player; one attacker at a time below level
-4. *Done when:* 7.10's check passes, and a test with two groups
-beside a level 3 player never finds two attacks in the air.
+**3.3 The fighting body and its turns** (build). *Read:* 7.10; P5, "Fair
+first"; `src/game/ai/common.ts:302`. *Do:* attack turns shared by every
+group near the player; one attacker at a time below level 4; and the
+camera on foot in a fight, which keeps you and what you fight in a
+portrait frame and is inside nothing. *Done when:* 7.10's check passes,
+and a test with two groups beside a level 3 player never finds two
+attacks in the air.
 
 **3.4 Four stances** (build). *Read:* 7.5; P5, "Stances";
 `src/game/data/skills.ts`, `src/play/combat.ts`. *Do:* the first
@@ -1412,9 +1503,19 @@ four, and the kinds on the wolves, the leopards and the raiders.
 *Done when:* 7.5's test passes, and a replay shows each guard doing
 what the table says.
 
+**3.4a The fighting motion, sabre and spear** (horse; sourcing
+beside). *Read:* 7.10. *Do:* one strike and one walk by the best two
+routes of the bake-off; the reviewers choose, and that choice holds
+for all people. Then the fighting body's motion on foot for the four
+stances, with its dodge, jump, hits and death. *Done when:* 7.10's
+check passes for the sabre and the spear, and a clip of each stance
+is put to the reviewers beside its reference by the acceptance
+brief.
+
 **3.5 The yurt** (build). *Read:* 7.7. *Do:* one yurt of one
 household, a dozen animals and two riders, moved across the river
-from the fold to the south bank, by the bridge or by the ford. *Done
+from the fold to the south bank, by the bridge or by the ford.
+Until the camel is made (5.13a) the loads ride on V1's horses. *Done
 when:* 7.7's check passes.
 
 **3.6 The stolen mares, rough** (build). *Read:* section 10,
@@ -1484,11 +1585,20 @@ framed view at the Rim. *Done when:* its beats play, the checks for
 A3 and A4 pass, and a clip shows him heard, then seen, then mounted
 without stopping.
 
-**4.5 Chapter 4** (build; words). *Read:* P4, "The pass". *Do:* the
-bow from the saddle over the shoulder; the still moment as a bonus;
-the reins dropped. *Done when:* its beats play, and a test finds a
-shot loosed in the suspension window scored higher than one loosed
-outside it, and both landing where they were aimed.
+**4.5 Chapter 4** (build; words). *Read:* P4, "The pass". *Do:* the bow
+from the saddle over the shoulder; the still moment as a bonus; the
+reins dropped; the bow's motion on foot and in the saddle (7.10). *Done
+when:* its beats play, and a test finds a shot loosed in the suspension
+window scored higher than one loosed outside it, and both landing where
+they were aimed.
+
+**4.5a The pass** (build). *Read:* P4, "The pass"; 7.11. *Do:* the
+pass as one system: force from speed, a strike to either side, a
+miss that costs the turn, a fall for either rider. The sabre's pass
+and the bow's are built here; each other weapon's in the order that
+puts it in the hand. Wolves that come for the hocks. *Done when:*
+7.11's test passes for the sabre and the bow, and a replay shows a
+wolf at the hocks stopped by a pass on each side.
 
 **4.6 The people** (look; sourcing beside). *Read:* P3, the last
 lines of "Where his motion comes from". *Do:* Marat, Sarybai, Erbol
@@ -1497,22 +1607,56 @@ the routes that worked for the horse. *Done when:* each has a
 turntable and a walk-past, and the reviewers' choice of motion route
 is filed.
 
-**4.7 The screens** (look). *Read:* P8, "The screen". *Do:* the map
-and minimap, the journal, the bag, the sheet for rider and horse,
-the shop and the settings, in portrait, in landscape and on a
-desktop. Three layouts of each; the reviewers choose. *Done when:* a
-replay opens, uses and closes every one on all three, and the checks
-for A8, A9 and A10 pass.
+**4.6a The beasts and men of the opening** (look; horse for the
+motion). *Read:* 7.15. *Do:* the wolf in its five kinds, the Grey
+Mother and Kokzhal among them; the boar in its three; the man in red
+on foot, as horse thief and as grave robber. *Done when:* 7.15's
+check passes for each, and each rare has its one thing.
+
+**4.7 The screens** (look). *Read:* P8, "The screen". *Do:* the map and
+minimap, the journal, the bag, the sheet for rider and horse, the shop
+and the settings; the talk screen, a job offered and handed in, the
+board, the race and kokpar screens, the screen after a fall; the stance
+badge and the weapon wheel; names over heads and the numbers a blow
+raises; and the desktop's own set, a target frame, a bar with its keys,
+chat and a tracker. All in portrait, in landscape and on a desktop.
+Three layouts of each; the reviewers choose. *Done when:* a replay
+opens, uses and closes every one on all three, and the checks for A8, A9
+and A10 pass.
 
 **4.8 The ground of the opening** (look). *Do:* nine cameras and a
 golden set at the camp, the Wolf Meadows, the Coiling Dragon road,
 the Rim and the Running Ground, each by the look loop. *Done when:*
 each place's last board is filed.
 
+**4.8a The layers every place shares** (look). *Read:* P8; the
+graphics bible. *Do:* by the look loop, from the opening's cameras:
+the sky and its clouds; the far steppe and the ranges, painted in
+layers out to twenty kilometres; the trees; the rocks; the yurts and
+what stands round them; night. *Done when:* each has its last board
+filed, and a reviewer shown thirty frames taken at random along the
+four roads finds no box, stripe or slab in any.
+
 **4.9 Fair first** (build). *Read:* P5, "Fair first"; A1, A2. *Do:*
 windups that show above the grass, grass that parts where a wolf
 moves, a blow from behind heard first. *Done when:* A1's check
 passes.
+
+**4.9a What a blow looks like** (look). *Do:* dust and turf from
+hooves, spray at the ford, breath in cold air, the mark of a hit on
+each kind of body, an arrow in flight, a blade's path. Painted, like
+the rest. *Done when:* a clip of each is filed by the acceptance
+brief, and the phone tier holds its frame time with all of them on
+screen.
+
+**4.9b The sound and score of the opening** (sound; takes beside).
+*Read:* P8, "The sound"; section 6. *Do:* each strike, guard and hit
+of the sabre and the bow on each kind of body the opening has; the
+voices of wolf and boar; steps on each ground; the camp by the hour;
+the screens; and the score of the first act, taking its beat from
+the gait. *Done when:* a test finds no event of the opening without
+a sound, each warning's twin is on screen in the same frame, and
+the listening page plays every one.
 
 **4.10 Gate 3** (instrument, gate-prep, reviewers, lead). *Read:*
 P11, gate 3. *Do:* each reviewer plays the first fifteen minutes
@@ -1531,10 +1675,12 @@ five rounds at most.
 **5.1 The ten riders** (build; words). *Do:* ten riders with names and
 horses, written by the words lane as one batch, who come and go by the
 four roads, take the board's work, ride the races, sit at the fire,
-answer a one-tap greeting, and hold a flank at a call. *Done when:* over
-one day of the clock a test finds each of the ten somewhere the plan
-says, and at a call one within reach takes the flank the player is not
-on.
+answer a one-tap greeting, and hold a flank at a call. Each is the one
+human in a coat and tack of his own, on the one horse in a coat and
+marks of its own, and the ten can be told apart at 20 m. *Done when:*
+over one day of the clock a test finds each of the ten somewhere the
+plan says, and at a call one within reach takes the flank the player is
+not on.
 
 **5.2 The chat** (build; words). *Do:* one fading line on a phone, a
 panel on a desktop. A line is said only if it is true as it is said.
@@ -1545,7 +1691,8 @@ off the one clock, and what each does in a storm. *Done when:* 7.9's
 check passes for all thirteen.
 
 **5.3a The other nine people** (look). *Do:* bodies, faces and
-walks for the nine people order 4.6 did not reach. *Done when:* each
+walks for the nine people order 4.6 did not reach, and the motion
+their days need: sitting, working, carrying, talking. *Done when:* each
 has a turntable and a walk-past, and both reviewers, shown the
 thirteen walks unnamed, match each to its face.
 
@@ -1553,6 +1700,13 @@ thirteen walks unnamed, match each to its face.
 a sign seen or heard from three hundred metres, its own ask, and a
 result the valley keeps for a day. *Done when:* a bot answers each
 both well and badly and a test finds the result kept.
+
+**5.4a V1's side quests** (build; words). *Read:*
+`src/game/data/quests-side.ts`; the inventory. *Do:* each of the
+thirteen by its line in the inventory: kept with its story and no
+count to fill, folded into a call, the board or a find, or retired.
+*Done when:* a bot plays every one that is kept, and every other
+line names what took its place.
 
 **5.5 The races** (build; data beside). *Do:* three routes, named
 rivals, your own best as a ghost, rivals who better their times a
@@ -1593,17 +1747,38 @@ slots. Each piece changes one number of the ride by no more than one
 part in twenty, and changes the look. *Done when:* each piece shows
 on the horse, and a test reads its one number.
 
+**5.11a What you carry shows** (look). *Read:*
+`src/game/data/items.ts`; A10. *Do:* a body for every weapon, coat,
+hat, boot and charm, as 5.11 does for tack: in the hand, on the
+back, on the saddle, on the rider. *Done when:* a test finds a body
+for every thing that can be held or worn, and a turntable of each
+kind is filed.
+
 **5.12 Reward and falling** (build). *Read:* P6, "Levels and
 reward". *Do:* the valley's other work pays; names coloured by
 level; falling wakes you at the nearest fire with your horse. *Done
 when:* a bot that only herds and races gains a level, and a fall
 costs under a minute.
 
-**5.13 The ground** (look). *Do:* the valley floor, the river camp
-and the Sky Meadow, each with its nine cameras and golden set, by
+**5.13 The ground** (look). *Do:* the valley floor, the river camp,
+the marsh, the shallows, the crossroads, the kokpar field and the
+Sky Meadow, each with its nine cameras and golden set, by
 the look loop; then a place check: the acceptance brief on each
 place beside the frozen corner. *Done when:* each is filed as met or
 short.
+
+**5.13a The other animals** (look; horse for the motion). *Do:* the
+camel, the foal, the lamb, the heron and the eagle, each a body of
+its own, the four-footed on the gait model. *Done when:* each has a
+turntable and a walk-past or a flight, and a camel carries a load at
+a walk with its feet inside 7.1's check.
+
+**5.13b The sound and score of the valley** (sound; takes beside).
+*Do:* the air of each place by the hour, river, marsh, meadow and
+ridge; the people at their work; the races and kokpar; each call's
+sign, heard from three hundred metres; the greetings, as voices if
+section 6's measures pass; the score of the open valley. *Done
+when:* as 4.9b, for the valley.
 
 **5.14 Ship 5** (ship).
 
@@ -1628,6 +1803,20 @@ when:* a test moves the current site and finds rest, the board, the
 pole, each shop, the elder and the waking place all at the new one,
 and none at the old.
 
+**6.4a The beasts and men of the signs** (look; horse for the
+motion). *Read:* 7.15. *Do:* the leopard in its four kinds,
+Smoke-on-the-Rocks and Ak Bars among them; the men in red who ride,
+Shora and Karabas among them; the stone warrior in its four,
+Moss-Beard and the Captain among them. *Done when:* 7.15's check
+passes for each, and each rare has its one thing.
+
+**6.4b Riders against riders** (build). *Read:* P4, "The pass";
+7.11. *Do:* the men in red ride the one horse, meet the player's
+line with a line of their own, and fight on foot when they are
+unhorsed. The lance. *Done when:* a bot unhorses a raider with the
+lance head on at a gallop, a raider's pass throws a player who rides
+straight at it, and both are in a replay.
+
 **6.5 Chapter 7** (build; words; look). *Read:* section 6, "Twelve
 mares" and the leader. *Do:* the chapter in full, the red camp and its
 opened mound, and the four changes to Karabas. One words session writes
@@ -1646,9 +1835,11 @@ point and the riders on the flanks; the crossroads; the brink of
 which animals arrived, each plays on, and a save made half-way
 resumes there.
 
-**6.7 Chapter 8** (build; words). *Read:* 7.9. *Do:* the axe; the
-puzzle of shadows off the one clock; the Captain on foot in the
-circle. It ends in the move of 6.6, and lands whole with it.
+**6.7 Chapter 8** (build; words). *Read:* 7.9. *Do:* the axe and its
+motion (7.10); the puzzle of shadows off the one clock; the stone
+warriors as walls to ride outside of, and the axe's slow pass; the
+Captain on foot in the circle. It ends in the move of 6.6, and lands
+whole with it.
 
 **6.8 The axe's stances** (build). Only if gate 2 filed the four as
 carrying over. Breaker's and Uran, by 7.5. Otherwise skip, and say
@@ -1657,17 +1848,30 @@ both reviewers, playing a fight built round the axe with the prompts
 off, can each say when changing stance was worth it. If they cannot,
 the pair is withdrawn and the axe keeps V1's two skills.
 
-**6.9 The ground and the clips** (look). *Do:* the Snow Lotus
-valley, the crags, the Field of Kings, the circle and the high camp
-by the look loop, with a place check. The stones waking and the move
-up join the list of set pieces. *Done when:* each place is filed,
+**6.9 The ground and the clips** (look). *Do:* the Snow Lotus valley,
+the crags, the lake, the Field of Kings, the circle and the high camp by
+the look loop, with a place check; and what moves in them, the stones as
+they wake and the dust of the camp's column. The stones waking and the
+move up join the list of set pieces. *Done when:* each place is filed,
 and both clips pass 1.9's check.
+
+**6.9a The sound and score of the signs** (sound; takes beside).
+*Do:* the leopards; the stones waking; the men in red; the lance and
+the axe; the camp on the move, its camels, loads and riders' calls;
+the score of the second act. *Done when:* as 4.9b, for chapters 5 to
+8.
 
 **6.10 Ship 6** (ship).
 
 ### Stage 7: the seals
 
 *Read first:* P7; section 10, chapters 9 to 12; 7.7, 7.8.
+
+**7.0 The dead who ride, and the giant** (look; horse for the
+motion). *Read:* 7.15. *Do:* the rider of the Host in its four
+kinds, the Rider Without a Face and Kara Bek among them, on the one
+horse; the Storm Walker. *Done when:* 7.15's check passes for each,
+and each rare has its one thing.
 
 **7.1 Chapter 9** (build; words). *Do:* the feast at the high camp;
 the household that says how its flock came up; the bout; the
@@ -1676,6 +1880,11 @@ live match, which closes as broken off, neither won nor lost, and
 hands the player the reins. It joins the chain by 7.13.
 
 **7.2 Chapter 10** (build; words). His first comes before the fight.
+*Do:* the Host rides beside you along the ridge by night, and the
+fight is passes at a gallop; the javelin's pass and its motion
+(7.10). *Done when:* its
+beats play, and a replay shows a rider of the Host unhorsed by a
+pass and one stopped by a javelin thrown ahead.
 
 **7.3 Chapter 11** (build; words). *Do:* Saule brought across the
 valley by night; the climb behind the fall; the verse. It joins the
@@ -1704,22 +1913,39 @@ falls, as V1. *Done when:* a test finds storm at every moment of the
 move, clear sky never between the move's end and the ride back by
 more than a minute, and no second storm after the kill.
 
-**7.7 Chapter 12** (build; words).
+**7.7 Chapter 12** (build; words). *Do:* V1's Storm Walker, as a
+giant to pass under between strokes of lightning, each stroke shown
+before it falls. *Done when:* its beats play, and a bot wins it by
+passes alone.
 
 **7.8 The bow's and the javelin's stances** (build). Only if the
 four carried over. One weapon, then the other, each proved as 6.8
 proves the axe's. Otherwise skip.
 
-**7.9 The ground and the clips** (look). *Do:* the ridge, the fall,
-Tengri's Table and the road camp, with a place check. The host on
+**7.9 The ground and the clips** (look). *Do:* the ridge, the fall
+and the cave behind it, Tengri's Table, the tarn, Eagle Rock and the
+road camp, with a place check; and the storm as a thing in the sky,
+its cloud, its rain and its lightning. The host on
 the ridge, the giant in the storm and the move down join the list of
 set pieces.
+
+**7.9a The sound and score of the seals** (sound; takes beside).
+*Do:* the storm, its wind, rain and thunder, each stroke with a twin
+you can see; the Host; the feast; Saule's verse; sixty horses at a
+run; the score of the third act. *Done when:* as 4.9b, for chapters
+9 to 12.
 
 **7.10 Ship 7** (ship).
 
 ### Stage 8: the gold
 
 *Read first:* P7, "The last fifteen"; section 10, chapters 13 to 16.
+
+**8.0 The dead under the mound, and the Khan** (look; horse for the
+motion). *Read:* 7.15. *Do:* the wight in its six kinds, Tolagai and
+Zhebe among them; the Guardian of the Vault; Altyn Khan in each of
+his phases, on foot and mounted. *Done when:* 7.15's check passes
+for each, and each rare has its one thing.
 
 **8.1 Chapter 13** (build; words). *Do:* the parley, with the mares
 named from the save; the brand handed over; the gold carried; the
@@ -1776,8 +2002,20 @@ arrives at its level or one over; a bot that only hunts crosses every
 band; and a save from before the change keeps its level or gains.
 
 **8.9 The ground and the clip** (look). *Do:* the red camp, the
-Golden Mound, the barrow and the road camp at sunrise, with a place
-check. The sunrise joins the list of set pieces.
+Golden Mound, the barrow room by room, and the road camp at sunrise,
+with a place check; and the gold, the torchlight and the sunrise
+itself. The sunrise joins the list of set pieces.
+
+**8.9a The sound and score of the gold** (sound; takes beside).
+*Do:* the barrow's air; the wights, the Guardian and the Khan; the
+horn; the last chase, to the tune Saule plays at the fire; the
+sunrise. *Done when:* as 4.9b, for chapters 13 to 16.
+
+**8.9b Every place left** (look). *Read:* the inventory. *Do:* every
+named place whose line has no board yet (the four gates, the Panlong
+road and its pass, the shrine, the cairn, the elm, and any other)
+goes through the look loop, with a place check. *Done when:* no
+place in the inventory is without a filed board.
 
 **8.10 Gate 4** (instrument, gate-prep, reviewers, lead). *Read:*
 P11, gate 4. *Do:* from the saves at the doors, each reviewer plays
@@ -1804,7 +2042,8 @@ from his own phone.
 
 **9.4 The ledger** (lead). Every line reads met, short with its
 picture and reason, one model only, unheard, unfelt, or cannot be
-compared. No line
+compared. Every line of the inventory reads remade, kept, retired
+or short. No line
 is empty.
 
 **9.5 Ship 9** (ship). The last report to Jake, with the ledger.
