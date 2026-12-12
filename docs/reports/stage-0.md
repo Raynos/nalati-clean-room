@@ -15,7 +15,10 @@ line is:
 ## What was built
 
 Stage 0 ships V1's game unchanged, plus tooling. Nothing under `src/`
-changed the game, except the frame log in 0.7.
+changed the game except the frame log (0.7) and the listening page's
+hooks (1.10): `src/audio/listen.ts`, `src/core/frame-log.ts`,
+`src/dev/frames.ts` and a few lines in `main.ts`, `game.ts`,
+`build.ts` and `music.ts`.
 
 | Order | What it is                                                |
 |-------|-----------------------------------------------------------|
