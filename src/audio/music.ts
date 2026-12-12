@@ -727,4 +727,6 @@ export class MusicDirector {
 }
 
 export const MUSIC_STATES: MusicState[] = ['none', 'title', 'camp', 'explore_day', 'explore_dusk', 'explore_night', 'gallop', 'combat', 'boss', 'storm', 'dungeon', 'victory'];
+/** Every playable state, from the composers themselves (the listening page lists these). */
+export const MUSIC_STATE_IDS = Object.keys(DEFS) as Exclude<MusicState, 'none'>[];
 export const STINGER_IDS = Object.keys(STINGERS) as StingerId[];

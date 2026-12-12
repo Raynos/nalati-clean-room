@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Nalati · every sound</title>
+<style>
+  :root { --bg: #11161f; --panel: #19212d; --line: #2b3647; --ink: #e8e2d4; --dim: #8d97a6; --on: #e0a64a; --ok: #6fbf8a; --bad: #e06a5a; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.4 -apple-system, system-ui, sans-serif; padding: 0 16px 48px; }
+  header { position: sticky; top: 0; z-index: 2; background: var(--bg); padding: 12px 0 10px; border-bottom: 1px solid var(--line); }
+  h1 { font-size: 18px; margin: 0 0 4px; }
+  header p { margin: 0 0 10px; color: var(--dim); font-size: 13px; }
+  .bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  #status { color: var(--dim); font: 12px ui-monospace, monospace; }
+  #meter { width: 140px; height: 8px; background: #0b0f15; border-radius: 4px; overflow: hidden; }
+  #meter i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #4caf7a, #e0a64a 75%, #e06a5a); }
+  h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .12em; color: var(--dim); margin: 22px 0 8px; }
+  h2 small { text-transform: none; letter-spacing: 0; font-weight: normal; margin-left: 8px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: 6px; }
+  button { background: var(--panel); color: var(--ink); border: 1px solid var(--line); border-radius: 6px; padding: 7px 10px; font: inherit; cursor: pointer; min-height: 40px; text-align: left; }
+  button.entry { display: flex; flex-direction: column; gap: 2px; }
+  button.entry span { font: 13px ui-monospace, monospace; }
+  button.entry em { font: 11px ui-monospace, monospace; font-style: normal; color: var(--dim); min-height: 1em; }
+  button.on { background: var(--on); border-color: var(--on); color: #1a1206; }
+  button.on em { color: #3b2a0c; }
+  button.heard em { color: var(--ok); }
+  button.silent { border-color: var(--bad); }
+  button.silent em { color: var(--bad); }
+  header button { min-height: 34px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Nalati · every sound in the game</h1>
+  <p>Listed from the game's audio code, played by the game's own engine. Tap a sound to play it; loops and music states run until tapped again.</p>
+  <div class="bar">
+    <button id="check">Check every sound</button>
+    <button id="stop">Stop all</button>
+    <div id="meter"><i></i></div>
+    <span id="status">tap anything to start the sound</span>
+  </div>
+</header>
+<main id="kinds"></main>
+<script type="module" src="/src/audio/listen.ts"></script>
+</body>
+</html>

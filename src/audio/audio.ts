@@ -13,7 +13,7 @@ import type { SfxDef } from './synth/sfx.ts';
 import { SFX } from './synth/sfx.ts';
 import type { LoopDef } from './synth/loops.ts';
 import { LOOPS } from './synth/loops.ts';
-import { MusicDirector, MUSIC_STATES, STINGER_IDS } from './music.ts';
+import { MusicDirector, MUSIC_STATES, MUSIC_STATE_IDS, STINGER_IDS } from './music.ts';
 
 export type SfxId =
   | 'step_grass' | 'step_dirt' | 'step_stone' | 'step_water' | 'step_snow' | 'step_wood'
@@ -81,7 +81,7 @@ export interface AudioEngine {
 
 export const SFX_IDS = Object.keys(SFX) as SfxId[];
 export const LOOP_IDS = Object.keys(LOOPS) as LoopId[];
-export { MUSIC_STATES, STINGER_IDS };
+export { MUSIC_STATES, MUSIC_STATE_IDS, STINGER_IDS };
 
 // ---------------------------------------------------------------- tuning
 
@@ -963,6 +963,12 @@ export function audioDebug(e: AudioEngine): {
   assets(): { ready: number; pending: number; bytes: number; errors: number; worker: boolean };
   has(key: string): boolean;
   want(key: string, prio: number): void;
+  /** a running loop's own output (its gain), null until it has started (listening page) */
+  loopNode(id: LoopId): AudioNode | null;
+  /** the current music state's own section bus, null at 'none' (listening page) */
+  musicNode(): { state: MusicState; node: AudioNode } | null;
+  /** the stingers' bus (listening page) */
+  stingerNode(): AudioNode;
 } | null {
   if (!(e instanceof Engine)) return null;
   return {
@@ -991,5 +997,8 @@ export function audioDebug(e: AudioEngine): {
     assets: () => ({ ready: e.assets.map.size, pending: e.assets.pending, bytes: e.assets.bytes, errors: e.assets.errors, worker: !!e.assets.worker }),
     has: (k) => e.assets.has(k),
     want: (k, p) => e.assets.want(k, p),
+    loopNode: (id) => e.loops.get(id)?.g ?? null,
+    musicNode: () => (e.music.cur ? { state: e.music.cur.state, node: e.music.cur.bus } : null),
+    stingerNode: () => e.stingerVol,
   };
 }
