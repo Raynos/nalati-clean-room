@@ -1,0 +1,162 @@
+{
+  "commit": "e39cf49c31985aa27624da4a349c508136ce0bbf",
+  "harness": ".control/harness",
+  "dist": ".control/dist",
+  "recorded": "2026-12-12T23:09:01.034Z",
+  "checks": [
+    "aim-toggle",
+    "aspect",
+    "coat",
+    "deep-water",
+    "escape",
+    "frame-log",
+    "lens",
+    "listen",
+    "loading",
+    "notice",
+    "overlevel",
+    "replay",
+    "stuck-scan",
+    "swarm-deaths",
+    "tier",
+    "touch-keys",
+    "tracker",
+    "wind"
+  ],
+  "seeds": [
+    {
+      "seed": 1,
+      "hour": 11,
+      "side": false,
+      "result": "fail",
+      "cause": "rescue",
+      "gameSecs": 1742.37,
+      "deaths": 3
+    },
+    {
+      "seed": 2,
+      "hour": 16,
+      "side": true,
+      "result": "fail",
+      "cause": "rescue",
+      "gameSecs": 4129.97,
+      "deaths": 0
+    },
+    {
+      "seed": 3,
+      "hour": 21,
+      "side": false,
+      "result": "pass",
+      "cause": "",
+      "gameSecs": 1427.57,
+      "deaths": 2
+    },
+    {
+      "seed": 4,
+      "hour": 2,
+      "side": true,
+      "result": "fail",
+      "cause": "rescue",
+      "gameSecs": 4822.2,
+      "deaths": 0
+    },
+    {
+      "seed": 5,
+      "hour": 7,
+      "side": false,
+      "result": "fail",
+      "cause": "rescue",
+      "gameSecs": 1669.08,
+      "deaths": 5
+    }
+  ],
+  "failed": [
+    {
+      "check": "aim-toggle",
+      "item": "A8",
+      "line": "no setting makes right-click aim a toggle: the pause panel's settings are \"Look speed\", \"Sound\", \"Invert look up / down\", \"Graphics\""
+    },
+    {
+      "check": "aspect",
+      "item": "A13",
+      "line": "the camera's shape is not the window's at 2 of 3 sizes: l 874x402 window 2.174 camera 1.000; d 1440x900 window 1.600 camera 1.000"
+    },
+    {
+      "check": "coat",
+      "item": "A10",
+      "line": "a bought coat is not on the body: coat_quilted, coat_felt bought and worn, and the body reads the same 2 times"
+    },
+    {
+      "check": "deep-water",
+      "item": "A15",
+      "line": "standing still 10 s in 2.80 m of the Lake of the Sleeping Sky brought 1 rescue (water at 2.9 s), 1 jump over 3 m"
+    },
+    {
+      "check": "escape",
+      "item": "A9",
+      "line": "one Escape leaves something open in 3 of 3: the bag -> the pause panel; a conversation -> the pause panel; the shop -> the pause panel"
+    },
+    {
+      "check": "lens",
+      "item": "A6",
+      "line": "a talk under cover [A6]: 145/152 frames inside prop cylinder (145); first at frame 141, lens (46.5, 2.1, 78.5) in prop cylinder at (48.9, 1.9, 75.3), in talk | passed: a clear ride clean; drawing the bow on foot clean; drawing the javelin on foot clean; getting down beside a wall clean; a lens pushed into a rock caught; a lens pushed into a body caught; a lens pushed into an animal caught"
+    },
+    {
+      "check": "loading",
+      "item": "A12",
+      "line": "no loading screen: 68 looks at the page in the 1.38 s before the game existed saw nothing drawn over it; first frame at 1.47 s"
+    },
+    {
+      "check": "overlevel",
+      "item": "A3",
+      "line": "5 enemy groups 4+ levels over their chapter beside its route in 3 of 11 chapters: mq_horse (L3): rim_host ghost L9 0 m off at (127,-106); mq_courier (L4): ridge_host ghost L9 28 m off at (-49,-52), ridge_lancers ghost_lancer L10 28 m off at (-49,-52), rim_host ghost L9 2 m off at (114,-110); mq_eagle (L6): ridge_lancers ghost_lancer L10 28 m off at (-48,-51)"
+    },
+    {
+      "check": "stuck-scan",
+      "item": "A5",
+      "line": "1 traps (foot 0, mounted 1) in 1 places over 56618 foot and 55747 mounted cells (1 more leave only by jumping); self-test passed; 69s; tools/gate/out/stuck-scan-control.json"
+    },
+    {
+      "check": "tier",
+      "item": "A17",
+      "line": "no phone tier: ?tier=phone runs \"high\"; a phone (402x874 at 3, touch, iPhone) is given \"high\""
+    },
+    {
+      "check": "touch-keys",
+      "item": "A14",
+      "line": "after a touch, one stray key (AudioVolumeUp): the game now reads the last device as a keyboard (input.touch false)"
+    },
+    {
+      "check": "tracker",
+      "item": "A4",
+      "line": "the tracker points more than 60 degrees off the way to go at 1 of 11 bends of the Coiling Dragon: mq_horse:1 at (88,-108) 83 deg"
+    },
+    {
+      "check": "wind",
+      "item": "A16",
+      "line": "two winds: 100 of 100 points and times differ by more than 0.01 m/s + 0.1%; worst 2.40 m/s at (141, 239), 20.0 s; the weather blows 2.54-4.66 m/s, the shaders 2.91-2.91 m/s at their best scale (5.814), up to 36 degrees apart"
+    },
+    {
+      "check": "swarm:1",
+      "item": "A5",
+      "line": "rescue: 1 rescues, first wedged at -101,45,-211 (433 s)"
+    },
+    {
+      "check": "swarm:2",
+      "item": "A5",
+      "line": "rescue: 19 rescues, first wedged at 156,30,-80 (1483.3 s)"
+    },
+    {
+      "check": "swarm:4",
+      "item": "A5",
+      "line": "rescue: 14 rescues, first wedged at 154,33,-81 (1487.7 s)"
+    },
+    {
+      "check": "swarm:5",
+      "item": "A5",
+      "line": "rescue: 1 rescues, first buried at 36,1,99 (743.7 s); 5 deaths"
+    }
+  ],
+  "swarm": "quick-control-20261212-224302",
+  "swarmCommit": "e39cf49c31985aa27624da4a349c508136ce0bbf"
+}

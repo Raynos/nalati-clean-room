@@ -98,8 +98,10 @@ function readRed(file) {
   if (!existsSync(file)) return null;
   const j = JSON.parse(readFileSync(file, 'utf8'));
   const list = Array.isArray(j) ? j : j.failed ?? [];
-  // a timeout is never expected: such a line is ignored
-  return list.map((e) => (typeof e === 'string' ? e : e.check)).filter((n) => !String(n).endsWith(TIMEOUT));
+  // a timeout is never expected: such a line is ignored. A seed's line
+  // (swarm:<seed>) is the swarm's to judge; the gate runs no swarm.
+  return list.map((e) => (typeof e === 'string' ? e : e.check))
+    .filter((n) => !String(n).endsWith(TIMEOUT) && !String(n).startsWith('swarm:'));
 }
 
 // ------------------------------------------------------------ the server

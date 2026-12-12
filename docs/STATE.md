@@ -27,19 +27,22 @@ short form is here.
 - 1.7 replay: play --times 3 "worst 0.000 m ... events the same: 186".
 - 1.8 fixtures: "PASS 42 of 42 door", "23 of 23 save" (1 V1 red).
 - 1.10 listening: "listen: PASS all 150 heard over -60 dBFS".
-- 1.11 probes: merged locally, NOT pushed. Lead's gate failed "new red:
-  tests" (ai-herd's 2 ms budget at load 39 beside the stuck scan).
+- 0.9 reviews: 8 filed, all controls passed; 0.9-FAULTS.md (232).
+- 1.9 clips: lead ran stones-wake, "PASS 1 of 1 clip on the control".
+- 1.11 probes: 14 checks; 1.11b tests run alone first.
+- 1.12 V1 fails by name: `pnpm gate` "pass: 22 checks, red exactly as
+  expected-red.json (13)"; `--control` "pass: 18 checks, red exactly as
+  v1-red.json (13)". Swarm: V1 and main 1/5, same to the 0.01 s.
 
 ## In hand
 
-- 1.11b the gate runs timing tests alone (push waits on it).
-- 0.9 reviews: eight, two at a time (horse-rider codex filed).
+- 1.10a first load.
 - 2.4 gait model (horse lane, beside stage 1; see DECISIONS).
 
 ## Next
 
-1.12 V1 fails by name (lead, after a green gate); 1.9 clips; 1.10a
-first load; 0.10 ship 0; 1.13 ship 1; then stage 2.
+0.10 ship 0 (now); 1.13 ship 1 after 1.10a; stage 2 (2.1 the seven
+faults, 2.1a A13 first).
 
 ## Blocked
 

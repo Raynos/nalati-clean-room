@@ -152,3 +152,8 @@ line once written. Approaches are named here before their first try.
   herd's stampede runs on camera at 0.5 s, and the Khan starts at 1%
   (at 4% the sabre takes longer than ten seconds). The host's appear
   cue moved between runs (6.2 s, 7.3 s): fast-pump wall-time drift.
+- 2026-12-12 · 1.9 · The host clip's event fired at 7.28 s in one run
+  and 6.23 s in the next (the other four repeat). Clips are not in the
+  gate and both fired inside ten seconds; the ship lane notes it if it
+  moves out. Ship 0 waits for 1.12, so the A1 line on main cannot flip
+  while ship 0's gate runs.
