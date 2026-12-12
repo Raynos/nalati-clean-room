@@ -155,8 +155,14 @@
       "check": "swarm:5",
       "item": "A5",
       "line": "rescue: 1 rescues, first buried at 36,1,99 (743.7 s); 5 deaths"
+    },
+    {
+      "check": "first-load-memory",
+      "item": null,
+      "line": "page memory 965 to 1185 MB: the renderer's footprint 450 to 590 MB (script heap 130 to 240 MB) and the GPU process's growth over a blank page 390 to 600 MB, over 600 MB; on the control and on main (order 1.10a)"
     }
   ],
   "swarm": "quick-control-20261212-224302",
-  "swarmCommit": "e39cf49c31985aa27624da4a349c508136ce0bbf"
+  "swarmCommit": "e39cf49c31985aa27624da4a349c508136ce0bbf",
+  "note": "v1-red.json (order 1.12) plus lines for checks added after it that V1 fails on both the control and main; each fix removes its own line."
 }

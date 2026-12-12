@@ -20,6 +20,7 @@
 //   export const item = 'A5';               // optional: its appendix A item
 //   export const browser = false;           // optional: it opens no browser (default true)
 //   export const timeout = 300;             // optional: seconds it may take (default 420)
+//   export const alone = true;              // optional: it runs after every other lane has ended
 //   export async function run(ctx) { return { ok: true, line: '...' }; }
 // ctx: { mode: 'branch' | 'control', root, dist, serve, log, signal }
 //   root   the repo (or the harness worktree) the machine belongs to
@@ -42,7 +43,10 @@
 // stuck scan's workers and the browsers would break. Then the type check, the
 // self-test, the build and every machine that opens no browser start at once;
 // the machines that open a browser run one at a time, after the build, against
-// one shared preview server. Lines print as each ends.
+// one shared preview server. Lines print as each ends. Last, a machine marked
+// `alone` (the first load's clock, order 1.10a) runs with nothing else beside it,
+// for the same reason as the tests: a load timed beside the stuck scan's workers
+// is the stuck scan's time, not the game's.
 
 import { spawn, execFileSync } from 'node:child_process';
 import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
@@ -186,7 +190,7 @@ async function loadChecks() {
     if (typeof c.run !== 'function') die(`${f} exports no run function`);
     out.push({
       name: c.name || basename(f, '.mjs'), item: c.item ?? null, run: c.run,
-      browser: c.browser !== false, secs: Number(c.timeout) > 0 ? Number(c.timeout) : CHECK_SECS,
+      browser: c.browser !== false, alone: c.alone === true, secs: Number(c.timeout) > 0 ? Number(c.timeout) : CHECK_SECS,
     });
   }
   return out;
@@ -288,13 +292,14 @@ if (tests) await runStep(tests);
 const build = steps.find((s) => s.name === 'build');
 const lanes = [
   ...steps.filter((s) => s !== build && s !== tests).map(runStep),
-  ...checks.filter((c) => !c.browser).map(runCheck),
+  ...checks.filter((c) => !c.browser && !c.alone).map(runCheck),
   (async () => {
     if (build) await runStep(build);
-    for (const c of checks.filter((k) => k.browser)) await runCheck(c);
+    for (const c of checks.filter((k) => k.browser && !k.alone)) await runCheck(c);
   })(),
 ];
 await Promise.all(lanes);
+for (const c of checks.filter((k) => k.alone)) await runCheck(c);
 stopServer();
 if (!checks.length) say(`      (no machines in ${checksDir.replace(root + '/', '')})`);
 

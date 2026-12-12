@@ -37,6 +37,8 @@ export const sessionName = (probe) => `nalati-bot-probe-${probe}-${process.pid}`
  *   touch     the page believes it is a touch phone (default true)
  *   phone     emulate a phone through the protocol: mobile metrics, touch, an iPhone's user agent
  *   pre       script run before the game's own, after the kit's init.js
+ *   before    async (P) => {}, run after the page is set up and before it is opened
+ *             (the first load's machine sets its network line there, order 1.10a)
  *   ready     the page expression that says the game is up (default: __game with its HUD map painted)
  *   bootSecs  how long the boot may take (default 120)
  */
@@ -76,6 +78,7 @@ export async function openGame(url, opts = {}) {
       await P.viewport(w, h, dpr);
     }
     await P.initScript(init);
+    if (opts.before) await opts.before(P);
     const q = [media ? 'media' : '', media && opts.quality !== null ? 'q=' + (opts.quality || 'medium') : '', media ? 'shots' : '', opts.query || '']
       .filter(Boolean).join('&');
     await P.open(url + (q ? (url.includes('?') ? '&' : '?') + q : ''));
