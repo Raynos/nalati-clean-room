@@ -6,6 +6,7 @@ import { judgeReturn, measure } from '../first-load.mjs';
 export const name = 'first-load-return';
 export const item = null;
 export const timeout = 400;
+export const alone = true;
 export const judge = judgeReturn;
 
 const bg = (ok, why = '') => ({ ok, why, held: 60000, moved: ok ? 4.2 : 0 });

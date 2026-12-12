@@ -8,6 +8,7 @@ import { judgeTime, measure } from '../first-load.mjs';
 export const name = 'first-load';
 export const item = null;
 export const timeout = 400;
+export const alone = true;
 export const judge = judgeTime;
 
 export const selfTest = [

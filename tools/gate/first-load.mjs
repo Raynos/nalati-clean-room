@@ -49,7 +49,8 @@
 //   phone kills a tab on its whole footprint, not on its script heap. On macOS
 //   `footprint` (phys_footprint, what iOS's memory limit counts) of the page's
 //   renderer process, plus what the GPU process grew by over its size on the
-//   blank page before the game was opened (in the machine's own browser it
+//   blank page before the game was opened, once that page has drawn one
+//   WebGL frame (in the machine's own browser it
 //   serves only this page, and the growth is the game's textures, buffers and
 //   drawing surfaces; what it holds for any page at all is not the game's);
 //   elsewhere the resident size from `ps`. The renderer is the browser's renderer process
@@ -342,11 +343,14 @@ async function monitor(session, { slow }) {
     return { renderer, gpu, how: sizes.how };
   };
   // the GPU process before the page is opened (a blank page): what it holds for any page is not the game's
-  // (it settles after the browser starts: the larger of two readings a second apart, which counts less as the game's)
-  await sleep(1000);
-  const blank1 = (await processMemory()).gpu;
-  await sleep(1000);
-  const gpuBlank = Math.max(blank1, (await processMemory()).gpu);
+  // The GPU process starts its drawing stack lazily, so the blank page first draws one small WebGL frame (else the
+  // stack itself would be counted as the game's); then the largest of three readings 0.7 s apart, which counts
+  // less as the game's.
+  await send('Runtime.evaluate', { expression: `(() => { const c = document.createElement('canvas'); c.width = c.height = 64;
+    document.documentElement.appendChild(c); const gl = c.getContext('webgl2') || c.getContext('webgl');
+    if (gl) { gl.clearColor(0.2, 0.3, 0.4, 1); gl.clear(gl.COLOR_BUFFER_BIT); } return !!gl; })()` }, pageSid).catch(() => {});
+  let gpuBlank = 0;
+  for (let i = 0; i < 3; i++) { await sleep(700); gpuBlank = Math.max(gpuBlank, (await processMemory()).gpu); }
 
   return {
     /** bytes on the wire so far, and the largest requests */
@@ -377,11 +381,10 @@ async function monitor(session, { slow }) {
       await send('Debugger.disable', {}, pageSid);
       return Date.now() - t0;
     },
-    /** the page's memory as the operating system counts it: { bytes, renderer, gpu, gpuBlank, how } */
-    async memory() {
-      const m = await processMemory();
-      return { ...m, gpu: Math.max(0, m.gpu - gpuBlank), gpuBlank, bytes: m.renderer + Math.max(0, m.gpu - gpuBlank) };
-    },
+    /** the page's renderer and the whole GPU process as the operating system counts them: { renderer, gpu, how } */
+    memory: processMemory,
+    /** the GPU process on the blank page before the game */
+    gpuBlank,
     close() { try { ws.close(); } catch { /* gone */ } },
   };
 }
@@ -446,7 +449,7 @@ async function load(url, { slow, full, breaks, log }) {
       const m = await mon.memory();
       const heap = await page.P.eval('performance.memory ? performance.memory.usedJSHeapSize : null').catch(() => null);
       memory.push({ at, ...m, heap });
-      say(`memory at ${at}: ${mb(m.bytes)} (renderer ${mb(m.renderer)}, gpu ${mb(m.gpu)} over ${mb(m.gpuBlank)} blank, ${m.how}), script heap ${mb(heap)}`);
+      say(`memory at ${at}: renderer ${mb(m.renderer)}, gpu process ${mb(m.gpu)} (${m.how}), script heap ${mb(heap)}`);
     };
     // the title
     if (!(await until(page, '__fl.title !== null', 60000))) throw Object.assign(new Error('no title in 60 s'), { o });
@@ -496,12 +499,17 @@ async function load(url, { slow, full, breaks, log }) {
       o.context = await lostContext(page, say);
       await readMem('rebuilt');
     }
+    // what the GPU process grew by over its size on the blank page before the game. (Its size on a blank page
+    // after the game is no base: it keeps 300 MB or so of what the game freed.)
+    const base = mon.gpuBlank;
+    say(`gpu process on the blank page before: ${mb(base)}`);
+    for (const m of memory) { m.gpuBlank = base; m.gpuGrew = Math.max(0, m.gpu - base); m.bytes = m.renderer + m.gpuGrew; }
     const top = memory.reduce((a, m) => (m.bytes > a.bytes ? m : a), memory[0]);
     o.memory = top.bytes;
     o.memoryAt = top.at;
     o.memoryHow = top.how;
     o.renderer = top.renderer;
-    o.gpu = top.gpu;
+    o.gpu = top.gpuGrew;
     o.gpuBlank = top.gpuBlank;
     o.heap = Math.max(...memory.map((m) => m.heap ?? 0)) || null;
     return o;

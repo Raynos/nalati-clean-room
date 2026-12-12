@@ -6,6 +6,7 @@ import { judgeBytes, measure, stalls } from '../first-load.mjs';
 export const name = 'first-load-bytes';
 export const item = null;
 export const timeout = 400;
+export const alone = true;
 export const judge = judgeBytes;
 
 /** readings from recorded gaps: play from 2 s to 10 s */

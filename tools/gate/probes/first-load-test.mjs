@@ -10,10 +10,10 @@
 // gate's self-test (tools/gate/probes/logic-test.mjs).
 //
 //   node tools/gate/probes/first-load-test.mjs [--dist <dir>]
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
+import { createServer } from 'node:net';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { serveDist } from '../../replay/replay.mjs';
 import { judgeBytes, measure } from '../first-load.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -28,6 +28,21 @@ const cases = [
   { breaks: 'bytes', want: false, what: '30 MB more fetched' },
   { breaks: 'stall', want: false, what: 'a 0.5 s hold as a fetch lands' },
 ];
+// served as the gate serves it: vite preview (which compresses, as a host would), on a free port above 26184
+async function freePort(from) {
+  for (let p = from; p < from + 200; p++) {
+    if (await new Promise((done) => { const s = createServer(); s.once('error', () => done(false)); s.listen(p, '127.0.0.1', () => s.close(() => done(true))); })) return p;
+  }
+  throw new Error('no free port');
+}
+async function serveDist(dir) {
+  const port = await freePort(26185);
+  const child = spawn(join(ROOT, 'node_modules/.bin/vite'), ['preview', '--outDir', dir, '--port', String(port), '--strictPort', '--host', '127.0.0.1'],
+    { cwd: ROOT, stdio: 'ignore', detached: true });
+  const url = `http://127.0.0.1:${port}/`;
+  for (let i = 0; i < 100; i++) { try { if ((await fetch(url)).ok) break; } catch { /* not yet */ } await new Promise((r) => setTimeout(r, 100)); }
+  return { url, stop: () => { try { process.kill(-child.pid, 'SIGTERM'); } catch { /* gone */ } } };
+}
 const server = await serveDist(dist);
 let bad = 0;
 try {

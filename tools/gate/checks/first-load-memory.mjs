@@ -6,6 +6,7 @@ import { judgeMemory, measure } from '../first-load.mjs';
 export const name = 'first-load-memory';
 export const item = null;
 export const timeout = 400;
+export const alone = true;
 export const judge = judgeMemory;
 
 const run1 = (memory) => ({ memory, memoryAt: 'riding', renderer: memory * 0.6, gpu: memory * 0.4, memoryHow: 'footprint', heap: 150e6 });
