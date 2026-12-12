@@ -5,3 +5,5 @@ dist
 .vite
 shots
 .control/
+tools/bot/out/
+.claude/worktrees/
