@@ -77,11 +77,6 @@
       "line": "no setting makes right-click aim a toggle: the pause panel's settings are \"Look speed\", \"Sound\", \"Invert look up / down\", \"Graphics\""
     },
     {
-      "check": "aspect",
-      "item": "A13",
-      "line": "the camera's shape is not the window's at 2 of 3 sizes: l 874x402 window 2.174 camera 1.000; d 1440x900 window 1.600 camera 1.000"
-    },
-    {
       "check": "coat",
       "item": "A10",
       "line": "a bought coat is not on the body: coat_quilted, coat_felt bought and worn, and the body reads the same 2 times"

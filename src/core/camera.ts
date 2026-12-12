@@ -196,7 +196,9 @@ export class CameraRig {
     const shift = portrait ? 0 : 0.085 * (1 - this.fp) * (1 - this.cineW);
     if (Math.abs(shift - this.lensShift) > 0.0004 || (shift === 0 && this.lensShift !== 0)) {
       this.lensShift = shift;
-      if (shift > 0) cam.setViewOffset(1, 1, 0, shift, 1, 1);
+      // setViewOffset sets aspect = fullWidth / fullHeight, so the full view is given the window's shape;
+      // only the ratios of the view to the full view reach the projection, so a later resize keeps it true
+      if (shift > 0) cam.setViewOffset(cam.aspect, 1, 0, shift, cam.aspect, 1);
       else cam.clearViewOffset();
     }
     if (Math.abs(cam.fov - fov) > 0.01) {
