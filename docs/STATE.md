@@ -63,9 +63,14 @@ Stage 0, the instrument. Read `docs/V2-BUILD.md` section 2 first.
   briefs; every bar in docs/LEDGER.md names its machine, comparison and
   references, or reads unheard/unfelt (B22 unheard, B27 unfelt).
 
+- 1.5 Noticing recorder: done. `node tools/notice/notice.mjs
+  tools/replay/rides/river-road.json --control --markers` printed
+  "PASS ... 12 noticed ... longest gap 11.42 s ...; test markers 3 of 3".
+
 ## In hand
 
-- 1.4 swarm; 1.5 noticing; 1.8 fixtures; 1.10 listening.
+- 1.4 swarm; 1.8 fixtures; 1.10 listening;
+  0.9 V1 shot for every bar.
 
 ## Next
 

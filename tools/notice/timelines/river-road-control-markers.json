@@ -2,7 +2,7 @@
  "ride": "tools/replay/rides/river-road.json",
  "on": "the control",
  "mounted": true,
- "recorded": "2026-12-12T21:32:59.918Z",
+ "recorded": "2026-12-12T21:36:18.568Z",
  "summary": {
   "seconds": 35,
   "count": 12,
@@ -11,14 +11,15 @@
    "creature": 4,
    "find": 1
   },
-  "moments": 4,
+  "moments": 5,
   "gaps": [
    8.83,
-   5.67,
+   2.67,
+   3,
    9.08,
    11.42
   ],
-  "meanGap": 8.75,
+  "meanGap": 7,
   "longestGap": 11.42,
   "longestBetween": "23.6 s and the end"
  },

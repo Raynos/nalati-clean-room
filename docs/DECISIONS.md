@@ -75,3 +75,6 @@ line once written. Approaches are named here before their first try.
   it, for half a second. Calls are the world's sounds within hearing.
   The River Road ride is mounted without waiting for 1.8: the ride
   file carries a setup that runs debugStep to the end of mq_horse.
+- 2026-12-12 · lead · Helpers never kill by pattern (`pkill -f`): a
+  1.5 helper's pkill killed another lane's gate shell. Kill only pids a
+  helper started itself. Every brief from here says so.
