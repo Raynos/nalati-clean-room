@@ -12,8 +12,8 @@
 // (0 side-on, 45 three-quarter ahead, 90 head-on, -45 three-quarter behind,
 // 180 side-on from the other side). `cam` names two: side (0), three-quarter (45).
 //
-// window.COMPARE_WALK = { cam, angle, dist, fov, height, fault, lead } is set by the
-// capture tool before MEDIA.start. `fault` is one known thing wrong, set from
+// window.COMPARE_WALK = { cam, angle, dist, fov, height, fault, lead, hour } is set by the
+// capture tool before MEDIA.start. `hour` freezes the clock there (default 10:30). `fault` is one known thing wrong, set from
 // outside through window.__game (tools/compare/faults.js), or '' for clean.
 //
 // Coordinates are game metres (x east, z south); body yaw 0 faces south.
@@ -35,6 +35,7 @@ window.COMPARE_SCENES = (() => {
       const g = A.g, s = g.steed;
       A.progress('mq_stones');
       A.clear();
+      if (o.hour !== undefined) { A.hour(o.hour); A.fastWeather(); }
       const head = o.heading ?? HEADING;
       [x0, z0] = o.start || START;
       fx = Math.sin(head); fz = Math.cos(head);
