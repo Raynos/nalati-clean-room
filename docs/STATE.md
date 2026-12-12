@@ -59,9 +59,13 @@ Stage 0, the instrument. Read `docs/V2-BUILD.md` section 2 first.
   both found no difference in the identical pair, found the planted
   sink, and judged a view of their own.
 
+- 0.4 Briefs and ledger: done. docs/look/briefs/ holds the three
+  briefs; every bar in docs/LEDGER.md names its machine, comparison and
+  references, or reads unheard/unfelt (B22 unheard, B27 unfelt).
+
 ## In hand
 
-- 0.4 ledger ways; 1.4 swarm; 1.5 noticing; 1.8 fixtures.
+- 1.4 swarm; 1.5 noticing; 1.8 fixtures; 1.10 listening.
 
 ## Next
 
