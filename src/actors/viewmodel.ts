@@ -113,6 +113,8 @@ export interface ViewState {
   /** Ground speed m/s and whether mounted (bob). */
   speed: number;
   mounted: boolean;
+  /** Mounted: the horse's stride phase, strides (the gait model's). The hands bob on it. */
+  stride: number;
   /** Javelin throw progress 0..1, or -1. */
   throwT: number;
   time: number;
@@ -437,8 +439,10 @@ export class ViewModel {
     this.swayX = damp(this.swayX, clamp(-s.lookX * 3.2, -0.07, 0.07), 9, dt);
     this.swayY = damp(this.swayY, clamp(s.lookY * 3.2, -0.07, 0.07), 9, dt);
     const steady = 1 - s.aim * 0.7 - s.draw * 0.2;
-    const rate = s.mounted ? 5.2 + s.speed * 0.5 : 6.5 + s.speed * 0.9;
-    this.bob += dt * rate * (s.speed > 0.4 ? 1 : 0);
+    // on a horse the hands bob on his stride, down as each half of it lands (at the trot, each diagonal pair);
+    // on foot they keep their own time
+    if (s.mounted) this.bob = s.stride * Math.PI * 2;
+    else this.bob += dt * (6.5 + s.speed * 0.9) * (s.speed > 0.4 ? 1 : 0);
     const amp = Math.min(1, s.speed / (s.mounted ? 12 : 5)) * (s.mounted ? 0.016 : 0.009) * steady;
     const bx = Math.sin(this.bob) * amp;
     const by = Math.abs(Math.cos(this.bob)) * amp * 1.2 + Math.sin(s.time * 1.3) * 0.0022 * steady;

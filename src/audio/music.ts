@@ -130,7 +130,8 @@ const M_CRY: Motif[] = [
 interface StateDef {
   root: number;
   scale: readonly number[];
-  bpm: (I: number) => number;
+  /** Tempo for an intensity; `stride` is the ridden horse's strides a second from his footfalls (0: none). */
+  bpm: (I: number, stride: number) => number;
   stepsPerBeat: number;
   beatsPerBar: number;
   reverb: number;
@@ -184,7 +185,7 @@ export class Section {
     this.bus.gain.linearRampToValueAtTime(1, startT + def.fadeIn);
   }
   stepDur(): number {
-    return 60 / this.def.bpm(this.dir.intensity) / this.def.stepsPerBeat;
+    return 60 / this.def.bpm(this.dir.intensity, this.dir.strideRate) / this.def.stepsPerBeat;
   }
   get stepsPerBar(): number {
     return this.def.stepsPerBeat * this.def.beatsPerBar;
@@ -359,7 +360,9 @@ const DEFS: Record<Exclude<MusicState, 'none'>, StateDef> = {
     },
   },
   gallop: {
-    root: 62, scale: S.DOR, bpm: (I) => 112 + 44 * I, stepsPerBeat: 3, beatsPerBar: 2, reverb: 0.15, drones: [[38, 0.35]], fadeIn: 1.2,
+    // a beat a stride: the three steps of a beat fall as the canter's three footfalls do. Under a horse the beat is
+    // his (canter 1.75 strides a second, gallop 2.3: 105 to 138 a minute); with no horse to hear, V1's tempo
+    root: 62, scale: S.DOR, bpm: (I, stride) => (stride > 0 ? 60 * Math.min(2.6, Math.max(1.6, stride)) : 112 + 44 * I), stepsPerBeat: 3, beatsPerBar: 2, reverb: 0.15, drones: [[38, 0.35]], fadeIn: 1.2,
     keys: () => [...rangeKeys('dombra', 62, S.DOR, -1, 11), ...rangeKeys('dombra', 62, S.DOR, -1, 11, '1'), 'm:dombra:50:1', 'm:dombra:57:1', 'm:dombra:50:0', 'm:dombra:57:0',
       ...rangeKeys('kobyz', 62, S.DOR, 2, 9), 'm:fdrum:0:0', 'm:fdrum:1:0', 'm:fdrum:2:0', 'm:dauyl:0:0', 'm:dauyl:1:0', 'm:drone:38:0'],
     step(s, i, t, I) {
@@ -544,6 +547,9 @@ export class MusicDirector {
   old: Section[] = [];
   intensity = 0.5;
   targetIntensity = 0.5;
+  /** The ridden horse's strides a second, eased; 0 when there is none (setStride). */
+  strideRate = 0;
+  targetStrideRate = 0;
   voices: MVoice[] = [];
   seed = (Math.random() * 1e9) | 0;
   maxVoices = 26;
@@ -562,6 +568,11 @@ export class MusicDirector {
 
   prewarmStingers(prio: number): void {
     for (const id of Object.keys(STINGERS) as StingerId[]) for (const k of stingerKeys(STINGERS[id]())) this.host.want(k, prio);
+  }
+
+  /** The ridden horse's strides a second, from his footfalls; 0 when no horse is ridden. */
+  setStride(rate: number): void {
+    this.targetStrideRate = Number.isFinite(rate) && rate > 0 ? rate : 0;
   }
 
   setState(state: MusicState, intensity?: number): void {
@@ -692,6 +703,10 @@ export class MusicDirector {
     const ctx = this.host.ctx;
     const now = ctx.currentTime;
     this.intensity += (this.targetIntensity - this.intensity) * (1 - Math.exp(-dt / 0.8));
+    // the beat follows the horse over about a stride, so a footfall a frame late does not make the tune lurch
+    if (this.targetStrideRate <= 0) this.strideRate = 0;
+    else if (this.strideRate <= 0) this.strideRate = this.targetStrideRate;
+    else this.strideRate += (this.targetStrideRate - this.strideRate) * (1 - Math.exp(-dt / 0.5));
     const horizon = now + 0.15;
     const s = this.cur;
     if (s) {
