@@ -44,3 +44,10 @@ line once written. Approaches are named here before their first try.
   selector); its horse is unlocked by its own logic.debugStep() for the
   feel machines only. V1's camera never pulls back with speed; only the
   field of view widens (66 to 77 degrees on the phone).
+- 2026-12-12 · 1.7 · Replays run with audio off (the audio engine
+  draws from the seeded random on its own clock) and a virtual clock
+  from zero. A fresh save has no horse, so mounted replays wait for the
+  save fixtures of 1.8.
+- 2026-12-12 · lead · Risk: under load the stuck scan timed out (300 s)
+  inside a gate and still read as its expected red. Order 1.11 makes a
+  timeout its own failure, never matched by an expected-red line.

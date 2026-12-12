@@ -42,10 +42,14 @@ Stage 0, the instrument. Read `docs/V2-BUILD.md` section 2 first.
   printed "feel: PASS 8 figures, 3 runs agree within one part in
   twenty"; the full `pnpm feel` passed 65 figures. All in FEEL.md.
 
+- 1.7 Replay: done. `node tools/replay/replay.mjs play --times 3`
+  printed "PASS ... 3 playbacks of 3600 frames (60 s), worst 0.000 m
+  from the ride (limit 0.5), events the same: 186".
+- 0.6 targets: five targets and boards filed (docs/look/corner/targets).
+
 ## In hand
 
-- 0.3 comparison page; 0.6 look cameras (60 frames filed; Codex targets running,
-  then the hand pages); 1.4 swarm; 1.7 replay.
+- 0.3 comparison page; 0.6 hand pages (Fable, two candidates); 1.4 swarm; 1.6 turntable.
 
 ## Next
 
