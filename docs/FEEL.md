@@ -192,3 +192,85 @@ What the plan left to be confirmed:
   beside either.
 - Not scanned: the barrow below the mounds (its own floor and mask),
   and anything that moves (people, herds, enemies).
+
+## V1's horse on the motion board (order 1.6)
+
+Untouched V1 (the control, REV c24e8d3), measured by
+`node tools/motion/motion.mjs` on 2026-12-12. Its last line:
+`motion: done, 4 gaits in docs/look/motion/v1-horse`. The board, its
+strips and every contact are in `docs/look/motion/v1-horse/`
+(README.md, motion.json). Two runs from the same start gave the same
+figures to the hundredth of a centimetre. All figures are proxy:
+desktop Chromium, not a device.
+
+How the machine works (`tools/motion/`, `tools/turntable/stage.js`,
+`tools/turntable/bodies/v1-horse.js`):
+
+- The horse is the rider's steed, tacked, with no rider, walked by
+  script inside the game's own frame (his `roam` replaced on that
+  one object), so gait, stride phase and pose are the game's
+  `Steed.update`, as when ridden. Each gait at V1's own speed (1.9,
+  4.4, 8.6, 14.8 m/s), held 2 s, then 10 strides on the feel lane
+  (120 m due east from (100, 0)), from stride phase 0.
+- V1 has no bones: one vertex shader moves the herd. Each hoof's
+  sole (the lowest vertex of its hoof, from the mesh's own geometry)
+  is moved by that shader's arithmetic, written out again, with the
+  inputs the GPU gets that frame read off the scene. The strips draw
+  a dot where this puts each sole; the dots sit on the hooves.
+- The contact rule (`tools/motion/slide.ts`): a sole within 3 cm of
+  the ground under it, moving over the ground slower than 0.8 of the
+  body's speed (or 0.25 m/s), for 3 frames or more. A contact's
+  slide is the farthest the sole gets over the ground from where it
+  landed (7.1's "within 2 cm of where it landed").
+- "Stance" measures the same over the windows in which V1's shader
+  itself holds the foot down, and gives how high the sole rose off
+  the ground inside them.
+- Self-test first, on the same scene: the horse standing, every foot
+  planted, moved 6 cm on purpose over 0.5 s. It measured 6.01 cm on
+  each foot (pass is 5 to 7). The maths alone has the same test:
+  `node tests/motion-slide.test.ts`, a foot slid 6 cm in every
+  contact measures 6.00 cm.
+
+Slide in cm, over 10 strides; n is the contacts found.
+
+| Gait   | Rule n | Rule max | Rule mean | Stance max | Stance mean | Up   |
+|--------|--------|----------|-----------|------------|-------------|------|
+| Walk   | 37     | 52.7     | 46.2      | 50.5       | 47.7        | 5.3  |
+| Trot   | 38     | 42.4     | 39.2      | 53.0       | 49.8        | 10.6 |
+| Canter | 38     | 39.3     | 32.4      | 58.8       | 45.0        | 14.3 |
+| Gallop | 39     | 21.5     | 12.4      | 36.6       | 26.5        | 27.7 |
+
+"Up": the highest a sole stood off the ground inside V1's own stance,
+cm. Per foot, by the rule, max / mean, cm:
+
+| Gait   | LF          | RF          | LH          | RH          |
+|--------|-------------|-------------|-------------|-------------|
+| Walk   | 52.6 / 51.1 | 52.7 / 51.2 | 42.6 / 41.2 | 42.5 / 41.9 |
+| Trot   | 39.7 / 36.9 | 39.7 / 36.9 | 42.4 / 41.3 | 42.4 / 41.6 |
+| Canter | 35.5 / 32.1 | 38.9 / 37.0 | 24.1 / 22.4 | 39.3 / 38.9 |
+| Gallop | 21.5 / 20.9 | 17.7 / 17.1 | 3.4 / 2.3   | 11.9 / 10.0 |
+
+What it says:
+
+- Every planted hoof of V1's horse skates forward: over V1's own
+  stance, 45 to 50 cm on the mean at walk, trot and canter and 26 cm
+  at the gallop, 59 cm at most; V2's bar (7.1) is 2 cm. The cause is in the
+  shader: in its stance a leg swings back about the hip by a fixed
+  angle (0.26 rad at the walk to 0.62 at the gallop), which sweeps
+  the hoof back about half as far as the body goes forward in the
+  same time. At the walk: the body goes 1.05 m in a stance, the hoof
+  is swept back 0.55 m, so it skates 0.50 m; measured 0.48 on the
+  mean and 0.50 at most.
+- From the trot up the foot also leaves the ground inside its own
+  stance: the swing about the hip lifts the hoof at both ends of the
+  arc, and the body's bounce lifts all four. At the gallop the sole
+  rises 28 cm off the ground while V1 calls it down. The rule then
+  sees only the middle of each stance, so its slide is smaller than
+  the stance's (12 against 26 cm mean at the gallop): the rule's
+  figure there is the slide while the hoof is truly on the ground.
+- At canter and gallop a frame is 14 and 25 cm of ground, so a slide
+  hangs on which moments the 60 Hz frames catch: started from other
+  stride phases, the gallop's stance max read 36.6 to 44.0 cm. The
+  board starts every measure from stride phase 0 so runs agree.
+- At rest the sole's lowest vertex sits 3.2 cm under the ground
+  (the hoof's mesh, `quadruped.ts`, rests below y 0).

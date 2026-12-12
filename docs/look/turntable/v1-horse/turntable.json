@@ -1,0 +1,184 @@
+{
+ "body": "v1-horse",
+ "label": "V1's horse (the rider's steed, tacked, no rider)",
+ "build": "control",
+ "rev": "c24e8d3",
+ "gait": "walk",
+ "dists": [
+  2,
+  20,
+  80
+ ],
+ "secs": 8,
+ "fps": 30,
+ "view": [
+  874,
+  402,
+  2
+ ],
+ "fov": 50,
+ "eye": 1.6,
+ "hour": 10.5,
+ "weather": "clear",
+ "spot": {
+  "x": 160,
+  "z": 0,
+  "y": 2.4799230098724365,
+  "bearing": 0.2617993877991494,
+  "sunScore": 0.955,
+  "clearBearings": 24,
+  "half": 10.45
+ },
+ "sun": [
+  0.39794197700913303,
+  0.6649870797842746,
+  0.6320082014135936
+ ],
+ "made": [
+  {
+   "name": "turn-2m",
+   "kind": "turn",
+   "d": 2,
+   "gait": "stand",
+   "frames": 240,
+   "secs": 8,
+   "fps": 30,
+   "mp4": "turn-2m.mp4",
+   "jpg": "turn-2m.jpg",
+   "bytes": 3447833,
+   "crf": 22,
+   "width": 1748,
+   "lens": [
+    160.52,
+    4.08,
+    1.93
+   ]
+  },
+  {
+   "name": "pass-walk-2m",
+   "kind": "walk",
+   "d": 2,
+   "gait": "walk",
+   "frames": 240,
+   "secs": 8,
+   "fps": 30,
+   "mp4": "pass-walk-2m.mp4",
+   "jpg": "pass-walk-2m.jpg",
+   "bytes": 3660676,
+   "crf": 25,
+   "width": 1748,
+   "lens": [
+    160.52,
+    4.08,
+    1.93
+   ],
+   "path": [
+    [
+     149.91,
+     2.7
+    ],
+    [
+     167.34,
+     -1.97
+    ]
+   ]
+  },
+  {
+   "name": "turn-20m",
+   "kind": "turn",
+   "d": 20,
+   "gait": "stand",
+   "frames": 240,
+   "secs": 8,
+   "fps": 30,
+   "mp4": "turn-20m.mp4",
+   "jpg": "turn-20m.jpg",
+   "bytes": 3133796,
+   "crf": 22,
+   "width": 1748,
+   "lens": [
+    165.18,
+    6.5,
+    19.32
+   ]
+  },
+  {
+   "name": "pass-walk-20m",
+   "kind": "walk",
+   "d": 20,
+   "gait": "walk",
+   "frames": 240,
+   "secs": 8,
+   "fps": 30,
+   "mp4": "pass-walk-20m.mp4",
+   "jpg": "pass-walk-20m.jpg",
+   "bytes": 2597731,
+   "crf": 25,
+   "width": 1748,
+   "lens": [
+    165.18,
+    6.5,
+    19.32
+   ],
+   "path": [
+    [
+     149.91,
+     2.7
+    ],
+    [
+     167.34,
+     -1.97
+    ]
+   ]
+  },
+  {
+   "name": "turn-80m",
+   "kind": "turn",
+   "d": 80,
+   "gait": "stand",
+   "frames": 240,
+   "secs": 8,
+   "fps": 30,
+   "mp4": "turn-80m.mp4",
+   "jpg": "turn-80m.jpg",
+   "bytes": 2619327,
+   "crf": 22,
+   "width": 1748,
+   "lens": [
+    180.71,
+    21.84,
+    77.27
+   ]
+  },
+  {
+   "name": "pass-walk-80m",
+   "kind": "walk",
+   "d": 80,
+   "gait": "walk",
+   "frames": 240,
+   "secs": 8,
+   "fps": 30,
+   "mp4": "pass-walk-80m.mp4",
+   "jpg": "pass-walk-80m.jpg",
+   "bytes": 3635181,
+   "crf": 22,
+   "width": 1748,
+   "lens": [
+    180.71,
+    21.84,
+    77.27
+   ],
+   "path": [
+    [
+     149.91,
+     2.7
+    ],
+    [
+     167.34,
+     -1.97
+    ]
+   ]
+  }
+ ],
+ "date": "2026-12-12"
+}
