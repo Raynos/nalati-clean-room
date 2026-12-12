@@ -67,10 +67,15 @@ Stage 0, the instrument. Read `docs/V2-BUILD.md` section 2 first.
   tools/replay/rides/river-road.json --control --markers` printed
   "PASS ... 12 noticed ... longest gap 11.42 s ...; test markers 3 of 3".
 
+- 1.8 Fixtures: done. `fixture.mjs verify-all --control` printed "PASS
+  42 of 42 door fixtures"; `load-all --control` "PASS 23 of 23 save
+  fixtures ... 1 fails as V1 was recorded to fail" (mid-name_horse).
+- 1.10 Listening page: done. `node tools/gate/listen.mjs --no-build`
+  printed "listen: PASS all 150 heard over -60 dBFS". Page: listen.html.
+
 ## In hand
 
-- 1.4 swarm; 1.8 fixtures; 1.10 listening;
-  0.9 V1 shot for every bar.
+- 1.4 swarm; 0.9 V1 shot for every bar.
 
 ## Next
 

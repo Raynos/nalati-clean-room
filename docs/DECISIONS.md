@@ -78,3 +78,10 @@ line once written. Approaches are named here before their first try.
 - 2026-12-12 · lead · Helpers never kill by pattern (`pkill -f`): a
   1.5 helper's pkill killed another lane's gate shell. Kill only pids a
   helper started itself. Every brief from here says so.
+- 2026-12-12 · 1.8 · V1 cannot load a save made while the horse is
+  being named (game.ts builds riding before menus: "reading 'askName'").
+  The save fixture mid-name_horse is kept as V1's expected failure; on
+  any later build it must load. It goes onto the work list (order 4.1).
+- 2026-12-12 · 1.10 · The gate is near its ten-minute limit under load
+  (9m22s). Order 1.11 owes: a timeout is its own failure, never an
+  expected red; and the gate back under seven minutes.
