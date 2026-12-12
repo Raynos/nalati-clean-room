@@ -101,3 +101,47 @@ line once written. Approaches are named here before their first try.
   fold and trunk curves are baked into the first 32-pose table; a
   planted foot is held by the leg solve, not the table. Other animals
   keep V1's shader path.
+- 2026-12-12 · 2.4 · A horse's gait is picked from his speed alone, in
+  the model, with a band so it does not flutter (up at 0.05, 3.4, 6.9,
+  12.3 m/s; down at 0.03, 2.9, 6.1, 11.1). The herd's and the rivals'
+  own gait numbers no longer pick the stride.
+- 2026-12-12 · 2.4 · Below the walk's speed the stride shortens to
+  0.6 m at a stand; past the gallop's it lengthens at the gallop's
+  beat (2.3 a second). The book's table gives neither end.
+- 2026-12-12 · 2.4 · V1's leg (1.03 m) cannot span the table's stance
+  (1.24 m of ground at the walk, 1.57 at the canter). Until the body
+  of 2.7, the leg's top slides along the trunk (to 34 cm), the leg
+  splays at the hip (to 0.5 rad) and lengthens (to 1.17 of itself,
+  taken up below the hock). Canter and gallop use all of it.
+- 2026-12-12 · 2.4 · A swinging foot goes beside the body as V1's
+  did, eased, from where it left to where it would land now. A path
+  eased over the ground was tried first and dropped: at canter and
+  gallop the leg could not reach it.
+- 2026-12-12 · 2.4 · A change of gait is a crossfade: the old gait's
+  table keeps running beside the new one and fades out over one
+  stride (by time when he stands).
+- 2026-12-12 · 2.4 · The herd (300) and the debug line take the pose
+  from the table alone, with no leg solve; their feet are not held to
+  the ground. Every third horse of the herd starts on the left lead.
+- 2026-12-12 · 2.4 · HORSE has no stride table now, and its type
+  (QuadBody) has no place for one, so V1's stride clock does not
+  compile for a horse. V1's unused hoof timers in quadruped.ts
+  (legDown, gaitOffset, gaitParam) are removed.
+- 2026-12-12 · 2.4 · Where the ground under a foot is more than
+  0.5 m off the body's own plane (a ledge, a bridge's edge), the foot
+  takes the body's plane, so a leg is not pulled down a drop.
+- 2026-12-12 · 2.4 · The ridden horse's hoof sound is placed at the
+  hoof. He raises no dust, as in V1; foes' horses do, from their fore
+  feet's falls at the trot and up, as V1's did, now where the hoof
+  came down.
+- 2026-12-12 · 2.4 · The gallop tune beats once a stride of the horse
+  under the rider, held to 1.6 to 2.6 strides a second (96 to 156
+  beats a minute; V1's ran 112 to 156 by intensity, kept when there is
+  no horse).
+- 2026-12-12 · 2.4 · Mounted, the hands bob once a stride on the
+  model's phase. The pressed grass's hook is Steed.onFootfall.
+- 2026-12-12 · 2.4 · The legs no longer rise and fall with the
+  breath: a planted hoof stays down.
+- 2026-12-12 · 2.4 · On the turntable, the turn and the self-test's
+  6 cm slide move the horse as one piece (the model's feet are warped
+  with him), so the turn shows the body and the self-test still slides.

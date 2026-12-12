@@ -275,6 +275,68 @@ What it says:
 - At rest the sole's lowest vertex sits 3.2 cm under the ground
   (the hoof's mesh, `quadruped.ts`, rests below y 0).
 
+## The horse on the motion board after the gait model (order 2.4)
+
+Our build at REV ada6313: V1's body, striding by the gait model
+(`src/actors/gait.ts`). Measured by `node tools/motion/motion.mjs
+--build head --out docs/look/motion/v1-horse-2.4` on 2026-12-12. Its
+last line: `motion: done, 4 gaits in docs/look/motion/v1-horse-2.4`.
+The board, its strips and every contact are in that folder. Two runs
+gave the same figures. The self-test read 6.00 cm on each foot. All
+figures are proxy: desktop Chromium, not a device. The machine is
+the one above; "stance" is now the model's own word on when a foot
+is down.
+
+Slide in cm, over 10 strides, beside V1's from the section above:
+
+| Gait   | Rule max V1 | Now  | Rule mean V1 | Now  | Stance max V1 | Now  |
+|--------|-------------|------|--------------|------|---------------|------|
+| Walk   | 52.7        | 0.37 | 46.2         | 0.12 | 50.5          | 0.00 |
+| Trot   | 42.4        | 0.58 | 39.2         | 0.21 | 53.0          | 0.00 |
+| Canter | 39.3        | 1.39 | 32.4         | 0.32 | 58.8          | 0.00 |
+| Gallop | 21.5        | 3.56 | 12.4         | 0.89 | 36.6          | 0.00 |
+
+Contacts by the rule: 38, 38, 38 and 39. Per foot, by the rule,
+max / mean, cm:
+
+| Gait   | LF          | RF          | LH          | RH          |
+|--------|-------------|-------------|-------------|-------------|
+| Walk   | 0.3 / 0.2   | 0.4 / 0.2   | 0.0 / 0.0   | 0.1 / 0.0   |
+| Trot   | 0.6 / 0.4   | 0.5 / 0.3   | 0.1 / 0.1   | 0.1 / 0.1   |
+| Canter | 0.6 / 0.4   | 1.1 / 0.4   | 0.2 / 0.1   | 1.4 / 0.5   |
+| Gallop | 0.8 / 0.6   | 0.7 / 0.4   | 3.6 / 1.8   | 1.7 / 0.7   |
+
+What it says:
+
+- A foot the model holds down does not move: 0.00 cm over every
+  stance at every gait, where V1's skated 37 to 59 cm. On a 15
+  degree slope the test (`node tests/gait.test.ts`) finds the worst
+  planted foot 0.20 cm from where it landed; 7.1's bar is 2 cm.
+- The rule's figure is the larger one because the rule also takes
+  the frame in which a foot is leaving the ground. Every contact
+  over 1 cm (3 at the canter, 11 at the gallop) runs one frame past
+  the model's stance, with the sole risen off where it stood. The
+  gallop's 3.56 cm is the left hind in that one frame, 6 cm up: it
+  still counts as down because V1's hoof rests 3.2 cm under the
+  ground (the last line of the section above), so the rule's 3 cm
+  reaches 6 cm over a planted sole. Four of the gallop's 39 contacts
+  read over 2 cm this way; none at the other gaits.
+- "Up" reads -3.2 cm at every gait (V1: 5.3 to 27.7): inside its
+  stance the sole stays at its resting height and does not leave
+  the ground.
+- The stride is the table's now, not V1's: 2.0, 3.0, 4.9 and 6.4 m
+  at the four speeds (V1: 1.7, 2.6, 3.5, 5.4), so the legs turn over
+  at 0.95, 1.45, 1.75 and 2.3 strides a second (V1: 1.12, 1.69,
+  2.46, 2.74). The speeds are V1's.
+- V1's leg is 1.03 m in front and 1.09 behind, and the table's
+  stance covers 1.24 m of ground at the walk and up to 1.57 at the
+  canter. To hold the foot the leg slides at its top (on the flat:
+  walk 26 cm, trot 28, canter 34, gallop 33; the limit is 34) and
+  lengthens (walk to 1.10 of itself, trot 1.13, canter and gallop
+  1.17, the limit). These are the test's own figures. The body of
+  order 2.7 is owed a shoulder and a pastern that do this by their
+  own joints.
+
 ## Noticing on the River Road (order 1.5, control)
 
 Untouched V1 (the control), measured by
