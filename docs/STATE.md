@@ -50,10 +50,15 @@ Stage 0, the instrument. Read `docs/V2-BUILD.md` section 2 first.
 - 0.6 Look cameras: done. 60 frames, 5 targets and boards, and the
   hand (docs/look/hand/HAND.md), chosen in docs/look/gates/0.6-hand/.
 
+- 1.6 Turntable, motion boards: done. `node tests/motion-slide.test.ts`
+  printed "ok: a foot slid 6 cm measures 6.00 cm mean"; V1's horse has
+  docs/look/turntable/v1-horse and docs/look/motion/v1-horse (hooves
+  slide 26 to 50 cm a stance; FEEL.md).
+
 ## In hand
 
 - 0.3 page built; its reviews running (rev-codex-0.3, rev-opus-0.3).
-- 1.4 swarm; 1.6 turntable; 1.8 fixtures.
+- 0.4 ledger ways; 1.4 swarm; 1.8 fixtures.
 
 ## Next
 
