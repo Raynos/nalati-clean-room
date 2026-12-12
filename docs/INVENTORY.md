@@ -576,17 +576,17 @@ From src/game/data/quests-main.ts, MAIN_QUESTS.
 From src/game/data/quests-side.ts (kind 'side').
 
 - `sq_lambs` Five Lost Lambs (level 2) -> 5.4a: kept; the snatch picks the lamb up (5.6)
-- `sq_pelts` Pelts for Winter (level 2) -> 5.4a: its fate is not set by the book
+- `sq_pelts` Pelts for Winter (level 2) -> 5.4a: folded into the board's pool of jobs, 5.7
 - `sq_ribbons` Ribbons on the Wind (level 3) -> 5.4a: its finds stay, given a meaning in 5.9
-- `sq_tusks` Tusks for the Smith (level 4) -> 5.4a: its fate is not set by the book
-- `sq_grey_mother` The Grey Mother (level 4) -> 5.4a: its fate is not set by the book
-- `sq_race` First Baiga (level 4) -> 5.4a: its fate is not set by the book; races are 5.5
-- `sq_kokpar` Kokpar Debut (level 5) -> 5.4a: its fate is not set by the book; kokpar is 5.6
+- `sq_tusks` Tusks for the Smith (level 4) -> 5.4a: folded into the board's pool of jobs, 5.7
+- `sq_grey_mother` The Grey Mother (level 4) -> 5.4a: kept with its story; the Grey Mother is a rare that stays (P6)
+- `sq_race` First Baiga (level 4) -> 5.4a: folded into the races of 5.5, rivals and ghost
+- `sq_kokpar` Kokpar Debut (level 5) -> 5.4a: folded into kokpar's two matches, 5.6
 - `sq_petroglyphs` What the Rocks Remember (level 5) -> 5.4a: its finds stay, given a meaning in 5.9
 - `sq_caches` The Raiders' Hoards (level 5) -> 8.5: The Forty, each hoard put back in its mound
 - `sq_lotus` Flower of the Snow (level 6) -> 8.6: one climb to the snow line, with its twin
 - `sq_vistas` Where Tengri Looks Down (level 6) -> 5.4a: its finds stay, given a meaning in 5.9
-- `sq_feathers` Feathers for the Fletcher (level 7) -> 5.4a: its fate is not set by the book; 5.12a gathers feathers
+- `sq_feathers` Feathers for the Fletcher (level 7) -> 5.4a: folded into gathering; 5.12a picks feathers from the saddle
 - `sq_ak_bars` The White Leopard (level 8) -> 8.6: one climb to the snow line, with its twin
 
 ### happening (5)

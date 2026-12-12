@@ -20,3 +20,10 @@ line once written. Approaches are named here before their first try.
 - 2026-12-12 · 0.5 · Red camp pad radius 12 m; the fold's pen 5 m.
 - 2026-12-12 · lead · Two instrument orders (0.4a, 0.5) ran side by
   side; they touch disjoint files, which section 9 allows.
+- 2026-12-12 · 0.4a · Places count 48, not 43: V1's POIS has 48, and
+  the book's 43 leaves out five kind-npc homes. All 48 are owed.
+- 2026-12-12 · 0.4a · The six side quests the book left open: Grey
+  Mother kept with its story (P6 keeps her as a rare); pelts and tusks
+  folded into the board's pool (5.7); the race into 5.5; kokpar into
+  5.6; feathers into gathering from the saddle (5.12a). Herder's test:
+  each becomes valley work a rider already does, with no count to fill.

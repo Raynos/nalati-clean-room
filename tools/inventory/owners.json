@@ -191,10 +191,11 @@
     "re:^sq_(ribbons|petroglyphs|vistas)$": "5.4a: its finds stay, given a meaning in 5.9",
     "sq_caches": "8.5: The Forty, each hoard put back in its mound",
     "re:^sq_(lotus|ak_bars)$": "8.6: one climb to the snow line, with its twin",
-    "sq_feathers": "5.4a: its fate is not set by the book; 5.12a gathers feathers",
-    "sq_race": "5.4a: its fate is not set by the book; races are 5.5",
-    "sq_kokpar": "5.4a: its fate is not set by the book; kokpar is 5.6",
-    "*": "5.4a: its fate is not set by the book"
+    "sq_feathers": "5.4a: folded into gathering; 5.12a picks feathers from the saddle",
+    "sq_race": "5.4a: folded into the races of 5.5, rivals and ghost",
+    "sq_kokpar": "5.4a: folded into kokpar's two matches, 5.6",
+    "sq_grey_mother": "5.4a: kept with its story; the Grey Mother is a rare that stays (P6)",
+    "re:^sq_(pelts|tusks)$": "5.4a: folded into the board's pool of jobs, 5.7"
   },
   "happening": {
     "hap_wolf_raid": "5.4: the call Wolves at the Flock",

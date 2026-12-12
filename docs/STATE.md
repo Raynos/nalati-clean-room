@@ -22,9 +22,13 @@ Stage 0, the instrument. Read `docs/V2-BUILD.md` section 2 first.
 - 0.5 Ground and map: done. `node tools/sites/sites.ts` printed
   "sites: all checks pass"; docs/look/sites.md, docs/look/map.svg.
 
+- 0.4a Inventory: done. `node tools/inventory/inventory.ts` printed
+  "owed 1085, kept 1, retired 1; none without an owner" and the five
+  counts (places 48, see DECISIONS). docs/INVENTORY.md.
+
 ## In hand
 
-- 0.2 refs, 0.4a inventory, 0.8 feel numbers, 1.2 stuck scan.
+- 0.2 refs, 0.6 look cameras, 0.8 feel numbers, 1.2 stuck scan.
 
 ## Next
 
