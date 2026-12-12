@@ -1,0 +1,446 @@
+{
+  "_": "Order 0.4a. Who owes each line of part 1. Keys: an exact id, then 're:<regex>' in order, then '*'. A value starts with an order of docs/V2-BUILD.md section 9, 'stage N' (no order names it; the stage whose chapters first use it), 'kept: <reason>' or 'retired: <what takes its place>'. Read by tools/inventory/inventory.ts.",
+  "enemy": {
+    "re:^(wolf|wolf_yearling|wolf_hunter|wolf_rare|grey_mother)$": "4.6a: the wolf in its five kinds",
+    "re:^boar": "4.6a: the boar in its three",
+    "raider": "4.6a: the man in red on foot, as horse thief",
+    "raider_robber": "4.6a: the man in red on foot, as grave robber",
+    "re:^raider_(rider|outrider)$": "6.4a: the men in red who ride; 6.4b sets them on horses",
+    "raider_rare": "6.4a: Shora, who stays a bounty",
+    "raider_bek": "6.4a: Karabas; 6.5 makes him the living leader",
+    "re:^(leopard|ak_bars)": "6.4a: the leopard in its four kinds",
+    "re:^stone": "6.4a: the stone warrior in its four",
+    "re:^ghost": "7.0: the rider of the Host in its four kinds",
+    "storm_walker": "7.0: the Storm Walker; 7.7 the giant to pass under",
+    "re:^wight": "8.0: the wight in its six kinds",
+    "tomb_guardian": "8.0: the Guardian; 8.3 a different kind in each phase",
+    "altyn_khan": "8.0: Altyn Khan in each phase, on foot and mounted"
+  },
+  "person": {
+    "shepherd": "2.9: Marat at the corner; 4.6 his face and motion",
+    "re:^(elder|hunter|horsemaster)$": "4.6: bodies, faces and human motion",
+    "*": "5.3a: the other nine people; 5.3 their days"
+  },
+  "rival rider": {
+    "*": "5.1: rivals are the valley's named riders (plan P4); 5.5 races them"
+  },
+  "animal": {
+    "steed": "2.7: the horse's body; 2.8 and 2.8a his motion",
+    "wild_stallion": "4.4: three stallions to choose from",
+    "herd_mare": "7.4: the herd at a run, on the one horse body",
+    "herd_stallion": "4.4: the stallions look back; 7.4 the run",
+    "herd_foal": "5.13a: the foal",
+    "herd_wild": "7.4: the run at its size",
+    "sheep": "2.9: the sheep",
+    "re:^(deer|ibex|marmot|small_birds)$": "5.13a: V1's deer, ibex, marmots and small birds",
+    "lost_lamb": "5.13a: the lamb; 5.6 the snatch picks it up",
+    "heron": "5.13a: the heron",
+    "eagle": "5.13a: the eagle's body and flight; 6.3 the guide",
+    "eyrie_eagle": "5.13a: the eagle; 6.9 the crags she nests on",
+    "raider_horse": "6.4b: the men in red ride the one horse",
+    "host_horse": "7.0: the Host on the one horse",
+    "rival_horse": "5.1: each rider's horse in a coat of its own"
+  },
+  "plant": {
+    "re:^(spruce|far_spruce|poplar|far_poplar)$": "4.8a: the trees",
+    "elm": "4.8a: the trees; 8.9b the elm's place",
+    "reeds": "4.8a: flowers, reeds and bushes",
+    "re:^(grass|tall_grass)$": "2.10: grass in clumps that take the wind",
+    "snow_lotus": "8.6: the snow lotus on the climb; 5.12a gathering",
+    "*": "4.8a: flowers, reeds and bushes"
+  },
+  "prop": {
+    "rocks": "4.8a: the rocks",
+    "bounty_board": "4.8a: what stands round the yurts; 5.7 the board's jobs",
+    "re:^(ribbon_pole|campfire|forge|hitching_rail|camp_clutter|elder_standard|flag_lines)$": "4.8a: the yurts and what stands round them",
+    "corral": "3.2: the corral's gate as a second gate",
+    "balbals": "6.9: the Field of Kings",
+    "crossroads": "5.13: the crossroads",
+    "pass_shrine": "8.9b: the shrine",
+    "nine_tails": "8.9b: the cairn",
+    "den": "8.9b: any other named place (the den)",
+    "eyrie": "6.9: the crags",
+    "eagle_rock": "7.9: Eagle Rock",
+    "rim_cairn": "4.8: the Rim",
+    "ledge_cairn": "8.6: the climb to the snow line",
+    "tengri_table": "7.9: Tengri's Table",
+    "herd_rail": "6.9: the high camp",
+    "eagle_perch": "6.9: the Snow Lotus valley",
+    "elm_ribbons": "8.9b: the elm",
+    "race_posts": "5.5: three routes",
+    "kokpar_flags": "5.13: the kokpar field",
+    "re:^mound_": "8.9: the Golden Mound",
+    "lesser_mounds": "6.9: the Field of Kings; 6.5 shows one dug open",
+    "watcher_circle": "6.9: the circle; 6.1a its puzzle of shadows",
+    "re:^barrow_|^gold_door$": "8.9: the barrow room by room; 8.3 its play",
+    "butts": "4.5: five arrows in the butts",
+    "pickup_models": "5.9: every find given its meaning",
+    "kokpar_goat": "5.6: the snatch and the carry",
+    "kazans": "5.6: the line to the goal"
+  },
+  "building": {
+    "re:^(elder_yurt|healer_yurt)$": "4.8a: the yurts; 5.8a they can be entered",
+    "camp_yurts": "4.8a: the yurts; 3.5 strikes and moves one",
+    "herd_yurt": "6.9: the high camp round it; 6.4 its site",
+    "eagle_hut": "6.9: the Snow Lotus valley",
+    "bridge": "2.10: the corner's ground (camera D on the deck)",
+    "barrow_door": "8.9: the barrow; 8.1 the fight at its door",
+    "road_gates": "8.9b: the four gates",
+    "barrow": "8.9: the barrow room by room"
+  },
+  "weather": {
+    "storm": "7.9: the storm as a thing in the sky; 7.6 when it comes",
+    "*": "4.8a: the ordinary weathers"
+  },
+  "hour": {
+    "night": "4.8a: night",
+    "*": "4.8a: the sky; 2.10 the light"
+  },
+  "sky and water": {
+    "re:^(sky_dome|sun|moon|stars|clouds)$": "4.8a: the sky and its clouds",
+    "cloud_shadow": "4.8a: cloud shadows crossing the valley",
+    "haze": "2.10: the light",
+    "far_ranges": "4.8a: the far steppe and the ranges, to twenty kilometres",
+    "river": "2.10: the water",
+    "stream": "5.13: the valley floor",
+    "lake": "6.9: the lake",
+    "tarn": "7.9: the tarn",
+    "waterfall": "7.9: the fall"
+  },
+  "effect": {
+    "re:^(fx_hit|hit_)": "4.9a: the mark of a hit on each kind of body",
+    "fx_dust": "4.9a: dust and turf from hooves",
+    "fx_splash": "4.9a: spray at the ford",
+    "fx_wake": "4.9a: an arrow in flight",
+    "re:^(fx_arc|fx_cuttings)$": "4.9a: a blade's path",
+    "re:^(fx_shock|fx_death)$": "4.9a: what a blow looks like",
+    "fx_sparkle": "5.11a: a drop lies in the world as the thing it is",
+    "fx_fountain": "stage 4: level-up light, first met in chapter 1",
+    "fx_erupt": "6.9: the stones as they wake; 8.9 the mound",
+    "fx_telegraphs": "4.9: windups that show above the grass",
+    "fire_smoke": "4.8a: what stands round the yurts",
+    "yurt_glow": "4.8a: night",
+    "re:^(torches|rider_lamp)$": "8.9: the torchlight",
+    "rain_fx": "4.8a: rain",
+    "re:^(lightning|storm_cell)$": "7.9: the storm, its cloud, its rain and its lightning",
+    "fall_mist": "7.9: the fall",
+    "pickup_beam": "5.9: every find given its meaning",
+    "race_gates": "5.5: the races",
+    "cloth_wind": "2.1f: one wind moves it",
+    "gold_glint": "8.9: the gold",
+    "bloom": "2.10: the light"
+  },
+  "weapon": {
+    "*": "5.11a: its body, in the hand and on the saddle; 4.7 its icon"
+  },
+  "worn": {
+    "*": "5.11a: its body on the rider (A10); 4.7 its icon"
+  },
+  "tack": {
+    "*": "5.11: it shows on the horse; 4.7 its icon"
+  },
+  "food and drink": {
+    "re:^(kumis|kumis_old|draught)$": "5.12a: drunk from the flask, made by Apa Gulzhan; 4.7 its icon",
+    "*": "5.12a: V1's food stays; 4.7 its icon"
+  },
+  "material": {
+    "re:^(edelweiss|eagle_feather)$": "5.12a: picked from the saddle; 4.7 its icon",
+    "*": "4.7: an icon of its own; 5.11a it lies as the thing it is"
+  },
+  "quest item": {
+    "seal_watchers": "6.7: the Captain leaves the Seal; 4.7 its icon",
+    "horn_host": "7.2: the Horn; 4.7 its icon",
+    "storm_heart": "7.7: the Heart; 4.7 its icon",
+    "golden_key": "8.3: the Golden Key; 4.7 its icon"
+  },
+  "trophy": {
+    "trophy_raider_bek": "8.1: Karabas hands his brand over at the parley; 4.7 its icon",
+    "*": "5.8a: on the wall of your yurt; 4.7 its icon"
+  },
+  "icon": {
+    "re:^(sabre|spear|axe|bow|javelin)$": "4.7: the stance badge and the weapon wheel",
+    "re:^(shield|dodge|jump|sprint|crouch|swap|aim|interact|talk|horse|whistle|eagle|flask|fire|door)$": "2.11a: the hands, their badge and prompt",
+    "re:^(bag|scroll|map|gear|pause|close|check|lock|arrow)$": "4.7: the screens",
+    "re:^(quest|dot|camp|eye)$": "4.7: the map and minimap",
+    "re:^sk_": "4.7: the stance badge",
+    "*": "4.7: an icon of its own for every item"
+  },
+  "skill": {
+    "sk_whirlwind": "3.4: Whirlwind's own move",
+    "sk_riposte": "3.4: Falcon's own move",
+    "sk_impale": "3.4: Impaler's own move",
+    "sk_sweep": "3.4: Herder's own move",
+    "re:^sk_(cleave|warcry)$": "6.8: Breaker's and Uran, if the four carry over",
+    "*": "7.8: the bow's and the javelin's stances, if the four carry over"
+  },
+  "chapter": {
+    "mq_arrival": "4.2: chapter 1",
+    "mq_wolves": "4.3: chapter 2",
+    "mq_horse": "4.4: chapter 3",
+    "mq_bow": "4.5: chapter 4",
+    "mq_courier": "6.2: chapter 5",
+    "mq_eagle": "6.3: chapter 6",
+    "mq_stones": "6.7: chapter 8",
+    "mq_riders": "7.2: chapter 10",
+    "mq_storm": "7.7: chapter 12",
+    "mq_barrow": "8.3: chapter 15",
+    "mq_khan": "8.4: chapter 16"
+  },
+  "side quest": {
+    "sq_lambs": "5.4a: kept; the snatch picks the lamb up (5.6)",
+    "re:^sq_(ribbons|petroglyphs|vistas)$": "5.4a: its finds stay, given a meaning in 5.9",
+    "sq_caches": "8.5: The Forty, each hoard put back in its mound",
+    "re:^sq_(lotus|ak_bars)$": "8.6: one climb to the snow line, with its twin",
+    "sq_feathers": "5.4a: its fate is not set by the book; 5.12a gathers feathers",
+    "sq_race": "5.4a: its fate is not set by the book; races are 5.5",
+    "sq_kokpar": "5.4a: its fate is not set by the book; kokpar is 5.6",
+    "*": "5.4a: its fate is not set by the book"
+  },
+  "happening": {
+    "hap_wolf_raid": "5.4: the call Wolves at the Flock",
+    "hap_stampede": "5.4: the call Stampede; 7.4 the run in it",
+    "hap_caravan": "5.4: the call Ambush on the Kings Road",
+    "hap_storm_front": "5.4: the call Storm Front",
+    "hap_ghost_procession": "5.4: the call Procession of the Dead"
+  },
+  "bounty": {
+    "b_karabas": "retired: in 6.5 Karabas lives and his bounty leaves the board, with his camp and guards at the Wolf Road gate; chapters 7 and 13 take its place",
+    "b_shora": "5.7: Shora stays a bounty",
+    "*": "5.7: the board, three jobs a day from a pool"
+  },
+  "race and match": {
+    "re:^race_": "5.5: three routes, named rivals, your ghost",
+    "kokpar": "5.6: kokpar, deepened",
+    "courier_lotus": "6.2: chapter 5, the Lotus Ride"
+  },
+  "medal": {
+    "re:^race_": "5.5: V1's medals stay, and win tack",
+    "re:^courier_": "6.2: the courier ride's medals"
+  },
+  "rank": {
+    "*": "5.6: V1's ranks stay, and win tack"
+  },
+  "find": {
+    "re:^(lamb|ribbon|petroglyph)$": "5.9: given a meaning and two ways to be found",
+    "cache": "8.5: hoards put back in their mounds; 5.9 its finding",
+    "snow_lotus": "8.6: on the climb to the snow line",
+    "feather": "5.12a: picked from the saddle; 5.9 its finding",
+    "eagle_mark": "6.3: she stoops on what is marked",
+    "vista": "5.9: the five vistas stay"
+  },
+  "place": {
+    "re:^gate_": "8.9b: the four gates, with a rider who turns you back",
+    "start": "2.2: the corner's ground; 2.10 its look",
+    "bridge": "2.10: the corner (camera D on the deck)",
+    "corral": "4.8: the camp; 3.2 its gate",
+    "smith": "4.8: the camp; 5.8a inside",
+    "re:^(camp|ribbon_pole|elder_yurt|bounty_board|healer_yurt|campfire)$": "4.8: the camp",
+    "kokpar_field": "5.13: the kokpar field",
+    "race_valley": "5.13: the valley floor; 5.5 its route",
+    "race_dragon": "4.8: the Coiling Dragon road; 5.5 its route",
+    "race_sky": "5.13: the Sky Meadow; 5.5 its route",
+    "crossroads": "5.13: the crossroads",
+    "wolf_meadows": "4.8: the Wolf Meadows",
+    "wolf_den": "8.9b: any other named place",
+    "lone_tree": "8.9b: the elm",
+    "poplar_grove": "5.13: the shallows",
+    "reed_marsh": "5.13: the marsh",
+    "kurgan_field": "6.9: the Field of Kings",
+    "stone_ring": "6.9: the circle",
+    "barrow_door": "8.9: the barrow; 8.1 the fight at its door",
+    "re:^(great_mound|mound_crown)$": "8.9: the Golden Mound",
+    "panlong": "8.9b: the Panlong road and its pass",
+    "dragon_climb": "4.8: the Coiling Dragon road",
+    "sky_rim": "4.8: the Rim",
+    "sky_grasslands": "5.13: the Sky Meadow",
+    "herd_yurt": "6.9: the high camp; 6.4 its site",
+    "herd_range": "4.8: the Running Ground",
+    "storm_ground": "7.9: Tengri's Table",
+    "eagle_rock": "7.9: Eagle Rock",
+    "tarn": "7.9: the tarn",
+    "re:^(lotus_mouth|eagle_hut)$": "6.9: the Snow Lotus valley",
+    "waterfall": "7.9: the fall",
+    "veil_cave": "7.9: the cave behind the fall; 6.1a its puzzle",
+    "glacier_lake": "6.9: the lake",
+    "leopard_crags": "6.9: the crags",
+    "lotus_ledge": "8.6: the climb to the snow line; 8.9b its board",
+    "riders_ridge": "7.9: the ridge",
+    "ridge_cairn": "8.9b: the cairn",
+    "pass_shrine": "8.9b: the shrine"
+  },
+  "road": {
+    "north": "8.9b: the Panlong road; 4.8a the four roads",
+    "re:^(south|east|west)$": "4.8a: the four roads",
+    "sky": "4.8: the Coiling Dragon road",
+    "lotus": "6.9: the Snow Lotus valley",
+    "camp": "4.8: the camp",
+    "kurgan": "6.9: the Field of Kings",
+    "ridge": "8.2: the drive on the Shepherds Ramp; 8.9b its board",
+    "plateau": "4.8: the Running Ground",
+    "meadow": "4.8: the Wolf Meadows"
+  },
+  "barrow room": {
+    "*": "8.9: the barrow room by room; 8.3 each room asks something"
+  },
+  "screen": {
+    "talk": "4.7: the talk screen; 4.1a stages every talk",
+    "panel_bag": "4.7: the bag and the sheet for rider and horse",
+    "panel_quests": "5.10: the journal as Saule's song; 4.7 its screen",
+    "panel_map": "4.7: the map, with pins that show in the world",
+    "panel_pause": "4.7: a pause screen; 4.7a its settings",
+    "panel_shop": "4.7: the shop",
+    "panel_board": "4.7: the board; 5.7 its jobs",
+    "panel_name": "4.4: name him",
+    "card_title": "2.12: the title; 4.6b choosing the rider",
+    "card_dead": "4.7: the screen after a fall; 5.12 you wake at a fire",
+    "card_end": "8.4a: the last card, then the credits",
+    "card_black": "kept: a plain cut to black between scenes; no order asks for more",
+    "hud_dir": "2.12: the quiet HUD; 4.9 a blow from behind is heard first",
+    "hud_map": "4.7: the map and minimap",
+    "hud_quest": "4.7: the desktop's tracker; 6.3 the arrow leaves once she is yours",
+    "hud_cross": "4.5: an aim a thumb can hold",
+    "hud_mark": "4.7: the numbers a blow raises",
+    "hud_prompt": "2.11a: the prompt",
+    "hud_feed": "5.2: the chat, one fading line on a phone",
+    "re:^hud_(stick|padl|pad)$": "2.11a: the hands on a phone; 2.12 five things under the right thumb",
+    "re:^hud_(bar|sd2|hp2|st2|slots)$": "4.7: the desktop's bar with its keys",
+    "re:^hud_": "2.12: the quiet HUD",
+    "floater_numbers": "4.7: the numbers a blow raises",
+    "floater_plates": "4.7: names over heads; 5.12 coloured by level",
+    "floater_tags": "4.7: names over heads",
+    "re:^ride_(top|warn|count)$": "4.7: the race screen; 5.5 the races",
+    "ride_bal": "4.4: choose one, swing up, stay on",
+    "ride_tug": "4.7: the kokpar screen; 5.6 kokpar",
+    "ride_card": "4.7: a job offered and handed in",
+    "touch_guide": "4.7: a journal page listing each verb once learned",
+    "key_list": "4.7a: keys that can be changed; 4.7 the verb page"
+  },
+  "setting": {
+    "look_speed": "4.7a: look speed for touch and for the mouse",
+    "sound_volume": "4.7a: four volumes",
+    "invert_look": "4.7a: invert",
+    "graphics": "4.7a: the four graphics levels",
+    "save_now": "4.7a: the save",
+    "re:^(unstuck|new_journey)$": "4.7: the pause screen",
+    "autosave": "4.7a: a second copy, written to a file and read back",
+    "re:^quality_": "2.1g: the phone tier; 4.7a the four graphics levels"
+  },
+  "sound effect": {
+    "re:^step_": "4.9b: steps on each ground",
+    "re:^hoof_": "2.11: each gait on each ground the corner has",
+    "re:^(jump|land|land_heavy|dodge|cloth|heartbeat|low_stamina)$": "4.9b: no event of the opening without a sound",
+    "re:^(neigh|snort|whinny_far|horse_rear|horse_gallop_breath|tack_jingle)$": "2.11: the horse at the corner",
+    "whistle": "4.9b: the whistle, first in chapter 3",
+    "re:^swing_(light|heavy)$": "4.9b: each strike of the sabre",
+    "re:^(swing_spear|lance_impact)$": "6.9a: the lance",
+    "swing_axe": "6.9a: the axe",
+    "re:^(hit_flesh|hit_flesh_heavy|hit_wood|parry|crit|kill|headshot)$": "4.9b: each strike, guard and hit",
+    "hit_stone": "6.9a: the stones",
+    "hit_ghost": "7.9a: the Host",
+    "re:^hit_(bone|armor)$": "8.9a: the wights and the Guardian",
+    "re:^(bow_|arrow_)": "4.9b: the bow",
+    "re:^javelin_": "4.9b: the javelins of chapter 4",
+    "re:^(wolf_|boar_)": "4.9b: the voices of wolf and boar",
+    "re:^leopard_": "6.9a: the leopards",
+    "sheep_bleat": "2.11: sheep",
+    "re:^(deer_bark|marmot_whistle)$": "5.13b: the air of each place",
+    "re:^eagle_": "6.9a: the eagle of chapter 6",
+    "re:^stone_": "6.9a: the stones waking",
+    "re:^wight_": "8.9a: the wights",
+    "re:^ghost_": "7.9a: the Host",
+    "re:^giant_": "7.9a: the Storm Walker",
+    "re:^(khan_laugh|khan_roar|gold_shatter|mound_burst|spirit_release)$": "8.9a: the Khan",
+    "re:^(thunder_near|thunder_far|lightning_crack)$": "7.9a: each stroke with a twin you can see",
+    "re:^(pickup|pickup_rare|coin|flask_drink|eat|campfire_pop)$": "4.9b: the camp and the screens",
+    "re:^(splash|splash_big)$": "2.11: water",
+    "re:^(chest_open|ribbon_tie)$": "5.13b: the people at their work",
+    "re:^(door_stone|lever)$": "8.9a: the barrow's air",
+    "re:^(ui_|quest_tick|xp_tick)": "4.9b: the screens",
+    "re:^(horn_start|checkpoint|finish|countdown|kokpar_grab|kokpar_score|crowd_cheer)$": "5.13b: the races and kokpar"
+  },
+  "ambient loop": {
+    "re:^(wind|grass_rustle)$": "2.11: wind",
+    "river": "2.11: water",
+    "gallop_wind": "2.11: each gait",
+    "wind_high": "5.13b: the ridge",
+    "re:^(stream|birds_day)$": "5.13b: the air of each place",
+    "waterfall": "7.9a: the fall",
+    "storm_rumble": "7.9a: the storm",
+    "stampede": "7.9a: sixty horses at a run",
+    "cave_drone": "8.9a: the barrow's air",
+    "re:^(rain|fire|crickets_night)$": "4.9b: the camp by the hour",
+    "re:^(bow_tension|heartbeat_low)$": "4.9b: no event of the opening without a sound"
+  },
+  "music state": {
+    "re:^(title|camp|combat)$": "4.9b: the score of the first act",
+    "re:^explore_": "5.13b: the score of the open valley",
+    "gallop": "2.11: the dombra taking its beat from the gait",
+    "boss": "6.9a: the score of the second act",
+    "storm": "7.9a: the storm",
+    "dungeon": "8.9a: the barrow's air",
+    "victory": "8.9a: the sunrise"
+  },
+  "stinger": {
+    "re:^(quest_start|quest_done|level_up|discover|death)$": "4.9b: the screens",
+    "boss_intro": "6.9a: the score of the second act",
+    "victory": "8.9a: the sunrise",
+    "medal": "5.13b: the races",
+    "re:^(dusk|dawn)$": "4.9b: the camp by the hour"
+  },
+  "button": {
+    "whistle": "2.11a: placed; proved in 4.4",
+    "eagle": "2.11a: placed; proved in 6.3",
+    "re:^skill[123]$": "2.11a: placed; proved with the stances in 3.4",
+    "block": "2.11a: placed; proved with the stances in 3.4",
+    "potion": "2.11a: the flask; proved in 5.12a",
+    "re:^(map|bag|quests|pause)$": "2.11a: placed; proved in 4.7",
+    "re:^(aim|fire)$": "2.11a: placed; proved in 4.5",
+    "re:^talk_": "4.1a: a skip and a replay for every talk",
+    "*": "2.11a: the hands on a phone, on keys and on a pad"
+  },
+  "human motion": {
+    "re:^clip_(slash1|slash2|slash3|thrust|sweep|bash|stomp|dash|stagger|rise)$": "3.4a: the fighting body's motion on foot",
+    "clip_throw": "7.2: the javelin's motion",
+    "clip_whistle": "4.4: the whistle",
+    "clip_cast": "6.3: the eagle cast",
+    "re:^clip_(wave|cheer)$": "5.1: four gestures",
+    "clip_pick": "5.12a: gathering",
+    "clip_howl": "4.6a: the men's war cry",
+    "clip_wake": "6.4a: the stone warrior waking",
+    "clip_mount": "2.9: the rider; 4.4 mounted on the move",
+    "loop_idle": "4.6: human motion",
+    "re:^loop_(sit|hammer|talk|stir|guard)$": "5.3a: sitting, working, carrying, talking",
+    "loop_statue": "6.4a: the stone warrior asleep",
+    "re:^stance_(sabre|spear)$": "3.4a: the four stances",
+    "stance_axe": "6.7: the axe and its motion",
+    "stance_bow": "4.5: the bow's motion",
+    "stance_javelin": "7.2: the javelin's motion",
+    "re:^(stand|walk|run|crouch|head_track)$": "4.6: human motion by the best route",
+    "re:^(air|block|flinch|death)$": "3.4a: its dodge, jump, hits and death",
+    "ride": "2.9: the rider",
+    "re:^(bow_draw|aim_pitch)$": "4.5: the bow on foot and in the saddle",
+    "cloth": "4.6: coat and hair in the wind",
+    "blink": "4.6: no dead face"
+  },
+  "four-legged motion": {
+    "q_stand": "2.8a: him standing",
+    "re:^q_(walk|trot|canter|gallop|turn)$": "2.8: each gait and lead",
+    "q_head": "2.8a: grazing and the head up",
+    "re:^q_(rear|buck)$": "4.4: the rear and the buck come with the taming",
+    "re:^q_(act|dead)$": "4.6a: the beasts of the opening",
+    "q_flash": "4.9a: the mark of a hit",
+    "h_jump": "2.8a: jumping",
+    "re:^critter_": "2.9: the sheep; 5.13a the deer, ibex and marmots",
+    "*": "5.13a: the other animals"
+  },
+  "enemy pose": {
+    "*": "4.6a: the first bodies; then 6.4a, 7.0 and 8.0 for their own"
+  },
+  "bird motion": {
+    "re:^eagle_": "5.13a: the eagle's flight; 6.3 she stoops on what is marked",
+    "*": "5.13a: a flight"
+  },
+  "first-person motion": {
+    "*": "4.5: the first-person view made new, its arms, bow and javelins"
+  }
+}
