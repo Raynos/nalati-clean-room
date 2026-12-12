@@ -122,11 +122,6 @@
       "line": "no phone tier: ?tier=phone runs \"high\"; a phone (402x874 at 3, touch, iPhone) is given \"high\""
     },
     {
-      "check": "touch-keys",
-      "item": "A14",
-      "line": "after a touch, one stray key (AudioVolumeUp): the game now reads the last device as a keyboard (input.touch false)"
-    },
-    {
       "check": "tracker",
       "item": "A4",
       "line": "the tracker points more than 60 degrees off the way to go at 1 of 11 bends of the Coiling Dragon: mq_horse:1 at (88,-108) 83 deg"
