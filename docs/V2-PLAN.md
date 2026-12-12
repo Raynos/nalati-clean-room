@@ -1,7 +1,7 @@
 # Nalati V2: the plan
 
 > Written by: Claude (Fable 5.2), with Jake, 2026-12-12, at `0105b53`.
-> One voice, the game director's. It carries Jake's 59 decisions of
+> One voice, the game director's. It carries Jake's 60 decisions of
 > the same day (section 14) and two cold reads of the gap between an
 > 8 and a 9.5 (section 2). The 179-idea draft is
 > `docs/V2-BRAINSTORM.md` and commits us to nothing. Where the two
@@ -62,6 +62,23 @@ for all five weapons, and the enemies ride against you. Stage 0
 lists every one of these from V1's own data, and the build is not
 done while a line of that list is open. A thing that cannot reach
 the standard is cut, and the cut is written down.
+
+**And what a finished zone has.** A cold audit by a game director
+found what V1 never had and I had not asked for. All of it is now
+ordered. Every verb the story asks of the hands has one place, on a
+phone, on keys and on a pad. You choose your rider. Rider and horse
+swim. A rider mends with kumis, and gathers from the saddle. The
+yurts can be entered. The puzzles are four kinds, not one. There
+are settings a player expects, a pad, a help page that can be read
+again, a second copy of the save, and a photo mode. The story ends
+on a card and credits. After it there are things to fight again.
+And the first load has a budget.
+
+Left out on purpose, for Jake to overrule: fast travel, since the
+valley is thirty-four seconds across; parties, guilds, trade and
+mail, since there is one player; fishing, cooking and crafting
+benches; a stable or breeding; a creator with sliders; difficulty
+levels; other languages; and a voice for every line.
 
 **Two things nobody has made.** Daring means two things, which he
 chose. *The camp moves.* Twice in the summer the whole of Aq Bulaq
@@ -444,6 +461,9 @@ If it is not, his absence is only an inconvenience.
 **Thumbs.** Five things sit under the right thumb, in an arc, and no
 more. In the saddle: strike, the weapon's move, burst, ease, and
 whistle. On foot: strike, the stance's move, guard, dodge, jump.
+Everything else the hands do has one place too, set out in the
+builder's book: a single prompt that names what the world offers, a
+flask that shows when you are hurt, and the eagle's badge.
 Above the arc sits the weapon badge: a tap changes stance, a hold
 opens the weapon wheel. A hold is used wherever a sixth button would
 otherwise be needed. V1 defines thirteen pad buttons
@@ -1446,7 +1466,7 @@ He also gave the idea, for the horse's motion, of animating a still
 with a local video model and reading the frames as motion capture.
 It is one of the five routes in section 3.
 
-**Seventeen more**, with the plan in hand:
+**Eighteen more**, with the plan in hand:
 
 | Question     | Decision                                                |
 |--------------|---------------------------------------------------------|
@@ -1467,6 +1487,7 @@ It is one of the five routes in section 3.
 | Where        | A fresh session on Opus 5.5 at high effort              |
 | Reports      | One at each stage, sent once, no answer expected        |
 | Fable effort | The horse at extra high, the look at high               |
+| Scope        | "A complete, fully polished MMO zone"; all of it remade |
 
 His words on the build: "don't wait for me, don't ask me questions,
 don't ask me permission, don't ask me for help." And on my part in
