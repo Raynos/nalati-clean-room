@@ -1,8 +1,9 @@
 # Nalati V2: the plan
 
-> Written by: Claude (Fable 5.2), with Jake, 2026-12-12, at `dcd2961`.
-> One voice, the game director's. It carries Jake's 28 decisions of
-> the same day (section 14). The 179-idea draft is now
+> Written by: Claude (Fable 5.2), with Jake, 2026-12-12, at `0105b53`.
+> One voice, the game director's. It carries Jake's 41 decisions of
+> the same day (section 14) and two cold reads of the gap between an
+> 8 and a 9.5 (section 2). The 179-idea draft is
 > `docs/V2-BRAINSTORM.md` and commits us to nothing. Where the two
 > disagree, this file wins.
 
@@ -42,6 +43,21 @@ serves one of them, and what serves none is cut.
    of the day. The screen can stay quiet because the world is doing
    its job.
 
+**Finished, not bigger.** Jake asked for two things above all:
+fidelity, and daring. Fidelity means that any ten seconds of this
+game can be set beside ten seconds of the best games he named and
+not look like the smaller thing. Where I must choose between one
+more thing and a finished thing, I finish.
+
+**Two things nobody has made.** Daring means two things, which he
+chose. *The camp moves.* Twice in the summer the whole of Aq Bulaq
+strikes its yurts, loads its camels and goes, with every flock and
+every person, in real time, and you ride ahead of it choosing the
+way. *The herd at a full run.* The wild herd turned at a gallop is
+the picture this game will be remembered by, and it is built like
+one. Both are herding, the valley's own work, at the largest scale
+the game has.
+
 **The herder's test.** I ask four questions of anything proposed for
 this game, now or later:
 
@@ -59,30 +75,20 @@ everywhere: not into a yurt, up a crag, behind a waterfall or under a
 mound. Getting down is a decision, and it should change what you owe
 someone: the mares still tied in the thieves' camp, the singer who
 cannot climb. On foot you are slower, lower and half blind in tall
-grass, so getting back up is a relief. Every chapter after the first
-has one designed fight in the saddle and one on foot. A foot fight
-that could be lifted out without the story noticing is wrong, and I
-would sooner redesign the chapter than fill the space with wolves.
+grass, so getting back up is a relief. Over the whole summer the
+fights fall about half in the saddle and half on foot. No chapter
+owes a fight to either side; it gets the ones its story asks for. A
+foot fight that could be lifted out without the story noticing is
+wrong.
 
-## 2. Where V1 stands
+## 2. Where V1 stands, and why an 8 is not a 9.5
 
 V1 is a whole zone: eleven chapters, a fresh save that reaches a
 three-phase boss finished at a gallop, races, kokpar, happenings,
-bounties, and a day cycle that changes what walks the valley. Two
-reviewers scored it 6.16 of 10 on the 56-row rubric.
-
-| Group                | Nalati R1 | Best any room has scored |
-|----------------------|-----------|--------------------------|
-| G, the look          | 6.33      | 7.2                      |
-| W, the zone          | 7.08      | 7.4                      |
-| M, the MMO           | 6.42      | 7.3                      |
-| A, bodies and motion | 5.88      | 6.9                      |
-| U, the screens       | 4.90      | 7.2                      |
-| P, polish            | 6.33      | 6.7                      |
-
-The reviewers gave 8 to the quests, the enemies, the bosses, the hub
-and the zone's identity, and both wanted to ride on into another
-zone. What they marked down:
+bounties, and a day cycle that changes what walks the valley. Its
+review gave it 6.16 of 10. The reviewers liked the quests, the
+enemies, the bosses, the camp and the zone's identity, and both
+wanted to ride on into another zone. What they marked down:
 
 - Both died at level 1 inside five minutes.
 - The horse came late. At fifteen minutes one had reached the
@@ -94,24 +100,39 @@ zone. What they marked down:
 - A bot pressed attack 1,542 times and a skill 17 times.
 - The screens: no loading screen, a crowded HUD, hints left showing.
 
-Five sibling rooms have had a V2 or a V3 and each stopped near 7. In
-864 merged scores across all rooms there is no 9. The pattern in
-their rounds is the same every time. Adding a missing thing moved a
-row by two to four points. How a thing feels in a played moment moved
-by 0.2 or less. Look work cost the most and paid the least. And near
-7, a round lost as many rows as it won.
+Five sibling rooms have had a V2 or a V3 and each stopped near 7.
+One fell from 7.07 to 6.94 after a 912-commit remaster. None of them
+was short of ideas.
 
-My first answer was 179 ideas. A second model read that draft cold
-and forecast 7.7 for it. Its reason is the lesson this plan is built
-on: the draft delivered sights, not acts. A test like "thirty horses
-run beside you and the phone holds its frame rate" can be passed by
-holding the stick forward. Nobody gives a 9 to something they
-watched. They give it to something they did, got wrong, understood,
-and wanted to do again.
+My own first answer was 179 ideas. A second model read that draft
+cold and forecast 7.7 for it, because it "delivered sights, not
+acts". Nobody loves a thing they only watched. The next draft was
+built from acts and was forecast at 8.1. Then Jake's first 28
+decisions widened it, and the forecast went to 8.0.
 
-So this plan is built from acts. It has two of them, riding and
-fighting on foot, and it makes both deep before it makes anything
-wide.
+Jake asked what the gap to 9.5 was, and whether the plan was simply
+timid. I had the question answered twice, cold: by a fresh agent,
+and by the forecaster about its own number. They differ on some
+things. They agree on four, and this plan is rebuilt on those.
+
+1. **Nothing technical is in the way.** Not the 500 m, not WebGL,
+   not the phone. Jake was right about that.
+2. **Bigger is not the cure.** Every widening so far has lowered the
+   forecast. What is missing is fidelity: fewer things, each one
+   finished past the point where anyone can fault it.
+3. **The plan was timid where it counted.** It described a good game
+   and asked for no proof that any part of it was excellent before
+   spreading it across the valley. It left the screens for last. It
+   never took one piece of ground to the final standard.
+4. **The method decides it.** The siblings had no way to tell a 7
+   from a 9 while they were building, so they built 7s with great
+   energy. A studio has one eye on the art, tools, references on the
+   wall and a playtest every day. This plan needs its own version of
+   each before it builds anything.
+
+So this plan changes how the work is judged before it changes what
+is built. Sections 3 to 9 are the game. Sections 10 and 11 are the
+method, and they matter more.
 
 ## 3. The horse
 
@@ -133,6 +154,27 @@ the wind. The same body, drawn more cheaply, is every other horse in
 the valley, so the herd stops reading as toys. The herd is as many as
 a phone can draw with each one a horse, and it reads as hundreds
 through dust, sound and distance.
+
+**Where his motion comes from.** Living things moved by code alone
+have read as mannequins in every room, so his motion starts from
+real horses. Four routes are tried side by side on the same body,
+and the best one wins:
+
+- motion written in code, as V1 does it;
+- a skeleton and gaits keyed in scripted Blender;
+- captured or hand-keyed gaits from a free, openly licensed library,
+  fitted to our own body;
+- motion read from film.
+
+Film means two things. Muybridge photographed the horse's gaits
+side-on in the 1870s and 1880s, and those plates are in the public
+domain: they are the ground truth for footfall. And, at Jake's
+suggestion, a local video model can animate a still of our own
+horse, after which each frame is read for its pose and the skeleton
+is fitted to it, frame by frame. It may look right and it may not.
+The bake-off says, on motion boards beside film of real horses.
+Nothing is bought, and no mesh is generated. The people get the same
+treatment after him.
 
 **His mind.** He does the small things himself. He picks his footing,
 takes a fence you have lined him up for, shortens his stride down a
@@ -243,6 +285,14 @@ never stopped, and turning it is the hardest riding in the game. A
 beginner brings a flock home untidily. A rider brings it home without
 breaking it, and can tell you how.
 
+**The run.** One picture carries this game: the wild herd at a full
+run, and a rider turning it. It is built the way a studio builds the
+shot for its trailer, and then it is played. In chapter 3 you meet
+it. In the Stampede you turn it. In chapter 14 you lose half of it.
+At the last sunrise you bring it across a king's path. It has to
+hold as ten seconds of portrait video beside any console trailer,
+on a phone, and never under 30 frames a second.
+
 ### The pass
 
 A fight from the saddle is a pass: you ride a line by an enemy and
@@ -307,7 +357,7 @@ You are on foot where a horse cannot go: in a yurt, on the leopard
 crags, behind the waterfall, inside the stone circle, in the barrow.
 And you are on foot when you have been thrown. This half of the game
 is the equal of the other. It gets its own depth, its own proof
-(stage 2) and half of the designed fights.
+(stage 3) and half of the designed fights.
 
 **Stances.** V1 has five weapons and ten skills, two to a weapon, and
 its players barely touched the skills. V2 turns each skill into a
@@ -336,14 +386,20 @@ a charge runs onto it. In Breaker's there is no guard at all, only a
 slow blow that nothing made of stone survives. The guards are new
 work: V1's Falcon's Riposte, for one, is a dashing cut today.
 
-The stances are a summer's repertoire, not a menu. They arrive one at
-a time across the first three acts, as V1's skills do, each with the
-enemy that teaches it. The wrong stance is never useless; it is
-slower work, and the fight tells you so. Most fights have more than
-one good answer, by distance and footing, so two players can win the
-same fight differently. And nobody is asked to change weapon and
-stance and read a tell in the same second: a fight is built round one
-weapon's pair, with the other weapons a choice made before it.
+The stances are a summer's repertoire, not a menu. Sabre and spear
+come first and go deep: four stances, proven on a thumb, before
+another is written. The axe, the bow and the javelin get theirs only
+as each proves out; until then each keeps V1's two skills as plain
+moves, and no chapter depends on a stance that does not exist yet.
+They arrive one at a time across the first three acts, as V1's
+skills do, each with the enemy that teaches it.
+
+The wrong stance is never useless; it is slower work, and the fight
+tells you so. Most fights have more than one good answer, by
+distance and footing, so two players can win the same fight
+differently. And nobody is asked to change weapon and stance and
+read a tell in the same second: a fight is built round one weapon's
+pair, with the other weapons a choice made before it.
 
 Each kind of enemy shows what it asks for in how it stands and moves:
 a pack circles, a charger paws and lowers its head, a blade squares
@@ -397,6 +453,23 @@ you change your line because you trust them there. Riders who only
 announced the weather would be extras. These are hands, and they are
 the reason the camp reads as a hub and the valley as shared.
 
+**The camp moves.** Aq Bulaq is its people and its animals, not a
+place. It stands in three places over the summer: by the river,
+where you arrive; on the Sky Meadow, for the high summer; and at the
+bridge, loaded to leave. Twice the whole of it goes. The yurts are
+struck and folded, the felt rolled, the loads roped onto camels with
+the children on top, and the flocks and mares are strung out along
+half the valley. Sarybai gives you the point, because you have the
+fastest horse.
+
+A move is the valley's work at its largest. Which ford. How fast.
+Who rides which flank. What to do about the brink, and about the
+wolves that follow a moving flock. The other riders take the flanks
+you leave them. What arrives is counted and kept: each animal, each
+load, each person dry or wet. The camp you live in afterwards is the
+one you brought through, and the place it left is hearth rings and
+worn ground.
+
 **Calls.** V1's five happenings become calls for riders. A call is
 something you can see or hear from anywhere: a smoke signal, a horn,
 dust, birds going up. Whoever is near rides to it, and that includes
@@ -416,8 +489,9 @@ thing of a rider:
 **Your yurt.** When you bring the camp's mares home in chapter 7, the
 camp raises a yurt for you. It holds your bed, which is how you wait
 for dusk or for night; your chest; the rack where his tack hangs; and
-a wall for what you have won. It is the one home in the game, in the
-one camp. There is no housing system beyond it.
+a wall for what you have won. It is the one home in the game, and it
+moves with the camp: you strike it and pitch it yourself, so home is
+something you carry. There is no housing system beyond it.
 
 **Your name.** The camp's regard for you is one thing, not a set of
 factions, and it is told by what people call you. You arrive as
@@ -469,8 +543,10 @@ all. At the end she sings it.
 **The summer goes on.** After the Khan the valley keeps its days. The
 herd moves pasture with the hour. The board offers three jobs a day
 from a pool. Rival riders slowly better their race times, so yours
-do not stand for ever. Calls keep coming. Nothing here is a checklist
-that empties.
+do not stand for ever. Calls keep coming. The camp goes on moving
+with the grass, between the bridge and the high pasture, and you can
+ride point whenever it goes. Nothing here is a checklist that
+empties.
 
 ## 7. The summer
 
@@ -487,28 +563,37 @@ leaves the valley changed for good.
 | The seals "were already broken". By whom? | What Was Taken         |
 | A Host that rides only by night. Why?     | The Empty Meadow       |
 
+**What it is about.** The Khan says all under this sky is gold, and
+gold is his. He is the thing that stays and owns. A camp owns what
+it can carry and goes where the grass is. The story sets the one
+against the other, and that is why the camp moves in it.
+
 **The story in four acts.** *The rider* (chapters 1 to 4): you
-become one. *The signs* (5 to 8): the stones turn their faces toward
-the Golden Mound, riders in red are on the roads, and the first of
-three seals comes into your hands. *The seals* (9 to 12): the camps
-gather, and you carry home the horn and the heart, only to learn that
-all three were broken before you touched them. *The gold* (13 to 16):
-the riders in red lost their own pasture and have been opening the
-small mounds for grave gold to buy winter fodder. That is what
-loosened his sleep: the stones turned, the Host rode, the storm
-walked. "All under this sky is gold, and gold is mine." Putting the
-gold back lays his riders to rest, but it cannot mend a seal. The
-dead take the wild herd to ride out on at dawn. So you go under the
-mound that night and open the last door yourself, to meet him
-before his riders are mounted.
+become one, at the river camp. *The signs* (5 to 8): the stones turn
+their faces toward the Golden Mound, riders in red are on the roads,
+and the first of three seals comes into your hands. When the stones
+begin to walk at dusk, a bowshot from the yurts, the camp goes up to
+the Sky Meadow. *The seals* (9 to 12): the camps gather on the high
+pasture, and you carry home the horn and the heart, only to learn
+that all three were broken before you touched them. Then the storm
+comes down on the high camp, and the camp comes down through it.
+*The gold* (13 to 16) is told from a camp loaded to leave, at the
+bridge where you first rode in. The riders in red lost their own
+pasture and have been opening the small mounds for grave gold to
+buy winter fodder. That is what loosened his sleep: the stones
+turned, the Host rode, the storm walked. Putting the gold back lays
+his riders to rest, but it cannot mend a seal. The dead take the
+wild herd to ride out on at dawn. So you go under the mound that
+night and open the last door yourself, to meet him before his riders
+are mounted.
 
 Each act ends on something that cannot be undone. *The rider:* one
 stallion chosen out of three, and Marat's mare given back. *The
-signs:* the Watchers lie broken in the Field of Kings, and four
-riders in red are dead by your hand. *The seals:* the council has
-voted to leave the valley at the summer's end, and the grave is
-open. *The gold:* Aq Bulaq has paid for the gold with its own
-pasture, and the running ground is empty.
+signs:* four riders in red are dead by your hand, and the river camp
+is hearth rings. *The seals:* the council has voted to leave the
+valley at the summer's end, the grave is open, and whatever the
+storm took on the way down is gone. *The gold:* Aq Bulaq has paid
+for the gold with its own pasture, and the running ground is empty.
 
 | #  | Chapter                      | Lv | Act       |
 |----|------------------------------|----|-----------|
@@ -530,27 +615,27 @@ pasture, and the running ground is empty.
 | 16 | The Sleeper in Gold          | 20 | The gold  |
 
 Chapters 3 and 4 have swapped places since V1, so the horse comes
-before the bow. Every chapter has one designed fight in the saddle
-and one on foot:
+before the bow. Over the summer the weight falls about half in the
+saddle and half on foot, and no chapter owes a fight to either:
 
-| #  | In the saddle                   | On foot                         |
-|----|---------------------------------|---------------------------------|
-| 1  | Drive a flock home on a mare    | Arrive; no fight yet            |
-| 2  | Ride between wolf and flock     | Wolves in the tall grass        |
-| 3  | Stay on a wild stallion         | A boar on the cliff road        |
-| 4  | Shoot on the beat at a gallop   | Hunt on foot with the bow       |
-| 5  | A running fight up the valley   | Two red scouts at the hut       |
-| 6  | Ride down what Aqqanat marks    | Climb to the eyrie; leopards    |
-| 7  | Cut the mares out of the drive  | Their camp; the leader's duel   |
-| 8  | Ride rings round walking stone  | The Captain inside the circle   |
-| 9  | A kokpar the Host rides into    | The bout in the ring            |
-| 10 | A night fight along the ridge   | Kara Bek, unhorsed, at the cairn|
-| 11 | Bring Saule across by night     | The climb behind the waterfall  |
-| 12 | Pass under the Storm Walker     | Thrown, until he comes back     |
-| 13 | Run the gold home past the dead | Back to back at the small mound |
-| 14 | Turn the herd from the mound    | Hold the barrow mouth           |
-| 15 | Through the Forty to the door   | The barrow and its Guardian     |
-| 16 | Ride a king down at sunrise     | The Khan in the gold chamber    |
+| #  | Leans  | The fight, or the work, that matters               |
+|----|--------|----------------------------------------------------|
+| 1  | Saddle | Drive a flock home on a borrowed mare              |
+| 2  | Foot   | Wolves in the tall grass, wind in your face        |
+| 3  | Saddle | Stay on a wild stallion                            |
+| 4  | Saddle | Shoot on the beat at a gallop                      |
+| 5  | Saddle | A running fight up the valley                      |
+| 6  | Foot   | The climb to the eyrie; leopards on the crags      |
+| 7  | Both   | Cut the mares out; then their camp, on foot        |
+| 8  | Both   | The Captain inside the circle; then the move up    |
+| 9  | Both   | A kokpar the Host rides into; the bout in the ring |
+| 10 | Saddle | A night fight along the ridge                      |
+| 11 | Foot   | The climb behind the waterfall                     |
+| 12 | Saddle | Under the Storm Walker; then the move down         |
+| 13 | Both   | Run the gold home; back to back at the small mound |
+| 14 | Saddle | Turn the herd from the mound                       |
+| 15 | Foot   | The barrow and its Guardian                        |
+| 16 | Both   | The gold chamber; a king ridden down at sunrise    |
 
 ### The five new chapters
 
@@ -566,14 +651,15 @@ names. In the camp there is gold that came out of a grave. The camp
 raises your yurt.
 
 **9. Feast of Four Roads.** Sarybai's knot goes out by all four
-roads and the camps come in. The other riders the player has been
-passing all summer are now guests at the fire. The chapter is the
-council, not a programme of games: the elders argue whether to leave
-the summer pasture, and they vote to go at the summer's end. There is
-one bout in the ring and one kokpar, you ride for Aq Bulaq, and the
-leader of the riders in red rides against you under truce. The Host
-comes down off the ridge into the middle of the game. Someone has to
-answer it, and that is why you go up the ridge.
+roads and the camps come in, up to the high pasture where Aq Bulaq
+now stands. The other riders the player has been passing all summer
+are guests at the fire. The chapter is the council, not a programme
+of games: the elders argue whether to leave the summer pasture, and
+they vote to go at the summer's end. There is one bout in the ring
+and one kokpar, you ride for Aq Bulaq, and the leader of the riders
+in red rides against you under truce. The Host comes down off the
+ridge into the middle of the game. Someone has to answer it, and
+that is why you go up the ridge.
 
 **11. The Verse No One Sings.** Saule knows there is a last verse to
 the song of Altyn Khan and does not know the words. They are cut in
@@ -590,13 +676,13 @@ fold it into chapter 10.
 **13. What Was Taken.** With all three seals in hand and broken,
 Sarybai goes with you to the riders in red for the gold. Their
 leader will not give it up, and has a reason: the gold is their
-winter. So Aq Bulaq pays for it. Sarybai offers its own lower
-pasture and a share of the mares you brought home, in front of both
-camps, and the four dead are spoken of. Then the gold has to cross
-the Field of Kings at dusk with the dead riding after it, and the
-two of you carry it. At the small mound you fight back to back on
-foot while it is laid down. The riders in red ride with the valley
-from here.
+winter. So Aq Bulaq pays for it. Sarybai offers the river pasture,
+for good, and a share of the mares you brought home, in front of
+both camps, and the four dead are spoken of. Then the gold has to
+cross the Field of Kings at dusk with the dead riding after it, and
+the two of you carry it. At the small mound you fight back to back
+on foot while it is laid down. The riders in red ride with the
+valley from here.
 
 **14. The Empty Meadow.** The dead ride bone, and bone cannot go
 out under the sun. To leave the valley at dawn the Forty need living
@@ -608,10 +694,30 @@ stallions go under. Yours stops at the door, looks at the herd, and
 comes back to you. The stallions are alive under the mound until
 sunrise, which is why you go down tonight.
 
+### The two moves
+
+**The move up** ends chapter 8. It is dusk, the stones are walking
+in the Field of Kings, and the river camp cannot stay beside them.
+Everything goes up the Coiling Dragon road to the Sky Meadow. It is
+the first time you see what a camp is when it is not standing. You
+ride point on a horse who has learned the steep path. It is long,
+slow herding with one hard place, the ford, and one frightening one,
+the switchbacks above the brink with sheep. It should feel like
+relief: the higher you climb, the more light is left. That night you
+pitch your own yurt on the high pasture with the valley dark below.
+
+**The move down** ends chapter 12. It is night and the Storm
+Walker's weather is on the meadow. There is no time to strike the
+camp properly, and what gets loaded is what you and the other riders
+can reach. Foals scatter. The switchbacks run with water. This is
+Storm Front at the size of the whole camp, on a horse who no longer
+shies at thunder, and you cannot bring all of it. What is lost on
+the way down is not given back.
+
 ### The first fifteen minutes
 
-The reviewers play fifteen minutes by hand before anything else, so
-this is the most important stretch of the game. In V1 it is two wolf
+A player decides inside fifteen minutes whether to stay, so this is
+the most important stretch of the game. In V1 it is two wolf
 hunts and an archery drill on foot. In V2, with times as targets:
 
 - **0:00.** The river, below the camp. Marat the shepherd has a hurt
@@ -653,19 +759,20 @@ breaks out of the mound, you whistle, and the fight ends at a gallop
 at sunrise. V2 adds no new system to it. It asks for each thing the
 summer taught, once. On foot in the gold chamber, the stances,
 against a king who uses every weapon. Then the whistle, and he comes
-through
-the falling earth, and the wild herd comes out of the mound behind
-him. The line, to stay with a king across the Field of Kings. The
-still moment, for the bow at a full gallop. The pass, for the lance.
-And the horn you took from the Host: the riders you helped all
-summer answer it, the riders in red among them, and together you
-turn the freed herd across the Khan's path. Then the sun clears the
-snow range.
+through the falling earth, and the wild herd comes out of the mound
+behind him. The line, to stay with a king across the Field of Kings.
+The still moment, for the bow at a full gallop. The pass, for the
+lance. And the horn you took from the Host: the riders you helped
+all summer answer it, the riders in red among them, and together you
+turn the freed herd across the Khan's path at the river, at the ford
+where you drove a dozen sheep in your first minute. The camp is on
+the road above it, loaded to leave, and sees all of it. Then the sun
+clears the snow range, and nobody leaves.
 
 The five set pieces the zone description asks for are the wild herd
 at a run, the stones waking at dusk, the host on the ridge, the giant
-in the storm, and that sunrise. Each must hold as a ten-second clip
-shot in portrait.
+in the storm, and that sunrise. The two moves make seven. Each must
+hold as a ten-second clip shot in portrait.
 
 ## 8. What you see and hear
 
@@ -700,6 +807,15 @@ plan adds is what the picture has to do for the player:
 - **Go beyond the edge.** The play space is 500 m. The world you see
   is twenty kilometres of steppe and range, painted in layers.
 
+**A picture to match.** Before any ground is finished there are
+twelve key frames: the valley as it should look on a phone, at each
+place and hour that matters, painted up from V1's own renders. With
+them goes one page that says what the hand is: the edges, the
+palette at each hour, how far detail goes at 2 m and at 2 km. Every
+later frame is judged against the key frames and against the last
+build, by a reviewer who sees only pictures. The key frames are
+targets and are never shipped.
+
 **The sound** is all made in code already, with no audio files and a
 music director (`src/audio/audio.ts:1-8`), and that is what lets the
 hoofbeat be the drum. Each gait has its beat on each ground: grass,
@@ -708,6 +824,15 @@ you are riding, sparse at a walk and full at a gallop, so the music
 is something you play by riding. On foot the music thins to breath,
 grass and the thing you are listening for. Saule plays at the fire,
 and the tune she plays there is the one the last chase runs to.
+
+Jake has opened two doors here. Recorded sound may join the sound
+made in code: real hooves, real breath, a real dombra, from free and
+openly licensed sources only, each credited. And voices and music
+may be generated, if they are good. Nobody who builds this game can
+hear it. So nothing generated goes in on an agent's word: each
+candidate goes on a listening page for Jake and stays out until he
+has passed it. And every sound that carries a warning has a twin you
+can see, because many phones are muted.
 
 **The screen.** In the saddle on open ground the screen shows the
 valley and almost nothing over it. A thing appears when it is needed
@@ -748,14 +873,20 @@ are an old idea that many games share. Nalati's are its own: ten of
 them, each named from one of V1's ten skills, two to a weapon, keyed
 to what a herder would meet.
 
-**From the README and the zone description I bent five things.**
+The same games, with Red Dead Redemption 2 for the horse, are the
+wall this one is judged against (section 11). That is a comparison
+of finish, weight and life, never of style. Nalati stays a painted
+steppe.
+
+**From the README and the zone description I bent six things.**
 
 1. *"With a ranged weapon in hand the game goes first person."* On
    foot this stays. In the saddle it puts the camera in the rider's
    eyes for the one thing the zone is named for, and you stop seeing
    horse and rider (`src/actors/player.ts:372,538`). In the saddle
    the bow and the javelin keep a close third-person view over the
-   shoulder.
+   shoulder. Jake knows the final review may mark the camera down
+   for it, and chose it.
 2. *"Levels 1 to 15, levelled by fighting"*, and *"a final boss ...
    at level 15"*. Levels 1 to 20, the Khan at 20. Fighting still
    levels you through every band, and the valley's other work pays
@@ -768,10 +899,16 @@ to what a herder would meet.
    round an open ride.
 5. *"Kokpar, races and a courier ride."* All three stay. I add no
    further sports.
+6. *Everything made in code.* V1 ships no model, motion or sound
+   file. V2 may carry real motion and recorded sound from free,
+   openly licensed sources, and generated voice and music that Jake
+   has passed. Bodies are still ours, made in code or in scripted
+   Blender, and no mesh is generated.
 
-Everything else in both files stands: the 500 m cube, the four
-roads, the biomes, the five set pieces, the real places, the gouache,
-the weapons, the enemies, the dungeon, the boss in gold.
+Everything else in both files stands: the 500 m cube, which Jake
+calls a hard limit; the four roads, the biomes, the five set pieces,
+the real places, the gouache, the weapons, the enemies, the dungeon,
+the boss in gold.
 
 **From the brainstorm**, by its group letters:
 
@@ -780,16 +917,20 @@ the weapons, the enemies, the dungeon, the boss in gold.
   directional skill chains; layout editors; a second and third
   currency; any housing beyond one yurt.
 - *Brought back, because they fit:* a yurt of your own and the
-  camp's name for you; puzzles and climbing on foot; and every one
-  of V1's collectibles, with more kinds added.
-- *Folded into ordinary work:* the method group (A) and the proof
-  group (L). Measuring, playing by hand and cutting are how the work
-  is done, not features.
+  camp's name for you; puzzles and climbing on foot; every one of
+  V1's collectibles, with more kinds added; and its method (the
+  corner, the floors, the swarm), which my last draft folded away as
+  "ordinary work" and should not have.
 - *Kept, and rebuilt:* the first fifteen minutes (B), the camera
   (C), fair fights with turns and tells from D, the horse (E), the
   riders, chat and calls from F, one wind, the grass and the painted
   forms from I, the quiet screen and the loading screen from J, and
   the hoofbeats from K.
+
+**From the last draft of this plan I cut** the fight owed to each
+half of every chapter, ten stances built at once, the stage that
+left every screen for the end, and the table of 56 review rows. The
+build is not steered by them.
 
 ## 10. How it is built
 
@@ -867,197 +1008,250 @@ switch names what a phone gets; today a sharp phone is handed `high`
 gives Jake a link that opens the current build on his, and the build
 records its own frame times for him to send back.
 
-**Proof.** There is no gate script today. `pnpm gate` runs the type
-check, the tests, the build, and a headless run that replays
-recorded rides and fights, compares the feel numbers to their bands,
-and takes fixed shots. It proves nothing about feel. Feel is proved
-by a person, or a fresh agent playing blind with real input at 402
-by 874, and never by the builder.
+**The camp** is data too. A site is a layout of the same yurts and
+people. A yurt is a kit of parts that can be struck and pitched. A
+move is a route with loads, animals and people on it, and it is
+driven by the same field of pressure as a flock.
+
+**Files.** V1 ships none. V2 adds a short, checked line for each
+kind: a Blender script to a GLB to a turntable; motion clips to the
+gait model's pose tables; recorded sound to compressed files. Every
+file that was not made here has its source and licence in
+`docs/CREDITS.md`.
+
+**Proof** has three instruments, and section 11 says who uses which.
+There is no gate script today. `pnpm gate` is the first instrument:
+the type check, the tests, the build, and the machines of stage 1,
+which replay recorded rides and fights, scan for snags, assert that
+the lens is inside nothing, and compare the feel numbers to their
+bands. Machines prove that nothing is wrong. They prove nothing
+about feel.
 
 **Saves** follow `docs/SAVES.md`. The chapter swap and the new
 chapters are written so that no save moves backwards.
 
 ## 11. The order of work
 
-Ten stages. Each ends on a better game than the one before, and each
-ends with a push to GitHub. The first three are small on purpose.
+The last draft built a lap on V1's art and then spread. That is how
+the siblings reached 7: nothing was finished before it was copied
+across the valley. This order finishes one small place first, proves
+the two crafts and the two showpieces small, and only then spreads,
+an act at a time, never below the standard of that first place.
 
-**How it runs.** Jake has said to build without waiting for him once
-he has approved this plan. At each gate I send him clips, comparison
-boards and a link to the build, and carry on with whatever does not
-depend on his answer. I stop for him only when there is a real choice
-to show: two horse bodies, three coats, two thumb layouts. The
-reviews are mine to run: a Codex reviewer and an Opus reviewer,
-started fresh under `hc`, given the build and the rubric and nothing
-else. I work with at most five helpers at once, of which at most two
-are Fable; the rest are Opus.
+**Who judges.** Three instruments, each for what it can perceive.
 
-**0. Clear the ground.** Fix only what stands in the lap's way: the
-snags, the camera inside things, the stretched lens, key names on a
-phone, the rescue from deep water, the two winds and the missing
-phone tier (appendix A, items 5, 6 and 13 to 17). The other ten are
-fixed in the stage that reaches them. Build `pnpm gate` and the link
-for Jake's phone. Measure V1's feel numbers into `docs/FEEL.md`. Turn
-appendix B into a sheet with one line for each rubric row. Find the
-review procedure that produced `docs/REVIEW-R1.md` and run it on the
-V1 pin `62b9bfe` with my two reviewers: they must land within 0.3 of
-6.16 before anyone trusts them. *Done when* each of the seven is
-shown fixed in a played capture.
+- *Machines* prove that nothing is wrong: no snag, no lens inside
+  anything, no error, no frame under the floor, no foot that slides.
+- *My own reviewers* judge what can be seen in stills, frame strips
+  and screens, and what can be found out by playing with real input
+  at 402 by 874. They are one Codex session and one Opus session,
+  started fresh under `hc` each time, shown the build, the reference
+  pack and a brief written in this room, and nothing else. They do
+  not give scores. They are shown ours beside the reference and
+  asked one question: what makes ours the smaller thing? A bar is
+  met when what they can name is taste and not fault.
+- *Jake's thumbs* judge feel, sound and touch, on his phone, at the
+  three big gates, when he is around. Nobody else here can. I do not
+  wait for him.
 
-**1. One lap.** One circuit of about 300 m: the bridge, the River
-Road, the corral gate, the river bank, and back. On it: the horse's
-body and gaits, made by whichever route wins the bake-off, and the
-rider on him; line and gait under the thumb; the riding camera;
-hooves on every ground; grass that answers the one wind and his
-feet; the quiet screen. The ground keeps V1's art for now. Nothing
-else in the game is touched.
+The review that gives the final number is none of these. Jake has
+ruled that I do not use it, its procedure or its rows while
+building. It comes afterwards, as it is.
 
-> **Gate 1: another lap.** Blind players ride it and I send Jake the
-> lap, the two horse bodies side by side, and the numbers. It passes
-> if nothing about the horse reads as a toy at 5 m, if a first-time
-> rider takes a second lap unasked, and if the frame rate holds. If
-> three rounds cannot pass it, I say so plainly, show the best
-> attempt beside the alternatives, and build nothing on top of it.
+**How it runs.** Jake has said to build without stopping for him.
+At each gate I send clips, side-by-side boards, a link to the build
+and what the stage cost; then I carry on. The weekly limit is the
+only stop. I work with at most five helpers at once, of which at
+most two are Fable; the rest are Opus. No session both builds a
+thing and judges it. Each stage ends on a better game than the one
+before, and with a push to GitHub.
 
-**2. One job, one fight, and the getting down.** On the same lap.
-*The job:* bring a flock through the gate, then a mare and her foal,
-then stop one wolf with one pass. *The fight:* on foot in the grass
-by the river, with the sabre and the spear only, four stances,
-against one mixed encounter: a pack and a man with a blade. The
-other six stances are not written until these four are proven on a
-thumb. *The getting down:* a rough chapter 7 on V1's valley with
-rough figures: cut the mares out, see the ones still tied, choose
-where to leave the horse. The animals' moment of noticing and the
-enemies' moment of intent get the animation and the sound. Two more
-looks ahead are cheap and use V1 as it stands: the bow from the
-saddle on the existing Khan chase, in portrait, with the sound on and
-off; and a herd in a storm on a phone that has been running for ten
-minutes.
+**0. The instrument.** Before anything is built, the means of
+telling good from excellent.
+
+- The reference pack: stills and short clips of the reference games
+  at phone size, sorted by bar. Horses and riders, grass and wind,
+  weather, faces, fights, screens. It lives outside the repo and is
+  never shipped.
+- The reviewers' brief, and appendix B turned into a ledger with one
+  line for each bar and the evidence for it.
+- The twelve key frames and the page that goes with them.
+- A link that opens the current build on Jake's phone, and a build
+  that records its own frame times.
+- V1's feel numbers, measured into `docs/FEEL.md`.
+- The seven faults that stand in the corner's way (appendix A).
+
+*Done when* my reviewers, shown V1 beside the references, have said
+in plain words what makes V1 the smaller thing on every bar. Their
+list is the corner's work list.
+
+**1. The machines.** Built once, and run on every build from here
+on.
+
+- A stuck scan: from every two metres of ground, eight directions,
+  mounted and on foot.
+- An assert, every frame, that the lens is inside nothing.
+- A swarm: two hundred bot runs from a new save, with every error
+  and every trap logged.
+- A recorder of the time between things worth noticing on a ride.
+- A turntable for every body at three distances, and motion boards:
+  frame strips with the foot's slide measured in centimetres.
+- Real input recorded and replayed, and a save at the door of every
+  fight, so anyone can arrive anywhere in two minutes.
+- A ten-second portrait clip of each set piece, cut on every build.
+- A page where two builds sit side by side unnamed, and a listening
+  page for Jake.
+
+*Done when* `pnpm gate` runs all of it on V1, and V1 fails it for
+the reasons we already know.
+
+**2. The corner.** Eighty metres at the river: the bridge, the ford,
+the first bend of the River Road and the corral gate. In it: you,
+Marat, his mare, a dozen sheep, one wolf, and one rider on the far
+bank. Around it: the title, the loading screen and the HUD. Every
+part of it is taken to the final standard at once: ground, grass,
+water, light at four hours, bodies, motion, sound, the hands, the
+screen. The horse's bake-off is here, and the mare is the same body
+the stallion will be. Nothing else in the game is touched.
+
+> **Gate 1: beside the references.** Each bar the corner can show
+> is put to my reviewers beside its reference, and the machines must
+> be clean. Jake gets the corner on his phone. If a bar is not met I
+> change the approach, not the polish, and go again: five rounds at
+> most. After five I spread from the best version, and every
+> shortfall stays on the ledger with its picture. The corner is then
+> frozen as the reference for everything after it.
+
+**3. Two crafts and two showpieces, small.** On and around the
+corner. *The job:* a flock through the gate, then a mare and her
+foal, then one wolf stopped with one pass. *The fight:* on foot by
+the river with sabre and spear only, four stances, against a pack
+and a man with a blade. *The getting down:* a rough chapter 7 on
+V1's valley: cut the mares out, see the ones still tied, choose
+where to leave the horse. *The move:* one yurt struck, loaded and
+pitched a hundred metres on, with a dozen animals and two riders.
+*The run:* sixty horses at a full run on V1's Sky Meadow, turned
+once, on a phone that has been running for ten minutes. One more
+look ahead uses V1 as it stands: the bow from the saddle on the
+existing Khan chase, in portrait, with the sound on and off.
 
 > **Gate 2: does it carry over.** For the job, a second gate
 > approached from another side, with the horse's help and the camera
 > unchanged: can the player say where the mare will turn before she
 > does? For the fight: can the player say when changing stance was
 > worth the time, and can two players win the same fight two
-> different ways? Naming the right stance for a species would only
-> show a memorised table. For the getting down: ask what made them
-> leave the horse. If the answer is "the game told me to", section 1
-> is not working yet. If nothing carries over in a half, that half
-> has no skill in it yet, and stage 3 does not start.
+> different ways? For the getting down: ask what made them leave the
+> horse. If the answer is "the game told me to", section 1 is not
+> working yet. For the showpieces: does each hold as a clip, and
+> does the phone hold its floor? A half with nothing that carries
+> over has no skill in it yet, and stage 4 does not start on it.
 
-**3. The rider: chapters 1 to 4.** The opening, from the river to
-the named stallion and the bow, with the ground along its route
-built to the final look, and Marat, Sarybai, Erbol and Kozhakhmet as
-finished people. The loading screen, the title, and the faults on
-this route (appendix A, items 1 to 4, 7 and 12) belong to this stage.
+**4. The opening, and the screens.** Chapters 1 to 4, from the river
+to the named stallion and the bow, on ground at the corner's
+standard, with Marat, Sarybai, Erbol and Kozhakhmet as finished
+people. The screens are designed here, as a product and not as
+delivery work: the HUD, the map and minimap, the journal, the bag,
+the sheet for rider and horse, the shop and the settings, in
+portrait, in landscape and on a desktop. V1 lost more on its screens
+than anywhere, and a still shows a screen better than it shows
+anything else.
 
-> **Gate 3: strangers.** My two reviewers play the first fifteen
-> minutes alone and score only the rows an opening can show, named
-> before they start. Jake gets the build and a clip. What the
-> reviewers tried, understood and wanted to do again decides what
-> the next stages spend on. A row in scope under 9 has its work
-> redone before the valley gets it.
+> **Gate 3: strangers.** My reviewers play the first fifteen minutes
+> alone, by hand, and Jake plays them if he is around. What they
+> tried, understood and wanted to do again decides what the later
+> stages spend on. Anything that fell below the corner is redone
+> before the valley gets it.
 
-**4. A valley that calls.** The five-minute loop, everywhere a rider
+**5. A valley that calls.** The five-minute loop, everywhere a rider
 goes between chapters: the other riders and their chat, the people's
 days, the five calls, the three races with rivals and ghosts,
 kokpar's second match, the board, your yurt, your name, the things
-to find, the song. The valley floor, the camp and the Sky Meadow are
-brought to the opening's standard as this is built.
+to find, the song. The valley floor, the river camp and the Sky
+Meadow are brought to the corner's standard as this is built.
 
-**5. The signs: chapters 5 to 8.** The courier ride, Aqqanat and the
-crags, the riders in red, the stones. Climbing and the first puzzle
-arrive here. Each chapter's ground is brought to the standard as it
-is reached, and its enemies get their bodies.
+**6. The signs: chapters 5 to 8, and the move up.** The courier
+ride, Aqqanat and the crags, the riders in red, the stones, and then
+the whole camp up the Coiling Dragon road. Climbing and the first
+puzzle arrive here.
 
-**6. The seals: chapters 9 to 12.** The feast, the ridge, the verse
-behind the waterfall, the Storm Walker.
+**7. The seals: chapters 9 to 12, the run, and the move down.** The
+feast on the high pasture, the ridge, the verse behind the
+waterfall, the Storm Walker, and the camp brought down through his
+weather. The run reaches its full size here.
 
-**7. The gold: chapters 13 to 16.** The wager, the empty meadow, the
+**8. The gold: chapters 13 to 16.** The price, the empty meadow, the
 barrow, the Khan. The two side stories are finished here, since both
-pay off in the ending. A save is kept from a real run at the start of
-each level band, so anyone can play a late fight by hand.
+pay off in the ending.
 
-> **Gate 4: the middle and the end.** From those saves my reviewers
-> play by hand one call, one race, a kokpar match, a fight in the
-> saddle and a fight on foot in each band, and the last fifteen
-> minutes. This is the first true word on the shared valley and the
-> late game. An opening cannot give it.
-
-**8. Every screen.** Map, minimap, journal, bag, character, tack,
-shops, chat, settings, the desktop layout, the landscape layout,
-hints, saves. These are plain delivery work and they are where V1
-lost the most points, so they get a whole stage and a finished
-standard of their own. Appendix A's items 8 to 11 are fixed here at
-the latest.
+> **Gate 4: the middle and the end.** From the saves at each fight's
+> door, my reviewers play by hand one call, one race, a kokpar
+> match, both moves, a fight in the saddle and a fight on foot from
+> each act, and the last fifteen minutes. Jake plays what he likes.
 
 **9. Proof.** Two full runs by hand on a phone-sized screen from a
-new save to the song. A storm on Jake's phone for ten minutes. Then
-the full review by my two reviewers, of all of it.
+new save to the song. A clean swarm. The run and a storm on Jake's
+phone for ten minutes each. Every line of the ledger closed, or
+written down as short. Then the game goes to its final review,
+which I neither run nor prepare for.
 
-The look is never built ahead of the game. Ground is finished when
-the play on it is. The siblings show what the other order costs: one
-fell from 7.07 to 6.94 after a 912-commit remaster.
+In every act, ground is finished when the play on it is, and never
+ahead of it. If the weekly limit or the standard stops the build
+part-way, the acts that are done are done to the corner's standard,
+and the chapters after them are V1's, still playable to the end.
 
 V1 cost about $301. Two siblings have each spent $1,100 to $1,200
-and sit near 7. This plan is larger than either. Each stage's report
-to Jake says what was built and what it cost in time.
+and sit near 7. This plan is larger than either, and the corner
+alone may cost what a sibling's whole remaster did. Each gate's
+report says what was built and what it cost.
 
 ## 12. The number
 
-Jake's target is 9.5. I will build to it and I will not promise it.
+Jake's target is 9.5. It will be given by reviewers I do not use and
+rows I do not steer by. I will build to it and I will not promise
+it.
 
-Two cold forecasts exist, both from the second model. It put the
-179-idea draft at 7.7. It put the narrower version of this plan, in
-which fighting on foot was small, at 8.1 in a range of 7.6 to 8.6,
-and said the opening "could earn an individual 9". It named three
-things that hold the rest down: whether a player can tell cause from
-effect when thumb, horse and camera share the reins; whether the
-middle of the game keeps the opening's quality; and everything an
-opening cannot show.
+What I can tell him straight:
 
-Jake's decisions since then make the game wider: fighting on foot as
-an equal, sixteen chapters, a yurt, climbing. The same reader puts
-this version at 8.0, in a range of 7.4 to 8.7. The top of the range
-went up, because the longer story has more human material in it: a
-home earned by bringing the mare back, and the people who took her
-won over. The middle went down a little, because the plan now owes
-thirty-one designed fights, ten stances and five more chapters, all
-at one standard. Its sharpest point: gate 2 tests each craft on its
-own, and the expensive bet is that they feel better together. That
-is why a rough chapter 7 is now in stage 2.
+- The forecaster read three drafts and said 7.7, 8.1 and 8.0. Those
+  are readings of the design, and assume it is delivered as written.
+- A second reader priced the last draft by what the sibling rooms
+  delivered against their own plans, and said 7.3. It also found
+  that those reviewers have not yet given a 9 to anything, in any
+  room.
+- Both said that nothing technical prevents a 9.5, and that the
+  thing missing was a way to see a 9 while building one.
 
-No forecast reaches 9.5. The plan's answer is to prove each half
-small before spreading it (stages 1 and 2), and to build the rest an
-act at a time.
+Jake has decided that the reviewers stay as they are, and that the
+build is not to be shaped to them. So this plan makes a plainer bet.
+A game that holds beside the best games, ten seconds at a time, is
+the only thing that could earn a number nobody has earned yet. If it
+holds and the number still does not come, he has the game he asked
+for. If it does not hold, no number was coming.
 
-The arithmetic is hard. Two rows are scored only on a real phone.
-The map row is capped at 8 by the rubric. For the rest to average
-9.5, more than half of all rows must be a 10 and the others a 9. A
-zone or MMO row that reviewers could not play by hand is capped at
-6, so every chapter has to be reachable by them.
-
-No reviewer pair has ever agreed on a 9 for anything. That may be
-the rooms, or it may be the reviewers. Gate 3 is the first real
-evidence. It speaks only for the opening. But if the best fifteen
-minutes I can make earns 8s, a 9.5 for the whole is not coming by
-this road, and I will say so to Jake then, with the scores.
+The first evidence is gate 1. If five rounds cannot make eighty
+metres hold beside the references, I will say so to Jake then, with
+the pictures side by side.
 
 ## 13. Still open
 
-Three things are not settled by Jake's answers.
-
-1. **The go.** He asked to see this plan before the build starts.
-2. **His phone.** Nothing here can be measured on an iPhone without
-   him. The build goes on without waiting, and whatever he sends
-   back is acted on when it arrives.
-3. **The push.** He asked for a push at the end of each stage. The
-   first push is at the end of stage 0.
+1. **The go.** Jake asked to see the plan before the build starts.
+2. **His phone.** Stage 0 gives him a link. He has said he will play
+   at the big gates if he is around, and that I am not to wait.
+3. **The video model.** His suggestion for the horse's motion needs
+   a local model that turns a still into video. This machine has
+   Comfy with an image-to-video workflow and no video weights. I
+   will fetch open weights in stage 2, unless he names the model he
+   meant.
+4. **Generated voice.** It ships only after he has heard it. Until
+   then the people speak in text.
 
 ## 14. What Jake decided
 
-On 2026-12-12, in answer to 28 questions. His words are quoted where
-he wrote his own.
+On 2026-12-12, in two sittings. His words are quoted where he wrote
+his own. Where the second table differs from the first, the second
+wins.
+
+**The first 28**, before the gap was read:
 
 | Question          | Decision                                        |
 |-------------------|-------------------------------------------------|
@@ -1092,15 +1286,44 @@ he wrote his own.
 
 On the new chapters he added that the forty riders and the leopard
 and the snow should be optional side quests if they do not fit the
-main line. Both are, in section 6. Reviews use Codex's default model
-and Opus.
+main line. Both are, in section 6.
+
+**Thirteen more**, after the gap was read:
+
+| Question            | Decision                                            |
+|---------------------|-----------------------------------------------------|
+| Spend               | Gate by gate, autonomous; the weekly limit stops it |
+| Fixed rules         | Real motion and recorded sound, yes; I source them  |
+| Play space          | "500 by 500 by 500 is a hard MMO limit"             |
+| Final judge         | The final reviewers, as they are                    |
+| Bigger how          | Fidelity and daring; not length, not more systems   |
+| His thumbs          | The big gates if he is around; never wait for him   |
+| Daring              | The camp moves; the herd at a full run              |
+| Breadth             | Keep the story, drop the quotas                     |
+| Bow in the saddle   | Third person, and take the miss                     |
+| In-build reviews    | No shard-showcase reviewers during the build        |
+| The line            | Own judges, no rubric at all                        |
+| Paid assets         | Free sources only                                   |
+| Generated sound     | "You can generate voice and music if it's good"     |
+| If the corner fails | Five rounds, then move on                           |
+
+He also gave the idea, for the horse's motion, of animating a still
+with a local video model and reading the frames as motion capture.
+It is one of the four routes in section 3.
 
 ## 15. Rules for every session
 
 - Ask the herder's test before building anything not in this plan.
-- The builder never grades its own work.
+- Finish before adding. Nothing spreads until the corner is frozen,
+  and nothing after it may be worse than it.
+- The builder never judges its own work, and no session does both.
+- The shard-showcase reviewers, their procedure and their rows are
+  not used during the build, and that folder is not opened.
+- My reviewers compare against the references and the bars. They do
+  not score.
 - Proof is a played capture by real input at 402 by 874 on
-  `?tier=phone`, then landscape, then desktop. A bot proves reach.
+  `?tier=phone`, then landscape, then desktop. A bot proves reach
+  and absence, never feel.
 - Motion is never judged from a still.
 - A number from research is a starting value. The tuned value goes
   in `docs/FEEL.md`.
@@ -1108,8 +1331,12 @@ and Opus.
 - No stand-ins. A thing not at the standard is cut, and the cut is
   written down.
 - Methods, not signs: nothing a player could name as another game's.
-- Look work follows the graphics bible, and never runs ahead of
-  play.
+- The play space is 500 m. It does not grow.
+- Free and openly licensed sources only, each credited in
+  `docs/CREDITS.md`. No generated mesh. No generated sound ships
+  until Jake has heard it.
+- Look work follows the graphics bible and the key frames, and never
+  runs ahead of play.
 - One browser session, closed after each look; ports 26183 and
   26184; no iOS Simulator.
 - Saves keep their `nalati.` keys. Nothing calls
@@ -1120,40 +1347,56 @@ and Opus.
 
 ## 16. Risks
 
-- **Two halves become two games.** This is the largest risk Jake's
-  decisions add. The answer is in section 1: one habit, and the
-  getting down and getting up between them. If a chapter's foot
-  fight could be lifted out without the story noticing, it is wrong.
+- **The corner never holds.** Eighty metres may not reach the
+  references in five rounds. Then the plan spreads from something
+  short of its own standard, knowingly, and says so.
+- **My own judges flatter me.** Reviewers I brief are easier to
+  please than strangers. They are started fresh, shown the
+  references first and asked for faults, not scores, and Jake's
+  thumbs outrank them. It is still the weakest joint in the method.
+- **Nobody here can hear or feel.** Sound, touch and the frame rate
+  of a real phone rest on Jake being around. Where he is not, those
+  go to the final review unjudged.
 - **The horse does not come alive.** Living things made in code have
-  read as mannequins in every room. It is the first thing built and
-  the first gate.
+  read as mannequins in every room. He is the first thing built, by
+  four routes at once.
+- **Motion read from video is wrong.** A generated horse may move
+  like no horse. Muybridge's plates are the check, and the route is
+  dropped if it fails them.
+- **Two halves become two games.** The answer is in section 1: the
+  getting down and the getting up. If a chapter's foot fight could
+  be lifted out without the story noticing, it is wrong.
 - **Stances turn into a lock and key.** If each enemy has one right
   stance, the player learns a table, not a craft. Fights need more
   than one good answer, and gate 2 tests for that on four stances
   before the other six are written.
+- **The move is a second game.** It is herding at scale or it is
+  nothing. It is proven with one yurt and a dozen animals in stage 3
+  before any chapter leans on it.
+- **The run sinks the phone.** It is proven at sixty horses on a
+  warm phone in stage 3, and it grows only as far as the floor
+  allows.
 - **The player cannot tell why.** Thumb, horse and camera all act on
   the line. If cause and effect blur, there is nothing to learn.
 - **Herding is fiddly on a thumb.** It may need the horse to help
   more than I expect. Gate 2 finds that out on one flock.
 - **Sixteen chapters at one standard.** It is nearly half as much
-  story again as V1, with thirty-one designed fights. Building an
-  act at a time, each on finished ground, is how it stays even. If
-  time runs short the side stories go first, then the after-game.
-- **The middle thins out.** Section 6 gives each call its own ask,
-  and gate 4 plays the middle by hand.
-- **The breadth rows are left behind.** Stage 8 is theirs alone.
+  story again as V1. The order of work lets the build stop after any
+  act and still be a whole game. If time runs short the side stories
+  go first, then the after-game.
 - **The still moment may be too fine for a phone.** It is a bonus
   and never a tax. If thumbs cannot find it, the window widens.
-- **The phone is unmeasured**, and I cannot measure it myself.
-- **Reviewers may never write a 9.** See section 12.
+- **A generated voice is worse than none.** It stays out until Jake
+  has passed it.
+- **The number does not come.** See section 12.
 - **Scope returns.** Every cut idea was a good idea. The herder's
   test and the list of cuts are how it stays out.
 
 ## Appendix A. Fix first
 
 None of these is fixed at head. Causes are from the code. Items 5,
-6 and 13 to 17 stand in the lap's way and are fixed in stage 0; the
-rest are fixed in the stage that reaches them.
+6 and 13 to 17 stand in the corner's way and are fixed in stage 0;
+the rest are fixed in the stage that reaches them.
 
 1. **Level-1 deaths.** Attack turns are counted per spawn group
    (`src/game/ai/common.ts:302`); the story's wolves and the roaming
@@ -1192,67 +1435,40 @@ rest are fixed in the stage that reaches them.
 17. **No phone tier.** `?q=` has four levels and a sharp phone gets
     `high` (`src/core/engine.ts:16-33,51-61`).
 
-## Appendix B. The 56 rows
+## Appendix B. The bars
 
-What a reviewer should meet in V2, row by row, with V1's score. This
-is the start of stage 0's row sheet, not the finished one.
+What must be true, in this plan's own words, and who can tell. This
+is the start of stage 0's ledger. "Pair" is my two reviewers with
+the reference pack beside them; "machine" is `pnpm gate`; "Jake" is
+his phone.
 
-| Row                       | R1 | What they meet in V2                  |
-|---------------------------|----|---------------------------------------|
-| G1 Look and feel          | 6  | A painted steppe that moves as one    |
-| G2 Detail of the zone     | 6  | A horse and a camp that bear a close  |
-|                           |    | look                                  |
-| G3 Light and image        | 7  | The day cycle, with the story on it   |
-| G4 Composition            | 6  | Framed arrivals: camp, rim, mound     |
-| G5 Biomes look distinct   | 7  | Three levels, crags and the barrow    |
-| G6 Effects                | 6  | Dust, wakes, gusts, a walking storm   |
-| W1 First five minutes     | 6  | Riding and herding inside one minute  |
-| W2 Zone depth             | 8  | Up to the snow, down under the mound  |
-| W3 Zone quests            | 8  | Sixteen chapters, two side stories    |
-| W4 Zone enemies           | 8  | Each kind asks for a pass or a stance |
-| W5 Special bosses         | 8  | Walker mounted, Guardian on foot, Khan|
-| W6 Combat activities      | 7  | Calls, bounties, a fight of each half |
-| W7 Non-combat activities  | 7  | Herding, races, kokpar, climbs, eagle |
-| W8 Exploring pays         | 7  | Six kinds of find, each with meaning  |
-| W9 Density and flow       | 6  | Something every 20 to 40 seconds      |
-| W10 Built well            | 6  | No snag, no seam, no lens in rock     |
-| W11 Happenings            | 6  | Calls seen from afar, with results    |
-| W12 Pillars and signature | 8  | The horse early, and beautiful        |
-| M1 Feels alive            | 5  | Ten riders, people with days, chat    |
-| M2 Levels and con colours | 6  | Name colours by level; five bands     |
-| M3 A hub                  | 8  | A camp with your own yurt in it       |
-| M4 Quests, chat, shops    | 6  | The board, the chat, the song         |
-| M5 Loot and economy       | 6  | Tack and weapons that are choices     |
-| M6 Core loop              | 6  | Ride, work, fight, wear it on him     |
-| M7 Combat is fun          | 5  | The pass in the saddle; ten stances   |
-| M8 Movement and mounts    | 7  | Line and gait; a free gallop; climbs  |
-| M9 Camera controls        | 6  | A camera that rides with him          |
-| M10 Audio (coverage)      | 8  | Every gait on every ground            |
-| M11 World systems, return | 7  | A summer that goes on                 |
-| M12 Another zone?         | 7  | Four roads out and a reason to ride   |
-| A1 Main character model   | 5  | A rider finished to the horse's level |
-| A2 Main character motion  | 6  | A real seat; a swing-up at the run    |
-| A3 Combat animations      | 6  | Ten stances you can tell apart        |
-| A4 Enemy models           | 6  | Wolves, riders, stone, the Khan       |
-| A5 Enemy animations       | 7  | Intent you can read above the grass   |
-| A6 NPC models             | 6  | Thirteen people you can tell apart    |
-| A7 NPC animations         | 5  | People who work, ride and sit         |
-| A8 Mounts and creatures   | 6  | One true horse body, used by all      |
-| U1 Title screen           | 8  | Kept, re-shot through the fixed lens  |
-| U2 Loading screen         | 0  | A painted still and a line of song    |
-| U3 HUD minimal            | 4  | The valley, and almost nothing on it  |
-| U4 HUD on the phone       | ?  | Five things under the thumb           |
-| U5 HUD on desktop         | 6  | The full desktop set, quiet on a ride |
-| U6 Minimap                | 6  | Small, calm, true to the ground       |
-| U7 World and zone map     | 5  | A felt map of the valley and roads    |
-| U8 Character, inventory   | 5  | Rider, horse and tack on one sheet    |
-| U9 Quest HUD and log      | 7  | One line on screen; the song behind   |
-| U10 Chat and shop UI      | 4  | One line on a phone, a panel on a desk|
-| U11 Hints once            | 4  | Each hint once; no builder's marks    |
-| P1 No placeholder         | 6  | Nothing standing in for something     |
-| P2 No slop                | 6  | Nothing a second look embarrasses     |
-| P3 Every seen m2 polished | 6  | Ground finished where play is         |
-| P4 Physics                | 5  | A horse-shaped horse; true fences     |
-| P5 Stability              | 7  | Two clean runs to the end by hand     |
-| P6 Frame rate             | ?  | 60 on the phone; 30 in a storm herd   |
-| P7 Sanity check of done   | 8  | A new save reaches the song           |
+| Bar            | What must be true                           | Judge         |
+|----------------|---------------------------------------------|---------------|
+| The horse      | Moving at 2, 20 and 80 m, never a toy       | Pair, Jake    |
+|                | True footfall; feet slide under 2 cm        | Machine       |
+| The rider      | Holds a chest-up shot; hands on the reins   | Pair          |
+| The people     | Thirteen faces and walks told apart         | Pair          |
+| Beasts, dead   | Told apart in black silhouette              | Pair          |
+|                | Intent read above the grass and in the dark | Pair          |
+| The ground     | One painted hand at 2 m and at 2 km         | Pair          |
+|                | No box, stripe or slab in any played frame  | Pair          |
+| Light, weather | Every hour seats every object               | Pair          |
+|                | A storm you watch coming for minutes        | Pair          |
+| The wind       | One gust crosses grass, mane, smoke, rain   | Pair          |
+| The hands      | Ride, look back, draw, get down, guard,     | Pair, Jake    |
+|                | resume: no hunting for a button             |               |
+| In the saddle  | A line learned at one gate works at another | Pair          |
+| On foot        | Two players win one fight two ways          | Pair          |
+| Up and down    | Players can say why they got down           | Pair          |
+| The valley     | A call seen from across the valley          | Pair          |
+|                | Riders who want something, and say it once  | Pair          |
+| The camp moves | A move is herding; what arrives is kept     | Pair          |
+| The run        | Ten seconds beside a console trailer        | Pair, Jake    |
+| The screens    | Each one worth a screenshot                 | Pair          |
+|                | On a ride: two readouts, mid-screen clear   | Pair          |
+| The sound      | Every gait on every ground                  | Jake          |
+|                | A seen twin for every warning               | Machine       |
+| The story      | Fifteen minutes that play like a short film | Pair, Jake    |
+| Nothing wrong  | No snag or trap in 200 runs; no error       | Machine       |
+|                | The lens is inside nothing, ever            | Machine       |
+| The phone      | 60 on a ride; never under 30 in the run     | Jake, machine |
