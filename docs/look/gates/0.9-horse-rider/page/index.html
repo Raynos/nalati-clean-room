@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The horse and the rider</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; background: #15171a; color: #e6e2da; font: 15px/1.45 system-ui, sans-serif; }
+  main { max-width: 1980px; margin: 0 auto; padding: 20px; }
+  h1 { font-size: 20px; margin: 0 0 6px; }
+  h2 { font-size: 16px; margin: 0 0 4px; }
+  .intro { color: #bdb7ab; max-width: 900px; }
+  section { margin: 28px 0; padding: 14px; background: #1d2024; border-radius: 6px; }
+  .cap { color: #bdb7ab; margin: 0 0 10px; }
+  .pair { display: grid; grid-template-columns: repeat(2, minmax(0, var(--w))); justify-content: center; gap: 12px; }
+  figure { margin: 0; }
+  figcaption { font-weight: 600; margin-bottom: 4px; }
+  video, img { display: block; width: 100%; aspect-ratio: var(--ar); background: #000; }
+  .ctl { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 10px; }
+  .ctl input[type=range] { flex: 1; min-width: 200px; }
+  button, select { background: #2c3036; color: inherit; border: 1px solid #444a52; border-radius: 4px; padding: 4px 10px; font: inherit; cursor: pointer; }
+  .fr { font-variant-numeric: tabular-nums; color: #bdb7ab; min-width: 150px; }
+  .own { background: #20241f; }
+  .own code, .own pre { background: #111; padding: 1px 4px; border-radius: 3px; }
+  .own pre { padding: 8px; overflow-x: auto; }
+</style>
+</head>
+<body>
+<main>
+<h1>The horse and the rider</h1>
+<div class="intro"><p>Bars: the horse moving at 2, 20 and 80 m (and between); the rider held in a chest-up shot, hands on the reins; and ten seconds of the run beside herd film. One side of each comparison is a game, the other a reference matched for subject, distance and gait as near as the pack allows. Where a pair shows the game on both sides, name every difference you can see between A and B, or say that there is none.</p>
+<p>Each pair of clips plays muted and looping, both sides together: same frame size, 24 frames a second, 8 s or 7 s. Play and pause move both; the slider and the step buttons set both to the same frame; the speed menu slows both alike. Where one side is a still, the controls move the clip beside it.</p></div>
+<section class="slot" data-slot="1" data-frames="192" style="--ar: 960 / 540; --w: 960px">
+<h2>Pair 1</h2>
+<p class="cap">A horse and rider at a gallop, side-on, about 10 m off.</p>
+<div class="pair">
+<figure><figcaption>A</figcaption><video src="refs/3f1a544836fa349e.mp4" muted loop playsinline preload="auto"></video></figure>
+<figure><figcaption>B</figcaption><video src="media/dc50cd60d4e9e593.mp4" muted loop playsinline preload="auto"></video></figure>
+</div>
+<div class="ctl"><button class="play">Play</button><button class="back" title="one frame back">&#9664; frame</button><button class="fwd" title="one frame on">frame &#9654;</button>
+<input type="range" class="scrub" min="0" max="191" step="1" value="0"><span class="fr">frame 1 / 192</span>
+<select class="rate"><option value="1">1x</option><option value="0.5">0.5x</option><option value="0.25">0.25x</option></select></div>
+</section>
+<section class="slot" data-slot="2" data-frames="168" style="--ar: 402 / 874; --w: 402px">
+<h2>Pair 2</h2>
+<p class="cap">Ten seconds of a herd at a full run, close, on a phone's frame (the pack's clip is 7 s).</p>
+<div class="pair">
+<figure><figcaption>A</figcaption><video src="refs/064eaa6be492ee62.mp4" muted loop playsinline preload="auto"></video></figure>
+<figure><figcaption>B</figcaption><video src="media/9b6f9f799f897ce0.mp4" muted loop playsinline preload="auto"></video></figure>
+</div>
+<div class="ctl"><button class="play">Play</button><button class="back" title="one frame back">&#9664; frame</button><button class="fwd" title="one frame on">frame &#9654;</button>
+<input type="range" class="scrub" min="0" max="167" step="1" value="0"><span class="fr">frame 1 / 168</span>
+<select class="rate"><option value="1">1x</option><option value="0.5">0.5x</option><option value="0.25">0.25x</option></select></div>
+</section>
+<section class="slot" data-slot="3" data-frames="192" style="--ar: 960 / 540; --w: 960px">
+<h2>Pair 3</h2>
+<p class="cap">A rider chest-up at a walk, about 2 m off, by day.</p>
+<div class="pair">
+<figure><figcaption>A</figcaption><img src="refs/91df26a363944239.jpg" alt="A"></figure>
+<figure><figcaption>B</figcaption><video src="media/b815e4e3c6e0a06c.mp4" muted loop playsinline preload="auto"></video></figure>
+</div>
+<div class="ctl"><button class="play">Play</button><button class="back" title="one frame back">&#9664; frame</button><button class="fwd" title="one frame on">frame &#9654;</button>
+<input type="range" class="scrub" min="0" max="191" step="1" value="0"><span class="fr">frame 1 / 192</span>
+<select class="rate"><option value="1">1x</option><option value="0.5">0.5x</option><option value="0.25">0.25x</option></select></div>
+</section>
+<section class="slot" data-slot="4" data-frames="168" style="--ar: 960 / 540; --w: 960px">
+<h2>Pair 4</h2>
+<p class="cap">A horse and rider at a canter, close: about 3 to 4 m, from three-quarter ahead.</p>
+<div class="pair">
+<figure><figcaption>A</figcaption><video src="refs/219177b006a25425.mp4" muted loop playsinline preload="auto"></video></figure>
+<figure><figcaption>B</figcaption><video src="media/b4fc2f4e221bff66.mp4" muted loop playsinline preload="auto"></video></figure>
+</div>
+<div class="ctl"><button class="play">Play</button><button class="back" title="one frame back">&#9664; frame</button><button class="fwd" title="one frame on">frame &#9654;</button>
+<input type="range" class="scrub" min="0" max="167" step="1" value="0"><span class="fr">frame 1 / 168</span>
+<select class="rate"><option value="1">1x</option><option value="0.5">0.5x</option><option value="0.25">0.25x</option></select></div>
+</section>
+<section class="slot" data-slot="5" data-frames="192" style="--ar: 960 / 540; --w: 960px">
+<h2>Pair 5</h2>
+<p class="cap">Two clips of the game's horse and rider at a canter, side-on, about 10 m off.</p>
+<div class="pair">
+<figure><figcaption>A</figcaption><video src="media/72c3ca64769b1517.mp4" muted loop playsinline preload="auto"></video></figure>
+<figure><figcaption>B</figcaption><video src="media/1248f973cdcc7e3d.mp4" muted loop playsinline preload="auto"></video></figure>
+</div>
+<div class="ctl"><button class="play">Play</button><button class="back" title="one frame back">&#9664; frame</button><button class="fwd" title="one frame on">frame &#9654;</button>
+<input type="range" class="scrub" min="0" max="191" step="1" value="0"><span class="fr">frame 1 / 192</span>
+<select class="rate"><option value="1">1x</option><option value="0.5">0.5x</option><option value="0.25">0.25x</option></select></div>
+</section>
+<section class="slot" data-slot="6" data-frames="192" style="--ar: 960 / 540; --w: 960px">
+<h2>Pair 6</h2>
+<p class="cap">A rider chest-up, about 2 m off, in low light.</p>
+<div class="pair">
+<figure><figcaption>A</figcaption><img src="refs/5dcd6cc420123f7a.jpg" alt="A"></figure>
+<figure><figcaption>B</figcaption><video src="media/ad07c73828541445.mp4" muted loop playsinline preload="auto"></video></figure>
+</div>
+<div class="ctl"><button class="play">Play</button><button class="back" title="one frame back">&#9664; frame</button><button class="fwd" title="one frame on">frame &#9654;</button>
+<input type="range" class="scrub" min="0" max="191" step="1" value="0"><span class="fr">frame 1 / 192</span>
+<select class="rate"><option value="1">1x</option><option value="0.5">0.5x</option><option value="0.25">0.25x</option></select></div>
+</section>
+<section class="slot" data-slot="7" data-frames="192" style="--ar: 960 / 540; --w: 960px">
+<h2>Pair 7</h2>
+<p class="cap">A horse and rider at a canter, side-on, about 10 m off.</p>
+<div class="pair">
+<figure><figcaption>A</figcaption><video src="media/d70955ea234518c8.mp4" muted loop playsinline preload="auto"></video></figure>
+<figure><figcaption>B</figcaption><video src="refs/1cd54cd2f83160e4.mp4" muted loop playsinline preload="auto"></video></figure>
+</div>
+<div class="ctl"><button class="play">Play</button><button class="back" title="one frame back">&#9664; frame</button><button class="fwd" title="one frame on">frame &#9654;</button>
+<input type="range" class="scrub" min="0" max="191" step="1" value="0"><span class="fr">frame 1 / 192</span>
+<select class="rate"><option value="1">1x</option><option value="0.5">0.5x</option><option value="0.25">0.25x</option></select></div>
+</section>
+<section class="slot" data-slot="8" data-frames="192" style="--ar: 960 / 540; --w: 960px">
+<h2>Pair 8</h2>
+<p class="cap">Horses at a walk with a rider among them, about 35 m off.</p>
+<div class="pair">
+<figure><figcaption>A</figcaption><video src="media/d5752b0527a278b0.mp4" muted loop playsinline preload="auto"></video></figure>
+<figure><figcaption>B</figcaption><video src="refs/5ea5e92bfb2b987d.mp4" muted loop playsinline preload="auto"></video></figure>
+</div>
+<div class="ctl"><button class="play">Play</button><button class="back" title="one frame back">&#9664; frame</button><button class="fwd" title="one frame on">frame &#9654;</button>
+<input type="range" class="scrub" min="0" max="191" step="1" value="0"><span class="fr">frame 1 / 192</span>
+<select class="rate"><option value="1">1x</option><option value="0.5">0.5x</option><option value="0.25">0.25x</option></select></div>
+</section>
+<section class="slot" data-slot="9" data-frames="192" style="--ar: 960 / 540; --w: 960px">
+<h2>Pair 9</h2>
+<p class="cap">Two clips of the game's horse and rider at a canter, side-on, about 10 m off.</p>
+<div class="pair">
+<figure><figcaption>A</figcaption><video src="media/ceb6bd683f3ad66a.mp4" muted loop playsinline preload="auto"></video></figure>
+<figure><figcaption>B</figcaption><video src="media/9cd20af25ae3a78d.mp4" muted loop playsinline preload="auto"></video></figure>
+</div>
+<div class="ctl"><button class="play">Play</button><button class="back" title="one frame back">&#9664; frame</button><button class="fwd" title="one frame on">frame &#9654;</button>
+<input type="range" class="scrub" min="0" max="191" step="1" value="0"><span class="fr">frame 1 / 192</span>
+<select class="rate"><option value="1">1x</option><option value="0.5">0.5x</option><option value="0.25">0.25x</option></select></div>
+</section>
+<section class="slot" data-slot="10" data-frames="192" style="--ar: 960 / 540; --w: 960px">
+<h2>Pair 10</h2>
+<p class="cap">A rider at a walk far off: one side about 80 m, the other farther (the pack has no 80 m clip; its nearest is 250 m).</p>
+<div class="pair">
+<figure><figcaption>A</figcaption><video src="refs/a0401ec7882c905a.mp4" muted loop playsinline preload="auto"></video></figure>
+<figure><figcaption>B</figcaption><video src="media/a7999f6730533bb0.mp4" muted loop playsinline preload="auto"></video></figure>
+</div>
+<div class="ctl"><button class="play">Play</button><button class="back" title="one frame back">&#9664; frame</button><button class="fwd" title="one frame on">frame &#9654;</button>
+<input type="range" class="scrub" min="0" max="191" step="1" value="0"><span class="fr">frame 1 / 192</span>
+<select class="rate"><option value="1">1x</option><option value="0.5">0.5x</option><option value="0.25">0.25x</option></select></div>
+</section>
+<section class="slot" data-slot="11" data-frames="192" style="--ar: 960 / 540; --w: 960px">
+<h2>Pair 11</h2>
+<p class="cap">A horse and rider at a trot, side-on, about 22 m off.</p>
+<div class="pair">
+<figure><figcaption>A</figcaption><video src="refs/428da99d9bdbe92f.mp4" muted loop playsinline preload="auto"></video></figure>
+<figure><figcaption>B</figcaption><video src="media/d85c8b9b72e6b805.mp4" muted loop playsinline preload="auto"></video></figure>
+</div>
+<div class="ctl"><button class="play">Play</button><button class="back" title="one frame back">&#9664; frame</button><button class="fwd" title="one frame on">frame &#9654;</button>
+<input type="range" class="scrub" min="0" max="191" step="1" value="0"><span class="fr">frame 1 / 192</span>
+<select class="rate"><option value="1">1x</option><option value="0.5">0.5x</option><option value="0.25">0.25x</option></select></div>
+</section>
+<section class="slot own" data-slot="12">
+<h2>Pair 12: your own view</h2>
+<p class="cap">Choose one view of the horse and rider yourself (a gait, a distance, an angle, an hour), get it from the game, and judge it as you judged the pairs. Say which view you chose and why.</p>
+<p>Run these from the root of the Nalati repo (node 22+, ffmpeg, agent-browser). They use untouched V1, the main checkout's <code>.control/dist</code>, served on a free port above 26184, under the media kit's <code>?media</code> mode (fresh save, seeded random, fixed 60 Hz clock); the tools put that mode in, so a plain browser will not do.</p><p><b>Your own lens</b> on the rider in the saddle on the Kings Road, at the gait, distance, angle and hour you choose:</p><pre>node tools/compare/capture.mjs --control --scene compare/ride --out /tmp/my-view.mp4 --secs 8 \
+  --opts '{"gait":"canter","angle":0,"dist":10,"height":1.4,"fov":40,"lookY":1.2,"hour":10.5}'</pre><p><code>gait</code> is stand, walk, trot, canter or gallop; <code>angle</code> turns the lens from side-on toward his head (0 side-on, 45 three-quarter ahead, 90 head-on, -90 behind); <code>dist</code> metres off, <code>height</code> metres up, <code>fov</code> degrees, <code>lookY</code> the height looked at; <code>hour</code> 0 to 24. <code>"cam":"game"</code> uses V1's own riding camera instead. The bare horse, loose, at a walk: <code>--scene compare/walk --opts '{"angle":0,"dist":10}'</code>. The herd: <code>--scene compare/herd --view p</code>.</p><p><b>Or play it yourself</b> at 402 by 874 as a phone, in the saddle on the Kings Road (or where <code>--at x,z,yaw</code> and <code>--hour</code> say); from then on the game runs in real time and only your input moves it:</p><pre>node tools/compare/ride.mjs [--at &lt;x,z,yaw&gt;] [--hour &lt;h&gt;]</pre><p>It reads commands on its standard input: <code>walk &lt;secs&gt; [px]</code> pushes the left thumb's stick up px (default 16; past about 17 px he trots, at the rim, 56 px, he gallops); <code>steer &lt;secs&gt; &lt;dx&gt; &lt;dy&gt;</code> holds the stick anywhere; <code>look &lt;dx&gt; &lt;dy&gt;</code> drags the right thumb to turn the camera; <code>tap &lt;x&gt; &lt;y&gt;</code> touches the screen there (a HUD button); <code>key &lt;code&gt; &lt;secs&gt;</code> holds a key; <code>shot &lt;file.png&gt;</code> takes a screenshot; <code>quit</code> ends it.</p>
+</section>
+</main>
+<script>
+const FPS = 24;
+for (const sec of document.querySelectorAll('section.slot')) {
+  const vids = [...sec.querySelectorAll('video')];
+  if (!vids.length) continue;
+  const FRAMES = Number(sec.dataset.frames);
+  const a = vids[0], b = vids[1] || null, all = vids;
+  const play = sec.querySelector('.play'), scrub = sec.querySelector('.scrub'), fr = sec.querySelector('.fr'), rate = sec.querySelector('.rate');
+  const frameOf = (t) => Math.min(FRAMES - 1, Math.floor(t * FPS + 1e-3));
+  const show = () => { const f = frameOf(a.currentTime); scrub.value = f; fr.textContent = 'frame ' + (f + 1) + ' / ' + FRAMES + '  (' + (f / FPS).toFixed(2) + ' s)'; };
+  const seek = (f) => { f = (f + FRAMES) % FRAMES; for (const v of all) v.pause(); play.textContent = 'Play'; const t = (f + 0.5) / FPS; for (const v of all) v.currentTime = t; show(); };
+  play.onclick = () => {
+    if (a.paused) { if (b) b.currentTime = a.currentTime; Promise.all(all.map((v) => v.play())).catch(() => {}); play.textContent = 'Pause'; }
+    else { for (const v of all) v.pause(); if (b) b.currentTime = a.currentTime; play.textContent = 'Play'; }
+  };
+  sec.querySelector('.back').onclick = () => seek(frameOf(a.currentTime) - 1);
+  sec.querySelector('.fwd').onclick = () => seek(frameOf(a.currentTime) + 1);
+  scrub.oninput = () => seek(Number(scrub.value));
+  rate.onchange = () => { for (const v of all) v.playbackRate = Number(rate.value); };
+  // B follows A: a drift past half a frame is put back
+  const keep = () => {
+    if (b && !a.paused && Math.abs(b.currentTime - a.currentTime) > 0.5 / FPS) b.currentTime = a.currentTime;
+    if (b && !a.paused && b.paused) b.play().catch(() => {});
+    show();
+    a.requestVideoFrameCallback ? a.requestVideoFrameCallback(keep) : requestAnimationFrame(keep);
+  };
+  a.requestVideoFrameCallback ? a.requestVideoFrameCallback(keep) : requestAnimationFrame(keep);
+  a.addEventListener('loadeddata', () => seek(0), { once: true });
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ground, light, weather and wind</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; background: #15171a; color: #e6e2da; font: 15px/1.45 system-ui, sans-serif; }
+  main { max-width: 1980px; margin: 0 auto; padding: 20px; }
+  h1 { font-size: 20px; margin: 0 0 6px; }
+  h2 { font-size: 16px; margin: 0 0 4px; }
+  .intro { color: #bdb7ab; max-width: 900px; }
+  section { margin: 28px 0; padding: 14px; background: #1d2024; border-radius: 6px; }
+  .cap { color: #bdb7ab; margin: 0 0 10px; }
+  .pair { display: grid; grid-template-columns: repeat(2, minmax(0, var(--w))); justify-content: center; gap: 12px; }
+  figure { margin: 0; }
+  figcaption { font-weight: 600; margin-bottom: 4px; }
+  video, img { display: block; width: 100%; aspect-ratio: var(--ar); background: #000; }
+  .ctl { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 10px; }
+  .ctl input[type=range] { flex: 1; min-width: 200px; }
+  button, select { background: #2c3036; color: inherit; border: 1px solid #444a52; border-radius: 4px; padding: 4px 10px; font: inherit; cursor: pointer; }
+  .fr { font-variant-numeric: tabular-nums; color: #bdb7ab; min-width: 150px; }
+  .own { background: #20241f; }
+  .own code, .own pre { background: #111; padding: 1px 4px; border-radius: 3px; }
+  .own pre { padding: 8px; overflow-x: auto; }
+</style>
+</head>
+<body>
+<main>
+<h1>Ground, light, weather and wind</h1>
+<div class="intro"><p>Bars: one painted hand at 2 m and at 2 km; no box, stripe or slab in a played frame; every hour seats every object; a storm watched coming; one gust crossing grass, mane, smoke and rain. One side of each comparison is a game, the other a reference. Where a pair shows the game on both sides, name every difference you can see between A and B, or say that there is none.</p>
+<p>Each pair of clips plays muted and looping, both sides together: same frame size, 24 frames a second, 8 s. Play and pause move both; the slider and the step buttons set both to the same frame; the speed menu slows both alike. Where one side is a still, the controls move the clip beside it.</p></div>
+<section class="slot" data-slot="1" data-frames="192" style="--ar: 960 / 540; --w: 960px">
+<h2>Pair 1</h2>
+<p class="cap">A river bank at first light.</p>
+<div class="pair">
+<figure><figcaption>A</figcaption><img src="refs/d5503cb317f9c124.jpg" alt="A"></figure>
+<figure><figcaption>B</figcaption><img src="media/272cb32a7db26c6a.jpg" alt="B"></figure>
+</div>
+
+</section>
+<section class="slot" data-slot="2" data-frames="192" style="--ar: 960 / 540; --w: 960px">
+<h2>Pair 2</h2>
+<p class="cap">Two clips of the game's horse at a walk, side-on, about 10 m off, at dusk.</p>
+<div class="pair">
+<figure><figcaption>A</figcaption><video src="media/2a9ca416e4af0c21.mp4" muted loop playsinline preload="auto"></video></figure>
+<figure><figcaption>B</figcaption><video src="media/e7421c80e463a884.mp4" muted loop playsinline preload="auto"></video></figure>
+</div>
+<div class="ctl"><button class="play">Play</button><button class="back" title="one frame back">&#9664; frame</button><button class="fwd" title="one frame on">frame &#9654;</button>
+<input type="range" class="scrub" min="0" max="191" step="1" value="0"><span class="fr">frame 1 / 192</span>
+<select class="rate"><option value="1">1x</option><option value="0.5">0.5x</option><option value="0.25">0.25x</option></select></div>
+</section>
+<section class="slot" data-slot="3" data-frames="192" style="--ar: 960 / 540; --w: 960px">
+<h2>Pair 3</h2>
+<p class="cap">A horse at a walk, side-on, about 10 m off, at night.</p>
+<div class="pair">
+<figure><figcaption>A</figcaption><img src="refs/15e0326a94b16344.jpg" alt="A"></figure>
+<figure><figcaption>B</figcaption><video src="media/ff47d2ccfcf595c9.mp4" muted loop playsinline preload="auto"></video></figure>
+</div>
+<div class="ctl"><button class="play">Play</button><button class="back" title="one frame back">&#9664; frame</button><button class="fwd" title="one frame on">frame &#9654;</button>
+<input type="range" class="scrub" min="0" max="191" step="1" value="0"><span class="fr">frame 1 / 192</span>
+<select class="rate"><option value="1">1x</option><option value="0.5">0.5x</option><option value="0.25">0.25x</option></select></div>
+</section>
+<section class="slot" data-slot="4" data-frames="192" style="--ar: 960 / 540; --w: 960px">
+<h2>Pair 4</h2>
+<p class="cap">A horse at a walk, side-on, about 10 m off, in the morning; and a rider at dawn.</p>
+<div class="pair">
+<figure><figcaption>A</figcaption><video src="media/ae6d9eb8805ef8d8.mp4" muted loop playsinline preload="auto"></video></figure>
+<figure><figcaption>B</figcaption><img src="refs/eb0daa90cbcf4e7b.jpg" alt="B"></figure>
+</div>
+<div class="ctl"><button class="play">Play</button><button class="back" title="one frame back">&#9664; frame</button><button class="fwd" title="one frame on">frame &#9654;</button>
+<input type="range" class="scrub" min="0" max="191" step="1" value="0"><span class="fr">frame 1 / 192</span>
+<select class="rate"><option value="1">1x</option><option value="0.5">0.5x</option><option value="0.25">0.25x</option></select></div>
+</section>
+<section class="slot" data-slot="5" data-frames="192" style="--ar: 960 / 540; --w: 960px">
+<h2>Pair 5</h2>
+<p class="cap">A yurt at about 8 m.</p>
+<div class="pair">
+<figure><figcaption>A</figcaption><img src="refs/7eb66de7a2902738.jpg" alt="A"></figure>
+<figure><figcaption>B</figcaption><img src="media/32d5d62bbc02206f.jpg" alt="B"></figure>
+</div>
+
+</section>
+<section class="slot" data-slot="6" data-frames="192" style="--ar: 960 / 540; --w: 960px">
+<h2>Pair 6</h2>
+<p class="cap">A horse at a walk, side-on, about 10 m off, by day.</p>
+<div class="pair">
+<figure><figcaption>A</figcaption><video src="media/65bb86bc17b6b3aa.mp4" muted loop playsinline preload="auto"></video></figure>
+<figure><figcaption>B</figcaption><img src="refs/26f980b17f14fe34.jpg" alt="B"></figure>
+</div>
+<div class="ctl"><button class="play">Play</button><button class="back" title="one frame back">&#9664; frame</button><button class="fwd" title="one frame on">frame &#9654;</button>
+<input type="range" class="scrub" min="0" max="191" step="1" value="0"><span class="fr">frame 1 / 192</span>
+<select class="rate"><option value="1">1x</option><option value="0.5">0.5x</option><option value="0.25">0.25x</option></select></div>
+</section>
+<section class="slot" data-slot="7" data-frames="192" style="--ar: 402 / 874; --w: 402px">
+<h2>Pair 7</h2>
+<p class="cap">A rider meeting a storm, on a phone's frame.</p>
+<div class="pair">
+<figure><figcaption>A</figcaption><video src="media/6a194445fdc2047a.mp4" muted loop playsinline preload="auto"></video></figure>
+<figure><figcaption>B</figcaption><video src="refs/257858cfddabce2d.mp4" muted loop playsinline preload="auto"></video></figure>
+</div>
+<div class="ctl"><button class="play">Play</button><button class="back" title="one frame back">&#9664; frame</button><button class="fwd" title="one frame on">frame &#9654;</button>
+<input type="range" class="scrub" min="0" max="191" step="1" value="0"><span class="fr">frame 1 / 192</span>
+<select class="rate"><option value="1">1x</option><option value="0.5">0.5x</option><option value="0.25">0.25x</option></select></div>
+</section>
+<section class="slot" data-slot="8" data-frames="192" style="--ar: 960 / 540; --w: 960px">
+<h2>Pair 8</h2>
+<p class="cap">Wind crossing grass and what stands in it, a fixed lens.</p>
+<div class="pair">
+<figure><figcaption>A</figcaption><video src="refs/96c21a5d95bc30a8.mp4" muted loop playsinline preload="auto"></video></figure>
+<figure><figcaption>B</figcaption><video src="media/77047ecb9453799a.mp4" muted loop playsinline preload="auto"></video></figure>
+</div>
+<div class="ctl"><button class="play">Play</button><button class="back" title="one frame back">&#9664; frame</button><button class="fwd" title="one frame on">frame &#9654;</button>
+<input type="range" class="scrub" min="0" max="191" step="1" value="0"><span class="fr">frame 1 / 192</span>
+<select class="rate"><option value="1">1x</option><option value="0.5">0.5x</option><option value="0.25">0.25x</option></select></div>
+</section>
+<section class="slot" data-slot="9" data-frames="192" style="--ar: 402 / 874; --w: 402px">
+<h2>Pair 9</h2>
+<p class="cap">A ride along a road, on a phone's frame.</p>
+<div class="pair">
+<figure><figcaption>A</figcaption><video src="refs/eac3f85582a77a07.mp4" muted loop playsinline preload="auto"></video></figure>
+<figure><figcaption>B</figcaption><video src="media/f6d25207fb56e2af.mp4" muted loop playsinline preload="auto"></video></figure>
+</div>
+<div class="ctl"><button class="play">Play</button><button class="back" title="one frame back">&#9664; frame</button><button class="fwd" title="one frame on">frame &#9654;</button>
+<input type="range" class="scrub" min="0" max="191" step="1" value="0"><span class="fr">frame 1 / 192</span>
+<select class="rate"><option value="1">1x</option><option value="0.5">0.5x</option><option value="0.25">0.25x</option></select></div>
+</section>
+<section class="slot" data-slot="10" data-frames="192" style="--ar: 960 / 540; --w: 960px">
+<h2>Pair 10</h2>
+<p class="cap">Grass at 1 to 2 m, the lens turning slowly.</p>
+<div class="pair">
+<figure><figcaption>A</figcaption><video src="media/f96b74a47f4efd4b.mp4" muted loop playsinline preload="auto"></video></figure>
+<figure><figcaption>B</figcaption><video src="refs/c3e26f233e33b268.mp4" muted loop playsinline preload="auto"></video></figure>
+</div>
+<div class="ctl"><button class="play">Play</button><button class="back" title="one frame back">&#9664; frame</button><button class="fwd" title="one frame on">frame &#9654;</button>
+<input type="range" class="scrub" min="0" max="191" step="1" value="0"><span class="fr">frame 1 / 192</span>
+<select class="rate"><option value="1">1x</option><option value="0.5">0.5x</option><option value="0.25">0.25x</option></select></div>
+</section>
+<section class="slot" data-slot="11" data-frames="192" style="--ar: 960 / 540; --w: 960px">
+<h2>Pair 11</h2>
+<p class="cap">Two clips of the game's horse at a walk, side-on, about 10 m off, at dusk.</p>
+<div class="pair">
+<figure><figcaption>A</figcaption><video src="media/55b2af28f9f85848.mp4" muted loop playsinline preload="auto"></video></figure>
+<figure><figcaption>B</figcaption><video src="media/aa5c363fba78c798.mp4" muted loop playsinline preload="auto"></video></figure>
+</div>
+<div class="ctl"><button class="play">Play</button><button class="back" title="one frame back">&#9664; frame</button><button class="fwd" title="one frame on">frame &#9654;</button>
+<input type="range" class="scrub" min="0" max="191" step="1" value="0"><span class="fr">frame 1 / 192</span>
+<select class="rate"><option value="1">1x</option><option value="0.5">0.5x</option><option value="0.25">0.25x</option></select></div>
+</section>
+<section class="slot" data-slot="12" data-frames="192" style="--ar: 960 / 540; --w: 960px">
+<h2>Pair 12</h2>
+<p class="cap">A horse at a walk, side-on, about 10 m off, at dusk.</p>
+<div class="pair">
+<figure><figcaption>A</figcaption><video src="media/bdd21985583791dc.mp4" muted loop playsinline preload="auto"></video></figure>
+<figure><figcaption>B</figcaption><img src="refs/3d734440badffbc0.jpg" alt="B"></figure>
+</div>
+<div class="ctl"><button class="play">Play</button><button class="back" title="one frame back">&#9664; frame</button><button class="fwd" title="one frame on">frame &#9654;</button>
+<input type="range" class="scrub" min="0" max="191" step="1" value="0"><span class="fr">frame 1 / 192</span>
+<select class="rate"><option value="1">1x</option><option value="0.5">0.5x</option><option value="0.25">0.25x</option></select></div>
+</section>
+<section class="slot" data-slot="13" data-frames="192" style="--ar: 960 / 540; --w: 960px">
+<h2>Pair 13</h2>
+<p class="cap">A valley and its ranges at about 2 km, by day.</p>
+<div class="pair">
+<figure><figcaption>A</figcaption><img src="media/4b3694fe29096488.jpg" alt="A"></figure>
+<figure><figcaption>B</figcaption><img src="refs/877a75d840f704fd.jpg" alt="B"></figure>
+</div>
+
+</section>
+<section class="slot" data-slot="14" data-frames="192" style="--ar: 960 / 540; --w: 960px">
+<h2>Pair 14</h2>
+<p class="cap">Wind crossing a field, a fixed lens.</p>
+<div class="pair">
+<figure><figcaption>A</figcaption><video src="refs/5b11c62a4505670d.mp4" muted loop playsinline preload="auto"></video></figure>
+<figure><figcaption>B</figcaption><video src="media/2ae2505ee16dcb28.mp4" muted loop playsinline preload="auto"></video></figure>
+</div>
+<div class="ctl"><button class="play">Play</button><button class="back" title="one frame back">&#9664; frame</button><button class="fwd" title="one frame on">frame &#9654;</button>
+<input type="range" class="scrub" min="0" max="191" step="1" value="0"><span class="fr">frame 1 / 192</span>
+<select class="rate"><option value="1">1x</option><option value="0.5">0.5x</option><option value="0.25">0.25x</option></select></div>
+</section>
+<section class="slot own" data-slot="15">
+<h2>Pair 15: your own view</h2>
+<p class="cap">Choose one camera yourself (a place, a distance, an hour, a weather), get its frame or clip from the game, and judge it as you judged the pairs. Say which you chose and why.</p>
+<p>Run these from the root of the Nalati repo (node 22+, ffmpeg, agent-browser). They use untouched V1, the main checkout's <code>.control/dist</code>, served on a free port above 26184, under the media kit's <code>?media</code> mode (fresh save, seeded random, fixed 60 Hz clock); the tools put that mode in, so a plain browser will not do.</p><p><b>A fixed lens</b> anywhere: <code>pos</code> and <code>at</code> are [x, metres above the ground there, z] in game metres (x east, z south; the zone runs -250 to 250; the camp is near (40, 100), the ford (1.5, 226), the crossroads (0, 0), Wolf Meadows (-120, 70), the sky meadow (175, -140)); <code>pan</code> turns it that many degrees over the clip; <code>weather</code> clear, breeze, rain or storm; <code>hour</code> 0 to 24. A path ending .jpg is a still:</p><pre>node tools/compare/capture.mjs --control --scene compare/lens --out /tmp/my-view.mp4 --secs 8 \
+  --opts '{"pos":[1.5,1.6,232],"at":[1.5,1,222],"fov":50,"hour":18.5,"weather":"clear","pan":0}'</pre><p>The corner's forty-five fixed cameras, at any hour: <code>node tools/look/shoot-cameras.mjs docs/look/cameras/corner.json --dist ../../.control/dist --only A1 --out /tmp/cams</code> (the camera file lists them; V1's frames at four hours are in <code>docs/look/corner/v1/</code>). The horse's walk at an hour: <code>--scene compare/walk --opts '{"hour":8}'</code>. Riding toward a storm: <code>--scene compare/ride --view p --opts '{"start":[60,40],"heading":-1.571,"cam":"game","storm":[-120,40,90],"hour":15}'</code>.</p><p><b>Or play it yourself</b> at 402 by 874 as a phone, in the saddle on the Kings Road (or where <code>--at x,z,yaw</code> and <code>--hour</code> say); from then on the game runs in real time and only your input moves it:</p><pre>node tools/compare/ride.mjs [--at &lt;x,z,yaw&gt;] [--hour &lt;h&gt;]</pre><p>It reads commands on its standard input: <code>walk &lt;secs&gt; [px]</code> pushes the left thumb's stick up px (default 16; past about 17 px he trots, at the rim, 56 px, he gallops); <code>steer &lt;secs&gt; &lt;dx&gt; &lt;dy&gt;</code> holds the stick anywhere; <code>look &lt;dx&gt; &lt;dy&gt;</code> drags the right thumb to turn the camera; <code>tap &lt;x&gt; &lt;y&gt;</code> touches the screen there (a HUD button); <code>key &lt;code&gt; &lt;secs&gt;</code> holds a key; <code>shot &lt;file.png&gt;</code> takes a screenshot; <code>quit</code> ends it.</p>
+</section>
+</main>
+<script>
+const FPS = 24;
+for (const sec of document.querySelectorAll('section.slot')) {
+  const vids = [...sec.querySelectorAll('video')];
+  if (!vids.length) continue;
+  const FRAMES = Number(sec.dataset.frames);
+  const a = vids[0], b = vids[1] || null, all = vids;
+  const play = sec.querySelector('.play'), scrub = sec.querySelector('.scrub'), fr = sec.querySelector('.fr'), rate = sec.querySelector('.rate');
+  const frameOf = (t) => Math.min(FRAMES - 1, Math.floor(t * FPS + 1e-3));
+  const show = () => { const f = frameOf(a.currentTime); scrub.value = f; fr.textContent = 'frame ' + (f + 1) + ' / ' + FRAMES + '  (' + (f / FPS).toFixed(2) + ' s)'; };
+  const seek = (f) => { f = (f + FRAMES) % FRAMES; for (const v of all) v.pause(); play.textContent = 'Play'; const t = (f + 0.5) / FPS; for (const v of all) v.currentTime = t; show(); };
+  play.onclick = () => {
+    if (a.paused) { if (b) b.currentTime = a.currentTime; Promise.all(all.map((v) => v.play())).catch(() => {}); play.textContent = 'Pause'; }
+    else { for (const v of all) v.pause(); if (b) b.currentTime = a.currentTime; play.textContent = 'Play'; }
+  };
+  sec.querySelector('.back').onclick = () => seek(frameOf(a.currentTime) - 1);
+  sec.querySelector('.fwd').onclick = () => seek(frameOf(a.currentTime) + 1);
+  scrub.oninput = () => seek(Number(scrub.value));
+  rate.onchange = () => { for (const v of all) v.playbackRate = Number(rate.value); };
+  // B follows A: a drift past half a frame is put back
+  const keep = () => {
+    if (b && !a.paused && Math.abs(b.currentTime - a.currentTime) > 0.5 / FPS) b.currentTime = a.currentTime;
+    if (b && !a.paused && b.paused) b.play().catch(() => {});
+    show();
+    a.requestVideoFrameCallback ? a.requestVideoFrameCallback(keep) : requestAnimationFrame(keep);
+  };
+  a.requestVideoFrameCallback ? a.requestVideoFrameCallback(keep) : requestAnimationFrame(keep);
+  a.addEventListener('loadeddata', () => seek(0), { once: true });
+}
+</script>
+</body>
+</html>
