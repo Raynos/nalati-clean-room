@@ -11,3 +11,12 @@ line once written. Approaches are named here before their first try.
 - 2026-12-12 · 0.1 · `agent-browser` is not installed on this machine;
   the chores lane installs it (order 0.1a) before any order that needs a
   browser session.
+- 2026-12-12 · 0.5 · The Coiling Dragon brink measures 28 m, from
+  (78, -126) to (84, -151), not the book's 44 m; the ends agree. The
+  measured stretch is the one moves are built round.
+- 2026-12-12 · 0.5 · The bridge deck counts as a second brink (17 m,
+  railed). Its two banks are steep (to 61%) and uncut; order 2.2 and
+  the moves must give the bridge's ends a road cut or route round them.
+- 2026-12-12 · 0.5 · Red camp pad radius 12 m; the fold's pen 5 m.
+- 2026-12-12 · lead · Two instrument orders (0.4a, 0.5) ran side by
+  side; they touch disjoint files, which section 9 allows.

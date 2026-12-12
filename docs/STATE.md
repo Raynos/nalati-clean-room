@@ -19,9 +19,12 @@ Stage 0, the instrument. Read `docs/V2-BUILD.md` section 2 first.
 - 1.1 Gate: done. `node tools/gate/self-test.mjs` printed "self-test:
   the gate answers pass, fail, fail, fail, pass".
 
+- 0.5 Ground and map: done. `node tools/sites/sites.ts` printed
+  "sites: all checks pass"; docs/look/sites.md, docs/look/map.svg.
+
 ## In hand
 
-- 0.2 refs, 0.4a inventory, 0.5 ground and map.
+- 0.2 refs, 0.4a inventory, 0.8 feel numbers, 1.2 stuck scan.
 
 ## Next
 
