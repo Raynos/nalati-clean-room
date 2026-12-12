@@ -8,3 +8,4 @@ shots
 tools/bot/out/
 .claude/worktrees/
 tools/gate/out/
+tools/swarm/out/
