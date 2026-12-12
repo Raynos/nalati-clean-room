@@ -1,7 +1,7 @@
 # Nalati V2: the plan
 
 > Written by: Claude (Fable 5.2), with Jake, 2026-12-12, at `0105b53`.
-> One voice, the game director's. It carries Jake's 46 decisions of
+> One voice, the game director's. It carries Jake's 48 decisions of
 > the same day (section 14) and two cold reads of the gap between an
 > 8 and a 9.5 (section 2). The 179-idea draft is
 > `docs/V2-BRAINSTORM.md` and commits us to nothing. Where the two
@@ -1035,8 +1035,9 @@ triangles. The target is 60 on the phone in the ride, and never
 under 30 in the heaviest moment, the herd in a storm. A `?tier=phone`
 switch names what a phone gets; today a sharp phone is handed `high`
 (`src/core/engine.ts:51-61`). I cannot run a real phone. Stage 0
-gives Jake a link that opens the current build on his, and the build
-records its own frame times for him to send back.
+puts the build on a public link, redeployed at the end of every
+stage, that opens on any phone, and the build records its own frame
+times.
 
 **The camp** is data too. A site is a layout of the same yurts and
 people. A yurt is a kit of parts that can be struck and pitched. A
@@ -1051,7 +1052,7 @@ kind: a Blender script to a GLB to a turntable; motion clips to the
 gait model's pose tables; recorded sound to compressed files. Every
 file that was not made here has its source and licence in
 `docs/CREDITS.md`. The machine has its own models for music, sound
-effects, pictures and motion (`~/projects/localai`). What they make
+effects, pictures, video and motion (`~/projects/localai`). What they make
 is treated like any other outside file. Its 3D models are not used.
 
 **Proof** has three instruments, and section 11 says who uses which.
@@ -1134,8 +1135,8 @@ telling good from excellent.
   camp site.
 - The look loop's cameras for the corner, their first targets, and
   the page that says what the hand is.
-- A link that opens the current build on Jake's phone, and a build
-  that records its own frame times.
+- A public link to the current build, redeployed at the end of
+  every stage, and a build that records its own frame times.
 - V1's feel numbers, measured into `docs/FEEL.md`.
 
 *Done when* my reviewers have passed the three checks and, shown V1
@@ -1323,8 +1324,9 @@ One thing: **the go.** Jake asked to see the plan before the build
 starts. After it there are no questions. Three things I will settle
 myself during the build, and write down how:
 
-- which local model turns a still into video for the horse's motion,
-  or whether to fetch a free one;
+- which of the video models already on this machine reads best as
+  motion for the horse (one of them turns a still into video today),
+  and whether a better free one is worth fetching;
 - whether any generated voice is good enough to ship;
 - how far the run can grow on a phone nobody here can hold.
 
@@ -1394,7 +1396,7 @@ He also gave the idea, for the horse's motion, of animating a still
 with a local video model and reading the frames as motion capture.
 It is one of the five routes in section 3.
 
-**Five more**, with the plan in hand:
+**Seven more**, with the plan in hand:
 
 | Question     | Decision                                                |
 |--------------|---------------------------------------------------------|
@@ -1403,6 +1405,8 @@ It is one of the five routes in section 3.
 | 3D models    | "Going to be shit"; procedural will be far better       |
 | Look loops   | "As much as you want"; mockups, golden images, the dome |
 | Final score  | He scores it once, at the very end, from a new prompt   |
+| Phone link   | A public link, redeployed at each stage                 |
+| Downloads    | Free weights as needed, up to about 100 GB              |
 
 His words on the build: "don't wait for me, don't ask me questions,
 don't ask me permission, don't ask me for help." And on my part in
