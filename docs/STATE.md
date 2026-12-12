@@ -47,9 +47,13 @@ Stage 0, the instrument. Read `docs/V2-BUILD.md` section 2 first.
   from the ride (limit 0.5), events the same: 186".
 - 0.6 targets: five targets and boards filed (docs/look/corner/targets).
 
+- 0.6 Look cameras: done. 60 frames, 5 targets and boards, and the
+  hand (docs/look/hand/HAND.md), chosen in docs/look/gates/0.6-hand/.
+
 ## In hand
 
-- 0.3 comparison page; 0.6 hand pages (Fable, two candidates); 1.4 swarm; 1.6 turntable.
+- 0.3 page built; its reviews running (rev-codex-0.3, rev-opus-0.3).
+- 1.4 swarm; 1.6 turntable; 1.8 fixtures.
 
 ## Next
 
