@@ -1,0 +1,1746 @@
+{
+ "about": "Order 1.8. Door fixtures: a restore for review only (V2-BUILD 7.13), one for every fight and every set piece V1 has: its chapter fights, bosses, elites, rares, races, kokpar, happenings and the five set pieces of V2-PLAN 7. Set from outside by tools/fixtures/fixture.mjs. ground: the place, its spot (x east, z south, game metres), the room under the barrow, where the rider faces, and how far from the spot the first frame may stand (r). step: the main quest step reached by debugStep; expectStep: the step the first frame holds when the set-up moves it on. actors: what must be alive within r metres of the rider (enemy by id; herd, stallion, rivals, race, goat, storm). proof: the event that proves the fight or set piece happened (a bus event, an enemy cue, a herd cue). Save fixtures are tools/fixtures/saves/<id>.json.",
+ "doors": [
+  {
+   "id": "ch2-wolves",
+   "kind": "door",
+   "what": "fight",
+   "title": "Six wolves in the tall grass",
+   "source": "mq_wolves:0; spawn q_wolves",
+   "step": "mq_wolves:0",
+   "ground": {
+    "place": "Wolf Meadows, east edge",
+    "x": -50,
+    "z": 90,
+    "face": [
+     -62,
+     84
+    ],
+    "r": 8
+   },
+   "mounted": false,
+   "hour": 10,
+   "level": 1,
+   "actors": [
+    {
+     "enemy": "wolf_yearling",
+     "count": 4,
+     "r": 30
+    }
+   ],
+   "proof": {
+    "event": "quest:step",
+    "match": {
+     "quest": "mq_wolves",
+     "step": 1
+    },
+    "text": "the sixth wolf falls: the step turns to \"Return to Grandfather Sarybai\""
+   }
+  },
+  {
+   "id": "ch3-bow-wolves",
+   "kind": "door",
+   "what": "fight",
+   "title": "Three wolves with the bow",
+   "source": "mq_bow:2; spawn wm_yearlings",
+   "step": "mq_bow:2",
+   "ground": {
+    "place": "Wolf Meadows",
+    "x": -56,
+    "z": 82,
+    "face": [
+     -70,
+     74
+    ],
+    "r": 8
+   },
+   "mounted": false,
+   "hour": 10,
+   "level": 2,
+   "actors": [
+    {
+     "enemy": "wolf_yearling",
+     "count": 3,
+     "r": 35
+    }
+   ],
+   "proof": {
+    "event": "quest:step",
+    "match": {
+     "quest": "mq_bow",
+     "step": 3
+    },
+    "text": "the third wolf shot: the step turns to \"Return to Erbol\""
+   },
+   "equip": [
+    "bow_recurve"
+   ]
+  },
+  {
+   "id": "ch4-stallion",
+   "kind": "door",
+   "what": "fight",
+   "title": "Breaking the wild stallion",
+   "source": "mq_horse:2; Taming in src/play/riding.ts",
+   "step": "mq_horse:2",
+   "ground": {
+    "place": "The Running Ground",
+    "x": 165,
+    "z": -125,
+    "face": [
+     172,
+     -140
+    ],
+    "r": 8
+   },
+   "mounted": false,
+   "hour": 15,
+   "level": 3,
+   "actors": [
+    {
+     "stallion": true,
+     "r": 60
+    },
+    {
+     "herd": 20,
+     "r": 120
+    }
+   ],
+   "proof": {
+    "event": "horse:tamed",
+    "match": {},
+    "text": "the stallion is broken"
+   }
+  },
+  {
+   "id": "ch5-courier-ride",
+   "kind": "door",
+   "what": "race",
+   "title": "The Lotus Ride, the courier ride",
+   "source": "mq_courier:1; activity courier_lotus",
+   "step": "mq_courier:1",
+   "ground": {
+    "place": "Aq Bulaq, the courier post",
+    "x": 30,
+    "z": 94,
+    "face": [
+     24,
+     96
+    ],
+    "r": 12
+   },
+   "mounted": true,
+   "hour": 9,
+   "level": 4,
+   "actors": [
+    {
+     "race": "courier_lotus"
+    }
+   ],
+   "proof": {
+    "event": "activity:done",
+    "match": {
+     "activity": "courier_lotus"
+    },
+    "text": "the knot is delivered at the eagle hunter's hut"
+   },
+   "setup": [
+    {
+     "do": "activity",
+     "id": "courier_lotus"
+    }
+   ]
+  },
+  {
+   "id": "ch5-courier-raiders",
+   "kind": "door",
+   "what": "fight",
+   "title": "Raiders at the mouth of Snow Lotus Valley, from the saddle",
+   "source": "mq_courier:2; spawn q_courier_raiders",
+   "step": "mq_courier:2",
+   "ground": {
+    "place": "Below Snow Lotus Valley",
+    "x": -8,
+    "z": -40,
+    "face": [
+     -20,
+     -62
+    ],
+    "r": 8
+   },
+   "mounted": true,
+   "hour": 9,
+   "level": 5,
+   "actors": [
+    {
+     "enemy": "raider",
+     "count": 4,
+     "r": 45
+    }
+   ],
+   "proof": {
+    "event": "quest:step",
+    "match": {
+     "quest": "mq_courier",
+     "step": 3
+    },
+    "text": "the fourth raider cut down from the saddle"
+   }
+  },
+  {
+   "id": "ch6-leopards",
+   "kind": "door",
+   "what": "fight",
+   "title": "Leopards at the eyrie",
+   "source": "mq_eagle:1; spawns crag_leopards, crag_snow",
+   "step": "mq_eagle:1",
+   "ground": {
+    "place": "Leopard Crags, the shelf",
+    "x": -112,
+    "z": -186,
+    "face": [
+     -121,
+     -191
+    ],
+    "r": 8
+   },
+   "mounted": false,
+   "hour": 12,
+   "level": 6,
+   "actors": [
+    {
+     "enemy": "leopard",
+     "count": 3,
+     "r": 30
+    },
+    {
+     "enemy": "leopard_snow",
+     "count": 1,
+     "r": 50,
+     "at": [
+      -149,
+      -200
+     ]
+    }
+   ],
+   "proof": {
+    "event": "quest:step",
+    "match": {
+     "quest": "mq_eagle",
+     "step": 2
+    },
+    "text": "the fourth leopard driven off"
+   }
+  },
+  {
+   "id": "ch7-balbals",
+   "kind": "door",
+   "what": "fight",
+   "title": "The balbals in the Field of Kings",
+   "source": "mq_stones:1; spawn field_stones",
+   "step": "mq_stones:1",
+   "ground": {
+    "place": "Field of Kings",
+    "x": 122,
+    "z": 42,
+    "face": [
+     130,
+     50
+    ],
+    "r": 8
+   },
+   "mounted": false,
+   "hour": 19.6,
+   "level": 7,
+   "actors": [
+    {
+     "enemy": "stone",
+     "count": 4,
+     "r": 40,
+     "at": [
+      130,
+      50
+     ]
+    }
+   ],
+   "proof": {
+    "event": "quest:step",
+    "match": {
+     "quest": "mq_stones",
+     "step": 2
+    },
+    "text": "the fifth balbal broken"
+   }
+  },
+  {
+   "id": "ch7-captain",
+   "kind": "door",
+   "what": "fight",
+   "title": "The Captain of the Watchers",
+   "source": "mq_stones:2; spawns ring_captain, ring_guard",
+   "step": "mq_stones:2",
+   "ground": {
+    "place": "Circle of the Watchers, the way in",
+    "x": 178,
+    "z": 130,
+    "face": [
+     190,
+     138
+    ],
+    "r": 8
+   },
+   "mounted": false,
+   "hour": 20,
+   "level": 8,
+   "actors": [
+    {
+     "enemy": "stone_captain",
+     "count": 1,
+     "r": 35,
+     "at": [
+      190,
+      138
+     ]
+    },
+    {
+     "enemy": "stone_spear",
+     "count": 2,
+     "r": 30,
+     "at": [
+      166,
+      138
+     ]
+    }
+   ],
+   "proof": {
+    "event": "enemy:killed",
+    "match": {
+     "def": "stone_captain"
+    },
+    "text": "the Captain falls; the Seal of the Watchers is taken"
+   }
+  },
+  {
+   "id": "ch8-host",
+   "kind": "door",
+   "what": "fight",
+   "title": "The ghost host, from the saddle",
+   "source": "mq_riders:2; spawns ridge_host, ridge_lancers",
+   "step": "mq_riders:2",
+   "ground": {
+    "place": "Ridge of Riders",
+    "x": -140,
+    "z": -50,
+    "face": [
+     -150,
+     -62
+    ],
+    "r": 8
+   },
+   "mounted": true,
+   "hour": 22.5,
+   "level": 9,
+   "actors": [
+    {
+     "enemy": "ghost",
+     "count": 3,
+     "r": 45,
+     "at": [
+      -150,
+      -62
+     ]
+    }
+   ],
+   "proof": {
+    "event": "quest:step",
+    "match": {
+     "quest": "mq_riders",
+     "step": 3
+    },
+    "text": "the fifth ghost rider unhorsed"
+   }
+  },
+  {
+   "id": "ch8-kara-bek",
+   "kind": "door",
+   "what": "fight",
+   "title": "Kara Bek, the standard-bearer",
+   "source": "mq_riders:3; spawn ridge_bek",
+   "step": "mq_riders:3",
+   "ground": {
+    "place": "Ridge of Riders",
+    "x": -138,
+    "z": -50,
+    "face": [
+     -150,
+     -62
+    ],
+    "r": 8
+   },
+   "mounted": true,
+   "hour": 22.5,
+   "level": 10,
+   "actors": [
+    {
+     "enemy": "ghost_bek",
+     "count": 1,
+     "r": 40,
+     "at": [
+      -150,
+      -62
+     ]
+    }
+   ],
+   "proof": {
+    "event": "enemy:killed",
+    "match": {
+     "def": "ghost_bek"
+    },
+    "text": "Kara Bek falls; the Horn of the Host is taken"
+   }
+  },
+  {
+   "id": "ch9-storm-walker",
+   "kind": "door",
+   "what": "fight",
+   "title": "The Storm Walker, from the saddle",
+   "source": "mq_storm:2; spawn q_storm_walker",
+   "step": "mq_storm:2",
+   "ground": {
+    "place": "Tengri's Table",
+    "x": 160,
+    "z": -150,
+    "face": [
+     190,
+     -184
+    ],
+    "r": 8
+   },
+   "mounted": true,
+   "hour": 15,
+   "level": 11,
+   "actors": [
+    {
+     "enemy": "storm_walker",
+     "count": 1,
+     "r": 90,
+     "at": [
+      190,
+      -184
+     ]
+    }
+   ],
+   "proof": {
+    "event": "enemy:killed",
+    "match": {
+     "def": "storm_walker"
+    },
+    "text": "the Storm Walker brought down; the Heart of the Storm"
+   },
+   "wait": 4
+  },
+  {
+   "id": "ch10-hall",
+   "kind": "door",
+   "what": "fight",
+   "title": "The Hall of the Forty",
+   "source": "mq_barrow:1; spawns b_hall, b_hall_bows",
+   "step": "mq_barrow:1",
+   "ground": {
+    "place": "Hall of the Forty",
+    "x": 125,
+    "z": 46,
+    "face": [
+     133,
+     44
+    ],
+    "r": 4,
+    "room": "hall_forty"
+   },
+   "mounted": false,
+   "hour": 12,
+   "level": 13,
+   "actors": [
+    {
+     "enemy": "wight",
+     "count": 3,
+     "r": 25,
+     "at": [
+      133,
+      44
+     ]
+    },
+    {
+     "enemy": "wight_archer",
+     "count": 2,
+     "r": 25,
+     "at": [
+      133,
+      44
+     ]
+    }
+   ],
+   "proof": {
+    "event": "flag:set",
+    "match": {
+     "flag": "barrow:hall"
+    },
+    "text": "the hall crossed with four of its dead laid down"
+   }
+  },
+  {
+   "id": "ch10-chasm",
+   "kind": "door",
+   "what": "fight",
+   "title": "The chasm, under the gilded bows",
+   "source": "mq_barrow:2; spawn b_chasm",
+   "step": "mq_barrow:2",
+   "ground": {
+    "place": "The Chasm, west ledge",
+    "x": 152,
+    "z": 44,
+    "face": [
+     173.5,
+     44
+    ],
+    "r": 4,
+    "room": "chasm"
+   },
+   "mounted": false,
+   "hour": 12,
+   "level": 13,
+   "actors": [
+    {
+     "enemy": "wight_archer_gilded",
+     "count": 3,
+     "r": 30,
+     "at": [
+      173.5,
+      44
+     ]
+    }
+   ],
+   "proof": {
+    "event": "flag:set",
+    "match": {
+     "flag": "barrow:chasm"
+    },
+    "text": "the chasm crossed"
+   }
+  },
+  {
+   "id": "ch10-guardian",
+   "kind": "door",
+   "what": "fight",
+   "title": "The Guardian of the Vault",
+   "source": "mq_barrow:3; spawn b_guardian",
+   "step": "mq_barrow:3",
+   "ground": {
+    "place": "Vault of the Guardian",
+    "x": 170,
+    "z": 58,
+    "face": [
+     168,
+     66
+    ],
+    "r": 4,
+    "room": "guardian_vault"
+   },
+   "mounted": false,
+   "hour": 12,
+   "level": 13,
+   "actors": [
+    {
+     "enemy": "tomb_guardian",
+     "count": 1,
+     "r": 20,
+     "at": [
+      168,
+      66
+     ]
+    }
+   ],
+   "proof": {
+    "event": "enemy:killed",
+    "match": {
+     "def": "tomb_guardian"
+    },
+    "text": "the Guardian kneels; the Golden Key"
+   }
+  },
+  {
+   "id": "ch11-khan-chamber",
+   "kind": "door",
+   "what": "fight",
+   "title": "Altyn Khan in his chamber",
+   "source": "mq_khan:1; spawn b_khan (khan:wake)",
+   "step": "mq_khan:1",
+   "ground": {
+    "place": "Chamber of the Sleeper",
+    "x": 168,
+    "z": 80,
+    "face": [
+     168,
+     88
+    ],
+    "r": 4,
+    "room": "gold_chamber"
+   },
+   "mounted": false,
+   "hour": 12,
+   "level": 15,
+   "actors": [
+    {
+     "enemy": "altyn_khan",
+     "count": 1,
+     "r": 20,
+     "at": [
+      168,
+      88
+     ]
+    }
+   ],
+   "proof": {
+    "event": "flag:set",
+    "match": {
+     "flag": "khan:phase2"
+    },
+    "text": "the Sleeper roused at three fifths: he bursts out of the mound"
+   }
+  },
+  {
+   "id": "ch11-khan-out",
+   "kind": "door",
+   "what": "fight",
+   "title": "The Khan out of the mound: whistle and ride after him",
+   "source": "mq_khan:2; b_khan brought back abroad",
+   "step": "mq_khan:2",
+   "ground": {
+    "place": "The Golden Mound, where the burst lands",
+    "x": 152.8,
+    "z": 76.6,
+    "face": [
+     161.6,
+     83.2
+    ],
+    "r": 8
+   },
+   "mounted": false,
+   "hour": 6.5,
+   "level": 15,
+   "actors": [
+    {
+     "enemy": "altyn_khan",
+     "count": 1,
+     "r": 40
+    }
+   ],
+   "proof": {
+    "event": "flag:set",
+    "match": {
+     "flag": "khan:phase3"
+    },
+    "text": "worn to a quarter, he turns to ride: the chase"
+   },
+   "setup": [
+    {
+     "do": "khan",
+     "hp": 0.55
+    }
+   ]
+  },
+  {
+   "id": "ch11-khan-ride",
+   "kind": "door",
+   "what": "fight",
+   "title": "Altyn Khan at the gallop",
+   "source": "mq_khan:3; b_khan abroad, phase 3",
+   "step": "mq_khan:2",
+   "expectStep": "mq_khan:3",
+   "ground": {
+    "place": "The Golden Mound",
+    "x": 152.8,
+    "z": 76.6,
+    "face": [
+     161.6,
+     83.2
+    ],
+    "r": 8
+   },
+   "mounted": true,
+   "hour": 6.5,
+   "level": 15,
+   "actors": [
+    {
+     "enemy": "altyn_khan",
+     "count": 1,
+     "r": 60
+    }
+   ],
+   "proof": {
+    "event": "enemy:killed",
+    "match": {
+     "def": "altyn_khan"
+    },
+    "text": "the Sleeper broken at the gallop"
+   },
+   "setup": [
+    {
+     "do": "khan",
+     "hp": 0.27
+    }
+   ]
+  },
+  {
+   "id": "elite-grey-mother",
+   "kind": "door",
+   "what": "fight",
+   "title": "The Grey Mother at her den",
+   "source": "sq_grey_mother:0; spawns den_mother, den_guard",
+   "step": "mq_bow:0",
+   "ground": {
+    "place": "Den of the Grey Mother",
+    "x": -186,
+    "z": 110,
+    "face": [
+     -200,
+     104
+    ],
+    "r": 8
+   },
+   "mounted": false,
+   "hour": 12,
+   "level": 4,
+   "actors": [
+    {
+     "enemy": "grey_mother",
+     "count": 1,
+     "r": 30,
+     "at": [
+      -200,
+      104
+     ]
+    }
+   ],
+   "proof": {
+    "event": "enemy:killed",
+    "match": {
+     "def": "grey_mother"
+    },
+    "text": "the Grey Mother slain"
+   },
+   "before": [
+    {
+     "do": "accept",
+     "id": "sq_grey_mother"
+    }
+   ]
+  },
+  {
+   "id": "elite-karabas",
+   "kind": "door",
+   "what": "fight",
+   "title": "Karabas, Bek of the Stolen Herds",
+   "source": "spawns karabas_camp, karabas_guard",
+   "step": "mq_stones:0",
+   "ground": {
+    "place": "The Wolf Road gate",
+    "x": -228,
+    "z": 2,
+    "face": [
+     -244,
+     0
+    ],
+    "r": 8
+   },
+   "mounted": true,
+   "hour": 11,
+   "level": 7,
+   "actors": [
+    {
+     "enemy": "raider_bek",
+     "count": 1,
+     "r": 35,
+     "at": [
+      -244,
+      0
+     ]
+    }
+   ],
+   "proof": {
+    "event": "enemy:killed",
+    "match": {
+     "def": "raider_bek"
+    },
+    "text": "Karabas falls"
+   }
+  },
+  {
+   "id": "elite-ak-bars",
+   "kind": "door",
+   "what": "fight",
+   "title": "Ak Bars, the White Leopard",
+   "source": "spawns ledge_ak_bars, ledge_leopard",
+   "step": "mq_stones:0",
+   "ground": {
+    "place": "Lotus Ledge",
+    "x": -204,
+    "z": -144,
+    "face": [
+     -212,
+     -150
+    ],
+    "r": 8
+   },
+   "mounted": false,
+   "hour": 12,
+   "level": 8,
+   "actors": [
+    {
+     "enemy": "ak_bars",
+     "count": 1,
+     "r": 30,
+     "at": [
+      -212,
+      -150
+     ]
+    }
+   ],
+   "proof": {
+    "event": "enemy:killed",
+    "match": {
+     "def": "ak_bars"
+    },
+    "text": "Ak Bars falls"
+   }
+  },
+  {
+   "id": "rare-kokzhal",
+   "kind": "door",
+   "what": "fight",
+   "title": "Kokzhal the Blue-Maned",
+   "source": "spawn wm_kokzhal",
+   "step": "mq_courier:0",
+   "ground": {
+    "place": "Wolf Meadows, west",
+    "x": -158,
+    "z": 54,
+    "face": [
+     -170,
+     48
+    ],
+    "r": 8
+   },
+   "mounted": false,
+   "hour": 12,
+   "level": 4,
+   "actors": [
+    {
+     "enemy": "wolf_rare",
+     "count": 1,
+     "r": 30,
+     "at": [
+      -170,
+      48
+     ]
+    }
+   ],
+   "proof": {
+    "event": "enemy:killed",
+    "match": {
+     "def": "wolf_rare"
+    }
+   }
+  },
+  {
+   "id": "rare-kaban-ata",
+   "kind": "door",
+   "what": "fight",
+   "title": "Kaban-Ata, Father of the Marsh",
+   "source": "spawn poplar_kaban",
+   "step": "mq_courier:2",
+   "ground": {
+    "place": "Poplar Shallows",
+    "x": -120,
+    "z": 186,
+    "face": [
+     -128,
+     182
+    ],
+    "r": 8
+   },
+   "mounted": false,
+   "hour": 12,
+   "level": 5,
+   "actors": [
+    {
+     "enemy": "boar_rare",
+     "count": 1,
+     "r": 30,
+     "at": [
+      -128,
+      182
+     ]
+    }
+   ],
+   "proof": {
+    "event": "enemy:killed",
+    "match": {
+     "def": "boar_rare"
+    }
+   }
+  },
+  {
+   "id": "rare-shora",
+   "kind": "door",
+   "what": "fight",
+   "title": "Shora the Scarred",
+   "source": "spawn gate_shora",
+   "step": "mq_stones:0",
+   "ground": {
+    "place": "The Kings Road gate",
+    "x": 212,
+    "z": -6,
+    "face": [
+     226,
+     -12
+    ],
+    "r": 8
+   },
+   "mounted": true,
+   "hour": 11,
+   "level": 7,
+   "actors": [
+    {
+     "enemy": "raider_rare",
+     "count": 1,
+     "r": 35,
+     "at": [
+      226,
+      -12
+     ]
+    }
+   ],
+   "proof": {
+    "event": "enemy:killed",
+    "match": {
+     "def": "raider_rare"
+    }
+   }
+  },
+  {
+   "id": "rare-smoke",
+   "kind": "door",
+   "what": "fight",
+   "title": "Smoke-on-the-Rocks",
+   "source": "spawn crag_smoke",
+   "step": "mq_stones:0",
+   "ground": {
+    "place": "Leopard Crags, the high rocks",
+    "x": -92,
+    "z": -212,
+    "face": [
+     -84,
+     -220
+    ],
+    "r": 8
+   },
+   "mounted": false,
+   "hour": 12,
+   "level": 8,
+   "actors": [
+    {
+     "enemy": "leopard_rare",
+     "count": 1,
+     "r": 30,
+     "at": [
+      -84,
+      -220
+     ]
+    }
+   ],
+   "proof": {
+    "event": "enemy:killed",
+    "match": {
+     "def": "leopard_rare"
+    }
+   }
+  },
+  {
+   "id": "rare-moss-beard",
+   "kind": "door",
+   "what": "fight",
+   "title": "Moss-Beard",
+   "source": "spawn field_mossbeard",
+   "step": "mq_riders:0",
+   "ground": {
+    "place": "Field of Kings, north of the mound",
+    "x": 124,
+    "z": 110,
+    "face": [
+     132,
+     118
+    ],
+    "r": 8
+   },
+   "mounted": false,
+   "hour": 20,
+   "level": 9,
+   "actors": [
+    {
+     "enemy": "stone_rare",
+     "count": 1,
+     "r": 30,
+     "at": [
+      132,
+      118
+     ]
+    }
+   ],
+   "proof": {
+    "event": "enemy:killed",
+    "match": {
+     "def": "stone_rare"
+    }
+   }
+  },
+  {
+   "id": "rare-faceless",
+   "kind": "door",
+   "what": "fight",
+   "title": "The Rider Without a Face",
+   "source": "spawn ridge_faceless (after mq_riders)",
+   "step": "mq_storm:0",
+   "ground": {
+    "place": "Ridge of Riders, the far end",
+    "x": -204,
+    "z": -80,
+    "face": [
+     -214,
+     -86
+    ],
+    "r": 8
+   },
+   "mounted": true,
+   "hour": 22.5,
+   "level": 11,
+   "actors": [
+    {
+     "enemy": "ghost_rare",
+     "count": 1,
+     "r": 35,
+     "at": [
+      -214,
+      -86
+     ]
+    }
+   ],
+   "proof": {
+    "event": "enemy:killed",
+    "match": {
+     "def": "ghost_rare"
+    }
+   }
+  },
+  {
+   "id": "rare-tolagai",
+   "kind": "door",
+   "what": "fight",
+   "title": "Tolagai, One of the Forty, in the Ossuary",
+   "source": "spawns b_tolagai, b_ossuary",
+   "step": "mq_barrow:1",
+   "ground": {
+    "place": "The Ossuary",
+    "x": 133,
+    "z": 29.5,
+    "face": [
+     133,
+     24
+    ],
+    "r": 4,
+    "room": "ossuary"
+   },
+   "mounted": false,
+   "hour": 12,
+   "level": 14,
+   "actors": [
+    {
+     "enemy": "wight_rare",
+     "count": 1,
+     "r": 20,
+     "at": [
+      133,
+      26
+     ]
+    },
+    {
+     "enemy": "wight_gilded",
+     "count": 3,
+     "r": 20,
+     "at": [
+      133,
+      26
+     ]
+    }
+   ],
+   "proof": {
+    "event": "enemy:killed",
+    "match": {
+     "def": "wight_rare"
+    }
+   }
+  },
+  {
+   "id": "rare-zhebe",
+   "kind": "door",
+   "what": "fight",
+   "title": "Zhebe, Archer of the Forty, across the chasm",
+   "source": "spawn b_zhebe",
+   "step": "mq_barrow:2",
+   "ground": {
+    "place": "The Chasm, west ledge",
+    "x": 152,
+    "z": 44,
+    "face": [
+     173.5,
+     44
+    ],
+    "r": 4,
+    "room": "chasm"
+   },
+   "mounted": false,
+   "hour": 12,
+   "level": 14,
+   "actors": [
+    {
+     "enemy": "wight_archer_rare",
+     "count": 1,
+     "r": 30,
+     "at": [
+      173.5,
+      44
+     ]
+    }
+   ],
+   "proof": {
+    "event": "enemy:killed",
+    "match": {
+     "def": "wight_archer_rare"
+    }
+   }
+  },
+  {
+   "id": "race-valley",
+   "kind": "door",
+   "what": "race",
+   "title": "Race: the Valley Sprint",
+   "source": "activity race_valley",
+   "step": "mq_courier:0",
+   "ground": {
+    "place": "The Valley Sprint post",
+    "x": -9,
+    "z": 62,
+    "face": [
+     -3,
+     42
+    ],
+    "r": 12
+   },
+   "mounted": true,
+   "hour": 11,
+   "level": 4,
+   "actors": [
+    {
+     "race": "race_valley"
+    },
+    {
+     "rivals": 3,
+     "r": 30
+    }
+   ],
+   "proof": {
+    "event": "activity:done",
+    "match": {
+     "activity": "race_valley"
+    }
+   },
+   "setup": [
+    {
+     "do": "activity",
+     "id": "race_valley"
+    }
+   ]
+  },
+  {
+   "id": "race-dragon",
+   "kind": "door",
+   "what": "race",
+   "title": "Race: the Coiling Dragon Run",
+   "source": "activity race_dragon",
+   "step": "mq_courier:0",
+   "ground": {
+    "place": "The Coiling Dragon post",
+    "x": 26,
+    "z": -136,
+    "face": [
+     21,
+     -140
+    ],
+    "r": 12
+   },
+   "mounted": true,
+   "hour": 10,
+   "level": 4,
+   "actors": [
+    {
+     "race": "race_dragon"
+    },
+    {
+     "rivals": 2,
+     "r": 30
+    }
+   ],
+   "proof": {
+    "event": "activity:done",
+    "match": {
+     "activity": "race_dragon"
+    }
+   },
+   "setup": [
+    {
+     "do": "activity",
+     "id": "race_dragon"
+    }
+   ]
+  },
+  {
+   "id": "race-sky",
+   "kind": "door",
+   "what": "race",
+   "title": "Race: the Sky Circuit",
+   "source": "activity race_sky",
+   "step": "mq_courier:0",
+   "ground": {
+    "place": "The Sky Circuit post",
+    "x": 146,
+    "z": -124,
+    "face": [
+     176,
+     -104
+    ],
+    "r": 12
+   },
+   "mounted": true,
+   "hour": 14,
+   "level": 4,
+   "actors": [
+    {
+     "race": "race_sky"
+    },
+    {
+     "rivals": 3,
+     "r": 30
+    }
+   ],
+   "proof": {
+    "event": "activity:done",
+    "match": {
+     "activity": "race_sky"
+    }
+   },
+   "setup": [
+    {
+     "do": "activity",
+     "id": "race_sky"
+    }
+   ]
+  },
+  {
+   "id": "kokpar",
+   "kind": "door",
+   "what": "race",
+   "title": "Kokpar",
+   "source": "activity kokpar",
+   "step": "mq_courier:0",
+   "ground": {
+    "place": "Kokpar Field",
+    "x": -74,
+    "z": 108,
+    "face": [
+     -49,
+     108
+    ],
+    "r": 30
+   },
+   "mounted": true,
+   "hour": 12,
+   "level": 5,
+   "actors": [
+    {
+     "race": "kokpar"
+    },
+    {
+     "rivals": 3,
+     "r": 60
+    },
+    {
+     "goat": true,
+     "r": 60
+    }
+   ],
+   "proof": {
+    "event": "activity:done",
+    "match": {
+     "activity": "kokpar"
+    }
+   },
+   "setup": [
+    {
+     "do": "activity",
+     "id": "kokpar"
+    }
+   ]
+  },
+  {
+   "id": "hap-wolf-raid",
+   "kind": "door",
+   "what": "happening",
+   "title": "Wolves at the Flock",
+   "source": "hap_wolf_raid; spawn hap_wolf_raid",
+   "step": "mq_wolves:0",
+   "ground": {
+    "place": "The corral",
+    "x": 56,
+    "z": 112,
+    "face": [
+     70,
+     108
+    ],
+    "r": 8
+   },
+   "mounted": false,
+   "hour": 10,
+   "level": 2,
+   "actors": [
+    {
+     "enemy": "wolf",
+     "count": 4,
+     "r": 40,
+     "at": [
+      70,
+      108
+     ]
+    }
+   ],
+   "proof": {
+    "event": "quest:done",
+    "match": {
+     "quest": "hap_wolf_raid"
+    }
+   },
+   "setup": [
+    {
+     "do": "happening",
+     "id": "hap_wolf_raid"
+    }
+   ]
+  },
+  {
+   "id": "hap-stampede",
+   "kind": "door",
+   "what": "happening",
+   "title": "Stampede!",
+   "source": "hap_stampede; spawn hap_stampede",
+   "step": "mq_courier:0",
+   "ground": {
+    "place": "The Running Ground",
+    "x": 170,
+    "z": -118,
+    "face": [
+     186,
+     -128
+    ],
+    "r": 8
+   },
+   "mounted": true,
+   "hour": 10,
+   "level": 5,
+   "actors": [
+    {
+     "enemy": "raider_rider",
+     "count": 3,
+     "r": 50,
+     "at": [
+      186,
+      -128
+     ]
+    }
+   ],
+   "proof": {
+    "event": "quest:done",
+    "match": {
+     "quest": "hap_stampede"
+    }
+   },
+   "setup": [
+    {
+     "do": "happening",
+     "id": "hap_stampede"
+    }
+   ]
+  },
+  {
+   "id": "hap-caravan",
+   "kind": "door",
+   "what": "happening",
+   "title": "Ambush on the Kings Road",
+   "source": "hap_caravan; spawn hap_caravan",
+   "step": "mq_eagle:0",
+   "ground": {
+    "place": "The Kings Road",
+    "x": 104,
+    "z": 4,
+    "face": [
+     118,
+     2
+    ],
+    "r": 8
+   },
+   "mounted": true,
+   "hour": 11,
+   "level": 6,
+   "actors": [
+    {
+     "enemy": "raider",
+     "count": 4,
+     "r": 40,
+     "at": [
+      118,
+      2
+     ]
+    }
+   ],
+   "proof": {
+    "event": "quest:done",
+    "match": {
+     "quest": "hap_caravan"
+    }
+   },
+   "setup": [
+    {
+     "do": "happening",
+     "id": "hap_caravan"
+    }
+   ]
+  },
+  {
+   "id": "hap-storm-front",
+   "kind": "door",
+   "what": "happening",
+   "title": "Storm Front",
+   "source": "hap_storm_front; the quest storm over the Running Ground",
+   "step": "mq_stones:0",
+   "ground": {
+    "place": "The Running Ground",
+    "x": 170,
+    "z": -118,
+    "face": [
+     186,
+     -128
+    ],
+    "r": 8
+   },
+   "mounted": true,
+   "hour": 11,
+   "level": 8,
+   "actors": [
+    {
+     "storm": 0.2,
+     "at": [
+      186,
+      -128
+     ]
+    },
+    {
+     "herd": 20,
+     "r": 120
+    }
+   ],
+   "proof": {
+    "event": "quest:done",
+    "match": {
+     "quest": "hap_storm_front"
+    }
+   },
+   "setup": [
+    {
+     "do": "happening",
+     "id": "hap_storm_front"
+    }
+   ],
+   "wait": 6
+  },
+  {
+   "id": "hap-ghost-procession",
+   "kind": "door",
+   "what": "happening",
+   "title": "The Procession of the Dead",
+   "source": "hap_ghost_procession; spawn hap_ghost_procession",
+   "step": "mq_riders:0",
+   "ground": {
+    "place": "The Sky Meadow, below the Rim",
+    "x": 140,
+    "z": -112,
+    "face": [
+     150,
+     -102
+    ],
+    "r": 8
+   },
+   "mounted": true,
+   "hour": 22.5,
+   "level": 10,
+   "actors": [
+    {
+     "enemy": "ghost",
+     "count": 4,
+     "r": 45,
+     "at": [
+      150,
+      -102
+     ]
+    }
+   ],
+   "proof": {
+    "event": "quest:done",
+    "match": {
+     "quest": "hap_ghost_procession"
+    }
+   },
+   "setup": [
+    {
+     "do": "happening",
+     "id": "hap_ghost_procession"
+    }
+   ]
+  },
+  {
+   "id": "set-wild-herd",
+   "kind": "door",
+   "what": "set piece",
+   "title": "The wild herd at a run",
+   "source": "Herd in src/play/riding.ts, spooked by the game's own stampede()",
+   "step": "mq_courier:0",
+   "ground": {
+    "place": "The Running Ground",
+    "x": 176,
+    "z": -112,
+    "face": [
+     150,
+     -100
+    ],
+    "r": 8
+   },
+   "mounted": true,
+   "hour": 16,
+   "level": 4,
+   "actors": [
+    {
+     "herd": 30,
+     "r": 70
+    },
+    {
+     "herd": 15,
+     "r": 70,
+     "running": true
+    }
+   ],
+   "proof": {
+    "event": "herd",
+    "match": {
+     "name": "stampede"
+    },
+    "text": "the herd stampedes with the rider among it"
+   },
+   "setup": [
+    {
+     "do": "stampede",
+     "x": 205,
+     "z": -150,
+     "runners": 30
+    }
+   ]
+  },
+  {
+   "id": "set-stones-wake",
+   "kind": "door",
+   "what": "set piece",
+   "title": "The stones waking at dusk",
+   "source": "mq_stones:1 at the turn of dusk; spawn field_stones",
+   "step": "mq_stones:1",
+   "ground": {
+    "place": "Field of Kings",
+    "x": 122,
+    "z": 42,
+    "face": [
+     130,
+     50
+    ],
+    "r": 8
+   },
+   "mounted": false,
+   "hour": 19.05,
+   "level": 7,
+   "actors": [
+    {
+     "enemy": "stone",
+     "count": 4,
+     "r": 40,
+     "at": [
+      130,
+      50
+     ]
+    }
+   ],
+   "proof": {
+    "event": "cue",
+    "match": {
+     "enemy": "stone",
+     "name": "wake"
+    },
+    "text": "a balbal wakes and steps off its plinth"
+   }
+  },
+  {
+   "id": "set-host-ridge",
+   "kind": "door",
+   "what": "set piece",
+   "title": "The host on the ridge",
+   "source": "mq_riders:1, night; spawn ridge_host",
+   "step": "mq_riders:1",
+   "ground": {
+    "place": "Below the Ridge of Riders",
+    "x": -124,
+    "z": -38,
+    "face": [
+     -150,
+     -62
+    ],
+    "r": 8
+   },
+   "mounted": true,
+   "hour": 22.5,
+   "level": 9,
+   "actors": [
+    {
+     "enemy": "ghost",
+     "count": 3,
+     "r": 60,
+     "at": [
+      -150,
+      -62
+     ]
+    }
+   ],
+   "proof": {
+    "event": "cue",
+    "match": {
+     "enemy": "ghost",
+     "name": "appear"
+    },
+    "text": "the host rides out of the dark on the ridge"
+   }
+  },
+  {
+   "id": "set-giant-storm",
+   "kind": "door",
+   "what": "set piece",
+   "title": "The giant in the storm",
+   "source": "mq_storm:1 (storm:summon); spawn q_storm_walker; the quest storm",
+   "step": "mq_storm:1",
+   "ground": {
+    "place": "The edge of Tengri's Table",
+    "x": 150,
+    "z": -130,
+    "face": [
+     190,
+     -184
+    ],
+    "r": 8
+   },
+   "mounted": true,
+   "hour": 15,
+   "level": 11,
+   "actors": [
+    {
+     "enemy": "storm_walker",
+     "count": 1,
+     "r": 110,
+     "at": [
+      190,
+      -184
+     ]
+    },
+    {
+     "storm": 0.2,
+     "at": [
+      190,
+      -184
+     ]
+    }
+   ],
+   "proof": {
+    "event": "cue",
+    "match": {
+     "enemy": "storm_walker",
+     "name": "lightning"
+    },
+    "text": "the Storm Walker calls lightning down in his storm"
+   },
+   "wait": 6
+  },
+  {
+   "id": "set-sunrise",
+   "kind": "door",
+   "what": "set piece",
+   "title": "The sunrise: the Khan broken at the gallop",
+   "source": "mq_khan:3; b_khan abroad, phase 3, at his last blows",
+   "step": "mq_khan:2",
+   "expectStep": "mq_khan:3",
+   "ground": {
+    "place": "The Golden Mound",
+    "x": 152.8,
+    "z": 76.6,
+    "face": [
+     161.6,
+     83.2
+    ],
+    "r": 8
+   },
+   "mounted": true,
+   "hour": 5.2,
+   "level": 15,
+   "actors": [
+    {
+     "enemy": "altyn_khan",
+     "count": 1,
+     "r": 60
+    }
+   ],
+   "proof": {
+    "event": "enemy:killed",
+    "match": {
+     "def": "altyn_khan"
+    },
+    "then": "the sun clears the snow range: the sky hour goes to 6.05 (game.ts fallenT)",
+    "text": "the Khan falls and the sun rises"
+   },
+   "setup": [
+    {
+     "do": "khan",
+     "hp": 0.04
+    }
+   ]
+  }
+ ]
+}
