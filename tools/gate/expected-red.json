@@ -1,0 +1,6 @@
+{
+  "note": "Provisional until order 1.12 replaces this with a copy of v1-red.json. A fix removes its own line in the same commit.",
+  "failed": [
+    { "check": "stuck-scan", "item": "A5", "line": "1 mounted trap at (-48, -202) among spruces, on the control and on main" }
+  ]
+}

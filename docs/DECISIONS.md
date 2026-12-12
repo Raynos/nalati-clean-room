@@ -27,3 +27,9 @@ line once written. Approaches are named here before their first try.
   folded into the board's pool (5.7); the race into 5.5; kokpar into
   5.6; feathers into gathering from the saddle (5.12a). Herder's test:
   each becomes valley work a rider already does, with no count to fill.
+- 2026-12-12 · 1.2 · Until order 1.12 copies v1-red.json into it,
+  tools/gate/expected-red.json is kept by hand, holding only faults the
+  machines found on the control and on main alike (now: stuck-scan, A5).
+- 2026-12-12 · 0.6 · Five anchors (A to E, as the table has), so 45
+  cameras and 60 frames. Camera 1 of each faces the anchor's way and is
+  the one shot at four hours and given a target. Frames are JPEG q92.

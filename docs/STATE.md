@@ -26,9 +26,15 @@ Stage 0, the instrument. Read `docs/V2-BUILD.md` section 2 first.
   "owed 1085, kept 1, retired 1; none without an owner" and the five
   counts (places 48, see DECISIONS). docs/INVENTORY.md.
 
+- 1.2 Stuck scan: done. `node tools/gate/stuck-scan.mjs --control`
+  printed "1 traps (foot 0, mounted 1) ... self-test passed"; filed in
+  FEEL.md. `pnpm gate` printed "gate: pass: 6 checks, red exactly as
+  tools/gate/expected-red.json (1)".
+
 ## In hand
 
-- 0.2 refs, 0.6 look cameras, 0.8 feel numbers, 1.2 stuck scan.
+- 0.2 refs; 0.6 look cameras (60 frames filed; Codex targets running,
+  then the hand pages); 0.8 feel numbers; 1.3 lens assert.
 
 ## Next
 
