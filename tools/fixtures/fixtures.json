@@ -1486,7 +1486,7 @@
    "what": "happening",
    "title": "The Procession of the Dead",
    "source": "hap_ghost_procession; spawn hap_ghost_procession",
-   "step": "mq_riders:0",
+   "step": "mq_riders:1",
    "ground": {
     "place": "The Sky Meadow, below the Rim",
     "x": 140,
