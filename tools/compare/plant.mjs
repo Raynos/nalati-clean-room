@@ -11,6 +11,9 @@
 //     [--repeat]   take the clean capture a second time and compare the two
 //                  (the takes are repeatable when nothing differs)
 //     [--walk '<json>']  scene options for tools/compare/walk.js (start, heading)
+//     [--scene <id>] [--view d|p] [--hud] [--opts '<json>'] [--hour <h>]
+//                  another scene (tools/compare/scenes.js), as capture.mjs
+//     [--still]    the scene's first frame as a JPEG, not a clip
 //
 // Writes <dir>/clean.mp4, <dir>/<fault>.mp4, <dir>/diff-<fault>.png (where the
 // two takes differ, the most any frame differs at each pixel, brightened) and
@@ -88,14 +91,26 @@ export async function plant(opts) {
   const log = opts.log || (() => {});
   const out = resolve(opts.out);
   mkdirSync(out, { recursive: true });
-  const [w, h] = opts.size || [960, 540];
-  const base = { url: opts.url, dist: opts.dist, cam: opts.cam, distM: opts.distM, fov: opts.fov, secs: opts.secs, size: [w, h], fps: opts.fps, walk: opts.walk, session: opts.session, log };
+  const [w, h] = opts.size || (opts.view === 'p' ? [402, 874] : [960, 540]);
+  const base = { url: opts.url, dist: opts.dist, cam: opts.cam, distM: opts.distM, fov: opts.fov, secs: opts.secs, size: [w, h], fps: opts.fps, walk: opts.walk, session: opts.session, log, scene: opts.scene, view: opts.view, hud: opts.hud, hour: opts.hour, angle: opts.angle, height: opts.height };
+  const ext = opts.still ? '.jpg' : '.mp4';
   const fr = (k) => join(out, 'frames-' + k);
   const takes = [['clean', ''], [opts.fault, opts.fault]];
   if (opts.repeat) takes.push(['clean-2', '']);
   const info = {};
+  // The game reports ready after a number of frames that the page's load sets
+  // (one more or fewer, take to take), and everything it simulated before
+  // then (the weather's gusts, which bend all the grass) is that many frames
+  // on. Two takes are the same picture only when they were staged on the same
+  // frame, so a take staged on another frame than the clean one is taken
+  // again, up to five times.
   for (const [name, fault] of takes) {
-    info[name] = await capture({ ...base, fault, out: join(out, name + '.mp4'), frames: fr(name) });
+    for (let t = 0; t < 5; t++) {
+      info[name] = await capture({ ...base, fault, out: join(out, name + ext), frames: fr(name) });
+      if (name === 'clean' || info[name].first.frame === info.clean.first.frame) break;
+      log(`plant: ${name} staged at frame ${info[name].first.frame}, the clean take at ${info.clean.first.frame}: taken again`);
+    }
+    if (name !== 'clean' && info[name].first.frame !== info.clean.first.frame) throw new Error(`${name}: never staged on the clean take's frame (${info.clean.first.frame})`);
   }
   const report = { fault: opts.fault, planted: info[opts.fault].fault, cam: opts.cam, distM: opts.distM, fov: opts.fov, secs: opts.secs, at: new Date().toISOString() };
   report.diff = diffTakes(fr('clean'), fr(opts.fault), w, h, join(out, `diff-${opts.fault}.png`));
@@ -123,11 +138,15 @@ if (import.meta.url === pathToFileURL(process.argv[1] || '').href) {
   const out = opt('out');
   if (!fault || !out) { console.error('usage: plant.mjs --fault sink|hoof|shadow --out <dir> [--control | --dist <dir> | --url <addr>] [--cam side|three-quarter] [--repeat]'); process.exit(2); }
   const dist = opt('dist') ? resolve(opt('dist')) : flag('control') ? controlDist() : join(process.cwd(), 'dist');
-  const [w, h] = opt('size', '960x540').split('x').map(Number);
+  const [w, h] = opt('size', opt('view') === 'p' ? '402x874' : '960x540').split('x').map(Number);
+  const scene = opt('scene');
+  const walkScene = !scene || scene === 'compare/walk';
+  const num = (k, d) => (opt(k) !== undefined ? Number(opt(k)) : d);
   try {
     const { ok, report } = await plant({
-      url: opt('url'), dist, out, fault, cam: opt('cam', 'side'), distM: Number(opt('dist-m', 10)), fov: Number(opt('fov', 40)),
-      secs: Number(opt('secs', 5)), size: [w, h], fps: Number(opt('fps', 24)), walk: opt('walk') ? JSON.parse(opt('walk')) : undefined,
+      url: opt('url'), dist, out, fault, cam: opt('cam', walkScene ? 'side' : undefined), distM: num('dist-m', walkScene ? 10 : undefined), fov: num('fov', walkScene ? 40 : undefined),
+      secs: Number(opt('secs', 5)), size: [w, h], fps: Number(opt('fps', 24)), walk: opt('opts') || opt('walk') ? JSON.parse(opt('opts') || opt('walk')) : undefined,
+      scene, view: opt('view', 'd'), hud: flag('hud'), hour: num('hour'), angle: num('angle'), height: num('height'), still: flag('still'),
       repeat: flag('repeat'), keepFrames: flag('keep-frames'), session: opt('session'), log: (s) => console.log(s),
     });
     console.log(`plant: ${ok ? 'PASS' : 'FAIL'} ${report.planted}; see ${join(resolve(out), 'plant.json')}`);

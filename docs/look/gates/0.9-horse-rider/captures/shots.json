@@ -1,0 +1,332 @@
+{
+ "b1-canter-3m": {
+  "page": "horse-rider",
+  "id": "b1-canter-3m",
+  "scene": "compare/ride",
+  "opts": {
+   "start": [
+    50,
+    3.4
+   ],
+   "heading": 1.768,
+   "gait": "canter",
+   "angle": 45,
+   "dist": 3.5,
+   "height": 1.6,
+   "fov": 50,
+   "lookY": 1.2
+  },
+  "secs": 8,
+  "what": "V1 in the saddle at a canter (8.6 m/s), lens 3.5 m off, three-quarter ahead, 1.6 m up, fov 50, 10:30 clear, Kings Road",
+  "first": {
+   "x": 58.712,
+   "y": 1.177,
+   "z": 1.659,
+   "speed": 8.6,
+   "gait": 3,
+   "frame": 77
+  },
+  "last": {
+   "x": 125.986,
+   "y": 2.19,
+   "z": -11.808,
+   "speed": 8.6,
+   "gait": 3,
+   "frame": 557
+  },
+  "secsTaken": 34
+ },
+ "b1-canter-10m": {
+  "page": "horse-rider",
+  "id": "b1-canter-10m",
+  "scene": "compare/ride",
+  "opts": {
+   "start": [
+    50,
+    3.4
+   ],
+   "heading": 1.768,
+   "gait": "canter",
+   "angle": 0,
+   "dist": 10,
+   "height": 1.4,
+   "fov": 40,
+   "lookY": 1.2
+  },
+  "secs": 8,
+  "plant": "sink",
+  "what": "V1 in the saddle at a canter, side-on, 10 m, lens 1.4 m up, fov 40, 10:30 clear, Kings Road",
+  "planted": "horse drawn 5 cm low",
+  "diff": {
+   "framesDiffering": 480,
+   "frames": 480,
+   "pixelsPerFrame": 11085,
+   "core": [
+    290,
+    210,
+    693,
+    358
+   ]
+  },
+  "secsTaken": 80
+ },
+ "b1-trot-22m": {
+  "page": "horse-rider",
+  "id": "b1-trot-22m",
+  "scene": "compare/ride",
+  "opts": {
+   "start": [
+    50,
+    3.4
+   ],
+   "heading": 1.768,
+   "gait": "trot",
+   "angle": 0,
+   "dist": 22,
+   "height": 1.6,
+   "fov": 30,
+   "lookY": 1.2
+  },
+  "secs": 8,
+  "what": "V1 in the saddle at a trot (4.4 m/s), side-on, 22 m, fov 30, 10:30 clear, Kings Road",
+  "first": {
+   "x": 54.46,
+   "y": 1.1,
+   "z": 2.509,
+   "speed": 4.403,
+   "gait": 2.001,
+   "frame": 78
+  },
+  "last": {
+   "x": 88.845,
+   "y": 2.438,
+   "z": -4.374,
+   "speed": 4.403,
+   "gait": 2.001,
+   "frame": 558
+  },
+  "secsTaken": 40
+ },
+ "b1-gallop-10m": {
+  "page": "horse-rider",
+  "id": "b1-gallop-10m",
+  "scene": "compare/ride",
+  "opts": {
+   "start": [
+    50,
+    3.4
+   ],
+   "heading": 1.768,
+   "gait": "gallop",
+   "angle": 0,
+   "dist": 10,
+   "height": 1.4,
+   "fov": 40,
+   "lookY": 1.2
+  },
+  "secs": 8,
+  "what": "V1 in the saddle at a gallop (14.8 m/s), side-on, 10 m, fov 40, 10:30 clear, Kings Road",
+  "first": {
+   "x": 64.992,
+   "y": 1.291,
+   "z": 0.404,
+   "speed": 14.8,
+   "gait": 4,
+   "frame": 77
+  },
+  "last": {
+   "x": 180.823,
+   "y": 2.996,
+   "z": -22.839,
+   "speed": 14.8,
+   "gait": 4,
+   "frame": 557
+  },
+  "secsTaken": 77
+ },
+ "b1-herd-35m": {
+  "page": "horse-rider",
+  "id": "b1-herd-35m",
+  "scene": "compare/herd",
+  "opts": {
+   "gait": "walk",
+   "cam": "fixed",
+   "dist": 35,
+   "height": 2,
+   "fov": 30,
+   "hour": 16
+  },
+  "secs": 8,
+  "what": "V1 in the saddle at a walk among the wild herd on the Running Ground, a fixed lens 35 m off panning with him, fov 30, 16:00",
+  "first": {
+   "x": 177.205,
+   "y": 48.344,
+   "z": -114.289,
+   "speed": 1.901,
+   "gait": 1,
+   "frame": 107
+  },
+  "last": {
+   "x": 184.09,
+   "y": 48.763,
+   "z": -127.74,
+   "speed": 1.901,
+   "gait": 1,
+   "frame": 587
+  },
+  "secsTaken": 61
+ },
+ "b1-walk-80m": {
+  "page": "horse-rider",
+  "id": "b1-walk-80m",
+  "scene": "compare/ride",
+  "opts": {
+   "start": [
+    50,
+    3.4
+   ],
+   "heading": 1.768,
+   "gait": "walk",
+   "angle": 180,
+   "dist": 80,
+   "height": 3,
+   "fov": 18,
+   "lookY": 1
+  },
+  "secs": 8,
+  "what": "V1 in the saddle at a walk (1.9 m/s), side-on from the hill above the road, 80 m, a long lens (fov 18), 10:30 clear, Kings Road",
+  "first": {
+   "x": 51.925,
+   "y": 1.053,
+   "z": 3.015,
+   "speed": 1.901,
+   "gait": 1,
+   "frame": 77
+  },
+  "last": {
+   "x": 66.831,
+   "y": 1.324,
+   "z": 0.037,
+   "speed": 1.901,
+   "gait": 1,
+   "frame": 557
+  },
+  "secsTaken": 100
+ },
+ "b3-chest-walk-1300": {
+  "page": "horse-rider",
+  "id": "b3-chest-walk-1300",
+  "scene": "compare/ride",
+  "opts": {
+   "start": [
+    50,
+    3.4
+   ],
+   "heading": 1.768,
+   "gait": "walk",
+   "angle": 60,
+   "dist": 2.2,
+   "height": 2.1,
+   "fov": 38,
+   "lookY": 1.9,
+   "hour": 13
+  },
+  "secs": 8,
+  "what": "the rider chest-up at a walk, a lens riding beside him 2.2 m off, front three-quarter (60 degrees), at his chest, fov 38, 13:00",
+  "first": {
+   "x": 51.925,
+   "y": 1.053,
+   "z": 3.015,
+   "speed": 1.901,
+   "gait": 1,
+   "frame": 77
+  },
+  "last": {
+   "x": 66.831,
+   "y": 1.324,
+   "z": 0.037,
+   "speed": 1.901,
+   "gait": 1,
+   "frame": 557
+  },
+  "secsTaken": 48
+ },
+ "b3-chest-canter-1830": {
+  "page": "horse-rider",
+  "id": "b3-chest-canter-1830",
+  "scene": "compare/ride",
+  "opts": {
+   "start": [
+    50,
+    3.4
+   ],
+   "heading": 1.768,
+   "gait": "canter",
+   "angle": 60,
+   "dist": 2.2,
+   "height": 2.1,
+   "fov": 38,
+   "lookY": 1.9,
+   "hour": 18.5
+  },
+  "secs": 8,
+  "what": "the rider chest-up at a canter, a lens riding beside him 2.2 m off, front three-quarter, fov 38, 18:30",
+  "first": {
+   "x": 58.712,
+   "y": 1.177,
+   "z": 1.659,
+   "speed": 8.6,
+   "gait": 3,
+   "frame": 77
+  },
+  "last": {
+   "x": 125.986,
+   "y": 2.19,
+   "z": -11.808,
+   "speed": 8.6,
+   "gait": 3,
+   "frame": 557
+  },
+  "secsTaken": 56
+ },
+ "b19-run": {
+  "page": "horse-rider",
+  "id": "b19-run",
+  "scene": "compare/herd",
+  "view": "p",
+  "opts": {
+   "drive": [
+    110,
+    -165
+   ],
+   "behind": 10,
+   "aside": 8,
+   "lead": 1.5,
+   "gait": "canter",
+   "cam": "game",
+   "camYaw": 0.7,
+   "pitch": -0.06,
+   "zoom": 1.4,
+   "hour": 16
+  },
+  "secs": 8,
+  "what": "the run: V1 at a canter beside the wild herd at a gallop on V1's own stampede line (Herd.driveTo), west across the Running Ground, V1's own riding camera, 402x874, HUD off, 16:00",
+  "first": {
+   "x": 183.527,
+   "y": 47.86,
+   "z": -112.753,
+   "speed": 8.455,
+   "gait": 2.862,
+   "frame": 107
+  },
+  "last": {
+   "x": 120.733,
+   "y": 38.242,
+   "z": -97.355,
+   "speed": 8.6,
+   "gait": 3,
+   "frame": 587
+  },
+  "secsTaken": 36
+ }
+}

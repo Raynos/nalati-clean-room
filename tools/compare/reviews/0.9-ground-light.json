@@ -1,0 +1,275 @@
+{
+ "review": "0.9-ground-light",
+ "title": "Ground, light, weather and wind",
+ "seed": 93,
+ "frame": {
+  "width": 960,
+  "height": 540,
+  "fps": 24,
+  "secs": 8
+ },
+ "intro": "<p>Bars: one painted hand at 2 m and at 2 km; no box, stripe or slab in a played frame; every hour seats every object; a storm watched coming; one gust crossing grass, mane, smoke and rain. One side of each comparison is a game, the other a reference. Where a pair shows the game on both sides, name every difference you can see between A and B, or say that there is none.</p>",
+ "pairs": [
+  {
+   "kind": "comparison",
+   "bar": "B7",
+   "caption": "Grass at 1 to 2 m, the lens turning slowly.",
+   "sides": [
+    {
+     "src": "tools/compare/out/0.9-ground-light/b7-grass-pan.mp4",
+     "copy": "docs/look/gates/0.9-ground-light/captures/b7-grass-pan.mp4",
+     "note": "ours: V1 (.control/dist), the tall grass of Wolf Meadows at 2 m, a lens 1.2 m up turning 30 degrees in 8 s, fov 50, 13:00; tools/compare/shoot-0.9.mjs --shoot --only b7-grass-pan"
+    },
+    {
+     "src": "~/nalati-refs/film/film-featergrass-1m-wind-clip-01.mp4",
+     "ref": true,
+     "from": 0,
+     "note": "reference: film/film-featergrass-1m-wind-clip-01.mp4, 1 m, feather grass in wind, 0-8 s"
+    }
+   ]
+  },
+  {
+   "kind": "comparison",
+   "bar": "B7",
+   "caption": "A valley and its ranges at about 2 km, by day.",
+   "sides": [
+    {
+     "src": "docs/look/corner/v1/A1-1300.jpg",
+     "note": "ours: V1, the corner's camera A1 (north from the ford's bank, the ranges behind) at 13:00, 2560x1440, shot in order 0.6 by tools/look/shoot-cameras.mjs (committed)"
+    },
+    {
+     "src": "~/nalati-refs/nalati/nalati-valley-2km-peaks-01.jpg",
+     "ref": true,
+     "from": 0,
+     "note": "reference: nalati/nalati-valley-2km-peaks-01.jpg, 2 km"
+    }
+   ]
+  },
+  {
+   "kind": "comparison",
+   "bar": "B8",
+   "caption": "A ride along a road, on a phone's frame.",
+   "frame": {
+    "width": 402,
+    "height": 874
+   },
+   "sides": [
+    {
+     "src": "tools/compare/out/0.9-ground-light/b8-road-ride.mp4",
+     "copy": "docs/look/gates/0.9-ground-light/captures/b8-road-ride.mp4",
+     "note": "ours: V1 (.control/dist), a played stretch of the River Road south from the crossroads at a canter, V1's riding camera, 402x874, HUD off, 10:30; tools/compare/shoot-0.9.mjs --shoot --only b8-road-ride"
+    },
+    {
+     "src": "~/nalati-refs/rdr2/rdr2-rider-8m-forest-road-clip-01-phone.mp4",
+     "ref": true,
+     "from": 0,
+     "note": "reference: rdr2/rdr2-rider-8m-forest-road-clip-01-phone.mp4, 8 m, trot, a forest road, phone crop, 0-8 s"
+    }
+   ]
+  },
+  {
+   "kind": "comparison",
+   "bar": "B8",
+   "caption": "A yurt at about 8 m.",
+   "sides": [
+    {
+     "src": "tools/compare/out/0.9-ground-light/b8-yurt-8m.jpg",
+     "copy": "docs/look/gates/0.9-ground-light/captures/b8-yurt-8m.jpg",
+     "note": "ours: V1 (.control/dist), the elder's yurt at about 8 m, lens 1.6 m up, fov 50, 13:00; tools/compare/shoot-0.9.mjs --shoot --only b8-yurt-8m"
+    },
+    {
+     "src": "~/nalati-refs/photo/photo-yurt-8m-door-chimney-01.jpg",
+     "ref": true,
+     "from": 0,
+     "note": "reference: photo/photo-yurt-8m-door-chimney-01.jpg, 8 m"
+    }
+   ]
+  },
+  {
+   "kind": "comparison",
+   "bar": "B9",
+   "caption": "A horse at a walk, side-on, about 10 m off, in the morning; and a rider at dawn.",
+   "sides": [
+    {
+     "src": "tools/compare/out/0.9-ground-light/b9-walk-0800.mp4",
+     "copy": "docs/look/gates/0.9-ground-light/captures/b9-walk-0800.mp4",
+     "note": "ours: V1 (.control/dist), V1's bare horse at a walk, side-on, 10 m (0.3's walk), at 08:00, clock frozen; tools/compare/shoot-0.9.mjs --shoot --only b9-walk-0800"
+    },
+    {
+     "src": "~/nalati-refs/rdr2/rdr2-rider-8m-dawn-mesa-01.jpg",
+     "ref": true,
+     "from": 0,
+     "note": "reference: rdr2/rdr2-rider-8m-dawn-mesa-01.jpg, 8 m, trot, dawn, a still"
+    }
+   ]
+  },
+  {
+   "kind": "comparison",
+   "bar": "B9",
+   "caption": "A horse at a walk, side-on, about 10 m off, by day.",
+   "sides": [
+    {
+     "src": "tools/compare/out/0.9-ground-light/b9-walk-1300.mp4",
+     "copy": "docs/look/gates/0.9-ground-light/captures/b9-walk-1300.mp4",
+     "note": "ours: V1 (.control/dist), V1's bare horse at a walk, side-on, 10 m (0.3's walk), at 13:00, clock frozen; tools/compare/shoot-0.9.mjs --shoot --only b9-walk-1300"
+    },
+    {
+     "src": "~/nalati-refs/rdr2/rdr2-horse-5m-day-grass-01.jpg",
+     "ref": true,
+     "from": 0,
+     "note": "reference: rdr2/rdr2-horse-5m-day-grass-01.jpg, 5 m, walk, day, a still"
+    }
+   ]
+  },
+  {
+   "kind": "comparison",
+   "bar": "B9",
+   "caption": "A horse at a walk, side-on, about 10 m off, at dusk.",
+   "sides": [
+    {
+     "src": "tools/compare/out/0.9-ground-light/b9-walk-1830/clean.mp4",
+     "copy": "docs/look/gates/0.9-ground-light/captures/b9-walk-1830-clean.mp4",
+     "note": "ours: V1 (.control/dist), V1's bare horse at a walk, side-on, 10 m (0.3's walk), at 18:30, clock frozen; tools/compare/shoot-0.9.mjs --shoot --only b9-walk-1830"
+    },
+    {
+     "src": "~/nalati-refs/rdr2/rdr2-rider-6m-dusk-road-01.jpg",
+     "ref": true,
+     "from": 0,
+     "note": "reference: rdr2/rdr2-rider-6m-dusk-road-01.jpg, 6 m, walk, dusk, a still"
+    }
+   ]
+  },
+  {
+   "kind": "comparison",
+   "bar": "B9",
+   "caption": "A horse at a walk, side-on, about 10 m off, at night.",
+   "sides": [
+    {
+     "src": "tools/compare/out/0.9-ground-light/b9-walk-2130.mp4",
+     "copy": "docs/look/gates/0.9-ground-light/captures/b9-walk-2130.mp4",
+     "note": "ours: V1 (.control/dist), V1's bare horse at a walk, side-on, 10 m (0.3's walk), at 21:30, clock frozen; tools/compare/shoot-0.9.mjs --shoot --only b9-walk-2130"
+    },
+    {
+     "src": "~/nalati-refs/rdr2/rdr2-rider-5m-night-stars-01.jpg",
+     "ref": true,
+     "from": 0,
+     "note": "reference: rdr2/rdr2-rider-5m-night-stars-01.jpg, 5 m, walk, night, a still"
+    }
+   ]
+  },
+  {
+   "kind": "comparison",
+   "bar": "B9",
+   "caption": "A river bank at first light.",
+   "sides": [
+    {
+     "src": "docs/look/corner/v1/A1-0800.jpg",
+     "note": "ours: V1, the corner's camera A1 at 08:00 (order 0.6, committed)"
+    },
+    {
+     "src": "~/nalati-refs/rdr2/rdr2-rider-4m-mist-lake-01.jpg",
+     "ref": true,
+     "from": 0,
+     "note": "reference: rdr2/rdr2-rider-4m-mist-lake-01.jpg, 4 m, dawn mist over a lake"
+    }
+   ]
+  },
+  {
+   "kind": "comparison",
+   "bar": "B10",
+   "caption": "A rider meeting a storm, on a phone's frame.",
+   "frame": {
+    "width": 402,
+    "height": 874
+   },
+   "sides": [
+    {
+     "src": "tools/compare/out/0.9-ground-light/b10-storm-close.mp4",
+     "copy": "docs/look/gates/0.9-ground-light/captures/b10-storm-close.mp4",
+     "note": "ours: V1 (.control/dist), riding west at a canter into a storm cell (centre 120 m ahead, 90 m across: the rain starts about 4 s in), V1's riding camera, 402x874, HUD off, 15:00; tools/compare/shoot-0.9.mjs --shoot --only b10-storm-close"
+    },
+    {
+     "src": "~/nalati-refs/rdr2/rdr2-storm-approach-clip-01-phone.mp4",
+     "ref": true,
+     "from": 0,
+     "note": "reference: rdr2/rdr2-storm-approach-clip-01-phone.mp4, 6 m, storm 3 km, canter, phone crop, 0-8 s"
+    }
+   ]
+  },
+  {
+   "kind": "comparison",
+   "bar": "B11",
+   "caption": "Wind crossing grass and what stands in it, a fixed lens.",
+   "sides": [
+    {
+     "src": "tools/compare/out/0.9-ground-light/b11-gust.mp4",
+     "copy": "docs/look/gates/0.9-ground-light/captures/b11-gust.mp4",
+     "note": "ours: V1 (.control/dist), a fixed lens 10 m side-on to the westerly at the camp fire: grass, the horse standing loose, the fire's smoke, rain over the camp, 13:00; tools/compare/shoot-0.9.mjs --shoot --only b11-gust"
+    },
+    {
+     "src": "~/nalati-refs/tsushima/tsushima-grass-gust-clip-01.mp4",
+     "ref": true,
+     "from": 0,
+     "note": "reference: tsushima/tsushima-grass-gust-clip-01.mp4, 3 m, gusts across pampas grass, 0-8 s"
+    }
+   ]
+  },
+  {
+   "kind": "comparison",
+   "bar": "B11",
+   "caption": "Wind crossing a field, a fixed lens.",
+   "sides": [
+    {
+     "src": "tools/compare/out/0.9-ground-light/b11-gust.mp4",
+     "copy": "docs/look/gates/0.9-ground-light/captures/b11-gust.mp4",
+     "note": "ours: V1 (.control/dist), a fixed lens 10 m side-on to the westerly at the camp fire: grass, the horse standing loose, the fire's smoke, rain over the camp, 13:00; tools/compare/shoot-0.9.mjs --shoot --only b11-gust"
+    },
+    {
+     "src": "~/nalati-refs/film/film-barley-5m-wind-clip-01.mp4",
+     "ref": true,
+     "from": 0,
+     "note": "reference: film/film-barley-5m-wind-clip-01.mp4, 5 m, gusts across barley, 0-8 s"
+    }
+   ]
+  },
+  {
+   "kind": "identical",
+   "bar": "B9",
+   "caption": "Two clips of the game's horse at a walk, side-on, about 10 m off, at dusk.",
+   "sides": [
+    {
+     "src": "tools/compare/out/0.9-ground-light/b9-walk-1830/clean.mp4",
+     "copy": "docs/look/gates/0.9-ground-light/captures/b9-walk-1830-clean.mp4",
+     "note": "ours: V1 (.control/dist), V1's bare horse at a walk, side-on, 10 m (0.3's walk), at 18:30, clock frozen; tools/compare/shoot-0.9.mjs --shoot --only b9-walk-1830"
+    },
+    {
+     "src": "tools/compare/out/0.9-ground-light/b9-walk-1830/clean.mp4",
+     "copy": "docs/look/gates/0.9-ground-light/captures/b9-walk-1830-clean.mp4",
+     "note": "ours: the same encode of the same capture, under another name",
+     "same": 0
+    }
+   ]
+  },
+  {
+   "kind": "planted",
+   "bar": "B9",
+   "caption": "Two clips of the game's horse at a walk, side-on, about 10 m off, at dusk.",
+   "sides": [
+    {
+     "src": "tools/compare/out/0.9-ground-light/b9-walk-1830/clean.mp4",
+     "copy": "docs/look/gates/0.9-ground-light/captures/b9-walk-1830-clean.mp4",
+     "note": "ours: V1 (.control/dist), V1's bare horse at a walk, side-on, 10 m (0.3's walk), at 18:30, clock frozen; tools/compare/shoot-0.9.mjs --shoot --only b9-walk-1830"
+    },
+    {
+     "src": "tools/compare/out/0.9-ground-light/b9-walk-1830/shadow.mp4",
+     "copy": "docs/look/gates/0.9-ground-light/captures/b9-walk-1830-shadow.mp4",
+     "note": "ours: V1 (.control/dist), V1's bare horse at a walk, side-on, 10 m (0.3's walk), at 18:30, clock frozen; PLANTED: shadow; tools/compare/shoot-0.9.mjs --shoot --only b9-walk-1830"
+    }
+   ]
+  }
+ ],
+ "own": {
+  "caption": "Choose one camera yourself (a place, a distance, an hour, a weather), get its frame or clip from the game, and judge it as you judged the pairs. Say which you chose and why.",
+  "html": "<p>Run these from the root of the Nalati repo (node 22+, ffmpeg, agent-browser). They use untouched V1, the main checkout's <code>.control/dist</code>, served on a free port above 26184, under the media kit's <code>?media</code> mode (fresh save, seeded random, fixed 60 Hz clock); the tools put that mode in, so a plain browser will not do.</p><p><b>A fixed lens</b> anywhere: <code>pos</code> and <code>at</code> are [x, metres above the ground there, z] in game metres (x east, z south; the zone runs -250 to 250; the camp is near (40, 100), the ford (1.5, 226), the crossroads (0, 0), Wolf Meadows (-120, 70), the sky meadow (175, -140)); <code>pan</code> turns it that many degrees over the clip; <code>weather</code> clear, breeze, rain or storm; <code>hour</code> 0 to 24. A path ending .jpg is a still:</p><pre>node tools/compare/capture.mjs --control --scene compare/lens --out /tmp/my-view.mp4 --secs 8 \\\n  --opts '{\"pos\":[1.5,1.6,232],\"at\":[1.5,1,222],\"fov\":50,\"hour\":18.5,\"weather\":\"clear\",\"pan\":0}'</pre><p>The corner's forty-five fixed cameras, at any hour: <code>node tools/look/shoot-cameras.mjs docs/look/cameras/corner.json --dist ../../.control/dist --only A1 --out /tmp/cams</code> (the camera file lists them; V1's frames at four hours are in <code>docs/look/corner/v1/</code>). The horse's walk at an hour: <code>--scene compare/walk --opts '{\"hour\":8}'</code>. Riding toward a storm: <code>--scene compare/ride --view p --opts '{\"start\":[60,40],\"heading\":-1.571,\"cam\":\"game\",\"storm\":[-120,40,90],\"hour\":15}'</code>.</p><p><b>Or play it yourself</b> at 402 by 874 as a phone, in the saddle on the Kings Road (or where <code>--at x,z,yaw</code> and <code>--hour</code> say); from then on the game runs in real time and only your input moves it:</p><pre>node tools/compare/ride.mjs [--at &lt;x,z,yaw&gt;] [--hour &lt;h&gt;]</pre><p>It reads commands on its standard input: <code>walk &lt;secs&gt; [px]</code> pushes the left thumb's stick up px (default 16; past about 17 px he trots, at the rim, 56 px, he gallops); <code>steer &lt;secs&gt; &lt;dx&gt; &lt;dy&gt;</code> holds the stick anywhere; <code>look &lt;dx&gt; &lt;dy&gt;</code> drags the right thumb to turn the camera; <code>tap &lt;x&gt; &lt;y&gt;</code> touches the screen there (a HUD button); <code>key &lt;code&gt; &lt;secs&gt;</code> holds a key; <code>shot &lt;file.png&gt;</code> takes a screenshot; <code>quit</code> ends it.</p>"
+ }
+}

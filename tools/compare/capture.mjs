@@ -12,6 +12,16 @@
 //     [--fov 40] [--secs 5]
 //     [--fault sink|hoof|shadow] [--size 960x540] [--fps 24] [--session <name>]
 //     [--frames <dir>]   keep the 60 Hz frames there (JPEG) for checking
+//     [--scene <id>]     another scene than the walk: tools/compare/scenes.js
+//                        (order 0.9), e.g. compare/ride, compare/lens
+//     [--view d|p]       d: a desktop page at --size (default 960x540); p: a
+//                        phone, touch, at 402x874 unless --size says
+//     [--hud]            keep V1's HUD (screens, play); scenes hide it otherwise
+//     [--opts '<json>']  the scene's options (scenes.js names them; --hour,
+//                        --angle and the rest are laid over them)
+//     [--hour <h>]       the clock, frozen
+//
+// An --out ending .jpg or .png is a still: the scene's first frame, no clip.
 //
 // --angle turns the lens from side-on toward the horse's head: 0 side-on, 45
 // three-quarter ahead (--cam three-quarter), 90 head-on, -45 three-quarter
@@ -45,9 +55,11 @@ export function controlDist() {
  */
 export async function capture(opts) {
   const log = opts.log || (() => {});
-  const [w, h] = opts.size || [960, 540];
+  const view = opts.view || 'd';
+  const [w, h] = opts.size || (view === 'p' ? [402, 874] : [960, 540]);
+  const still = /\.(jpe?g|png)$/i.test(opts.out);
   const fps = opts.fps || 24;
-  const secs = opts.secs || 5;
+  const secs = still ? 1 / 60 : opts.secs || 5;
   let server = null;
   let url = opts.url;
   if (!url) {
@@ -56,18 +68,23 @@ export async function capture(opts) {
     url = server.url;
   }
   const adapter = new Function('window', src('tools/media/adapter.js') + '\n;return window.MEDIA_ADAPTER;')({});
-  // a desktop page (no touch HUD), the HUD hidden by the scene; the phone tier's quality
-  const init = 'window.__MEDIA_OPTS = ' + JSON.stringify({ ...(adapter.init || {}), touch: false }) + ';\n' + src('tools/media/init.js');
-  const walk = { cam: opts.cam || 'side', dist: opts.distM || 10, fov: opts.fov || 40, fault: opts.fault || '', ...(opts.angle !== undefined ? { angle: opts.angle } : {}), ...(opts.height !== undefined ? { height: opts.height } : {}), ...(opts.walk || {}) };
+  // a desktop page (no touch HUD) or a phone (touch), the HUD hidden by the scene unless kept; the phone tier's quality
+  const init = 'window.__MEDIA_OPTS = ' + JSON.stringify({ ...(adapter.init || {}), touch: view === 'p' }) + ';\n' + src('tools/media/init.js');
+  const scene = opts.scene || 'compare/walk';
+  // the walk's own defaults; another scene takes its options as given (scenes.js has its defaults)
+  const base = scene === 'compare/walk' ? { cam: opts.cam || 'side', dist: opts.distM || 10, fov: opts.fov || 40 } : {};
+  const given = { ...(opts.cam && scene !== 'compare/walk' ? { cam: opts.cam } : {}), ...(opts.distM !== undefined && scene !== 'compare/walk' ? { dist: opts.distM } : {}), ...(opts.fov !== undefined && scene !== 'compare/walk' ? { fov: opts.fov } : {}) };
+  const walk = { ...base, ...(opts.walk || {}), ...given, fault: opts.fault || '', ...(opts.angle !== undefined ? { angle: opts.angle } : {}), ...(opts.height !== undefined ? { height: opts.height } : {}), ...(opts.hour !== undefined ? { hour: opts.hour } : {}), ...(opts.hud ? { hud: true } : {}) };
   const inject = [
     '(() => {' + src('tools/media/runner.js') + '\n})();',
     src('tools/media/adapter.js'),
     readFileSync(join(HERE, 'faults.js'), 'utf8'),
     readFileSync(join(HERE, 'walk.js'), 'utf8'),
+    readFileSync(join(HERE, 'scenes.js'), 'utf8'),
     `window.COMPARE_WALK = ${JSON.stringify(walk)}; MEDIA.shots = window.COMPARE_SCENES; true;`,
   ].join('\n');
   const session = opts.session || 'nalati-media-' + process.pid;
-  const q = 'media&' + adapter.query({}, 'd');
+  const q = 'media&' + adapter.query({}, view);
   const tmp = opts.frames ? resolve(opts.frames) : mkdtempSync(join(tmpdir(), 'compare-'));
   rmSync(tmp, { recursive: true, force: true });
   mkdirSync(tmp, { recursive: true });
@@ -82,7 +99,8 @@ export async function capture(opts) {
     await P.initScript(init);
     await P.open(url + (url.includes('?') ? '&' : '?') + q);
     await P.eval(inject);
-    const st = await P.eval(`MEDIA.start('compare/walk', 'd', { fast: true, real: 3 }), MEDIA.done`, 300000);
+    if (view === 'p') await P.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
+    const st = await P.eval(`MEDIA.start(${JSON.stringify(scene)}, ${JSON.stringify(view)}, { fast: true, real: 3 }), MEDIA.done`, 300000);
     if (st !== 'done') throw new Error('the scene did not stage: ' + String(await P.eval('MEDIA.error').catch(() => '')).split('\n')[0]);
     const where = () => P.eval('(() => { const s = window.__game.steed; return { x: +s.x.toFixed(3), y: +s.y.toFixed(3), z: +s.z.toFixed(3), speed: +s.speed.toFixed(3), gait: +s.anim.gait.toFixed(3), frame: window.__media.frame }; })()');
     const first = await where();
@@ -90,7 +108,7 @@ export async function capture(opts) {
     log(`staged at frame ${first.frame}; horse at (${first.x}, ${first.z}), ${first.speed} m/s, gait ${first.gait}${fault ? '; fault: ' + fault : ''}`);
     // every simulation frame, frozen between shots (runner.js MEDIA.step)
     for (let f = 0; f < n; f++) {
-      await P.eval('MEDIA.step(1)');
+      if (!still) await P.eval('MEDIA.step(1)');
       writeFileSync(join(tmp, String(f).padStart(4, '0') + '.jpg'), await P.shot(w, h, 1, 92));
       // agent-browser closes an idle browser; the shots go over CDP, so ping it now and then
       if (f % 600 === 599) await browserUrlAsync(session);
@@ -104,6 +122,12 @@ export async function capture(opts) {
   }
   if (errors.length) throw new Error('page error: ' + errors[0]);
   mkdirSync(dirname(resolve(opts.out)), { recursive: true });
+  if (still) {
+    execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', join(tmp, '0000.jpg'), '-q:v', '2', resolve(opts.out)]);
+    if (!opts.frames) rmSync(tmp, { recursive: true, force: true });
+    log(`${opts.out}: a still at ${w}x${h}`);
+    return { out: opts.out, frames: 1, ...info };
+  }
   // 60 Hz frames to the clip's rate: the nearest frame to each output time
   execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-framerate', '60', '-i', join(tmp, '%04d.jpg'),
     '-vf', `fps=${fps}:round=near,scale=${w}:${h},format=yuv420p`, '-c:v', 'libx264', '-preset', 'slow', '-crf', '16',
@@ -122,13 +146,16 @@ if (import.meta.url === pathToFileURL(process.argv[1] || '').href) {
   const out = opt('out');
   if (!out) { console.error('usage: capture.mjs --out <file.mp4> [--control | --dist <dir> | --url <addr>] [--cam side|three-quarter] [--fault sink|hoof|shadow]'); process.exit(2); }
   const dist = opt('dist') ? resolve(opt('dist')) : flag('control') ? controlDist() : join(ROOT, 'dist');
-  const [w, h] = opt('size', '960x540').split('x').map(Number);
+  const [w, h] = opt('size', opt('view') === 'p' ? '402x874' : '960x540').split('x').map(Number);
+  const num = (k, d) => (opt(k) !== undefined ? Number(opt(k)) : d);
   try {
     await capture({
-      url: opt('url'), dist, out, cam: opt('cam', 'side'), distM: Number(opt('dist-m', 10)), fov: Number(opt('fov', 40)),
+      url: opt('url'), dist, out, cam: opt('cam'), distM: num('dist-m'), fov: num('fov'),
       angle: opt('angle') !== undefined ? Number(opt('angle')) : undefined, height: opt('height') !== undefined ? Number(opt('height')) : undefined,
       secs: Number(opt('secs', 5)), fault: opt('fault', ''), size: [w, h], fps: Number(opt('fps', 24)),
       session: opt('session'), frames: opt('frames'), log: (s) => console.log(s),
+      scene: opt('scene'), view: opt('view', 'd'), hud: flag('hud'), walk: opt('opts') ? JSON.parse(opt('opts')) : undefined,
+      hour: opt('hour') !== undefined ? Number(opt('hour')) : undefined,
     });
   } catch (e) {
     console.log(`capture: FAIL ${String(e?.message || e).split('\n')[0]}`);

@@ -1,11 +1,15 @@
 // The planted faults (order 0.3; V2-BUILD.md section 8, "The controls").
-// Page side. Each puts one known thing wrong into V1's horse, from outside,
-// through window.__game, on the frame it is called. The picture is never
-// touched: the game draws the fault itself, and its shadow pass draws it too.
+// Page side. Each puts one known thing wrong into V1, from outside, through
+// window.__game, on the frame it is called. The picture is never touched: the
+// game draws the fault itself, and its shadow pass draws it too.
 //
 //   sink    the horse 5 cm lower than V1 puts him (hooves 5 cm into the ground)
 //   hoof    the left fore hoof's plant moved 6 cm forward along its stride
 //   shadow  the horse casts no shadow
+//   windup  (0.9, ledger B6) the beasts' windups taken out: a beast that
+//           winds up to strike strikes on the next step, with no warning pose
+//   getdown (0.9, ledger B12) the phone's horse button (get down, get up,
+//           whistle) moved off the right thumb's arc, to the top of the screen
 //
 // window.COMPARE_FAULTS.plant(name, game) plants one; .list names them.
 window.COMPARE_FAULTS = (() => {
@@ -54,6 +58,33 @@ window.COMPARE_FAULTS = (() => {
       }
       if (n < 2) throw new Error(`hoof: patched ${n} shaders, wanted the colour and shadow shaders`);
       return `left fore hoof ${PLANT * 100} cm forward (${n} shaders, ${ang.toFixed(4)} rad at the hip)`;
+    },
+
+    windup(g) {
+      // V1's brains hold a beast in its 'windup' pose for poseDur seconds
+      // before the blow (src/game/ai/beasts.ts); a windup whose clock is run
+      // out before each step ends on that step, so the blow comes unwarned
+      const enc = g.combat.enc;
+      const update = Object.getPrototypeOf(enc).update;
+      let n = 0;
+      enc.update = function (dt, time, phase) {
+        for (const a of this.actors) if (a.pose === 'windup' && a.poseT < a.poseDur) { a.poseT = a.poseDur; n++; }
+        window.__compareWindups = n;
+        return update.call(this, dt, time, phase);
+      };
+      return 'every windup taken out (the blow comes on the next step)';
+    },
+
+    getdown(g) {
+      // the pad's horse button, set by V1's layout from its PAD table
+      // (src/ui/hud.ts relayout), moved to the top middle of the screen; the
+      // move holds until the next relayout (a resize)
+      const b = g.hud.pad && g.hud.pad.horse;
+      if (!b) throw new Error('getdown: no horse button on this layout (a phone view, --view p, is needed)');
+      const st = b.el.style;
+      st.right = 'calc(50% - ' + parseFloat(st.width || '56') / 2 + 'px)';
+      st.bottom = 'calc(var(--sb) + ' + Math.round(window.innerHeight * 0.62) + 'px)';
+      return 'the horse button moved off the thumb arc, to the top middle';
     },
 
     shadow(g) {

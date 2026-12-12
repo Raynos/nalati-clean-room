@@ -1,0 +1,602 @@
+{
+ "b4-face-elder": {
+  "page": "people-beasts",
+  "id": "b4-face-elder",
+  "scene": "compare/face",
+  "opts": {
+   "person": "elder"
+  },
+  "size": [
+   384,
+   360
+  ],
+  "still": true,
+  "part": "b4-faces",
+  "what": "elder's face, 2 m, lens at the eyes, fov 30, 13:00",
+  "first": {
+   "x": 38.465,
+   "y": 0.409,
+   "z": 84.136,
+   "speed": 0,
+   "gait": 0,
+   "frame": 105
+  },
+  "last": {
+   "x": 38.465,
+   "y": 0.409,
+   "z": 84.136,
+   "speed": 0,
+   "gait": 0,
+   "frame": 105
+  },
+  "secsTaken": 4
+ },
+ "b4-face-smith": {
+  "page": "people-beasts",
+  "id": "b4-face-smith",
+  "scene": "compare/face",
+  "opts": {
+   "person": "smith"
+  },
+  "size": [
+   384,
+   360
+  ],
+  "still": true,
+  "part": "b4-faces",
+  "what": "smith's face, 2 m, lens at the eyes, fov 30, 13:00",
+  "first": {
+   "x": 33.535,
+   "y": 0.383,
+   "z": 107.864,
+   "speed": 0,
+   "gait": 0,
+   "frame": 104
+  },
+  "last": {
+   "x": 33.535,
+   "y": 0.383,
+   "z": 107.864,
+   "speed": 0,
+   "gait": 0,
+   "frame": 104
+  },
+  "secsTaken": 4
+ },
+ "b4-face-healer": {
+  "page": "people-beasts",
+  "id": "b4-face-healer",
+  "scene": "compare/face",
+  "opts": {
+   "person": "healer"
+  },
+  "size": [
+   384,
+   360
+  ],
+  "still": true,
+  "part": "b4-faces",
+  "what": "healer's face, 2 m, lens at the eyes, fov 30, 13:00",
+  "first": {
+   "x": 51.182,
+   "y": 0.389,
+   "z": 103.878,
+   "speed": 0,
+   "gait": 0,
+   "frame": 104
+  },
+  "last": {
+   "x": 51.182,
+   "y": 0.389,
+   "z": 103.878,
+   "speed": 0,
+   "gait": 0,
+   "frame": 104
+  },
+  "secsTaken": 3
+ },
+ "b4-face-hunter": {
+  "page": "people-beasts",
+  "id": "b4-face-hunter",
+  "scene": "compare/face",
+  "opts": {
+   "person": "hunter"
+  },
+  "size": [
+   384,
+   360
+  ],
+  "still": true,
+  "part": "b4-faces",
+  "what": "hunter's face, 2 m, lens at the eyes, fov 30, 13:00",
+  "first": {
+   "x": 28.602,
+   "y": 0.399,
+   "z": 91.956,
+   "speed": 0,
+   "gait": 0,
+   "frame": 104
+  },
+  "last": {
+   "x": 28.602,
+   "y": 0.399,
+   "z": 91.956,
+   "speed": 0,
+   "gait": 0,
+   "frame": 104
+  },
+  "secsTaken": 3
+ },
+ "b4-face-bard": {
+  "page": "people-beasts",
+  "id": "b4-face-bard",
+  "scene": "compare/face",
+  "opts": {
+   "person": "bard"
+  },
+  "size": [
+   384,
+   360
+  ],
+  "still": true,
+  "part": "b4-faces",
+  "what": "bard's face, 2 m, lens at the eyes, fov 30, 13:00",
+  "first": {
+   "x": 32.799,
+   "y": 0.418,
+   "z": 98.332,
+   "speed": 0,
+   "gait": 0,
+   "frame": 104
+  },
+  "last": {
+   "x": 32.799,
+   "y": 0.418,
+   "z": 98.332,
+   "speed": 0,
+   "gait": 0,
+   "frame": 104
+  },
+  "secsTaken": 3
+ },
+ "b4-face-trader": {
+  "page": "people-beasts",
+  "id": "b4-face-trader",
+  "scene": "compare/face",
+  "opts": {
+   "person": "trader"
+  },
+  "size": [
+   384,
+   360
+  ],
+  "still": true,
+  "part": "b4-faces",
+  "what": "trader's face, 2 m, lens at the eyes, fov 30, 13:00",
+  "first": {
+   "x": 32.477,
+   "y": 0.42,
+   "z": 98.354,
+   "speed": 0,
+   "gait": 0,
+   "frame": 105
+  },
+  "last": {
+   "x": 32.477,
+   "y": 0.42,
+   "z": 98.354,
+   "speed": 0,
+   "gait": 0,
+   "frame": 105
+  },
+  "secsTaken": 4
+ },
+ "b4-face-shepherd": {
+  "page": "people-beasts",
+  "id": "b4-face-shepherd",
+  "scene": "compare/face",
+  "opts": {
+   "person": "shepherd"
+  },
+  "size": [
+   384,
+   360
+  ],
+  "still": true,
+  "part": "b4-faces",
+  "what": "shepherd's face, 2 m, lens at the eyes, fov 30, 13:00",
+  "first": {
+   "x": 63.286,
+   "y": 0.974,
+   "z": 101.179,
+   "speed": 0,
+   "gait": 0,
+   "frame": 105
+  },
+  "last": {
+   "x": 63.286,
+   "y": 0.974,
+   "z": 101.179,
+   "speed": 0,
+   "gait": 0,
+   "frame": 105
+  },
+  "secsTaken": 4
+ },
+ "b4-face-child_aruzhan": {
+  "page": "people-beasts",
+  "id": "b4-face-child_aruzhan",
+  "scene": "compare/face",
+  "opts": {
+   "person": "child_aruzhan"
+  },
+  "size": [
+   384,
+   360
+  ],
+  "still": true,
+  "part": "b4-faces",
+  "what": "child_aruzhan's face, 2 m, lens at the eyes, fov 30, 13:00",
+  "first": {
+   "x": 31.749,
+   "y": 0.408,
+   "z": 96.743,
+   "speed": 0,
+   "gait": 0,
+   "frame": 105
+  },
+  "last": {
+   "x": 31.749,
+   "y": 0.408,
+   "z": 96.743,
+   "speed": 0,
+   "gait": 0,
+   "frame": 105
+  },
+  "secsTaken": 5
+ },
+ "b4-face-child_timur": {
+  "page": "people-beasts",
+  "id": "b4-face-child_timur",
+  "scene": "compare/face",
+  "opts": {
+   "person": "child_timur"
+  },
+  "size": [
+   384,
+   360
+  ],
+  "still": true,
+  "part": "b4-faces",
+  "what": "child_timur's face, 2 m, lens at the eyes, fov 30, 13:00",
+  "first": {
+   "x": 64.559,
+   "y": 1.001,
+   "z": 103.729,
+   "speed": 0,
+   "gait": 0,
+   "frame": 104
+  },
+  "last": {
+   "x": 64.559,
+   "y": 1.001,
+   "z": 103.729,
+   "speed": 0,
+   "gait": 0,
+   "frame": 104
+  },
+  "secsTaken": 6
+ },
+ "b4-face-kokpar_master": {
+  "page": "people-beasts",
+  "id": "b4-face-kokpar_master",
+  "scene": "compare/face",
+  "opts": {
+   "person": "kokpar_master"
+  },
+  "size": [
+   384,
+   360
+  ],
+  "still": true,
+  "part": "b4-faces",
+  "what": "kokpar_master's face, 2 m, lens at the eyes, fov 30, 13:00",
+  "first": {
+   "x": -66.296,
+   "y": -0.418,
+   "z": 110.941,
+   "speed": 0,
+   "gait": 0,
+   "frame": 105
+  },
+  "last": {
+   "x": -66.296,
+   "y": -0.418,
+   "z": 110.941,
+   "speed": 0,
+   "gait": 0,
+   "frame": 105
+  },
+  "secsTaken": 5
+ },
+ "b4-face-race_steward": {
+  "page": "people-beasts",
+  "id": "b4-face-race_steward",
+  "scene": "compare/face",
+  "opts": {
+   "person": "race_steward"
+  },
+  "size": [
+   384,
+   360
+  ],
+  "still": true,
+  "part": "b4-faces",
+  "what": "race_steward's face, 2 m, lens at the eyes, fov 30, 13:00",
+  "first": {
+   "x": -4.2,
+   "y": -0.779,
+   "z": 66.2,
+   "speed": 0,
+   "gait": 0,
+   "frame": 105
+  },
+  "last": {
+   "x": -4.2,
+   "y": -0.779,
+   "z": 66.2,
+   "speed": 0,
+   "gait": 0,
+   "frame": 105
+  },
+  "secsTaken": 5
+ },
+ "b4-face-horsemaster": {
+  "page": "people-beasts",
+  "id": "b4-face-horsemaster",
+  "scene": "compare/face",
+  "opts": {
+   "person": "horsemaster"
+  },
+  "size": [
+   384,
+   360
+  ],
+  "still": true,
+  "part": "b4-faces",
+  "what": "horsemaster's face, 2 m, lens at the eyes, fov 30, 13:00",
+  "first": {
+   "x": 141.717,
+   "y": 50.506,
+   "z": -147.656,
+   "speed": 0,
+   "gait": 0,
+   "frame": 105
+  },
+  "last": {
+   "x": 141.717,
+   "y": 50.506,
+   "z": -147.656,
+   "speed": 0,
+   "gait": 0,
+   "frame": 105
+  },
+  "secsTaken": 5
+ },
+ "b4-face-eagle_hunter": {
+  "page": "people-beasts",
+  "id": "b4-face-eagle_hunter",
+  "scene": "compare/face",
+  "opts": {
+   "person": "eagle_hunter"
+  },
+  "size": [
+   384,
+   360
+  ],
+  "still": true,
+  "part": "b4-faces",
+  "what": "eagle_hunter's face, 2 m, lens at the eyes, fov 30, 13:00",
+  "first": {
+   "x": -81.656,
+   "y": 30.577,
+   "z": -99.717,
+   "speed": 0,
+   "gait": 0,
+   "frame": 105
+  },
+  "last": {
+   "x": -81.656,
+   "y": 30.577,
+   "z": -99.717,
+   "speed": 0,
+   "gait": 0,
+   "frame": 105
+  },
+  "secsTaken": 5
+ },
+ "b5-plate": {
+  "page": "people-beasts",
+  "id": "b5-plate",
+  "scene": "compare/beasts",
+  "opts": {
+   "at": [
+    175,
+    -140
+   ],
+   "height": 2.4,
+   "fov": 36,
+   "gap": 4,
+   "lead": 0.3
+  },
+  "still": true,
+  "what": "seven kinds (wolf, boar, leopard, horse thief, balbal, rider of the Host, wight) in a row 4 m apart as they are set down, 20 m from a lens 2.4 m up that faces the sun at 19:24, the Sky Meadow (a still: V1 beasts walk off or sink into the grass within seconds)",
+  "first": {
+   "x": 32.905,
+   "y": 0.431,
+   "z": 103.223,
+   "speed": 0,
+   "gait": 0,
+   "frame": 35
+  },
+  "last": {
+   "x": 32.905,
+   "y": 0.431,
+   "z": 103.223,
+   "speed": 0,
+   "gait": 0,
+   "frame": 35
+  },
+  "secsTaken": 5
+ },
+ "b6-grass-1300": {
+  "page": "people-beasts",
+  "id": "b6-grass-1300",
+  "scene": "compare/wolves",
+  "view": "p",
+  "opts": {
+   "hour": 13,
+   "mounted": false
+  },
+  "secs": 8,
+  "plant": "windup",
+  "what": "three wolves coming at the rider on foot through the tall grass of Wolf Meadows from 22 m, V1's own foot camera, 402x874, HUD off, 13:00; the rider cannot die",
+  "planted": "every windup taken out (the blow comes on the next step)",
+  "diff": {
+   "framesDiffering": 480,
+   "frames": 480,
+   "pixelsPerFrame": 46455,
+   "core": [
+    2,
+    51,
+    399,
+    870
+   ]
+  },
+  "secsTaken": 52
+ },
+ "b6-grass-2130": {
+  "page": "people-beasts",
+  "id": "b6-grass-2130",
+  "scene": "compare/wolves",
+  "view": "p",
+  "opts": {
+   "hour": 21.5,
+   "mounted": true,
+   "zoom": 1.2
+  },
+  "secs": 8,
+  "what": "three wolves coming at the rider in the saddle through the tall grass from 22 m, V1's riding camera, 402x874, HUD off, 21:30",
+  "first": {
+   "x": -104,
+   "y": 3.739,
+   "z": 80,
+   "speed": 0,
+   "gait": 0,
+   "frame": 49
+  },
+  "last": {
+   "x": -104,
+   "y": 3.739,
+   "z": 80,
+   "speed": 0,
+   "gait": 0,
+   "frame": 529
+  },
+  "secsTaken": 26
+ },
+ "b14-sabre": {
+  "page": "people-beasts",
+  "id": "b14-sabre",
+  "scene": "compare/fight",
+  "view": "p",
+  "hud": true,
+  "opts": {
+   "way": "sabre"
+  },
+  "secs": 8,
+  "what": "one fight (three horse thieves on the Kings Road) won on foot with the sabre: strings of three and a dodge, V1's camera, 402x874, HUD on",
+  "first": {
+   "x": 101.407,
+   "y": 4.181,
+   "z": 10.681,
+   "speed": 0,
+   "gait": 0,
+   "frame": 38
+  },
+  "last": {
+   "x": 101.407,
+   "y": 4.181,
+   "z": 10.681,
+   "speed": 0,
+   "gait": 0,
+   "frame": 518
+  },
+  "secsTaken": 29
+ },
+ "b14-bow": {
+  "page": "people-beasts",
+  "id": "b14-bow",
+  "scene": "compare/fight",
+  "view": "p",
+  "hud": true,
+  "opts": {
+   "way": "bow"
+  },
+  "secs": 8,
+  "what": "the same fight won from the saddle with the bow, drawn and loosed riding in, V1's camera, 402x874, HUD on",
+  "first": {
+   "x": 113.577,
+   "y": 3.52,
+   "z": 9.394,
+   "speed": 0.216,
+   "gait": 0.025,
+   "frame": 74
+  },
+  "last": {
+   "x": 86.009,
+   "y": 1.914,
+   "z": 2.371,
+   "speed": 0,
+   "gait": 0,
+   "frame": 554
+  },
+  "secsTaken": 25
+ },
+ "b5-wolf-walk": {
+  "page": "people-beasts",
+  "id": "b5-wolf-walk",
+  "scene": "compare/beasts",
+  "opts": {
+   "at": [
+    175,
+    -140
+   ],
+   "kinds": [
+    "wolf"
+   ],
+   "height": 2.4,
+   "fov": 30,
+   "lead": 0.5
+  },
+  "secs": 8,
+  "what": "one wolf left to itself 20 m from a lens 2.4 m up that faces the sun at 19:24, the Sky Meadow",
+  "first": {
+   "x": 32.905,
+   "y": 0.431,
+   "z": 103.223,
+   "speed": 0,
+   "gait": 0,
+   "frame": 47
+  },
+  "last": {
+   "x": 32.905,
+   "y": 0.431,
+   "z": 103.223,
+   "speed": 0,
+   "gait": 0,
+   "frame": 527
+  },
+  "secsTaken": 28
+ }
+}

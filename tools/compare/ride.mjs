@@ -7,7 +7,9 @@
 // it runs in real time and only your input moves it.
 //
 //   node tools/compare/ride.mjs [--dist <dir> | --url <addr>] [--session <name>]
-//   (default: untouched V1, the main checkout's .control/dist)
+//     [--at <x,z,yaw>] [--hour <h>]
+//   (default: untouched V1, the main checkout's .control/dist; in the saddle
+//   at (50, 3.4) on the Kings Road facing 1.768, at 10:30)
 //
 // It prints the session's name and serves until you type `quit`. Lines on
 // its standard input are input, sent to the page as a phone or a keyboard
@@ -18,6 +20,7 @@
 //                        stick (8 to 16 px of its 56; past ~17 px he trots)
 //   steer <secs> <dx> <dy>  the stick held at (dx, dy) px from where it landed
 //   look <dx> <dy>       a right-thumb drag of (dx, dy) px: turns the camera
+//   tap <x> <y>          one touch at (x, y) CSS px: a HUD button
 //   key <code> <secs>    a key held for secs (KeyW rides on at a canter:
 //                        V1 has no walk on the keyboard; ShiftLeft gallops)
 //   shot <file.png>      a screenshot
@@ -39,6 +42,8 @@ const args = process.argv.slice(2);
 const opt = (k, d) => { const i = args.indexOf('--' + k); return i >= 0 ? args[i + 1] : d; };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const W = 402, H = 874;
+const [AX, AZ, AYAW] = (opt('at', '50,3.4,1.768')).split(',').map(Number);
+const HOUR = Number(opt('hour', 10.5));
 
 const session = opt('session', 'nalati-media-ride-' + process.pid);
 let server = null;
@@ -50,12 +55,12 @@ if (!url) {
 const adapter = new Function('window', src('tools/media/adapter.js') + '\n;return window.MEDIA_ADAPTER;')({});
 const init = 'window.__MEDIA_OPTS = ' + JSON.stringify({ ...(adapter.init || {}), touch: true }) + ';\n' + src('tools/media/init.js');
 const stage = `window.COMPARE_RIDE = [{
-  id: 'compare/ride', name: 'in the saddle on the Kings Road', hour: 10.5, weather: 'clear',
+  id: 'compare/ride', name: 'in the saddle', hour: ${HOUR}, weather: 'clear',
   async setup(M, A) {
     A.progress('mq_stones');
     A.clear();
-    A.ride(50, 3.4, 1.768);
-    A.g.rig.yaw = 1.768 + Math.PI;
+    A.ride(${AX}, ${AZ}, ${AYAW});
+    A.g.rig.yaw = ${AYAW} + Math.PI;
     await M.secs(0.5);
   },
 }];
@@ -78,8 +83,8 @@ if (st !== 'done') { console.log('ride: FAIL the stage did not run: ' + (await P
 // speed it would on a phone however many frames the browser draws (the 60 Hz
 // clock would run it slow in a browser capped below 60)
 await P.eval('MEDIA.camFree(); MEDIA.playCss(); const H = window.__media; H.pre = null; H.post = null; H.fast = false; H.now = () => performance.now(); H.thaw(); true');
-console.log(`ride: in the saddle at (50, 3.4) on the Kings Road, 10:30, at 402x874 (touch), on ${page}`);
-console.log(`ride: session ${session}; type walk <secs> [px], steer <secs> <dx> <dy>, look <dx> <dy>, key <code> <secs>, shot <file.png>, quit`);
+console.log(`ride: in the saddle at (${AX}, ${AZ}), ${HOUR}:00 by the game's clock, at 402x874 (touch), on ${page}`);
+console.log(`ride: session ${session}; type walk <secs> [px], steer <secs> <dx> <dy>, look <dx> <dy>, tap <x> <y>, key <code> <secs>, shot <file.png>, quit`);
 
 const touch = (type, pts) => P.send('Input.dispatchTouchEvent', { type, touchPoints: pts.map(([x, y], id) => ({ x, y, id })) });
 async function hold(secs, dx, dy) {
@@ -104,6 +109,9 @@ for await (const line of rl) {
       await touch('touchStart', [[x, y]]);
       for (let i = 1; i <= 10; i++) { await touch('touchMove', [[x + (dx * i) / 10, y + (dy * i) / 10]]); await sleep(16); }
       await touch('touchEnd', []);
+    } else if (cmd === 'tap') {
+      const x = Number(a[0] || 0), y = Number(a[1] || 0);
+      await touch('touchStart', [[x, y]]); await sleep(60); await touch('touchEnd', []);
     } else if (cmd === 'key') {
       const code = a[0], key = KEYS[code] || code;
       await P.send('Input.dispatchKeyEvent', { type: 'keyDown', code, key });
