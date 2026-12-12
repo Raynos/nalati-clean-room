@@ -8,3 +8,7 @@ shots
 tools/bot/out/
 .claude/worktrees/
 tools/gate/out/
+# reference media copied from ~/nalati-refs into a comparison page: local review only, never committed
+docs/look/gates/*/page/refs/
+# raw captures and frames of the comparison tools
+tools/compare/out/
