@@ -2,7 +2,7 @@
 # Several looks from one fixed camera, changing debug state between them.
 # usage: tools/poses.sh "<base query incl. cam=>" name1 "<js run against window.__dbg as d>" name2 "..." ...
 set -e
-OUT="${SHOT_DIR:-/private/tmp/claude-501/-Users-jakeverbaten-projects-game-demos-nalati-clean-room/0a287365-f228-404f-ad95-c13dd7c72cb6/scratchpad}"
+OUT="${SHOT_DIR:-$(cd "$(dirname "$0")/.." && pwd)/shots}"; mkdir -p "$OUT"
 W="${SHOT_W:-874}"; H="${SHOT_H:-402}"
 export AGENT_BROWSER_SESSION="nalati-main"
 QUERY="$1"; shift

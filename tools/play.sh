@@ -3,7 +3,7 @@
 # usage: tools/play.sh "<query>" name1 "<js, g = window.__game>" waitMs1 name2 "..." waitMs2 ...
 # A name of "-" runs the js and waits without taking a picture.
 set -e
-OUT="${SHOT_DIR:-/private/tmp/claude-501/-Users-jakeverbaten-projects-game-demos-nalati-clean-room/0a287365-f228-404f-ad95-c13dd7c72cb6/scratchpad}"
+OUT="${SHOT_DIR:-$(cd "$(dirname "$0")/.." && pwd)/shots}"; mkdir -p "$OUT"
 W="${SHOT_W:-402}"; H="${SHOT_H:-874}"
 export AGENT_BROWSER_SESSION="nalati-main"
 QUERY="$1"; shift
