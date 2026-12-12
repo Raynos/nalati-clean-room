@@ -58,3 +58,11 @@ line once written. Approaches are named here before their first try.
 - 2026-12-12 · 0.6 · The hand is candidate 2 (docs/look/hand/HAND.md),
   won on the book's third tie rule (cost to draw) after a tie on ranks
   and faults. Its two named faults go to the look loop as watch items.
+- 2026-12-12 · 1.5 · The noticing recorder reads the game's own lists
+  (pickups, vistas, people, enemy bands, animal groups, the wild herd,
+  birds aloft, herons, the layout's small named sights) and calls a
+  thing noticed when it is on screen, within its kind's range, 4 px
+  tall, out of tall grass if under 1.5 m, and two of three rays reach
+  it, for half a second. Calls are the world's sounds within hearing.
+  The River Road ride is mounted without waiting for 1.8: the ride
+  file carries a setup that runs debugStep to the end of mq_horse.
