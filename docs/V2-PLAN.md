@@ -1,11 +1,12 @@
 # Nalati V2: the plan
 
 > Written by: Claude (Fable 5.2), with Jake, 2026-12-12, at `0105b53`.
-> One voice, the game director's. It carries Jake's 51 decisions of
+> One voice, the game director's. It carries Jake's 53 decisions of
 > the same day (section 14) and two cold reads of the gap between an
 > 8 and a 9.5 (section 2). The 179-idea draft is
 > `docs/V2-BRAINSTORM.md` and commits us to nothing. Where the two
-> disagree, this file wins.
+> disagree, this file wins. The build is led by Opus 5.5 at high
+> effort, from the builder's book, `docs/V2-BUILD.md`.
 
 ## 1. The game
 
@@ -145,7 +146,7 @@ placed 38 m behind the camera and passes through rock on his way in
 (`src/play/game.ts:1031-1064`).
 
 **His body.** The largest art and animation budget in the game goes
-to this one animal. He is judged moving, at 5 m, 20 m and 80 m, never
+to this one animal. He is judged moving, at 2 m, 20 m and 80 m, never
 from a still. Each gait has its true footfall: four beats at the
 walk, two at the trot, three at the canter, four at the gallop with a
 moment when no hoof is down. Hooves meet the ground they land on. His
@@ -200,15 +201,15 @@ it.
 changes at seven firsts, each in a chapter, and each changes how he
 behaves for good:
 
-| Chapter | His first                                         |
-|---------|---------------------------------------------------|
-| 3       | He comes to the whistle                           |
-| 4       | He holds his line with the reins dropped          |
-| 5       | He takes water and the steep path                 |
-| 7       | He runs at night                                  |
-| 10      | He stands when the dead ride past                 |
-| 12      | He no longer shies at thunder                     |
-| 14      | He chooses you over the herd                      |
+| Chapter | His first                                |
+|---------|------------------------------------------|
+| 3       | He comes to the whistle                  |
+| 4       | He holds his line with the reins dropped |
+| 5       | He takes water and the steep path        |
+| 7       | He runs at night                         |
+| 10      | He stands when the dead ride past        |
+| 12      | He no longer shies at thunder            |
+| 14      | He chooses you over the herd             |
 
 The journal records them in a herder's words ("He takes water now").
 
@@ -473,10 +474,12 @@ you leave them.
 
 What arrives shows. I do not want a ledger of sheep. After each move
 there is one meeting that could only happen to you: at the feast,
-the household whose felt you got across dry, or did not; at the
+the household whose flock you brought up whole, or did not; at the
 handing over of the river pasture, the mares you brought down, by
-name. The camp you live in afterwards is the one you brought
-through, and the place it left is hearth rings and worn ground.
+name. A load that went through the river is wet, and a load that was
+lost is a yurt standing without its felt. The camp you live in
+afterwards is the one you brought through, and the place it left is
+hearth rings and worn ground.
 
 **Calls.** V1's five happenings become calls for riders. A call is
 something you can see or hear from anywhere: a smoke signal, a horn,
@@ -653,10 +656,10 @@ the length of the valley in the dark, and if the drive reaches the
 Kings Road it is gone off the edge of the world. You cut the mares
 out of it. Then you get down, because some are still tied on the
 picket line in the thieves' camp, and there you meet their leader,
-who is a better rider than you and says so. V1's courier has already
-killed four of these riders on the Lotus Ride; the leader knows their
-names. In the camp there is gold that came out of a grave. The camp
-raises your yurt.
+Karabas, who is a better rider than you and says so. V1's courier
+has already killed four of these riders on the Lotus Ride; the
+leader knows their names. In the camp there is gold that came out of
+a grave. The camp raises your yurt.
 
 **9. Feast of Four Roads.** Sarybai's knot goes out by all four
 roads and the camps come in, up to the high pasture where Aq Bulaq
@@ -711,8 +714,9 @@ in the Field of Kings, and the river camp cannot stay beside them.
 Everything goes up the Coiling Dragon road to the Sky Meadow. It is
 the first time you see what a camp is when it is not standing. You
 ride point on a horse who has learned the steep path. It is long,
-slow herding with one hard place, the ford, and one frightening one,
-the switchbacks above the brink with sheep. It should feel like
+slow herding with one hard place, the crossroads, where four roads
+pull a flock four ways, and one frightening one, the switchbacks
+above the brink with sheep. It should feel like
 relief: the higher you climb, the more light is left. That night you
 pitch your own yurt on the high pasture with the valley dark below.
 
@@ -720,11 +724,12 @@ pitch your own yurt on the high pasture with the valley dark below.
 Walker's weather has come onto the meadow. There is no time to
 strike the camp properly, and what gets loaded is what you and the
 other riders can reach. Foals scatter. The switchbacks run with
-water. This is Storm Front at the size of the whole camp, on a horse
-who learns on the way down not to shy at thunder, and you cannot
-bring all of it. What is lost on the way is not given back. When the
-camp is in the lee of the bridge you turn round and ride back up
-into the storm, alone, for the thing that is walking in it.
+water, and at the bottom the river is up: the bridge is slow and
+dry, the ford quick and wet. This is Storm Front at the size of the
+whole camp, on a horse who learns on the way down not to shy at
+thunder, and you cannot bring all of it. What is lost on the way is not given back. When the
+camp is over the river, on the road out, you turn round and ride
+back up into the storm, alone, for the thing that is walking in it.
 
 ### The first fifteen minutes
 
@@ -732,14 +737,14 @@ A player decides inside fifteen minutes whether to stay, so this is
 the most important stretch of the game. In V1 it is two wolf
 hunts and an archery drill on foot. In V2, with times as targets:
 
-- **0:00.** The ford, below the bridge. Marat the shepherd has a hurt
-  ewe across his knees, a scattered flock and a saddled old mare. He
-  asks if you can sit a horse. You are riding inside the first
-  minute.
-- **0:40.** You bring a dozen sheep over the ford, past the bridge
-  and up the River Road. The mare is slow and kind and will not
-  gallop. The camp comes into view over the rise as the flock goes
-  through the corral gate. Sarybai has watched you do it.
+- **0:00.** The south bank, above the ford. Marat the shepherd has a
+  hurt ewe across his knees, a scattered flock and a saddled old
+  mare. He asks if you can sit a horse. You are riding inside the
+  first minute.
+- **0:40.** You bring a dozen sheep over the ford, through the gate
+  of Marat's fold and up the River Road. The mare is slow and kind
+  and will not gallop. The camp comes into view over the rise as the
+  flock goes through the corral gate. Sarybai has watched you do it.
 - **3:00.** Wolves at the flock. One wolf first, in the open, whose
   intent you can read. Then a pair. You fight from the mare with the
   plain sabre Sarybai hands up to you.
@@ -968,7 +973,8 @@ Still TypeScript, three.js on WebGL, and Rapier; still about 43,600
 lines that work. The architecture has one rule: **one of each.** One
 horse, one wind, one clock, one sense of who has noticed whom, one
 fighting body. Each is a single system that everything else reads.
-That is cheaper than 179 features and it is why the pieces fit.
+That is cheaper than 179 features and it is why the pieces fit. The
+builder's book gives each a specification and a check.
 
 **One horse.** Today the rider's horse, the herd and the riding
 games are three separate things (`src/actors/steed.ts`,
@@ -1111,15 +1117,28 @@ reviewers, procedure or rows while building.
 **How it runs.** Once Jake approves this plan the build runs to its
 end without him. I do not wait for him, ask him questions, ask his
 permission or ask his help. A choice that comes up is made here, by
-the herder's test and this plan, and written down with its reason.
-At each gate I send clips, boards, a link to the build and what the
-stage cost, for the record, and carry on. The weekly limit is the
-only stop. After it the build waits for Jake to restart it, so main
-is left working and pushed whenever a stop is near. I work with at
-most five helpers at once, of which at most two are Fable; the rest
-are Opus. No session both builds a thing and judges it. Each stage
-ends on a better game than the one before, and with a push to
-GitHub.
+the herder's test, this plan and the builder's book, and written
+down with its reason. At each gate I send clips, boards, a link to
+the build and what the stage cost, for the record, and carry on. The
+weekly limit is the only stop. After it the build waits for Jake to
+restart it, so main is left working and pushed whenever a stop is
+near. No session both builds a thing and judges it. Each stage ends
+on a better game than the one before, and with a push to GitHub.
+
+**Who builds.** Jake has asked that the build be led by Opus 5.5 at
+high effort, not by the Fable session that wrote this plan. So the
+builder is not the director, and a plan that leaves its hard choices
+to the builder's taste gets built at the builder's taste. The
+builder's book, `docs/V2-BUILD.md`, closes that gap. It turns each
+stage below into orders that end in a check. It settles the choices
+this plan left open. It gives a specification for each system in
+section 10 and the beats of all sixteen chapters. And it says which
+model does which work: Opus at high effort to build and to judge,
+Opus at medium for work that is fully specified, Sonnet to fetch,
+measure and ship. At most five sessions run at once besides the
+lead, and none is Fable. Where the builder needs taste it makes
+three candidates and my reviewers choose; it never picks between its
+own.
 
 **0. The instrument.** Before anything is built, the means of
 telling good from excellent.
@@ -1168,13 +1187,15 @@ on.
 it for the reasons in appendix A, by name. Untouched V1 is kept as
 the failing control.
 
-**2. The corner.** Eighty metres along the river, from the ford
-past the bridge to the first bend of the River Road, where Marat
-keeps a fold of hurdles with a gate. The fold is new. V1's corral is
-136 m from the ford (`src/world/layout.ts:259-264`) and lies beyond
-the corner. In it: you, Marat, his mare, a dozen sheep, one wolf,
-and one rider on the far bank. Around it: the HUD, and after it the
-title and the loading screen.
+**2. The corner.** Eighty metres from the south bank, over the ford
+and past the bridge, to the first bend of the River Road, where
+Marat keeps a fold of hurdles with a gate. The fold is new, and so
+is the ford: V1's "Ford" is a name on dry ground 29 m short of the
+water, and the road crosses by the bridge
+(`src/world/layout.ts:259`). V1's corral is 136 m from that start
+and lies beyond the corner. In it: you, Marat, his mare, a dozen
+sheep, one wolf, and one rider on the far bank. Around it: the HUD,
+and after it the title and the loading screen.
 
 The corner has a job from its first round. Bring the sheep over the
 ford, past the wolf and through the gate; overshoot; turn back into
@@ -1207,8 +1228,9 @@ valley. Cut the mares out, see the ones still tied, choose where to
 leave the horse, and fight on foot with sabre and spear, four
 stances, against a pack and a man with a blade. It joins riding to
 fighting. *The yurt:* one yurt struck, loaded and pitched a hundred
-metres on, with a dozen animals and two riders, by either of two
-routes. One load gets wet. Save, reload, and find the difference at
+metres on, across the river, with a dozen animals and two riders, by
+either of two routes: the bridge, which is slow and dry, or the
+ford, which wets the load. Save, reload, and find the difference at
 the far end. It tests what persists.
 
 *The load test* runs beside all three, from the day the mare's body
@@ -1309,6 +1331,12 @@ What I can tell him straight:
   room.
 - Both said that nothing technical prevents a 9.5, and that the
   thing missing was a way to see a 9 while building one.
+- Every forecast above assumed that the session which wrote this
+  plan would build it. Nobody has read it again for a lead on Opus
+  5.5 at high effort. My own estimate, which is not a measurement:
+  the same floor, and a ceiling that is harder to reach, because the
+  horse and the look lean hardest on judgment. The builder's book is
+  my answer to that, and gate 1 is the first evidence either way.
 
 Jake has decided that the reviewers stay as they are, and that the
 build is not to be shaped to them. So this plan makes a plainer bet.
@@ -1324,8 +1352,9 @@ the pictures side by side.
 ## 13. Still open
 
 One thing: **the go.** Jake asked to see the plan before the build
-starts. After it there are no questions. Three things I will settle
-myself during the build, and write down how:
+starts. After it there are no questions. Three things cannot be
+known from here. The builder's book settles each by a rule, and the
+result is written down:
 
 - which of the video models already on this machine reads best as
   motion for the horse (one of them turns a still into video today),
@@ -1376,7 +1405,7 @@ On the new chapters he added that the forty riders and the leopard
 and the snow should be optional side quests if they do not fit the
 main line. Both are, in section 6.
 
-**Thirteen more**, after the gap was read:
+**Fourteen more**, after the gap was read:
 
 | Question            | Decision                                            |
 |---------------------|-----------------------------------------------------|
@@ -1399,7 +1428,7 @@ He also gave the idea, for the horse's motion, of animating a still
 with a local video model and reading the frames as motion capture.
 It is one of the five routes in section 3.
 
-**Ten more**, with the plan in hand:
+**Eleven more**, with the plan in hand:
 
 | Question     | Decision                                                |
 |--------------|---------------------------------------------------------|
@@ -1413,11 +1442,17 @@ It is one of the five routes in section 3.
 | Resuming     | After a usage limit, he restarts it                     |
 | Installs     | Anything free, listed in the stage report               |
 | Machine load | Any time                                                |
+| Builder      | Opus 5.5 at high effort, not Fable 5.2 at extra high    |
 
 His words on the build: "don't wait for me, don't ask me questions,
 don't ask me permission, don't ask me for help." And on my part in
 it: "You're just a building agent, and you can do your own build
 time verification."
+
+On the builder I have read his words as the whole build, helpers
+included. The two Fable helpers he allowed in the first table are
+not used unless he says to keep them, and Sonnet takes the fetching,
+measuring and shipping.
 
 ## 15. Rules for every session
 
@@ -1456,11 +1491,22 @@ time verification."
 - Saves keep their `nalati.` keys. Nothing calls
   `localStorage.clear()`.
 - Small commits on main whose subjects say what the game now does. A
-  push at the end of each stage, and not before.
-- At most five helpers at once, at most two of them Fable.
+  push at the end of each stage, and when a usage limit is near. No
+  other push.
+- Every session starts from `docs/STATE.md` and the builder's book.
+  An order is done when its check passes, and not before.
+- The lead is Opus 5.5 at high effort. At most five other sessions
+  at once, at the models and efforts the builder's book gives them.
+  None is Fable.
 
 ## 16. Risks
 
+- **The builder is not the director.** A lead at high effort
+  follows an order better than it invents one, and is likelier to
+  call a thing done when it merely works. So every order ends in a
+  check, the hard choices are closed in the builder's book, taste
+  goes to three candidates and the reviewers, and whatever is still
+  unsettled is built the smaller way and written down.
 - **The corner never holds.** Eighty metres may not reach the
   references in five rounds. Then the plan spreads from something
   short of its own standard, knowingly, and says so.
