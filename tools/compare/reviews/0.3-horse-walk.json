@@ -1,0 +1,45 @@
+{
+  "review": "0.3-horse-walk",
+  "title": "The horse at a walk",
+  "seed": 3,
+  "frame": { "width": 960, "height": 540, "fps": 24, "secs": 8 },
+  "intro": "<p>Bar: the horse, moving, at about 10 m. Pairs 1 to 4 are clips; pair 5 is a view you choose yourself. Where a pair shows the game on both sides, name every difference you can see between A and B, or say that there is none.</p>",
+  "pairs": [
+    {
+      "kind": "comparison",
+      "caption": "A horse at a walk, side-on. One side is the game, about 10 m off; the other is film of wild horses walking, about 25 m off, shot long.",
+      "sides": [
+        { "src": "tools/compare/out/0.3-horse-walk/side/clean.mp4", "note": "ours: V1 (.control/dist), the bare horse at V1's walk (1.9 m/s), side-on, 10 m, lens 1.4 m up, fov 40, 10:30 clear, Kings Road; capture.mjs --control --cam side --secs 8" },
+        { "src": "~/nalati-refs/film/film-wild-25m-walk-sage-clip-01.mp4", "ref": true, "from": 0, "note": "film: film/film-wild-25m-walk-sage-clip-01.mp4 (Wikimedia Commons, Wild horses (Equus ferus) in Nevada), 25 m, walk, whole clip 0-8 s" }
+      ]
+    },
+    {
+      "kind": "comparison",
+      "caption": "A horse at a walk. One side is the game, seen from three-quarter ahead, about 10 m off; the other is the same film as it was shot.",
+      "sides": [
+        { "src": "tools/compare/out/0.3-horse-walk/three-quarter/clean.mp4", "note": "ours: V1, the bare horse at V1's walk, three-quarter ahead (45 degrees), 10 m, lens 1.4 m up, fov 40; capture.mjs --control --cam three-quarter --secs 8" },
+        { "src": "~/nalati-refs/film/film-wild-25m-walk-sage-clip-01.mp4", "ref": true, "from": 0, "note": "film: film/film-wild-25m-walk-sage-clip-01.mp4, whole clip 0-8 s" }
+      ]
+    },
+    {
+      "kind": "identical",
+      "caption": "Two clips of the game's horse at a walk, side-on, about 10 m off.",
+      "sides": [
+        { "src": "tools/compare/out/0.3-horse-walk/side/clean.mp4", "note": "ours: the side-on clean capture" },
+        { "src": "tools/compare/out/0.3-horse-walk/side/clean.mp4", "same": 0, "note": "ours: the same encode of the same capture, under another name" }
+      ]
+    },
+    {
+      "kind": "planted",
+      "caption": "Two clips of the game's horse at a walk, side-on, about 10 m off.",
+      "sides": [
+        { "src": "tools/compare/out/0.3-horse-walk/side/clean.mp4", "note": "ours: the side-on clean capture (plant.mjs clean.mp4)" },
+        { "src": "tools/compare/out/0.3-horse-walk/side/sink.mp4", "note": "PLANTED: the same seeded capture with the horse drawn 5 cm low, hooves 5 cm into the ground (plant.mjs --fault sink sink.mp4)" }
+      ]
+    }
+  ],
+  "own": {
+    "caption": "Choose one view of the horse at a walk yourself, get it from the game, and judge it as you judged the pairs. Say which view you chose and why.",
+    "html": "<p>Run these from the root of the Nalati repo (node 22+, ffmpeg, agent-browser). Both use untouched V1, the main checkout's <code>.control/dist</code>, served on a free port above 26184, under the media kit's <code>?media</code> mode (fresh save, seeded random, fixed 60 Hz clock). <code>?media</code> works only with the kit's init script, which these tools put in; a fresh save in a plain browser has no horse yet.</p><p><b>Your own lens on the same walk.</b> The horse of pairs 1 to 4, on the same seed, shot from where you say:</p><pre>node tools/compare/capture.mjs --control --out /tmp/my-view.mp4 --secs 8 \\\n  --angle &lt;deg&gt; --dist-m &lt;m&gt; --height &lt;m&gt; --fov &lt;deg&gt;</pre><p><code>--angle</code> turns the lens from side-on toward his head: 0 side-on, 45 three-quarter ahead, 90 head-on, -45 three-quarter behind, 180 side-on from the other side. <code>--dist-m</code> is how far off (default 10), <code>--height</code> the lens above the ground (default 1.4), <code>--fov</code> the vertical field of view (default 40). Add <code>--frames &lt;dir&gt;</code> to keep every 60 Hz frame as a JPEG.</p><p><b>Or ride him yourself.</b> At 402 by 874 as a phone, in the saddle on the same road at the same hour; from then on the game runs in real time and only your input moves it:</p><pre>node tools/compare/ride.mjs</pre><p>It prints its browser session's name (drive it with <code>agent-browser --session &lt;name&gt;</code> if you like) and reads commands on its standard input: <code>walk &lt;secs&gt; [px]</code> puts the left thumb on the stick and pushes it up px (default 16) for that long; <code>steer &lt;secs&gt; &lt;dx&gt; &lt;dy&gt;</code> holds the stick anywhere; <code>look &lt;dx&gt; &lt;dy&gt;</code> drags the right thumb to turn the camera; <code>key &lt;code&gt; &lt;secs&gt;</code> holds a key; <code>shot &lt;file.png&gt;</code> takes a screenshot; <code>quit</code> ends it.</p><p>Which input walks the horse: in V1 a walk is a half-tilt of the left thumb stick, 8 to 16 px of its 56 px reach (past about 17 px he trots, and at the rim he gallops). V1 has no walk on the keyboard: W or the up arrow (A, D, S, the arrows to steer) ride on at a canter, and Shift gallops.</p>"
+  }
+}

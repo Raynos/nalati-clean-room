@@ -1,0 +1,116 @@
+{
+ "review": "0.3-horse-walk",
+ "seed": 3,
+ "generated": "2026-12-12T20:38:28.563Z",
+ "manifest": "tools/compare/reviews/0.3-horse-walk.json",
+ "frame": {
+  "width": 960,
+  "height": 540,
+  "fps": 24,
+  "secs": 8
+ },
+ "slots": [
+  {
+   "slot": 1,
+   "kind": "planted",
+   "caption": "Two clips of the game's horse at a walk, side-on, about 10 m off.",
+   "manifestPair": 3,
+   "A": {
+    "label": "A",
+    "file": "media/d3f0b4c2fb01bf1c.mp4",
+    "src": "tools/compare/out/0.3-horse-walk/side/clean.mp4",
+    "from": 0,
+    "ref": false,
+    "note": "ours: the side-on clean capture (plant.mjs clean.mp4)",
+    "still": false
+   },
+   "B": {
+    "label": "B",
+    "file": "media/65b238aee1db0982.mp4",
+    "src": "tools/compare/out/0.3-horse-walk/side/sink.mp4",
+    "from": 0,
+    "ref": false,
+    "note": "PLANTED: the same seeded capture with the horse drawn 5 cm low, hooves 5 cm into the ground (plant.mjs --fault sink sink.mp4)",
+    "still": false
+   }
+  },
+  {
+   "slot": 2,
+   "kind": "comparison",
+   "caption": "A horse at a walk, side-on. One side is the game, about 10 m off; the other is film of wild horses walking, about 25 m off, shot long.",
+   "manifestPair": 0,
+   "A": {
+    "label": "A",
+    "file": "media/4934a711a5f4fb20.mp4",
+    "src": "tools/compare/out/0.3-horse-walk/side/clean.mp4",
+    "from": 0,
+    "ref": false,
+    "note": "ours: V1 (.control/dist), the bare horse at V1's walk (1.9 m/s), side-on, 10 m, lens 1.4 m up, fov 40, 10:30 clear, Kings Road; capture.mjs --control --cam side --secs 8",
+    "still": false
+   },
+   "B": {
+    "label": "B",
+    "file": "refs/b967f4d18f5b8e1c.mp4",
+    "src": "~/nalati-refs/film/film-wild-25m-walk-sage-clip-01.mp4",
+    "from": 0,
+    "ref": true,
+    "note": "film: film/film-wild-25m-walk-sage-clip-01.mp4 (Wikimedia Commons, Wild horses (Equus ferus) in Nevada), 25 m, walk, whole clip 0-8 s",
+    "still": false
+   }
+  },
+  {
+   "slot": 3,
+   "kind": "comparison",
+   "caption": "A horse at a walk. One side is the game, seen from three-quarter ahead, about 10 m off; the other is the same film as it was shot.",
+   "manifestPair": 1,
+   "A": {
+    "label": "A",
+    "file": "refs/db9d766284a10570.mp4",
+    "src": "~/nalati-refs/film/film-wild-25m-walk-sage-clip-01.mp4",
+    "from": 0,
+    "ref": true,
+    "note": "film: film/film-wild-25m-walk-sage-clip-01.mp4, whole clip 0-8 s",
+    "still": false
+   },
+   "B": {
+    "label": "B",
+    "file": "media/39fbaaa3c05c593a.mp4",
+    "src": "tools/compare/out/0.3-horse-walk/three-quarter/clean.mp4",
+    "from": 0,
+    "ref": false,
+    "note": "ours: V1, the bare horse at V1's walk, three-quarter ahead (45 degrees), 10 m, lens 1.4 m up, fov 40; capture.mjs --control --cam three-quarter --secs 8",
+    "still": false
+   }
+  },
+  {
+   "slot": 4,
+   "kind": "identical",
+   "caption": "Two clips of the game's horse at a walk, side-on, about 10 m off.",
+   "manifestPair": 2,
+   "A": {
+    "label": "A",
+    "file": "media/b5a781f1b3f0a2d8.mp4",
+    "src": "tools/compare/out/0.3-horse-walk/side/clean.mp4",
+    "from": 0,
+    "ref": false,
+    "note": "ours: the same encode of the same capture, under another name",
+    "same": "side 0 of the manifest's pair",
+    "still": false
+   },
+   "B": {
+    "label": "B",
+    "file": "media/9b70c54f5c88fc18.mp4",
+    "src": "tools/compare/out/0.3-horse-walk/side/clean.mp4",
+    "from": 0,
+    "ref": false,
+    "note": "ours: the side-on clean capture",
+    "still": false
+   }
+  },
+  {
+   "slot": 5,
+   "kind": "own",
+   "caption": "Choose one view of the horse at a walk yourself, get it from the game, and judge it as you judged the pairs. Say which view you chose and why."
+  }
+ ]
+}
