@@ -38,10 +38,14 @@ Stage 0, the instrument. Read `docs/V2-BUILD.md` section 2 first.
 - 0.2 Reference pack: done. ~/nalati-refs/INDEX.tsv: 174 references,
   every picture bar at 3 or more (B15 lowest, 4); 339 files, 476 MB.
 
+- 0.8 V1's feel numbers: done. `node tools/feel/feel.mjs stop --runs 3`
+  printed "feel: PASS 8 figures, 3 runs agree within one part in
+  twenty"; the full `pnpm feel` passed 65 figures. All in FEEL.md.
+
 ## In hand
 
 - 0.3 comparison page; 0.6 look cameras (60 frames filed; Codex targets running,
-  then the hand pages); 0.8 feel numbers; 1.4 swarm; 1.7 replay.
+  then the hand pages); 1.4 swarm; 1.7 replay.
 
 ## Next
 

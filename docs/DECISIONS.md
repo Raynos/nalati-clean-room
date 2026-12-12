@@ -40,3 +40,7 @@ line once written. Approaches are named here before their first try.
 - 2026-12-12 · 0.2 · B15 (why a rider got down) has four references
   that show a rider stopped by a visible cause, not a dismount; kept as
   the nearest a picture gets. B13 and B24 are "not a picture".
+- 2026-12-12 · 0.8 · V1's gaits are asked by stick tilt (no gait
+  selector); its horse is unlocked by its own logic.debugStep() for the
+  feel machines only. V1's camera never pulls back with speed; only the
+  field of view widens (66 to 77 degrees on the phone).
