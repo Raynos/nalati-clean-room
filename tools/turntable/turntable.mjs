@@ -7,7 +7,7 @@
 //                         still, at a standing person's eye (1.6 m)
 //   pass-<gait>-<d>m.mp4  he goes by at a gait on a straight line, the lens
 //                         d from the line's middle, turning to keep him centred
-// and a contact sheet of each (turn-<d>m.jpg: every 45 degrees from his left
+// and a contact sheet of each (turn-<d>m.jpg: every 45 degrees from his right
 // side; pass-<gait>-<d>m.jpg: six even moments), into
 // docs/look/turntable/<body>/, with a README.md that shows them and says how
 // they were made.
@@ -121,12 +121,12 @@ function readme(m) {
   L.push(`the landscape phone view (${m.view[0]} by ${m.view[1]} at ${m.view[2]}x), HUD hidden.`);
   L.push('Each clip is one take on the media kit\'s fixed 60 Hz clock, frozen on');
   L.push(`each kept frame (${m.fps} fps). The turn: he stands and is turned once on`);
-  L.push(`the spot in ${m.secs} s, from his left side. The pass: he goes by at a`);
+  L.push(`the spot in ${m.secs} s, from his right side. The pass: he goes by at a`);
   L.push(`${m.gait} on a line square to the bearing; the lens turns to keep him centred.`, '');
   for (const d of m.dists) {
     L.push(`## ${d} m`, '');
     for (const c of m.made.filter((x) => x.d === d)) {
-      const what = c.kind === 'turn' ? `Turn: every 45 degrees from his left side` : `Pass at a ${c.gait}: six even moments`;
+      const what = c.kind === 'turn' ? `Turn: every 45 degrees from his right side` : `Pass at a ${c.gait}: six even moments`;
       L.push(`${what}. Clip: [${c.mp4}](${c.mp4}) (${c.frames} frames, ${(c.bytes / 1048576).toFixed(1)} MB).`, '');
       L.push(`![${c.name}](${c.jpg})`, '');
     }

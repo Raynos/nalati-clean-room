@@ -47,18 +47,28 @@ export async function serveControl() {
 
 /** vite preview on any built game (the control, or our build's dist/); returns { url, port, stop, rev } */
 export async function serveDist(dist) {
-  const port = await freePort();
-  const child = spawn(join(ROOT, 'node_modules/.bin/vite'), ['preview', '--outDir', dist, '--port', String(port), '--strictPort', '--host', '127.0.0.1'],
-    { cwd: ROOT, stdio: 'ignore', detached: true });
-  const url = `http://127.0.0.1:${port}/`;
-  const stop = () => { try { process.kill(-child.pid, 'SIGTERM'); } catch { /* gone */ } };
-  process.once('exit', stop);
-  for (let i = 0; i < 150; i++) {
-    try { if ((await fetch(url)).ok) return { url, port, stop, rev: existsSync(join(dist, 'REV')) ? readFileSync(join(dist, 'REV'), 'utf8').trim() : 'build' }; } catch { /* not up yet */ }
-    await sleep(100);
+  // a port found free can be taken by another machine before vite binds it
+  // (strictPort then makes vite quit): try the next free one, five times at most
+  let from = 26185;
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const port = await freePort(from);
+    from = port + 1;
+    // --bypass-lock: vite 8 allows one preview a project unless told; two machines may serve at once
+    const child = spawn(join(ROOT, 'node_modules/.bin/vite'), ['preview', '--outDir', dist, '--port', String(port), '--strictPort', '--host', '127.0.0.1', '--bypass-lock'],
+      { cwd: ROOT, stdio: 'ignore', detached: true });
+    let gone = false;
+    child.once('exit', () => { gone = true; });
+    const url = `http://127.0.0.1:${port}/`;
+    const stop = () => { try { process.kill(-child.pid, 'SIGTERM'); } catch { /* gone */ } };
+    process.once('exit', stop);
+    for (let i = 0; i < 150 && !gone; i++) {
+      try { if ((await fetch(url)).ok && !gone) return { url, port, stop, rev: existsSync(join(dist, 'REV')) ? readFileSync(join(dist, 'REV'), 'utf8').trim() : 'build' }; } catch { /* not up yet */ }
+      await sleep(100);
+    }
+    stop();
+    if (!gone) throw new Error('vite preview did not answer on ' + url);
   }
-  stop();
-  throw new Error('vite preview did not answer on ' + url);
+  throw new Error('vite preview could not hold a port above 26184');
 }
 
 /**

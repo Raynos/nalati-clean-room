@@ -44,6 +44,11 @@
       if (!body) throw new Error('no body ' + name + ' (tools/turntable/bodies/' + name + '.js)');
       S.rule = rule || null;
       const feel = await window.FEEL.setup();
+      // no enemy comes back once cleared (the media adapter's freshStart does the same): an enemy
+      // stalking the unseen rider at the lens is hidden, but its ground warnings would still be drawn
+      const enc = g().combat.enc;
+      if (!enc.__mediaScan) { enc.__mediaScan = enc.scan.bind(enc); enc.scan = () => {}; }
+      A().clear();
       const facts = body.setup();
       A().trailer.hud(false);
       facts.hiddenOthers = S.hideOthers();
@@ -142,6 +147,7 @@
     /** the rider stands, unseen, where the lens is (what the game draws near the player is drawn near the lens) */
     viewer(x, z) {
       const G = g();
+      A().clear();
       G.player.teleport(x, G.world.ground(x, z) + 0.1, z, 0);
       G.player.vel.set(0, 0, 0);
     },
@@ -265,7 +271,7 @@
       const bx = Math.sin(sp.bearing), bz = Math.cos(sp.bearing);
       const ex = sp.x + bx * d, ez = sp.z + bz * d;
       const ey = w.ground(ex, ez) + S.eye;
-      // side-on first, his left side to the lens: heading square to the bearing
+      // side-on first, his right side to the lens: heading square to the bearing (his left, +x of the body, points away)
       const yaw0 = wrap(sp.bearing + Math.PI / 2);
       S.viewer(ex, ez);
       body.move({ mode: 'stand', x: sp.x, z: sp.z, yaw: yaw0 });
@@ -326,7 +332,7 @@
       return v;
     },
     /**
-     * The board: side-on, the lens 5 m off his left side at 0.9 m, moving
+     * The board: side-on, the lens 5 m off his right side at 0.9 m, moving
      * with him; n frames cut evenly through one stride by his own stride
      * phase, each with the feet marked.
      */
@@ -336,8 +342,9 @@
       const lensAt = () => {
         const p = body.pos();
         const nx = p.x + Math.sin(p.yaw) * p.speed * DT, nz = p.z + Math.cos(p.yaw) * p.speed * DT;
-        // his left: +x of the body is his left (the body faces +z), so left is (cos yaw, -sin yaw)
-        const lx = Math.cos(p.yaw), lz = -Math.sin(p.yaw);
+        // his right: +x of the body is his left (the body faces +z), so right is (-cos yaw, sin yaw);
+        // on the lane (heading east) that puts the sun behind the lens, so the side seen is the lit one
+        const lx = -Math.cos(p.yaw), lz = Math.sin(p.yaw);
         const gy = w.ground(nx, nz);
         return { pos: [nx + lx * dist, gy + height, nz + lz * dist], at: [nx, gy + 0.75, nz] };
       };
