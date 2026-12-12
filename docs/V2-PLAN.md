@@ -1,7 +1,7 @@
 # Nalati V2: the plan
 
 > Written by: Claude (Fable 5.2), with Jake, 2026-12-12, at `0105b53`.
-> One voice, the game director's. It carries Jake's 48 decisions of
+> One voice, the game director's. It carries Jake's 51 decisions of
 > the same day (section 14) and two cold reads of the gap between an
 > 8 and a 9.5 (section 2). The 179-idea draft is
 > `docs/V2-BRAINSTORM.md` and commits us to nothing. Where the two
@@ -1114,10 +1114,12 @@ permission or ask his help. A choice that comes up is made here, by
 the herder's test and this plan, and written down with its reason.
 At each gate I send clips, boards, a link to the build and what the
 stage cost, for the record, and carry on. The weekly limit is the
-only stop. I work with at most five helpers at once, of which at
-most two are Fable; the rest are Opus. No session both builds a
-thing and judges it. Each stage ends on a better game than the one
-before, and with a push to GitHub.
+only stop. After it the build waits for Jake to restart it, so main
+is left working and pushed whenever a stop is near. I work with at
+most five helpers at once, of which at most two are Fable; the rest
+are Opus. No session both builds a thing and judges it. Each stage
+ends on a better game than the one before, and with a push to
+GitHub.
 
 **0. The instrument.** Before anything is built, the means of
 telling good from excellent.
@@ -1397,7 +1399,7 @@ He also gave the idea, for the horse's motion, of animating a still
 with a local video model and reading the frames as motion capture.
 It is one of the five routes in section 3.
 
-**Seven more**, with the plan in hand:
+**Ten more**, with the plan in hand:
 
 | Question     | Decision                                                |
 |--------------|---------------------------------------------------------|
@@ -1408,6 +1410,9 @@ It is one of the five routes in section 3.
 | Final score  | He scores it once, at the very end, from a new prompt   |
 | Phone link   | A public link, redeployed at each stage                 |
 | Downloads    | Free weights as needed, up to about 100 GB              |
+| Resuming     | After a usage limit, he restarts it                     |
+| Installs     | Anything free, listed in the stage report               |
+| Machine load | Any time                                                |
 
 His words on the build: "don't wait for me, don't ask me questions,
 don't ask me permission, don't ask me for help." And on my part in
@@ -1441,6 +1446,8 @@ time verification."
   only, each credited in `docs/CREDITS.md`. No generated mesh.
   Generated sound ships only if it passes the measures in section 8.
 - Generated pictures are targets. None is shipped.
+- Free tools may be installed when the work needs them. Each is
+  listed in its stage's report.
 - Look work follows the graphics bible and the look loop: fixed
   cameras, target over capture, form first. A target never sets a
   light number, and look work never runs ahead of play.
