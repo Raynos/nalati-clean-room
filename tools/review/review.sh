@@ -21,8 +21,12 @@ BODY="$(cat "$TASK")
 $RULES"
 case "$WHO" in
   codex)
+    # A play review serves and opens the game, which the workspace sandbox
+    # forbids (no port can be bound), so it runs without the sandbox.
+    SANDBOX=workspace-write
+    [ "$PLAY" = "--play" ] && SANDBOX=danger-full-access
     hc run --bg --name "$NAME" --cwd "$REPO" codex --no-daemon -m gpt-6.2-sol \
-      -c model_reasoning_effort=high -s workspace-write -a never "$BODY" ;;
+      -c model_reasoning_effort=high -s "$SANDBOX" -a never "$BODY" ;;
   opus)
     hc run --bg --name "$NAME" --cwd "$REPO" claude --model claude-opus-5-5 \
       --effort high --permission-mode bypassPermissions "$BODY" ;;
