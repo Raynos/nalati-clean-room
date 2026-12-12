@@ -1,0 +1,124 @@
+{
+  "place": "corner",
+  "about": "The corner's look cameras (docs/V2-BUILD.md section 6, order 0.6; the nine as docs/V2-PLAN.md section 8 sets them). Anchors and rig are the spec; cameras are pinned from them against a build by `node tools/look/shoot-cameras.mjs docs/look/cameras/corner.json --pin`. Re-pin after order 2.2 changes the ground. Coordinates are game metres: x east, z south, y up; camera yaw 0 looks north (-z), positive yaw turns west (src/core/camera.ts).",
+  "frame": {
+    "d": [2560, 1440, 1],
+    "p": [402, 874, 2]
+  },
+  "query": "q=high&shots",
+  "weather": "clear",
+  "rig": {
+    "eye": 1.6,
+    "eyePitchDeg": -5,
+    "top": 40,
+    "diag": {
+      "out": 25,
+      "up": 10,
+      "clear": 2
+    },
+    "fov": {
+      "d": 50,
+      "p": 66
+    }
+  },
+  "hours": {
+    "all": [13],
+    "first": [13, 8, 18.5, 21.5]
+  },
+  "phone": "the first camera of each anchor, at 13:00",
+  "anchors": [
+    {
+      "id": "A",
+      "x": 1.5,
+      "z": 232,
+      "faces": "N",
+      "note": "North, down the bank to the river"
+    },
+    {
+      "id": "B",
+      "x": -18,
+      "z": 204,
+      "faces": "N",
+      "note": "North, over the ford"
+    },
+    {
+      "id": "C",
+      "x": 5,
+      "z": 146,
+      "faces": "S",
+      "note": "South, from the fold to the river"
+    },
+    {
+      "id": "D",
+      "x": 0,
+      "z": 176,
+      "faces": "W",
+      "note": "West, upstream from the bridge's deck"
+    },
+    {
+      "id": "E",
+      "x": -34,
+      "z": 150,
+      "faces": "E",
+      "note": "East, from the wolf's grass to the fold"
+    }
+  ],
+  "pinned": {
+    "build": "c24e8d3",
+    "on": "2026-12-12",
+    "grounds": {
+      "A": -0.073,
+      "B": -3.333,
+      "C": -2.443,
+      "D": -5.356,
+      "E": -6.788
+    }
+  },
+  "cameras": [
+    {"id":"A1","anchor":"A","index":1,"kind":"eye","look":"N","pos":[1.5,1.527,232],"at":[1.5,0.652,222],"yawDeg":0,"pitchDeg":-5,"fov":{"d":50,"p":66},"hours":[13,8,18.5,21.5],"phone":true},
+    {"id":"A2","anchor":"A","index":2,"kind":"eye","look":"E","pos":[1.5,1.527,232],"at":[11.5,0.652,232],"yawDeg":-90,"pitchDeg":-5,"fov":{"d":50,"p":66},"hours":[13],"phone":false},
+    {"id":"A3","anchor":"A","index":3,"kind":"eye","look":"S","pos":[1.5,1.527,232],"at":[1.5,0.652,242],"yawDeg":-180,"pitchDeg":-5,"fov":{"d":50,"p":66},"hours":[13],"phone":false},
+    {"id":"A4","anchor":"A","index":4,"kind":"eye","look":"W","pos":[1.5,1.527,232],"at":[-8.5,0.652,232],"yawDeg":90,"pitchDeg":-5,"fov":{"d":50,"p":66},"hours":[13],"phone":false},
+    {"id":"A5","anchor":"A","index":5,"kind":"top","look":"down","pos":[1.5,39.927,232],"at":[1.5,-0.073,231.99],"yawDeg":0,"pitchDeg":-89.99,"fov":{"d":50,"p":66},"hours":[13],"phone":false},
+    {"id":"A6","anchor":"A","index":6,"kind":"diag","look":"from NE","pos":[19.178,9.927,214.322],"at":[1.5,1.527,232],"yawDeg":135,"pitchDeg":-18.57,"fov":{"d":50,"p":66},"hours":[13],"phone":false},
+    {"id":"A7","anchor":"A","index":7,"kind":"diag","look":"from SE","pos":[19.178,9.927,249.678],"at":[1.5,1.527,232],"yawDeg":45,"pitchDeg":-18.57,"fov":{"d":50,"p":66},"hours":[13],"phone":false},
+    {"id":"A8","anchor":"A","index":8,"kind":"diag","look":"from SW","pos":[-16.178,9.927,249.678],"at":[1.5,1.527,232],"yawDeg":-45,"pitchDeg":-18.57,"fov":{"d":50,"p":66},"hours":[13],"phone":false},
+    {"id":"A9","anchor":"A","index":9,"kind":"diag","look":"from NW","pos":[-16.178,9.927,214.322],"at":[1.5,1.527,232],"yawDeg":-135,"pitchDeg":-18.57,"fov":{"d":50,"p":66},"hours":[13],"phone":false},
+    {"id":"B1","anchor":"B","index":1,"kind":"eye","look":"N","pos":[-18,-1.733,204],"at":[-18,-2.608,194],"yawDeg":0,"pitchDeg":-5,"fov":{"d":50,"p":66},"hours":[13,8,18.5,21.5],"phone":true},
+    {"id":"B2","anchor":"B","index":2,"kind":"eye","look":"E","pos":[-18,-1.733,204],"at":[-8,-2.608,204],"yawDeg":-90,"pitchDeg":-5,"fov":{"d":50,"p":66},"hours":[13],"phone":false},
+    {"id":"B3","anchor":"B","index":3,"kind":"eye","look":"S","pos":[-18,-1.733,204],"at":[-18,-2.608,214],"yawDeg":-180,"pitchDeg":-5,"fov":{"d":50,"p":66},"hours":[13],"phone":false},
+    {"id":"B4","anchor":"B","index":4,"kind":"eye","look":"W","pos":[-18,-1.733,204],"at":[-28,-2.608,204],"yawDeg":90,"pitchDeg":-5,"fov":{"d":50,"p":66},"hours":[13],"phone":false},
+    {"id":"B5","anchor":"B","index":5,"kind":"top","look":"down","pos":[-18,36.667,204],"at":[-18,-3.333,203.99],"yawDeg":0,"pitchDeg":-89.99,"fov":{"d":50,"p":66},"hours":[13],"phone":false},
+    {"id":"B6","anchor":"B","index":6,"kind":"diag","look":"from NE","pos":[-0.322,6.667,186.322],"at":[-18,-1.733,204],"yawDeg":135,"pitchDeg":-18.57,"fov":{"d":50,"p":66},"hours":[13],"phone":false},
+    {"id":"B7","anchor":"B","index":7,"kind":"diag","look":"from SE","pos":[-0.322,6.667,221.678],"at":[-18,-1.733,204],"yawDeg":45,"pitchDeg":-18.57,"fov":{"d":50,"p":66},"hours":[13],"phone":false},
+    {"id":"B8","anchor":"B","index":8,"kind":"diag","look":"from SW","pos":[-35.678,6.667,221.678],"at":[-18,-1.733,204],"yawDeg":-45,"pitchDeg":-18.57,"fov":{"d":50,"p":66},"hours":[13],"phone":false},
+    {"id":"B9","anchor":"B","index":9,"kind":"diag","look":"from NW","pos":[-35.678,6.667,186.322],"at":[-18,-1.733,204],"yawDeg":-135,"pitchDeg":-18.57,"fov":{"d":50,"p":66},"hours":[13],"phone":false},
+    {"id":"C1","anchor":"C","index":1,"kind":"eye","look":"S","pos":[5,-0.843,146],"at":[5,-1.718,156],"yawDeg":-180,"pitchDeg":-5,"fov":{"d":50,"p":66},"hours":[13,8,18.5,21.5],"phone":true},
+    {"id":"C2","anchor":"C","index":2,"kind":"eye","look":"W","pos":[5,-0.843,146],"at":[-5,-1.718,146],"yawDeg":90,"pitchDeg":-5,"fov":{"d":50,"p":66},"hours":[13],"phone":false},
+    {"id":"C3","anchor":"C","index":3,"kind":"eye","look":"N","pos":[5,-0.843,146],"at":[5,-1.718,136],"yawDeg":0,"pitchDeg":-5,"fov":{"d":50,"p":66},"hours":[13],"phone":false},
+    {"id":"C4","anchor":"C","index":4,"kind":"eye","look":"E","pos":[5,-0.843,146],"at":[15,-1.718,146],"yawDeg":-90,"pitchDeg":-5,"fov":{"d":50,"p":66},"hours":[13],"phone":false},
+    {"id":"C5","anchor":"C","index":5,"kind":"top","look":"down","pos":[5,37.557,146],"at":[5,-2.443,146.01],"yawDeg":-180,"pitchDeg":-89.99,"fov":{"d":50,"p":66},"hours":[13],"phone":false},
+    {"id":"C6","anchor":"C","index":6,"kind":"diag","look":"from SW","pos":[-12.678,7.557,163.678],"at":[5,-0.843,146],"yawDeg":-45,"pitchDeg":-18.57,"fov":{"d":50,"p":66},"hours":[13],"phone":false},
+    {"id":"C7","anchor":"C","index":7,"kind":"diag","look":"from NW","pos":[-12.678,7.557,128.322],"at":[5,-0.843,146],"yawDeg":-135,"pitchDeg":-18.57,"fov":{"d":50,"p":66},"hours":[13],"phone":false},
+    {"id":"C8","anchor":"C","index":8,"kind":"diag","look":"from NE","pos":[22.678,7.557,128.322],"at":[5,-0.843,146],"yawDeg":135,"pitchDeg":-18.57,"fov":{"d":50,"p":66},"hours":[13],"phone":false},
+    {"id":"C9","anchor":"C","index":9,"kind":"diag","look":"from SE","pos":[22.678,7.557,163.678],"at":[5,-0.843,146],"yawDeg":45,"pitchDeg":-18.57,"fov":{"d":50,"p":66},"hours":[13],"phone":false},
+    {"id":"D1","anchor":"D","index":1,"kind":"eye","look":"W","pos":[0,-3.756,176],"at":[-10,-4.631,176],"yawDeg":90,"pitchDeg":-5,"fov":{"d":50,"p":66},"hours":[13,8,18.5,21.5],"phone":true},
+    {"id":"D2","anchor":"D","index":2,"kind":"eye","look":"N","pos":[0,-3.756,176],"at":[0,-4.631,166],"yawDeg":0,"pitchDeg":-5,"fov":{"d":50,"p":66},"hours":[13],"phone":false},
+    {"id":"D3","anchor":"D","index":3,"kind":"eye","look":"E","pos":[0,-3.756,176],"at":[10,-4.631,176],"yawDeg":-90,"pitchDeg":-5,"fov":{"d":50,"p":66},"hours":[13],"phone":false},
+    {"id":"D4","anchor":"D","index":4,"kind":"eye","look":"S","pos":[0,-3.756,176],"at":[0,-4.631,186],"yawDeg":-180,"pitchDeg":-5,"fov":{"d":50,"p":66},"hours":[13],"phone":false},
+    {"id":"D5","anchor":"D","index":5,"kind":"top","look":"down","pos":[0,34.644,176],"at":[-0.01,-5.356,176],"yawDeg":90,"pitchDeg":-89.99,"fov":{"d":50,"p":66},"hours":[13],"phone":false},
+    {"id":"D6","anchor":"D","index":6,"kind":"diag","look":"from NW","pos":[-17.678,4.644,158.322],"at":[0,-3.756,176],"yawDeg":-135,"pitchDeg":-18.57,"fov":{"d":50,"p":66},"hours":[13],"phone":false},
+    {"id":"D7","anchor":"D","index":7,"kind":"diag","look":"from NE","pos":[17.678,4.644,158.322],"at":[0,-3.756,176],"yawDeg":135,"pitchDeg":-18.57,"fov":{"d":50,"p":66},"hours":[13],"phone":false},
+    {"id":"D8","anchor":"D","index":8,"kind":"diag","look":"from SE","pos":[17.678,4.644,193.678],"at":[0,-3.756,176],"yawDeg":45,"pitchDeg":-18.57,"fov":{"d":50,"p":66},"hours":[13],"phone":false},
+    {"id":"D9","anchor":"D","index":9,"kind":"diag","look":"from SW","pos":[-17.678,4.644,193.678],"at":[0,-3.756,176],"yawDeg":-45,"pitchDeg":-18.57,"fov":{"d":50,"p":66},"hours":[13],"phone":false},
+    {"id":"E1","anchor":"E","index":1,"kind":"eye","look":"E","pos":[-34,-5.188,150],"at":[-24,-6.062,150],"yawDeg":-90,"pitchDeg":-5,"fov":{"d":50,"p":66},"hours":[13,8,18.5,21.5],"phone":true},
+    {"id":"E2","anchor":"E","index":2,"kind":"eye","look":"S","pos":[-34,-5.188,150],"at":[-34,-6.062,160],"yawDeg":-180,"pitchDeg":-5,"fov":{"d":50,"p":66},"hours":[13],"phone":false},
+    {"id":"E3","anchor":"E","index":3,"kind":"eye","look":"W","pos":[-34,-5.188,150],"at":[-44,-6.062,150],"yawDeg":90,"pitchDeg":-5,"fov":{"d":50,"p":66},"hours":[13],"phone":false},
+    {"id":"E4","anchor":"E","index":4,"kind":"eye","look":"N","pos":[-34,-5.188,150],"at":[-34,-6.062,140],"yawDeg":0,"pitchDeg":-5,"fov":{"d":50,"p":66},"hours":[13],"phone":false},
+    {"id":"E5","anchor":"E","index":5,"kind":"top","look":"down","pos":[-34,33.212,150],"at":[-33.99,-6.788,150],"yawDeg":-90,"pitchDeg":-89.99,"fov":{"d":50,"p":66},"hours":[13],"phone":false},
+    {"id":"E6","anchor":"E","index":6,"kind":"diag","look":"from SE","pos":[-16.322,3.212,167.678],"at":[-34,-5.188,150],"yawDeg":45,"pitchDeg":-18.57,"fov":{"d":50,"p":66},"hours":[13],"phone":false},
+    {"id":"E7","anchor":"E","index":7,"kind":"diag","look":"from SW","pos":[-51.678,3.212,167.678],"at":[-34,-5.188,150],"yawDeg":-45,"pitchDeg":-18.57,"fov":{"d":50,"p":66},"hours":[13],"phone":false},
+    {"id":"E8","anchor":"E","index":8,"kind":"diag","look":"from NW","pos":[-51.678,3.212,132.322],"at":[-34,-5.188,150],"yawDeg":-135,"pitchDeg":-18.57,"fov":{"d":50,"p":66},"hours":[13],"phone":false},
+    {"id":"E9","anchor":"E","index":9,"kind":"diag","look":"from NE","pos":[-16.322,3.212,132.322],"at":[-34,-5.188,150],"yawDeg":135,"pitchDeg":-18.57,"fov":{"d":50,"p":66},"hours":[13],"phone":false}
+  ]
+}
