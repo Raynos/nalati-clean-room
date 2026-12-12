@@ -7,3 +7,4 @@ shots
 .control/
 tools/bot/out/
 .claude/worktrees/
+tools/gate/out/

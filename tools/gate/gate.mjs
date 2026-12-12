@@ -1,0 +1,278 @@
+#!/usr/bin/env node
+// The gate (docs/V2-BUILD.md section 5, order 1.1). It runs the type check,
+// the tests, the build and the gate's own self-test, then every machine
+// registered in tools/gate/checks/, prints one line a check, and passes when
+// the checks that fail are exactly the lines of tools/gate/expected-red.json.
+// A new failure fails it; so does a listed check that now passes.
+//
+//   pnpm gate                       the branch: base steps, then the machines on dist/
+//   pnpm gate --control             the machines on untouched V1 (.control/dist),
+//                                   judged against tools/gate/v1-red.json
+//   pnpm gate --control --record    write tools/gate/v1-red.json, once
+//
+// Test flags (the self-test uses them):
+//   --checks <dir>     where the machines are (default tools/gate/checks)
+//   --expected <file>  the expected red (default tools/gate/expected-red.json)
+//   --no-base          skip the type check, tests, build and self-test
+//
+// A machine is a module in the checks folder:
+//   export const name = 'frame-log';        // one word, the line's name
+//   export const item = 'A5';               // optional: its appendix A item
+//   export async function run(ctx) { return { ok: true, line: '...' }; }
+// ctx: { mode: 'branch' | 'control', root, dist, serve, log }
+//   root   the repo (or the harness worktree) the machine belongs to
+//   dist   the built game to look at: dist/ or .control/dist
+//   serve  async () => url of dist under `vite preview` on a free port above
+//          26184; started on first call, stopped when the gate ends
+//   log    (text) => appends to tools/gate/out/<name>.log
+// A machine that throws has failed. The swarm is never a check.
+
+import { spawn, execFileSync } from 'node:child_process';
+import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { createServer } from 'node:net';
+import { basename, dirname, join, resolve } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+
+const T0 = Date.now();
+const LIMIT_MS = 10 * 60 * 1000;
+const here = dirname(fileURLToPath(import.meta.url));
+const repo = resolve(here, '../..');
+const args = process.argv.slice(2);
+const flag = (n) => args.includes('--' + n);
+const opt = (n, d) => { const i = args.indexOf('--' + n); return i >= 0 ? args[i + 1] : d; };
+
+const control = flag('control');
+const record = flag('record');
+const noBase = flag('no-base');
+const OUT = join(here, 'out');
+mkdirSync(OUT, { recursive: true });
+
+const secs = (ms) => (ms / 1000).toFixed(1) + 's';
+const elapsed = () => {
+  const s = Math.round((Date.now() - T0) / 1000);
+  return `${Math.floor(s / 60)}m${String(s % 60).padStart(2, '0')}s`;
+};
+const say = (s) => process.stdout.write(s + '\n');
+const die = (s) => { say('gate: ' + s); process.exit(2); };
+
+if (record && !control) die('--record works only with --control');
+
+// The main repo's root, so a worktree finds the one .control folder.
+const mainRoot = dirname(
+  execFileSync('git', ['rev-parse', '--path-format=absolute', '--git-common-dir'], { cwd: repo })
+    .toString().trim());
+const controlDir = join(mainRoot, '.control');
+const harness = join(controlDir, 'harness');
+const hasHarness = existsSync(join(harness, 'tools/gate'));
+
+const root = control && hasHarness ? harness : repo;
+const checksDir = resolve(opt('checks', join(root, 'tools/gate/checks')));
+const expectedFile = resolve(opt('expected', join(here, 'expected-red.json')));
+const v1RedFile = join(here, 'v1-red.json');
+const dist = control ? join(controlDir, 'dist') : join(repo, 'dist');
+
+// ------------------------------------------------------------ red lists
+
+/** The failing check names of a red file: a list of names, of {check}, or {failed: [...]}. */
+function readRed(file) {
+  if (!existsSync(file)) return null;
+  const j = JSON.parse(readFileSync(file, 'utf8'));
+  const list = Array.isArray(j) ? j : j.failed ?? [];
+  return list.map((e) => (typeof e === 'string' ? e : e.check));
+}
+
+// ------------------------------------------------------------ the server
+
+let server = null;
+async function freePort(from) {
+  for (let p = from; p < from + 200; p++) {
+    const ok = await new Promise((done) => {
+      const s = createServer();
+      s.once('error', () => done(false));
+      s.listen(p, '127.0.0.1', () => s.close(() => done(true)));
+    });
+    if (ok) return p;
+  }
+  throw new Error('no free port above ' + from);
+}
+async function serve() {
+  if (server) return server.url;
+  const port = await freePort(26185);
+  const vite = join(repo, 'node_modules/.bin/vite');
+  const child = spawn(vite, ['preview', '--outDir', dist, '--port', String(port), '--strictPort', '--host', '127.0.0.1'],
+    { cwd: repo, stdio: ['ignore', 'pipe', 'pipe'], detached: true });
+  const url = `http://127.0.0.1:${port}/`;
+  server = { child, url };
+  child.stdout.on('data', (d) => appendFileSync(join(OUT, 'preview.log'), d));
+  child.stderr.on('data', (d) => appendFileSync(join(OUT, 'preview.log'), d));
+  for (let i = 0; i < 100; i++) {
+    try { if ((await fetch(url)).ok) return url; } catch {}
+    await new Promise((r) => setTimeout(r, 100));
+  }
+  throw new Error('vite preview did not answer on ' + url);
+}
+function stopServer() {
+  if (!server) return;
+  try { process.kill(-server.child.pid, 'SIGTERM'); } catch {}
+  server = null;
+}
+process.on('exit', stopServer);
+process.on('SIGINT', () => { stopServer(); process.exit(130); });
+
+// ------------------------------------------------------------ base steps
+
+function sh(name, cmd) {
+  return new Promise((done) => {
+    const logFile = join(OUT, name + '.log');
+    writeFileSync(logFile, `$ ${cmd}\n`);
+    const child = spawn('sh', ['-c', cmd], { cwd: repo, stdio: ['ignore', 'pipe', 'pipe'] });
+    let tail = '';
+    const take = (d) => { appendFileSync(logFile, d); tail = (tail + d).slice(-4000); };
+    child.stdout.on('data', take);
+    child.stderr.on('data', take);
+    child.on('close', (code) => {
+      const last = tail.split('\n').map((l) => l.trim()).filter(Boolean).pop() ?? 'ok';
+      done({ ok: code === 0, line: code === 0 ? last : `exit ${code}: ${last} (tools/gate/out/${name}.log)` });
+    });
+  });
+}
+
+const BASE = [
+  { name: 'typecheck', run: () => sh('typecheck', 'pnpm -s typecheck') },
+  { name: 'tests', run: () => sh('tests', 'pnpm -s test') },
+  { name: 'build', run: () => sh('build', 'pnpm -s exec vite build --logLevel warn && echo built dist/') },
+  { name: 'gate-self-test', run: () => sh('gate-self-test', 'node tools/gate/self-test.mjs') },
+];
+
+// ------------------------------------------------------------ machines
+
+async function loadChecks() {
+  if (!existsSync(checksDir)) return [];
+  const files = readdirSync(checksDir).filter((f) => f.endsWith('.mjs')).sort();
+  const out = [];
+  for (const f of files) {
+    const m = await import(pathToFileURL(join(checksDir, f)).href);
+    const c = m.default && typeof m.default.run === 'function' ? m.default : m;
+    if (typeof c.run !== 'function') die(`${f} exports no run function`);
+    out.push({ name: c.name || basename(f, '.mjs'), item: c.item ?? null, run: c.run });
+  }
+  return out;
+}
+
+async function runOne(c, ctx) {
+  const t = Date.now();
+  let r;
+  try {
+    r = await c.run(ctx);
+    if (!r || typeof r.ok !== 'boolean') r = { ok: false, line: 'returned no {ok, line}' };
+  } catch (e) {
+    r = { ok: false, line: 'threw: ' + String(e?.message ?? e).split('\n')[0] };
+  }
+  return { name: c.name, item: c.item, ok: r.ok, line: String(r.line ?? '').split('\n')[0], ms: Date.now() - t };
+}
+
+// ------------------------------------------------------------ the run
+
+let expected;
+let expectedLabel;
+if (control) {
+  if (!existsSync(join(dist, 'index.html'))) die(`no control at ${dist}`);
+  say(hasHarness
+    ? `control: the harness at ${harness} on ${dist}`
+    : `control: no harness worktree at ${harness} yet, so this tree's machines run on ${dist}`);
+  expected = record ? null : readRed(v1RedFile);
+  expectedLabel = 'tools/gate/v1-red.json';
+  if (record && existsSync(v1RedFile)) die('tools/gate/v1-red.json exists and is never rewritten');
+  if (record && execFileSync('git', ['status', '--porcelain', '--', 'tools/gate'], { cwd: root }).toString().trim()) {
+    die(`tools/gate has uncommitted changes in ${root}; commit the harness before recording`);
+  }
+} else {
+  expected = readRed(expectedFile) ?? [];
+  expectedLabel = !existsSync(expectedFile) ? 'no expected-red.json (empty list)'
+    : expectedFile.startsWith(repo + '/') ? expectedFile.slice(repo.length + 1) : basename(expectedFile);
+}
+
+const listed = new Set(expected ?? []);
+const results = [];
+function print(r) {
+  const tag = r.ok ? 'pass' : 'FAIL';
+  const exp = listed.has(r.name) ? (r.ok ? '  (listed red, now passes)' : '  (expected red)') : '';
+  say(`${tag}  ${r.name.padEnd(18)} ${secs(r.ms).padStart(6)}  ${r.line}${exp}`);
+}
+
+const steps = control || noBase ? [] : BASE;
+for (const s of steps) {
+  const t = Date.now();
+  const r = await s.run();
+  const res = { name: s.name, item: null, ok: r.ok, line: r.line, ms: Date.now() - t };
+  results.push(res);
+  print(res);
+}
+
+let checks = await loadChecks();
+const missing = [];
+if (control && !record && expected) {
+  const v1 = JSON.parse(readFileSync(v1RedFile, 'utf8'));
+  if (Array.isArray(v1.checks)) {
+    checks = checks.filter((c) => v1.checks.includes(c.name));
+    missing.push(...v1.checks.filter((n) => !checks.some((c) => c.name === n)));
+    for (const n of missing) say(`FAIL  ${n.padEnd(18)}         named in v1-red.json, not in the harness`);
+  }
+}
+const ctx = {
+  mode: control ? 'control' : 'branch',
+  root,
+  dist,
+  serve,
+  log: null,
+};
+for (const c of checks) {
+  const r = await runOne(c, { ...ctx, log: (s) => appendFileSync(join(OUT, c.name + '.log'), s + '\n') });
+  results.push(r);
+  print(r);
+}
+stopServer();
+if (!checks.length) say(`      (no machines in ${checksDir.replace(root + '/', '')})`);
+
+const overTime = Date.now() - T0 > LIMIT_MS;
+if (overTime) {
+  const r = { name: 'time', item: null, ok: false, line: `the gate took ${elapsed()}, over ten minutes`, ms: 0 };
+  results.push(r);
+  print(r);
+}
+
+const failed = results.filter((r) => !r.ok).map((r) => r.name);
+
+if (record) {
+  const commit = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: root }).toString().trim();
+  const file = {
+    commit,
+    harness: hasHarness ? '.control/harness' : 'this tree (no .control/harness yet)',
+    dist: '.control/dist',
+    recorded: new Date().toISOString(),
+    checks: checks.map((c) => c.name),
+    seeds: [],
+    failed: results.filter((r) => !r.ok).map((r) => ({ check: r.name, item: r.item, line: r.line })),
+  };
+  writeFileSync(v1RedFile, JSON.stringify(file, null, 2) + '\n');
+  say(`recorded tools/gate/v1-red.json at ${commit.slice(0, 12)}: ${file.checks.length} checks, ${failed.length} red`);
+  say(`gate: recorded in ${elapsed()}`);
+  process.exit(0);
+}
+
+if (control && !expected) {
+  say(`gate: control shown, not judged: no tools/gate/v1-red.json yet (order 1.12 records it); ${failed.length} red; ${elapsed()}`);
+  process.exit(0);
+}
+
+const newRed = failed.filter((n) => !listed.has(n));
+const nowGreen = [...listed].filter((n) => !failed.includes(n) && !missing.includes(n));
+const parts = [];
+if (missing.length) parts.push(`missing: ${missing.join(', ')}`);
+if (newRed.length) parts.push(`new red: ${newRed.join(', ')}`);
+if (nowGreen.length) parts.push(`listed red that is not red: ${nowGreen.join(', ')}`);
+const ok = parts.length === 0;
+say(ok
+  ? `gate: pass: ${results.length} checks, red exactly as ${expectedLabel} (${failed.length}); ${elapsed()}`
+  : `gate: FAIL: ${parts.join('; ')} (against ${expectedLabel}); ${elapsed()}`);
+process.exit(ok ? 0 : 1);
