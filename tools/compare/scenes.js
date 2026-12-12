@@ -127,10 +127,25 @@ window.COMPARE_MORE = (() => {
       A.progress('mq_stones');
       A.clear();
       await env(M, A, o);
-      const [x, z] = o.start;
-      A.ride(x, z, o.heading);
+      let [x, z] = o.start;
+      let heading = o.heading;
+      if (o.drive) {
+        // V1's own scripted stampede line (Herd.driveTo, src/game/ai/herd.ts):
+        // the whole herd at a gallop toward o.drive; the rider starts `behind`
+        // metres back from the herd's middle on that line, `aside` to its left
+        const h = g.riding.herd;
+        let mx = 0, mz = 0, k = 0;
+        for (let i = 1; i < h.n; i++) if (h.active[i]) { mx += h.x[i]; mz += h.z[i]; k++; }
+        mx /= k; mz /= k;
+        h.driveTo(o.drive[0], o.drive[1], 10);
+        heading = ang(mx, mz, o.drive[0], o.drive[1]);
+        const fx = Math.sin(heading), fz = Math.cos(heading);
+        x = mx - fx * (o.behind ?? 25) + fz * (o.aside ?? 0);
+        z = mz - fz * (o.behind ?? 25) - fx * (o.aside ?? 0);
+      }
+      A.ride(x, z, heading);
       await M.frames(3);
-      const head = drive(A, o.heading, o.gait);
+      const head = drive(A, heading, o.gait);
       herd._head = head;
       if (o.cam === 'fixed') {
         // a fixed lens on the line's right, panning with the rider
