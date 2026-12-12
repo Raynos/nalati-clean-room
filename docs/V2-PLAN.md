@@ -727,9 +727,10 @@ other riders can reach. Foals scatter. The switchbacks run with
 water, and at the bottom the river is up: the bridge is slow and
 dry, the ford quick and wet. This is Storm Front at the size of the
 whole camp, on a horse who learns on the way down not to shy at
-thunder, and you cannot bring all of it. What is lost on the way is not given back. When the
-camp is over the river, on the road out, you turn round and ride
-back up into the storm, alone, for the thing that is walking in it.
+thunder, and you cannot bring all of it. What is lost on the way is
+not given back. When the camp is over the river, on the road out,
+you turn round and ride back up into the storm, alone, for the thing
+that is walking in it.
 
 ### The first fifteen minutes
 
