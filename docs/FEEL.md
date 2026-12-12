@@ -418,7 +418,9 @@ stage swarm about 3.5 hours; a full swarm about 17 hours.
 Game seconds are the rule; the wall limit only catches a page that
 stops playing (the game limit at 2 game seconds a wall second). No
 side run was clean on V1, so its limit is from the slowest side run
-that reached `game:complete`.
+that reached `game:complete`. The limits were measured before runs repeated
+(below); the repeatable runs since (seed 1 at 1742 s, rescued; seed 3
+at 1428 s, clean) sit inside them.
 
 ### The quick swarm on the control, under these limits
 
@@ -442,14 +444,54 @@ A run started with `--skip` counts as failed:
 "end r001-s1: fail (skip), 741 game s in 2:01, deaths 0; started
 with --skip; over 2 wall min".
 
-**A seed does not repeat its run.** Seed 1 took 1641 game s in the
-first quick swarm and 1420 in this one; seed 5 was rescued once
-(wedged at (102, 38, -99)) and passed the next time; seed 3 passed
-twice and then died five times (`--record --seeds 3`, a test whose
-file was deleted). The likely
-cause, not yet proven: the seeded `Math.random` is also drawn by
-the effects (`src/gfx/fx.ts`) and the page's own frames, and how
-many sim frames fall between two rendered frames depends on the
-wall clock (the bot's 60 ms budget a frame), so the draws drift
-apart. A seed's line in the expected red can therefore
-pass or fail by chance; order 1.12 should know it.
+**Until the fix below, a seed did not repeat its run** (the table
+above is from before it). Seed 1 took 1641 game s in the first quick
+swarm and 1420 in this one; seed 5 was rescued once (wedged at
+(102, 38, -99)) and passed the next time; seed 3 passed twice and
+then died five times (`--record --seeds 3`, a test whose file was
+deleted).
+
+### A run repeats (the follow-up to order 1.4)
+
+The cause, found with `--trace` (each sim frame's `Math.random`
+draws, inside the frame and outside it) and
+`tools/swarm/trace-diff.mjs` on two runs of seed 1 to 300 game s:
+
+- **The start.** The first draw that differed was at sim frame 54,
+  before the bot had played a frame of its own: the game ran its own
+  frames, unpaused, for as long as the page took to load plus the
+  swarm's 1.5 s wait, so each run handed the bot a different world.
+- **The bot's budget.** Its frames per animation frame were 16, 14,
+  7 or 4 (the first difference was at animation frame 7: 14 against
+  16), because a frame stops after 60 ms of wall clock. The effects
+  in each rendered frame draw from the same `Math.random`, so the
+  draws fall in a different order.
+
+The fix, all from outside the game (the replay's way, order 1.7):
+the frame pump is held until the game and its map are ready, and the
+bot is started before the first frame runs; the fixed clock runs
+with `virtualNow`, its zero at 0; the bot runs `--steady`, exactly 16
+sim frames an animation frame; AudioContext is hidden, so the game
+builds its silent engine; and a timer the bot's frames set (the
+game's fades, its toasts) fires by game time, not wall time. Neither
+of the last two showed in the trace before the fix (draws outside sim
+frames were the same in both runs). They were changed because both
+run on the wall clock: 132 such timers fire in a run's first 700
+game s.
+
+The proof, `pnpm swarm quick --control --seeds 1,1,3,3 --trace`
+(swarm `quick-control-20261212-220807`), printed "swarm: 2/4 passed
+in 9:56":
+
+| Seed | Result         | Game s, run 1 | Game s, run 2 | Sim frames      |
+|------|----------------|---------------|---------------|-----------------|
+| 1    | fail (rescue)  | 1742.37       | 1742.37       | 104542 both     |
+| 3    | pass           | 1427.57       | 1427.57       | 85654 both      |
+
+Seed 1's rescue is the same in both: wedged at (-101, 45, -211) at
+433 s; both have 3 deaths, and seed 3's runs 2 each. The trace-diff
+prints "the first 104568 sim frames draw the same" for seed 1 and
+"the first 85703 sim frames draw the same" for seed 3. Game seconds
+are now taken at the sim frame that sets `game:complete`, not at the
+next 2.5 s poll. The pace is the same as before: 5.5 game s a wall
+second, two at once.

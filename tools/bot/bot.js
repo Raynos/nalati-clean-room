@@ -2515,13 +2515,22 @@ function frame() {
   if (B.cur) watchdog();
 }
 
+// --steady (the swarm): every animation frame runs exactly `speed` sim frames, so a
+// run is the same frames whatever the machine's load; without it a frame stops
+// early after 60 ms of wall clock. B.inPump is up while the bot's frames run (the
+// swarm's page clock puts the timers they set on the game's own time).
 function pump() {
   if (!B.running) return;
   const t0 = performance.now();
   const n = Math.max(1, Math.round(B.opts.speed));
-  for (let i = 0; i < n && B.running; i++) {
-    frame();
-    if (performance.now() - t0 > 60) break;
+  B.inPump = true;
+  try {
+    for (let i = 0; i < n && B.running; i++) {
+      frame();
+      if (!B.opts.steady && performance.now() - t0 > 60) break;
+    }
+  } finally {
+    B.inPump = false;
   }
   const el = performance.now() - t0;
   B.fps = B.fps ? B.fps * 0.95 + (n / Math.max(1, el)) * 1000 * 0.05 : 60;
