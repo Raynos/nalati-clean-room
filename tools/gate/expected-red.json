@@ -10,6 +10,66 @@
       "check": "lens",
       "item": "A6",
       "line": "a talk under cover: the talk camera sits inside the elder's yurt wall, on the control and on main"
+    },
+    {
+      "check": "swarm-deaths",
+      "item": "A1",
+      "line": "no swarm summary: no whole quick swarm of the control or of main has been run where the gate can read it; on the control and on main (order 1.4 lands the swarm; 1.12 re-reads it)"
+    },
+    {
+      "check": "overlevel",
+      "item": "A3",
+      "line": "level-9 ghosts beside the level-3 horse step (rim_host on the second ghost path), and the Ridge of Riders ghosts beside the courier and eagle routes; on the control and on main"
+    },
+    {
+      "check": "tracker",
+      "item": "A4",
+      "line": "the tracker points 83 degrees off the bot's route at the Coiling Dragon switchback (88, -108), mq_horse:1; on the control and on main"
+    },
+    {
+      "check": "aim-toggle",
+      "item": "A8",
+      "line": "no setting makes right-click aim a toggle; on the control and on main"
+    },
+    {
+      "check": "escape",
+      "item": "A9",
+      "line": "one Escape closes the bag, a conversation or the shop and opens the pause panel behind it; on the control and on main"
+    },
+    {
+      "check": "coat",
+      "item": "A10",
+      "line": "a bought coat is not on the body: the rider is built once in blue; on the control and on main"
+    },
+    {
+      "check": "loading",
+      "item": "A12",
+      "line": "no loading screen: the page is its background colour until the first frame; on the control and on main"
+    },
+    {
+      "check": "aspect",
+      "item": "A13",
+      "line": "the camera is square on a wide screen (874x402 and 1440x900): setViewOffset(1, 1, ...) sets the aspect to 1; on the control and on main"
+    },
+    {
+      "check": "touch-keys",
+      "item": "A14",
+      "line": "one stray key clears the touch flag on a phone; on the control and on main"
+    },
+    {
+      "check": "deep-water",
+      "item": "A15",
+      "line": "the water rescue fires after 3 s standing still in 2.8 m of the Lake of the Sleeping Sky; on the control and on main"
+    },
+    {
+      "check": "wind",
+      "item": "A16",
+      "line": "two winds: the shaders' uniform blows one fixed way while the weather wanders; on the control and on main"
+    },
+    {
+      "check": "tier",
+      "item": "A17",
+      "line": "no phone tier: ?tier=phone and a phone both get high; on the control and on main"
     }
   ]
 }
