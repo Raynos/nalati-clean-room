@@ -1242,8 +1242,8 @@ pay off in the ending.
 new save to the song. A clean swarm. The run and a storm on Jake's
 phone for ten minutes each, if he is around; if he is not, the build
 is complete and the phone's floor is written down as unverified.
-Every line of the ledger closed, or written down as short. Then the game goes to its final review,
-which I neither run nor prepare for.
+Every line of the ledger closed, or written down as short. Then the
+game goes to its final review, which I neither run nor prepare for.
 
 In every act, ground is finished when the play on it is, and never
 ahead of it. If the weekly limit or the standard stops the build
