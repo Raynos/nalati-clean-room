@@ -68,4 +68,4 @@ your own words. For every pair, say plainly whether A and B differ,
 and if they do, where and at which frame or second. Write nothing else in
 the repo.
 
-Serve the page on a port of your own above 26190 if the default is taken (the server picks a free one). Close every browser and server you start. agent-browser is installed; name your session nalati-review-<n>. Node: export PATH=/Users/raynos/.nvm/versions/node/v24.18.1/bin:$PATH
+Serve the page on a port of your own above 26190 if the default is taken (the server picks a free one). Close every browser and server you start. agent-browser is installed; name your session nalati-review-opus-ground-light. Node: export PATH=/Users/raynos/.nvm/versions/node/v24.18.1/bin:$PATH

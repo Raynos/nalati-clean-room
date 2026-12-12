@@ -114,3 +114,11 @@ line once written. Approaches are named here before their first try.
   starts, virtual clock at zero, 16 sim frames per animation frame
   (--steady), silent audio. Seed 1 and seed 3 each matched to the sim
   frame twice. The bot's barrow door gap is now 40 game s (was ~12).
+- 2026-12-12 · 1.11b · The gate runs the tests first and alone (about
+  30 s), so V1's timing budgets (ai-herd, ai, physics, skylife) are
+  never measured beside the stuck scan. Gate: 22 checks in 3m29s.
+- 2026-12-12 · 1.12 · The quick swarm is recorded before the gate's
+  record, not after: the A1 probe reads the newest whole quick swarm,
+  so recording the gate first would file "no swarm yet" as V1's red.
+  Its seed lines (swarm-v1-red.json) are folded into v1-red.json by
+  hand, once, the same as the swarm's own --record would.
