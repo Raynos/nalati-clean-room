@@ -157,3 +157,6 @@ line once written. Approaches are named here before their first try.
   gate and both fired inside ten seconds; the ship lane notes it if it
   moves out. Ship 0 waits for 1.12, so the A1 line on main cannot flip
   while ship 0's gate runs.
+- 2026-12-12 · lead · Stage 2's first fix-first orders (2.1a A13, 2.1b
+  A14) start while 1.10a finishes; ship 1 ships whatever main holds
+  then, and its report says which stage-2 orders were already in.
