@@ -15,7 +15,7 @@ Three things follow from the builder not being the director.
 
 - **The game is settled.** Sections 1 to 9 and 14 of the plan are
   not yours to reopen: the horse, the two crafts, the story, the two
-  moves, the run, and Jake's 53 decisions. If something there looks
+  moves, the run, and Jake's 54 decisions. If something there looks
   wrong, build it as written and write the doubt in
   `docs/DECISIONS.md`.
 - **The how is yours,** inside the orders in section 9.
@@ -27,9 +27,15 @@ session are in section 15 of the plan.
 
 ## 2. Every session
 
+**To start the build, or to start it again,** Jake types one line:
+"Continue the Nalati V2 build from `docs/STATE.md`, by
+`docs/V2-BUILD.md`."
+
 **The first session.** If `docs/STATE.md` does not exist, the build
 has not begun. Read the whole plan and this whole book once, then
-start at order 0.1.
+start at order 0.1. You may be carrying a summary of the talk in
+which the plan was made. Do not build from it. The files are the
+record, and where the summary and a file differ, the file wins.
 
 **Every later session reads, in this order,** and nothing more until
 an order sends it there:
@@ -49,10 +55,11 @@ whose subjects say what the game now does. Section 5 says what must
 pass before a commit. Run plain `git` from inside the repo; never
 `git -C`. Only you merge to main, one lane at a time.
 
-**Pushing.** The ship lane pushes at the end of each stage. You push
-when a usage limit is near, so that nothing is lost. There is no
-other push. After a usage limit the build waits for Jake to restart
-it; you set no timers.
+**Pushing.** Jake's rule is to commit and push as early and as
+often as the work needs. So you push main whenever an order is
+merged and passes section 5, and the ship lane pushes at the end of
+each stage. Nothing that fails section 5 is pushed. After a usage
+limit the build waits for Jake to restart it; you set no timers.
 
 **At the end** of a session, or when two thirds of your context is
 used: bring main to a state that passes section 5, update

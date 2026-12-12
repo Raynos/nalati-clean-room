@@ -1,7 +1,7 @@
 # Nalati V2: the plan
 
 > Written by: Claude (Fable 5.2), with Jake, 2026-12-12, at `0105b53`.
-> One voice, the game director's. It carries Jake's 53 decisions of
+> One voice, the game director's. It carries Jake's 54 decisions of
 > the same day (section 14) and two cold reads of the gap between an
 > 8 and a 9.5 (section 2). The 179-idea draft is
 > `docs/V2-BRAINSTORM.md` and commits us to nothing. Where the two
@@ -1122,12 +1122,15 @@ the herder's test, this plan and the builder's book, and written
 down with its reason. At each gate I send clips, boards, a link to
 the build and what the stage cost, for the record, and carry on. The
 weekly limit is the only stop. After it the build waits for Jake to
-restart it, so main is left working and pushed whenever a stop is
-near. No session both builds a thing and judges it. Each stage ends
-on a better game than the one before, and with a push to GitHub.
+restart it, so main is always left working. I commit and push as
+early and as often as the work needs. No session both builds a thing
+and judges it. Each stage ends on a better game than the one before.
 
 **Who builds.** Jake has asked that the build be led by Opus 5.5 at
-high effort, not by the Fable session that wrote this plan. So the
+high effort, not by the Fable session that wrote this plan. He will
+switch this session down to it before he gives the go, so the
+builder may carry a summary of the planning talk. The files are the
+record: where a summary and a file differ, the file wins. So the
 builder is not the director, and a plan that leaves its hard choices
 to the builder's taste gets built at the builder's taste. The
 builder's book, `docs/V2-BUILD.md`, closes that gap. It turns each
@@ -1431,7 +1434,7 @@ He also gave the idea, for the horse's motion, of animating a still
 with a local video model and reading the frames as motion capture.
 It is one of the five routes in section 3.
 
-**Eleven more**, with the plan in hand:
+**Twelve more**, with the plan in hand:
 
 | Question     | Decision                                                |
 |--------------|---------------------------------------------------------|
@@ -1446,6 +1449,7 @@ It is one of the five routes in section 3.
 | Installs     | Anything free, listed in the stage report               |
 | Machine load | Any time                                                |
 | Builder      | Opus 5.5 at high effort, not Fable 5.2 at extra high    |
+| Pushing      | "Commit and push as early and often as you need"        |
 
 His words on the build: "don't wait for me, don't ask me questions,
 don't ask me permission, don't ask me for help." And on my part in
@@ -1493,9 +1497,8 @@ measuring and shipping.
   26184; no iOS Simulator.
 - Saves keep their `nalati.` keys. Nothing calls
   `localStorage.clear()`.
-- Small commits on main whose subjects say what the game now does. A
-  push at the end of each stage, and when a usage limit is near. No
-  other push.
+- Small commits on main whose subjects say what the game now does.
+  Commit and push as early and as often as the work needs.
 - Every session starts from `docs/STATE.md` and the builder's book.
   An order is done when its check passes, and not before.
 - The lead is Opus 5.5 at high effort. At most five other sessions
