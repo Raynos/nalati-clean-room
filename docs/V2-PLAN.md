@@ -1,7 +1,7 @@
 # Nalati V2: the plan
 
 > Written by: Claude (Fable 5.2), with Jake, 2026-12-12, at `0105b53`.
-> One voice, the game director's. It carries Jake's 54 decisions of
+> One voice, the game director's. It carries Jake's 56 decisions of
 > the same day (section 14) and two cold reads of the gap between an
 > 8 and a 9.5 (section 2). The 179-idea draft is
 > `docs/V2-BRAINSTORM.md` and commits us to nothing. Where the two
@@ -1139,10 +1139,10 @@ this plan left open. It gives a specification for each system in
 section 10 and the beats of all sixteen chapters. And it says which
 model does which work: Opus at high effort to build and to judge,
 Opus at medium for work that is fully specified, Sonnet to fetch,
-measure and ship. At most five sessions run at once besides the
-lead, and none is Fable. Where the builder needs taste it makes
-three candidates and my reviewers choose; it never picks between its
-own.
+measure and ship, and Fable for the horse and the look alone. At
+most five sessions run at once besides the lead, two of them Fable
+at most. Where the builder needs taste it makes three candidates and
+my reviewers choose; it never picks between its own.
 
 **0. The instrument.** Before anything is built, the means of
 telling good from excellent.
@@ -1341,9 +1341,9 @@ What I can tell him straight:
   plan would build it. Codex read the plan and the builder's book
   again for a lead on Opus 5.5 at high effort, and forecast 8.3,
   between 7.8 and 9.1: the same floor, and a ceiling a little lower,
-  because the horse and the look lean hardest on judgment. The
-  builder's book is my answer to that, and gate 1 is the first
-  evidence either way.
+  because the horse and the look lean hardest on judgment. With
+  Fable doing those two it forecast 8.4. The builder's book is my
+  answer to the rest, and gate 1 is the first evidence either way.
 
 Jake has decided that the reviewers stay as they are, and that the
 build is not to be shaped to them. So this plan makes a plainer bet.
@@ -1435,7 +1435,7 @@ He also gave the idea, for the horse's motion, of animating a still
 with a local video model and reading the frames as motion capture.
 It is one of the five routes in section 3.
 
-**Twelve more**, with the plan in hand:
+**Fourteen more**, with the plan in hand:
 
 | Question     | Decision                                                |
 |--------------|---------------------------------------------------------|
@@ -1451,16 +1451,17 @@ It is one of the five routes in section 3.
 | Machine load | Any time                                                |
 | Builder      | Opus 5.5 at high effort, not Fable 5.2 at extra high    |
 | Pushing      | "Commit and push as early and often as you need"        |
+| Look, horse  | Two Fable helpers, for those two lanes only             |
+| Small jobs   | Sonnet fetches, measures, assembles pages and ships     |
 
 His words on the build: "don't wait for me, don't ask me questions,
 don't ask me permission, don't ask me for help." And on my part in
 it: "You're just a building agent, and you can do your own build
 time verification."
 
-On the builder I have read his words as the whole build, helpers
-included. The two Fable helpers he allowed in the first table are
-not used unless he says to keep them, and Sonnet takes the fetching,
-measuring and shipping.
+The graphics bible carries his older rule, "graphics work fable
+only". He has kept it for V2: Opus leads and builds, and Fable does
+the horse and the look.
 
 ## 15. Rules for every session
 
@@ -1507,7 +1508,7 @@ measuring and shipping.
   An order is done when its check passes, and not before.
 - The lead is Opus 5.5 at high effort. At most five other sessions
   at once, at the models and efforts the builder's book gives them.
-  None is Fable.
+  Two at most are Fable, and only for the horse and the look.
 
 ## 16. Risks
 

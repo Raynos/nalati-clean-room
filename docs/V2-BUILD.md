@@ -8,15 +8,16 @@
 ## 1. Who builds
 
 The plan was written by the game's director. You are the builder.
-You run on Opus 5.5 at high effort, and nothing in this build runs on
-Fable. In the plan, "I" is the director who wrote it. Wherever that
-"I" builds, tests, reviews or ships, read it as you.
+You run on Opus 5.5 at high effort. Fable runs in two lanes only,
+the horse and the look (section 3). In the plan, "I" is the director
+who wrote it. Wherever that "I" builds, tests, reviews or ships,
+read it as you.
 
 Three things follow from the builder not being the director.
 
 - **The game is settled.** Sections 1 to 9 and 14 of the plan are
   not yours to reopen: the horse, the two crafts, the story, the two
-  moves, the run, and Jake's 54 decisions. If something there looks
+  moves, the run, and Jake's 56 decisions. If something there looks
   wrong, build it as written and write the doubt in
   `docs/DECISIONS.md`.
 - **The how is yours,** inside the orders in section 9.
@@ -121,8 +122,8 @@ call. A lane runs at the tier of the hardest work in it.
 | machines   | Every machine of stage 1                | Opus, high     |
 | fix-first  | Appendix A items 6, 13, 14, 15          | Opus, medium   |
 | core-fix   | Appendix A items 5, 16, 17              | Opus, high     |
-| horse      | The body, the bake-off, the gait model  | Opus, high     |
-| look       | Ground, grass, water, light, bodies,    | Opus, high     |
+| horse      | The body, the bake-off, the gait model  | Fable, xhigh   |
+| look       | Ground, grass, water, light, bodies,    | Fable, xhigh   |
 |            | screens, by the look loop               |                |
 | sound      | Sound in code; the scoring script       | Opus, high     |
 | build      | One system or one chapter               | Opus, high     |
@@ -146,6 +147,16 @@ and do not run the game, unless the task is a play review. If
 Codex's limit is hit, a second fresh Opus session stands in. The
 answer is then filed as "one model only", and no bar is frozen as a
 reference on it.
+
+**Fable.** Jake has kept his rule that graphics work is Fable's. So
+the horse lane and the look lane run on Fable 5.2 at extra high
+effort, two sessions at most at once, each started with its model
+and effort written into the call. They are among the five. Where an
+order asks for competing candidates, each session makes one and the
+reviewers choose blind. Nothing else runs on Fable: not you, not a
+reviewer, not any other lane. If Fable is over its limit, the lane
+runs on Opus at high effort, the stage report says so, and nothing
+waits.
 
 **The Codex worker.** The graphics bible's section 11.10 gives
 targets and gap lists to one Codex session under `hc`, on
@@ -537,13 +548,12 @@ are pinned again after order 2.2 changes the ground, and every
 target is made again from the new frames.
 
 **The graphics bible, and where V2 departs from it.** Look work
-follows `docs/HOW-TO-GRAPHICS-BIBLE.md`. Five things differ, and on
-these this book wins:
+follows `docs/HOW-TO-GRAPHICS-BIBLE.md`, and the look's hands stay
+Fable's as its 11.10 says. Four things differ, and on these this
+book wins:
 
 - No board goes to Jake (11.9), and no count of rounds ends the
   loop (11.5, 11.9). Rule 4's look clock decides.
-- The look's hands are the look lane, on Opus. The bible's 11.10
-  says Fable; Jake has since asked for an Opus build.
 - The critic's severity, 1 to 3, orders a list of faults. It is not
   a score of the game, is never summed and never enters the ledger.
 - The Codex worker runs on `gpt-6.2-astra`, and the reviewers on
