@@ -55,10 +55,13 @@ Stage 0, the instrument. Read `docs/V2-BUILD.md` section 2 first.
   docs/look/turntable/v1-horse and docs/look/motion/v1-horse (hooves
   slide 26 to 50 cm a stance; FEEL.md).
 
+- 0.3 Comparison page: done. docs/look/gates/0.3-horse-walk/RESULT.md:
+  both found no difference in the identical pair, found the planted
+  sink, and judged a view of their own.
+
 ## In hand
 
-- 0.3 page built; its reviews running (rev-codex-0.3, rev-opus-0.3).
-- 0.4 ledger ways; 1.4 swarm; 1.8 fixtures.
+- 0.4 ledger ways; 1.4 swarm; 1.5 noticing; 1.8 fixtures.
 
 ## Next
 

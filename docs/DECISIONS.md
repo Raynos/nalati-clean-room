@@ -58,3 +58,8 @@ line once written. Approaches are named here before their first try.
 - 2026-12-12 · 0.6 · The hand is candidate 2 (docs/look/hand/HAND.md),
   won on the book's third tie rule (cost to draw) after a tie on ranks
   and faults. Its two named faults go to the look loop as watch items.
+- 2026-12-12 · 0.3 · Play reviews run Codex without its sandbox (the
+  sandbox forbids binding a port, so it could not serve the game). A
+  page's reference media must be rebuilt from the pack on the machine
+  that serves it; tools/compare must regenerate refs without the raw
+  captures (owed by the instrument lane before order 0.9).
