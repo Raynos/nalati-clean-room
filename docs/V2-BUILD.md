@@ -1045,11 +1045,11 @@ Lanes that do not touch the same files may run side by side.
 
 **0.1 State and control** (lead). *Do:* tag `v1-control`; run
 `tools/bot/snapshot.sh v1-control` and copy `tools/bot/out/dist` to
-`.control/dist`; add `.control/` to `.gitignore`; make the five
-files and the folder of section 2; put the plan's appendix B into
-`docs/LEDGER.md`, one line a bar. *Done when:* the tag exists,
-`.control/dist/index.html` and `.control/dist/bot/bot.js` exist, and
-`docs/STATE.md` names 0.1a.
+`.control/dist`; add that tag as a git worktree at `.control/src`; add
+`.control/` to `.gitignore`; make the five files and the folder of
+section 2; put the plan's appendix B into `docs/LEDGER.md`, one line a
+bar. *Done when:* the tag exists, `.control/dist/index.html` and
+`.control/dist/bot/bot.js` exist, and `docs/STATE.md` names 0.1a.
 
 **0.1a The tools run on this machine** (chores). V1's tools were
 written on another machine. `tools/bot/run-webkit.mjs:18` loads
