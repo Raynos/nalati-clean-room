@@ -961,3 +961,36 @@ line once written. Approaches are named here before their first try.
   (low left, above the stick) can cross the rider's body when the lens
   stands to his side. Lower would put it under the left thumb, and the
   top would put it beside the enemy's. Gate 1's reviewers may judge it.
+- 2026-12-13 · 2.10 · The look loop's rounds are filed in
+  `docs/look/corner-loop/` (its README says how a round is made; a
+  round is a board, the other hours, the phone frames and the gap
+  list). Each round's gap list is written by a fresh Codex process
+  (`codex exec`, gpt-6.2-astra) from `BRIEF.md` there, which is its
+  whole task: it sees the captures, the targets, the hand's page and
+  the last list, and nothing of what the lane built. A1's target was
+  made again from the hand's capture (the drove road was not in V1's
+  frame); C1 and D1 keep theirs.
+- 2026-12-13 · 2.10 · Round 1's list has 22 items. The approaches,
+  named before their first tries. Water (W1): three flat values in the
+  water's own fragment (jade, the bar seen through, the low sky), the
+  edge between two values moved by dabs that lie along the flow and
+  travel with it; glints from the round dabs, bunched; a pale line at
+  the waterline from the depth's own screen derivative; the wet band in
+  the ground's fragment, by height above the river over the bank's
+  slope. No screen pass and no depth read. Stones (S1): a second tile
+  made in code (a stone's number and its domed height), read twice,
+  here and a little toward the sun, in the ground's fragment (bible
+  4.3), at two sizes; no meshes. Grass (G1): the same instanced blades,
+  reshaped in the vertex shader (a leaf's outline, an arc), the wind as
+  the lean, a clump's blades rooted in a ring so they fan, values laid
+  blade by blade; seed heads on the flowers' quads. Crowns (T1): lobes
+  set off from the trunk in the trees' own geometry. The far range
+  (R1): gullies and shoulders in the far mesh's own heights.
+- 2026-12-13 · 2.10 · `pnpm gate` could not be run by this lane after
+  33bdf91: a gate hangs in its own self-test
+  (`tools/gate/self-test.mjs:57` starts child gates without
+  `--self-test`, and each waits on the lock its parent holds,
+  `tools/gate/gate.mjs:89`). Not the look lane's files; left as found
+  and reported. Until it runs, the lane's commits are checked by the
+  tests, the type check of its own files, a build and a shoot with no
+  page error, and say so.
