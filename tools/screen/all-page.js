@@ -486,7 +486,45 @@
     },
   };
 
+  // ---- the top's boxes never over one another: looked at ten times a second through the whole replay. A pair
+  // that overlaps on two looks running (the HUD lays its stack out ten times a second) is written down.
+  const TOP = [['feed', '.qh .h-feed'], ['chat', '.qh:not([data-layout="desktop"]) .q-chat.on'], ['job', '.mn .job.on'], ['banner', '.qh .h-banner.go'], ['minimap', '.qh .q-map'], ['target', '.qh .q-target.on'], ['way', '.qh .q-way']];
+  const overlaps = new Set();
+  const where = new Map();
+  let lastPairs = new Set();
+  /** fading out: a transition of its opacity to nothing, or of its visibility to hidden, is running */
+  const leaving = (e) => e.getAnimations().some((an) => {
+    if (!an.transitionProperty || !an.effect) return false;
+    const k = an.effect.getKeyframes(), last = k[k.length - 1] || {};
+    return (last.opacity !== undefined && Number(last.opacity) < 0.15) || last.visibility === 'hidden';
+  });
+  const look = () => {
+    const boxes = [];
+    for (const [name, sel] of TOP) {
+      const e = $(sel);
+      if (!e) continue;
+      if (name === 'feed' && !e.childElementCount) continue;
+      if (!vis(e) || leaving(e)) continue;
+      const r = e.getBoundingClientRect();
+      boxes.push([name, r]);
+    }
+    const now = new Set();
+    for (let i = 0; i < boxes.length; i++) {
+      for (let j = i + 1; j < boxes.length; j++) {
+        const [a, A] = boxes[i], [b, B] = boxes[j];
+        const w = Math.min(A.right, B.right) - Math.max(A.left, B.left), h = Math.min(A.bottom, B.bottom) - Math.max(A.top, B.top);
+        if (w > 2 && h > 2) now.add(a + ' over ' + b);
+        if (w > 2 && h > 2 && !where.has(a + ' over ' + b)) where.set(a + ' over ' + b, [A, B].map((r) => [r.left, r.top, r.width, r.height].map(Math.round).join(',')).join(' / '));
+      }
+    }
+    for (const p of now) if (lastPairs.has(p)) overlaps.add(p);
+    lastPairs = now;
+  };
+  setInterval(look, 100);
+
   window.ALL = {
+    /** the top's boxes seen over one another since last asked */
+    overlaps() { const o = [...overlaps].map((p) => p + ' (' + where.get(p) + ')'); overlaps.clear(); where.clear(); return o; },
     names: ['pause', 'settings', 'bag', 'journal', 'lessons', 'map', 'pin', 'sheet', 'minimap', 'talk', 'shop', 'board', 'offer', 'done', 'names', 'chat', 'tracker', 'keybar', 'stance', 'wheel', 'target', 'blows', 'race', 'kokpar', 'fall'],
     async go(n) { try { return await STEPS[n].go(); } catch (e) { return { opened: false, used: false, note: 'threw: ' + e.message }; } },
     async end(n) { try { return await STEPS[n].end(); } catch (e) { return { closed: false, note: 'threw: ' + e.message }; } },

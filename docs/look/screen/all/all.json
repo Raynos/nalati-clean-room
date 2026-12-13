@@ -6,8 +6,9 @@
   "opened": true,
   "used": true,
   "closed": true,
+  "overlaps": [],
   "note": "invert turned and turned back",
-  "ms": 714
+  "ms": 722
  },
  {
   "view": "p",
@@ -16,8 +17,9 @@
   "opened": true,
   "used": true,
   "closed": true,
+  "overlaps": [],
   "note": "right-click aim turned and turned back",
-  "ms": 657
+  "ms": 725
  },
  {
   "view": "p",
@@ -26,8 +28,9 @@
   "opened": true,
   "used": true,
   "closed": true,
+  "overlaps": [],
   "note": "looked at Reed Javelins",
-  "ms": 639
+  "ms": 689
  },
  {
   "view": "p",
@@ -36,8 +39,9 @@
   "opened": true,
   "used": true,
   "closed": true,
+  "overlaps": [],
   "note": "turned to the lessons",
-  "ms": 652
+  "ms": 662
  },
  {
   "view": "p",
@@ -46,8 +50,9 @@
   "opened": true,
   "used": true,
   "closed": true,
+  "overlaps": [],
   "note": "3 verbs learned",
-  "ms": 700
+  "ms": 723
  },
  {
   "view": "p",
@@ -56,8 +61,9 @@
   "opened": true,
   "used": true,
   "closed": true,
+  "overlaps": [],
   "note": "a pin at -40, -70",
-  "ms": 653
+  "ms": 702
  },
  {
   "view": "p",
@@ -66,8 +72,9 @@
   "opened": true,
   "used": true,
   "closed": true,
+  "overlaps": [],
   "note": "123 m off; on the minimap: true",
-  "ms": 752
+  "ms": 827
  },
  {
   "view": "p",
@@ -76,8 +83,9 @@
   "opened": true,
   "used": true,
   "closed": true,
+  "overlaps": [],
   "note": "the rider, then his horse",
-  "ms": 645
+  "ms": 695
  },
  {
   "view": "p",
@@ -86,8 +94,9 @@
   "opened": true,
   "used": true,
   "closed": true,
+  "overlaps": [],
   "note": "tapped, the map opens",
-  "ms": 1010
+  "ms": 1029
  },
  {
   "view": "p",
@@ -96,8 +105,9 @@
   "opened": true,
   "used": true,
   "closed": true,
+  "overlaps": [],
   "note": "line 0 to 1",
-  "ms": 967
+  "ms": 1083
  },
  {
   "view": "p",
@@ -106,8 +116,9 @@
   "opened": true,
   "used": true,
   "closed": true,
+  "overlaps": [],
   "note": "paid 90",
-  "ms": 768
+  "ms": 901
  },
  {
   "view": "p",
@@ -116,8 +127,9 @@
   "opened": true,
   "used": true,
   "closed": true,
+  "overlaps": [],
   "note": "1 taken",
-  "ms": 681
+  "ms": 691
  },
  {
   "view": "p",
@@ -126,8 +138,9 @@
   "opened": true,
   "used": true,
   "closed": true,
+  "overlaps": [],
   "note": "smith offers \"Tusks for the Smith\"",
-  "ms": 901
+  "ms": 972
  },
  {
   "view": "p",
@@ -136,8 +149,9 @@
   "opened": true,
   "used": true,
   "closed": true,
+  "overlaps": [],
   "note": "Tusks for the Smith: 30 tenge",
-  "ms": 734
+  "ms": 740
  },
  {
   "view": "p",
@@ -146,8 +160,9 @@
   "opened": true,
   "used": true,
   "closed": true,
+  "overlaps": [],
   "note": "3 names over heads",
-  "ms": 1234
+  "ms": 1551
  },
  {
   "view": "p",
@@ -156,8 +171,9 @@
   "opened": true,
   "used": true,
   "closed": true,
+  "overlaps": [],
   "note": "2 lines",
-  "ms": 3488
+  "ms": 4122
  },
  {
   "view": "p",
@@ -166,8 +182,9 @@
   "opened": true,
   "used": true,
   "closed": true,
+  "overlaps": [],
   "note": "0 lines",
-  "ms": 941
+  "ms": 1033
  },
  {
   "view": "p",
@@ -176,8 +193,9 @@
   "opened": true,
   "used": true,
   "closed": true,
+  "overlaps": [],
   "note": "6 keys, 6 named",
-  "ms": 810
+  "ms": 1053
  },
  {
   "view": "p",
@@ -186,8 +204,9 @@
   "opened": true,
   "used": true,
   "closed": true,
+  "overlaps": [],
   "note": "stance and hand 0|none to 0|ranged",
-  "ms": 930
+  "ms": 1058
  },
  {
   "view": "p",
@@ -196,8 +215,9 @@
   "opened": true,
   "used": true,
   "closed": true,
+  "overlaps": [],
   "note": "6 weapons; lit jav_reed; took jav_reed",
-  "ms": 932
+  "ms": 1093
  },
  {
   "view": "p",
@@ -206,8 +226,9 @@
   "opened": true,
   "used": true,
   "closed": true,
+  "overlaps": [],
   "note": "Steppe Wolf",
-  "ms": 1225
+  "ms": 1592
  },
  {
   "view": "p",
@@ -216,8 +237,9 @@
   "opened": true,
   "used": true,
   "closed": true,
+  "overlaps": [],
   "note": "19 (melee in hand)",
-  "ms": 1602
+  "ms": 2048
  },
  {
   "view": "p",
@@ -226,8 +248,9 @@
   "opened": true,
   "used": true,
   "closed": true,
+  "overlaps": [],
   "note": "run 2.7 s",
-  "ms": 2444
+  "ms": 2701
  },
  {
   "view": "p",
@@ -236,8 +259,9 @@
   "opened": true,
   "used": true,
   "closed": true,
+  "overlaps": [],
   "note": "play",
-  "ms": 2180
+  "ms": 2279
  },
  {
   "view": "p",
@@ -246,8 +270,9 @@
   "opened": true,
   "used": true,
   "closed": true,
+  "overlaps": [],
   "note": "fallen",
-  "ms": 1560
+  "ms": 1401
  },
  {
   "view": "l",
@@ -256,8 +281,9 @@
   "opened": true,
   "used": true,
   "closed": true,
+  "overlaps": [],
   "note": "invert turned and turned back",
-  "ms": 687
+  "ms": 711
  },
  {
   "view": "l",
@@ -266,8 +292,9 @@
   "opened": true,
   "used": true,
   "closed": true,
+  "overlaps": [],
   "note": "right-click aim turned and turned back",
-  "ms": 658
+  "ms": 706
  },
  {
   "view": "l",
@@ -276,8 +303,9 @@
   "opened": true,
   "used": true,
   "closed": true,
+  "overlaps": [],
   "note": "looked at Reed Javelins",
-  "ms": 689
+  "ms": 659
  },
  {
   "view": "l",
@@ -286,8 +314,9 @@
   "opened": true,
   "used": true,
   "closed": true,
+  "overlaps": [],
   "note": "turned to the lessons",
-  "ms": 707
+  "ms": 665
  },
  {
   "view": "l",
@@ -296,8 +325,9 @@
   "opened": true,
   "used": true,
   "closed": true,
+  "overlaps": [],
   "note": "3 verbs learned",
-  "ms": 710
+  "ms": 728
  },
  {
   "view": "l",
@@ -306,8 +336,9 @@
   "opened": true,
   "used": true,
   "closed": true,
+  "overlaps": [],
   "note": "a pin at -40, -70",
-  "ms": 722
+  "ms": 746
  },
  {
   "view": "l",
@@ -316,8 +347,9 @@
   "opened": true,
   "used": true,
   "closed": true,
+  "overlaps": [],
   "note": "123 m off; on the minimap: true",
-  "ms": 798
+  "ms": 804
  },
  {
   "view": "l",
@@ -326,6 +358,7 @@
   "opened": true,
   "used": true,
   "closed": true,
+  "overlaps": [],
   "note": "the rider, then his horse",
   "ms": 671
  },
@@ -336,8 +369,9 @@
   "opened": true,
   "used": true,
   "closed": true,
+  "overlaps": [],
   "note": "tapped, the map opens",
-  "ms": 1111
+  "ms": 1093
  },
  {
   "view": "l",
@@ -346,8 +380,9 @@
   "opened": true,
   "used": true,
   "closed": true,
+  "overlaps": [],
   "note": "line 0 to 1",
-  "ms": 1089
+  "ms": 1135
  },
  {
   "view": "l",
@@ -356,8 +391,9 @@
   "opened": true,
   "used": true,
   "closed": true,
+  "overlaps": [],
   "note": "paid 90",
-  "ms": 829
+  "ms": 810
  },
  {
   "view": "l",
@@ -366,8 +402,9 @@
   "opened": true,
   "used": true,
   "closed": true,
+  "overlaps": [],
   "note": "1 taken",
-  "ms": 735
+  "ms": 696
  },
  {
   "view": "l",
@@ -376,8 +413,9 @@
   "opened": true,
   "used": true,
   "closed": true,
+  "overlaps": [],
   "note": "smith offers \"Tusks for the Smith\"",
-  "ms": 979
+  "ms": 937
  },
  {
   "view": "l",
@@ -386,8 +424,9 @@
   "opened": true,
   "used": true,
   "closed": true,
+  "overlaps": [],
   "note": "Tusks for the Smith: 30 tenge",
-  "ms": 831
+  "ms": 751
  },
  {
   "view": "l",
@@ -396,8 +435,9 @@
   "opened": true,
   "used": true,
   "closed": true,
+  "overlaps": [],
   "note": "3 names over heads",
-  "ms": 1710
+  "ms": 1433
  },
  {
   "view": "l",
@@ -406,8 +446,9 @@
   "opened": true,
   "used": true,
   "closed": true,
+  "overlaps": [],
   "note": "2 lines",
-  "ms": 4488
+  "ms": 4004
  },
  {
   "view": "l",
@@ -416,8 +457,9 @@
   "opened": true,
   "used": true,
   "closed": true,
+  "overlaps": [],
   "note": "0 lines",
-  "ms": 997
+  "ms": 971
  },
  {
   "view": "l",
@@ -426,8 +468,9 @@
   "opened": true,
   "used": true,
   "closed": true,
+  "overlaps": [],
   "note": "6 keys, 6 named",
-  "ms": 884
+  "ms": 826
  },
  {
   "view": "l",
@@ -436,8 +479,9 @@
   "opened": true,
   "used": true,
   "closed": true,
+  "overlaps": [],
   "note": "stance and hand 0|none to 0|ranged",
-  "ms": 1112
+  "ms": 957
  },
  {
   "view": "l",
@@ -446,8 +490,9 @@
   "opened": true,
   "used": true,
   "closed": true,
+  "overlaps": [],
   "note": "6 weapons; lit jav_reed; took jav_reed",
-  "ms": 1154
+  "ms": 1000
  },
  {
   "view": "l",
@@ -456,8 +501,9 @@
   "opened": true,
   "used": true,
   "closed": true,
+  "overlaps": [],
   "note": "Steppe Wolf",
-  "ms": 1561
+  "ms": 1480
  },
  {
   "view": "l",
@@ -466,8 +512,9 @@
   "opened": true,
   "used": true,
   "closed": true,
-  "note": "17 (melee in hand)",
-  "ms": 2107
+  "overlaps": [],
+  "note": "18 (melee in hand)",
+  "ms": 2022
  },
  {
   "view": "l",
@@ -476,8 +523,9 @@
   "opened": true,
   "used": true,
   "closed": true,
+  "overlaps": [],
   "note": "run 2.7 s",
-  "ms": 2930
+  "ms": 2878
  },
  {
   "view": "l",
@@ -486,8 +534,9 @@
   "opened": true,
   "used": true,
   "closed": true,
+  "overlaps": [],
   "note": "play",
-  "ms": 2922
+  "ms": 2389
  },
  {
   "view": "l",
@@ -496,8 +545,9 @@
   "opened": true,
   "used": true,
   "closed": true,
+  "overlaps": [],
   "note": "fallen",
-  "ms": 1786
+  "ms": 1404
  },
  {
   "view": "d",
@@ -506,8 +556,9 @@
   "opened": true,
   "used": true,
   "closed": true,
+  "overlaps": [],
   "note": "invert turned and turned back",
-  "ms": 668
+  "ms": 675
  },
  {
   "view": "d",
@@ -516,8 +567,9 @@
   "opened": true,
   "used": true,
   "closed": true,
+  "overlaps": [],
   "note": "right-click aim turned and turned back",
-  "ms": 625
+  "ms": 626
  },
  {
   "view": "d",
@@ -526,8 +578,9 @@
   "opened": true,
   "used": true,
   "closed": true,
+  "overlaps": [],
   "note": "looked at Reed Javelins",
-  "ms": 632
+  "ms": 629
  },
  {
   "view": "d",
@@ -536,8 +589,9 @@
   "opened": true,
   "used": true,
   "closed": true,
+  "overlaps": [],
   "note": "turned to the lessons",
-  "ms": 670
+  "ms": 639
  },
  {
   "view": "d",
@@ -546,8 +600,9 @@
   "opened": true,
   "used": true,
   "closed": true,
+  "overlaps": [],
   "note": "3 verbs learned",
-  "ms": 679
+  "ms": 680
  },
  {
   "view": "d",
@@ -556,8 +611,9 @@
   "opened": true,
   "used": true,
   "closed": true,
+  "overlaps": [],
   "note": "a pin at -40, -70",
-  "ms": 685
+  "ms": 631
  },
  {
   "view": "d",
@@ -566,8 +622,9 @@
   "opened": true,
   "used": true,
   "closed": true,
+  "overlaps": [],
   "note": "123 m off; on the minimap: true",
-  "ms": 725
+  "ms": 728
  },
  {
   "view": "d",
@@ -576,8 +633,9 @@
   "opened": true,
   "used": true,
   "closed": true,
+  "overlaps": [],
   "note": "the rider, then his horse",
-  "ms": 622
+  "ms": 621
  },
  {
   "view": "d",
@@ -586,8 +644,9 @@
   "opened": true,
   "used": true,
   "closed": true,
+  "overlaps": [],
   "note": "tapped, the map opens",
-  "ms": 1061
+  "ms": 928
  },
  {
   "view": "d",
@@ -596,8 +655,9 @@
   "opened": true,
   "used": true,
   "closed": true,
+  "overlaps": [],
   "note": "line 0 to 1",
-  "ms": 967
+  "ms": 866
  },
  {
   "view": "d",
@@ -606,8 +666,9 @@
   "opened": true,
   "used": true,
   "closed": true,
+  "overlaps": [],
   "note": "paid 90",
-  "ms": 732
+  "ms": 756
  },
  {
   "view": "d",
@@ -616,8 +677,9 @@
   "opened": true,
   "used": true,
   "closed": true,
+  "overlaps": [],
   "note": "1 taken",
-  "ms": 663
+  "ms": 694
  },
  {
   "view": "d",
@@ -626,8 +688,9 @@
   "opened": true,
   "used": true,
   "closed": true,
+  "overlaps": [],
   "note": "smith offers \"Tusks for the Smith\"",
-  "ms": 905
+  "ms": 910
  },
  {
   "view": "d",
@@ -636,8 +699,9 @@
   "opened": true,
   "used": true,
   "closed": true,
+  "overlaps": [],
   "note": "Tusks for the Smith: 30 tenge",
-  "ms": 769
+  "ms": 762
  },
  {
   "view": "d",
@@ -646,8 +710,9 @@
   "opened": true,
   "used": true,
   "closed": true,
+  "overlaps": [],
   "note": "3 names over heads",
-  "ms": 1198
+  "ms": 1196
  },
  {
   "view": "d",
@@ -656,8 +721,9 @@
   "opened": true,
   "used": true,
   "closed": true,
+  "overlaps": [],
   "note": "2 lines",
-  "ms": 3752
+  "ms": 3676
  },
  {
   "view": "d",
@@ -666,8 +732,9 @@
   "opened": true,
   "used": true,
   "closed": true,
+  "overlaps": [],
   "note": "1 lines",
-  "ms": 998
+  "ms": 952
  },
  {
   "view": "d",
@@ -676,8 +743,9 @@
   "opened": true,
   "used": true,
   "closed": true,
+  "overlaps": [],
   "note": "6 keys, 6 named",
-  "ms": 797
+  "ms": 879
  },
  {
   "view": "d",
@@ -686,8 +754,9 @@
   "opened": true,
   "used": true,
   "closed": true,
+  "overlaps": [],
   "note": "stance and hand 0|none to 0|ranged",
-  "ms": 979
+  "ms": 1025
  },
  {
   "view": "d",
@@ -696,8 +765,9 @@
   "opened": true,
   "used": true,
   "closed": true,
+  "overlaps": [],
   "note": "6 weapons; lit jav_reed; took jav_reed",
-  "ms": 1046
+  "ms": 1044
  },
  {
   "view": "d",
@@ -706,8 +776,9 @@
   "opened": true,
   "used": true,
   "closed": true,
+  "overlaps": [],
   "note": "Steppe Wolf",
-  "ms": 1458
+  "ms": 1448
  },
  {
   "view": "d",
@@ -716,8 +787,9 @@
   "opened": true,
   "used": true,
   "closed": true,
-  "note": "19 (melee in hand)",
-  "ms": 2065
+  "overlaps": [],
+  "note": "17 (melee in hand)",
+  "ms": 1784
  },
  {
   "view": "d",
@@ -726,8 +798,9 @@
   "opened": true,
   "used": true,
   "closed": true,
+  "overlaps": [],
   "note": "run 2.7 s",
-  "ms": 2865
+  "ms": 2860
  },
  {
   "view": "d",
@@ -736,8 +809,9 @@
   "opened": true,
   "used": true,
   "closed": true,
+  "overlaps": [],
   "note": "play",
-  "ms": 2825
+  "ms": 2390
  },
  {
   "view": "d",
@@ -746,7 +820,8 @@
   "opened": true,
   "used": true,
   "closed": true,
+  "overlaps": [],
   "note": "fallen",
-  "ms": 1890
+  "ms": 1571
  }
 ]

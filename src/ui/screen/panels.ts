@@ -173,7 +173,7 @@ export const PANEL_CSS = `
 .mn .job-b { display: flex; gap: 10px; justify-content: center; margin-top: 16px; }
 .mn .job-b .btn { flex: 1; max-width: 150px; }
 .mn .job.paid h3 { margin-bottom: 12px; }
-@media (orientation: landscape) and (max-height: 560px) { .mn .job { top: calc(var(--st) + 14px); left: auto; right: calc(var(--sr) + 18px); transform: translateY(8px); } .mn .job.on { transform: none; } }
+/* (the card has its slot in the HUD's top stack, on a phone on its side too: src/ui/screen/quiet.ts stack) */
 
 /* ---- the race and kokpar (src/play/ridingviews.ts) and the card after a fall (src/ui/front.ts), in brass: their own
    structure kept, their plates and gold gone (these rules sit in the panels' sheet, which the page holds once) */

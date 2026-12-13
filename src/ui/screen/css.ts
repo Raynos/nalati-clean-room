@@ -330,6 +330,9 @@ export const QUIET_CSS = `
 .qh .q-chat .ln b { font-weight: 700; letter-spacing: 0.08em; color: var(--brass); margin-right: 4px; }
 .qh:not([data-layout="desktop"]) .q-chat .ln:not(:last-child) { display: none; }
 .qh[data-layout="landscape"] .q-chat { top: calc(var(--st) + 84px); }
+.qh .h-banner { width: fit-content; max-width: 100%; margin: 0 auto; }
+.qh .q-way.yield { visibility: hidden; opacity: 0; transition: none; }
+.qh:not([data-layout="desktop"]) .h-feed div { max-width: calc(100vw - var(--sl) - var(--sr) - 140px); overflow: hidden; text-overflow: ellipsis; }
 .qh[data-layout="desktop"] .q-chat { left: 30px; top: auto; bottom: 236px; width: 300px; max-width: none; padding: 8px 10px; background: rgba(12, 14, 30, 0.34); border-left: 1px solid var(--brass); }
 
 /* ---- the weapon wheel (order 4.7): a brass ring of diamonds at the middle, the lit one large, its name under */

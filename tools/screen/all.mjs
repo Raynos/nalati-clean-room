@@ -11,7 +11,9 @@
 // <out>/<screen>-<view>.jpg, closed as a player closes it. Prints a line a
 // screen and view, writes <out>/all.json and <out>/board-<view>.jpg (the
 // stills of a view, four across), and exits 0 when every screen opened, was
-// used and closed on every view with no page error.
+// used and closed on every view with no page error, and the top's boxes (the
+// feed, chat, a job's card, the banner, the minimap, the target frame, the
+// way) were never drawn over one another.
 import { execFileSync, spawn } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
@@ -64,8 +66,11 @@ async function runView(url, view) {
       writeFileSync(join(OUT, `${n}-${view}.jpg`), await P.shot(w, h, view === 'd' ? 1 : 0.75, 84));
       await P.eval('window.__media.thaw()');
       const b = await page.ev(`ALL.end(${JSON.stringify(n)})`, 90000);
-      const ok = !!(a.opened && a.used && b.closed);
-      const row = { view, screen: n, ok, opened: !!a.opened, used: !!a.used, closed: !!b.closed, note: [a.note, b.note].filter(Boolean).join('; '), ms: Date.now() - t0 };
+      // the top's boxes (the feed, chat, a job's card, the banner, the minimap, the target frame, the way) are never
+      // drawn over one another while the screen was open
+      const over = await P.eval('ALL.overlaps()');
+      const ok = !!(a.opened && a.used && b.closed) && !over.length;
+      const row = { view, screen: n, ok, opened: !!a.opened, used: !!a.used, closed: !!b.closed, overlaps: over, note: [a.note, b.note, over.length ? 'OVERLAP ' + over.join(', ') : ''].filter(Boolean).join('; '), ms: Date.now() - t0 };
       rows.push(row);
       console.log(`${ok ? 'ok  ' : 'FAIL'} ${view} ${n.padEnd(9)} opened ${row.opened ? 'y' : 'n'} used ${row.used ? 'y' : 'n'} closed ${row.closed ? 'y' : 'n'}  ${row.note}`);
     }

@@ -476,6 +476,7 @@ export class QuietHud implements HudApi {
     el.innerHTML = this.chatLines.map((l) => `<div class="ln"><b>${esc(l.who)}</b> ${esc(l.text)}</div>`).join('');
     el.classList.add('on');
     this.chatT = 12;
+    this.stackT = 0;
   }
   private chatT = 0;
 
@@ -754,6 +755,8 @@ export class QuietHud implements HudApi {
         void e.offsetWidth;
         e.classList.add('go');
         this.bannerT = 3.5;
+        // (its slot in the top's stack at once, not at the stack's next look)
+        this.stackT = 0;
       }
     }
 
@@ -774,6 +777,65 @@ export class QuietHud implements HudApi {
         this.mapT = 0.05;
         drawMiniMap(this.mapCtx, this.mapCv.width, 80, s, this.mapImage);
       }
+    }
+
+    // ---- the top's one stack
+    if ((this.stackT -= dt) <= 0) {
+      this.stackT = 0.1;
+      this.stack();
+    }
+  }
+
+  private stackT = 0;
+  /**
+   * What shows under the way at the top is one stack, laid out ten times a second: the feed's lines, the newest
+   * chat (a phone's), a job's card, and the large moment's banner, in that order, each in its own slot under the one
+   * before. One that would run under the minimap or the target frame goes below it. Nothing is drawn over anything.
+   */
+  private stack(): void {
+    const root = this.root, el = this.el, desktop = this.layout === 'desktop';
+    const box = (e: Element | null): DOMRect | null => {
+      if (!e) return null;
+      const cs = getComputedStyle(e);
+      if (cs.display === 'none' || cs.visibility === 'hidden') return null;
+      const r = e.getBoundingClientRect();
+      return r.width > 1 && r.height > 1 ? r : null;
+    };
+    const R = root.getBoundingClientRect();
+    const meets = (a: DOMRect, b: DOMRect): boolean => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
+    // the target frame has the top in a fight: the way gives it its place (its box is measured hidden or not)
+    const tgt = el.target.classList.contains('on') ? box(el.target) : null;
+    el.way.classList.toggle('yield', !!tgt && meets(tgt, el.way.getBoundingClientRect()));
+    const way = el.way.classList.contains('yield') ? null : box(el.way);
+    // a phone's minimap stands under the way when the way's lines reach down to it
+    if (!desktop) {
+      el.map.style.top = '';
+      const m = el.map.getBoundingClientRect();
+      if (way && meets(m, way)) el.map.style.top = `${Math.round(way.bottom + 8 - R.top)}px`;
+    }
+    let y = way ? way.bottom + 10 : R.top + 16;
+    const blocks = [Number(getComputedStyle(el.map).opacity) > 0.05 ? box(el.map) : null, el.target.classList.contains('on') ? box(el.target) : null].filter((b): b is DOMRect => !!b);
+    const job = document.querySelector<HTMLElement>('.mn .job.on');
+    const items: HTMLElement[] = [];
+    if (el.feed.childElementCount) items.push(el.feed);
+    if (!desktop && el.chat.classList.contains('on')) items.push(el.chat);
+    if (job) items.push(job);
+    // (the banner's slot is kept while its own animation runs, on the page's clock)
+    if (this.bannerT > 0 || el.banner.getAnimations().some((an) => an.playState === 'running')) items.push(el.banner);
+    for (const e of items) {
+      const parent = (e.offsetParent ?? root).getBoundingClientRect();
+      e.style.top = `${Math.round(y - parent.top)}px`;
+      let r = e.getBoundingClientRect();
+      // (a fading-in banner or card is moved by its own transform: its slot is its laid-out box)
+      const top = y, h = (e as HTMLElement).offsetHeight;
+      for (const b of blocks) {
+        if (r.left < b.right && r.right > b.left && top < b.bottom && top + h > b.top) {
+          y = b.bottom + 8;
+          e.style.top = `${Math.round(y - parent.top)}px`;
+          r = e.getBoundingClientRect();
+        }
+      }
+      y += h + 8;
     }
   }
 
