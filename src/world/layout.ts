@@ -334,6 +334,193 @@ function ridgeQuery(x: number, z: number): boolean {
   return q.d < RQ.half + RQ.soft + 14;
 }
 
+// ------------------------------------------------------------ The corner (order 2.2)
+
+/**
+ * The ford (docs/V2-BUILD.md section 6, "Places"). Upstream of the bridge the river runs in two narrow channels
+ * round gravel bars. Over ten metres of it the bed is raised until the water is no deeper than a sheep's knee, and
+ * a ramp no steeper than one in four comes down each bank to it. Sheep will not take the bridge; they take this.
+ */
+export const FORD = {
+  /** the ford runs north along this x, this wide either side of it */
+  x: -18,
+  half: 5,
+  /** where each bank's ramp comes down into the bed (z) */
+  south: 186,
+  north: 165,
+  /** the water over the ford is never deeper than this, m */
+  deepest: 0.35,
+  /** how far under the water the raised bed lies, m */
+  bed: 0.24,
+  /** the steepest a ramp may be (one in four), and the grade nothing on the way is left steeper than */
+  steepest: 0.25,
+  grade: 0.225,
+} as const;
+
+/** A run of hurdles on the ground, from a to b. */
+export interface Hurdles {
+  ax: number;
+  az: number;
+  bx: number;
+  bz: number;
+}
+
+/**
+ * Marat's fold. Its gate stands on the River Road at the bend, three metres wide, facing along the road, with a
+ * wing of hurdles eight metres long on each side to funnel a flock coming up from the river. Its pen is beside it
+ * to the east. A gate is a line with a width and a facing (7.4): `fx, fz` is the way a flock goes through, north.
+ */
+export const FOLD = ((): {
+  gate: { x: number; z: number; width: number; fx: number; fz: number };
+  /** the gate's two posts, west then east, each a post's own radius clear of the three metres */
+  posts: [P2, P2];
+  /** the wings, west then east, each from its post out toward the river */
+  wings: [Hurdles, Hurdles];
+  /** the pen: a ring of hurdles with a mouth `mouth` m wide on the side that looks along (mx, mz) */
+  pen: { x: number; z: number; r: number; mouth: number; mx: number; mz: number };
+} => {
+  const pts = getRoad('south').pts;
+  let i = 1;
+  for (let k = 1; k < pts.length - 1; k++) if (Math.hypot(pts[k].x + 5, pts[k].z - 142) < Math.hypot(pts[i].x + 5, pts[i].z - 142)) i = k;
+  const g = pts[i];
+  const tl = Math.hypot(pts[i + 1].x - pts[i - 1].x, pts[i + 1].z - pts[i - 1].z);
+  const fx = (pts[i + 1].x - pts[i - 1].x) / tl;
+  const fz = (pts[i + 1].z - pts[i - 1].z) / tl;
+  // east of a flock going north
+  const ex = -fz;
+  const ez = fx;
+  const width = 3;
+  const reach = width / 2 + 0.1;
+  const west = P(g.x - ex * reach, g.z - ez * reach);
+  const east = P(g.x + ex * reach, g.z + ez * reach);
+  /** a wing: from its post back toward the river, turned `deg` out from the road's line to side `s` */
+  const wing = (post: P2, s: number, deg: number): Hurdles => {
+    const a = (deg * Math.PI) / 180;
+    const dx = -fx * Math.cos(a) + s * ex * Math.sin(a);
+    const dz = -fz * Math.cos(a) + s * ez * Math.sin(a);
+    return { ax: post.x, az: post.z, bx: post.x + dx * 8, bz: post.z + dz * 8 };
+  };
+  // the west wing opens wide, to the ramp up from the ford; the east runs just clear of the road from the bridge
+  return {
+    gate: { x: g.x, z: g.z, width, fx, fz },
+    posts: [west, east],
+    wings: [wing(west, -1, 50), wing(east, 1, 25)],
+    pen: { x: 7, z: 140, r: 5, mouth: 2.4, mx: -1, mz: 0 },
+  };
+})();
+
+/**
+ * The drove way: from the top of the south bank down its ramp into the ford, over it, and up the north bank's ramp
+ * to the fold's gate. The ramps are its first and last legs; the ford's bed is the leg between.
+ */
+export const DROVE: P2[] = [P(FORD.x, 216), P(FORD.x, FORD.south), P(FORD.x, FORD.north), P(FOLD.gate.x, FOLD.gate.z)];
+/** A ramp is graded true this far either side of its line, and has run out into the land by `DROVE_SOFT`. */
+const DROVE_FULL = 6.2;
+const DROVE_SOFT = 13;
+/** Distance to the drove way's line (999 when nowhere near). */
+export function droveDist(x: number, z: number): number {
+  if (x < -34 || x > 10 || z < 126 || z > 232) return 999;
+  return distToPolyline(x, z, DROVE).d;
+}
+
+/** The grass the corner's wolf lies in: a stand of tall grass at the foot of the north bank, west of the ford. */
+export const WOLF_GRASS = { x: -34, z: 150, rx: 10, rz: 7 };
+/** 1 in the wolf's grass, falling to 0 over its ragged rim; none in the stream's own bed. */
+export function wolfGrassAt(x: number, z: number): number {
+  const e = Math.hypot((x - WOLF_GRASS.x) / WOLF_GRASS.rx, (z - WOLF_GRASS.z) / WOLF_GRASS.rz);
+  if (e > 1.4) return 0;
+  const g = 1 - smoothstep(0.62, 1.1, e + (fbm(x * 0.09 + 4, z * 0.09, 2, 83) - 0.5) * 0.5);
+  return g > 0 && streamField.query(x, z, tmp) ? g * smoothstep(2.4, 3.8, tmp.d) : g;
+}
+
+/**
+ * True within `margin` metres of the corner's built ground: the drove way, the fold's hurdles and pen, and in the
+ * wolf's grass. No tree or boulder stands there.
+ */
+export function nearCorner(x: number, z: number, margin: number): boolean {
+  if (x < -50 || x > 20 || z < 126 || z > 232) return false;
+  if (droveDist(x, z) < FORD.half + margin) return true;
+  const pen = FOLD.pen;
+  if (Math.hypot(x - pen.x, z - pen.z) < pen.r + margin) return true;
+  for (const w of FOLD.wings) {
+    const dx = w.bx - w.ax;
+    const dz = w.bz - w.az;
+    const t = clamp(((x - w.ax) * dx + (z - w.az) * dz) / (dx * dx + dz * dz), 0, 1);
+    if (Math.hypot(x - w.ax - t * dx, z - w.az - t * dz) < margin) return true;
+  }
+  return wolfGrassAt(x, z) > 0.5;
+}
+
+/**
+ * Cut the ford and its ramps into the baked heights `H` (n x n, after the roads: the north ramp tops out on the
+ * road at the fold's gate). Under the ford's ten metres the bed is raised to `FORD.bed` below the water. Each ramp
+ * is a straight grade from that bed to the land's own height at its top. Then no ground on the way is left steeper
+ * than `FORD.grade`: the bar between the channels is cut back at its edges, and stays a bar.
+ */
+function cutCorner(H: Float32Array, n: number): void {
+  const node = (v: number): number => Math.round((v - GRID_MIN) / CELL);
+  const co = (i: number): number => GRID_MIN + i * CELL;
+  const i0 = node(Math.min(FORD.x, FOLD.gate.x) - DROVE_SOFT);
+  const i1 = node(Math.max(FORD.x, FOLD.gate.x) + DROVE_SOFT);
+  const j0 = node(FOLD.gate.z - DROVE_SOFT);
+  const j1 = node(DROVE[0].z + DROVE_SOFT);
+  const wide = i1 - i0 + 1;
+  const at = (i: number, j: number): number => (j - j0) * wide + (i - i0);
+  /** the raised bed: gravel with a little lie to it, never deeper than the ford may be */
+  const bed = (x: number, z: number): number => WATER_Y - FORD.bed + (fbm(x * 0.21, z * 0.21, 2, 81) - 0.5) * 0.1;
+  const low = WATER_Y - FORD.bed - 0.05;
+  // each ramp from its foot in the ford to its top, and the land's height at that top before anything is cut
+  const ramps: Array<[P2, P2]> = [[DROVE[1], DROVE[0]], [DROVE[2], DROVE[3]]];
+  const tops = ramps.map(([, b]) => bilinear(H, n, b.x, b.z));
+  /** how far a node is the way's own, 0..1, and the height the way gives it */
+  const own = new Float32Array(wide * (j1 - j0 + 1));
+  const val = new Float32Array(own.length);
+  for (let j = j0; j <= j1; j++) {
+    for (let i = i0; i <= i1; i++) {
+      const x = co(i);
+      const z = co(j);
+      const q = at(i, j);
+      const h = H[j * n + i];
+      // the ford: between the two feet, the bed comes up under the channels
+      let w = (1 - smoothstep(DROVE_FULL, 10.5, Math.abs(x - FORD.x))) * smoothstep(FORD.north - 10, FORD.north - 6, z) * (1 - smoothstep(FORD.south + 1, FORD.south + 4, z));
+      let v = lerp(h, Math.max(h, bed(x, z)), w);
+      ramps.forEach(([a, b], k) => {
+        const dx = b.x - a.x;
+        const dz = b.z - a.z;
+        const len = Math.hypot(dx, dz);
+        const along = ((x - a.x) * dx + (z - a.z) * dz) / len;
+        if (along < 0) return;
+        const side = Math.abs((x - a.x) * dz - (z - a.z) * dx) / len;
+        // past its top a ramp has met the land, and runs out within three metres
+        const wr = (1 - smoothstep(DROVE_FULL, DROVE_SOFT, side)) * (1 - smoothstep(0, 3, along - len));
+        if (wr <= 0) return;
+        v = lerp(v, Math.max(bed(x, z), lerp(low, tops[k], Math.min(1, along / len))), wr);
+        w = Math.max(w, wr);
+      });
+      own[q] = w;
+      val[q] = v;
+    }
+  }
+  // no step on the way: every node comes down to what its neighbours on the way allow at the grade
+  const R = 5; // nodes: a bar stands a metre over the bed, and at this grade its edge has run out within five metres
+  for (let j = j0; j <= j1; j++) {
+    for (let i = i0; i <= i1; i++) {
+      const q = at(i, j);
+      if (own[q] <= 0) continue;
+      let m = val[q];
+      for (let b = Math.max(j0, j - R); b <= Math.min(j1, j + R); b++) {
+        for (let a = Math.max(i0, i - R); a <= Math.min(i1, i + R); a++) {
+          const p = at(a, b);
+          if (own[p] < 0.999) continue;
+          const c = val[p] + FORD.grade * Math.hypot(a - i, b - j) * CELL;
+          if (c < m) m = c;
+        }
+      }
+      H[j * n + i] = lerp(val[q], m, own[q]);
+    }
+  }
+}
+
 // ------------------------------------------------------------ Height
 
 const tmp = { d: 0, s: 0 };
@@ -779,6 +966,8 @@ export class Zone {
         }
       }
     }
+    // the corner's ford and ramps (order 2.2), cut last: they lie between the land's extremes, on no road but the gate's own
+    cutCorner(this.heights, n);
   }
 
   /** Terrain height (bilinear on the 2 m grid). Valid over the zone + margin. */
@@ -957,6 +1146,28 @@ export class Zone {
       out.gravel = Math.max(out.gravel, sa * 0.95);
       out.tall *= 1 - sa;
       out.flower *= 1 - sa;
+    }
+    // the corner (order 2.2)
+    if (x > -50 && x < 16 && z > 128 && z < 224) {
+      // sheep have worn a line of earth down each ramp, and the gate's mouth and the pen are trodden bare
+      const pen = FOLD.pen;
+      let worn = (1 - smoothstep(0.8, 2.8, droveDist(x, z) + (n2 - 0.5) * 1.8)) * 0.6;
+      worn = Math.max(worn, (1 - smoothstep(pen.r - 1.6, pen.r + 0.4, Math.hypot(x - pen.x, z - pen.z) + (n2 - 0.5) * 1.6)) * 0.7);
+      worn = Math.max(worn, (1 - smoothstep(2.2, 5.5, Math.hypot(x - FOLD.gate.x, z - FOLD.gate.z) + (n2 - 0.5) * 2)) * 0.7);
+      worn *= 1 - out.gravel;
+      if (worn > 0) {
+        out.pad = Math.max(out.pad, worn);
+        out.tall *= 1 - worn;
+        out.flower *= 1 - worn;
+      }
+      // the wolf's grass: tall, and on turf, not on the river's gravel
+      const wg = wolfGrassAt(x, z);
+      if (wg > 0) {
+        out.gravel *= 1 - wg;
+        out.tall = Math.max(out.tall, wg * (1 - out.road) * (1 - out.pad));
+        out.flower *= 1 - wg * 0.8;
+        out.wet = Math.max(out.wet, wg * 0.5);
+      }
     }
     out.hue = fbm(x * 0.008 + 3, z * 0.008 + 1, 2, 36);
     return out;

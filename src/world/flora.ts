@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { MeshBuilder, col, paintMaterial } from '../gfx/materials.ts';
 import { fbm, hash2, lerp, makeRng, smoothstep } from '../core/math.ts';
 import type { Engine } from '../core/engine.ts';
-import { type Zone, CELL, GRID_MIN, GRID_N, MARSH, SHALLOWS, WATER_Y, baseHeight, farForest, farGrove, getPoi, marshAt, nearLedgeTrack, nearPad, skyRideDist, newSurface } from './layout.ts';
+import { type Zone, CELL, GRID_MIN, GRID_N, MARSH, SHALLOWS, WATER_Y, baseHeight, farForest, farGrove, getPoi, marshAt, nearCorner, nearLedgeTrack, nearPad, skyRideDist, newSurface } from './layout.ts';
 import { G } from '../gfx/globals.ts';
 import { HAND } from '../gfx/hand.ts';
 import { MASK_N, maskData } from './terrain.ts';
@@ -710,7 +710,7 @@ export class Flora {
         const wetOk = s.wet > 0.3 && s.gravel < 0.2 && hash2(ix, iz, 54) < s.wet * smoothstep(0.42, 0.62, grove) * 0.9;
         // the Shallows are named for them: a stand on every bar of shingle and all round the water
         const fordOk = Math.hypot((jx - SHALLOWS.x) / SHALLOWS.rx, (jz - SHALLOWS.z) / SHALLOWS.rz) < 1.42 && hash2(ix, iz, 54) < 0.54;
-        if ((wetOk || fordOk) && s.road < 0.1 && zone.heightAt(jx, jz) < 12 && zone.slopeAt(jx, jz) < 0.5 && !nearPad(jx, jz, 4) && zone.roadDistAt(jx, jz) > 10 && zone.waterDepthAt(jx, jz) <= 0 && marshAt(jx, jz) < 0.3) {
+        if ((wetOk || fordOk) && s.road < 0.1 && zone.heightAt(jx, jz) < 12 && zone.slopeAt(jx, jz) < 0.5 && !nearPad(jx, jz, 4) && zone.roadDistAt(jx, jz) > 10 && zone.waterDepthAt(jx, jz) <= 0 && marshAt(jx, jz) < 0.3 && !nearCorner(jx, jz, 3.5)) {
           const y = zone.heightAt(jx, jz);
           const h = lerp(11, 20, hash2(ix, iz, 55));
           poplar[Math.floor(hash2(ix, iz, 56) * 2)].push({ x: jx, y: y - 0.2, z: jz, rot: hash2(ix, iz, 57) * 6.28, sx: h * (0.85 + hash2(ix, iz, 58) * 0.4), sy: h, tilt: (hash2(ix, iz, 59) - 0.5) * 0.06 });
@@ -746,7 +746,7 @@ export class Flora {
         const iz = Math.round(z / rstep);
         const jx = x + (hash2(ix, iz, 61) - 0.5) * rstep;
         const jz = z + (hash2(ix, iz, 62) - 0.5) * rstep;
-        if (zone.roadDistAt(jx, jz) < 4 || nearPad(jx, jz, -3) || nearLedgeTrack(jx, jz, 5.5) || skyRideDist(jx, jz) < 5) continue;
+        if (zone.roadDistAt(jx, jz) < 4 || nearPad(jx, jz, -3) || nearLedgeTrack(jx, jz, 5.5) || skyRideDist(jx, jz) < 5 || nearCorner(jx, jz, 2)) continue;
         zone.surfaceAt(jx, jz, s);
         const r = hash2(ix, iz, 63);
         let size = 0;
