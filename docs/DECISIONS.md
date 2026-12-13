@@ -2974,3 +2974,26 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
   - Not done: the three coats use the existing horse body and its
     coat colours; Fable builds any new look. The other four vistas'
     look points are set but not shot.
+- 2026-12-13 · 5.4 · The five calls (14713fd).
+  - V1's happenings are calls: src/play/calls.ts, which has no three.js.
+    Each call puts up a sign that carries 300 m: horn, dust, smoke or
+    birds. Happenings start within 300 m of the rider (it was 170).
+  - Each call asks its own thing: stay between wolves and flock, turn
+    the herd's front before the brink, keep the camels walking and meet
+    raiders, lead the foals in, shadow the column unseen.
+  - The result is kept for 24 hours of the clock: whole/short,
+    turned/over, through/robbed, in/out, followed/seen/lost.
+  - Well answered, the call sets its quest's flag. The wolves' quest is
+    still done by its four kills. Badly answered, the quest goes.
+  - The procession is no longer a fight; its ghost spawn group is gone.
+  - Proof: tests/calls.test.ts, a scripted bot rider at the horse's
+    paces, well and badly for each call. Its wolves and raiders are a
+    stand-in for the encounter sim.
+  - Not done:
+    - The browser bot does not play the calls.
+    - The riding herd is not steered by the stampede's front.
+    - Nothing draws the signs, camels, foals or column. The spec is
+      handed to the Fable lane.
+    - The kept results do not yet change what is drawn.
+    - The wolves' lamb count is keyed by the live wolves' order, so it
+      can be off by one when a wolf falls.
