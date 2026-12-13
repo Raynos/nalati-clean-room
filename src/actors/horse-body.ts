@@ -47,6 +47,7 @@ import { parseHorseGlb, type HorseGlb, type HorseMarks } from './horse-glb.ts';
 import type { HumanAnimator } from './animator.ts';
 import type { Human, HumanLook } from './humanoid.ts';
 import { unpacked } from '../core/packed.ts';
+import type { TackLook } from './tack-looks.ts';
 
 export interface HorseCoat {
   coat: THREE.ColorRepresentation;
@@ -464,6 +465,25 @@ export class HorseBody {
     });
   }
   get hasTack(): boolean { return this.tacked; }
+
+  /** The saddle, bridle and blanket he wears (tack-looks.ts); a slot left out is the body's own tack. */
+  setTackLook(look: TackLook): void {
+    const U = this.material.uniforms;
+    const put = (u: string, hex: number | undefined, a: number): void => {
+      const v = U[u].value as THREE.Vector4;
+      if (hex === undefined) v.set(0, 0, 0, 0);
+      else {
+        _tackCol.set(hex);
+        v.set(_tackCol.r, _tackCol.g, _tackCol.b, a);
+      }
+    };
+    put('uTackS', look.saddle?.leather, 1);
+    put('uTackSM', look.saddle?.metal, look.saddle?.bosses ?? 0);
+    put('uTackB', look.bridle?.leather, 1);
+    put('uTackBM', look.bridle?.metal, look.bridle?.studs ?? 0);
+    put('uTackF', look.blanket?.field, 1);
+    put('uTackT', look.blanket?.trim, look.blanket?.pattern ?? 0);
+  }
 
   /** Draw the level that suits the lens's distance, m. A change is hidden in a cross-fade of a quarter of a second (7.2). */
   private setLevel(dist: number, dt: number): void {
@@ -1425,10 +1445,12 @@ varying vec3 vWorld;
 varying vec3 vNormal;
 varying vec4 vColor;
 varying vec2 vUv;
+varying vec3 vRest;
 ${HORSE_HAIR_GLSL}
 #include <skinning_pars_vertex>
 void main() {
   vUv = uv;
+  vRest = position;
   vec3 transformed = position;
   vec3 objectNormal = normal;
   #include <skinbase_vertex>
@@ -1440,6 +1462,69 @@ void main() {
   vWorld = wp.xyz;
   vColor = aColor;
   gl_Position = projectionMatrix * viewMatrix * wp;
+}`;
+
+/**
+ * The tack he wears, as paint on the body's own tack (order 5.11; the looks are src/actors/tack-looks.ts). The body
+ * bakes its tack's materials into the colour's alpha (parts.py: felt 0, rein 0.1, leather 0.2, iron 0.3), and where a
+ * vertex stands at rest says which piece it is: felt is the blanket, leather ahead of the shoulder is the bridle, the
+ * rest is the saddle, its flaps, leathers and girth. A slot whose colour has no alpha keeps the baked tack.
+ */
+const HORSE_TACK_GLSL = /* glsl */ `
+uniform vec4 uTackS;
+uniform vec4 uTackSM;
+uniform vec4 uTackB;
+uniform vec4 uTackBM;
+uniform vec4 uTackF;
+uniform vec4 uTackT;
+vec3 tackPaint(vec3 alb, vec4 c, vec3 r) {
+  float kind = c.a;
+  if (kind > 0.25) return alb;
+  if (kind < 0.05) {
+    if (uTackF.a < 0.5) return alb;
+    // its border: 4 cm round the pad's edge, by where the pad lies on him at rest (the baked field is all under the
+    // saddle, so the baked trim is no guide to what shows)
+    float trim = max(max(step(r.z, -0.212), step(0.345, r.z)), step(r.y, 1.216));
+    vec3 col = mix(uTackF.rgb, uTackT.rgb, trim);
+    float pat = uTackT.a;
+    if (trim < 0.5 && pat > 0.5) {
+      // the pattern lies on the blanket's side, along him and down him
+      vec2 q = vec2(r.z, r.y) * (pat > 2.5 ? 13.0 : 9.0);
+      vec2 f = fract(q) - 0.5;
+      vec2 id = floor(q);
+      float m;
+      if (pat < 1.5) {
+        // ram's horns: two scrolls back to back on a stem, cell by cell
+        float ring = abs(length(vec2(abs(f.x) - 0.2, f.y - 0.08)) - 0.13);
+        m = max(1.0 - smoothstep(0.04, 0.07, ring), (1.0 - smoothstep(0.035, 0.06, abs(f.x))) * step(f.y, 0.08));
+      } else if (pat < 2.5) {
+        // diamonds, one in another
+        float d = abs(f.x) + abs(f.y);
+        m = max(step(d, 0.42) - step(d, 0.3), step(d, 0.14));
+      } else {
+        // a snow leopard's spots: a broken ring, each in its own place
+        vec2 h = fract(sin(vec2(dot(id, vec2(127.1, 311.7)), dot(id, vec2(269.5, 183.3)))) * 43758.5453);
+        vec2 g = f - (h - 0.5) * 0.36;
+        float d = length(g);
+        m = (step(d, 0.3) - step(d, 0.15 + 0.06 * h.x)) * step(-0.75, cos(atan(g.y, g.x) * 2.0 + h.y * 6.283));
+      }
+      col = mix(col, pat > 2.5 ? vec3(0.04, 0.036, 0.032) : uTackT.rgb, m);
+    }
+    return mix(alb, col, uTackF.a);
+  }
+  // leather keeps its own light and dark (the baked leather is 0.053, the dark leather half of it)
+  float tone = clamp(dot(c.rgb, vec3(0.3, 0.5, 0.2)) / 0.053, 0.5, 1.2);
+  if (r.z > 0.62 || kind < 0.15) {
+    if (uTackB.a < 0.5) return alb;
+    // studs along every strap
+    float stud = step(length(fract(r * 42.0) - 0.5), 0.33);
+    return mix(uTackB.rgb * tone, uTackBM.rgb, stud * uTackBM.a);
+  }
+  if (uTackS.a < 0.5) return alb;
+  // the pommel and the cantle are faced in the metal, with bosses on it
+  float high = smoothstep(1.425, 1.45, r.y) * max(step(0.19, r.z), step(r.z, -0.09));
+  float boss = step(length(fract(vec2(abs(r.x) + r.z, r.y) * 24.0) - 0.5), 0.3);
+  return mix(uTackS.rgb * tone, uTackSM.rgb * (0.62 + 0.38 * boss), high * uTackSM.a);
 }`;
 
 const HORSE_FRAG = /* glsl */ `
@@ -1458,8 +1543,10 @@ uniform sampler2D uSkinN;
 uniform sampler2D uSkinM;
 uniform vec2 uRelief;
 varying vec2 vUv;
+varying vec3 vRest;
 ${HORSE_LIGHT_GLSL}
 ${HORSE_SKIN_GLSL}
+${HORSE_TACK_GLSL}
 void main() {
   if (horseFaded(uFade)) discard;
   if (horseHole(vWorld) > horseGrain()) discard;
@@ -1472,10 +1559,12 @@ void main() {
   if (!gl_FrontFacing) N = -N;
   if (kind > 0.5) N = horseRelief(N, vWorld, vUv, texture2D(uSkinN, vUv).xyz, uRelief.x);
   vec3 alb = horseSkin(horseAlbedo(vColor, uCoat, uPoints, uWhite, uMark), vColor, skin, uPoints, uRelief.y);
+  alb = tackPaint(alb, vColor, vRest);
   gl_FragColor = vec4(applyHaze(horseLight(alb, vColor, N, vWorld) + horseSheen(alb, vColor, N, vWorld), vWorld), 1.0);
 }`;
 
 const _qRest = new THREE.Quaternion();
+const _tackCol = new THREE.Color();
 
 /** The white of a marking: a warm off-white, linear. */
 export const HORSE_WHITE = new THREE.Color(0.9, 0.88, 0.84);
@@ -1496,6 +1585,12 @@ function horseMaterial(coat: HorseCoat, like?: THREE.ShaderMaterial): THREE.Shad
           uSkinN: HORSE_SKIN.uSkinN,
           uSkinM: HORSE_SKIN.uSkinM,
           uRelief: { value: new THREE.Vector2(1.6, 1) },
+          uTackS: { value: new THREE.Vector4() },
+          uTackSM: { value: new THREE.Vector4() },
+          uTackB: { value: new THREE.Vector4() },
+          uTackBM: { value: new THREE.Vector4() },
+          uTackF: { value: new THREE.Vector4() },
+          uTackT: { value: new THREE.Vector4() },
         },
     vertexShader: HORSE_VERT,
     fragmentShader: HORSE_FRAG,

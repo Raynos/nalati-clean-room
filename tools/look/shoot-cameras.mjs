@@ -202,7 +202,8 @@ const KIT = '(() => {' + src('runner.js') + '\n})();\n' + src('adapter.js');
 const ITEMS = `(() => {
   // (the kit's hud(false) hides #ui by visibility, and the quiet HUD's readouts set their own visibility back on
   // (src/ui/screen/css.ts): a frame of the look is the canvas alone, so the whole layer is made clear here)
-  const hide = (A) => { const g = A.g; g.player.human.root.visible = false; g.steed.visible = false; const ui = document.getElementById('ui'); if (ui) ui.style.opacity = '0'; };
+  // (a camera's stage may keep the rider and his horse in the frame: stage.show)
+  const hide = (A, show) => { const g = A.g; if (!show) { g.player.human.root.visible = false; g.steed.visible = false; } const ui = document.getElementById('ui'); if (ui) ui.style.opacity = '0'; };
   // the see-through tube the game cuts through trees from the lens to the rider (uFocus.w, src/gfx/materials.ts
   // SEETHRU) would cut it to the hidden rider at the anchor: held off. The dissolve of boughs within a few metres
   // of the lens is the lens's own and stays.
@@ -227,18 +228,32 @@ const ITEMS = `(() => {
       // (a take may show a blow, 4.9a: its blow throws its first spawned rider from the saddle, or cuts its first beast
       // down in its spring, once they stand, and blow.after seconds later the frame is taken)
       t._blow = t.blow && spawned[0] ? spawned[0] : null;
+      // (a camera's stage, for what is yours, 5.8 and 5.11: stage.wear is item ids put on, stage.yurt is where your
+      // yurt stands, {x, z, yaw}, and stage.show keeps the rider and his horse in the frame)
+      const st = t.stage || {};
+      for (const id of st.wear || []) { A.g.logic.add(id); A.g.logic.equip(id); }
+      if (st.yurt) A.g.logic.setBlob('yurt', { raised: true, at: st.yurt, chest: {}, rack: [], wall: [] });
+      // (stage.ride, a yaw: he sits his horse at the camera's rider place, facing that way)
+      if (typeof st.ride === 'number') {
+        // (a new save has no horse yet: the stage's rider has his)
+        A.g.logic.setFlag('unlock:horse');
+        A.g.player.canRide = true;
+        A.g.steed.wild = false;
+        await M.secs(0.2);
+        A.ride(r[0], r[1], st.ride);
+      }
       // (the grazing flocks' bodies are asked for at the first take, not when the first sheep comes near the lens,
       // so a frame with a flock in it does not race their files: skyviews.ts)
       A.g.skyViews?.fetchEwes?.();
       // and the frame waits for them: a sheep near the lens is not drawn while her body is on its way
       for (let i = 0; i < 100 && A.g.skyViews && A.g.skyViews.ewesReady === false; i++) await M.secs(0.1);
-      hide(A);
+      hide(A, st.show);
       M.cam({ pos: t.pos, at: t.at, fov: t.fov });
       // the first load in a new browser can keep a square lens on a wide canvas: size the frame again
       A.g.engine.resize();
       await M.secs(1.5);
       A.g.engine.resize();
-      hide(A);
+      hide(A, st.show);
       if (t._blow) {
         const a = t._blow;
         if (t.blow.kind === 'throw') {
@@ -251,7 +266,7 @@ const ITEMS = `(() => {
         await M.secs(t.blow.after || 0.2);
       }
     },
-    each(M, A) { hide(A); },
+    each(M, A) { hide(A, t.stage && t.stage.show); },
   }));
 })();`;
 
@@ -335,7 +350,7 @@ async function main() {
   for (const t of takes) {
     const ts = Date.now();
     const a = anchors[t.c.anchor];
-    const take = { name: t.name, hour: t.h, weather: SPEC.weather || 'clear', anchor: [a.x, a.z], pos: t.c.pos, at: t.c.at, fov: t.c.fov[t.view], rider: t.c.rider, spawn: t.c.spawn, blow: t.c.blow };
+    const take = { name: t.name, hour: t.h, weather: SPEC.weather || 'clear', anchor: [a.x, a.z], pos: t.c.pos, at: t.c.at, fov: t.c.fov[t.view], rider: t.c.rider, spawn: t.c.spawn, blow: t.c.blow, stage: t.c.stage };
     const before = errors.length;
     const [w, h] = SPEC.frame[t.view];
     let st = '';

@@ -63,6 +63,7 @@ import { FIND_KINDS } from '../game/data/finds.ts';
 import { PICKUPS } from './placements.ts';
 import { VISTA_LOOK, VISTA_SHOT, vistaShot, vistaSide } from './vista.ts';
 import { RidingViews } from './ridingviews.ts';
+import { HomeView } from './home-view.ts';
 import { Birds, EAGLE, Eagle, Happenings, WAKING_STONES, Weather, Wildlife } from './skylife.ts';
 import { Calls, SIGN_RANGE } from './calls.ts';
 import { Mares } from './mares.ts';
@@ -186,6 +187,8 @@ export class Game {
   readonly barrow: Barrow;
   readonly riding: Riding;
   readonly rideViews: RidingViews;
+  /** Your own yurt where it is pitched, and your horse's tack as you chose it (5.8, 5.11): home-view.ts. */
+  private readonly homeView: HomeView;
   readonly eagle: Eagle;
   readonly weather: Weather;
   readonly happenings: Happenings;
@@ -573,6 +576,8 @@ export class Game {
     }, this.run.n ? { herdSize: this.run.n + 1 } : {});
     this.rideViews = new RidingViews(engine, this.riding, (x, z) => world.ground(x, z), ui, this.run.n ? { drawAll: true, near: this.run.near } : {});
     engine.scene.add(this.rideViews.group);
+    this.homeView = new HomeView(engine, this.logic, this.steed.body, (x, z) => world.ground(x, z));
+    engine.scene.add(this.homeView.group);
     this.steed.name = this.logic.getBlob<string>('horse.name') ?? '';
     // ---- the sky and what lives under it: the eagle, weather, happenings, animals, birds
     const ground = (x: number, z: number): number => world.ground(x, z);
@@ -1979,6 +1984,7 @@ export class Game {
       if (seen) this.hud.say(steed.name || 'Your horse', 'turns his head: ' + (FIND_KINDS[seen.kind]?.name ?? 'something').toLowerCase() + ', there.');
     }
     this.rideViews.update(rawDt, player.pos.x, player.pos.z);
+    this.homeView.update(rawDt);
     this.maresView.update(rawDt, this.mares);
     // the move up (order 6.6): from the Captain's fall the camp goes up the Coiling Dragon road to the high camp, the
     // player on point; kept in the save as it goes; at its end the camp stands at the high camp (site.ts)
