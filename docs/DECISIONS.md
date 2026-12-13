@@ -3020,3 +3020,19 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
     the sounds they already had, people at their work away from the
     camp, the greetings (people keep text), and a score for the open
     valley.
+- 2026-12-13 · 5.5 · The races (fa8df38).
+  - Each route's three rivals are named riders of the ten. They keep
+    V1's paces (beat silver, scrape bronze, between gold and silver),
+    less 1.2% for each day of the clock, down to 88%. The player's
+    best does not stand for ever.
+  - His best run is his ghost. It is kept in the save as a sample every
+    0.2 s (a blob per race) and rides from the line on the next ride.
+  - V1's medals and their tack rewards are unchanged.
+  - Proof: tests/races.test.ts. The bot rides each route, and on the
+    second ride the ghost is there. The first rival's time has fallen
+    by day 3.
+  - Not done:
+    - The ghost is drawn as an ordinary rider. Its look is with the
+      Fable lane.
+    - The race board does not show the rivals' times or the ghost's.
+    - The browser bot was not run.
