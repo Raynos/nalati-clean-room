@@ -122,11 +122,6 @@
       "line": "the tracker points more than 60 degrees off the way to go at 1 of 11 bends of the Coiling Dragon: mq_horse:1 at (88,-108) 83 deg"
     },
     {
-      "check": "wind",
-      "item": "A16",
-      "line": "two winds: 100 of 100 points and times differ by more than 0.01 m/s + 0.1%; worst 2.40 m/s at (141, 239), 20.0 s; the weather blows 2.54-4.66 m/s, the shaders 2.91-2.91 m/s at their best scale (5.814), up to 36 degrees apart"
-    },
-    {
       "check": "swarm:1",
       "item": "A5",
       "line": "rescue: 1 rescues, first wedged at -101,45,-211 (433 s)"
