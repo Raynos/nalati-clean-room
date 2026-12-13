@@ -261,3 +261,5 @@ export const ENEMIES: Record<string, EnemyDef> = Object.fromEntries(
  */
 export const BARROW_DEAD = ['wight', 'grave_hound', 'wight_archer', 'wight_gilded', 'wight_archer_gilded', 'wight_rare', 'wight_archer_rare'];
 for (const id of BARROW_DEAD) ENEMIES[id + '_20'] = { ...build(id + '_20', { ...specs[id], level: 20 }), of: id };
+/** The Storm Walker of the sixth call (order 8.7): he walks again after the Khan, at 20, a twin as the barrow's are. */
+ENEMIES.storm_walker_20 = { ...build('storm_walker_20', { ...specs.storm_walker, level: 20 }), of: 'storm_walker' };

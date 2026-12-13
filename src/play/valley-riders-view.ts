@@ -159,6 +159,11 @@ export class ValleyRidersView {
     return this.sim.gesture(kind, px, pz, pyaw, id, dry);
   }
 
+  /** The riders gather round a call at (x, z) while `on()` says it runs (the Storm Walker's, order 8.7). Returns who. */
+  gather(id: string, x: number, z: number, on: () => boolean): string[] {
+    return this.sim.gather(id, x, z, on);
+  }
+
   /**
    * A call goes up at (x, z) (a happening, by its quest id): the nearest rider within reach takes the flank the
    * player is not on, for as long as `on()` says it runs. Returns who.

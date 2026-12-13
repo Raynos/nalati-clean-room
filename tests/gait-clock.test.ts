@@ -77,9 +77,16 @@ console.log('ok   the horse has no stride table and none of V1\'s hoof timers');
   const made = grep(/new (HorseBody|HorseHerd)\(/).filter((l) => !l.startsWith('src/actors/horse-body.ts:') && !l.startsWith('src/actors/horse-herd.ts:'));
   assert.ok(made.length >= 5, `the horses' bodies were found (${made.length})`);
   const makers = [...new Set(made.map((l) => l.split(':')[0]))].sort();
-  assert.deepEqual(makers, ['src/actors/steed.ts', 'src/dev/debug.ts', 'src/play/actorviews.ts', 'src/play/mares-view.ts', 'src/play/meadow-view.ts', 'src/play/ridingviews.ts', 'src/play/valley-riders-view.ts'], 'where horses are drawn');
+  // (the moves' far horses on the phone are the herd's body: move-job.ts, move-up-view.ts; f163337)
+  assert.deepEqual(makers, ['src/actors/steed.ts', 'src/dev/debug.ts', 'src/play/actorviews.ts', 'src/play/mares-view.ts', 'src/play/meadow-view.ts', 'src/play/move-job.ts', 'src/play/move-up-view.ts', 'src/play/ridingviews.ts', 'src/play/valley-riders-view.ts'], 'where horses are drawn');
   for (const path of makers) {
     const t = file(path);
+    // the move's far herd is handed each horse's own gait model, which the cast made on his body's rig and steps (cast.ts)
+    if (path === 'src/play/move-job.ts') {
+      assert.ok(/const g = m\.gait;/.test(t) && /\.setStride\(k, g, /.test(t), `${path}: the far herd is not posed by each horse's own gait model`);
+      assert.ok(/new G\(body\.rig\)/.test(file('src/play/cast.ts')) && /m\.gait\.step\(|\.gait\.step\(/.test(file('src/play/cast.ts')), 'the cast makes and steps each horse\'s gait model');
+      continue;
+    }
     assert.ok(/new Gait\((horseRig\(\)|this\.body\.rig)/.test(t), `${path} draws a horse and makes no gait model on the body's rig for it`);
     assert.ok(/\.step\(\{/.test(t) && /\.setStride\(\w+, \w+, |body\.pose\(m, /.test(t), `${path} draws a horse and does not step the model or hand it to the body`);
   }

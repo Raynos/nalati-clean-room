@@ -15,6 +15,7 @@ import { MEDAL_RANK } from './data/activities.ts';
 import { GATHER, HEALER, MILKING } from './data/gathering.ts';
 import { SIDE_FATES, sideOffered } from './data/quests-side.ts';
 import { CHAIN_INSERTS, RETIRED_BOUNTIES, TABLE } from './data/quests-chapters.ts';
+import { POINT_FLAG, SUMMER_FLAG } from './summer.ts';
 import { SAVE_BACKUP_KEY, SAVE_FILE_MARK, SAVE_KEY, type SaveIds, sanitizeProgress } from './saves.ts';
 import { SHIPPED_LANDS } from './shipped-lands.ts';
 import {
@@ -970,6 +971,12 @@ export function createLogic(bus: Bus, world: WorldQuery, storage?: StorageLike, 
     }
     // chapter 12 (order 7.7): the elder asks the way over the river, until the camp has set off by one
     if (npcId === 'elder' && crossingAsked()) for (const c of TABLE.crossings) out.push({ id: `via:${c.via}`, label: c.label, kind: 'choice' });
+    // the summer (order 8.7, summer.ts): the camp moves with the grass, and he may ride point whenever it goes
+    if (npcId === 'elder' && flags.has(SUMMER_FLAG)) {
+      out.push(flags.has(POINT_FLAG)
+        ? { id: 'point:off', label: 'Let the camp move without me', kind: 'choice' }
+        : { id: 'point:on', label: 'I will ride point when the camp moves', kind: 'choice' });
+    }
     if (npc.vendor?.length) out.push({ id: 'vendor', label: 'Trade', kind: 'vendor' });
     if (npcId === 'bard') out.push({ id: 'rest', label: 'Rest by the fire', kind: 'rest' });
     // the first name opens a seat at the elder's fire (order 5.8)
@@ -1018,6 +1025,15 @@ export function createLogic(bus: Bus, world: WorldQuery, storage?: StorageLike, 
     if (optionId.startsWith('via:') && npcId === 'elder' && crossingAsked()) {
       const c = TABLE.crossings.find((x) => x.via === optionId.slice(4));
       if (c) setFlag(TABLE.via + c.via);
+    }
+    // on point when the camp moves, or not (order 8.7)
+    if (npcId === 'elder' && flags.has(SUMMER_FLAG) && (optionId === 'point:on' || optionId === 'point:off')) {
+      if (optionId === 'point:on') setFlag(POINT_FLAG);
+      else clearFlag(POINT_FLAG);
+      const text = optionId === 'point:on'
+        ? 'Then the camp waits for you at dawn on the day it moves. Come before the sun is high, or we go without you.'
+        : 'Asan and Bolat will bring them. Find us where the grass is.';
+      return { npc, lines: [{ who: npcId, text }], options: options(npcId) };
     }
     return null;
   }

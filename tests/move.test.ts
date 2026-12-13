@@ -6,7 +6,7 @@
 
 import assert from 'node:assert/strict';
 import { WindField } from '../src/core/wind.ts';
-import { HOUSES, LOADS, MARES, MOVE, MoveDown, brinkDist, roadCamp, type MoveSave, type MoveWorld, type Via } from '../src/game/move.ts';
+import { HOUSES, LOADS, MARES, MOVE, MoveDown, SITES, brinkDist, roadCamp, summerTrip, tripOf, type MoveSave, type MoveWorld, type Via } from '../src/game/move.ts';
 import { newSurface } from '../src/world/layout.ts';
 import { createDrover } from '../tools/move/drover.js';
 import { buildWorld } from './world-fixture.ts';
@@ -46,7 +46,7 @@ interface Rider {
 /** Ride the move with the bot's driving until it is done, or for `secs`; `stop` ends it early. */
 function ride(m: MoveDown, secs: number, o: { skip?: string[]; r?: Rider; stop?: (m: MoveDown) => boolean } = {}): Rider {
   const D = createDrover(m.route, { skip: o.skip });
-  const hc = m.phase === 'load' ? HOUSES.elder.high : m.route.at(Math.max(0, m.lead - 30));
+  const hc = m.phase === 'load' ? HOUSES.elder[m.trip.from] : m.route.at(Math.max(0, m.lead - 30));
   const r = o.r ?? { x: hc.x, z: hc.z + 3, yaw: 0, speed: 0 };
   let logT = 0;
   for (let k = 0; k < secs / DT && m.phase !== 'done'; k++) {
@@ -242,5 +242,35 @@ test('in the storm, one not gathered when the string reaches the river is lost, 
   m.dispose();
   return `${h.id} lost (storm), named ${(m.route.river[0] - 0).toFixed(0)} m along`;
 });
+
+// the summer (order 8.7): the camp goes on moving with the grass, up to the high camp and back down to the road camp,
+// by the same route either way and in calm weather; what the move down lost does not set out
+for (const [to, via] of [['high', 'bridge'], ['road', 'ford']] as const) {
+  test(`in the summer the bot brings the camp ${to === 'high' ? 'up to the high camp' : 'down to the road camp'} by the ${via}, with no thunder`, () => {
+    const herd = MARES.flatMap((q) => ['mare:' + q.id, ...(q.foal ? ['foal:' + q.id] : [])]).filter((id) => id !== 'mare:qasqa');
+    const loads = LOADS.map((l) => l.id).filter((id) => id !== 'elder:door');
+    const m = new MoveDown(world, via, 17, summerTrip(to, { herd, loads }));
+    assert.equal(m.route.at(0).x === SITES[m.trip.from].x || Math.hypot(m.route.at(0).x - SITES[m.trip.from].x, m.route.at(0).z - SITES[m.trip.from].z) < 20, true, 'the route sets out from the camp it leaves');
+    ride(m, 1800);
+    const res = m.result();
+    assert.equal(res.phase, 'done', `${to}: ${res.phase} at ${m.time.toFixed(0)} s, lead ${m.lead.toFixed(0)}`);
+    assert.ok(!m.events.some((e) => e.type === 'thunder'), 'no thunder in the summer');
+    assert.deepEqual(res.loadLost, ['elder:door'], 'only what was lost before is not with it');
+    const end = SITES[to];
+    for (const h of m.herd.filter((q) => q.state === 'arrived')) assert.ok(Math.hypot(h.animal.x - end.x, h.animal.z - end.z) < MOVE.arrive + 8, `${h.id} is in at ${to}`);
+    assert.ok(res.arrived.length >= herd.length - 2, `${to}: arrived ${res.arrived.length} of ${herd.length}, lost ${JSON.stringify(res.lostAnimals)}`);
+    assert.ok(!res.arrived.includes('mare:qasqa'), 'one lost before does not come');
+    // kept, and put back done at the camp it went to
+    const s = JSON.parse(JSON.stringify(m.save())) as MoveSave;
+    assert.equal(s.move, 'summer');
+    assert.equal(s.to, to);
+    const n = new MoveDown(world, via, 17, tripOf(s));
+    n.load(s);
+    for (const l of n.loads.filter((q) => q.state !== 'lost')) assert.ok(Math.hypot(l.x - HOUSES[l.house][to].x, l.z - HOUSES[l.house][to].z) < 4, `${l.id} roped at its place at ${to}`);
+    m.dispose();
+    n.dispose();
+    return `${m.time.toFixed(0)} s; ${res.arrived.length} of ${herd.length} in; lost ${res.lostAnimals.map((l) => l.id + ' (' + l.why + ')').join(', ') || 'none'}`;
+  });
+}
 
 console.log(`${passed} passed`);

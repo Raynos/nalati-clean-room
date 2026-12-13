@@ -49,7 +49,7 @@ import { Cast } from './cast.ts';
 import type { StagedJob } from './corner-job.ts';
 import type { StagedFlock } from './flock-job.ts';
 import type { StagedMove } from './move-job.ts';
-import type { MoveSave } from '../game/move.ts';
+import type { MoveSave, Trip } from '../game/move.ts';
 import { CornerSound, Hoofbeats, groundOf, warn, type Ground as HoofGround } from './corner-sound.ts';
 import { StorySound, footGround, footSound, swingSound } from './opening-sound.ts';
 import { RideSound, SignSound, VALLEY_BEDS, scoreTheme, signWhere, valleyAir, voiceAnswer } from './valley-sound.ts';
@@ -72,7 +72,8 @@ import { Calls, SIGN_RANGE } from './calls.ts';
 import { HerdRun, RUN } from './herd-run.ts';
 import { Mares } from './mares.ts';
 import { FEAST, Feast, herdPasture } from './feast.ts';
-import { summerPasture } from '../game/summer.ts';
+import { SUMMER_BLOB, summerPasture } from '../game/summer.ts';
+import { SummerCamp } from './summer-camp.ts';
 import { FeastView } from './feast-view.ts';
 import { GREEN, learned } from './firsts.ts';
 import { EagleGuide, guides, showsArrow } from './eagle-guide.ts';
@@ -117,6 +118,7 @@ const CALL_KEPT: Record<string, string> = {
   over: 'Horses went over the escarpment.', through: 'The camels are through.', robbed: 'The caravan was robbed.',
   in: 'The foals are in.', out: 'Foals are still out on the meadow.', followed: 'You followed the host to the mounds.',
   seen: 'The host saw you, and was gone.', lost: 'The host went on without you.',
+  felled: 'The Storm Walker is down.', walked: 'The Storm Walker walked off into his weather.',
 };
 
 export class Game {
@@ -300,6 +302,8 @@ export class Game {
   move: StagedMove | null = null;
   /** chapter 12's move down is being staged (order 7.7) */
   private moveAsked = false;
+  /** The camp's moves in the summer after the Khan (order 8.7): a day at each camp, with the rider on point if he chose. */
+  readonly summerCamp: SummerCamp;
   /** The corner's own sounds while its job is on (order 2.11). */
   cornerSound: CornerSound | null = null;
   /** Each hoof heard as the gait model puts it down, on the ground under it; and the score's beat from them (2.11). */
@@ -671,6 +675,8 @@ export class Game {
         this.hud.banner(won ? 'Call answered' : 'Call lost', q?.title ?? '', CALL_KEPT[kept.split(':')[0]] ?? kept, false);
         this.song.call(id, kept);
         audio.stinger(won ? 'quest_done' : 'dusk');
+        // (the Storm Walker's weather goes with him, order 8.7)
+        if (Calls.kind(id) === 'walker') this.weather.clearForce();
       },
     });
     this.bus.on('quest:done', (e) => this.calls.noteDone(e.quest.id));
@@ -753,8 +759,13 @@ export class Game {
         // its sound (the horn, the herd's thunder, the caravan's shout, the crows) is SignSound's, from this frame
         // the call is seen and heard across the valley: the nearest of the ten takes the flank you leave (order 5.1)
         const at = Happenings.place(def);
-        if (at) {
-          this.riders.call(def.quest, at.x, at.z, () => this.logic.happeningLeft(def.quest) !== undefined);
+        const up = (): boolean => this.logic.happeningLeft(def.quest) !== undefined;
+        if (at && Calls.kind(def.quest) === 'walker') {
+          // the sixth (order 8.7): the Storm Walker stands in his weather on the Table, and the riders gather round him
+          this.weather.force('storm', { x: at.x, z: at.z, r: 140 }, def.seconds);
+          this.riders.gather(def.quest, at.x, at.z, up);
+        } else if (at) {
+          this.riders.call(def.quest, at.x, at.z, up);
         }
         const q = this.logic.data.quests[def.quest];
         this.hud.banner('Happening', q?.title ?? '', q?.summary ?? '', true);
@@ -969,9 +980,17 @@ export class Game {
     this.bus.on('flag:set', (e) => {
       if (e.flag === 'game:complete') this.endPending = true;
     });
-    // a move the save keeps (order 7.5): mid-move it resumes there; done, the road camp stands as it was left
-    const kept = loaded ? this.logic.getBlob<MoveSave>('move') : undefined;
-    if (kept?.move === 'down') void this.startMove({ kept });
+    // a move the save keeps (order 7.5): mid-move it resumes there; done, the road camp stands as it was left (and in
+    // the summer, order 8.7, the last of the summer's moves: the camp's beasts where the camp is)
+    const kept = loaded ? this.logic.getBlob<MoveSave>(SUMMER_BLOB) ?? this.logic.getBlob<MoveSave>('move') : undefined;
+    if (kept?.move === 'down' || kept?.move === 'summer') void this.startMove({ kept });
+    this.summerCamp = new SummerCamp({
+      logic: this.logic,
+      staged: () => this.move,
+      stage: (o) => this.stageMove(o),
+      site: (s) => this.director.setSite(s),
+      banner: (kind, text, sub, big) => this.hud.banner(kind, text, sub, big),
+    });
     let skip = ['dev', 'shots', 'nohud', 'freeze', 'level', 'hour', 'notitle'].some((k) => this.params.has(k)) && !this.params.has('title');
     try {
       if (window.sessionStorage.getItem('nalati.ride') === '1') skip = true;
@@ -1092,6 +1111,20 @@ export class Game {
     this.move = m;
     this.steed.wild = false;
     if (m.job.phase !== 'done') m.place();
+    return m;
+  }
+
+  /**
+   * A summer's move (order 8.7, summer-camp.ts) staged in place of the move staged now: the new one's beasts are made
+   * first and the old put away after, so the camp is never without them. The rider is not moved: he is at the camp
+   * (on point), or out of sight of it.
+   */
+  private async stageMove(o: { trip: Trip; via: 'bridge' | 'ford'; seed: number; arrive: boolean }): Promise<StagedMove> {
+    const { startMoveJob } = await import('./move-job.ts');
+    const m = await startMoveJob(this, o);
+    const old = this.move;
+    this.move = m;
+    old?.dispose();
     return m;
   }
 
@@ -2112,6 +2145,8 @@ export class Game {
         this.moveAsked = false;
       });
     }
+    // the summer (order 8.7, summer-camp.ts): the camp moves with the grass between the road camp and the high camp
+    this.summerCamp.update(world.sky.hour, player.pos);
     this.wildlife.update(dt, this.time, sr, combat.enc.actors);
     this.birds.update(dt, this.time, sr);
     let nw = 0;

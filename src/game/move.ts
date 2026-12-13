@@ -26,6 +26,8 @@
 //    flock's bed; each load stands roped at its household's place (the road camp is a camp loaded to leave).
 //  - What is kept: the move's own blob (MoveSave): which move, by which crossing, how far along, each load's
 //    state and each animal's. A save in mid-move resumes there; one made once it is done reads what arrived.
+//  - The summer's moves (order 8.7, Trip): after the Khan the camp goes on moving between the road camp and the
+//    high camp by the same route, either way, in calm weather: no thunder, and the river takes no one.
 
 import type { Physics } from '../core/physics.ts';
 import { getPoi, getRoad, DROVE } from '../world/layout.ts';
@@ -63,6 +65,30 @@ export const HOUSES: Record<House, { name: string; high: XZ; road: XZ }> = {
  * and its riders behind them), and where it grazes at the road camp (Marat's flock's beds).
  */
 export const HERD_BED: Record<'high' | 'road', XZ> = { high: off(SITES.high, -14, 24), road: off(SITES.road, 20, 6) };
+
+/**
+ * A move of the camp from one site to the other. Chapter 12's is the move down, in the storm (DOWN). In the summer
+ * after the Khan (order 8.7) the camp goes on moving with the grass, between the road camp and the high camp, by the
+ * same route either way and in calm weather: no thunder, and the river takes no one. `herd` and `loads` are the ids
+ * that set out (none given: all of them); the rest are not with the camp (lost in an earlier move) from the start.
+ */
+export interface Trip {
+  kind: 'down' | 'summer';
+  from: 'high' | 'road';
+  to: 'high' | 'road';
+  storm: boolean;
+  herd?: readonly string[];
+  loads?: readonly string[];
+}
+export const DOWN: Trip = { kind: 'down', from: 'high', to: 'road', storm: true };
+/** The summer's move to a site, from the other one, in calm weather. */
+export function summerTrip(to: 'high' | 'road', o: { herd?: readonly string[]; loads?: readonly string[] } = {}): Trip {
+  return { kind: 'summer', from: to === 'high' ? 'road' : 'high', to, storm: false, herd: o.herd, loads: o.loads };
+}
+/** The trip a kept move was on. */
+export function tripOf(s: Pick<MoveSave, 'move' | 'to'>): Trip {
+  return s.move === 'summer' && s.to ? summerTrip(s.to) : DOWN;
+}
 
 export type LoadWhat = 'felt' | 'lattice' | 'door' | 'chest' | 'anvil';
 export interface LoadDef {
@@ -262,9 +288,11 @@ export class Route {
   /** where the route passes within the brink's reach, as distances along */
   readonly brink: [number, number];
 
-  constructor(via: Via, o: { deck(x: number, z: number): boolean; water(x: number, z: number): number }) {
+  /** `up`: the route the other way, from the road camp up to the high camp (a summer's move, order 8.7) */
+  constructor(via: Via, o: { deck(x: number, z: number): boolean; water(x: number, z: number): number }, up = false) {
     this.via = via;
     this.pts = moveRoute(via);
+    if (up) this.pts.reverse();
     this.length = this.pts.length - 1;
     let r0 = -1, r1 = -1, b0 = -1, b1 = -1;
     this.pts.forEach((p, i) => {
@@ -393,7 +421,9 @@ export type MoveEvent =
 /** What the save keeps of a move (7.7 "What is kept"): its own blob. */
 export interface MoveSave {
   v: 1;
-  move: 'down';
+  /** chapter 12's move down, or one of the summer's (order 8.7), to `to` */
+  move: 'down' | 'summer';
+  to?: 'high' | 'road';
   via: Via;
   phase: 'load' | 'road' | 'done';
   t: number;
@@ -449,22 +479,28 @@ export class MoveDown {
   private waitT = 0;
   private hint = new Map<number, number>();
   private readonly _p = { x: 0, z: 0, dx: 0, dz: 1 };
+  /** which move: chapter 12's down in the storm, or a summer's (order 8.7) */
+  readonly trip: Trip;
 
-  constructor(world: MoveWorld, via: Via, seed = 1) {
+  constructor(world: MoveWorld, via: Via, seed = 1, trip: Trip = DOWN) {
     this.world = world;
     this.seed = seed | 0 || 1;
-    this.route = new Route(via, world);
+    this.trip = trip;
+    const from = trip.from;
+    this.route = new Route(via, world, from === 'road');
     const nw: NoticeWorld = { cover: (x, z) => (world.tall(x, z) > 0.45 ? 1 : 0), scent: world.scent, light: world.light };
     const F = (this.field = new Field(nw, seed));
     F.move = (a, dx, dz) => this.walk(a, dx, dz);
     F.way = (a) => this.way(a);
     // the loads at their households' places
     this.loads = LOADS.map((d, i) => {
-      const h = HOUSES[d.house].high, a = i * 2.39;
-      return { ...d, roped: false, rope: 0, state: 'dry', x: h.x + Math.cos(a) * 2.2, z: h.z + Math.sin(a) * 2.2, yaw: a, s: -1, slot: -1, arrived: false };
+      const h = HOUSES[d.house][from], a = i * 2.39;
+      // (one lost in an earlier move is not with the camp: roped so that no one goes to it, and not in the string)
+      const out = !!trip.loads && !trip.loads.includes(d.id);
+      return { ...d, roped: out, rope: 0, state: out ? 'lost' : 'dry', x: h.x + Math.cos(a) * 2.2, z: h.z + Math.sin(a) * 2.2, yaw: a, s: -1, slot: -1, arrived: false };
     });
-    // the herd at its bed by the high camp, each foal at her dam's side
-    const bed = HERD_BED.high;
+    // the herd at its bed by the camp it leaves, each foal at her dam's side
+    const bed = HERD_BED[from];
     MARES.forEach((m, i) => {
       const a = i * 2.4, r = 2 + (i % 3) * 2.2;
       const mare = F.add(ANIMALS.mare, bed.x + Math.cos(a) * r, bed.z + Math.sin(a) * r, Math.PI * 0.75, i === 0);
@@ -475,7 +511,15 @@ export class MoveDown {
         this.herd.push({ id: 'foal:' + m.id, name: m.name + "'s foal", dam: 'mare:' + m.id, animal: foal, state: 'with', why: '' });
       }
     });
-    const hc = SITES.high;
+    // (one lost in an earlier move is not with the camp)
+    if (trip.herd) {
+      for (const h of this.herd) {
+        if (trip.herd.includes(h.id)) continue;
+        h.state = 'lost';
+        h.animal.out = true;
+      }
+    }
+    const hc = SITES[from];
     this.player = F.source('rider', 'rider', hc.x, hc.z, 2.4);
     for (const [i, name] of ['Asan', 'Bolat'].entries()) {
       const src = F.source('rider', 'rider', hc.x + (i ? -6 : 6), hc.z + 4, 2.4);
@@ -555,9 +599,9 @@ export class MoveDown {
   /** The way the herd knows: on along the route from where she stands; off it, back to it a little on. */
   private way(a: Animal): { x: number; z: number } | null {
     const f = this.along(a);
-    // near the road camp, the camp is the way
+    // near the camp it goes to, the camp is the way
     if (f.s > this.route.length - MOVE.home) {
-      const dx = SITES.road.x - a.x, dz = SITES.road.z - a.z, d = Math.hypot(dx, dz);
+      const to = SITES[this.trip.to], dx = to.x - a.x, dz = to.z - a.z, d = Math.hypot(dx, dz);
       return d < 0.5 ? null : { x: dx / d, z: dz / d };
     }
     // beside the bridge's deck, off it (on the bank, or in the shallows under its side), the way is back to its end and
@@ -615,10 +659,10 @@ export class MoveDown {
     this.rideRiders(dt);
     this.storm(dt);
     // the herd held at its bed while the camp is loaded; on the road the route is its way
-    if (this.phase === 'load') for (const h of this.moving) h.animal.to = { x: HERD_BED.high.x, z: HERD_BED.high.z, r: 9 };
+    if (this.phase === 'load') for (const h of this.moving) h.animal.to = { x: HERD_BED[this.trip.from].x, z: HERD_BED[this.trip.from].z, r: 9 };
     else {
-      // on the road the route is its way; at the road camp's edge the camp draws them in, as a pen through its gate
-      const rc = SITES.road;
+      // on the road the route is its way; at the camp's edge the camp draws them in, as a pen through its gate
+      const rc = SITES[this.trip.to];
       for (const h of this.moving) {
         const a = h.animal, home = a.panic <= 0 && this.along(a).s > this.route.length - MOVE.home && Math.hypot(a.x - rc.x, a.z - rc.z) < MOVE.home + 10;
         a.to = home ? { x: rc.x, z: rc.z, r: MOVE.arrive - 6 } : null;
@@ -683,6 +727,8 @@ export class MoveDown {
     const lost: string[] = [];
     let slot = 0;
     for (const l of this.loads) {
+      // (not with the camp from the start: an earlier move lost it)
+      if (l.state === 'lost') continue;
       if (!l.roped) {
         l.state = 'lost';
         lost.push(l.id);
@@ -735,21 +781,21 @@ export class MoveDown {
       }
       if (l.s >= stand - 0.05) {
         l.arrived = true;
-        const h = HOUSES[l.house].road, a = l.slot * 1.7;
+        const h = HOUSES[l.house][this.trip.to], a = l.slot * 1.7;
         l.x = h.x + Math.cos(a) * 2.6;
         l.z = h.z + Math.sin(a) * 2.6;
       }
     }
     if (live.length) this.lead = Math.max(...live.map((l) => l.s));
-    // into the road camp: each one near its middle has arrived, and grazes at the bed
-    const rc = SITES.road;
+    // into the camp it goes to: each one near its middle has arrived, and grazes at the bed
+    const rc = SITES[this.trip.to], bed = HERD_BED[this.trip.to];
     for (const h of this.moving) {
       const a = h.animal;
       if (Math.hypot(a.x - rc.x, a.z - rc.z) > MOVE.arrive) continue;
       h.state = 'arrived';
       this.events.push({ t: this.time, type: 'arrived', id: h.id });
     }
-    for (const h of this.herd) if (h.state === 'arrived') h.animal.to = { x: HERD_BED.road.x, z: HERD_BED.road.z, r: 7 };
+    for (const h of this.herd) if (h.state === 'arrived') h.animal.to = { x: bed.x, z: bed.z, r: 7 };
     // the last call: the string in, each one still out is named, and at the call left behind
     const inNow = live.every((l) => l.arrived);
     this.inT = inNow ? this.inT + dt : 0;
@@ -768,7 +814,7 @@ export class MoveDown {
   private rideRiders(dt: number): void {
     let goal: XZ[];
     if (this.phase === 'load') {
-      goal = this.riders.map((q) => (q.load >= 0 ? this.loads[q.load] : HOUSES.elder.high));
+      goal = this.riders.map((q) => (q.load >= 0 ? this.loads[q.load] : HOUSES.elder[this.trip.from]));
     } else {
       // they hold the flanks of the herd's main body; with no body left to hold (the last few, or one alone) they
       // go with the string's last beast, so as not to hound one with the herd's own pressure
@@ -814,7 +860,7 @@ export class MoveDown {
 
   /** The storm on the move: a stroke of thunder now and then beside the herd. Never at a brink, nor near the river. */
   private storm(dt: number): void {
-    if (this.phase !== 'road') return;
+    if (this.phase !== 'road' || !this.trip.storm) return;
     this.thunderT -= dt;
     if (this.thunderT > 0) return;
     this.thunderT = MOVE.thunderMin + this.rand() * (MOVE.thunderMax - MOVE.thunderMin);
@@ -880,9 +926,10 @@ export class MoveDown {
       if (near > MOVE.behindSign) this.sign('behind', [h.id], 'behind:' + h.id + ':' + Math.floor(this.time / 60));
       if (near > MOVE.behind) this.lose(h, 'behind');
     }
-    // the river: the string comes within sight of it (the sign, naming those still out), and reaches it
+    // the river: the string comes within sight of it (the sign, naming those still out), and reaches it (in the
+    // storm: in the summer's calm the river is only a river)
     const [r0] = this.route.river;
-    if (r0 < 0) return;
+    if (r0 < 0 || !this.trip.storm) return;
     if (r0 - this.lead < MOVE.riverWarn) this.sign('storm', this.gathered().strays.map((h) => h.id), 'river');
     if (this.lead >= r0 && !this.signed.has('river:reached')) {
       this.signed.add('river:reached');
@@ -898,7 +945,7 @@ export class MoveDown {
     const herd: MoveSave['herd'] = {};
     for (const h of this.herd) herd[h.id] = { state: h.state, why: h.why, x: h.animal.x, z: h.animal.z, yaw: h.animal.yaw };
     return {
-      v: 1, move: 'down', via: this.route.via, phase: this.phase, t: this.time, lead: this.lead, loads, herd,
+      v: 1, move: this.trip.kind, ...(this.trip.kind === 'summer' ? { to: this.trip.to } : {}), via: this.route.via, phase: this.phase, t: this.time, lead: this.lead, loads, herd,
       riders: this.riders.map((q) => ({ x: q.source.x, z: q.source.z })),
       mares: this.herd.filter((h) => h.state === 'arrived' && !h.dam).map((h) => h.name),
       thunderT: this.thunderT, seed: this.seed, inT: this.inT, waitT: this.waitT,
@@ -925,7 +972,7 @@ export class MoveDown {
       l.arrived = k.arrived;
       l.slot = l.roped && l.state !== 'lost' ? slot++ : -1;
       if (l.arrived) {
-        const h = HOUSES[l.house].road, a = l.slot * 1.7;
+        const h = HOUSES[l.house][this.trip.to], a = l.slot * 1.7;
         l.x = h.x + Math.cos(a) * 2.6;
         l.z = h.z + Math.sin(a) * 2.6;
       } else if (l.s >= 0 && this.phase !== 'load') {
@@ -948,7 +995,7 @@ export class MoveDown {
       a.panic = 0;
       a.upset = false;
       a.out = k.state === 'lost';
-      a.to = k.state === 'arrived' ? { x: HERD_BED.road.x, z: HERD_BED.road.z, r: 7 } : null;
+      a.to = k.state === 'arrived' ? { x: HERD_BED[this.trip.to].x, z: HERD_BED[this.trip.to].z, r: 7 } : null;
       this.hint.delete(a.id);
     }
     s.riders.forEach((p, i) => {
@@ -961,6 +1008,41 @@ export class MoveDown {
     // the signs already given for what is already lost are not given again; the river, once reached, stays reached
     const [r0] = this.route.river;
     if (r0 >= 0 && this.lead >= r0) this.signed.add('river:reached');
+  }
+
+  /**
+   * The camp went without the player (a summer's move, order 8.7, summer.ts): everything with it is in at the camp it
+   * went to, the loads at their households' places and the herd at its bed, as a move done there leaves them.
+   */
+  arrive(): void {
+    const to = this.trip.to, bed = HERD_BED[to];
+    let slot = 0;
+    for (const l of this.loads) {
+      if (l.state === 'lost') continue;
+      l.roped = l.arrived = true;
+      l.slot = slot++;
+      l.s = this.route.length - l.slot * MOVE.gap;
+      const h = HOUSES[l.house][to], a = l.slot * 1.7;
+      l.x = h.x + Math.cos(a) * 2.6;
+      l.z = h.z + Math.sin(a) * 2.6;
+    }
+    let i = 0;
+    for (const h of this.herd) {
+      if (h.state === 'lost') continue;
+      h.state = 'arrived';
+      const a = i++ * 2.4, r = 2 + (i % 3) * 2, A = h.animal;
+      A.x = bed.x + Math.cos(a) * r;
+      A.z = bed.z + Math.sin(a) * r;
+      A.to = { x: bed.x, z: bed.z, r: 7 };
+      this.hint.delete(A.id);
+    }
+    const c = SITES[to];
+    this.riders.forEach((q, k) => {
+      q.source.x = c.x + (k ? -6 : 6);
+      q.source.z = c.z + 4;
+    });
+    this.lead = this.route.length;
+    this.phase = 'done';
   }
 
   result(): MoveResult {

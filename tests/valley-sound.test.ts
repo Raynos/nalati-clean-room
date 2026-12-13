@@ -122,7 +122,7 @@ const FAINTEST = carries('wolf_howl', 1, SIGN_RANGE);
 
 test('each call\'s sign is heard from three hundred metres', () => {
   const calls = HAPPENING_QUESTS.filter((q) => Calls.kind(q.id));
-  assert.equal(calls.length, 5, 'the five calls');
+  assert.equal(calls.length, 6, 'the five calls, and the Storm Walker\'s after the Khan (order 8.7)');
   const lines: string[] = [];
   for (const q of calls) {
     const kind = CALL[Calls.kind(q.id)!].sign;

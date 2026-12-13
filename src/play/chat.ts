@@ -117,6 +117,7 @@ export const CALL_UP: Record<NonNullable<ReturnType<typeof Calls.kind>>, string>
   caravan: 'Smoke on the Kings Road. The caravan is in trouble.',
   storm: 'The foals are out and the weather is coming!',
   procession: 'The crows are up over the dead. Keep your distance.',
+  walker: 'The Storm Walker is on the Table again! Ride with us!',
 };
 
 /** What a call left behind (logic.kept `call:<id>`), by its kind and its result's head. */
@@ -130,9 +131,10 @@ export const CALL_KEPT: Record<NonNullable<ReturnType<typeof Calls.kind>>, Recor
     seen: () => 'The dead saw somebody following them.',
     lost: () => 'Nobody followed the dead to the end.',
   },
+  walker: { felled: () => 'We brought the Storm Walker down on the Table, all of us together.', walked: () => 'The Storm Walker walked off into his weather.' },
 };
 /** The calls, by quest id, in the order their kept results are talked of. */
-export const CALL_IDS = ['hap_wolf_raid', 'hap_stampede', 'hap_caravan', 'hap_storm_front', 'hap_ghost_procession'];
+export const CALL_IDS = ['hap_wolf_raid', 'hap_stampede', 'hap_caravan', 'hap_storm_front', 'hap_ghost_procession', 'hap_storm_walker'];
 
 /** The first kept call result there are words for, and not of the call that is up now. */
 function keptCall(w: ChatWorld): { id: string; text: string } | null {

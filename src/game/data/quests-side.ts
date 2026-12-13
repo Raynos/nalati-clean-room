@@ -399,6 +399,15 @@ export const HAPPENING_QUESTS: QuestDef[] = [
     steps: [{ text: 'Shadow the host to the mounds, unseen: keep it in sight, never in its eyes', objectives: [{ type: 'flag', flag: 'call:hap_ghost_procession:won', text: 'The host followed' }], marker: 'great_mound' }],
     reward: { xp: 1350, tenge: 110, items: [{ item: 'draught' }] },
   },
+  {
+    // the sixth call (order 8.7, "The summer goes on"): after the Khan the Storm Walker walks again on Tengri's Table,
+    // at 20, and the valley's riders gather for him (valley-riders.ts gather); brought down from the saddle in passes
+    // as in chapter 12 (table.ts WALKER). The quest is finished by his kill, as the wolves' is by theirs.
+    id: 'hap_storm_walker', title: 'The Storm Walker Walks Again', kind: 'happening', level: 16, requires: ['mq_khan'], repeatable: true,
+    summary: 'Thunder on Tengri\'s Table, and the horn: the Storm Walker walks again. The riders of the valley are gathering for him.',
+    steps: [{ text: 'Ride with the riders onto the Table and bring the Storm Walker down, in passes', objectives: [{ type: 'kill', group: 'hap_storm_walker', count: 1, text: 'The Storm Walker brought down' }], marker: 'storm_ground' }],
+    reward: { xp: 2400, tenge: 200, items: [{ item: 'fulgurite', count: 2 }] },
+  },
 ];
 
 /** Staging for happenings: where they happen, how long the player has, and when they may fire. */
@@ -420,4 +429,5 @@ export const HAPPENINGS: Record<string, HappeningDef> = {
   hap_caravan: { quest: 'hap_caravan', x: 118, z: 2, seconds: 150, phases: ['day'] },
   hap_storm_front: { quest: 'hap_storm_front', poi: 'herd_range', seconds: 150 },
   hap_ghost_procession: { quest: 'hap_ghost_procession', x: 150, z: -102, seconds: 180, phases: ['night'] },
+  hap_storm_walker: { quest: 'hap_storm_walker', poi: 'storm_ground', seconds: 420 },
 };

@@ -15,6 +15,9 @@
 //                             comes near, and is in at the Horse-Master's yurt. Kept: 'in', or 'out:<foals>'.
 //   Procession of the Dead    shadow the host by night, unseen: keep within sight of its head, never in its eyes.
 //                             Kept: 'followed', or 'seen', or 'lost' (it was not followed).
+//   The Storm Walker          the sixth (order 8.7), after the Khan: he walks again on Tengri's Table at 20, in his
+//                             weather, and the valley's riders gather round him; bring him down in passes (his kill
+//                             finishes the quest, as the wolves'). Kept: 'felled', or 'walked' (he walked off).
 //
 // A call answered well sets its quest's flag (`call:<id>:won`), which finishes the quest; the wolves' quest is
 // finished by its kills. A call that runs out of time, or is failed, keeps its bad result and its quest goes.
@@ -82,6 +85,8 @@ export const CALL = {
   storm: {
     sign: 'horn' as SignKind, top: 0, foals: 5, scatter: 34, followR: 10, followGap: 4, followMax: 9, inR: 12,
   },
+  /** the sixth (order 8.7): the Storm Walker on the Table; the horn gathers the riders, and he stands in his weather */
+  walker: { sign: 'horn' as SignKind, top: 0 },
   procession: {
     sign: 'birds' as SignKind, top: 30,
     path: [{ x: 150, z: -102 }, { x: 176, z: -92 }, { x: 198, z: -3 }, { x: 142, z: 4 }, { x: 122, z: 52 }, { x: 132, z: 80 }] as P[],
@@ -91,10 +96,13 @@ export const CALL = {
   },
 };
 
-type Kind = 'wolves' | 'stampede' | 'caravan' | 'storm' | 'procession';
+type Kind = 'wolves' | 'stampede' | 'caravan' | 'storm' | 'procession' | 'walker';
 const KIND: Record<string, Kind> = {
   hap_wolf_raid: 'wolves', hap_stampede: 'stampede', hap_caravan: 'caravan', hap_storm_front: 'storm', hap_ghost_procession: 'procession',
+  hap_storm_walker: 'walker',
 };
+/** The calls finished by their kills (the quest's own objective), not by a flag set here. */
+const BY_KILL: ReadonlySet<Kind> = new Set<Kind>(['wolves', 'walker']);
 
 /** A way along points: total length and the place a distance along it. */
 function along(pts: P[], s: number, out: P): P {
@@ -185,7 +193,8 @@ export class Calls {
         c.foals.push({ x: home.x + Math.cos(a) * r, z: home.z + Math.sin(a) * r, in: false });
       }
       at = poi('herd_yurt');
-    } else {
+    } else if (kind === 'walker') at = poi('storm_ground');
+    else {
       for (let i = 0; i < CALL.procession.members; i++) c.column.push(along(CALL.procession.path, 0, { x: 0, z: 0 }));
       at = c.column[0];
     }
@@ -209,7 +218,8 @@ export class Calls {
     else if (c.kind === 'stampede') this.stampede(c, dt, rider);
     else if (c.kind === 'caravan') this.caravan(c, dt, rider);
     else if (c.kind === 'storm') this.storm(c, dt, rider);
-    else this.procession(c, dt, rider);
+    else if (c.kind === 'procession') this.procession(c, dt, rider);
+    // (the walker: brought down in the fight, encounters.ts; his kill finishes the quest, noteDone)
   }
 
   // ---------------------------------------------------------------- the five asks
@@ -326,6 +336,7 @@ export class Calls {
       case 'stampede': return won ? 'turned' : 'over';
       case 'caravan': return won ? 'through' : 'robbed';
       case 'storm': return won ? 'in' : `out:${c.foals.filter((f) => !f.in).length}`;
+      case 'walker': return won ? 'felled' : 'walked';
       default: return won ? 'followed' : c.seen ? 'seen' : 'lost';
     }
   }
@@ -336,7 +347,7 @@ export class Calls {
     c.done = true;
     const kept = why ?? this.result(c, won);
     this.logic.keep(`call:${c.id}`, kept, 1);
-    if (won && c.kind !== 'wolves') {
+    if (won && !BY_KILL.has(c.kind)) {
       // the quest's objective: set, which finishes it, then cleared for the next time the call goes up
       this.logic.setFlag(Calls.flag(c.id));
       this.logic.clearFlag(Calls.flag(c.id));
@@ -345,8 +356,8 @@ export class Calls {
     this.host.ended?.(c.id, won && (c.kind !== 'wolves' || kept === 'whole'), kept);
   }
 
-  /** A quest was finished (the bus's quest:done): the wolves' call ends with its kills. */
+  /** A quest was finished (the bus's quest:done): the wolves' call ends with its kills, and the walker's with his. */
   noteDone(id: string): void {
-    if (this.on && this.on.id === id && this.on.kind === 'wolves') this.end(true);
+    if (this.on && this.on.id === id && BY_KILL.has(this.on.kind)) this.end(true);
   }
 }

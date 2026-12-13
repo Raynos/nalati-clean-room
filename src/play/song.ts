@@ -62,6 +62,7 @@ export const CALL_LINES: Record<string, string> = {
   through: 'Robbers lay for the caravan in the pass, and you brought it through.',
   in: 'The storm came over the meadow, and you brought every foal in.',
   followed: 'The dead went by in the dark, and you followed them and were not seen.',
+  felled: 'The Storm Walker came back to the Table, and the riders of the valley brought him down with you.',
 };
 
 /** The first of each find, in the song's words (data/finds.ts FIND_KINDS). */

@@ -98,6 +98,8 @@ export const SPAWNS: SpawnGroup[] = [
   // in the open below the valley mouth, clear of the spruce: this fight is won from the saddle
   { id: 'q_courier_raiders', enemy: 'raider', count: 4, x: -20, z: -62, radius: 10, respawn: 60, whenStep: 'mq_courier:2' },
   { id: 'q_storm_walker', enemy: 'storm_walker', count: 1, poi: 'storm_ground', radius: 6, respawn: 0, whenFlag: 'storm:summon', unlessFlag: 'storm:broken' },
+  // the sixth call (order 8.7): after the Khan the Storm Walker walks again on the Table, at 20
+  { id: 'hap_storm_walker', enemy: 'storm_walker_20', count: 1, poi: 'storm_ground', radius: 6, respawn: 0, whenStep: 'hap_storm_walker:0' },
   { id: 'hap_wolf_raid', enemy: 'wolf', count: 4, poi: 'corral', radius: 14, respawn: 0, whenStep: 'hap_wolf_raid:0' },
   { id: 'hap_stampede', enemy: 'raider_rider', count: 3, poi: 'herd_range', radius: 24, respawn: 0, whenStep: 'hap_stampede:0' },
   { id: 'hap_caravan', enemy: 'raider', count: 4, x: 118, z: 2, radius: 12, respawn: 0, whenStep: 'hap_caravan:0' },

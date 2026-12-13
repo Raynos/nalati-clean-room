@@ -16,9 +16,14 @@
 //
 // Until chapter 12 is built (order 7.7) the move is begun only by a door fixture (tools/fixtures: move-down) through
 // Game.startJob('move').
+//
+// The summer's moves (order 8.7; src/play/summer-camp.ts) are staged here too, under their own blob (summer.ts
+// SUMMER_BLOB): up to the high camp and back down, calm. Each puts away the move staged before it (dispose), so the
+// camp's beasts stand once, where the camp is.
 
 import { type SiteId, currentSite, setSite } from '../game/site.ts';
-import { MoveDown, MOVE, MARES, roadCamp, type MoveSave, type MoveWorld, type Via } from '../game/move.ts';
+import { DOWN, MoveDown, MOVE, MARES, roadCamp, tripOf, type MoveSave, type MoveWorld, type Trip, type Via } from '../game/move.ts';
+import { SUMMER_BLOB } from '../game/summer.ts';
 import type { HorseCoat } from '../actors/horse-body.ts';
 import { HorseHerd } from '../actors/horse-herd.ts';
 import { newAnim } from '../actors/quadruped.ts';
@@ -84,6 +89,7 @@ export interface MoveGame {
   cast: {
     horse(at: { x: number; z: number; yaw?: number }, coat?: HorseCoat, tacked?: boolean): Promise<HorseMember>;
     person(name: string, at: { x: number; z: number; yaw?: number }, o?: { on?: HorseMember | null }): Promise<PersonMember>;
+    remove(m: HorseMember | PersonMember): void;
   };
   logic: { getBlob<T>(key: string): T | undefined; setBlob(key: string, value: unknown): void; keep(key: string, value: string, days: number): void; kept(key: string): string | undefined; hasFlag(flag: string): boolean };
   director: { setSite(site: SiteId): void };
@@ -109,11 +115,19 @@ const SIGN: Record<'brink' | 'behind' | 'storm', (names: string) => [string, str
   storm: (n) => ['The river is up', n ? `Gather ${n} before the camp reaches it` : 'Bring them all to the water together'],
 };
 
-/** Begin the move (a fresh one by a crossing, or the one the save keeps) and stage it. */
-export async function startMoveJob(game: MoveGame, o: { seed?: number; via?: Via; kept?: MoveSave | null } = {}): Promise<StagedMove> {
+/**
+ * Begin the move (a fresh one by a crossing, or the one the save keeps) and stage it. `trip`: a summer's move (order
+ * 8.7; the move down when none); `arrive`: the camp went without the player, and is staged in at the camp it went to.
+ */
+export async function startMoveJob(game: MoveGame, o: { seed?: number; via?: Via; kept?: MoveSave | null; trip?: Trip; arrive?: boolean } = {}): Promise<StagedMove> {
   const { player, steed, world, cast, logic } = game;
   const kept = o.kept ?? null;
   const via: Via = kept?.via ?? o.via ?? 'bridge';
+  const trip = kept ? tripOf(kept) : o.trip ?? DOWN;
+  /** its blob in the save: chapter 12's move keeps its own ('move', read by the chapter and the parley) */
+  const blob = trip.kind === 'summer' ? SUMMER_BLOB : 'move';
+  /** what is staged, put away when the next move is (a summer's move, order 8.7) */
+  const members: Array<HorseMember | PersonMember> = [];
   const job = new MoveDown({
     physics: game.physics,
     ground: (x, z) => world.ground(x, z),
@@ -122,8 +136,9 @@ export async function startMoveJob(game: MoveGame, o: { seed?: number; via?: Via
     tall: (x, z) => world.surface(x, z).tall,
     scent: (fx, fz, tx, tz) => game.weather.field.scentFactor(fx, fz, tx, tz),
     light: () => (world.sky.phase === 'night' ? 0.7 : 1),
-  }, via, kept?.seed ?? o.seed ?? 1);
+  }, via, kept?.seed ?? o.seed ?? 1, trip);
   if (kept) job.load(kept);
+  else if (o.arrive) job.arrive();
   const names = new Map(MARES.map((m) => [m.name, m]));
 
   // on the phone the far horses are the herd's body (FAR_PHONE): one instanced herd bare, one in tack
@@ -169,6 +184,7 @@ export async function startMoveJob(game: MoveGame, o: { seed?: number; via?: Via
     const a = h.animal;
     const coat = MARE_COATS[(h.dam || h.id).split(':')[1]];
     const m = await cast.horse({ x: a.x, z: a.z, yaw: a.yaw }, coat, false);
+    members.push(m);
     if (h.dam) m.body.root.scale.setScalar(FOAL);
     farOf.push({ m, herd: 'bare', coat, scale: h.dam ? FOAL : 1, shown: () => h.state !== 'lost' });
     m.mind = (b) => {
@@ -186,6 +202,7 @@ export async function startMoveJob(game: MoveGame, o: { seed?: number; via?: Via
   for (const l of job.loads) {
     const coat = PACK_COATS[packs.length % PACK_COATS.length];
     const m = await cast.horse({ x: l.x, z: l.z, yaw: l.yaw }, coat, true);
+    members.push(m);
     // (his load on his back: the felts, the lattice and poles, the door and crown ring, the anvil, the chests)
     carried.push(packLoad(m.body, l.what, (packs.length * 0.37) % 1));
     farOf.push({ m, herd: 'tack', coat, scale: 1, shown: () => l.state !== 'lost' });
@@ -213,7 +230,7 @@ export async function startMoveJob(game: MoveGame, o: { seed?: number; via?: Via
       b.yaw = q.yaw;
       b.speed = q.speed;
     };
-    await cast.person('far-rider', { x: s.x, z: s.z, yaw: q.yaw }, { on: horse });
+    members.push(horse, await cast.person('far-rider', { x: s.x, z: s.z, yaw: q.yaw }, { on: horse }));
   }
 
   const place = (): void => {
@@ -246,7 +263,7 @@ export async function startMoveJob(game: MoveGame, o: { seed?: number; via?: Via
     game.rig.pitch = -0.12;
   };
 
-  const keep = (): void => logic.setBlob('move', job.save());
+  const keep = (): void => logic.setBlob(blob, job.save());
   // the blob at once: the storm comes in with the move (the weather reads it)
   keep();
   let keepT = 0, seen = job.events.length, phase = job.phase, unloaded = false;
@@ -280,10 +297,11 @@ export async function startMoveJob(game: MoveGame, o: { seed?: number; via?: Via
         else if (e.type === 'leave') game.hud.banner('The camp moves', e.lost.length ? `${e.lost.length} loads left behind` : 'Everything is roped', '', false);
         else if (e.type === 'done') {
           const s = job.save();
-          // the camp stands at the road camp from now on (order 6.4's one site, kept in the save)
-          setSite(game.logic, 'road');
-          game.director.setSite('road');
-          game.hud.banner('The road camp', `${s.mares.length} mares brought down`, s.mares.filter((n) => names.has(n)).join(', '), true);
+          // the camp stands where it went from now on (order 6.4's one site, kept in the save)
+          setSite(game.logic, trip.to);
+          game.director.setSite(trip.to);
+          if (trip.kind === 'summer') game.hud.banner(trip.to === 'high' ? 'The high camp' : 'The road camp', 'The camp is in', `${s.mares.length} mares ${trip.to === 'high' ? 'up on the Sky Meadow' : 'down by the bridge'}`, true);
+          else game.hud.banner('The road camp', `${s.mares.length} mares brought down`, s.mares.filter((n) => names.has(n)).join(', '), true);
         }
       }
       // the camp stays (order 8.4: the flag camp:stays, set when the Khan falls): the loads come off their beasts and
@@ -293,9 +311,10 @@ export async function startMoveJob(game: MoveGame, o: { seed?: number; via?: Via
         unloaded = true;
         for (const m of packs) m.body.setTack(false);
         for (const c of carried) c.visible = false;
-        if (currentSite(logic) !== 'road') {
-          setSite(logic, 'road');
-          game.director.setSite('road');
+        // (a summer's move stands it where it went; chapter 12's, at the road camp until the summer moves it, 8.7)
+        if (currentSite(logic) !== trip.to && (trip.kind === 'summer' || !logic.getBlob(SUMMER_BLOB))) {
+          setSite(logic, trip.to);
+          game.director.setSite(trip.to);
         }
       }
       keepT += dt;
@@ -308,6 +327,8 @@ export async function startMoveJob(game: MoveGame, o: { seed?: number; via?: Via
     dispose() {
       job.dispose();
       if (farHerds) for (const h of [farHerds.bare, farHerds.tack]) h.mesh.removeFromParent();
+      for (const m of members) cast.remove(m);
+      members.length = 0;
     },
   };
 }

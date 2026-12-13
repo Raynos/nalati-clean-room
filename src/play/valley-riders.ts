@@ -9,7 +9,8 @@
 //
 // At a call the nearest rider within reach leaves his day and takes the flank the player is not on: the other
 // side of the call's line (where the flock is going, the herd running, the road the caravan is on), and holds
-// it, crossing over if the player does, until the call is over. Then he rides back into his day.
+// it, crossing over if the player does, until the call is over. Then he rides back into his day. For the Storm
+// Walker's call (order 8.7) the riders gather instead: the nearest few each take a place on a ring round him.
 
 import { RACE_ROUTES } from './riding.ts';
 import { ROADS } from '../world/layout.ts';
@@ -67,7 +68,15 @@ export const CALL_LINE: Record<string, [number, number]> = {
   hap_caravan: [1, 0],
   hap_storm_front: [-36, -22],
   hap_ghost_procession: [1, -0.4],
+  hap_storm_walker: [1, 0],
 };
+
+/**
+ * The sixth call (order 8.7): the Storm Walker on the Table. The riders do not take a flank: the nearest `n` within
+ * reach gather round him, each at his own place on a ring `r` m out (wider than the giant's sweep), facing in, and
+ * hold it while the call is up.
+ */
+export const GATHER = { n: 4, r: 30, reach: 600 };
 
 /** How long his answer to a gesture shows, seconds. */
 export const ANSWER_S = 3.2;
@@ -648,6 +657,8 @@ export class ValleyRiders {
   readonly days: Leg[][];
   /** the call being answered: its frame each frame, and who holds the flank */
   private callOn: { id: string; frame: () => CallFrame | null; rider: number } | null = null;
+  /** the riders gathered round a call (the Storm Walker's, order 8.7): its middle, while it is up, and who */
+  private gathering: { id: string; x: number; z: number; on: () => boolean; riders: number[] } | null = null;
   /** a rider off his day (at a call, or riding back into it) */
   private free: Array<Free | null>;
   /** a rider held at a place (the board of the ten, a test): standing there, in the saddle or on foot */
@@ -772,6 +783,31 @@ export class ValleyRiders {
     return n.def.id;
   }
 
+  /**
+   * The riders gather for a call (the Storm Walker's, order 8.7): the `n` nearest in the valley within reach who are
+   * not racing nor at another call leave their days and each rides to his place on a ring round (x, z), and holds it
+   * while `on()` says the call is up. Returns their ids.
+   */
+  gather(id: string, x: number, z: number, on: () => boolean, n = GATHER.n, reach = GATHER.reach): string[] {
+    const near = this.now
+      .map((r, i) => ({ i, d: Math.hypot(r.x - x, r.z - z), r }))
+      .filter((q) => q.r.present && q.r.doing !== 'race' && q.r.doing !== 'start' && q.r.doing !== 'call' && q.d < reach && !this.pins[q.i])
+      .sort((a, b) => a.d - b.d)
+      .slice(0, n);
+    if (!near.length) return [];
+    for (const { i, r } of near) {
+      this.free[i] = { x: r.hx, z: r.hz, yaw: r.hyaw, speed: r.speed };
+      r.answer = { kind: 'whip', line: r.def.flank, t: 0 };
+    }
+    this.gathering = { id, x, z, on, riders: near.map((q) => q.i) };
+    return near.map((q) => q.r.def.id);
+  }
+
+  /** Those gathered for a call (empty: none). */
+  get gathered(): RiderNow[] {
+    return this.gathering ? this.gathering.riders.map((i) => this.now[i]) : [];
+  }
+
   /** The call is over: its rider rides back into his day. */
   endCall(id?: string): void {
     if (!this.callOn || (id && this.callOn.id !== id)) return;
@@ -833,6 +869,8 @@ export class ValleyRiders {
     const c = this.callOn;
     const f = c ? c.frame() : null;
     if (c && !f) this.callOn = null;
+    if (this.gathering && !this.gathering.on()) this.gathering = null;
+    const g = this.gathering;
     for (let i = 0; i < this.now.length; i++) {
       const n = this.now[i];
       if (n.answer) {
@@ -862,8 +900,15 @@ export class ValleyRiders {
       }
       // off his day: to the flank, or back to where his day has got to
       let tx: number, tz: number, pace: number;
-      const onCall = !!(this.callOn && this.callOn.rider === i && f);
-      if (onCall) {
+      const k = g ? g.riders.indexOf(i) : -1;
+      const onCall = !!(this.callOn && this.callOn.rider === i && f) || k >= 0;
+      if (k >= 0) {
+        // his place on the ring round the call, the ring turned so the first stands between the call and the camp
+        const a = (k / g!.riders.length) * Math.PI * 2 + 2.4;
+        tx = g!.x + Math.cos(a) * GATHER.r;
+        tz = g!.z + Math.sin(a) * GATHER.r;
+        pace = CALL.gallop;
+      } else if (onCall) {
         const fl = ValleyRiders.flankOf(f!, px, pz);
         tx = fl.x;
         tz = fl.z;
@@ -888,6 +933,11 @@ export class ValleyRiders {
         turn = Math.atan2(Math.sin(turn), Math.cos(turn));
         const most = CALL.turn * dt * (free.speed < 3 ? 2.5 : 1);
         free.yaw += Math.max(-most, Math.min(most, turn));
+      } else if (k >= 0) {
+        // at his place on the ring he turns to face the call
+        let turn = Math.atan2(g!.x - free.x, g!.z - free.z) - free.yaw;
+        turn = Math.atan2(Math.sin(turn), Math.cos(turn));
+        free.yaw += Math.max(-CALL.turn * dt, Math.min(CALL.turn * dt, turn));
       }
       const step = Math.min(free.speed * dt, d);
       free.x += Math.sin(free.yaw) * step;
