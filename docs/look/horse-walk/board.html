@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The horse's walk: the bake-off board (order 2.8)</title>
+<style>
+  body { background: #16171a; color: #e8e4dc; font: 15px/1.45 system-ui, sans-serif; margin: 24px; }
+  h1 { font-size: 22px; margin: 0 0 6px; }
+  h2 { font-size: 18px; margin: 32px 0 8px; border-top: 1px solid #333; padding-top: 16px; }
+  h3 { font-size: 14px; margin: 14px 0 4px; color: #b8b2a6; font-weight: 600; }
+  p { max-width: 70ch; color: #c9c3b8; }
+  img, video { display: block; max-width: 100%; border-radius: 4px; }
+  .flip { transform: scaleX(-1); }
+  .row { display: flex; gap: 16px; align-items: flex-start; flex-wrap: wrap; }
+  .row > div { flex: 1 1 360px; }
+  .missing { color: #c98; font-size: 13px; }
+</style>
+</head>
+<body>
+<h1>The horse's walk: route-1 and route-2</h1>
+<p>Each walk is on the same horse, ground and lens, in the running game under hand P.
+Side-on, each picture is matched to the plate's frame above it: the same hind foot is as far through its stride.
+The plate is shown turned round, so both horses face left. The references come from
+<code>nalati-side/refs</code>. Run <code>node tools/horse/motion/board.mjs --refs</code> to copy them into
+<code>refs/</code> here. They are never committed.</p>
+
+<h2>route-1</h2>
+<h3>Reference: Muybridge, plate 574, a walk (1887), frames 1, 4, 7 … 22</h3>
+<img src="refs/muybridge-574.jpg" alt="plate 574" onerror="this.outerHTML='<p class=missing>refs/muybridge-574.jpg is not here: run board.mjs --refs</p>'">
+<h3>route-1, side-on, at the same phases</h3>
+<img src="route-1-side.jpg" alt="route-1 side-on strip">
+<div class="row">
+  <div><h3>route-1, side-on clip</h3><video src="route-1-side.mp4" controls loop muted playsinline></video></div>
+</div>
+<div class="row">
+  <div><h3>route-1, three-quarter, a quarter of a stride apart</h3><img src="route-1-three.jpg" alt="route-1 three-quarter strip"></div>
+  <div><h3>route-1, three-quarter clip</h3><video src="route-1-three.mp4" controls loop muted playsinline style="max-height:640px"></video></div>
+  <div><h3>Reference: wild horses walking</h3>
+    <img src="refs/wild-walk-sage.jpg" alt="wild horses walking" onerror="this.outerHTML='<p class=missing>refs/wild-walk-sage.jpg is not here: run board.mjs --refs</p>'">
+    <video src="refs/wild-walk-sage.mp4" controls loop muted playsinline></video></div>
+</div>
+
+<h2>route-2</h2>
+<h3>Reference: Muybridge, plate 574, a walk (1887), frames 1, 4, 7 … 22</h3>
+<img src="refs/muybridge-574.jpg" alt="plate 574" onerror="this.outerHTML='<p class=missing>refs/muybridge-574.jpg is not here: run board.mjs --refs</p>'">
+<h3>route-2, side-on, at the same phases</h3>
+<img src="route-2-side.jpg" alt="route-2 side-on strip">
+<div class="row">
+  <div><h3>route-2, side-on clip</h3><video src="route-2-side.mp4" controls loop muted playsinline></video></div>
+</div>
+<div class="row">
+  <div><h3>route-2, three-quarter, a quarter of a stride apart</h3><img src="route-2-three.jpg" alt="route-2 three-quarter strip"></div>
+  <div><h3>route-2, three-quarter clip</h3><video src="route-2-three.mp4" controls loop muted playsinline style="max-height:640px"></video></div>
+  <div><h3>Reference: wild horses walking</h3>
+    <img src="refs/wild-walk-sage.jpg" alt="wild horses walking" onerror="this.outerHTML='<p class=missing>refs/wild-walk-sage.jpg is not here: run board.mjs --refs</p>'">
+    <video src="refs/wild-walk-sage.mp4" controls loop muted playsinline></video></div>
+</div>
+</body>
+</html>
