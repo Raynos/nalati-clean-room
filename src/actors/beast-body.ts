@@ -24,7 +24,9 @@
 
 import * as THREE from 'three';
 import type { Engine } from '../core/engine.ts';
+import { G as GLOBALS } from '../gfx/globals.ts';
 import type { BodyCoat } from './body-material.ts';
+import { loadPeltMaps, peltDepth, peltMaterial, type PeltCoat, type PeltMaps } from './pelt-material.ts';
 import { SkinBody, loadBodyFile, type BodyFile } from './skin-body.ts';
 
 export interface BeastGait {
@@ -58,6 +60,15 @@ export interface BeastKind {
   /** the head's carriage, rad a neck bone: grazing, alert */
   graze: number[];
   alert: number[];
+  /** how it carries its head when nothing has its eye, rad a neck bone (none: as its file has it) */
+  carry?: number[];
+  /**
+   * the shoulder's glide: a fore leg's top joint slides fore and aft with its foot, as the blade it hangs from swings
+   * over the ribs (the share of the foot's way it goes, and the most, m), and the most the trunk sinks into a stride, m
+   */
+  glide?: { share: number; most: number; sink: number };
+  /** how big it is beside the kind it was made from (1: it is that kind) */
+  size?: number;
   /** how the tail is carried at rest and at a run, rad a bone */
   tailRest: number;
   tailRun: number;
@@ -92,22 +103,33 @@ export const SHEEP: BeastKind = {
 export const WOLF: BeastKind = {
   name: 'wolf',
   gaits: [
-    { speed: 1.3, stride: 1.05, duty: 0.62, down: [0.25, 0.75, 0, 0.5], lift: 0.05, bounce: 0.006, beats: 2, flex: 0 },
-    { speed: 3.2, stride: 1.6, duty: 0.45, down: [0.5, 0, 0, 0.5], lift: 0.07, bounce: 0.012, beats: 2, flex: 0.03 },
-    { speed: 9.0, stride: 3.0, duty: 0.26, down: [0.58, 0.48, 0, 0.1], lift: 0.16, bounce: 0.04, beats: 1, flex: 0.3 },
+    { speed: 1.3, stride: 0.92, duty: 0.62, down: [0.25, 0.75, 0, 0.5], lift: 0.05, bounce: 0.006, beats: 2, flex: 0 },
+    { speed: 3.2, stride: 1.3, duty: 0.45, down: [0.5, 0, 0, 0.5], lift: 0.07, bounce: 0.012, beats: 2, flex: 0.03 },
+    { speed: 9.0, stride: 3.0, duty: 0.2, down: [0.58, 0.48, 0, 0.1], lift: 0.16, bounce: 0.04, beats: 1, flex: 0.3 },
   ],
   comfort: 0.12,
   neck: ['neck1', 'neck2', 'head'],
   tail: ['tail1', 'tail2', 'tail3', 'tail4'],
-  cannon: { follow: [0.8, 0.55], fold: [1.3, 0.7] },
+  cannon: { follow: [0.8, 0.55], fold: [0.85, 0.6] },
   graze: [0.9, 0.4, 0.1],
   alert: [-0.42, -0.22, 0.34],
+  carry: [0.2, 0.1, -0.2],
+  glide: { share: 0.34, most: 0.09, sink: 0.06 },
   tailRest: 0,
   tailRun: 0.42,
   earTurn: 0.75,
   earBack: 0.9,
-  lie: { drop: 0.415, fore: [-1.05, 1.5, 1.52], hind: [1.2, -1.235, 1.5], neck: [0.5, 0.05, -0.3], pitch: 0 },
+  lie: { drop: 0.4, fore: [-0.95, 1.5, 1.52], hind: [1.05, -1.3, 1.5], neck: [0.5, 0.05, -0.3], pitch: 0 },
   crouch: { drop: 0.15, blades: 0.045, neck: [0.5, 0.05, -0.38] },
+};
+
+/** The coats a wolf wears, by an enemy's look (src/game/data/enemies.ts). Quiet colours: the light makes them rich. */
+export const WOLF_COATS: Record<string, PeltCoat> = {
+  grey: { coat: 0x8d8678, points: 0x2a2623, white: 0xdbd3c0, warm: 0xb08556 },
+  yearling: { coat: 0x9d937f, points: 0x3d3630, white: 0xe2dac6, warm: 0xb5844f },
+  dusk: { coat: 0x5f564d, points: 0x191513, white: 0xb3a892, warm: 0x7a5232 },
+  silver: { coat: 0xb9b6ac, points: 0x55524f, white: 0xe9e5da, warm: 0xb4a184 },
+  blue: { coat: 0x687388, points: 0x20263a, white: 0xc3cad6, warm: 0x5f6f8f },
 };
 
 export interface BeastIn {
@@ -129,6 +151,47 @@ export interface BeastIn {
   lie?: number;
   /** 0..1 the crouch of a stalk (a kind that can) */
   crouch?: number;
+  /** how big it is drawn (1 its file's own size) */
+  scale?: number;
+  /** below 0 the haunches sink and the forehand comes up (gathering to spring); above 0 it rears, nose up (a leap, a howl) */
+  rear?: number;
+  /** 0..1 the bite: the jaws open and the head goes out to it */
+  act?: number;
+  /** 0..1 lips drawn and ears flat */
+  snarl?: number;
+  /** 0..1 the head thrown up to howl */
+  howl?: number;
+  /** off the ground: the legs reach out fore and aft and hold no footfall */
+  air?: boolean;
+  /** 0..1 fallen on its side */
+  dead?: number;
+}
+
+/** What a furred body is made with besides its near file: its further levels (same skeleton) and its maps. */
+export interface BeastMore {
+  levels?: BodyFile[];
+  maps?: PeltMaps | null;
+}
+/** how far the lens is when the middle and the far body take over, m (for a body of its file's own size) */
+const LEVEL_AT = [16, 48];
+const _geo = new WeakMap<BodyFile, THREE.BufferGeometry>();
+/** A furred body's geometry: the hide's and the fur's texture places with the mask (skin-body.ts keeps one or the other). */
+function peltGeometry(file: BodyFile): THREE.BufferGeometry {
+  let geo = _geo.get(file);
+  if (!geo) {
+    const glb = file.glb;
+    geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(glb.position, 3));
+    geo.setAttribute('normal', new THREE.BufferAttribute(glb.normal, 3));
+    geo.setAttribute('uv', new THREE.BufferAttribute(glb.uv!, 2));
+    geo.setAttribute('uv2', new THREE.BufferAttribute(glb.uv2!, 2));
+    geo.setAttribute('aColor', new THREE.BufferAttribute(glb.color, 4));
+    geo.setAttribute('skinIndex', new THREE.BufferAttribute(glb.joints, 4));
+    geo.setAttribute('skinWeight', new THREE.BufferAttribute(glb.weights, 4));
+    geo.setIndex(new THREE.BufferAttribute(glb.index, 1));
+    _geo.set(file, geo);
+  }
+  return geo;
 }
 
 type V2 = [number, number];
@@ -190,6 +253,13 @@ const damp = (k: number, dt: number): number => 1 - Math.exp(-k * dt);
 const FEET = ['f_L', 'f_R', 'h_L', 'h_R'];
 /** how much of a leg's slack (bent at rest to straight) a stride may use, and how much of the stance's half-length it must hold */
 const SINK = { give: 0.55, reach: 1.0 };
+/** the bite and the howl: what each bone of the neck turns by, rad */
+const BITE = [0.16, 0.06, -0.3];
+const HOWL = [-0.42, -0.32, -0.42];
+/** gathered to spring: the head stays on what it will spring at as the forehand comes up */
+const GATHER = [0.06, 0.04, 0.16];
+/** fallen on its side: the trunk's height, its roll, and what each leg's bones are drawn up by (fore, hind), rad */
+const DEAD = { y: 0.13, roll: 1.42, fore: [0.35, 0.25, 0.3], hind: [-0.3, 0.3, -0.25] };
 
 export class BeastBody extends SkinBody {
   readonly kind: BeastKind;
@@ -224,10 +294,18 @@ export class BeastBody extends SkinBody {
   private lookYaw = 0;
   private lookPitch = 0;
   private carry = new Float32Array(3);
+  /** how far each fore leg's top joint has slid, m (left, right) */
+  private glideAt = [0, 0];
   private seed: number;
+  /** a furred body's levels, nearest first, and which is drawn */
+  private levels: THREE.BufferGeometry[] = [];
+  level = 0;
+  /** triangles of each level */
+  readonly counts: number[] = [];
 
-  constructor(file: BodyFile, engine: Engine | null, kind: BeastKind, coat?: BodyCoat, seed = 0) {
+  constructor(file: BodyFile, engine: Engine | null, kind: BeastKind, coat?: BodyCoat | PeltCoat, seed = 0, more: BeastMore = {}) {
     super(file, engine, coat);
+    if (file.extras.pelt && file.glb.uv && file.glb.uv2) this.fur(file, engine, coat, more);
     this.kind = kind;
     this.seed = seed;
     this.time = seed * 17.3;
@@ -256,6 +334,41 @@ export class BeastBody extends SkinBody {
     this.downAt.set(kind.gaits[0].down);
   }
 
+  /** A furred body: its own material and geometry in place of the plain ones, and its further levels. */
+  private fur(file: BodyFile, engine: Engine | null, coat: BodyCoat | PeltCoat | undefined, more: BeastMore): void {
+    const files = [file, ...(more.levels ?? []).filter((f) => f.glb.uv && f.glb.uv2 && f.glb.bones.length === file.glb.bones.length)];
+    this.levels = files.map(peltGeometry);
+    for (const f of files) this.counts.push(f.glb.index.length / 3);
+    const mat = peltMaterial(coat ?? WOLF_COATS.grey, more.maps ?? null);
+    for (const m of this.materials) m.dispose();
+    // (the base made a plain body's material; this is the body's one material from here)
+    const self = this as unknown as { material: THREE.ShaderMaterial; materials: THREE.ShaderMaterial[] };
+    self.material = mat;
+    self.materials = [mat];
+    this.mesh.material = mat;
+    this.mesh.geometry = this.levels[0];
+    if (engine) {
+      engine.removeShadow(this.mesh);
+      engine.castShadow(this.mesh, peltDepth(), (proxy) => {
+        proxy.geometry = this.mesh.geometry;
+      });
+    }
+  }
+
+  /** The coat's colours (a furred body's four). */
+  setCoat(coat: BodyCoat | PeltCoat): void {
+    super.setCoat(coat);
+    const warm = (coat as PeltCoat).warm, u = this.material.uniforms.uWarm;
+    if (u && warm !== undefined) (u.value as THREE.Color).set(warm);
+  }
+
+  /** A flash of white over it (a blow landed), 0..1, and how much of it is there, 0..1 (it comes and goes as a dissolve). */
+  show(flash: number, opacity: number): void {
+    const u = this.material.uniforms;
+    if (u.uTint) (u.uTint.value as THREE.Vector4).set(1, 1, 1, clamp(flash, 0, 1) * 0.7);
+    if (u.uOpacity) u.uOpacity.value = clamp(opacity, 0, 1);
+  }
+
   /** Put every foot under it where it stands (a body moved as one piece: a turntable, a teleport). */
   warp(): void {
     this.lastX = NaN;
@@ -276,12 +389,31 @@ export class BeastBody extends SkinBody {
     this.time += dt;
     const sy = Math.sin(o.yaw), cy = Math.cos(o.yaw);
     const ground = o.ground;
-    const lie = K.lie ? clamp(o.lie ?? 0, 0, 1) : 0;
+    const dead = clamp(o.dead ?? 0, 0, 1);
+    const lie = K.lie ? clamp(o.lie ?? 0, 0, 1) * (1 - dead) : 0;
     const crouch = K.crouch ? clamp(o.crouch ?? 0, 0, 1) * (1 - lie) : 0;
+    const S = o.scale ?? 1;
+    const rear = clamp(o.rear ?? 0, -1, 1), sink = Math.max(0, -rear), rise = Math.max(0, rear);
+    const act = clamp(o.act ?? 0, 0, 1), snarl = clamp(o.snarl ?? 0, 0, 1), howl = clamp(o.howl ?? 0, 0, 1);
+    const air = !!o.air && dead < 0.5;
+    if (this.levels.length > 1) {
+      // the level by how far the lens is, held a little so it does not flutter at the line
+      const d = Math.hypot(GLOBALS.uCamPos.value.x - o.x, GLOBALS.uCamPos.value.y - o.y, GLOBALS.uCamPos.value.z - o.z) / S;
+      let lv = this.level;
+      while (lv < this.levels.length - 1 && d > LEVEL_AT[lv] * 1.08) lv++;
+      while (lv > 0 && d < LEVEL_AT[lv - 1] * 0.92) lv--;
+      // the phone tier draws no body at its nearest level (the dense coat): the middle one is its nearest
+      if (GLOBALS.uDetail.value < 0.5) lv = Math.max(lv, 1);
+      if (lv !== this.level || this.mesh.geometry !== this.levels[lv]) {
+        this.level = lv;
+        this.mesh.geometry = this.levels[lv];
+        if (this.material.uniforms.uShort) this.material.uniforms.uShort.value = lv === 0 ? 0 : lv === 1 ? 0.6 : 1;
+      }
+    }
 
     // ---- how it was moved
     let dist = 0;
-    const fresh = !Number.isFinite(this.lastX) || Math.hypot(o.x - this.lastX, o.z - this.lastZ) > 3;
+    const fresh = !Number.isFinite(this.lastX) || Math.hypot(o.x - this.lastX, o.z - this.lastZ) > 3 * S;
     if (!fresh) {
       const dx = o.x - this.lastX, dz = o.z - this.lastZ;
       dist = Math.hypot(dx, dz);
@@ -301,8 +433,9 @@ export class BeastBody extends SkinBody {
     this.lastX = o.x;
     this.lastZ = o.z;
     this.lastYaw = o.yaw;
-    const v = this.speed;
-    const moving = v > 0.06 && lie < 0.5;
+    // (its stride is worked out at its file's own size: a small one strides as a small one does)
+    const v = this.speed / S;
+    const moving = v > 0.06 && lie < 0.5 && dead < 0.2 && !air;
     this.stood = moving ? 0 : Math.min(1, this.stood + dt * 3);
 
     // ---- the gait: its number, its measures at this speed, and each foot's place in the stride
@@ -315,11 +448,11 @@ export class BeastBody extends SkinBody {
     if (this.pace === 1 && g < 1.44) this.pace = 0;
     const lo = clamp(Math.floor(g) - 1, 0, 2), hi = clamp(lo + 1, 0, 2), k = clamp(g - 1 - lo, 0, 1);
     const duty = mix(G[lo].duty, G[hi].duty, k);
-    const lift = mix(G[lo].lift, G[hi].lift, k) * sstep(0, 0.5, g);
+    const lift = mix(G[lo].lift, G[hi].lift, k) * sstep(0, 0.5, g) * S;
     const bounceA = mix(G[lo].bounce, G[hi].bounce, k) * sstep(0.2, 1, g);
     const flexA = mix(G[lo].flex, G[hi].flex, k);
     const beats = G[this.pace].beats;
-    const stride = this.strideAt(v);
+    const stride = this.strideAt(v) * S;
     for (let f = 0; f < 4; f++) {
       // a change of gait slides each foot's place in the stride the short way round
       const d = G[this.pace].down[f] - this.downAt[f];
@@ -336,30 +469,39 @@ export class BeastBody extends SkinBody {
       for (const L of this.legs) {
         const h = L.C[0] - L.F[0], z0 = Math.abs(L.F[1] - L.C[1]);
         const d0 = Math.hypot(h, z0), most = d0 + (L.a + L.b + L.c - d0) * SINK.give;
-        need = Math.max(need, h - Math.sqrt(Math.max(0.01, most * most - (z0 + reach * SINK.reach) ** 2)));
+        const glide = K.glide && !L.hind ? Math.min(K.glide.most, (reach / S) * K.glide.share) : 0;
+        need = Math.max(need, h - Math.sqrt(Math.max(0.01, most * most - (z0 + (reach / S) * SINK.reach - glide) ** 2)));
       }
+      if (K.glide) need = Math.min(need, K.glide.sink);
     }
     this.sink += (Math.max(0, need) - this.sink) * damp(6, dt);
-    const drop = lie * (K.lie?.drop ?? 0) + crouch * (K.crouch?.drop ?? 0) + this.sink * (1 - lie);
+    const drop = lie * (K.lie?.drop ?? 0) + crouch * (K.crouch?.drop ?? 0) + this.sink * (1 - lie) + sink * 0.07;
     const bounce = bounceA * Math.cos(ph * Math.PI * 2 * beats + 0.6);
     const gather = flexA * Math.sin(ph * Math.PI * 2 + 0.9);
     // the slope under it, fore to hind
     let slope = 0, mid = o.y;
     const fl = this.legs[0], hl = this.legs[2];
     if (ground) {
-      const hf = ground(o.x + sy * fl.sz, o.z + cy * fl.sz), hh = ground(o.x + sy * hl.sz, o.z + cy * hl.sz);
-      slope = Math.atan2(hf - hh, fl.sz - hl.sz);
+      const hf = ground(o.x + sy * fl.sz * S, o.z + cy * fl.sz * S), hh = ground(o.x + sy * hl.sz * S, o.z + cy * hl.sz * S);
+      slope = Math.atan2(hf - hh, (fl.sz - hl.sz) * S);
       mid = hh + ((hf - hh) * -hl.sz) / (fl.sz - hl.sz);
+      // (off the ground it is where it was put)
+      if (air || o.y - mid > 0.3 * S) { mid = o.y; slope = 0; }
     }
     this.pitch += (slope - this.pitch) * (fresh ? 1 : damp(8, dt));
     const graze = clamp(o.graze ?? 0, 0, 1) * (1 - lie);
     const alert = clamp(o.alert ?? 0, 0, 1);
     this.root.position.set(o.x, mid, o.z);
     this.root.rotation.set(-this.pitch, o.yaw, 0, 'YXZ');
+    this.root.scale.setScalar(S);
     const lean = clamp(-this.turn * v * 0.035, -0.3, 0.3);
     const root = B[this.iRoot], rr = this.rest[this.iRoot];
-    root.position.set(rr.x, rr.y - drop + bounce, rr.z);
-    root.rotation.set(graze * 0.05 + gather * 0.25 + lie * (K.lie?.pitch ?? 0), 0, lean, 'YXZ');
+    // fallen: over on its side (which, by its seed), its trunk down on the ground
+    const side = this.seed % 0.2 < 0.1 ? 1 : -1;
+    const fall = dead * dead * (3 - 2 * dead);
+    root.position.set(rr.x, mix(rr.y - drop + bounce, DEAD.y * (K.size ?? 1), fall), rr.z + act * 0.07 * (K.size ?? 1));
+    // gathering to spring the haunches sink and the forehand comes up; a leap or a howl rears him
+    root.rotation.set(graze * 0.05 + gather * 0.25 + lie * (K.lie?.pitch ?? 0) - sink * 0.15 - rise * 0.85, 0, lean + side * fall * DEAD.roll, 'YXZ');
     const bend = clamp(this.turn * 0.12, -0.25, 0.25);
     B[this.spine[0]].rotation.set(-gather, -bend, 0, 'YXZ');
     B[this.spine[1]].rotation.set(0, 0, 0);
@@ -368,7 +510,7 @@ export class BeastBody extends SkinBody {
     this.blades.forEach((i, s) => {
       const r = this.rest[i], p = this.rest[this.spine[2]];
       const load = this.feet[s].down ? 1 : 0;
-      B[i].position.set(r.x - p.x, r.y - p.y + (K.crouch?.blades ?? 0) * (crouch + lie * 0.7) + load * 0.008 * sstep(0.3, 1, g), r.z - p.z);
+      B[i].position.set(r.x - p.x, r.y - p.y + (K.crouch?.blades ?? 0) * (crouch + lie * 0.7 + sink * 0.5) + load * 0.008 * sstep(0.3, 1, g), r.z - p.z + this.glideAt[s] * 0.5);
     });
 
     // ---- the head: down to graze, up when alarmed, turned to what it looks at
@@ -388,21 +530,22 @@ export class BeastBody extends SkinBody {
     for (let i = 0; i < n; i++) {
       const cw = K.crouch ? crouch * K.crouch.neck[i] : 0;
       const lw = K.lie ? lie * K.lie.neck[i] : 0;
-      const want = graze * K.graze[i] + alert * (1 - graze) * K.alert[i] + cw + lw;
+      const easy = K.carry ? K.carry[i] * (1 - alert) * (1 - graze) * (1 - howl) * (1 - lie) : 0;
+      const want = graze * K.graze[i] + alert * (1 - graze) * K.alert[i] + easy + cw + lw + act * BITE[i] + howl * HOWL[i] + sink * GATHER[i] + fall * 0.12;
       this.carry[i] += (want - this.carry[i]) * damp(6, dt);
       const share = i === n - 1 ? 0.4 : 0.6 / (n - 1);
       B[this.neck[i]].rotation.set(this.carry[i] + (i === 0 ? nod + crop : 0) - this.lookPitch * share * (1 - graze), this.lookYaw * share * (1 - graze * 0.7), 0, 'YXZ');
     }
-    if (this.iJaw >= 0) B[this.iJaw].rotation.x = graze * (0.1 + 0.1 * Math.sin(this.time * 9 + this.seed * 5)) + sstep(2.2, 3, g) * 0.16;
+    if (this.iJaw >= 0) B[this.iJaw].rotation.x = Math.max(graze * (0.1 + 0.1 * Math.sin(this.time * 9 + this.seed * 5)) + sstep(2.2, 3, g) * 0.16, act * 0.62, snarl * 0.2, howl * 0.34, fall * 0.22);
     // ears: toward what it looks at; flat back at a run; a flick now and then
     const flick = Math.max(0, Math.sin(this.time * 1.3 + this.seed * 40) - 0.93) * 6;
     this.ears.forEach((i, s) => {
       const side = s === 0 ? 1 : -1;
-      const back = sstep(2.2, 3, g) * K.earBack;
+      const back = Math.max(sstep(2.2, 3, g), snarl, act, fall * 0.6) * K.earBack;
       B[i].rotation.set(back - alert * 0.12, clamp(this.lookYaw * 0.6, -0.9, 0.9) * K.earTurn + side * (flick * 0.5 - alert * 0.1), side * (alert * -0.12 + flick * 0.3), 'YXZ');
     });
     // the tail: carried out behind at a run, swinging with the stride
-    const tailUp = K.tailRest + sstep(1.6, 3, g) * K.tailRun + alert * 0.1 - lie * 0.1;
+    const tailUp = K.tailRest + sstep(1.6, 3, g) * K.tailRun + alert * 0.1 - lie * 0.1 + snarl * 0.25 + rise * 0.3;
     const wag = Math.sin(ph * Math.PI * 2 + 0.5) * 0.12 * sstep(0.3, 1.5, g) + Math.sin(this.time * 0.7 + this.seed * 3) * 0.04;
     this.tail.forEach((i, j) => B[i].rotation.set(-tailUp * (j === 0 ? 1 : 0.35), wag * (0.5 + j * 0.4) - bend * 0.5, 0, 'YXZ'));
 
@@ -414,7 +557,18 @@ export class BeastBody extends SkinBody {
     for (let f = 0; f < 4; f++) {
       const L = this.legs[f], F = this.feet[f];
       // under it: where the sole rests when it stands
-      const hx = o.x + cy * L.sx + sy * L.sz, hz = o.z - sy * L.sx + cy * L.sz;
+      const hx = o.x + (cy * L.sx + sy * L.sz) * S, hz = o.z + (-sy * L.sx + cy * L.sz) * S;
+      if (air) {
+        // off the ground: the fore legs reach out before it and the hind legs trail, and none holds a footfall
+        const out = (L.hind ? -0.2 : 0.16) * S;
+        F.x = hx + sy * out;
+        F.z = hz + cy * out;
+        F.y = o.y + (L.hind ? 0.05 : 0.16) * S;
+        F.down = false;
+        F.step = -1;
+        F.w = 0.5;
+        continue;
+      }
       if (fresh) {
         F.x = hx;
         F.z = hz;
@@ -460,7 +614,7 @@ export class BeastBody extends SkinBody {
           F.fy = F.y;
           F.fz = F.z;
           stepping++;
-        } else if (F.down && F.step < 0 && far > K.comfort && stepping === 0 && lie < 0.3) {
+        } else if (F.down && F.step < 0 && far > K.comfort * S && stepping === 0 && lie < 0.3 && dead < 0.1) {
           F.step = 0;
           F.down = false;
           F.fx = F.x;
@@ -474,7 +628,7 @@ export class BeastBody extends SkinBody {
           const gy = ground ? ground(hx, hz) : o.y;
           F.x = mix(F.fx, hx, e);
           F.z = mix(F.fz, hz, e);
-          F.y = mix(F.fy, gy, e) + 0.03 * Math.sin(Math.PI * F.step);
+          F.y = mix(F.fy, gy, e) + 0.03 * S * Math.sin(Math.PI * F.step);
           F.w = F.step;
           if (F.step >= 1) {
             F.step = -1;
@@ -492,8 +646,8 @@ export class BeastBody extends SkinBody {
       const fy = L.F[0], fz = L.F[1] - L.sz;
       const pr = this.rest[L.parent];
       _m.copy(B[L.parent].matrixWorld).multiply(_t.makeTranslation(-pr.x, -pr.y, -pr.z)).invert();
-      _v.set(F.x + sy * fz, F.y + fy, F.z + cy * fz).applyMatrix4(_m);
-      this.short[f] = this.solve(L, _v.x, _v.y, _v.z, F.down ? 0 : F.w, lie);
+      _v.set(F.x + sy * fz * S, F.y + fy * S, F.z + cy * fz * S).applyMatrix4(_m);
+      this.short[f] = this.solve(L, _v.x, _v.y, _v.z, F.down || air ? 0 : F.w, lie, fall);
     }
     this.root.updateMatrixWorld(true);
   }
@@ -502,37 +656,40 @@ export class BeastBody extends SkinBody {
    * One leg, in the frame it hangs in at rest: the foot's joint to (tx, ty, tz).
    * w: how far through its swing (0 when planted). Returns how far it fell short, m.
    */
-  private solve(L: Leg, tx: number, ty: number, tz: number, w: number, lie: number): number {
+  private solve(L: Leg, tx: number, ty: number, tz: number, w: number, lie: number, fall = 0): number {
     const B = this.bones, K = this.kind;
     const h = L.hind ? 1 : 0;
     // the leg works in one plane; the splay swings that plane about the top pivot to hold the foot
+    const G = K.glide && !L.hind ? K.glide : null;
+    const gz = G ? clamp((tz - L.F[1]) * G.share, -G.most, G.most) * (1 - lie) * (1 - fall) : 0;
+    const C1 = L.C[1] + gz;
     const ex = tx - L.cx, ey = ty - L.C[0];
     const splay = clamp(Math.atan2(ex, -ey) - L.splay0, -0.7, 0.7) * (1 - lie);
     const Ty = L.C[0] - Math.hypot(ex, ey), Tz = tz;
     // the cannon follows the leg's swing and folds in the air
-    const legA = ang(Ty - L.C[0], Tz - L.C[1]);
+    const legA = ang(Ty - L.C[0], Tz - C1);
     const fold = Math.sin(Math.PI * Math.min(1, w * 1.15)) * K.cannon.fold[h];
     let can = L.can0 + K.cannon.follow[h] * (legA - L.leg0) - fold;
     let ky = Ty + Math.cos(can) * L.c, kz = Tz - Math.sin(can) * L.c;
-    let d = Math.hypot(ky - L.C[0], kz - L.C[1]);
+    let d = Math.hypot(ky - L.C[0], kz - C1);
     let short = 0;
     if (d > L.a + L.b) {
       // out of reach with the cannon so: stand it along the leg and try again
       can = legA;
       ky = Ty + Math.cos(can) * L.c;
       kz = Tz - Math.sin(can) * L.c;
-      d = Math.hypot(ky - L.C[0], kz - L.C[1]);
+      d = Math.hypot(ky - L.C[0], kz - C1);
       if (d > L.a + L.b) {
         short = d - (L.a + L.b);
         d = L.a + L.b;
       }
     }
     d = Math.max(d, Math.abs(L.a - L.b) + 1e-4);
-    const line = ang(ky - L.C[0], kz - L.C[1]);
+    const line = ang(ky - L.C[0], kz - C1);
     const corner = Math.acos(clamp((L.a * L.a + d * d - L.b * L.b) / (2 * L.a * d), -1, 1));
     // the elbow lies behind the line from the shoulder to the knee; the stifle ahead of the line from hip to hock
     let up = L.hind ? line + corner : line - corner;
-    const eyy = L.C[0] - Math.cos(up) * L.a, ezz = L.C[1] + Math.sin(up) * L.a;
+    const eyy = L.C[0] - Math.cos(up) * L.a, ezz = C1 + Math.sin(up) * L.a;
     let midA = ang(ky - eyy, kz - ezz);
     let foot = w > 0 ? -Math.sin(Math.PI * w) * (L.hind ? 0.5 : 0.75) : 0;
     if (lie > 0 && K.lie) {
@@ -543,9 +700,22 @@ export class BeastBody extends SkinBody {
       // the foot lies flat, on along the ground from the cannon
       foot = mix(foot, 0, lie);
     }
+    if (fall > 0) {
+      // fallen: the legs lie as they hang at rest, a little drawn up
+      const P = L.hind ? DEAD.hind : DEAD.fore;
+      up = mix(up, L.up0 + P[0], fall);
+      midA = mix(midA, L.mid0 + P[1], fall);
+      can = mix(can, L.can0 + P[2], fall);
+      foot = mix(foot, P[2] + 0.3, fall);
+    }
     const A0 = up - L.up0, A1 = midA - L.mid0, A2 = can - L.can0, A3 = foot;
     const bn = L.bones;
-    B[bn[0]].quaternion.setFromAxisAngle(Z, splay).multiply(_q.setFromAxisAngle(X, -A0));
+    if (G) {
+      const pr = this.rest[L.parent], r = this.rest[bn[0]];
+      B[bn[0]].position.z = r.z - pr.z + gz;
+      this.glideAt[L.cx > 0 ? 0 : 1] = gz;
+    }
+    B[bn[0]].quaternion.setFromAxisAngle(Z, splay * (1 - fall)).multiply(_q.setFromAxisAngle(X, -A0));
     B[bn[1]].quaternion.setFromAxisAngle(X, -(A1 - A0));
     B[bn[2]].quaternion.setFromAxisAngle(X, -(A2 - A1));
     B[bn[3]].quaternion.setFromAxisAngle(X, -(A3 - A2));
@@ -563,9 +733,56 @@ export class BeastBody extends SkinBody {
   }
 }
 
-const KINDS: Record<string, BeastKind> = { sheep: SHEEP, wolf: WOLF };
+/**
+ * A kind at another size (its kin: tools/beasts/room/pack.mjs): its strides, its drops and its glide by the size, and
+ * the speeds it changes gait at by the size's root (a smaller beast takes shorter, quicker strides).
+ */
+function sized(K: BeastKind, name: string, s: number): BeastKind {
+  return {
+    ...K, name, size: s, comfort: K.comfort * s,
+    gaits: K.gaits.map((g) => ({ ...g, speed: g.speed * Math.sqrt(s), stride: g.stride * s, lift: g.lift * s, bounce: g.bounce * s })) as BeastKind['gaits'],
+    lie: K.lie && { ...K.lie, drop: K.lie.drop * s },
+    crouch: K.crouch && { ...K.crouch, drop: K.crouch.drop * s, blades: K.crouch.blades * s },
+    glide: K.glide && { share: K.glide.share, most: K.glide.most * s, sink: K.glide.sink * s },
+  };
+}
+const KINDS: Record<string, BeastKind> = { sheep: SHEEP, wolf: WOLF, 'wolf-yearling': sized(WOLF, 'wolf-yearling', 0.86) };
+
+/** The kind a body's file is of, by the file's name. */
+export function beastKind(name: string): BeastKind {
+  const k = KINDS[name];
+  if (!k) throw new Error('no kind of beast ' + name);
+  return k;
+}
+
+/** What a beast's body is made from: its file, and a furred one's further levels and maps. */
+export interface BeastFiles {
+  kind: BeastKind;
+  file: BodyFile;
+  more: BeastMore;
+}
+const _beasts = new Map<string, Promise<BeastFiles>>();
+/** A beast's files, fetched once: public/bodies/<name>.glb, and for a furred body its levels and public/bodies/<dir>/ maps. */
+export function loadBeastFiles(name: string): Promise<BeastFiles> {
+  let p = _beasts.get(name);
+  if (!p) {
+    p = loadBodyFile(name).then(async (file) => {
+      const pelt = file.extras.pelt as { dir: string; levels?: string[] } | undefined;
+      if (!pelt) return { kind: beastKind(name), file, more: {} };
+      const [maps, ...levels] = await Promise.all([loadPeltMaps(`${import.meta.env.BASE_URL}bodies/`, pelt.dir), ...(pelt.levels ?? []).map((n) => loadBodyFile(n))]);
+      return { kind: beastKind(name), file, more: { maps, levels } };
+    });
+    _beasts.set(name, p);
+    p.catch(() => _beasts.delete(name));
+  }
+  return p;
+}
+/** A body of a beast whose files are here. */
+export function makeBeast(files: BeastFiles, engine: Engine | null, coat?: BodyCoat | PeltCoat, seed = 0): BeastBody {
+  return new BeastBody(files.file, engine, files.kind, coat, seed, files.more);
+}
 
 /** A sheep or a wolf: public/bodies/<name>.glb. */
 export async function loadBeast(name: 'sheep' | 'wolf', engine: Engine | null, coat?: BodyCoat, seed = 0): Promise<BeastBody> {
-  return new BeastBody(await loadBodyFile(name), engine, KINDS[name], coat, seed);
+  return makeBeast(await loadBeastFiles(name), engine, coat, seed);
 }

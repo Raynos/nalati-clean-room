@@ -1,0 +1,250 @@
+// The light on a furred beast built in Blender (tools/beasts/room): a hide
+// that carries maps, cards of fur rooted all over it, and the wet and hard
+// things of a head and a paw. The bodies' light (body-material.ts) with what
+// a coat needs: relief, a coat painted in the maps, locks that are dark at
+// the root and light at the tip, the sun let through their tips when it
+// stands behind him, a soft rim, a wet nose and an eye that catches the sky.
+//
+// Three maps, none a colour, so one body wears any coat:
+//   <name>-n.png  rgb the hide's relief (tangent space), a its own shade
+//   <name>-c.png  the coat as shares of the colours he wears: r dark, g pale,
+//                 b warm, the rest his coat's own; a the tone (0.5 as it is)
+//   <name>-f.png  the fur's locks, a tile each: r the strands' tone, a the cut-out
+//
+// Vertex colour is four bytes; alpha is the kind of surface:
+//   1.0 hide   the maps colour it
+//   0.8 fur    a card: r how far down the lock (0 root, 1 tip), g the lock's own number;
+//              its second texture place is where it is rooted on the hide
+//   0.7 wet skin, 0.6 horn, 0.4 eye: r, g, b a colour, linear
+
+import * as THREE from 'three';
+import { GLSL_COMMON, GLSL_LIGHT, GLSL_SHADOW, globalUniforms } from '../gfx/globals.ts';
+import type { BodyCoat } from './body-material.ts';
+
+/** The colours a furred beast wears: its coat, the dark of its saddle and points, the pale of its under side, the warm of its legs and ears. */
+export interface PeltCoat extends BodyCoat {
+  warm?: THREE.ColorRepresentation;
+}
+
+export interface PeltMaps {
+  n: THREE.Texture;
+  c: THREE.Texture;
+  f: THREE.Texture;
+}
+
+const VERT = /* glsl */ `
+${GLSL_COMMON}
+attribute vec4 aColor;
+attribute vec2 uv2;
+varying vec3 vWorld;
+varying vec3 vNormal;
+varying vec4 vColor;
+varying vec2 vUv;
+varying vec2 vUv2;
+#include <skinning_pars_vertex>
+void main() {
+  vec3 transformed = position;
+  vec3 objectNormal = normal;
+  #include <skinbase_vertex>
+  #include <skinnormal_vertex>
+  #include <skinning_vertex>
+  vec4 wp = modelMatrix * vec4(transformed, 1.0);
+  vNormal = normalize(mat3(modelMatrix) * objectNormal);
+  vWorld = wp.xyz;
+  vColor = aColor;
+  vUv = uv;
+  vUv2 = uv2;
+  gl_Position = projectionMatrix * viewMatrix * wp;
+}`;
+
+const FRAG = /* glsl */ `
+${GLSL_COMMON}
+${GLSL_SHADOW}
+${GLSL_LIGHT}
+varying vec3 vWorld;
+varying vec3 vNormal;
+varying vec4 vColor;
+varying vec2 vUv;
+varying vec2 vUv2;
+uniform sampler2D uPeltN;
+uniform sampler2D uPeltC;
+uniform sampler2D uPeltF;
+uniform vec3 uCoat;
+uniform vec3 uPoints;
+uniform vec3 uWhite;
+uniform vec3 uWarm;
+uniform float uHole;
+uniform vec4 uTint;
+uniform float uOpacity;
+uniform float uShort;
+float band(float kind, float k) { return step(k - 0.05, kind) * step(kind, k + 0.05); }
+vec3 relief(vec3 N, vec3 world, vec2 uv, vec3 texel) {
+  vec3 t = texel * 2.0 - 1.0;
+  vec3 dp1 = dFdx(world), dp2 = dFdy(world);
+  vec2 du1 = dFdx(uv), du2 = dFdy(uv);
+  vec3 dp2perp = cross(dp2, N), dp1perp = cross(N, dp1);
+  vec3 T = dp2perp * du1.x + dp1perp * du2.x;
+  vec3 B = dp2perp * du1.y + dp1perp * du2.y;
+  float inv = inversesqrt(max(max(dot(T, T), dot(B, B)), 1e-12));
+  // the bake's green is up the texture and the file's v runs down it
+  return normalize(T * (t.x * inv) - B * (t.y * inv) + N * t.z);
+}
+void main() {
+  float kind = vColor.a;
+  float isFur = band(kind, 0.8);
+  float isHide = step(0.95, kind);
+  float isWet = band(kind, 0.7);
+  float isHorn = band(kind, 0.6);
+  float isEye = band(kind, 0.4);
+  float pelt = isFur + isHide;
+  float dither = fract(dot(gl_FragCoord.xy, vec2(0.7548777, 0.5698403)));
+  vec4 lock = texture2D(uPeltF, vUv);
+  // a lock is cut out by its strands; the cut is broken up a little so its edge is soft at any distance
+  if (isFur > 0.5 && lock.a < 0.38 + 0.24 * dither) discard;
+  {
+    // as the other bodies: a beast between the lens and the rider opens up, and any body the lens is pressed against dissolves
+    vec3 cf = uFocus.xyz - uCamPos;
+    float fl = length(cf);
+    vec3 cd = cf / max(fl, 0.001);
+    vec3 rel = vWorld - uCamPos;
+    float along = dot(rel, cd);
+    float off = length(rel - cd * along);
+    float hole = uHole * uFocus.w * (1.0 - smoothstep(0.7, 1.5 + along * 0.1, off)) * step(0.0, along) * (1.0 - smoothstep(fl - 2.6, fl - 1.7, along));
+    hole = max(hole, uNearFade * (1.0 - smoothstep(0.5, 1.6, length(rel))));
+    hole = max(hole, 1.0 - uOpacity);
+    if (hole > dither) discard;
+  }
+  // the normal the light sees: the hide's own, with its relief; a card of fur has the coat's under it, whichever of
+  // its faces is shown (docs/look/LIGHT.md: the one light, a Surface for every material)
+  vec3 Ng = normalize(vNormal);
+  if (!gl_FrontFacing && isFur < 0.5) Ng = -Ng;
+  vec4 nm = texture2D(uPeltN, vUv2);
+  vec4 cm = texture2D(uPeltC, vUv2);
+  vec3 Nm = relief(Ng, vWorld, vUv, nm.xyz);
+  vec3 N = isHide > 0.5 ? Nm : Ng;
+  float soft = min(pelt, 1.0);
+  float t = vColor.r * isFur;
+  // the coat that grows here: quiet colours, the light makes them rich
+  float dark = cm.r, pale = cm.g, warm = cm.b;
+  vec3 alb = uCoat * max(0.0, 1.0 - dark - pale - warm) + uPoints * dark + uWhite * pale + uWarm * warm;
+  alb *= 0.3 + 1.4 * cm.a;
+  // a lock: dark at its root, light at its tip, each strand and each lock its own; where the coat is dark its tips are black
+  float strand = mix(1.0, lock.r, isFur);
+  alb *= mix(1.0, (0.5 + 0.7 * strand) * (0.9 + 0.2 * vColor.g), isFur);
+  alb = mix(alb, uPoints * 0.8, isFur * dark * smoothstep(0.5, 1.0, t) * 0.5);
+  // the grizzle: pale bands near the tips of the guard hairs, where the coat is neither black nor white
+  alb = mix(alb, uWhite * (0.55 + 0.3 * strand), isFur * (1.0 - dark) * (1.0 - pale) * smoothstep(0.25, 0.8, t) * (1.0 - smoothstep(0.8, 1.0, t) * 0.5) * 0.3 * step(0.45, vColor.g));
+  // the hide under the locks is their roots: darker than what lies over it
+  alb *= mix(1.0, 0.72, isHide * (1.0 - uShort));
+  alb = mix(vColor.rgb, alb, soft);
+
+  Surface s = surface(alb, N);
+  s.rough = mix(0.5, 0.9, soft);
+  s.rough = mix(s.rough, 0.28, max(isWet * 0.85, isEye));
+  s.wrap = 0.3 * soft + 0.15 * isFur;
+  s.sheen = soft * (0.4 + 0.35 * t);
+  // the sun comes through the tips of a lock that stands between it and the eye: along his outline as the sun sees
+  // him, not on his far side, where he is himself in the way (his own shadow is too coarse to say so)
+  s.thin = isFur * t * 0.6 * (1.0 - smoothstep(0.1, 0.6, -dot(Ng, uSunDir)));
+  // his own shade (where a leg meets the trunk, the jaw the throat), and the roots of a lock shut in by the locks round it
+  s.ao = mix(1.0, nm.a, 0.9 * soft) * mix(1.0, 0.66 + 0.34 * smoothstep(0.0, 0.6, t), isFur);
+  s.shadow = cloudShadow(vWorld) * sunShadow(vWorld + Ng * 0.06, dot(Ng, uSunDir));
+  vec3 col = lightSurface(s, vWorld);
+  float key = lightKey(s);
+  vec3 V = normalize(uCamPos - vWorld);
+  // an eye has one small catch of light high on it whichever way he faces, by the key that reaches it (in the
+  // shade the eye still holds the sky: the light gives that to anything smooth)
+  vec3 Hc = normalize(V + normalize(vec3(uSunDir.x * 0.6, 0.9, uSunDir.z * 0.6)));
+  col += isEye * (vec3(0.5) + uSunColor * 0.5) * pow(saturate(dot(N, Hc)), 300.0) * key;
+  col += moonRim(alb, N, vWorld);
+  col = mix(col, uTint.rgb, uTint.w);
+  gl_FragColor = vec4(applyHaze(col, vWorld), 1.0);
+}`;
+
+let _flat: PeltMaps | null = null;
+function plain(r: number, g: number, b: number, a: number): THREE.DataTexture {
+  const t = new THREE.DataTexture(new Uint8Array([r, g, b, a]), 1, 1, THREE.RGBAFormat);
+  t.needsUpdate = true;
+  return t;
+}
+/** Maps of nothing: no relief, the coat's own colour, whole cards (a body made where there is no page to fetch from). */
+function flatMaps(): PeltMaps {
+  return (_flat ??= { n: plain(128, 128, 255, 255), c: plain(0, 0, 0, 128), f: plain(255, 255, 255, 255) });
+}
+
+const _maps = new Map<string, Promise<PeltMaps>>();
+/** A beast's maps: `<base><dir>/<dir>-n.png`, `-c.png`, `-f.png`, fetched once. */
+export function loadPeltMaps(base: string, dir: string): Promise<PeltMaps> {
+  let m = _maps.get(dir);
+  if (!m) {
+    const loader = new THREE.TextureLoader();
+    const one = (k: string, aniso: number): Promise<THREE.Texture> => loader.loadAsync(`${base}${dir}/${dir}-${k}.png`).then((t) => {
+      t.name = `${dir}/${dir}-${k}.png`;
+      t.flipY = false;
+      t.colorSpace = THREE.NoColorSpace;
+      t.premultiplyAlpha = false;
+      t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping;
+      t.minFilter = THREE.LinearMipmapLinearFilter;
+      t.magFilter = THREE.LinearFilter;
+      t.anisotropy = aniso;
+      t.needsUpdate = true;
+      return t;
+    });
+    m = Promise.all([one('n', 4), one('c', 4), one('f', 2)]).then(([n, c, f]) => ({ n, c, f }));
+    _maps.set(dir, m);
+    m.catch(() => _maps.delete(dir));
+  }
+  return m;
+}
+
+/**
+ * `hole`: a beast between the lens and the rider opens up. `short`: 1 for a level with no fur on it (the hide is
+ * then the coat itself, not the roots under it).
+ */
+export function peltMaterial(coat: PeltCoat, maps: PeltMaps | null, hole = true, short = 0): THREE.ShaderMaterial {
+  const m = maps ?? flatMaps();
+  const mat = new THREE.ShaderMaterial({
+    uniforms: {
+      ...globalUniforms(),
+      uPeltN: { value: m.n },
+      uPeltC: { value: m.c },
+      uPeltF: { value: m.f },
+      uCoat: { value: new THREE.Color(coat.coat) },
+      uPoints: { value: new THREE.Color(coat.points) },
+      uWhite: { value: new THREE.Color(coat.white ?? 0xd8d0bc) },
+      uWarm: { value: new THREE.Color(coat.warm ?? coat.coat) },
+      uShort: { value: short },
+      uHole: { value: hole ? 1 : 0 },
+      uTint: { value: new THREE.Vector4(1, 1, 1, 0) },
+      uOpacity: { value: 1 },
+    },
+    vertexShader: VERT,
+    fragmentShader: FRAG,
+    side: THREE.DoubleSide,
+  });
+  mat.name = 'pelt';
+  return mat;
+}
+
+let _depth: THREE.ShaderMaterial | null = null;
+/** The shadow pass of a furred body: its hide and parts; the fur's cards cast none (they lie within the hide's own shadow). */
+export function peltDepth(): THREE.ShaderMaterial {
+  if (!_depth) {
+    _depth = new THREE.ShaderMaterial({
+      vertexShader: /* glsl */ `
+        attribute vec4 aColor;
+        #include <skinning_pars_vertex>
+        void main() {
+          vec3 transformed = position;
+          #include <skinbase_vertex>
+          #include <skinning_vertex>
+          gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(transformed, 1.0);
+          if (aColor.a > 0.75 && aColor.a < 0.85) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+        }`,
+      fragmentShader: `void main() { gl_FragColor = vec4(1.0); }`,
+      side: THREE.DoubleSide,
+      colorWrite: false,
+    });
+  }
+  return _depth;
+}

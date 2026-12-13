@@ -12,6 +12,8 @@ import { BEAST_COATS, BOAR, HORSE_COATS, LEOPARD, QuadMesh, WOLF, gaitForSpeed, 
 import { horseRig } from '../actors/horse-body.ts';
 import { HorseHerd } from '../actors/horse-herd.ts';
 import { Human, LOOKS, type HumanGear } from '../actors/humanoid.ts';
+import { WOLF_COATS, loadBeastFiles, makeBeast, type BeastBody, type BeastFiles } from '../actors/beast-body.ts';
+import type { PeltCoat } from '../actors/pelt-material.ts';
 import { HumanAnimator, hasClip, type Stance } from '../actors/animator.ts';
 import { FIGHT_BODY, actorReaction, react } from '../game/fight-body.ts';
 import type { HitMaterial } from '../gfx/fx.ts';
@@ -27,6 +29,21 @@ const BEASTS: Partial<Record<Archetype, BeastKind>> = {
   leopard: { spec: LEOPARD, pace: [1.3, 3.0, 5.6, 8.6], cap: 8 },
   boar: { spec: BOAR, pace: [1.2, 2.8, 4.8, 7.2], cap: 10 },
 };
+
+/**
+ * The beasts that have a body of their own, built in Blender (tools/beasts/room): the file it is read from
+ * (public/bodies/<file>.glb), the coat it wears, and how big it is drawn. A beast with none, or one whose body has
+ * not come or fails to load, is drawn as V1 drew it (QuadMesh).
+ */
+function bodyFor(a: Actor): { file: string; coat: PeltCoat; scale: number } | null {
+  if (a.def.archetype !== 'wolf') return null;
+  // the yearling is its own body, smaller and lankier as it is built: it is not the grown wolf scaled down
+  if (a.def.id === 'wolf_yearling') return { file: 'wolf-yearling', coat: WOLF_COATS.yearling, scale: 1 };
+  return { file: 'wolf', coat: WOLF_COATS[a.def.look] ?? WOLF_COATS.grey, scale: a.def.scale };
+}
+const BODY_FILES = ['wolf', 'wolf-yearling'];
+/** What a beast's body is shown doing, each 0..1 (rear -1..1), eased toward its pose. */
+interface BeastShow { alert: number; crouch: number; lie: number; rear: number; act: number; snarl: number; howl: number; dead: number }
 
 /** Extra size on top of def.scale so the silhouettes match their collision bodies. */
 const BUILD: Partial<Record<Archetype, number>> = { stone: 1.24, giant: 4.7, guardian: 1.72, khan: 1.14 };
@@ -83,6 +100,9 @@ interface View {
   // beast
   pool: Pool | null;
   kind: BeastKind | null;
+  /** its own body, once its file has come */
+  body: BeastBody | null;
+  show: BeastShow;
   anim: QuadAnim;
   // person
   human: Human | null;
@@ -124,6 +144,8 @@ export class ActorViews {
   private views = new Map<number, View>();
   private pools = new Map<string, Pool>();
   private horsePools = new Map<string, HorsePool>();
+  /** the beasts' bodies' files, as they come: null for one that failed (its beasts stay as V1 drew them) */
+  private bodies = new Map<string, BeastFiles | null>();
   private time = 0;
   readonly group = new THREE.Group();
   /** A hoof or a giant's foot came down (for sound, dust and shake). */
@@ -133,6 +155,35 @@ export class ActorViews {
     this.engine = engine;
     this.heightAt = heightAt;
     engine.scene.add(this.group);
+    for (const file of BODY_FILES) {
+      let got: Promise<BeastFiles>;
+      try {
+        got = loadBeastFiles(file);
+      } catch {
+        // (no page to fetch from)
+        this.bodies.set(file, null);
+        continue;
+      }
+      got.then((f) => {
+        this.bodies.set(file, f);
+        // the beasts of this kind already in the world change to their bodies
+        for (const v of this.views.values()) if (v.pool && bodyFor(v.a)?.file === file) this.embody(v, f);
+      }, () => this.bodies.set(file, null));
+    }
+  }
+
+  /** Give a beast its own body in place of V1's. */
+  private embody(v: View, files: BeastFiles): void {
+    const of = bodyFor(v.a);
+    if (!of || v.body) return;
+    if (v.pool) {
+      const pool = v.pool;
+      this.freeFrom(pool, v, (o) => pool.quad.setCoat(pool.views.indexOf(o), BEAST_COATS[`${o.a.def.archetype}_${o.a.def.look}`] ?? Object.values(BEAST_COATS)[0], o.seed));
+      v.pool = null;
+    }
+    v.body = makeBeast(files, this.engine, of.coat, v.seed);
+    v.scale = of.scale;
+    this.group.add(v.body.root);
   }
 
   private pool(key: string, make: () => QuadMesh): Pool {
@@ -163,11 +214,14 @@ export class ActorViews {
     const kind = BEASTS[arch] ?? null;
     const seed = ((a.id * 0.6180339) % 1) + 0.01;
     const v: View = {
-      a, pool: null, kind, anim: newAnim(), human: null, ha: null, stance: 'none', hasRanged: false, hasMelee: false,
+      a, pool: null, kind, body: null, show: { alert: 0, crouch: 0, lie: 0, rear: 0, act: 0, snarl: 0, howl: 0, dead: 0 }, anim: newAnim(), human: null, ha: null, stance: 'none', hasRanged: false, hasMelee: false,
       horsePool: null, horseAnim: newAnim(), horseGait: null, horseCoat: Math.floor(seed * 97) % HORSE_COATS.length,
       scale: a.def.scale * (BUILD[arch] ?? 1), px: a.x, pz: a.z, pyaw: a.yaw, speed: 0, moved: 0, yawRate: 0, flash: 0, flinch: 0, deadT: 0, buried: 0, fade: a.hidden ? 0 : 1, seed,
     };
-    if (kind) {
+    const files = kind ? this.bodies.get(bodyFor(a)?.file ?? '') : null;
+    if (kind && files) {
+      this.embody(v, files);
+    } else if (kind) {
       const pool = this.pool(arch, () => new QuadMesh(kind.spec, kind.cap, this.engine));
       if (pool.views.length >= kind.cap) return;
       v.pool = pool;
@@ -210,6 +264,8 @@ export class ActorViews {
       const pool = v.pool;
       this.freeFrom(pool, v, (o) => pool.quad.setCoat(pool.views.indexOf(o), BEAST_COATS[`${o.a.def.archetype}_${o.a.def.look}`] ?? Object.values(BEAST_COATS)[0], o.seed));
     }
+    v.body?.dispose();
+    v.body = null;
     this.dismount(v);
     v.human?.dispose();
   }
@@ -294,7 +350,47 @@ export class ActorViews {
     return v.deadT > 3.4 ? (v.deadT - 3.4) * 0.6 * v.scale : 0;
   }
 
+  /** A beast that has its own body: what its pose shows, eased, and the body put where it stands. */
+  private bodied(v: View, body: BeastBody, dt: number): void {
+    const a = v.a, s = v.show, pose = a.pose;
+    let alert = 0, crouch = 0, lie = 0, rear = 0, act = 0, snarl = 0, howl = 0;
+    switch (pose) {
+      case 'alert': alert = 1; break;
+      case 'stalk': crouch = 1; break;
+      case 'howl': howl = 1; break;
+      // gathering to spring: the haunches sink and the forehand comes up, lips drawn
+      case 'windup': rear = -clamp(a.poseT / Math.max(0.05, a.poseDur), 0, 1); snarl = 1; alert = 0.3; crouch = 0.25; break;
+      case 'strike': act = 1; snarl = 1; break;
+      case 'charge': crouch = 0.4; snarl = 0.6; break;
+      case 'leap': rear = 0.42; act = 0.6; snarl = 1; break;
+      case 'stagger': rear = -0.6; break;
+      case 'sleep': lie = 1; break;
+      default: break;
+    }
+    rear -= v.flinch * 0.5;
+    const dead = !a.alive || pose === 'dead' ? 1 : pose === 'down' ? 0.85 : 0;
+    s.alert = damp(s.alert, alert, 8, dt);
+    s.crouch = damp(s.crouch, crouch, 7, dt);
+    s.lie = damp(s.lie, lie, 4, dt);
+    s.rear = damp(s.rear, rear, 12, dt);
+    s.act = damp(s.act, act, act > s.act ? 34 : 9, dt);
+    s.snarl = damp(s.snarl, snarl, 12, dt);
+    s.howl = damp(s.howl, howl, 5, dt);
+    s.dead = damp(s.dead, dead, !a.alive ? 7 : 5, dt);
+    const air = a.y - this.heightAt(a.x, a.z) > 0.15 * v.scale;
+    body.root.visible = v.fade > 0.01;
+    body.pose({
+      dt, x: a.x, y: a.y, z: a.z, yaw: a.yaw, ground: this.heightAt, scale: v.scale,
+      alert: s.alert, crouch: s.crouch, lie: s.lie, rear: s.rear, act: s.act, snarl: s.snarl, howl: s.howl, dead: s.dead, air,
+    });
+    // the dead settle into the grass and go, as a rider's foes do
+    body.root.position.y -= this.sink(v);
+    body.show(v.flash, v.fade * (v.deadT > 3.4 ? clamp(1 - (v.deadT - 3.4) / 1.4, 0, 1) : 1));
+  }
+
   private beast(v: View, dt: number, turn: number): void {
+    if (v.body) return this.bodied(v, v.body, dt);
+    if (!v.pool) return;
     const a = v.a;
     const k = v.kind as BeastKind;
     const pool = v.pool as Pool;

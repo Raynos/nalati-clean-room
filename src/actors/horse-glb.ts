@@ -48,6 +48,8 @@ export interface HorseGlb {
   marks: HorseMarks | null;
   /** 2 a vertex, when every primitive of the file has them (a body that carries maps: figure-material.ts) */
   uv?: Float32Array;
+  /** a second texture place a vertex, when every primitive has one (a card of fur: where it is rooted on the hide) */
+  uv2?: Float32Array;
   /** runs of the index by their material's name, when the file names its materials */
   groups?: { name: string; start: number; count: number }[];
 }
@@ -137,7 +139,8 @@ export function parseHorseGlb(buf: ArrayBuffer): HorseGlb {
   });
 
   const pos: number[] = [], nor: number[] = [], col: number[] = [], jnt: number[] = [], wgt: number[] = [], idx: number[] = [];
-  const uvs: number[] = [];
+  const uvs: number[] = [], uvs2: number[] = [];
+  let twice = true;
   const groups: { name: string; start: number; count: number }[] = [];
   let mapped = true;
   for (const node of g.nodes) {
@@ -154,6 +157,8 @@ export function parseHorseGlb(buf: ArrayBuffer): HorseGlb {
       const W = read(g, bin, at.WEIGHTS_0);
       const U = at.TEXCOORD_0 !== undefined ? read(g, bin, at.TEXCOORD_0) : null;
       if (!U) mapped = false;
+      const U2 = at.TEXCOORD_1 !== undefined ? read(g, bin, at.TEXCOORD_1) : null;
+      if (!U2) twice = false;
       const start = idx.length;
       for (let v = 0; v < P.count; v++) {
         pos.push(P.data[v * 3], P.data[v * 3 + 1], P.data[v * 3 + 2]);
@@ -163,6 +168,7 @@ export function parseHorseGlb(buf: ArrayBuffer): HorseGlb {
         else col.push(1, 0, 0, 1);
         if (U) uvs.push(U.data[v * 2], U.data[v * 2 + 1]);
         else uvs.push(0, 0);
+        if (U2) uvs2.push(U2.data[v * 2], U2.data[v * 2 + 1]);
         let sum = 0;
         for (let k = 0; k < 4; k++) sum += W.data[v * 4 + k];
         for (let k = 0; k < 4; k++) {
@@ -185,5 +191,6 @@ export function parseHorseGlb(buf: ArrayBuffer): HorseGlb {
     joints: new Uint16Array(jnt), weights: new Float32Array(wgt), index: new Uint32Array(idx),
     bones, marks: g.asset?.extras?.horse ?? null,
     ...(mapped ? { uv: new Float32Array(uvs), groups } : {}),
+    ...(mapped && twice ? { uv2: new Float32Array(uvs2) } : {}),
   };
 }
