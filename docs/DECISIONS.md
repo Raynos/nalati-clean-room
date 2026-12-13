@@ -3077,3 +3077,59 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
     - Dusk and night keep one score for both acts.
     - Nobody has heard the new sounds. They are on the listening page
       for Jake.
+- 2026-12-13 · 4.7a · The settings, the pad and the save (3860f4c;
+  load lane).
+  - The settings live in src/ui/settings.ts and are kept in
+    nalati.settings. The older names (look, inv, aim, vol, gfx) are
+    still written beside the new ones, so an older build on the same
+    origin reads its own. A new journey never clears them.
+  - The four volumes are music, sound, voices and the world. Voices
+    are the calls of people and beasts (VOICE_IDS, 9220703).
+  - Look speed is set three times, for touch, mouse and pad. The pad's
+    is a multiplier on its right stick.
+  - Keys: 21 things can be rebound (BINDABLE). A key given to one thing
+    is taken from whatever had it, including the arrows and the other
+    second keys. Escape stays the pause and can't be given away, so a
+    player can't lock himself out. The mouse buttons aren't rebindable.
+  - The left-handed layout mirrors the whole thumb cluster into the
+    bottom-left corner, along with the horse's box. In a fight on a
+    phone held upright, the rider's plate moves to the right. The stick
+    goes under the right thumb.
+  - Button size is 0.85, 1 or 1.2. Text size zooms the HUD's words and
+    the panels: 1, 1.15 or 1.3.
+  - The pad has its own glyphs, drawn in CSS: the four face buttons in
+    their colours with their letters, the bumpers and triggers as tabs,
+    the cross as an arrow.
+  - Every colour that carries meaning also has a shape:
+    - An item's worth has marks (◆ to ◆◆◆, ★ for legendary).
+    - A crit's ticks are longer, a head shot has a dot, a kill a ring.
+    - Low wind shows ▲ by the gait.
+    - On the minimap an enemy is a triangle, the herd a square and the
+      horse a ringed dot.
+  - There are five graphics levels, the phone tier included as
+    "Light".
+  - The save's second copy is nalati.save.v2.b. It is the save that was
+    there before each write, if that save read whole. A save that is
+    cut off or spoiled (it says no version) is put back from it. One
+    that an older or newer build wrote keeps its own rules. A new
+    journey clears both.
+  - The journey file is the save's envelope marked
+    nalati: "nalati-journey". A page that has read one saves nothing
+    more, so a save on leaving can't write over it, and the page then
+    starts again from the file.
+  - No probe flag. The "every setting the other way" run writes OTHER_WAY
+    into the page (tools/hands/hands.mjs --other).
+  - Proof:
+    - tests/settings.test.ts (7 tests).
+    - hands --other: all 25 of 25 lines on the phone, keys and pad, and
+      the same as the settings begin.
+    - tools/saves/journey-file.mjs: a journey written in Chromium from
+      the pause panel is read in WebKit from its pause panel, with
+      level, tenge, kumis and flag the same. A spoiled save comes back.
+    - The screens replay: 75 of 75.
+  - Chapter 1 isn't built yet (order 4.2). The hands table, all 7.16
+    verbs on the courier's ride, stands in for it. 4.2 should run the
+    pad and --other on chapter 1 when it lands.
+  - The hands replay had been broken since 8f0178b: G.calling went
+    into the horse's mind. tools/hands/page.js now reads
+    horseSense.mind.coming.
