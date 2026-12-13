@@ -1777,3 +1777,11 @@ line once written. Approaches are named here before their first try.
   only the last 10 m. Not reached: the browser bot playing the
   flock-job door fixture to the end. tools/job/job.mjs has no flock
   support yet.
+
+- The horse's call (2e11518): when the near search finds no way, the
+  horse looks wider (110 m, then 200 m, then any ground he fits on), and
+  near either end he may squeeze through ground he only fits on. A call
+  that needs the wide boxes costs up to 83 ms in one frame. Not reached:
+  spreading that search over frames. The bot's mountUp only walks to a
+  horse within 14 m (tools/bot/bot.js, not this lane's). A horse that
+  truly cannot reach the rider still leaves the bot waiting.
