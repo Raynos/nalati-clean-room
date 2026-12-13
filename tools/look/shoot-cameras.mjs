@@ -259,6 +259,11 @@ const ITEMS = `(() => {
         A.g.feast.beat = st.feast;
         await M.secs(st.feastWait || 5);
       }
+      // (stage.move: the move down staged at the high camp, 7.5: the loads on their beasts by the houses, the herd at its bed)
+      if (st.move) {
+        await A.g.startJob('move', { via: st.move === 'ford' ? 'ford' : 'bridge' });
+        await M.secs(st.moveWait || 4);
+      }
       // (stage.bow: the first-person hands held up for the frame, 4.5: {cls: 'bow' | 'javelin', draw: 0..1, held: s})
       if (st.bow) {
         const v = A.g.view, u = v.update.bind(v), t0 = performance.now();

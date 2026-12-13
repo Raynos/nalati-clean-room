@@ -19,9 +19,30 @@
 
 import { type SiteId, currentSite, setSite } from '../game/site.ts';
 import { MoveDown, MOVE, MARES, roadCamp, type MoveSave, type MoveWorld, type Via } from '../game/move.ts';
+import type { HorseCoat } from '../actors/horse-body.ts';
 import type { HorseMember, PersonMember } from './cast.ts';
+import { packLoad } from './pack-loads.ts';
 
 const FOAL = 0.62;
+/**
+ * The mares' coats, as their names say: qula dun, aq bas a white head, qara black, qasqa blazed, sary yellow, tory
+ * bay, kok grey, ala piebald. A foal has her dam's. (The body has no patched coat yet: Ala is pale with black points.)
+ */
+const MARE_COATS: Record<string, HorseCoat> = {
+  kerqula: { coat: 0x8c7458, points: 0x2a2018, white: 0.1 },
+  aqbas: { coat: 0x7a4526, points: 0x15100d, white: 1 },
+  qaraqasqa: { coat: 0x1c1a1b, points: 0x0a0909, white: 0.85 },
+  sarytory: { coat: 0xa8743a, points: 0x1c1512, white: 0.2 },
+  torybie: { coat: 0x7a4526, points: 0x15100d, white: 0 },
+  kokbie: { coat: 0xb9b6b0, points: 0x4a4848, white: 0.2 },
+  ala: { coat: 0xd8d2c4, points: 0x1c1a1b, white: 0.9 },
+  qasqa: { coat: 0x9a5a2c, points: 0x8a5028, white: 0.9 },
+};
+/** The pack beasts' coats down the string. */
+const PACK_COATS: HorseCoat[] = [
+  { coat: 0x7a4526, points: 0x15100d, white: 0.3 }, { coat: 0xc8a46a, points: 0x1c1512, white: 0.2 }, { coat: 0x3a2a22, points: 0x0e0b0a, white: 0.35 },
+  { coat: 0x9c8468, points: 0x2a2018, white: 0.3 }, { coat: 0x5c3a28, points: 0x241812, white: 0.6 },
+];
 const ease = (v: number, to: number, rate: number, dt: number): number => v + (to - v) * Math.min(1, rate * dt);
 
 /** What the move needs of the game to be played in it. */
@@ -49,7 +70,7 @@ export interface MoveGame {
     flashAt(x: number, z: number, riderX: number, riderZ: number): void;
   };
   cast: {
-    horse(at: { x: number; z: number; yaw?: number }, coat?: undefined, tacked?: boolean): Promise<HorseMember>;
+    horse(at: { x: number; z: number; yaw?: number }, coat?: HorseCoat, tacked?: boolean): Promise<HorseMember>;
     person(name: string, at: { x: number; z: number; yaw?: number }, o?: { on?: HorseMember | null }): Promise<PersonMember>;
   };
   logic: { getBlob<T>(key: string): T | undefined; setBlob(key: string, value: unknown): void; keep(key: string, value: string, days: number): void; kept(key: string): string | undefined; hasFlag(flag: string): boolean };
@@ -96,7 +117,7 @@ export async function startMoveJob(game: MoveGame, o: { seed?: number; via?: Via
   // the herd: horses of the cast's own, bare
   for (const h of job.herd) {
     const a = h.animal;
-    const m = await cast.horse({ x: a.x, z: a.z, yaw: a.yaw }, undefined, false);
+    const m = await cast.horse({ x: a.x, z: a.z, yaw: a.yaw }, MARE_COATS[(h.dam || h.id).split(':')[1]], false);
     if (h.dam) m.body.root.scale.setScalar(FOAL);
     m.mind = (b) => {
       b.x = a.x;
@@ -109,8 +130,11 @@ export async function startMoveJob(game: MoveGame, o: { seed?: number; via?: Via
   }
   // the loads, each on a horse in its tack (the camel's stand-in)
   const packs: HorseMember[] = [];
+  const carried: Array<{ visible: boolean }> = [];
   for (const l of job.loads) {
-    const m = await cast.horse({ x: l.x, z: l.z, yaw: l.yaw }, undefined, true);
+    const m = await cast.horse({ x: l.x, z: l.z, yaw: l.yaw }, PACK_COATS[packs.length % PACK_COATS.length], true);
+    // (his load on his back: the felts, the lattice and poles, the door and crown ring, the anvil, the chests)
+    carried.push(packLoad(m.body, l.what, (packs.length * 0.37) % 1));
     packs.push(m);
     let px = l.x, pz = l.z;
     m.mind = (b, dt) => {
@@ -213,6 +237,7 @@ export async function startMoveJob(game: MoveGame, o: { seed?: number; via?: Via
       if (!unloaded && job.phase === 'done' && logic.hasFlag('camp:stays')) {
         unloaded = true;
         for (const m of packs) m.body.setTack(false);
+        for (const c of carried) c.visible = false;
         if (currentSite(logic) !== 'road') {
           setSite(logic, 'road');
           game.director.setSite('road');
