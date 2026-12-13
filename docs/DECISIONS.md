@@ -1258,3 +1258,16 @@ line once written. Approaches are named here before their first try.
   and the pad in the menus (both 4.7a). `tools/bot/touch.js` still names
   V1's HUD and was left as found. The pad's places are proven on a pad
   object, not on a pad in a hand.
+- 2026-12-13 · 2.8 polish · The walk's motion is made smooth at its
+  causes, not by a filter over the whole leg: splines through the poses,
+  lift-off carrying the stance's pace, soft limits, a sprung hoof roll. A
+  standing hoof's roll keeps 8 ms (fore) and 15 ms (hind) behind its need;
+  the leg lengthens up to 1.2% for it (was 0.1%).
+- 2026-12-13 · 2.8 polish · Pops are measured as steps in pace at 960
+  steps a second (`tools/horse/deform.ts`): limits 30 mm/s a vertex,
+  0.3 rad/s a joint. The motion now passes both everywhere. The skin's
+  stretch, girth and jerk still fail; they are the clean room's (mesh and
+  weights), measured by the same tool.
+- 2026-12-13 · 2.8 polish · The library walk keeps a third of its trunk
+  pitch (a level back), and a source with no pastern gets the fetlock's
+  swing fold from plate 574 (fore 1.0, hind 0.8 of the knee's or hock's).
