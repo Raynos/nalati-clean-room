@@ -414,6 +414,30 @@ export const FOLD = ((): {
  * to the fold's gate. The ramps are its first and last legs; the ford's bed is the leg between.
  */
 export const DROVE: P2[] = [P(FORD.x, 216), P(FORD.x, FORD.south), P(FORD.x, FORD.north), P(FOLD.gate.x, FOLD.gate.z)];
+/**
+ * The camp's corral (V1's, at the corral's place), a ring of rails with one gap for a gate. V2 (order 3.2) turns
+ * its gate to the north, onto the camp road that runs along its north side, so that a flock brought up the River
+ * Road and along the camp road is come at it from the north and turned south through it. The ring's posts stand
+ * at `n` even angles; the gate is where one post is left out, so it is the gap between the two either side of it.
+ * `fx, fz` is the way a flock goes through, south, into the ring.
+ */
+export const CORRAL = ((): {
+  x: number; z: number; rx: number; rz: number;
+  /** the ring's angle (sin to x, cos to z) of the post left out, and how near a post must be to it to go */
+  gateA: number; gateW: number;
+  gate: { x: number; z: number; width: number; fx: number; fz: number };
+} => {
+  const x = 70, z = 108, rx = 11, rz = 9.5, gateA = Math.PI, gateW = 0.2;
+  const n = Math.round((Math.PI * (rx + rz)) / 2.3);
+  const step = (Math.PI * 2) / n;
+  const at = Math.round(gateA / step);
+  const w = { x: x + Math.sin((at - 1) * step) * rx, z: z + Math.cos((at - 1) * step) * rz };
+  const e = { x: x + Math.sin((at + 1) * step) * rx, z: z + Math.cos((at + 1) * step) * rz };
+  // the gap less a post's radius at each side
+  const width = Math.hypot(e.x - w.x, e.z - w.z) - 0.2;
+  return { x, z, rx, rz, gateA, gateW, gate: { x: (w.x + e.x) / 2, z: (w.z + e.z) / 2, width, fx: 0, fz: 1 } };
+})();
+
 /** A ramp is graded true this far either side of its line, and has run out into the land by `DROVE_SOFT`. */
 const DROVE_FULL = 6.2;
 const DROVE_SOFT = 13;

@@ -23,6 +23,8 @@ export interface DriveDef {
   limit: number;
   /** an animal farther than r from (x, z) is lost */
   bounds: { x: number; z: number; r: number };
+  /** of the set, the ones that must all be through as well (a mare and her foal): the count passes only with them */
+  must?: number[];
 }
 
 /** What the drive asks of the world it is in. */
@@ -49,8 +51,8 @@ export class Drive {
   private host: DriveHost;
   private start: unknown = null;
   state: 'idle' | 'run' | 'passed' | 'failed' = 'idle';
-  /** why it failed */
-  why: '' | 'lost' | 'time' = '';
+  /** why it failed: too many lost, the time up, or (said by the host) a wolf got one */
+  why: '' | 'lost' | 'time' | 'wolf' = '';
   /** seconds since the beat began */
   t = 0;
   /** when the count passed, s into the beat (-1: not yet) */
@@ -104,18 +106,21 @@ export class Drive {
     }
     if (this.state !== 'run') return;
     const n = this.tally();
-    if (n.through >= this.def.pass) {
+    const must = this.def.must ?? [];
+    if (n.through >= this.def.pass && must.every((id) => this.gate.through.has(id))) {
       this.state = 'passed';
       this.passedAt = this.t;
       if (this.paid === 0) {
         this.paid = 1;
         this.host.pay();
       }
-    } else if (this.def.animals.length - n.lost < this.def.pass) this.fail('lost');
+    } else if (this.def.animals.length - n.lost < this.def.pass || must.some((id) => this.lost.has(id))) this.fail('lost');
     else if (this.t >= this.def.limit) this.fail('time');
   }
 
-  private fail(why: 'lost' | 'time'): void {
+  /** The beat fails (the host says why when it is not the count or the clock). */
+  fail(why: 'lost' | 'time' | 'wolf'): void {
+    if (this.state !== 'run') return;
     this.state = 'failed';
     this.why = why;
   }

@@ -35,6 +35,7 @@ import { SETTINGS_KEY, clearOwnSaves, nukeLegacySaves, readWhere } from '../game
 import { People } from './people.ts';
 import { Cast } from './cast.ts';
 import type { StagedJob } from './corner-job.ts';
+import type { StagedFlock } from './flock-job.ts';
 import { CornerSound, Hoofbeats, groundOf, warn, type Ground as HoofGround } from './corner-sound.ts';
 import { Twins, type TwinKind } from '../ui/twins.ts';
 import { stanceFor } from '../game/data/stances.ts';
@@ -172,6 +173,8 @@ export class Game {
    * begins it (startJob), and with none this is null and the game is V1's.
    */
   job: StagedJob | null = null;
+  /** The flock's drive to the corral (order 3.2), when a door fixture has begun it; else null. */
+  flock: StagedFlock | null = null;
   /** The corner's own sounds while its job is on (order 2.11). */
   cornerSound: CornerSound | null = null;
   /** Each hoof heard as the gait model puts it down, on the ground under it; and the score's beat from them (2.11). */
@@ -692,7 +695,8 @@ export class Game {
    * Begin a job of the corner (order 2.3). Only a door fixture calls this until order 4.2 puts the job in chapter 1:
    * it stages the corner's cast (the bodies of order 2.9), lends the rider Marat's mare and begins the drive.
    */
-  async startJob(id = 'corner', o: { seed?: number } = {}): Promise<StagedJob> {
+  async startJob(id = 'corner', o: { seed?: number } = {}): Promise<StagedJob | StagedFlock> {
+    if (id === 'flock') return this.startFlock(o.seed ?? 1);
     if (id !== 'corner') throw new Error(`no job "${id}"`);
     if (this.job) return this.job;
     const { startCornerJob } = await import('./corner-job.ts');
@@ -721,6 +725,49 @@ export class Game {
     });
     this.hudT = 0;
     return job;
+  }
+
+  /**
+   * Begin the flock's drive (order 3.2): the dozen, a mare and her foal from the fold to the corral's north gate, and
+   * a wolf that comes in at the foal. The rider is on the lent mare; a blow from the saddle that reaches the wolf
+   * as he comes in stops him (the pass).
+   */
+  private async startFlock(seed: number): Promise<StagedFlock> {
+    if (this.flock) return this.flock;
+    const { startFlockJob } = await import('./flock-job.ts');
+    const cast = this.cast;
+    const f = await startFlockJob({
+      physics: this.physics, player: this.player, steed: this.steed, world: this.world, weather: this.weather, rig: this.rig,
+      cast: { beast: (k, at, coat, s) => cast.beast(k, at, coat, s), horse: (at, coat, tacked) => cast.horse(at, coat, tacked) },
+    }, seed);
+    this.flock = f;
+    this.steed.wild = false;
+    this.syncPlayer();
+    f.job.onPay = () => this.hud.banner('Work done', 'The flock is in the corral', '', false);
+    // the pass: a blow from the saddle (or on foot) that reaches the wolf as he comes in
+    const melee = this.player.onMelee;
+    this.player.onMelee = (s) => {
+      melee?.(s);
+      this.flock?.job.strike(this.player.pos.x, this.player.pos.z, s.range);
+    };
+    f.place();
+    f.job.begin();
+    return f;
+  }
+
+  /** The flock's step each frame, and its one failure: the beat begins again as it was (rule 6). */
+  private updateFlock(dt: number): void {
+    const f = this.flock;
+    if (!f) return;
+    f.update(dt);
+    const D = f.job.drive;
+    if (D.state !== 'failed') return;
+    if (this.jobFailT === 0) this.hud.banner(D.why === 'time' ? 'The light is going' : D.why === 'wolf' ? 'The wolf has the foal' : 'The flock is scattered', 'Begin again', '', false);
+    this.jobFailT += dt;
+    if (this.jobFailT > 2.5) {
+      this.jobFailT = 0;
+      D.retry();
+    }
   }
 
   /** The job's step each frame, and its one failure: the beat begins again as it was (rule 6). */
@@ -765,9 +812,9 @@ export class Game {
     const ranged = logic.equipped('ranged');
     player.canRanged = this.dev || (!!ranged && logic.hasFlag('unlock:bow'));
     // on the job the mare is Marat's, lent: he can sit her and owns no horse
-    player.canRide = this.dev || logic.hasFlag('unlock:horse') || this.job !== null;
+    player.canRide = this.dev || logic.hasFlag('unlock:horse') || this.job !== null || this.flock !== null;
     // and she will not gallop (order 2.5)
-    steed.gallops = !(this.job !== null && !logic.hasFlag('unlock:horse'));
+    steed.gallops = !((this.job !== null || this.flock !== null) && !logic.hasFlag('unlock:horse'));
     steed.visible = player.canRide;
     player.setGear({
       melee: { cls: melee?.weaponClass ?? 'sabre', look: melee?.look ?? 'sabre_iron' },
@@ -801,7 +848,7 @@ export class Game {
     hs.xp = logic.xpToNext > 0 ? logic.xp / logic.xpToNext : 1;
     hs.mounted = player.mounted;
     hs.steed = steed.stamina / steed.maxStamina;
-    const lent = this.job !== null && !logic.hasFlag('unlock:horse');
+    const lent = (this.job !== null || this.flock !== null) && !logic.hasFlag('unlock:horse');
     hs.horseName = player.canRide && !lent ? steed.name : '';
     steed.gallops = !lent;
     hs.holding = player.mounted && steed.holding;
@@ -1483,6 +1530,7 @@ export class Game {
     }
     this.people.update(dt, player.pos.x, player.pos.y, player.pos.z, engine.camera.position);
     if (this.job) this.updateJob(dt);
+    if (this.flock) this.updateFlock(dt);
     this.cornerSound?.update(dt);
     this.cast.update(dt);
 

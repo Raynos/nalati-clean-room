@@ -7,7 +7,7 @@
 import * as THREE from 'three';
 import type { Engine } from '../core/engine.ts';
 import { MeshBuilder, col, paintMaterial } from '../gfx/materials.ts';
-import { DUNGEON_MOUND, FOLD, GREAT_MOUND, MOUNDS, STORM_TABLE, getPoi, type Zone } from './layout.ts';
+import { CORRAL, DUNGEON_MOUND, FOLD, GREAT_MOUND, MOUNDS, STORM_TABLE, getPoi, type Zone } from './layout.ts';
 import { hash2 } from '../core/math.ts';
 
 export interface PropCollider {
@@ -679,7 +679,8 @@ export class Props {
 
     // ---- the corral
     const co = getPoi('corral');
-    this.fenceRing(co.x, co.z, 11, 9.5, -1.9, 0.2);
+    // its gate is on the north, onto the camp road (order 3.2: the flock's second gate)
+    this.fenceRing(CORRAL.x, CORRAL.z, CORRAL.rx, CORRAL.rz, CORRAL.gateA, CORRAL.gateW);
     const ty = this.y(co.x - 6, co.z + 3);
     k.box(co.x - 6, ty + 0.3, co.z + 3, 2.4, 0.5, 0.7, col(WOOD), 0.5);
     k.box(co.x - 6, ty + 0.5, co.z + 3, 2.2, 0.12, 0.5, col(0x4a7a9a), 0.5);

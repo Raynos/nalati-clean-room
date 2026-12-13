@@ -1791,6 +1791,56 @@
      "do": "beat"
     }
    ]
+  },
+  {
+   "id": "flock-job",
+   "kind": "door",
+   "what": "set piece",
+   "title": "The flock: the dozen, a mare and her foal from the fold to the corral's north gate, past a wolf that attacks",
+   "source": "order 3.2: FlockJob in src/play/flock-job.ts, begun by Game.startJob('flock'); nothing in V1's chain reaches it until order 4.2",
+   "step": "mq_arrival:0",
+   "ground": {
+    "place": "The River Road just north of Marat's fold, behind the flock",
+    "x": -5.4,
+    "z": 138.5,
+    "face": [
+     -7.5,
+     127
+    ],
+    "r": 8
+   },
+   "mounted": true,
+   "hour": 16,
+   "level": 1,
+   "actors": [
+    {
+     "flock": 12,
+     "r": 30
+    },
+    {
+     "wolf": "lying",
+     "r": 60
+    }
+   ],
+   "proof": {
+    "event": "job",
+    "match": {
+     "state": "passed"
+    },
+    "text": "nine of the twelve, the mare and the foal are through the corral's gate, the wolf stopped with one pass"
+   },
+   "before": [
+    {
+     "do": "job",
+     "id": "flock",
+     "seed": 1
+    }
+   ],
+   "setup": [
+    {
+     "do": "beat"
+    }
+   ]
   }
  ]
 }

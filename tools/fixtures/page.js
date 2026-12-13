@@ -191,7 +191,7 @@
     },
     /** the job's beat begins now, with the rider placed: what a retry puts back is this frame */
     async beat() {
-      const J = g().job;
+      const J = g().job ?? g().flock;
       if (!J) throw new Error('no job has been begun');
       J.job.begin();
     },
@@ -237,11 +237,11 @@
       return { have: k && near(k.carcass.x, k.carcass.z, p.x, p.z) <= r ? 1 : 0 };
     }
     if (need.flock) {
-      const J = G.job;
+      const J = G.job ?? G.flock;
       return { have: J ? J.job.sheep.filter((a) => !a.out && near(a.x, a.z, p.x, p.z) <= r).length : 0 };
     }
     if (need.wolf) {
-      const J = G.job;
+      const J = G.job ?? G.flock;
       return { have: J && J.job.wolfState === (need.wolf === 'lying' ? 'lie' : need.wolf) && near(J.job.wolf.x, J.job.wolf.z, p.x, p.z) <= r ? 1 : 0 };
     }
     if (need.storm) {

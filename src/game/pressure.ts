@@ -24,6 +24,14 @@
 //  - A way they know (Field.way: a drove way they are taken along every
 //    evening): a pressed animal on it leans along it, beside what the
 //    sources turn her. None is set in 7.4's four tests.
+//  - A foal keeps at her mother's side: past two metres from her she makes
+//    for her, as fast as her mother goes and faster the farther she is, and
+//    in a panic she runs to her mother, not away on her own.
+//  - A mare kept with a flock (Animal.herd) keeps by it the same way: past
+//    a few metres from its middle she makes for it, so she goes where it is
+//    driven, though a rider reaches her from farther off than a ewe. She
+//    has it in sight from farther than a ewe has her neighbours, and when a
+//    fright has scattered them she comes back to it of herself.
 //  - A gate is a line with a width and a facing. An animal is counted once,
 //    by its id, when it crosses the line the right way, and uncounted if it
 //    crosses back. Each counted animal is marked calm or panicked as it
@@ -86,6 +94,11 @@ export const FIELD = {
   alarm: 40,
   /** how much a pressed animal leans along a way she knows (Field.way), beside what the sources turn her */
   way: 0.8,
+  /** a foal makes for her mother past this distance from her, m */
+  foal: 2,
+  /** a mare kept with a flock makes for its middle past this distance from it, m, and keeps it in sight this far */
+  herd: 4,
+  herdSense: 45,
 } as const;
 
 export interface Source extends Seen {
@@ -136,6 +149,10 @@ export interface Animal {
   to: { x: number; z: number; r: number } | null;
   /** out of the field: nothing presses her, she does not move and is no one's neighbour */
   out: boolean;
+  /** a foal: her mother's id. She keeps at her mother's side, and goes when and as fast as her mother goes. */
+  follow?: number;
+  /** a mare kept with a flock: she keeps by its middle, and goes where it goes */
+  herd?: boolean;
 }
 
 export interface GateDef {
@@ -328,7 +345,7 @@ export class Field {
       for (const b of A) {
         if (b === a || b.out) continue;
         const dx = b.x - a.x, dz = b.z - a.z, d = Math.hypot(dx, dz) || 1e-6;
-        if (d > FIELD.sense) continue;
+        if (d > (a.herd ? FIELD.herdSense : FIELD.sense)) continue;
         const w = b.lead ? 2 : 1;
         // the ones through the gate are no pull on the ones still out
         if (!b.to || a.to) {
@@ -374,6 +391,13 @@ export class Field {
         vx = Math.sin(away + a.bias) + sx;
         vz = Math.cos(away + a.bias) + sz;
         want = run;
+        // a foal runs to her mother
+        const mum = a.follow !== undefined ? A.find((b) => b.id === a.follow && !b.out) : undefined;
+        const md = mum ? Math.hypot(mum.x - a.x, mum.z - a.z) : Infinity;
+        if (mum && md > FIELD.foal && md < FIELD.sense * 2) {
+          vx += ((mum.x - a.x) / md) * 2.5;
+          vz += ((mum.z - a.z) / md) * 2.5;
+        }
       } else if (a.to) {
         // through the gate: on to the pen, whatever is behind her
         const tx = a.to.x - a.x, tz = a.to.z - a.z, td = Math.hypot(tx, tz) || 1e-6;
@@ -405,6 +429,22 @@ export class Field {
           vx += (hx / hl) * k;
           vz += (hz / hl) * k;
           want = Math.max(want, flow * FIELD.flow);
+        }
+        // a foal keeps at her mother's side
+        const mum = a.follow !== undefined ? A.find((b) => b.id === a.follow && !b.out) : undefined;
+        if (mum) {
+          const mx = mum.x - a.x, mz = mum.z - a.z, md = Math.hypot(mx, mz) || 1e-6;
+          const k = clamp((md - FIELD.foal) / 2.5, 0, 1.5);
+          vx += (mx / md) * k * 1.5;
+          vz += (mz / md) * k * 1.5;
+          if (md > FIELD.foal) want = Math.max(want, Math.min(run, mum.speed * 1.05 + (md - FIELD.foal) * 0.6));
+        }
+        // a mare kept with a flock keeps by its middle
+        if (a.herd && cw > 0 && dc > FIELD.herd) {
+          const k = clamp((dc - FIELD.herd) / 2.5, 0, 1.5);
+          vx += cdx * k * 1.5;
+          vz += cdz * k * 1.5;
+          want = Math.max(want, Math.min(run, flow * 1.05 + (dc - FIELD.herd) * 0.6));
         }
         // back to the flock when she has fallen behind it, off the others when they crowd her
         if (coh > 0.1) want = Math.max(want, trot * coh);

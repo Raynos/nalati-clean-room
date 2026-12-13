@@ -27,16 +27,24 @@
 //     closing faster than 7 m/s scatters them);
 //   - when the flock has stopped going on he sits nearer;
 //   - a stray that has not come two metres nearer the flock in forty seconds
-//     is left, and the rest are taken on.
+//     is left, and the rest are taken on;
+//   - a wolf coming in at them (order 3.2) is met first: he rides a pass at
+//     him, at a gallop, at the place the wolf will be when he gets there, and
+//     strikes as he goes by (`strike`). One pass; then back to the flock.
 //
-//   geo: { gate: {x,z,fx,fz}, ford: {x, half, north, south}, water(x, z), solid(x, z, r): a body of radius r will not fit there, deck(x, z): the bridge }
+//   geo: { gate: {x,z,fx,fz}, ford: {x, half, north, south} or null, water(x, z), solid(x, z, r): a body of radius r will not fit there, deck(x, z): the bridge,
+//          box: {x0, z0, nx, nz} the grids' ground, 1.5 m cells (default: the corner's) }
 //   opt: { via: [{x,z}...], keep: metres behind the hindmost, ahead: metres of the way on he aims them at }
-//   tick({ dt, rider: {x,z}, sheep: [{id,x,z,through,out,panic}] }) -> { x, z, speed, mode, done }
+//   tick({ dt, rider: {x,z}, sheep: [{id,x,z,through,out,panic}], wolf?: {x,z,vx,vz,attack} }) -> { x, z, speed, mode, done, strike }
 
+/** a ewe's reach of a rider, m (7.4); an animal of the view may carry its own (a mare with a foal: 14) */
 const REACH = 9;
 const LINK = 7;
-/** the grids: the corner and a margin */
-const X0 = -72, Z0 = 122, CS = 1.5, NX = 70, NZ = 84;
+/** the grids: the corner and a margin (a job elsewhere gives its own box) */
+const CORNER_BOX = { x0: -72, z0: 122, nx: 70, nz: 84 };
+const CS = 1.5;
+/** a pass at a wolf: he strikes inside this, m, and goes at him this fast, m/s */
+const STRIKE = 2.4, PASS = 9;
 /** the mare wades this deep on the bot's way; a ewe this deep on hers */
 const WADE = 0.5, KNEE = 0.3;
 
@@ -44,7 +52,8 @@ export function createHerder(geo, opt = {}) {
   const keep = opt.keep ?? 5.6;
   const ahead = opt.ahead ?? 12;
   const via = (opt.via ?? []).map((p) => ({ ...p }));
-  const g = geo.gate, F = geo.ford;
+  const g = geo.gate, F = geo.ford ?? null;
+  const { x0: X0, z0: Z0, nx: NX, nz: NZ } = geo.box ?? CORNER_BOX;
   let mode = 'via';
   // how near he sits: nearer when the flock has stopped going on
   let keepNow = keep, stallAt = 0, stallT = 0;
@@ -62,7 +71,7 @@ export function createHerder(geo, opt = {}) {
       const x = X0 + (i + 0.5) * CS, z = Z0 + (j + 0.5) * CS, w = geo.water(x, z);
       mare[j * NX + i] = w <= WADE && !geo.solid(x, z, 0.8) ? 1 : 0;
       // a ewe's way is dry ground and the ford: the river's shallows beside it lead only to its bars
-      const ford = Math.abs(x - F.x) <= F.half - 0.5 && z > F.north - 4 && z < F.south + 4;
+      const ford = !!F && Math.abs(x - F.x) <= F.half - 0.5 && z > F.north - 4 && z < F.south + 4;
       ewe[j * NX + i] = (ford ? w <= KNEE : w <= 0.02) && !geo.deck(x, z) && !geo.solid(x, z, 0.4) ? 1 : 0;
     }
   }
@@ -209,7 +218,7 @@ export function createHerder(geo, opt = {}) {
    * the way it is to go, closing on his place there; ahead of it or beside it, he goes round it to that place,
    * shy of its reach of him.
    */
-  function behind(r, c, ux, uz, back, extent, dt) {
+  function behind(r, c, ux, uz, back, extent, dt, REACH) {
     const p = { x: c.x - ux * back, z: c.z - uz * back };
     const rx = r.x - c.x, rz = r.z - c.z, rl = Math.hypot(rx, rz) || 1e-6;
     const rear = -(rx * ux + rz * uz) / rl; // 1 dead behind, -1 dead ahead
@@ -227,7 +236,22 @@ export function createHerder(geo, opt = {}) {
       const r = o.rider;
       const out = o.sheep.filter((a) => !a.through && !a.out);
       const nearest = out.reduce((m, a) => Math.min(m, dist(a, r)), 1e9);
-      const fast = nearest > 25 ? 8 : 4.4;
+      // the reach of the most skittish still out: a rider at a canter is felt this far off (7.4: an eighth more for each m/s)
+      const reach = out.reduce((m, a) => Math.max(m, a.reach ?? REACH), REACH);
+      const fast = nearest > reach * 2 + 7 ? 8 : 4.4;
+      // a wolf coming in: a pass at him first, at the place he will be when the rider gets there
+      const w = o.wolf;
+      if (w && w.attack) {
+        mode = 'pass';
+        const d = dist(r, w);
+        const t = Math.min(1.2, d / PASS);
+        const at = { x: w.x + (w.vx ?? 0) * t, z: w.z + (w.vz ?? 0) * t };
+        const ux = at.x - r.x, uz = at.z - r.z, ul = Math.hypot(ux, uz) || 1;
+        // aim a little through him, so the pass goes on by
+        const p = { x: at.x + (ux / ul) * 3, z: at.z + (uz / ul) * 3 };
+        const s = clear(mare, r, p) ? p : steer(r, p);
+        return { x: s.x, z: s.z, speed: PASS, mode, done: false, strike: d < STRIKE };
+      }
       if (via.length) {
         mode = 'via';
         if (dist(r, via[0]) < 3.5) via.shift();
@@ -244,7 +268,7 @@ export function createHerder(geo, opt = {}) {
       const fl = left(fc);
       // a stray whose fright is over, not ahead of the flock on the way (one ahead of it is met on the way)
       const calm = strays.filter((a) => !(a.panic > 0) && !given.has(a.id) && left(a) > fl - 5);
-      let c, goal, extent = 0, extentBack = 0, key, back;
+      let c, goal, extent = 0, extentBack = 0, key, back, near = reach;
       if (calm.length) {
         const s = calm.reduce((m, a) => (dist(a, r) < dist(m, r) ? a : m), calm[0]);
         mode = 'fetch';
@@ -255,13 +279,16 @@ export function createHerder(geo, opt = {}) {
         else if ((fetchT += dt) > 40) given.add(s.id);
         goal = dist(c, fc) < 18 && clear(ewe, c, fc) ? fc : wayOn(c);
         key = s.id;
-        back = keep + 0.4;
+        // a mare with a foal is moved from farther off than a ewe: he sits back by as much more
+        near = s.reach ?? REACH;
+        back = (keep + 0.4) * (near / REACH);
       } else {
         mode = 'drive';
         c = fc;
         goal = wayOn(c);
         extent = flock.reduce((m, a) => Math.max(m, dist(a, c)), 0);
         key = 0;
+        near = flock.reduce((m, a) => Math.max(m, a.reach ?? REACH), REACH);
         back = keep;
       }
       let ux = goal.x - c.x, uz = goal.z - c.z;
@@ -274,9 +301,9 @@ export function createHerder(geo, opt = {}) {
         stallT += o.dt ?? 1 / 60;
         if (Math.abs(fl - stallAt) > 1.5) { stallAt = fl; stallT = 0; keepNow = Math.min(keep, keepNow + 0.8); }
         else if (stallT > 8) { stallT = 0; keepNow = Math.max(2.4, keepNow - 0.8); }
-        back = keepNow;
+        back = keepNow * (1 + (near / REACH - 1) * 0.5);
       }
-      const b = behind(r, c, ux, uz, extentBack + back, extent, o.dt ?? 1 / 60);
+      const b = behind(r, c, ux, uz, extentBack + back, extent, o.dt ?? 1 / 60, near);
       return { x: b.t.x, z: b.t.z, speed: Math.min(fast, b.speed), mode: b.wide ? mode + ':round' : mode, done: false };
     },
   };
