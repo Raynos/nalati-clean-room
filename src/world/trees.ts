@@ -247,9 +247,10 @@ const VERT_MOVE = /* glsl */ `
   vColor = aColor;
 `;
 
-// the window cut through what stands between the lens and the rider, and the dissolve of what the lens is pushed
-// into (kept from the old trees, src/gfx/materials.ts SEETHRU and PRUNE). `soft` is 1 on leaves, 0 on wood: a bole
-// only parts for the rider's window and when the lens is on it. `prune` is 1 on a spruce.
+// the window to the rider through what stands between the lens and him, and the dissolve of what the lens is pushed
+// into (the old trees had both, src/gfx/materials.ts SEETHRU and PRUNE; the window is now fitted to the rider).
+// `soft` is 1 on leaves, 0 on wood: a bole only parts for the rider's window and when the lens is on it. `prune` is
+// 1 on a spruce.
 const FRAG_HOLE = /* glsl */ `
   float treeHole(vec3 wp, float soft, float prune) {
     vec3 cf = uFocus.xyz - uCamPos;
@@ -258,7 +259,11 @@ const FRAG_HOLE = /* glsl */ `
     vec3 rel = wp - uCamPos;
     float along = dot(rel, cd);
     float off = length(rel - cd * along);
-    float hole = uFocus.w * (1.0 - smoothstep(0.9, 2.1 + along * 0.14, off)) * step(0.0, along) * (1.0 - smoothstep(fl - 0.9, fl + 0.4, along));
+    // the rider's window: a tree between the lens and the rider opens only where it covers him, a disc 0.6 m across
+    // at his chest as the lens sees it (so narrower the nearer the lens), with a soft edge. Not the old trees' hole
+    // of 2 to 3 m, which opened half a crown
+    float r = 0.3 * clamp(along / max(fl, 0.001), 0.0, 1.0);
+    float hole = uFocus.w * (1.0 - smoothstep(r, r * 1.8 + 0.03, off)) * step(0.0, along) * (1.0 - smoothstep(fl - 0.9, fl + 0.4, along));
     float d = length(rel);
     // leaf cards read as paper against the lens: they go by 1.2 m and are whole by 3 (a spruce's by 1.6 and 2.8)
     float cut = 1.0 - smoothstep(mix(1.2, 1.6, prune), mix(3.0, 2.8, prune), d);
