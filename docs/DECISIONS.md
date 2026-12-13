@@ -2469,3 +2469,34 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
     horse on level ground covers only the legs of his own horse and no
     window opens. It opens on foot with the lens low, or on a slope.
   - People and trees keep V1's wide window: other lanes' files.
+
+- 2026-12-13 · order 5.1 · The ten riders (37f009d; the pictures
+  docs/look/riders/board.jpg, row.jpg, row-34.jpg and day.jpg).
+  - Ten named riders in src/game/data/riders.ts, written as one batch:
+    each with his road, his horse (its own coat, points and white), his
+    work, his race heat, his four answers and his line at a call.
+  - Bodies: the rider lane's built bodies with their own cloth maps,
+    512 px, no new full-size map. Racer: own blue, coat_white,
+    rider_teal, rider_rust. Far-rider: own red, rider_black. Kokpar:
+    rider_ochre, rider_sheep. Steward: rider_green, rider_plum.
+    rider_crimson (in main) is unused: it read as the far-rider's red.
+  - Within 40 m a rider always wears his built body. One is fetched at
+    a time from 62 m and let go past 95 m. V1's figure is only for far
+    riders. The horses are the clean-room herd with coat variants.
+  - The day (55 s a game hour): in by his road from 6:30, the board,
+    work, the races at 11:00 and 15:00 (two heats), work, the fire at
+    18:48, out by his road from 22:24. The paths keep to open ground:
+    a grid search around anything shut, laid at load 3 ms a frame.
+  - A call (a happening): the nearest rider within 300 m, not racing,
+    rides to the flank opposite the player, 16 m out, and back into his
+    day when it ends.
+  - Gestures: a tap of the gesture button, or on a name, greets; a hold
+    turns through thanks, point and the raised whip. The nearest rider
+    in 30 m, or the one named, turns and answers. A greeting near your
+    horse with no rider in reach is still a pat.
+  - Told apart: a test checks that every pair differs by more than 20 in
+    Lab, in coat or horse, or by hat.
+  - Gaps: the tack colour is shared; no whip in the hand; a call at
+    night pops a rider from his fire seat to the picket; the stampede
+    flank is fixed, not the live herd's heading; at the fire the name
+    tags crowd; with ?cast=corner Erzhan is drawn by the cast, not here.
