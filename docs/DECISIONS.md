@@ -371,3 +371,8 @@ line once written. Approaches are named here before their first try.
   src/play/cast.ts); 2.7's finished body brings its own tack. 2.9 is
   merged after 2.7 by a reconciling lane that drops the stand-in tack
   for the body's own and keeps the riders' seat IK on it.
+- 2026-12-13 · usage · Weekly 67%, Fable 56%, 2.6 days to the reset,
+  burning about 5 points an hour: at most two helper lanes at a time
+  (Fable), reviewers only when a choice or gate needs them, until the
+  burn fits the days left. Critical path first: ship 1, the horse,
+  the bodies' reconcile.
