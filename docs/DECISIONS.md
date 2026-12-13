@@ -4397,3 +4397,13 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
     (stage.mares), not shot from the chapter itself.
   - Not done: halters on the mares, Ak Bie's age, the red camp's
     tents, the picket line and its ropes, the grave-gold plaque.
+- 2026-12-13 · graphics lane · The long lane's marks, pass 1 (4.5; 7becfc0).
+  - Each of the seven is a round of white felt with a red ring and a
+    dark eye, edged in red, on one pole 2.5 m over its middle, with a
+    red pennant 1.2 m long at the pole's head and two tassels under.
+    The camp's butts keep their straw.
+  - Same face width as the butt (0.63 m), so the collider and the
+    shot are unchanged. One shared geometry, seven draws as before.
+  - Board: docs/look/zone/lane-marks1/board.jpg.
+  - Not done: the pennant does not move in the wind; at 45 m the
+    mark is still small on the screen; built in code, not in Blender.
