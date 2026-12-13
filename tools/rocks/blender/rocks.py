@@ -404,8 +404,11 @@ def cliff(name, seed, dip):
 
 def slab_level(src, colours, slabs, mode):
     """A wall's coarse level built from its own slabs, not decimated from the full build (pass 3): each slab a
-    flat-faced block (its front, its top where the bed above is set back, its underside where it overhangs, its ends;
-    at 'mid' its arrises bevelled), each face with its own normal. Decimated, a wall of blocks came down to rounded
+    flat-faced block closed on every side (its front, top, underside, ends and back; at 'mid' its arrises bevelled),
+    each face with its own normal. Every block runs back to the wall's own back, so the blocks abut there, and behind
+    each bed's joints stands a dark core, so no joint is a slit of sky. (Pass 3 left the backs open and a top or an
+    underside off where the next bed covered the block's middle: seen from above, behind or along the wall, the faces
+    that were there hung in the air as loose plates.) Decimated, a wall of blocks came down to rounded
     pillows; built, it is square-jointed stone at any distance. 'lite' is a slab a bed."""
     W, H, D, seed, dip = slabs['W'], slabs['H'], slabs['D'], slabs['seed'], slabs['dip']
     kd = KDTree(len(src.data.vertices))
@@ -461,7 +464,7 @@ def slab_level(src, colours, slabs, mode):
             z = b['front'] + b['skew'] * (2 * (x - x0) / (x1 - x0) - 1) + b['lean'] * (y - y0) / (y1 - y0)
             yy = y + x * dip
             return (x, yy, max(-D, z - back) + zoff(x, yy))
-        deep = 1.9
+        deep = D + 4.0
         F = [at(x0 + bv, y0 + bv), at(x1 - bv, y0 + bv), at(x1 - bv, y1 - bv), at(x0 + bv, y1 - bv)]
         R = [at(x0, y0, bv), at(x1, y0, bv), at(x1, y1, bv), at(x0, y1, bv)]
         B = [at(x0, y0, deep), at(x1, y0, deep), at(x1, y1, deep), at(x0, y1, deep)]
@@ -469,14 +472,22 @@ def slab_level(src, colours, slabs, mode):
         if bv:
             for i, out in enumerate([(0, -1, 1), (1, 0, 1), (0, 1, 1), (-1, 0, 1)]):
                 poly([F[i], F[(i + 1) % 4], R[(i + 1) % 4], R[i]], out)
-        xm = (x0 + x1) / 2
-        up, down = front_at(b['li'] + 1, xm), front_at(b['li'] - 1, xm)
-        if up is None or up < b['front'] - 0.08:
-            poly([R[3], R[2], B[2], B[3]], (0, 1, 0))
-        if down is None or down < b['front'] - 0.08:
-            poly([R[0], R[1], B[1], B[0]], (0, -1, 0))
+        poly([R[3], R[2], B[2], B[3]], (0, 1, 0))
+        poly([R[0], R[1], B[1], B[0]], (0, -1, 0))
         poly([R[0], R[3], B[3], B[0]], (-1, 0, 0))
         poly([R[1], R[2], B[2], B[1]], (1, 0, 0))
+        poly([B[0], B[1], B[2], B[3]], (0, 0, -1))
+    # the core behind each bed's joints: one dark face a little in front of the wall's back, the bed's whole length
+    beds = {}
+    for b in blocks:
+        beds.setdefault(b['li'], []).append(b)
+    for li, row in beds.items():
+        if len(row) < 2:
+            continue
+        x0, x1 = min(b['x0'] for b in row), max(b['x1'] for b in row)
+        y0, y1 = row[0]['y0'], row[0]['y1']
+        zc = min(b['front'] for b in row) - 0.45
+        poly([(x, y + x * dip, max(-D + 0.05, zc) + zoff(x, y + x * dip)) for x, y in [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]], (0, 0, 1))
     return dict(pos=pos, nor=nor, col=col, idx=idx)
 
 
