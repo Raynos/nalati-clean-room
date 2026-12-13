@@ -12,6 +12,7 @@ import { Flora } from './flora.ts';
 import { Props } from './props.ts';
 import { Press } from './press.ts';
 import { HAND } from '../gfx/hand.ts';
+import { loadRockKit } from './rocks.ts';
 
 export class World {
   readonly zone: Zone;
@@ -67,11 +68,14 @@ export class World {
 
   static async create(engine: Engine, onProgress?: (f: number) => void): Promise<World> {
     const zone = getZone();
+    // the rocks built in Blender, fetched while the maps are made (src/world/rocks.ts)
+    const rocks = loadRockKit();
     let i = 0;
     for (const _ of bakeMaps(zone)) {
       onProgress?.(Math.min(0.9, ++i * 0.1));
       await new Promise((r) => setTimeout(r, 0));
     }
+    await rocks;
     return new World(engine, zone);
   }
 

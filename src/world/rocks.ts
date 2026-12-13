@@ -1,0 +1,250 @@
+// The zone's rocks (docs/REMASTER-ZONE.md, thing 5): three rocks built in Blender by script
+// (tools/rocks/blender/rocks.py), each a block of bedded stone at three levels, and the material that paints them.
+// Their shape is in the mesh, bed by bed (the graphics bible 5.7); their colour is painted on them in the world's
+// own frame, from the same soil tile the ground is painted from, so a rock and the rock ground under it are one stone
+// (4.2). The mesh's colour carries what Blender measured: r how open the place is to the sky, g its bed's tone, b how
+// far it stands out (a bed's lip, a fracture's arris).
+//
+// Where they stand: the boulders and the talus are the flora's (src/world/flora.ts, its rock scatter); the outcrops,
+// runs of blocks standing out of the zone's rock walls (5.6), are placed here (outcrops).
+
+import * as THREE from 'three';
+import { GLSL_COMMON, GLSL_LIGHT, GLSL_SHADOW, globalUniforms } from '../gfx/globals.ts';
+import { groundMaps } from './ground-paint.ts';
+import { type Zone, newSurface } from './layout.ts';
+import { hash2 } from '../core/math.ts';
+
+export type RockLevel = 'near' | 'mid' | 'far';
+export const ROCK_NAMES = ['boulder', 'block', 'slab'] as const;
+export type RockKit = Record<(typeof ROCK_NAMES)[number], Record<RockLevel, THREE.BufferGeometry>>;
+
+let kit: RockKit | null = null;
+let loading: Promise<RockKit | null> | null = null;
+
+/** The rocks, once loadRockKit has fetched them (null before, or where there is no file: the old rocks stand). */
+export function rockKit(): RockKit | null {
+  return kit;
+}
+
+interface Head {
+  name: string;
+  level: RockLevel;
+  verts: number;
+  tris: number;
+  pos: number;
+  nor: number;
+  col: number;
+  idx: number;
+}
+
+/** Read the rocks' file (tools/rocks/blender/rocks.py writes it). */
+export function parseRocks(buf: ArrayBuffer): RockKit {
+  const hl = new DataView(buf).getUint32(0, true);
+  const head = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, hl))) as { rocks: Head[] };
+  const base = 4 + hl;
+  const out = {} as RockKit;
+  for (const h of head.rocks) {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(buf.slice(base + h.pos, base + h.pos + h.verts * 12)), 3));
+    g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(buf.slice(base + h.nor, base + h.nor + h.verts * 12)), 3));
+    g.setAttribute('aColor', new THREE.BufferAttribute(new Uint8Array(buf.slice(base + h.col, base + h.col + h.verts * 4)), 4, true));
+    g.setIndex(new THREE.BufferAttribute(new Uint16Array(buf.slice(base + h.idx, base + h.idx + h.tris * 6)), 1));
+    g.computeBoundingSphere();
+    const name = h.name as (typeof ROCK_NAMES)[number];
+    (out[name] ??= {} as Record<RockLevel, THREE.BufferGeometry>)[h.level] = g;
+  }
+  return out;
+}
+
+/** Fetch the rocks (public/rocks/rocks.bin) before the world is built. */
+export function loadRockKit(): Promise<RockKit | null> {
+  loading ??= Promise.resolve()
+    .then(() => fetch(`${import.meta.env?.BASE_URL ?? '/'}rocks/rocks.bin`))
+    .then(async (res) => (res.ok ? parseRocks(await res.arrayBuffer()) : null))
+    .catch(() => null)
+    .then((k) => (kit = k));
+  return loading;
+}
+
+/** The rocks' paint: dark quiet stone in three colours by the mottle, its beds' tones, lichen, moss on the tops. */
+export function rockMaterial(): THREE.ShaderMaterial {
+  // (lit by the light that shades by the normal, src/gfx/light.ts: the rocks have had their pass, so not the hand's)
+  return new THREE.ShaderMaterial({
+    uniforms: {
+      ...globalUniforms(),
+      uSoilTex: { value: groundMaps.soil },
+    },
+    vertexShader: /* glsl */ `
+      ${GLSL_COMMON}
+      attribute vec4 aColor;
+      varying vec3 vWorld;
+      varying vec3 vNormal;
+      varying vec4 vColor;
+      varying vec3 vOrigin;
+      varying float vSize;
+      void main() {
+        mat4 m = modelMatrix;
+        #ifdef USE_INSTANCING
+          m = modelMatrix * instanceMatrix;
+        #endif
+        vec4 wp = m * vec4(position, 1.0);
+        vec3 origin = m[3].xyz;
+        vOrigin = origin;
+        vSize = length(m[1].xyz);
+        vNormal = normalize(mat3(m) * normal);
+        vColor = aColor;
+        vWorld = wp.xyz;
+        gl_Position = projectionMatrix * viewMatrix * wp;
+      }`,
+    fragmentShader: /* glsl */ `
+      ${GLSL_COMMON}
+      ${GLSL_SHADOW}
+      ${GLSL_LIGHT}
+      uniform sampler2D uSoilTex;
+      varying vec3 vWorld;
+      varying vec3 vNormal;
+      varying vec4 vColor;
+      varying vec3 vOrigin;
+      varying float vSize;
+      // the soil tile read on the three planes, weighted by the facing (no stretch down a face)
+      vec4 tri(vec3 p, vec3 w, float tile) {
+        return texture2D(uSoilTex, p.zy / tile) * w.x + texture2D(uSoilTex, p.xz / tile + 0.31) * w.y + texture2D(uSoilTex, p.xy / tile + 0.67) * w.z;
+      }
+      void main() {
+        vec3 N = normalize(vNormal);
+        vec3 w = abs(N);
+        w = pow(w, vec3(4.0));
+        w /= w.x + w.y + w.z;
+        float dist = length(vWorld - uCamPos);
+        vec4 sF = tri(vWorld, w, 2.4);
+        vec4 sM = tri(vWorld, w, 11.0);
+        float mot = mix(sM.r, sF.r * 0.45 + sM.r * 0.55, 1.0 - smoothstep(30.0, 90.0, dist));
+        // each rock a little its own stone
+        float own = hash12(vOrigin.xz * 0.37);
+        // three colours by the mottle, the bed's tone shifting them: grey-brown, a paler weathered grey, ochre
+        vec3 dark = hex(70., 66., 62.);
+        vec3 mid = mix(hex(118., 112., 102.), hex(128., 122., 114.), own);
+        vec3 warm = hex(136., 108., 76.);
+        float bedK = vColor.g + (own - 0.5) * 0.4;
+        vec3 alb = mix(dark, mid, smoothstep(0.2, 0.72, mot + (bedK - 0.5) * 0.35));
+        alb = mix(alb, warm, smoothstep(0.62, 0.9, sM.g + bedK * 0.3) * 0.45);
+        // a bed's lip and a fracture's arris catch the weather: paler; the creases hold the dark
+        alb *= mix(0.55, 1.0, smoothstep(0.15, 0.85, vColor.r));
+        alb = mix(alb, alb * 1.28 + 0.015, smoothstep(0.25, 0.8, vColor.b) * 0.7);
+        // lichen: pale grey-green rosettes, now and then orange, where the stone faces the sky or the weather
+        float lich = smoothstep(0.08, 0.3, sF.a) * step(0.55, fract(sF.b * 5.7)) * smoothstep(0.45, 0.7, sM.g) * (1.0 - smoothstep(25.0, 60.0, dist));
+        vec3 lc = mix(hex(150., 154., 120.), hex(176., 120., 58.), step(0.86, fract(sF.b * 3.1)));
+        alb = mix(alb, lc, lich * smoothstep(-0.2, 0.5, N.y + vColor.r * 0.4) * 0.8);
+        // moss on the tops, in the open and out of the sun's full glare: dark green in patches
+        float moss = smoothstep(0.55, 0.85, N.y + (sF.r - 0.5) * 0.5 + (sM.g - 0.5) * 0.6) * smoothstep(0.5, 0.9, vColor.r);
+        alb = mix(alb, mix(hex(62., 78., 38.), hex(92., 104., 52.), sF.r), moss * 0.85);
+        // where it meets the ground it is stained with the earth it sits in
+        float foot = 1.0 - smoothstep(0.0, 0.35 * vSize, vWorld.y - (vOrigin.y + 0.0));
+        alb = mix(alb, alb * vec3(0.78, 0.72, 0.62), foot * 0.6);
+        // snow on the tops above the snow line
+        float bn = sM.r;
+        float snowLine = smoothstep(96.0, 124.0, vWorld.y + (bn - 0.5) * 30.0);
+        alb = mix(alb, hex(244., 247., 255.), snowLine * smoothstep(0.35, 0.65, N.y + (bn - 0.5) * 0.4));
+        // the stone's grain: the fine read's height as relief, on the desktop's tier only
+        float grain = (sF.g * 0.03 + sM.g * 0.08) * uDetail;
+        vec3 Nm = nrmHeight(N, vWorld, grain, 1.0);
+        Surface s = surface(alb, Nm);
+        s.shadow = cloudShadow(vWorld) * sunShadow(vWorld + N * 0.06, dot(N, uSunDir));
+        s.ao = mix(0.35, 1.0, vColor.r);
+        // dry rock 0.9; moss a touch softer
+        s.rough = mix(0.9, 0.95, moss);
+        vec3 col = lightSurface(s, vWorld);
+        gl_FragColor = vec4(applyHaze(col, vWorld), 1.0);
+      }`,
+  });
+}
+
+/** One rock where it stands: as the flora's scatter takes it (sx across, sy up). */
+export interface RockInst {
+  x: number;
+  y: number;
+  z: number;
+  rot: number;
+  sx: number;
+  sy: number;
+  tilt: number;
+}
+
+/**
+ * The outcrops (the bible 5.6): on the zone's rock walls, runs of two to four blocks standing out of the face along
+ * its contour, their beds on one dip, the lowest sunk into the slope. Only where the face is steep (over about 36
+ * degrees) and is rock, off the crests (5.8: the ground a few metres either side across the run must not fall away,
+ * or a block hangs like a claw), and away from the roads and the places people stand.
+ * Returns the blocks by kind (block, boulder, slab) and a collider for each.
+ */
+export function outcrops(zone: Zone, keepOut: (x: number, z: number) => boolean): { insts: RockInst[][]; solids: Array<{ x: number; y: number; z: number; r: number; h: number }> } {
+  const insts: RockInst[][] = [[], [], []];
+  const solids: Array<{ x: number; y: number; z: number; r: number; h: number }> = [];
+  const s = newSurface();
+  const step = 9;
+  const lim = 300;
+  for (let z = -lim; z < lim; z += step) {
+    for (let x = -lim; x < lim; x += step) {
+      const ix = Math.round(x / step);
+      const iz = Math.round(z / step);
+      const jx = x + (hash2(ix, iz, 301) - 0.5) * step * 0.8;
+      const jz = z + (hash2(ix, iz, 302) - 0.5) * step * 0.8;
+      const slope = zone.slopeAt(jx, jz);
+      if (slope < 0.72 || slope > 3.2) continue;
+      zone.surfaceAt(jx, jz, s);
+      if (s.rock < 0.45) continue;
+      if (hash2(ix, iz, 303) > 0.55) continue;
+      if (keepOut(jx, jz)) continue;
+      // the fall line and the contour
+      const e = 1.5;
+      const gx = (zone.heightAt(jx + e, jz) - zone.heightAt(jx - e, jz)) / (2 * e);
+      const gz = (zone.heightAt(jx, jz + e) - zone.heightAt(jx, jz - e)) / (2 * e);
+      const gl = Math.hypot(gx, gz) || 1;
+      const dx = gx / gl;
+      const dz = gz / gl;
+      const cx = -dz;
+      const cz = dx;
+      // off the crests: along the run the ground keeps its line (5.8)
+      let bent = false;
+      for (const d of [3, 6, 9]) {
+        const h0 = zone.heightAt(jx, jz);
+        const curve = zone.heightAt(jx + cx * d, jz + cz * d) + zone.heightAt(jx - cx * d, jz - cz * d) - 2 * h0;
+        if (Math.abs(curve) > 2.4) bent = true;
+        // and not on a crest across it either: the ground above must stand over this place
+        if (zone.heightAt(jx + dx * d, jz + dz * d) < h0 + d * 0.4) bent = true;
+      }
+      if (bent) continue;
+      const n = 2 + Math.floor(hash2(ix, iz, 304) * 3);
+      const heading = Math.atan2(cx, cz);
+      let along = -((n - 1) / 2) * 3.6;
+      for (let k = 0; k < n; k++) {
+        if (hash2(ix * 7 + k, iz, 305) < 0.12) {
+          along += 3.6;
+          continue;
+        }
+        const w = 1.4 + hash2(ix + k, iz, 306) * 1.3;
+        const h = 3.2 + hash2(ix, iz + k, 307) * 2.0;
+        const bx = jx + cx * along;
+        const bz = jz + cz * along;
+        if (keepOut(bx, bz)) {
+          along += w * 2.3;
+          continue;
+        }
+        // standing out of the face: its back in the hill, its foot a little below the ground at its front
+        const fx = bx - dx * w * 0.35;
+        const fz = bz - dz * w * 0.35;
+        const y = zone.heightAt(fx - dx * w, fz - dz * w);
+        const kind = hash2(ix + k, iz + k, 308) < 0.6 ? 1 : hash2(ix + k, iz + k, 309) < 0.5 ? 0 : 2;
+        insts[kind].push({ x: fx, y: y - 0.4, z: fz, rot: heading + (hash2(ix + k, iz, 310) - 0.5) * 0.3, sx: w, sy: h, tilt: 0.05 });
+        solids.push({ x: fx, y, z: fz, r: w * 0.85, h });
+        // a second course on some, stepped back into the hill
+        if (hash2(ix + k, iz, 311) < 0.4) {
+          const y2 = zone.heightAt(bx + dx * w * 0.6, bz + dz * w * 0.6);
+          insts[1].push({ x: bx + dx * w * 0.7, y: Math.max(y2, y + h * 0.7) - h * 0.2, z: bz + dz * w * 0.7, rot: heading + (hash2(ix + k, iz, 312) - 0.5) * 0.4, sx: w * 0.85, sy: h * 0.8, tilt: 0.05 });
+        }
+        along += w * 2.0 + 0.2;
+      }
+    }
+  }
+  return { insts, solids };
+}

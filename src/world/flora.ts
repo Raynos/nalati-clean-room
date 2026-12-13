@@ -9,6 +9,7 @@ import type { Engine } from '../core/engine.ts';
 import { type Zone, CELL, GRID_MIN, GRID_N, MARSH, SHALLOWS, WATER_Y, baseHeight, farForest, farGrove, getPoi, marshAt, nearCorner, nearLedgeTrack, nearPad, skyRideDist, newSurface } from './layout.ts';
 import { G } from '../gfx/globals.ts';
 import { MASK_N, maskData } from './terrain.ts';
+import { ROCK_NAMES, outcrops, rockKit, rockMaterial } from './rocks.ts';
 
 /** Height of the Wishing Elm, metres. */
 const ELM_H = 16;
@@ -864,6 +865,12 @@ export class Flora {
         if (size > 0.6) this.placed.push({ x: jx, y, z: jz, r: size * 0.82, h: sy, kind: 'rock' });
       }
     }
+    // the outcrops on the rock walls (src/world/rocks.ts), with the Blender rocks only
+    if (rockKit()) {
+      const oc = outcrops(zone, (x, z) => zone.roadDistAt(x, z) < 5 || nearPad(x, z, 2) || nearLedgeTrack(x, z, 5.5) || skyRideDist(x, z) < 5 || nearCorner(x, z, 2));
+      oc.insts.forEach((list, v) => rocks[v].push(...list));
+      for (const o of oc.solids) this.placed.push({ x: o.x, y: o.y, z: o.z, r: o.r, h: o.h, kind: 'rock' });
+    }
 
     // the far country: spruce standing in the dark stands painted on the foothills and poplar groves out on the
     // river plains, so every skyline is trees
@@ -945,8 +952,13 @@ export class Flora {
       this.scatters.push(sc);
       this.group.add(sc.group);
     }
+    const kit = rockKit();
+    const kitMat = kit ? rockMaterial() : null;
     for (let v = 0; v < 3; v++) {
-      const sc = new Scatter(rocks[v], rockGeo(1, 700 + v), rockGeo(0, 700 + v), rockMat, 80, engine);
+      // the rocks built in Blender (src/world/rocks.ts): the nearest few from the full build, the rest at two levels
+      const k = kit?.[ROCK_NAMES[v]];
+      const sc = k && kitMat ? new Scatter(rocks[v], k.mid, k.far, kitMat, 70, engine) : new Scatter(rocks[v], rockGeo(1, 700 + v), rockGeo(0, 700 + v), rockMat, 80, engine);
+      if (k && kitMat && q.name !== 'phone') sc.detail(k.near, kitMat, 24, 14, engine);
       this.scatters.push(sc);
       this.group.add(sc.group);
     }
