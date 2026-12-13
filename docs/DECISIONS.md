@@ -4578,3 +4578,28 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
 
   - Not enough yet: the camp and the move up sit at 200, with
     one-second peaks to 223. The gate has no draw check.
+- 2026-12-13 · graphics lane · The feast, pass 1 (7.1; 9fdf697).
+  - The ring: 18 stakes at FEAST.ring's radius, a rope sagging
+    between them, a ribbon a stake, two horsetail standards at a
+    gate; the grass inside is trodden to earth (layout.ts).
+  - On the camp's side of it: felts to sit on, a white cloth with a
+    red edge, and on it bowls, bread, dishes of meat, fried dough
+    and skins of kumis; quilts under the three elders.
+  - The guests: the ten riders and three elders in a row, elders in
+    the middle; of the forty, ten carry the row on, twelve stand
+    behind, fourteen stand round the rope, four sit at the fire.
+  - Each guest has a plain figure in his own colours (long coat,
+    sash, sleeves, head, hair, hat); all 53 are one mesh, about
+    37k triangles by my count, not measured. A named guest is his
+    built body, sitting, within 45 m of the camera (14 m and four
+    at once on the phone).
+  - Shown from the feast beat to the chapter's end; the guests only
+    through the feast, the bout and the council.
+  - Found and not mended: the ring as feast.ts places it has the
+    high pasture's herders' fire and lean-to inside its rope (it is
+    8 m from the ring's middle), and the Running Ground's herd
+    stands in and round it.
+  - Not done: Qaisar's own body; the guests moving to watch the
+    bout; the council in the elder's yurt; the match's riders and
+    the Host; the valley's ten still ride their day at the river
+    camp meanwhile; built in code, not in Blender.
