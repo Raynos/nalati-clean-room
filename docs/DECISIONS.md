@@ -2565,3 +2565,32 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
     modelling), her wool's cards read as flakes close to, and she has
     no lamb. The near level of 14 sheep at once is 191,000 triangles.
     No phone frame or page-memory figure was taken.
+
+- 2026-12-13 · trees · After the first zone board of the trees: the
+  rider's window, and the spruce at 30 m and beyond (dcccbf5, 9c3d935;
+  the pictures docs/look/trees and docs/look/zone/trees-pass1).
+  - A tree opens the same window to the rider as the horse and the
+    beasts (zone 8, faeb4ce): a cone from the lens, 0.6 m wide and 0.9 m
+    tall where he is, soft over its outer 45 percent, and none in a
+    staged shot. The trees hold their own copy of the code in
+    src/world/trees.ts, kept alike by hand. The zone 8 line that says
+    trees keep V1's wide window is out of date.
+  - One difference, on purpose: a tree opens right up to the rider (a
+    bole he stands behind, a bough across his chest). A body leaves the
+    last 1.7 m alone for his own horse.
+  - The dissolve's grain in the trees is the horse's (interleaved
+    gradient noise), for the window, for leaves against the lens and for
+    a spruce's parted boughs.
+  - The middle spruce is its far picture on three crossed cards, with
+    crossed curtains of branchlets for a third of its boughs. It has no
+    flat bough tops: from the side each was a paddle. Two cards are 70
+    percent of the crown's width from the diagonal; three are 87.
+  - The far picture is of the tree stood straight, with its trunk only
+    at the foot and one point of needles for a crown. The cards lean as
+    the trunk does.
+  - This was found on the phone sheet of the zone board at full size,
+    not on the trees' own board: the trees' cameras stand too near or
+    too far to show the middle level on a phone. A phone crop at full
+    size is now part of checking a tree.
+  - Not done: a near spruce is still tier on tier of one curtain; the
+    spruce's point is a feathered bough, not a leader.
