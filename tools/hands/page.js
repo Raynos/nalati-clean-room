@@ -175,7 +175,7 @@
         vy: +(p.vy || 0).toFixed(2), grounded: !!p.body.grounded, sprinting: !!p.sprinting, hand: p.hand, hp: Math.round(p.hp), maxHp: Math.round(p.maxHp),
         speed: +Math.abs(s.speed).toFixed(2), holding: !!s.holding, cap: s.cap, gait: +s.gait.toFixed(2),
         cd: hs.skills.map((k) => (k ? +k.cd.toFixed(2) : null)), stance: G.stance, kumis: L.count('kumis'),
-        whistled: +G.whistled.toFixed(2), time: +G.time.toFixed(2), calling: +G.calling.toFixed(2),
+        whistled: +G.whistled.toFixed(2), time: +G.time.toFixed(2), calling: G.horseSense ? (G.horseSense.mind.coming ? 1 : 0) : +(G.calling || 0).toFixed(2),
         menu: G.menus.open, prompt: HANDS.prompt(), focus: G.focus ? (G.focus.def ? G.focus.def.id : 'x') + '@' + Math.round(G.focus.x) + ',' + Math.round(G.focus.z) : null,
         foes: G.combat.enc.actors.filter((q) => q.alive && q.aggro && !q.hidden).length, log: HANDS.log.slice(-12), down: HANDS.down || '', layout: G.hud.layout,
       };

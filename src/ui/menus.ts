@@ -13,6 +13,8 @@ import { PICKUPS, VISTAS } from '../play/placements.ts';
 import { icon, hasIcon } from './icons.ts';
 import { itemIcon } from './item-icons.ts';
 import { IS_TOUCH } from '../core/engine.ts';
+import { BINDABLE, keyName } from '../core/input.ts';
+import { BUTTON_SCALE, DEFAULT_PREFS, type Gfx, type Prefs, applyPrefs, loadPrefs, savePrefs } from './settings.ts';
 
 /** What each thumb does, in place of the key list a phone has no use for. */
 const TOUCH_GUIDE = `<div class="thumbs">
@@ -31,7 +33,7 @@ const TOUCH_GUIDE = `<div class="thumbs">
   <span>${icon('bag')}The top corner: tap for map, bag and song; hold it to pause</span>
 </div>`;
 
-export type Gfx = 'auto' | 'low' | 'medium' | 'high';
+export type { Gfx } from './settings.ts';
 export type Panel = '' | 'bag' | 'quests' | 'map' | 'pause' | 'shop' | 'board' | 'name' | 'sheet';
 
 /** The horse as the sheet shows him (order 4.7). */
@@ -61,6 +63,12 @@ export interface MenuDeps {
   sound(id: 'open' | 'close' | 'tick' | 'buy' | 'equip' | 'deny' | 'page'): void;
   setVolume(v: number): void;
   volume(): number;
+  /** The settings' four volumes (order 4.7a). */
+  setVolumes?(v: { music: number; sfx: number; voice: number; ambience: number }): void;
+  /** The lens's shake on or off (order 4.7a). */
+  setShake?(on: boolean): void;
+  /** The touch buttons' scale and the left-handed layout (order 4.7a): the HUD lays itself out again. */
+  setHands?(scale: number, lefty: boolean): void;
   /** Graphics tier chosen in the settings: sharpness, shadows and glow change at once, grass and herds on the next start. */
   setGraphics(g: Gfx): void;
   /** Wipe the save and start over. */
@@ -381,13 +389,40 @@ export class Menus {
     });
     this.pn.addEventListener('input', (e) => {
       const t = e.target as HTMLInputElement;
-      if (t.dataset.s === 'look') {
-        const v = Number(t.value);
-        this.d.input.settings.touch = 0.0062 * v;
-        this.d.input.settings.mouse = 0.0023 * v;
-      } else if (t.dataset.s === 'vol') this.d.setVolume(Number(t.value));
-      this.saveSettings();
+      const k = t.dataset.s as keyof Prefs | undefined;
+      if (k && typeof this.prefs[k] === 'number') {
+        (this.prefs as unknown as Record<string, number>)[k] = Number(t.value);
+        this.applySettings();
+        this.saveSettings();
+      }
     });
+    // a save read from a file (order 4.7a): put in storage, then the page starts again from it
+    this.fileIn.type = 'file';
+    this.fileIn.accept = '.json,application/json';
+    this.fileIn.style.display = 'none';
+    this.fileIn.addEventListener('change', () => {
+      const f = this.fileIn.files?.[0];
+      this.fileIn.value = '';
+      if (!f) return;
+      void f.text().then((text) => this.readJourney(text));
+    });
+    this.root.appendChild(this.fileIn);
+    // a key being changed (order 4.7a): the next key pressed is the one, before the game or anything else hears it
+    window.addEventListener('keydown', (e) => {
+      if (!this.listening) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      if (e.code !== 'Escape') {
+        this.prefs.keys = { ...this.prefs.keys, [this.listening]: e.code };
+        this.applySettings();
+        // the keys as they ended up (a key taken from another thing is gone from it too)
+        this.prefs.keys = Object.fromEntries(BINDABLE.filter((b) => this.d.input.binds[b.id] !== b.key).map((b) => [b.id, this.d.input.binds[b.id]]));
+        this.saveSettings();
+        this.d.sound('tick');
+      }
+      this.listening = '';
+      this.dirty = true;
+    }, true);
     const redraw = (): void => {
       this.dirty = true;
     };
@@ -426,30 +461,52 @@ export class Menus {
     this.root.dataset.wide = Math.min(window.innerWidth, window.innerHeight) >= 560 ? '1' : '0';
   }
 
-  private gfx: Gfx = 'auto';
+  /** The player's settings (src/ui/settings.ts; order 4.7a). */
+  prefs: Prefs = { ...DEFAULT_PREFS, keys: {} };
+  private get gfx(): Gfx {
+    return this.prefs.gfx;
+  }
+  /** the pause panel's page: the settings, the hands and the screen, the keys */
+  private ptab: 'play' | 'hands' | 'keys' = 'play';
+  /** the bindable thing waiting for its key ('' none) */
+  private listening = '';
+  private fileIn = document.createElement('input');
+  /** what the last save file did */
+  private fileNote = '';
 
-  private saveSettings(): void {
+  private store(): Storage | null {
     try {
-      localStorage.setItem('nalati.settings', JSON.stringify({ look: this.d.input.settings.touch / 0.0062, inv: this.d.input.settings.invertY, aim: this.d.input.settings.aimToggle, vol: this.d.volume(), gfx: this.gfx }));
+      return window.localStorage;
     } catch {
-      // storage unavailable: settings last for the session
+      return null;
     }
   }
+  private saveSettings(): void {
+    savePrefs(this.store(), this.prefs);
+  }
   private loadSettings(): void {
-    try {
-      const s = JSON.parse(localStorage.getItem('nalati.settings') ?? 'null') as { look?: number; inv?: boolean; aim?: boolean; vol?: number; gfx?: Gfx } | null;
-      if (!s) return;
-      if (s.gfx === 'low' || s.gfx === 'medium' || s.gfx === 'high') this.gfx = s.gfx;
-      if (s.look) {
-        this.d.input.settings.touch = 0.0062 * s.look;
-        this.d.input.settings.mouse = 0.0023 * s.look;
-      }
-      this.d.input.settings.invertY = !!s.inv;
-      this.d.input.settings.aimToggle = !!s.aim;
-      if (typeof s.vol === 'number') this.d.setVolume(s.vol);
-    } catch {
-      // ignore a corrupt settings blob
-    }
+    this.prefs = loadPrefs(this.store());
+    this.applySettings();
+  }
+  /** Put the settings into the game (the graphics level is set where it is chosen, and at boot by the engine). */
+  applySettings(): void {
+    const p = this.prefs, d = this.d;
+    applyPrefs(p, {
+      input: d.input,
+      volumes: (v) => (d.setVolumes ? d.setVolumes(v) : d.setVolume(v.sfx)),
+      shake: (on) => d.setShake?.(on),
+      root: document.documentElement,
+    });
+    d.setHands?.(BUTTON_SCALE[p.buttons], p.leftHanded);
+  }
+  /** A journey read from a file's text (order 4.7a): into storage, then the page starts again from it. */
+  readJourney(text: string): { ok: boolean; why: string } {
+    const r = this.d.logic.importSave(text);
+    this.fileNote = r.ok ? 'The journey is read. Starting from it...' : 'Not read: ' + r.why + '.';
+    this.d.sound(r.ok ? 'equip' : 'deny');
+    this.dirty = true;
+    if (r.ok) setTimeout(() => location.reload(), 600);
+    return r;
   }
 
   /** True while anything here should stop the rider from moving. */
@@ -690,18 +747,42 @@ export class Menus {
     } else if (this.open === 'map') {
       html = `${this.head('Nalati Grasslands')}<div class="mp-note">${this.d.pinAt?.() ? 'Tap the pin to take it up, or elsewhere to move it' : 'Tap the map to set a pin'}</div><div class="mp-wrap"><div class="mp"><canvas></canvas></div>${this.zoneProgress()}</div><div class="mp-leg"><span><i style="background:#ffd766;border-radius:2px;transform:rotate(45deg)"></i>Quest</span><span><i style="background:#fff"></i>You</span><span><i style="background:#8af09a"></i>Camp &amp; people</span><span><i style="background:#ffb07a"></i>Dangers</span><span><i style="background:#9ad0ff"></i>Vistas</span></div>`;
     } else if (this.open === 'pause') {
-      const s = this.d.input.settings;
+      const p = this.prefs;
       // a phone gets the thumbs' guide, never the key list (also before the first touch has landed)
       const thumbs = this.d.input.touch || (IS_TOUCH && this.root.dataset.wide !== '1');
-      html = `${this.head('Rest a Moment')}<div class="pn-body">
-        <div class="set"><label>Look speed</label><input type="range" min="0.4" max="2.2" step="0.05" value="${(s.touch / 0.0062).toFixed(2)}" data-s="look" data-a="noop"></div>
-        <div class="set"><label>Sound</label><input type="range" min="0" max="1" step="0.02" value="${this.d.volume().toFixed(2)}" data-s="vol" data-a="noop"></div>
-        <div class="set"><label>Invert look up / down</label><button class="tg${s.invertY ? ' on' : ''}" data-a="inv"></button></div>
-        <div class="set"><label>Right-click aim: click to aim, click again to let go</label><button class="tg${s.aimToggle ? ' on' : ''}" data-a="aimtoggle"></button></div>
-        <div class="set"><label>Graphics</label><div class="seg">${([['auto', 'Auto'], ['low', 'Smooth'], ['medium', 'Balanced'], ['high', 'Rich']] as const).map(([g, n]) => `<button class="${this.gfx === g ? 'on' : ''}" data-a="gfx" data-v="${g}">${n}</button>`).join('')}</div></div>
-        <div class="set-note">Trees and grass follow a new setting on the next start. Your place is kept: if a tree grows where you stood, you wake beside it.</div>
-        <div class="pn-btns"><button class="btn" data-a="close">Ride on</button><button class="btn alt" data-a="save">Save now</button><button class="btn alt" data-a="unstuck">Unstuck</button><button class="btn red" data-a="wipe" data-v="0">Start a new journey</button></div>
-        ${thumbs ? TOUCH_GUIDE : ''}<div class="keys"${thumbs ? ' hidden' : ''}><kbd>WASD</kbd> move · <kbd>Shift</kbd> run, burst · <kbd>Space</kbd> jump · <kbd>Ctrl</kbd> dodge, ease (hold at a stand: get down) · <kbd>C</kbd> stay low · <kbd>LMB</kbd> strike / loose · <kbd>RMB</kbd> guard / aim · <kbd>1</kbd> the weapon's move · <kbd>Q</kbd> the other move (hold: bow or blade) · <kbd>E</kbd> what the prompt names · <kbd>R</kbd> whistle · <kbd>F</kbd> eagle · <kbd>G</kbd> a gesture · <kbd>Tab</kbd> next enemy · <kbd>H</kbd> drink · <kbd>M</kbd> map · <kbd>B</kbd> bag · <kbd>J</kbd> song · <kbd>Esc</kbd> pause</div></div>`;
+      const range = (label: string, key: keyof Prefs, lo: number, hi: number, step: number): string =>
+        `<div class="set"><label>${label}</label><input type="range" min="${lo}" max="${hi}" step="${step}" value="${Number(p[key]).toFixed(2)}" data-s="${key}" data-a="noop"></div>`;
+      const tg = (label: string, act: string, on: boolean): string => `<div class="set"><label>${label}</label><button class="tg${on ? ' on' : ''}" data-a="${act}"></button></div>`;
+      const seg = (label: string, act: string, now: string, opts: ReadonlyArray<readonly [string, string]>): string =>
+        `<div class="set"><label>${label}</label><div class="seg">${opts.map(([v, n]) => `<button class="${now === v ? 'on' : ''}" data-a="${act}" data-v="${v}">${n}</button>`).join('')}</div></div>`;
+      const tabs = `<div class="pn-tabs">${([['play', 'Settings'], ['hands', 'Hands and screen'], ['keys', 'Keys']] as const).map(([v, n]) => `<button class="${this.ptab === v ? 'on' : ''}" data-a="ptab" data-v="${v}">${n}</button>`).join('')}</div>`;
+      let body = '';
+      if (this.ptab === 'hands') {
+        body = seg('Button size', 'buttons', p.buttons, [['small', 'Small'], ['normal', 'Normal'], ['large', 'Large']])
+          + tg('Left-handed: the stick on the right, the buttons on the left', 'lefty', p.leftHanded)
+          + seg('Text size', 'text', p.text, [['normal', 'Normal'], ['large', 'Large'], ['larger', 'Larger']])
+          + tg('Shake the view at a blow or a fall', 'shake', p.shake)
+          + (thumbs ? TOUCH_GUIDE : '');
+      } else if (this.ptab === 'keys') {
+        const I = this.d.input;
+        body = BINDABLE.map((b) => `<div class="set kb"><label>${b.word}</label><button class="key${this.listening === b.id ? ' on' : ''}" data-a="bind" data-v="${b.id}"${b.key === 'Escape' ? ' disabled' : ''}>${this.listening === b.id ? 'Press a key' : esc(I.binds[b.id] ? keyName(I.binds[b.id]) : 'none')}</button></div>`).join('')
+          + `<div class="set-note">Click a key's button, then press the key you want. Esc keeps the old one. A key given to one thing is taken from any other. The mouse strikes and guards.</div>`
+          + `<div class="pn-btns"><button class="btn alt" data-a="keysback">Every key back where it began</button></div>`;
+      } else {
+        body = range('Look speed: touch', 'lookTouch', 0.4, 2.2, 0.05)
+          + range('Look speed: mouse', 'lookMouse', 0.4, 2.2, 0.05)
+          + range('Look speed: pad', 'lookPad', 0.4, 2.2, 0.05)
+          + tg('Invert look up / down', 'inv', p.invert)
+          + tg('Right-click aim: click to aim, click again to let go', 'aimtoggle', p.aimToggle)
+          + range('Music', 'music', 0, 1, 0.02) + range('Sound', 'sound', 0, 1, 0.02) + range('Voices', 'voices', 0, 1, 0.02) + range('The world', 'world', 0, 1, 0.02)
+          + seg('Graphics', 'gfx', this.gfx, [['auto', 'Auto'], ['phone', 'Light'], ['low', 'Smooth'], ['medium', 'Balanced'], ['high', 'Rich']])
+          + `<div class="set-note">Trees and grass follow a new setting on the next start. Your place is kept: if a tree grows where you stood, you wake beside it.</div>`
+          + `<div class="pn-btns"><button class="btn alt" data-a="savefile">Write the journey to a file</button><button class="btn alt" data-a="loadfile">Read a journey from a file</button></div>`
+          + (this.fileNote ? `<div class="set-note">${esc(this.fileNote)}</div>` : '')
+          + (thumbs ? TOUCH_GUIDE : `<div class="keys"><kbd>WASD</kbd> move · <kbd>Shift</kbd> run, burst · <kbd>Space</kbd> jump · <kbd>Ctrl</kbd> dodge, ease (hold at a stand: get down) · <kbd>C</kbd> stay low · <kbd>LMB</kbd> strike / loose · <kbd>RMB</kbd> guard / aim · <kbd>1</kbd> the weapon's move · <kbd>Q</kbd> the other move (hold: bow or blade) · <kbd>E</kbd> what the prompt names · <kbd>R</kbd> whistle · <kbd>F</kbd> eagle · <kbd>G</kbd> a gesture · <kbd>Tab</kbd> next enemy · <kbd>H</kbd> drink · <kbd>M</kbd> map · <kbd>B</kbd> bag · <kbd>J</kbd> song · <kbd>Esc</kbd> pause, as they begin (the Keys page changes them)</div>`);
+      }
+      html = `${this.head('Rest a Moment')}${tabs}<div class="pn-body">${body}
+        <div class="pn-btns"><button class="btn" data-a="close">Ride on</button><button class="btn alt" data-a="save">Save now</button><button class="btn alt" data-a="unstuck">Unstuck</button><button class="btn red" data-a="wipe" data-v="0">Start a new journey</button></div></div>`;
     }
     pn.innerHTML = `<div class="pn-sheet">${html}</div>`;
     const body = pn.querySelector('.pn-body') as HTMLElement | null;
@@ -822,18 +903,70 @@ export class Menus {
         D.sound('tick');
         break;
       case 'gfx':
-        this.gfx = v as Gfx;
+        this.prefs.gfx = v as Gfx;
         D.setGraphics(this.gfx);
         this.saveSettings();
         D.sound('tick');
         break;
       case 'inv':
-        D.input.settings.invertY = !D.input.settings.invertY;
-        this.saveSettings();
-        break;
       case 'aimtoggle':
-        D.input.settings.aimToggle = !D.input.settings.aimToggle;
+      case 'lefty':
+      case 'shake': {
+        const k = ({ inv: 'invert', aimtoggle: 'aimToggle', lefty: 'leftHanded', shake: 'shake' } as const)[a as 'inv' | 'aimtoggle' | 'lefty' | 'shake'];
+        this.prefs[k] = !this.prefs[k];
+        this.applySettings();
         this.saveSettings();
+        D.sound('tick');
+        break;
+      }
+      case 'buttons':
+        this.prefs.buttons = v as Prefs['buttons'];
+        this.applySettings();
+        this.saveSettings();
+        D.sound('tick');
+        break;
+      case 'text':
+        this.prefs.text = v as Prefs['text'];
+        this.applySettings();
+        this.saveSettings();
+        D.sound('tick');
+        break;
+      case 'ptab':
+        this.ptab = v as 'play' | 'hands' | 'keys';
+        this.listening = '';
+        D.sound('page');
+        break;
+      case 'bind':
+        this.listening = this.listening === v ? '' : v;
+        D.sound('tick');
+        break;
+      case 'keysback':
+        this.prefs.keys = {};
+        this.listening = '';
+        this.applySettings();
+        this.saveSettings();
+        D.sound('tick');
+        break;
+      case 'savefile': {
+        const text = L.exportSave();
+        if (text) {
+          const link = document.createElement('a');
+          link.href = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
+          link.download = `nalati-journey-${new Date().toISOString().slice(0, 10)}.json`;
+          document.body.appendChild(link);
+          link.click();
+          link.remove();
+          setTimeout(() => URL.revokeObjectURL(link.href), 4000);
+          this.fileNote = 'Written: ' + link.download + '. Read it in any browser from this page.';
+          D.sound('equip');
+        } else {
+          this.fileNote = 'Not written: this browser keeps nothing.';
+          D.sound('deny');
+        }
+        break;
+      }
+      case 'loadfile':
+        this.fileIn.click();
         break;
       case 'save':
         L.save();

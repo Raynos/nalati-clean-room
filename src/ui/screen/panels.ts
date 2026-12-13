@@ -197,4 +197,17 @@ export const PANEL_CSS = `
 .fr .fr-dead p { font-family: "Optima", "Avenir Next", system-ui, sans-serif; font-style: normal; color: rgba(248, 241, 223, 0.85); }
 .fr .fr-dead .rule { width: 120px; height: 12px; background: ${HORNS} center / 72px 12px no-repeat, linear-gradient(90deg, transparent, #e6c780 30%, #e6c780 70%, transparent) center / 100% 1px no-repeat; }
 .fr .fr-dead .rule::after { display: none; }
+/* ---- the settings (order 4.7a): the pages' rows, the keys, and the text size on every panel's words */
+.mn .pn-body, .mn .pn-tabs { zoom: var(--text-scale, 1); }
+.mn .set.kb { padding: 5px 0; }
+.mn .set .key { min-width: 120px; padding: 7px 12px; font: 600 11px/1 var(--f-ui); letter-spacing: 0.12em; text-transform: uppercase; color: var(--cream); background: rgba(248, 241, 223, 0.06); border: 1px solid var(--line); border-radius: 3px; }
+.mn .set .key.on { border-color: var(--brass); color: var(--brass); }
+.mn .set .key:disabled { opacity: 0.45; }
+.mn .set-note { margin: 6px 0 10px; font: 400 12px/1.45 var(--f-ui); color: rgba(248, 241, 223, 0.62); }
+/* a shape beside every colour (order 4.7a): an item's worth is its colour and its marks, one diamond for fine to a star for legendary */
+.mn .it.has.r-fine::after, .mn .it.has.r-rare::after, .mn .it.has.r-epic::after, .mn .it.has.r-legendary::after { position: absolute; right: 3px; top: 2px; font: 700 8px/1 var(--f-ui); letter-spacing: 1px; color: currentColor; pointer-events: none; }
+.mn .it.has.r-fine::after { content: '◆'; color: #86dc90; }
+.mn .it.has.r-rare::after { content: '◆◆'; color: #74bcff; }
+.mn .it.has.r-epic::after { content: '◆◆◆'; color: #c992ff; }
+.mn .it.has.r-legendary::after { content: '★'; font-size: 10px; color: #ffb44e; }
 `;

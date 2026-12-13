@@ -11,7 +11,7 @@ import { POIS } from '../world/layout.ts';
 import { DATA, type GameData } from './data/index.ts';
 import { stackOf } from './data/items.ts';
 import { MEDAL_RANK } from './data/activities.ts';
-import { SAVE_KEY, type SaveIds, sanitizeProgress } from './saves.ts';
+import { SAVE_BACKUP_KEY, SAVE_FILE_MARK, SAVE_KEY, type SaveIds, sanitizeProgress } from './saves.ts';
 import {
   type Buff, MAX_LEVEL, XP_TO_NEXT, computeDamageToEnemy, computeDamageToPlayer, deriveStats, gearScore, levelMult,
   weaponSlot, xpBonus, xpLevelFactor,
@@ -245,6 +245,13 @@ export interface Logic {
   save(): boolean;
   /** Read the save; false if none or unreadable (an unreadable or other-version save is removed). */
   load(): boolean;
+  /** The save as a file's text (order 4.7a): written now, then read back from storage; null without storage. */
+  exportSave(): string | null;
+  /**
+   * A save file's text put into storage (order 4.7a), to be read by the next load(): ok, or why not. Its version
+   * must be this build's; the place it holds is kept only in the same world, as any save's is.
+   */
+  importSave(text: string): { ok: boolean; why: string };
   /** After load(): whether the save was written in this same world (same stamp). */
   readonly sameWorld: boolean;
   /** After load(): whether the save's place was kept (same world, or the same core under another tier's flora). */
@@ -964,10 +971,19 @@ export function createLogic(bus: Bus, world: WorldQuery, storage?: StorageLike, 
   }
   const newer = (): boolean => storedVersion() > SAVE_VERSION;
 
+  /** a journey read from a file waits in storage for the page to start again: this page's journey never goes over it */
+  let readIn = false;
   function save(): boolean {
-    if (!storage) return false;
+    if (!storage || readIn) return false;
     // a newer build's save is the player's real journey: never written over by an older build
     if (newer()) return false;
+    try {
+      // the save there now becomes the second copy, if it reads back whole
+      const was = storage.getItem(SAVE_KEY);
+      if (was && whole(was)) storage.setItem(SAVE_BACKUP_KEY, was);
+    } catch {
+      // the second copy is not kept this time
+    }
     try {
       storage.setItem(SAVE_KEY, JSON.stringify({ v: SAVE_VERSION, world: opts.world ?? null, core: opts.core ?? null, savedAt: Date.now(), state: S }));
     } catch {
@@ -976,6 +992,58 @@ export function createLogic(bus: Bus, world: WorldQuery, storage?: StorageLike, 
     autosaveIn = AUTOSAVE_EVERY;
     bus.emit('save', {});
     return true;
+  }
+
+  /** Does this text read as some build's save (a number for its version)? */
+  function hasVersion(raw: string): boolean {
+    try {
+      return typeof (JSON.parse(raw) as { v?: unknown } | null)?.v === 'number';
+    } catch {
+      return false;
+    }
+  }
+  /** Does this text read as a save of this build's version, whole? */
+  function whole(raw: string): boolean {
+    try {
+      const e = JSON.parse(raw) as { v?: unknown; state?: unknown } | null;
+      return !!e && typeof e === 'object' && e.v === SAVE_VERSION && typeof e.state === 'object' && e.state !== null;
+    } catch {
+      return false;
+    }
+  }
+
+  function exportSave(): string | null {
+    if (!storage) return null;
+    save();
+    const raw = storage.getItem(SAVE_KEY);
+    if (!raw || !whole(raw)) return null;
+    return JSON.stringify({ nalati: SAVE_FILE_MARK, ...(JSON.parse(raw) as object) });
+  }
+
+  function importSave(text: string): { ok: boolean; why: string } {
+    if (!storage) return { ok: false, why: 'this browser keeps nothing' };
+    let e: { nalati?: unknown; v?: unknown; state?: unknown } | null;
+    try {
+      e = JSON.parse(text) as typeof e;
+    } catch {
+      return { ok: false, why: 'the file is not a journey' };
+    }
+    if (!e || typeof e !== 'object' || e.nalati !== SAVE_FILE_MARK) return { ok: false, why: 'the file is not a journey' };
+    if (typeof e.v === 'number' && e.v > SAVE_VERSION) return { ok: false, why: 'a newer game wrote it' };
+    const { nalati: _mark, ...env } = e;
+    void _mark;
+    const raw = JSON.stringify(env);
+    if (!whole(raw)) return { ok: false, why: 'the journey in it is from an older game, or spoiled' };
+    if (newer()) return { ok: false, why: 'a newer game has a journey here' };
+    try {
+      const was = storage.getItem(SAVE_KEY);
+      if (was && whole(was)) storage.setItem(SAVE_BACKUP_KEY, was);
+      storage.setItem(SAVE_KEY, raw);
+    } catch {
+      return { ok: false, why: 'this browser would not keep it' };
+    }
+    readIn = true;
+    return { ok: true, why: '' };
   }
 
   function autosave(): void {
@@ -987,7 +1055,22 @@ export function createLogic(bus: Bus, world: WorldQuery, storage?: StorageLike, 
     sameWorld = samePlace = false;
     let parsed: unknown;
     try {
-      const raw = storage.getItem(SAVE_KEY);
+      let raw = storage.getItem(SAVE_KEY);
+      // a save cut off or spoiled (it does not read at all, so it says no version) is put back from the second copy;
+      // one an older or newer build wrote is that build's, and is left to the rules below
+      if (raw !== null && !whole(raw) && !hasVersion(raw)) {
+        const b = storage.getItem(SAVE_BACKUP_KEY);
+        if (b && whole(b)) {
+          storage.setItem(SAVE_KEY, b);
+          raw = b;
+        }
+      } else if (raw === null) {
+        const b = storage.getItem(SAVE_BACKUP_KEY);
+        if (b && whole(b)) {
+          storage.setItem(SAVE_KEY, b);
+          raw = b;
+        }
+      }
       if (!raw) return false;
       parsed = JSON.parse(raw);
     } catch {
@@ -1046,7 +1129,10 @@ export function createLogic(bus: Bus, world: WorldQuery, storage?: StorageLike, 
   }
 
   function reset(): void {
-    if (!newer()) storage?.removeItem(SAVE_KEY);
+    if (!newer()) {
+      storage?.removeItem(SAVE_KEY);
+      storage?.removeItem(SAVE_BACKUP_KEY);
+    }
     S = freshState();
     flags = new Set();
     busy.clear();
@@ -1229,6 +1315,8 @@ export function createLogic(bus: Bus, world: WorldQuery, storage?: StorageLike, 
 
     save,
     load,
+    exportSave,
+    importSave,
     get sameWorld() { return sameWorld; },
     get samePlace() { return samePlace; },
     get newerSave() { return newer(); },

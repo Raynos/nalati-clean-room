@@ -76,6 +76,8 @@ export interface HudApi {
   onMenu: ((which: 'quests' | 'bag' | 'map' | 'pause' | 'sheet') => void) | null;
   mapImage: HTMLCanvasElement | null;
   relayout(): void;
+  /** The touch buttons' scale and the left-handed mirror (order 4.7a). */
+  setHands?(scale: number, lefty: boolean): void;
   feed(text: string, ic: string, cls?: string): void;
   banner(kind: string, text: string, sub?: string, big?: boolean): void;
   mark(kind: 'hit' | 'crit' | 'head' | 'kill'): void;
@@ -126,13 +128,18 @@ export function drawMiniMap(ctx: CanvasRenderingContext2D, W: number, range: num
   };
   for (const m of s.markers) {
     const [x, y, out] = at(m.x, m.z);
+    // a shape beside every colour (order 4.7a): an enemy is a red triangle, a person a round dot, the herd a square,
+    // the horse a ringed dot, the way a diamond
     if (m.kind === 'enemy') {
       if (out) continue;
       ctx.fillStyle = '#ff4a38';
       ctx.strokeStyle = 'rgba(30,0,0,0.8)';
       ctx.lineWidth = u;
       ctx.beginPath();
-      ctx.arc(x, y, 2.6 * u, 0, 6.283);
+      ctx.moveTo(x, y - 3.4 * u);
+      ctx.lineTo(x + 3.1 * u, y + 2.4 * u);
+      ctx.lineTo(x - 3.1 * u, y + 2.4 * u);
+      ctx.closePath();
       ctx.fill();
       ctx.stroke();
     } else if (m.kind === 'quest') {
@@ -173,6 +180,16 @@ export function drawMiniMap(ctx: CanvasRenderingContext2D, W: number, range: num
       ctx.arc(x, y, (out ? 2.4 : 3.2) * u, 0, 6.283);
       ctx.fill();
       ctx.stroke();
+      ctx.fillStyle = '#06283a';
+      ctx.beginPath();
+      ctx.arc(x, y, 1.1 * u, 0, 6.283);
+      ctx.fill();
+    } else if (!out && m.kind === 'herd') {
+      ctx.fillStyle = '#e8d2a0';
+      ctx.strokeStyle = 'rgba(20,14,8,0.85)';
+      ctx.lineWidth = u;
+      ctx.fillRect(x - 2.2 * u, y - 2.2 * u, 4.4 * u, 4.4 * u);
+      ctx.strokeRect(x - 2.2 * u, y - 2.2 * u, 4.4 * u, 4.4 * u);
     } else if (!out) {
       ctx.fillStyle = m.kind === 'npc' ? '#8af09a' : m.kind === 'herd' ? '#e8d2a0' : '#fff6e0';
       ctx.strokeStyle = 'rgba(20,14,8,0.85)';

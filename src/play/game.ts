@@ -633,6 +633,9 @@ export class Game {
         audio.setVolumes({ master: v });
       },
       volume: () => this.volume,
+      setVolumes: (v) => audio.setVolumes(v),
+      setShake: (on) => (this.rig.shakeOn = on),
+      setHands: (scale, lefty) => this.hud.setHands?.(scale, lefty),
       setGraphics: (g) => this.engine.setQuality(g === 'auto' ? pickQuality(true) : QUALITIES[g]),
       unstuck: () => this.unstuckPress(),
       horse: () => (this.player.canRide ? this.horseSheet() : null),

@@ -348,4 +348,25 @@ export const QUIET_CSS = `
 .qh .q-wheel .wh-n { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 150px; text-align: center; text-shadow: var(--ts); }
 .qh .q-wheel .wh-n b { display: block; font: 600 12px/1.25 var(--f-ui); letter-spacing: 0.16em; text-transform: uppercase; color: var(--cream); }
 .qh .q-wheel .wh-n i { display: block; margin-top: 6px; font: 600 9.5px/1 var(--f-ui); font-style: normal; letter-spacing: 0.22em; text-transform: uppercase; color: var(--brass); }
+/* ---- the settings (order 4.7a): left-handed, the cluster mirrors into the bottom-left corner; text size zooms the words */
+.qh .qb[data-side="r"] .lbl { left: 100%; top: 50%; transform: translateY(-50%); margin-left: 8px; }
+.qh[data-lefty="1"] .q-arc, .qh[data-lefty="1"] .q-horse { right: auto; left: 0; }
+.qh[data-lefty="1"] .q-horse svg { right: auto; left: 0; transform: scaleX(-1); }
+.qh[data-lefty="1"][data-layout="portrait"][data-fight="1"] .q-me { left: auto; right: max(var(--sr), 18px); }
+.qh .h-feed, .qh .h-banner, .qh .q-prompt, .qh .q-chat, .qh .q-target, .qh .q-way { zoom: var(--text-scale, 1); }
+/* ---- the pad's own glyphs (order 4.7a): each face its colour and its letter; the bumpers and triggers tabs; the cross an arrow */
+.pg { display: inline-flex; align-items: center; justify-content: center; font: 700 10px/1 var(--f-ui); letter-spacing: 0; color: #fff; vertical-align: middle; }
+.pg-face { width: 18px; height: 18px; border-radius: 50%; box-shadow: inset 0 0 0 1.500px rgba(255, 255, 255, 0.55); text-shadow: 0 1px 1px rgba(0, 0, 0, 0.5); }
+.pg-a { background: #3f8f3a; } .pg-b { background: #b8382f; } .pg-x { background: #2f63b0; } .pg-y { background: #c99a1c; }
+.pg-bumper { min-width: 24px; height: 14px; padding: 0 3px; border-radius: 7px 7px 3px 3px; background: rgba(20, 18, 28, 0.7); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.6); }
+.pg-trigger { min-width: 20px; height: 18px; padding: 0 3px; border-radius: 9px 9px 3px 3px; background: rgba(20, 18, 28, 0.7); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.6); }
+.pg-dpad svg { width: 18px; height: 18px; }
+.pg-dpad .pg-cross { fill: rgba(20, 18, 28, 0.7); stroke: rgba(255, 255, 255, 0.6); stroke-width: 1; }
+.pg-dpad .pg-arm { fill: #fff; }
+/* a shape beside every colour (order 4.7a): a hit's kind is its colour and its form (a crit's ticks long, a head's a dot at
+   the heart, a kill's a ring); the horse's low wind is orange and a warning mark by the gait */
+.q-mark.crit i { width: 16px; }
+.q-mark.head::after { content: ''; position: absolute; left: -3px; top: -3px; width: 6px; height: 6px; border-radius: 50%; background: #ff8a3a; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.5); }
+.q-mark.kill::after { content: ''; position: absolute; left: -13px; top: -13px; width: 22px; height: 22px; border-radius: 50%; border: 2.400px solid #ff4030; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.4); }
+.q-horse[data-wind="low"] .q-gait::after { content: '▲'; color: #ff8a5a; font-size: 9px; }
 `;

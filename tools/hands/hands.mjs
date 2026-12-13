@@ -6,6 +6,10 @@
 //   node tools/hands/hands.mjs replay [--means phone,keys,pad]
 //   node tools/hands/hands.mjs clip
 //   node tools/hands/hands.mjs board
+//   node tools/hands/hands.mjs replay --other   (order 4.7a: every setting the
+//          other way, src/ui/settings.ts OTHER_WAY: the keys moved, left-handed,
+//          large buttons, larger text, inverted, no shake; each key line sends
+//          the key the thing is bound to now)
 //
 // Options: --dist <dir> (the built game; default dist/), --url <address>,
 // --port <n>, --session <name> (default nalati-media-31), --out <dir>
@@ -52,6 +56,17 @@ import { fileURLToPath } from 'node:url';
 import { closeSession } from '../media/cdp.mjs';
 import { serveDist } from '../replay/replay.mjs';
 import { openGame, VIEWS } from '../gate/probes/page.mjs';
+import { BINDABLE } from '../../src/core/input.ts';
+import { OTHER_WAY, prefsJson } from '../../src/ui/settings.ts';
+
+/** order 4.7a: the settings the other way (--other) */
+let OTHER = false;
+/** a key as the game has it bound: with --other, the key the thing it begins on is moved to */
+const bound = (code) => {
+  if (!OTHER) return code;
+  const b = BINDABLE.find((x) => x.key === code);
+  return (b && OTHER_WAY.keys[b.id]) || code;
+};
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(HERE, '../..');
@@ -63,6 +78,8 @@ const KEY = {
   Digit1: ['1', 49], ControlLeft: ['Control', 17], KeyC: ['c', 67], Space: [' ', 32], ShiftLeft: ['Shift', 16], KeyR: ['r', 82], KeyQ: ['q', 81],
   KeyE: ['e', 69], KeyH: ['h', 72], KeyF: ['f', 70], KeyG: ['g', 71], Tab: ['Tab', 9], KeyM: ['m', 77], KeyB: ['b', 66], KeyJ: ['j', 74], Escape: ['Escape', 27], KeyW: ['w', 87],
 };
+// every other letter, for keys moved by --other
+for (let c = 65; c <= 90; c++) KEY['Key' + String.fromCharCode(c)] ??= [String.fromCharCode(c + 32), c];
 
 // ------------------------------------------------------------ the table
 // Each line: what it is (7.16's words), whether the corner has it (and else the order that brings it), the state the
@@ -117,6 +134,11 @@ async function open(base, means, session) {
   const open = await P.eval('window.__game.front.open');
   if (open) throw new Error('the title was not left: front.open is "' + open + '"');
   await page.ev('HANDS.setup()');
+  if (OTHER) {
+    // every setting the other way, kept as a player's would be, and put into the game (the graphics level too)
+    await P.eval(`(() => { const m = window.__game.menus; m.prefs = ${JSON.stringify(OTHER_WAY)}; localStorage.setItem('nalati.settings', ${JSON.stringify(JSON.stringify(prefsJson(OTHER_WAY)))}); m.applySettings(); return 0; })()`);
+    await page.ev('PROBE.frames(4)');
+  }
   if (means === 'keys') await P.eval('window.__game.input.locked = true; 0');
   if (means === 'pad') await P.eval('HANDS.padOn(true); 0');
   return page;
@@ -136,7 +158,8 @@ function hands(page, means) {
   const secsF = (s) => Math.max(1, Math.round(s * 60));
   const touch = (type, x, y, id = 1) => P.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y, id, radiusX: 8, radiusY: 8, force: 1 }] });
   const finger = (x, y, on) => P.eval(`HANDS.finger && HANDS.finger(${x}, ${y}, ${on}); 0`);
-  const key = async (code, type) => {
+  const key = async (want, type) => {
+    const code = bound(want);
     const [k, vk] = KEY[code];
     await P.send('Input.dispatchKeyEvent', { type: type === 'down' ? 'rawKeyDown' : 'keyUp', code, key: k, windowsVirtualKeyCode: vk, nativeVirtualKeyCode: vk });
   };
@@ -183,8 +206,8 @@ function hands(page, means) {
           await touch('touchMove', x + 120, y, 2);
           await touch('touchEnd', x + 120, y, 2);
         } else if (kind === 'rim') {
-          // the left thumb, low left, pushed to the stick's rim straight up
-          const x = Math.round(w * 0.22), y = Math.round(h * 0.8);
+          // the stick's thumb, low on its side (the right when left-handed), pushed to the stick's rim straight up
+          const x = Math.round(w * (OTHER && OTHER_WAY.leftHanded ? 0.78 : 0.22)), y = Math.round(h * 0.8);
           await touch('touchStart', x, y, 3);
           await step(2);
           for (let i = 1; i <= 4; i++) { await touch('touchMove', x, y - i * 18, 3); await step(1); }
@@ -416,6 +439,7 @@ async function main() {
   const args = process.argv.slice(2);
   const cmd = args[0] && !args[0].startsWith('--') ? args[0] : 'replay';
   const opt = (n, d) => { const i = args.indexOf('--' + n); return i >= 0 ? args[i + 1] : d; };
+  OTHER = args.includes('--other');
   const say = (s) => console.log('hands: ' + s);
   const out = resolve(opt('out', join(ROOT, 'docs/look/hands')));
   mkdirSync(out, { recursive: true });

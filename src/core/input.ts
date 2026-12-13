@@ -45,6 +45,40 @@ const KEYS: Record<string, Btn | Btn[]> = {
 /** Keys that are a tap and a hold: a tap presses one thing as the key comes up, a hold the other once it has lasted HOLD_S. */
 const TAP_HOLD: Record<string, [Btn, Btn]> = { KeyQ: ['stance', 'swap'] };
 
+/**
+ * The keys a player can change (order 4.7a), each a thing done and the key it is on to begin with. The four ways
+ * are read every frame; the rest press what KEYS has for their first key. A key given to one is taken from any
+ * other that had it, and from the second keys (the arrows, Alt and V, I, L, P, the right Shift) too.
+ */
+export const BINDABLE: ReadonlyArray<{ id: string; word: string; key: string }> = [
+  { id: 'up', word: 'Ahead', key: 'KeyW' }, { id: 'down', word: 'Back', key: 'KeyS' },
+  { id: 'left', word: 'Left', key: 'KeyA' }, { id: 'right', word: 'Right', key: 'KeyD' },
+  { id: 'jump', word: 'Jump', key: 'Space' }, { id: 'run', word: 'Run; burst', key: 'ShiftLeft' },
+  { id: 'dodge', word: 'Dodge; ease', key: 'ControlLeft' }, { id: 'low', word: 'Stay low', key: 'KeyC' },
+  { id: 'use', word: 'What the world asks', key: 'KeyE' }, { id: 'move', word: "The weapon's move", key: 'Digit1' },
+  { id: 'stance', word: 'Stance; weapon wheel', key: 'KeyQ' }, { id: 'whistle', word: 'Whistle', key: 'KeyR' },
+  { id: 'eagle', word: 'Cast the eagle', key: 'KeyF' }, { id: 'mend', word: 'Mend', key: 'KeyH' },
+  { id: 'gesture', word: 'A gesture', key: 'KeyG' }, { id: 'target', word: 'Next enemy', key: 'Tab' },
+  { id: 'map', word: 'Map', key: 'KeyM' }, { id: 'bag', word: 'Bag', key: 'KeyB' },
+  { id: 'song', word: 'Song', key: 'KeyJ' }, { id: 'sheet', word: 'Rider and horse', key: 'KeyK' },
+  { id: 'pause', word: 'Pause', key: 'Escape' },
+];
+const WAYS = ['up', 'down', 'left', 'right'] as const;
+/** the second keys of the ways: the arrows */
+const WAY_KEYS: Record<(typeof WAYS)[number], string> = { up: 'ArrowUp', down: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight' };
+/** Escape always pauses and closes, whatever else is changed (a player must never lock himself out) */
+const FIXED = new Set(['Escape']);
+
+/** A key's name as a player reads it: KeyQ is Q, Digit1 is 1, ShiftLeft is Shift. */
+export function keyName(code: string): string {
+  if (code.startsWith('Key')) return code.slice(3);
+  if (code.startsWith('Digit')) return code.slice(5);
+  if (code.startsWith('Numpad')) return 'Num ' + code.slice(6);
+  if (code.startsWith('Arrow')) return code.slice(5);
+  const short: Record<string, string> = { ShiftLeft: 'Shift', ShiftRight: 'R Shift', ControlLeft: 'Ctrl', ControlRight: 'R Ctrl', AltLeft: 'Alt', AltRight: 'R Alt', Escape: 'Esc', Backquote: '`', Minus: '-', Equal: '=', BracketLeft: '[', BracketRight: ']', Semicolon: ';', Quote: "'", Comma: ',', Period: '.', Slash: '/', Backslash: '\\', CapsLock: 'Caps', MetaLeft: 'Cmd', MetaRight: 'R Cmd' };
+  return short[code] ?? code;
+}
+
 /** A flick of the looking thumb (the next enemy): down and up inside `ms`, `px` or more apart. */
 const FLICK = { ms: 250, px: 60 };
 
@@ -93,6 +127,10 @@ export interface InputSettings {
   invertY: boolean;
   /** Right-click aims and lets go on alternate clicks, rather than while held (Appendix A item 8). The guard on the same button stays a hold. */
   aimToggle: boolean;
+  /** The pad's right stick: a multiplier on its look (order 4.7a). */
+  pad: number;
+  /** The stick under the right thumb and the looking under the left (order 4.7a; the HUD mirrors to match). */
+  leftHanded: boolean;
 }
 
 export class Input {
@@ -112,7 +150,61 @@ export class Input {
   blocked = false;
   /** Mouse is captured (desktop). */
   locked = false;
-  readonly settings: InputSettings = { mouse: 0.0023, touch: 0.0062, touchAccel: 0.55, invertY: false, aimToggle: false };
+  readonly settings: InputSettings = { mouse: 0.0023, touch: 0.0062, touchAccel: 0.55, invertY: false, aimToggle: false, pad: 1, leftHanded: false };
+  /** The keys as they are now (order 4.7a): a code to what it presses, the tap-and-holds, and the four ways' keys. */
+  private keyMap: Record<string, Btn | Btn[]> = { ...KEYS };
+  private holdMap: Record<string, [Btn, Btn]> = { ...TAP_HOLD };
+  private ways: Record<(typeof WAYS)[number], string[]> = { up: ['KeyW', 'ArrowUp'], down: ['KeyS', 'ArrowDown'], left: ['KeyA', 'ArrowLeft'], right: ['KeyD', 'ArrowRight'] };
+  /** the codes that mean a keyboard is played on (PLAY_KEYS, for the keys as they are now) */
+  private playKeys: Set<string> = new Set(PLAY_KEYS);
+  /** Each bindable thing's key now (BINDABLE's ids). */
+  readonly binds: Record<string, string> = Object.fromEntries(BINDABLE.map((b) => [b.id, b.key]));
+  /**
+   * Change keys (order 4.7a): the ids given take the codes given, any other bindable thing or second key on the same
+   * code loses it, and every id not given keeps its own. Unknown ids and codes that are not keys are left out.
+   */
+  bindKeys(changes: Record<string, string>): void {
+    for (const [id, code] of Object.entries(changes)) {
+      const b = BINDABLE.find((x) => x.id === id);
+      if (!b || typeof code !== 'string' || !code || (FIXED.has(b.key) && code !== b.key) || (FIXED.has(code) && b.key !== code)) continue;
+      for (const o of BINDABLE) if (o.id !== id && this.binds[o.id] === code) this.binds[o.id] = '';
+      this.binds[id] = code;
+    }
+    this.bindsRev++;
+    this.rebuildKeys();
+  }
+  /** Counts each change of the keys, so what shows them knows to draw them again. */
+  bindsRev = 0;
+  /** The key a bindable thing is on now, as a player reads it ('' when it has none). */
+  keyFor(id: string): string {
+    const c = this.binds[id];
+    return c ? keyName(c) : '';
+  }
+  private rebuildKeys(): void {
+    const taken = new Set(Object.values(this.binds).filter(Boolean));
+    const firstOf = (code: string): Btn | Btn[] | undefined => KEYS[code];
+    const map: Record<string, Btn | Btn[]> = {};
+    // the second keys stay where nothing bound has taken them
+    const seconds: Record<string, Btn | Btn[]> = { ShiftRight: KEYS.ShiftRight, AltLeft: KEYS.AltLeft, KeyV: KEYS.KeyV, KeyI: KEYS.KeyI, KeyL: KEYS.KeyL, KeyP: KEYS.KeyP, Digit2: KEYS.Digit2, Digit3: KEYS.Digit3 };
+    for (const [c, b] of Object.entries(seconds)) if (!taken.has(c)) map[c] = b;
+    const hold: Record<string, [Btn, Btn]> = {};
+    for (const b of BINDABLE) {
+      const code = this.binds[b.id];
+      if (!code || (WAYS as readonly string[]).includes(b.id)) continue;
+      if (TAP_HOLD[b.key]) hold[code] = TAP_HOLD[b.key];
+      else {
+        const what = firstOf(b.key);
+        if (what) map[code] = what;
+      }
+    }
+    for (const w of WAYS) {
+      const second = WAY_KEYS[w];
+      this.ways[w] = [this.binds[w], taken.has(second) ? '' : second].filter(Boolean);
+    }
+    this.keyMap = map;
+    this.holdMap = hold;
+    this.playKeys = new Set([...WAYS.flatMap((w) => this.ways[w]), ...[...Object.keys(map), ...Object.keys(hold)].filter((k) => !MODIFIERS.has(k))]);
+  }
   /** Stick state for the HUD to draw. */
   readonly stick = { active: false, ox: 0, oy: 0, x: 0, y: 0, r: 56 };
   /** Called on any first gesture (audio unlock). */
@@ -174,18 +266,18 @@ export class Input {
     if (e.repeat) return;
     const t = e.target as HTMLElement | null;
     if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA')) return;
-    if (down && PLAY_KEYS.has(e.code)) this.touch = false;
-    if (down && (PLAY_KEYS.has(e.code) || MODIFIERS.has(e.code))) this.padLast = false;
+    if (down && this.playKeys.has(e.code)) this.touch = false;
+    if (down && (this.playKeys.has(e.code) || MODIFIERS.has(e.code))) this.padLast = false;
     if (down) this.onGesture?.();
     if (down) this.keys.add(e.code);
     else this.keys.delete(e.code);
-    const th = TAP_HOLD[e.code];
+    const th = this.holdMap[e.code];
     if (th) {
       if (down) this.holdDown(e.code, th[0], th[1]);
       else this.holdUp(e.code);
       return;
     }
-    const b = KEYS[e.code];
+    const b = this.keyMap[e.code];
     if (b) {
       for (const one of typeof b === 'string' ? [b] : b) {
         if (down) this.press(one);
@@ -249,7 +341,9 @@ export class Input {
     const h = window.innerHeight;
     const portrait = h > w;
     // left thumb zone: lower-left quarter in portrait, left 40% in landscape
-    const inStick = portrait ? e.clientX < w * 0.5 && e.clientY > h * 0.45 : e.clientX < w * 0.4;
+    // a left-handed layout (order 4.7a) puts the stick under the right thumb and the looking under the left
+    const cx = this.settings.leftHanded ? w - e.clientX : e.clientX;
+    const inStick = portrait ? cx < w * 0.5 && e.clientY > h * 0.45 : cx < w * 0.4;
     if (inStick && this.stickId < 0) {
       this.stickId = e.pointerId;
       const s = this.stick;
@@ -359,8 +453,9 @@ export class Input {
   /** Call at the start of the frame, before reading. */
   update(): void {
     const k = this.keys;
-    let x = (k.has('KeyD') || k.has('ArrowRight') ? 1 : 0) - (k.has('KeyA') || k.has('ArrowLeft') ? 1 : 0);
-    let y = (k.has('KeyW') || k.has('ArrowUp') ? 1 : 0) - (k.has('KeyS') || k.has('ArrowDown') ? 1 : 0);
+    const on = (w: (typeof WAYS)[number]): number => (this.ways[w].some((c) => k.has(c)) ? 1 : 0);
+    let x = on('right') - on('left');
+    let y = on('up') - on('down');
     if (x && y) {
       x *= 0.7071;
       y *= 0.7071;
@@ -474,8 +569,8 @@ export class Input {
     if (ld > 0.16 && !this.blocked) {
       this.pad = true;
       const k = (Math.min(1, (ld - 0.16) / 0.76) / ld) * dt * this.lookScale;
-      this.lookX += lx * k * PAD_LOOK[0];
-      this.lookY -= ly * k * PAD_LOOK[1] * (this.settings.invertY ? -1 : 1);
+      this.lookX += lx * k * PAD_LOOK[0] * this.settings.pad;
+      this.lookY -= ly * k * PAD_LOOK[1] * this.settings.pad * (this.settings.invertY ? -1 : 1);
     }
     if (this.pad) {
       this.padLast = true;

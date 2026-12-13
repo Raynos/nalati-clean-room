@@ -96,7 +96,21 @@ const STANCE: Record<string, string> = {
 };
 const GAIT_WORDS = ['Stand', 'Walk', 'Trot', 'Canter', 'Gallop'];
 /** a key's place on a pad (V2-BUILD 7.16): Shift the burst and Space the jump are A; Ctrl the ease and the dodge are B */
-const PAD_NAMES: Record<string, string> = { LMB: 'RT', RMB: 'LT', '1': 'RB', Shift: 'A', Space: 'A', Ctrl: 'B', R: '&#9660;', Q: 'Y', H: '&#9664;', F: '&#9650;' };
+const PAD_NAMES: Record<string, string> = { LMB: 'RT', RMB: 'LT', '1': 'RB', Shift: 'A', Space: 'A', Ctrl: 'B', R: 'down', Q: 'Y', H: 'left', F: 'up', E: 'X' };
+/**
+ * The pad's own glyphs (order 4.7a): the four faces as round buttons, each with its colour and its letter (the letter
+ * is the shape beside the colour), the shoulders and triggers as their own tabs, the cross's arms as arrows in a cross.
+ */
+export function padGlyph(name: string): string {
+  if (name === 'A' || name === 'B' || name === 'X' || name === 'Y') return `<b class="pg pg-face pg-${name.toLowerCase()}">${name}</b>`;
+  if (name === 'LB' || name === 'RB') return `<b class="pg pg-bumper">${name}</b>`;
+  if (name === 'LT' || name === 'RT') return `<b class="pg pg-trigger">${name}</b>`;
+  const arm = ({ up: 'M12 3l4 6h-8z', down: 'M12 21l-4-6h8z', left: 'M3 12l6-4v8z', right: 'M21 12l-6 4v-8z' } as Record<string, string>)[name];
+  if (arm) return `<b class="pg pg-dpad"><svg viewBox="0 0 24 24"><path class="pg-cross" d="M9 2h6v7h7v6h-7v7H9v-7H2V9h7z"/><path class="pg-arm" d="${arm}"/></svg></b>`;
+  return name;
+}
+/** the bar's key word to the thing it is bound to, so a changed key shows (order 4.7a) */
+const BAR_BIND: Record<string, string> = { '1': 'move', Shift: 'run', Ctrl: 'dodge', R: 'whistle', Space: 'jump', Q: 'stance', H: 'mend', F: 'eagle', E: 'use' };
 
 /** ease: the reins drawn back (two chevrons toward the rider), the burst's sign turned round */
 const EASE_ICON = '<svg class="ic" viewBox="0 0 24 24"><path d="M19 6.500l-5 5.500 5 5.500M12.500 6.500l-5 5.500 5 5.500"/></svg>';
@@ -369,6 +383,14 @@ export class QuietHud implements HudApi {
     return { top: n(c.paddingTop), right: n(c.paddingRight), bottom: n(c.paddingBottom), left: n(c.paddingLeft) };
   }
 
+  /** The touch buttons' scale and the left-handed mirror (order 4.7a). */
+  private hands = { scale: 1, lefty: false };
+  setHands(scale: number, lefty: boolean): void {
+    this.hands = { scale: Number.isFinite(scale) ? Math.min(1.6, Math.max(0.6, scale)) : 1, lefty };
+    set(this.root, 'lefty', lefty ? '1' : '0');
+    this.relayout();
+  }
+
   relayout(): void {
     const w = window.innerWidth;
     const h = window.innerHeight;
@@ -386,11 +408,15 @@ export class QuietHud implements HudApi {
       const lr = Math.max(0, ins.right - g.gait[0]);
       const lb = Math.max(0, ins.bottom - g.gait[1]);
       const top = g.badge[1] + g.badge[2] * 1.21; // the badge is a turned square: its corner stands a fifth higher
-      const k = this.layout === 'portrait' ? Math.min(1, (h / 3 - 4 - lb) / top) : 1;
+      const sc = this.hands.scale;
+      const k = (this.layout === 'portrait' ? Math.min(1, (h / 3 - 4 - lb) / (top * sc)) : 1) * sc;
       const px = (n: number): string => Math.round(n * 10) / 10 + 'px';
+      // left-handed, the buttons stand in the bottom-left corner as they would in the right, mirrored
+      const R = this.hands.lefty ? 'left' : 'right', O = this.hands.lefty ? 'right' : 'left';
       const put = (el: HTMLElement, [r, b, s]: Spot): void => {
         const st = el.style;
-        st.right = px(lr + r * k);
+        st[O] = '';
+        st[R] = px(lr + r * k);
         st.bottom = px(lb + b * k);
         st.width = st.height = px(s * k);
         st.fontSize = px(s * k);
@@ -398,16 +424,17 @@ export class QuietHud implements HudApi {
       put(this.strike.el, g.strike);
       this.keys.forEach((k, i) => {
         put(k.el, g.slots[i]);
-        set(k.el, 'side', g.sides[i]);
+        set(k.el, 'side', this.hands.lefty && g.sides[i] === 'l' ? 'r' : g.sides[i]);
       });
       put(this.badge.el, g.badge);
       put(this.flask.el, g.flask);
       const ps = this.el.prompt.style;
-      ps.right = px(lr + g.prompt[0] * k);
+      ps.left = ps.right = ps.transform = '';
+      ps[R] = px(lr + g.prompt[0] * k);
       ps.bottom = px(lb + g.prompt[1] * k);
-      ps.left = ps.transform = '';
       const hs = this.el.horse.style;
-      hs.right = px(lr);
+      hs[O] = '';
+      hs[R] = px(lr);
       hs.bottom = px(lb);
       hs.width = hs.height = g.box + 'px';
       const svg = this.el.windsvg;
@@ -418,10 +445,11 @@ export class QuietHud implements HudApi {
       const wind = k === 1 ? g.wind : g.wind.replace(/(\d+(?:\.\d+)?) (\d+(?:\.\d+)?)/g, (_, x, y) => `${x} ${(g.box - (g.box - Number(y)) * k).toFixed(1)}`);
       svg.querySelectorAll('path').forEach((p) => p.setAttribute('d', wind));
       const gs = this.el.gait.style;
-      gs.right = g.gait[0] + 'px';
+      gs[O] = '';
+      gs[R] = g.gait[0] + 'px';
       gs.bottom = g.gait[1] + 'px';
     } else {
-      for (const k of ['right', 'bottom', 'width', 'height'] as const) this.el.horse.style[k] = '';
+      for (const k of ['left', 'right', 'bottom', 'width', 'height'] as const) this.el.horse.style[k] = '';
       const ps = this.el.prompt.style;
       ps.right = ps.bottom = '';
     }
@@ -684,8 +712,8 @@ export class QuietHud implements HudApi {
     if (this.put('prompt', p ? p.icon + p.text + desktop + pad : '')) {
       el.prompt.classList.toggle('on', !!p);
       if (p) {
-        (el.prompt.querySelector('.key') as HTMLElement).innerHTML = pad ? `<span>${pBtn === 'whistle' ? '&#9660;' : 'X'}</span>`
-          : desktop ? `<span>${pBtn === 'whistle' ? 'R' : 'E'}</span>` : icon(p.icon);
+        (el.prompt.querySelector('.key') as HTMLElement).innerHTML = pad ? padGlyph(pBtn === 'whistle' ? 'down' : 'X')
+          : desktop ? `<span>${this.input.keyFor(pBtn === 'whistle' ? 'whistle' : 'use') || (pBtn === 'whistle' ? 'R' : 'E')}</span>` : icon(p.icon);
         (el.prompt.querySelector('.txt') as HTMLElement).textContent = p.text;
       }
     }
@@ -843,11 +871,11 @@ export class QuietHud implements HudApi {
   private bar(s: HudState, mode: string, mainIc: string, flaskOn: boolean): void {
     const fp = s.firstPerson;
     const pad = this.input.padLast;
-    const sig = [mode, mainIc, fp, s.skills[0]?.icon ?? '', s.skills[1]?.icon ?? '', s.stance, s.canRide, s.canEagle, s.canMelee && s.canRanged, flaskOn, s.potions, s.hand, pad].join('|');
+    const sig = [mode, mainIc, fp, s.skills[0]?.icon ?? '', s.skills[1]?.icon ?? '', s.stance, s.canRide, s.canEagle, s.canMelee && s.canRanged, flaskOn, s.potions, s.hand, pad, this.input.bindsRev].join('|');
     if (this.barMode !== sig) {
       this.barMode = sig;
       // with a pad in hand each place names its button (7.16's names; order 4.7a draws the pad's own glyphs)
-      const K = (key: string): string => (pad ? PAD_NAMES[key] ?? key : key);
+      const K = (key: string): string => (pad ? padGlyph(PAD_NAMES[key] ?? key) : BAR_BIND[key] ? this.input.keyFor(BAR_BIND[key]) || key : key);
       const slot = (key: string, ic: string, word: string, cls = '', n = ''): string =>
         `<div class="slot ${cls}">${ico(ic)}<i class="cd"></i><kbd>${K(key)}</kbd><em class="lbl">${word}</em>${n ? `<span class="n">${n}</span>` : ''}</div>`;
       let h = slot('LMB', mainIc, s.hand === 'ranged' || fp ? 'Loose' : 'Strike', 'strike');

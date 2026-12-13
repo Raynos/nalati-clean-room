@@ -7,6 +7,13 @@ import type { Buff } from './progression.ts';
 /** The save. v2: the envelope carries the world stamp (docs/SAVES.md). */
 export const SAVE_KEY = 'nalati.save.v2';
 /**
+ * The save's second copy (order 4.7a): the last save that read back whole, kept as each new one is written. A save
+ * that will not read (a write cut off, storage spoiled) is put back from it.
+ */
+export const SAVE_BACKUP_KEY = 'nalati.save.v2.b';
+/** What a save written to a file says it is: { nalati: SAVE_FILE_MARK, ...the envelope } (order 4.7a). */
+export const SAVE_FILE_MARK = 'nalati-journey';
+/**
  * Keys older builds wrote that hold progress or a position. Removed on boot, before anything reads a
  * save, so every player starts clean once on this build (nalati.save.v1 held a raw x/z that was put
  * back into whatever world loaded it). Preferences (nalati.settings) are kept.
@@ -40,9 +47,9 @@ export function nukeLegacySaves(store: KeyStore): string[] {
  * build wrote (version above `version`) stays too: an older cached build never deletes it.
  */
 export function clearOwnSaves(store: KeyStore, version = Number.POSITIVE_INFINITY): void {
-  for (const k of [SAVE_KEY, ...LEGACY_SAVE_KEYS]) {
+  for (const k of [SAVE_KEY, SAVE_BACKUP_KEY, ...LEGACY_SAVE_KEYS]) {
     try {
-      const raw = k === SAVE_KEY ? store.getItem(k) : null;
+      const raw = k === SAVE_KEY || k === SAVE_BACKUP_KEY ? store.getItem(k) : null;
       const v = raw ? (JSON.parse(raw) as { v?: unknown } | null)?.v : undefined;
       if (typeof v === 'number' && v > version) continue;
     } catch {

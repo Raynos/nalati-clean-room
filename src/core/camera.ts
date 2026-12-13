@@ -162,7 +162,10 @@ export class CameraRig {
   get bodyYaw(): number {
     return this.yaw + Math.PI;
   }
+  /** The settings' shake (order 4.7a): off, a blow and a fall move the lens not at all. */
+  shakeOn = true;
   shake(amount: number): void {
+    if (!this.shakeOn) return;
     this.trauma = Math.min(1, this.trauma + amount);
   }
   kick(pitch: number): void {
