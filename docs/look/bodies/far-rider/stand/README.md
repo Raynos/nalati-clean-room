@@ -2,7 +2,7 @@
 
 the rider on the far bank (order 2.9), standing in the stirrups, judged moving at 3 m (V2-BUILD 7.2).
 Shot by `node tools/turntable/turntable.mjs --body cast --variant far-rider-stand --build head` on 2026-12-13,
-on our build (this checkout), REV e7db960+.
+on our build (this checkout), REV d7b2741.
 
 How: the game's own ground and light (10:30, clear sky, no enemies),
 flat open ground at (185, -180); the lens on bearing 30 degrees
@@ -17,10 +17,10 @@ trot on a line square to the bearing; the lens turns to keep him centred.
 
 ## 3 m
 
-Turn: every 45 degrees from his right side. Clip: [turn-3m.mp4](turn-3m.mp4) (120 frames, 2.6 MB).
+Turn: every 45 degrees from his right side. Clip: [turn-3m.mp4](turn-3m.mp4) (120 frames, 2.4 MB).
 
 ![turn-3m](turn-3m.jpg)
 
-Pass at a trot: six even moments. Clip: [pass-trot-3m.mp4](pass-trot-3m.mp4) (120 frames, 3.1 MB).
+Pass at a trot: six even moments. Clip: [pass-trot-3m.mp4](pass-trot-3m.mp4) (120 frames, 2.9 MB).
 
 ![pass-trot-3m](pass-trot-3m.jpg)

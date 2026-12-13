@@ -3,7 +3,7 @@
  "variant": "far-rider",
  "label": "the rider on the far bank (order 2.9), built in code, in the saddle",
  "build": "head",
- "rev": "e7db960+",
+ "rev": "d7b2741",
  "gait": "walk",
  "dists": [
   2,
@@ -45,7 +45,7 @@
    "fps": 30,
    "mp4": "turn-2m.mp4",
    "jpg": "turn-2m.jpg",
-   "bytes": 3583615,
+   "bytes": 3451019,
    "crf": 22,
    "width": 1748,
    "lens": [
@@ -64,8 +64,8 @@
    "fps": 30,
    "mp4": "pass-walk-2m.mp4",
    "jpg": "pass-walk-2m.jpg",
-   "bytes": 2486882,
-   "crf": 28,
+   "bytes": 3723278,
+   "crf": 25,
    "width": 1748,
    "lens": [
     186,
@@ -93,7 +93,7 @@
    "fps": 30,
    "mp4": "turn-20m.mp4",
    "jpg": "turn-20m.jpg",
-   "bytes": 2520951,
+   "bytes": 3468253,
    "crf": 22,
    "width": 1748,
    "lens": [
@@ -112,7 +112,7 @@
    "fps": 30,
    "mp4": "pass-walk-20m.mp4",
    "jpg": "pass-walk-20m.jpg",
-   "bytes": 2821665,
+   "bytes": 2735088,
    "crf": 25,
    "width": 1748,
    "lens": [

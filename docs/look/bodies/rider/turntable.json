@@ -3,7 +3,7 @@
  "variant": "rider",
  "label": "the rider (order 2.9), built in code, in the saddle of the lent mare",
  "build": "head",
- "rev": "e7db960+",
+ "rev": "d7b2741",
  "gait": "walk",
  "dists": [
   2,
@@ -45,7 +45,7 @@
    "fps": 30,
    "mp4": "turn-2m.mp4",
    "jpg": "turn-2m.jpg",
-   "bytes": 3678611,
+   "bytes": 3526498,
    "crf": 22,
    "width": 1748,
    "lens": [
@@ -64,8 +64,8 @@
    "fps": 30,
    "mp4": "pass-walk-2m.mp4",
    "jpg": "pass-walk-2m.jpg",
-   "bytes": 2512175,
-   "crf": 28,
+   "bytes": 3767430,
+   "crf": 25,
    "width": 1748,
    "lens": [
     186,
@@ -93,7 +93,7 @@
    "fps": 30,
    "mp4": "turn-20m.mp4",
    "jpg": "turn-20m.jpg",
-   "bytes": 2559483,
+   "bytes": 3525477,
    "crf": 22,
    "width": 1748,
    "lens": [
@@ -112,7 +112,7 @@
    "fps": 30,
    "mp4": "pass-walk-20m.mp4",
    "jpg": "pass-walk-20m.jpg",
-   "bytes": 2835363,
+   "bytes": 2713356,
    "crf": 25,
    "width": 1748,
    "lens": [
