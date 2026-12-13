@@ -738,3 +738,7 @@ line once written. Approaches are named here before their first try.
 - 2026-12-13 · usage · Jake overrules the throttle: "do not take fewer
   turns to fit in the week; keep going until 100%". Back to full rate,
   up to five sessions besides the lead, Fable for Opus-tier lanes.
+- 2026-12-13 · lanes · Jake: at most 2 Fable helpers and 5 helpers in
+  all (1 Fable + 4 Opus, or 2 Fable + 3 Opus). Five Fable lanes had
+  been started; 2.8, 2.11 and 2.12 (no commits yet) were stopped and
+  started again on Opus. Fable keeps 2.5/2.6 and 2.10.
