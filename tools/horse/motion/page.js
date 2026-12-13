@@ -99,13 +99,28 @@
       // the lane of the ride clip (tools/camera/page.js put): east along it from (x, z)
       W.put(opts.x, opts.z, opts.yaw);
       await frames(20);
-      G.input.script = { moveX: 0, moveY: opts.tilt, hold: [] };
-      await frames(opts.lead, () => W.aim());
+      W.t = 0;
+      await frames(opts.lead, () => { W.drive(); W.aim(); });
       return W.now();
+    },
+    /** frames since he set off */
+    t: 0,
+    /**
+     * the rider's thumb this frame: the tilt (and, for a gallop, the stick's edge pressed for its first frames, which
+     * asks for it once), or the `plan`'s stage: [{ until: frame, moveX, moveY }], the last stage held
+     */
+    drive() {
+      const o = W.opts, t = W.t++;
+      let mx = 0, my = o.tilt;
+      if (o.plan) {
+        const st = o.plan.find((p) => t < p.until) ?? o.plan[o.plan.length - 1];
+        mx = st.moveX; my = st.moveY;
+      }
+      g().input.script = { moveX: mx, moveY: my, hold: o.rim && t < 10 ? ['sprint'] : [] };
     },
     async step(n) {
       W.bare();
-      await frames(n, () => { g().input.script = { moveX: 0, moveY: W.opts.tilt, hold: [] }; W.aim(); });
+      await frames(n, () => { W.drive(); W.aim(); });
       return W.now();
     },
   };
