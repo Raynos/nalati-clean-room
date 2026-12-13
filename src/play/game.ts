@@ -51,7 +51,7 @@ import { stanceFor } from '../game/data/stances.ts';
 import { waymark } from './waymark.ts';
 import { Barrow } from '../world/barrow.ts';
 import { Riding, STALLIONS } from './riding.ts';
-import { VISTA_LOOK, VISTA_SHOT, vistaShot } from './vista.ts';
+import { VISTA_LOOK, VISTA_SHOT, vistaShot, vistaSide } from './vista.ts';
 import { RidingViews } from './ridingviews.ts';
 import { Birds, EAGLE, Eagle, Happenings, Weather, Wildlife } from './skylife.ts';
 import { SkyViews } from './skyviews.ts';
@@ -854,12 +854,15 @@ export class Game {
   }
 
   /** A vista's framed view in hand (order 4.4): which, how long in, and where the rider stood. */
-  private vista: { poi: string; t: number; x: number; z: number } | null = null;
+  private vista: { poi: string; t: number; x: number; z: number; side: number } | null = null;
   private readonly vistaCam = { pos: new THREE.Vector3(), look: new THREE.Vector3(), fov: 55, blend: 1 };
   /** Frame a vista: the land it looks over, the rider at the foot of the frame. */
   private frameVista(poi: string): void {
     if (!VISTA_LOOK[poi]) return;
-    this.vista = { poi, t: 0, x: this.player.pos.x, z: this.player.pos.z };
+    const L = VISTA_LOOK[poi];
+    const x = this.player.pos.x;
+    const z = this.player.pos.z;
+    this.vista = { poi, t: 0, x, z, side: vistaSide(x, z, L[0], L[1], this.world.flora.placed) };
   }
 
   /** The coat the steed wears now (riding.ts STALLIONS), -1 before the first. */
@@ -1719,7 +1722,7 @@ export class Game {
         this.vista = null;
         if (rig.cine === this.vistaCam) rig.cine = null;
       } else {
-        this.vistaCam.fov = vistaShot(vs.t, player.pos.x, player.pos.y, player.pos.z, L[0], L[1], (x, z) => world.ground(x, z), engine.camera.aspect < 1, this.vistaCam.pos, this.vistaCam.look);
+        this.vistaCam.fov = vistaShot(vs.t, player.pos.x, player.pos.y, player.pos.z, L[0], L[1], (x, z) => world.ground(x, z), engine.camera.aspect < 1, this.vistaCam.pos, this.vistaCam.look, vs.side);
         rig.cine = this.vistaCam;
       }
     }
