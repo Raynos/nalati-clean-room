@@ -160,8 +160,11 @@ export const NPC_SPOTS: Record<string, NpcSpot> = Object.fromEntries([
 
 /** Where the camp fire burns (POI campfire). */
 export const CAMPFIRE = { x: 38, z: 100 };
-/** The camp's mares on their tether line, milked once a day (order 5.12a). */
-export const MARE_LINE = { x: 52, z: 92 };
+/**
+ * The camp's mares on their tether line, milked once a day (order 5.12a): 10 m north-east of the corral at the river,
+ * and as near the corral wherever the camp stands (order 6.4, site.ts onSite; flat at all three sites).
+ */
+export const MARE_LINE = { x: 78, z: 102, anchor: 'corral' };
 /** The bounty board (POI bounty_board). */
 export const BOARD = { x: 20, z: 90, yaw: face(20, 90, 36, 96) };
 /** The ribbon pole (POI ribbon_pole). */

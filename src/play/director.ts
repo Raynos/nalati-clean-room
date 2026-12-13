@@ -167,6 +167,7 @@ export class Director {
     this.add({ id: 'campfire', kind: 'rest', x: CAMPFIRE.x, z: CAMPFIRE.z, radius: 2.8, room: null, yaw: 0, foot: true, ref: 'campfire' });
     // the camp's mares on their line, milked once a day for kumis (order 5.12a)
     this.add({ id: 'mares', kind: 'milk', x: MARE_LINE.x, z: MARE_LINE.z, radius: 3, room: null, yaw: 0, foot: true, ref: 'mares' });
+    this.riverAt.set('mares', { x: MARE_LINE.x, z: MARE_LINE.z, a: MARE_LINE.anchor });
     this.add({ id: 'bounty_board', kind: 'board', x: BOARD.x, z: BOARD.z, radius: 2.4, room: null, yaw: BOARD.yaw, foot: true, ref: 'bounty_board' });
     this.add({ id: 'ribbon_pole', kind: 'pole', x: RIBBON_POLE.x, z: RIBBON_POLE.z, radius: 2.4, room: null, yaw: 0, foot: true, ref: 'ribbon_pole' });
     for (const id of ['campfire', 'bounty_board', 'ribbon_pole']) this.riverAt.set(id, { x: this.byId.get(id)!.x, z: this.byId.get(id)!.z, a: id });

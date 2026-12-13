@@ -12,7 +12,8 @@ import { Director } from '../src/play/director.ts';
 import type { DirectorHost, DirectorPlayer } from '../src/play/director-types.ts';
 import { snatchFind } from '../src/play/finds.ts';
 import { flaskPick } from '../src/play/mending.ts';
-import { PICKUPS } from '../src/play/placements.ts';
+import { MARE_LINE, PICKUPS } from '../src/play/placements.ts';
+import { SITE_IDS, onSite, setSite, sitePoi } from '../src/game/site.ts';
 import { getZone } from '../src/world/layout.ts';
 
 let passed = 0;
@@ -89,6 +90,31 @@ test('a bot gathers five kinds at a canter, Apa Gulzhan makes draughts of them, 
   hp = Math.min(maxHp, hp + eff.heal * maxHp);
   console.log(`  the flask: ${pick}, 30 -> ${Math.round(hp)}`);
   assert.ok(hp > 30 + 20, 'he mends');
+});
+
+test('the mare line moves with the camp: milked by the corral at each site', () => {
+  for (const site of SITE_IDS) {
+    const r = rig();
+    setSite(r.logic, site);
+    r.p.mounted = false;
+    r.p.x = 0;
+    r.p.z = 0;
+    r.dir.update(DT, r.p);
+    const it = r.dir.interactables.find((i) => i.id === 'mares')!;
+    const want = onSite(site, MARE_LINE.x, MARE_LINE.z, MARE_LINE.anchor);
+    const corral = sitePoi(site, 'corral');
+    assert.ok(Math.hypot(it.x - want.x, it.z - want.z) < 1e-6, `${site}: the mare line where the site puts it`);
+    assert.ok(Math.hypot(it.x - corral.x, it.z - corral.z) < 12, `${site}: by the corral`);
+    assert.ok(Math.abs(it.y - getZone().heightAt(it.x, it.z)) < 1e-6, `${site}: on the ground`);
+    // stand at it and the prompt is the milking
+    r.p.x = it.x;
+    r.p.z = it.z + 1.2;
+    r.p.y = getZone().heightAt(r.p.x, r.p.z);
+    r.p.yaw = Math.atan2(it.x - r.p.x, it.z - r.p.z);
+    r.dir.update(DT, r.p);
+    assert.equal(r.dir.prompt?.text, 'Milk the mares', `${site}: the prompt`);
+    console.log(`  ${site}: the mare line at (${it.x.toFixed(0)}, ${it.z.toFixed(0)}), the corral at (${corral.x}, ${corral.z})`);
+  }
 });
 
 console.log(`gathering: ${passed} ok`);
