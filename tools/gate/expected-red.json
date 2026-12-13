@@ -1,78 +1,72 @@
 {
- "commit": "e39cf49c31985aa27624da4a349c508136ce0bbf",
- "harness": ".control/harness",
- "dist": ".control/dist",
- "recorded": "2026-12-12T23:09:01.034Z",
- "checks": [
-  "aspect",
-  "coat",
-  "deep-water",
-  "frame-log",
-  "lens",
-  "listen",
-  "loading",
-  "notice",
-  "stuck-scan",
-  "swarm-deaths",
-  "tier",
-  "touch-keys",
-  "wind"
- ],
- "seeds": [
-  {
-   "seed": 1,
-   "hour": 11,
-   "side": false,
-   "result": "fail",
-   "cause": "rescue",
-   "gameSecs": 1742.37,
-   "deaths": 3
-  },
-  {
-   "seed": 2,
-   "hour": 16,
-   "side": true,
-   "result": "fail",
-   "cause": "rescue",
-   "gameSecs": 4129.97,
-   "deaths": 0
-  },
-  {
-   "seed": 3,
-   "hour": 21,
-   "side": false,
-   "result": "pass",
-   "cause": "",
-   "gameSecs": 1427.57,
-   "deaths": 2
-  },
-  {
-   "seed": 4,
-   "hour": 2,
-   "side": true,
-   "result": "fail",
-   "cause": "rescue",
-   "gameSecs": 4822.2,
-   "deaths": 0
-  },
-  {
-   "seed": 5,
-   "hour": 7,
-   "side": false,
-   "result": "fail",
-   "cause": "rescue",
-   "gameSecs": 1669.08,
-   "deaths": 5
-  }
- ],
- "failed": [
-  {
-   "check": "coat",
-   "item": "A10",
-   "line": "a bought coat is not on the body: coat_quilted, coat_felt bought and worn, and the body reads the same 2 times"
-  }
- ],
- "swarm": "quick-control-20261212-224302",
- "swarmCommit": "e39cf49c31985aa27624da4a349c508136ce0bbf",
- "note": "v1-red.json (order 1.12) plus lines for checks added after it that V1 fails on both the control and main; each fix removes its own line."
+  "commit": "e39cf49c31985aa27624da4a349c508136ce0bbf",
+  "harness": ".control/harness",
+  "dist": ".control/dist",
+  "recorded": "2026-12-12T23:09:01.034Z",
+  "checks": [
+    "aspect",
+    "coat",
+    "deep-water",
+    "frame-log",
+    "lens",
+    "listen",
+    "loading",
+    "notice",
+    "stuck-scan",
+    "swarm-deaths",
+    "tier",
+    "touch-keys",
+    "wind"
+  ],
+  "seeds": [
+    {
+      "seed": 1,
+      "hour": 11,
+      "side": false,
+      "result": "fail",
+      "cause": "rescue",
+      "gameSecs": 1742.37,
+      "deaths": 3
+    },
+    {
+      "seed": 2,
+      "hour": 16,
+      "side": true,
+      "result": "fail",
+      "cause": "rescue",
+      "gameSecs": 4129.97,
+      "deaths": 0
+    },
+    {
+      "seed": 3,
+      "hour": 21,
+      "side": false,
+      "result": "pass",
+      "cause": "",
+      "gameSecs": 1427.57,
+      "deaths": 2
+    },
+    {
+      "seed": 4,
+      "hour": 2,
+      "side": true,
+      "result": "fail",
+      "cause": "rescue",
+      "gameSecs": 4822.2,
+      "deaths": 0
+    },
+    {
+      "seed": 5,
+      "hour": 7,
+      "side": false,
+      "result": "fail",
+      "cause": "rescue",
+      "gameSecs": 1669.08,
+      "deaths": 5
+    }
+  ],
+  "failed": [],
+  "swarm": "quick-control-20261212-224302",
+  "swarmCommit": "e39cf49c31985aa27624da4a349c508136ce0bbf",
+  "note": "v1-red.json (order 1.12) plus lines for checks added after it that V1 fails on both the control and main; each fix removes its own line."
 }
