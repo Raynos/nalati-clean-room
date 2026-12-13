@@ -1192,3 +1192,82 @@ What it says:
 
 Per-run JSON (each second's figures) was written outside the
 repository; the table above is all that is kept.
+
+## The load budget (2026-12-13, after the gate's two reds at 90e2875)
+
+Measured with the gate's own machine (`tools/gate/first-load.mjs`, the
+slow line, the proxy phone 402 by 874 at 2x, served by `vite preview`),
+from a scratch copy that also logs the load's timeline, a count of the
+WebGL allocations and a heap snapshot. **Proxy**, on an M5 Max shared
+with other lanes' browsers at load averages 14-20. Single runs swing by
+50-100 MB and by seconds. A first figure; 7.4 takes it again.
+
+| Build                  | Title, slow | Page memory    |
+|------------------------|-------------|----------------|
+| main 93ca7a2           | 5.1-5.2 s   | 1,222-1,262 MB |
+| main acacef8 (camp)    | 7.2-8.3 s   | 1,211-1,285 MB |
+| main 614de31           | 8.0-8.7 s   | 1,174-1,269 MB |
+| cuts, phone MSAA kept  | 7.1-7.2 s   | 1,173-1,216 MB |
+| cuts (9ad4f11)         | 6.6-8.5 s   | 1,089-1,165 MB |
+
+All four main and cut runs were taken at the same time, alternating.
+Titles from 614de31 on wait on the processor, not the line: every file
+lands by 3.7 s, then the world takes 2.5-4.5 s to build on this loaded
+machine, against 0.8 s at a load average near 10. At that lighter load
+the cuts' title read 4.9 s, before the phone's own files were
+preloaded.
+
+**Where the page's memory goes** (main, riding, phone tier):
+
+- *The GPU process, 535-610 MB over a blank page.* Pausing the frames
+  frees about 470 MB of it, so most of it is what drawing costs, not
+  what is stored. A plain three.js page drawing every frame costs 55
+  MB. One screen-sized half-float target costs +60 MB, with MSAA 2
+  +170 MB, with MSAA 4 +300 MB. 34 shader programs come to about 125
+  MB (3.7 MB each; 34 trivial ones cost 7 MB, so the size goes with
+  the shader). Textures come to about 100 MB, twice their raw size.
+  Geometry buffers are about 35 MB.
+- *The renderer, 590-735 MB.* The script heap is 200-350 MB; it is
+  highest at the title, from the load's garbage. Its big pieces at
+  riding were these. Rendered sound: 40-59 MB (music 23 MB, sounds
+  kept for good 26 MB). The props' and camp's builders: 42 MB of plain
+  number arrays at 93ca7a2, about 100 MB with the camp's, all kept
+  after building for nothing. Geometry's copies in script: 30 MB,
+  which three.js keeps to rebuild a lost context. The game's code
+  source: 10 MB. The physics' memory: 10 MB.
+
+**The cuts** (9ad4f11):
+
+- The props' and camp's builders let go of their arrays once built.
+- The camp is one file a level, and the phone fetches the lite one:
+  0.65 MB, not 2.27 MB.
+- The horse's skin is lossless WebP, and the phone's relief is 1024:
+  1.86 MB of PNG becomes 0.64 MB, and 17 MB less on the GPU.
+- Everything the title waits for is preloaded beside the code.
+- The phone's scene target has no MSAA, and FXAA in the final pass
+  smooths its edges. On the proxy that is about 95 MB less. A phone's
+  tiled GPU pays less for MSAA, so the device figure may say it can
+  come back.
+
+**The budget for new work** (the cap is 1,200 MB; build to 1,100 MB):
+
+- *Headroom now:* 0-110 MB, the noise as wide as the room. Every lane
+  spends against this, and nothing more until 7.4 measures again.
+- *The title's line:* 4.5 s on 10 Mbit/s is about 4.5 MB fetched,
+  and 2.2 MB of that is code. What the world waits for before the
+  title is 1.95 MB on the phone now: horse bodies 0.69, horse skin
+  0.64, camp 0.65, rocks 0.23 (MB). Anything new on that path comes
+  out of it, or loads after the title. A file only the desktop draws
+  goes in its own file, so the phone never fetches it.
+- *Costs to plan with, on the proxy:*
+  - A texture: twice its raw size on the GPU, plus its decoded image in
+    the renderer. A 2048 map with mips is 22 MB raw.
+  - A new shader program: about 4 MB.
+  - A screen-sized render target: about 60 MB. With MSAA, multiply.
+  - Geometry: count it twice, once on the GPU and once kept in script.
+    A builder's own arrays must go once built.
+  - Sound: what the bank keeps (src/audio/audio.ts, 64 MB budget).
+- *After the title:* a fetch while playing must not hold a frame
+  250 ms. The wolf's 1.37 MB PNG normal map held one 383-550 ms on two
+  of eleven runs (`first-load-bytes`). It is the largest file fetched;
+  lossless WebP makes it 1.13 MB.
