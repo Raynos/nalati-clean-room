@@ -10,6 +10,17 @@ cd "$(dirname "$0")"
 mkdir -p build
 # the skin's weights are fitted to the walk as the game plays it now (blender/relax.py)
 node walkbones.ts
-/opt/homebrew/bin/blender -b --python blender/build.py -- "$@" 2>&1 | grep -E "^\\[|^fit:|Error|Traceback|^  File|line [0-9]+" || true
-node pack.mjs
+cp build/walk-bones.json build/walk-bones.was.json
+make() {
+  /opt/homebrew/bin/blender -b --python blender/build.py -- "$@" 2>&1 | grep -E "^\\[|^fit:|Error|Traceback|^  File|line [0-9]+" || true
+  node pack.mjs
+}
+make "$@"
+# The walk is dumped from the body in public/, by its bones. If this build changed the bones (a helper added or
+# taken away), the fit above did not know them: dump the walk again from the new body and build once more.
+node walkbones.ts
+if ! cmp -s build/walk-bones.json build/walk-bones.was.json; then
+  echo "the bones changed: built again on the new body's walk"
+  make "$@"
+fi
 node ../deform.ts | tail -2

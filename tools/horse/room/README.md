@@ -31,6 +31,22 @@ rule rides in the file (`asset.extras.horse.helpers`) and
 `src/actors/horse-body.ts` poses them (`poseHelpers`): a helper stands at
 its joint and takes half its turn, so the joint's skin keeps its girth.
 
+Sliding helpers were tried and are not in the build. In a walk the blade
+glides 0.23 m over the ribs, the elbow travels 0.54 m and the stifle
+0.40 m. Six helpers that hung from the trunk, never turned and went half
+the way of the blade, the elbow and the stifle were fitted twice (first
+on the border of trunk and leg, then on the trunk's skin within 0.45 m of
+the joint). Over every edge of the hide the stretch at 99 in 100 stayed
+0.50 (0.49, then 0.51) and the share of edges over 0.25 went from 9.6% to
+10.2%: two bones already share a vertex's travel between them, so a bone
+half way adds nothing. What holds the number up is the travel itself, set
+by the gaits, over the length of skin there is to spread it on.
+`node tools/horse/deform.ts` prints that whole-hide line; `--worst` shows
+each failing line's worst edges, `--dir` checks bodies in another folder.
+
+If the bones change (a helper added or taken away), `build.sh` builds
+twice: the fit needs the walk dumped from a body that has the new bones.
+
 `files.json` records what the last build wrote, by its bytes; the test
 `tests/horse-body.test.ts` holds `public/horse/` to it. Commit it with the
 files.

@@ -3,7 +3,10 @@
 // would not do. Shared by the game (the motion) and the horse's clean room
 // (the body, its skin weights), so the numbers are the same on both sides.
 //
-//   node tools/horse/deform.ts [--gait walk|trot|canter|gallop] [--strides 2] [--json out.json]
+//   node tools/horse/deform.ts [--gait walk|trot|canter|gallop] [--strides 2] [--json out.json] [--worst] [--dir <folder of the three bodies>]
+//
+// --worst: under each failing line, where its worst stretched and worst squashed edges are at rest and what bones
+// carry their ends (for finding a fault in the weights).
 //
 // It moves him on the flat at the gait's own pace, 960 steps a second, as
 // the game poses him (the gait model's step, then the body's pose; every
@@ -52,6 +55,8 @@ const opt = (n: string, d: string): string => { const i = args.indexOf('--' + n)
 const STRIDES = Number(opt('strides', '2'));
 const JSON_OUT = opt('json', '');
 const GAIT = opt('gait', 'walk');
+const WORST = args.includes('--worst');
+const DIR = opt('dir', join(root, 'public/horse'));
 const DT = 1 / 60;
 const SUB = 16, HDT = DT / SUB;
 
@@ -75,7 +80,7 @@ const LIMITS = { stretchJoint: 0.25, squashJoint: 0.25, stretchBone: 0.08, squas
 
 // ---------------------------------------------------------------- the body and the walk, as the game has them
 const files: HorseGlb[] = HORSE_FILES.map((name) => {
-  const bytes = readFileSync(join(root, 'public/horse', name));
+  const bytes = readFileSync(join(DIR, name));
   return parseHorseGlb(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer);
 });
 GAIT_FILES.forEach((file, i) => setGaitSource(i + 1, JSON.parse(readFileSync(join(root, 'public', file), 'utf8')) as GaitSource));
@@ -286,10 +291,12 @@ const restHeads = bones.map((_, b) => restHead(b));
 const pct = (a: number[], q: number): number => { if (!a.length) return 0; const s = a.slice().sort((x, y) => x - y); return s[Math.min(s.length - 1, Math.floor(q * (s.length - 1)))]; };
 interface Line { region: string; joint: boolean; verts: number; stretch: number; squash: number; stretch99: number; squash99: number; radius: number; jerk: number; pop: number; anglePop: number; popLimit: number; anglePopLimit: number; fails: string[] }
 const lines: Line[] = [];
+const worstOf = new Map<string, string>();
 const P = new THREE.Vector3();
 regions.forEach((r, k) => {
   // stretch and squash
   const st: number[] = [], sq: number[] = [];
+  let worstSt = 0, worstSq = 0, eSt = -1, eSq = -1;
   for (const e of regionEdges[k]) {
     const a = edges[e], b = edges[e + 1];
     const L0 = Math.hypot(restP[a * 3] - restP[b * 3], restP[a * 3 + 1] - restP[b * 3 + 1], restP[a * 3 + 2] - restP[b * 3 + 2]);
@@ -299,6 +306,8 @@ regions.forEach((r, k) => {
       const L = Math.hypot(p[a * 3] - p[b * 3], p[a * 3 + 1] - p[b * 3 + 1], p[a * 3 + 2] - p[b * 3 + 2]);
       const ratio = L / L0;
       if (ratio >= 1) st.push(ratio - 1); else sq.push(1 - ratio);
+      if (ratio - 1 > worstSt) { worstSt = ratio - 1; eSt = e; }
+      if (1 - ratio > worstSq) { worstSq = 1 - ratio; eSq = e; }
     }
   }
   // the joint's girth
@@ -345,6 +354,12 @@ regions.forEach((r, k) => {
     stretch99: pct(st, 0.99), squash99: pct(sq, 0.99), radius, jerk: pct(jerk, 0.99), pop, anglePop,
     popLimit: LIMITS.pop * popScale[k], anglePopLimit: j >= 0 ? LIMITS.anglePop * angleScale[j] : LIMITS.anglePop, fails: [],
   };
+  if (WORST) {
+    const end = (v: number): string => '(' + [0, 1, 2].map((c) => restP[v * 3 + c].toFixed(3)).join(', ') + ') '
+      + [0, 1, 2, 3].map((c) => [nameOf(si.getComponent(v, c)), sw.getComponent(v, c)] as [string, number]).filter((x) => x[1] > 0).sort((a, b) => b[1] - a[1]).map((x) => x[0] + ' ' + x[1].toFixed(2)).join(' ');
+    const show = (e: number): string => e < 0 ? '-' : end(edges[e]) + '  --  ' + end(edges[e + 1]);
+    worstOf.set(r.name, '      stretch ' + show(eSt) + '\n      squash  ' + show(eSq));
+  }
   const lim = LIMITS;
   if (L.stretch > (r.joint ? lim.stretchJoint : lim.stretchBone)) L.fails.push('stretch');
   if (L.squash > (r.joint ? lim.squashJoint : lim.squashBone)) L.fails.push('squash');
@@ -360,11 +375,37 @@ console.log(`deform: the ${GAIT}, ${STRIDES} strides, ${F} frames at 60 Hz, ${N}
 for (const L of lines) {
   const ok = L.fails.length === 0;
   console.log(`${ok ? 'ok  ' : 'FAIL'} ${L.region.padEnd(31)} stretch ${f2(L.stretch)} (${f2(L.stretch99)})  squash ${f2(L.squash)} (${f2(L.squash99)})  ${L.joint ? `radius ${f2(L.radius)}` : '           '}  skin jerk ${L.jerk.toFixed(2).padStart(5)} mm  pop ${L.pop.toFixed(1).padStart(6)} mm/s${GAIT === 'walk' ? '' : ` (scaled ${L.popLimit.toFixed(0)})`}${L.joint ? `  angle pop ${L.anglePop.toFixed(2).padStart(6)} rad/s${GAIT === 'walk' ? '' : ` (scaled ${L.anglePopLimit.toFixed(2)})`}` : ''}${ok ? '' : '   over: ' + L.fails.join(', ')}`);
+  if (WORST && !ok) console.log(worstOf.get(L.region));
 }
 const failed = lines.filter((L) => L.fails.length).length;
 console.log(`deform: ${lines.length - failed} of ${lines.length} regions within their limits`);
 const popsOver = (rel: boolean): number => lines.filter((L) => L.pop > (rel ? L.popLimit : LIMITS.pop) || (L.joint && L.anglePop > (rel ? L.anglePopLimit : LIMITS.anglePop))).length;
 const worst = (f: (L: Line) => number): number => Math.max(...lines.map(f));
+// The whole hide: every edge of his coat (the mask's kind 1), in a region or not, over the stride. The regions above
+// are cut by which bones carry a vertex, so two bodies weighted differently are not cut alike; this line is the same
+// edges whatever carries them, for setting one weighting beside another.
+{
+  const kind = geo.getAttribute('aColor');
+  const all: number[] = [];
+  let over = 0, count = 0;
+  for (let e = 0; e < edges.length; e += 2) {
+    const a = edges[e], b = edges[e + 1];
+    if (kind.getW(a) < 0.9 || kind.getW(b) < 0.9) continue;
+    const L0 = Math.hypot(restP[a * 3] - restP[b * 3], restP[a * 3 + 1] - restP[b * 3 + 1], restP[a * 3 + 2] - restP[b * 3 + 2]);
+    if (L0 < 1e-5) continue;
+    let most = 0;
+    for (let f = 1; f < F - 1; f++) {
+      const q = frames[f];
+      most = Math.max(most, Math.abs(Math.hypot(q[a * 3] - q[b * 3], q[a * 3 + 1] - q[b * 3 + 1], q[a * 3 + 2] - q[b * 3 + 2]) / L0 - 1));
+    }
+    all.push(most);
+    count++;
+    if (most > LIMITS.stretchJoint) over++;
+  }
+  all.sort((x, y) => x - y);
+  const at = (q: number): string => (all.length ? all[Math.min(all.length - 1, Math.floor(q * all.length))] : 0).toFixed(2);
+  console.log(`deform: the whole hide, ${count} edges: an edge's most stretch or squash is ${at(0.5)} at the middle, ${at(0.9)} at 9 in 10, ${at(0.99)} at 99 in 100, ${at(0.999)} at 999 in 1000, ${all.length ? all[all.length - 1].toFixed(2) : '0'} at the worst; ${over} over ${LIMITS.stretchJoint} (${((100 * over) / Math.max(1, count)).toFixed(1)}%)`);
+}
 console.log(`deform: pops: worst ${worst((L) => L.pop).toFixed(1)} mm/s, ${worst((L) => L.anglePop).toFixed(2)} rad/s; ${popsOver(false)} regions over the walk's limits` +
   (GAIT === 'walk' ? '' : `, ${popsOver(true)} over the limits scaled by each region's speed (worst ${worst((L) => L.pop / L.popLimit).toFixed(2)} and ${worst((L) => (L.joint ? L.anglePop / L.anglePopLimit : 0)).toFixed(2)} of them)`));
 if (JSON_OUT) writeFileSync(JSON_OUT, JSON.stringify({ limits: LIMITS, frames: F, lines }, null, 1) + '\n');
