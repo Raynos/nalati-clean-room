@@ -43,6 +43,8 @@ const here = dirname(fileURLToPath(import.meta.url));
 const STRETCH = readFileSync(join(here, '../gate/stretch/watch.js'), 'utf8');
 /** the bodies watch (QA B, tools/gate/bodies/watch.js): no body through another */
 const BODIES = readFileSync(join(here, '../gate/bodies/watch.js'), 'utf8');
+/** the lens watch (QA C, tools/gate/lens/watch.js): the camera in no hillside and no trunk */
+const LENS = readFileSync(join(here, '../gate/lens/watch.js'), 'utf8');
 const OUT = join(here, 'out');
 mkdirSync(OUT, { recursive: true });
 const args = process.argv.slice(2);
@@ -120,6 +122,8 @@ async function inject(fresh) {
   say(`stretch watch: ${evalJs(STRETCH + '\n;window.__stretch.install()')}`);
   // the bodies watch (QA B): no two horses deeper than 0.3 m into each other, none into a man on foot
   say(`bodies watch: ${evalJs(BODIES + '\n;window.__bodies.install()')}`);
+  // the lens watch (QA C): the camera's near plane in no hillside and no tree's trunk
+  say(`lens watch: ${evalJs(LENS + '\n;window.__lensWatch.install()')}`);
   const r = evalJs(`import('${botPath}?v=${Date.now()}').then((m) => m.start(${JSON.stringify(opts)})).catch((e) => 'ERR ' + e.stack)`);
   say(`bot: ${typeof r === 'string' ? r : JSON.stringify(r)}`);
 }
@@ -233,6 +237,17 @@ async function main() {
     }
   } catch (e) {
     say('bodies report failed: ' + e.message);
+  }
+  try {
+    const lt = evalJs('window.__lensWatch ? JSON.stringify(window.__lensWatch.report()) : null');
+    const l = typeof lt === 'string' ? JSON.parse(lt) : lt;
+    if (l) {
+      writeFileSync(join(OUT, `lens-${stamp}.json`), JSON.stringify(l, null, 2));
+      say(`${l.bad || l.error ? 'LENS FAIL' : 'lens ok'}: ${l.bad}/${l.frames} frames with the lens in the land or a trunk (${Object.entries(l.things).map(([k, v]) => `${k} ${v}`).join(', ') || 'none'}), deepest ${l.worst} m${l.first.length ? '; first ' + JSON.stringify(l.first[0]) : ''}${l.error ? '; the watch threw: ' + l.error.split('\n')[0] : ''}`);
+      if (l.bad || l.error) process.exitCode = 1;
+    }
+  } catch (e) {
+    say('lens report failed: ' + e.message);
   }
   void last;
 }

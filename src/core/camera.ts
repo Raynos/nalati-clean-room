@@ -92,6 +92,10 @@ const _tp = new THREE.Vector3();
 const _o = new THREE.Vector3();
 const _s = new THREE.Vector3();
 const _e = new THREE.Euler(0, 0, 0, 'YXZ');
+/** What the lens keeps out of (clip QA C): the land, rock and walls, the barrow, a tree's trunk. */
+const LENS_MASK = GROUP.TERRAIN | GROUP.STATIC | GROUP.DUNGEON | GROUP.TRUNK;
+/** m kept between the near plane's ball and a solid. */
+const LENS_SLACK = 0.04;
 
 export class CameraRig {
   readonly cam: THREE.PerspectiveCamera;
@@ -318,7 +322,7 @@ export class CameraRig {
       const len = _o.length();
       let ok = len;
       if (physics) {
-        const hit = physics.sphereCast(this.eyeS.x, this.eyeS.y, this.eyeS.z, _o.x / len, _o.y / len, _o.z / len, 0.26, len + 0.3, GROUP.TERRAIN | GROUP.STATIC | GROUP.DUNGEON);
+        const hit = physics.sphereCast(this.eyeS.x, this.eyeS.y, this.eyeS.z, _o.x / len, _o.y / len, _o.z / len, 0.26, len + 0.3, LENS_MASK);
         ok = Math.min(len, Math.max(0.3, hit - 0.12));
       }
       _s.copy(this.eyeS).addScaledVector(_o, ok / len);
@@ -329,6 +333,11 @@ export class CameraRig {
     }
 
     cam.position.lerpVectors(_tp, this.eyeS, this.fp);
+    // ---- the lens in nothing solid (clip QA C): the boom's cast is a ball from the pivot, which a pivot already
+    // against a trunk, a bank under the lens or the lift over the rider's head can leave in the hillside or a bole.
+    // The near plane's ball is tested where the lens ends up, and if it is in anything it is drawn in toward the
+    // pivot (over the shoulder: the eye) until it is clear
+    if (physics && this.fp < 0.5) this.keepOut(cam.position, this.shoulder > 0.5 ? this.eyeS : _p, physics, tg.indoors);
 
     // ---- shake
     const sh = this.trauma * this.trauma;
@@ -374,6 +383,60 @@ export class CameraRig {
     }
     cam.updateMatrixWorld();
     input.lookScale = lerp(1, lerp(0.8, 0.42, this.aim), Math.max(this.fp, this.shoulder));
+  }
+
+  /** The ball round the lens that reaches its near plane's corners, and a little over (tools/gate/lens/watch.js measures the same). */
+  private lensR(): number {
+    const cam = this.cam;
+    const t = Math.tan((cam.fov * Math.PI) / 360) / (cam.zoom || 1);
+    let shift = 0;
+    if (cam.view && cam.view.enabled) shift = Math.abs(cam.view.offsetY) / (cam.view.fullHeight || 1) + Math.abs(cam.view.offsetX) / (cam.view.fullWidth || 1);
+    const hh = t * (1 + 2 * shift);
+    const hw = t * cam.aspect * (1 + 2 * shift);
+    return cam.near * Math.sqrt(1 + hh * hh + hw * hw) + LENS_SLACK;
+  }
+
+  private lensIn(x: number, y: number, z: number, r: number, physics: Physics, indoors: boolean): boolean {
+    if (physics.overlapsBall(x, y, z, r, LENS_MASK)) return true;
+    // (a ball wholly under the land touches none of its triangles)
+    if (indoors) return false;
+    const h = physics.terrainHeightAt(x, z);
+    return Number.isFinite(h) && y - r < h;
+  }
+
+  /** Draw the lens at `at` in along the line from `from` until its near plane is in nothing solid. */
+  private keepOut(at: THREE.Vector3, from: THREE.Vector3, physics: Physics, indoors: boolean): void {
+    const r = this.lensR();
+    if (!this.lensIn(at.x, at.y, at.z, r, physics, indoors)) return;
+    let lo = 0;
+    let hi = 1;
+    if (this.lensIn(from.x, from.y, from.z, r, physics, indoors)) {
+      // the pivot itself is in it (pressed to a bole, under a bank): the farthest clear place on the line, else up
+      // from where the lens is, until clear
+      for (let k = 9; k >= 1; k--) {
+        const m = k / 10;
+        const x = from.x + (at.x - from.x) * m;
+        const y = from.y + (at.y - from.y) * m;
+        const z = from.z + (at.z - from.z) * m;
+        if (!this.lensIn(x, y, z, r, physics, indoors)) {
+          at.set(x, y, z);
+          return;
+        }
+      }
+      for (let k = 1; k <= 8; k++) {
+        if (!this.lensIn(at.x, at.y + k * 0.25, at.z, r, physics, indoors)) {
+          at.y += k * 0.25;
+          return;
+        }
+      }
+      return;
+    }
+    for (let k = 0; k < 8; k++) {
+      const m = (lo + hi) / 2;
+      if (this.lensIn(from.x + (at.x - from.x) * m, from.y + (at.y - from.y) * m, from.z + (at.z - from.z) * m, r, physics, indoors)) hi = m;
+      else lo = m;
+    }
+    at.set(from.x + (at.x - from.x) * lo, from.y + (at.y - from.y) * lo, from.z + (at.z - from.z) * lo);
   }
 
   /** In the saddle the lens stays out of the horse and the man on him: near them it keeps above the rider's head. */

@@ -236,6 +236,8 @@ const initJs = readFileSync(join(repo, 'tools/media/init.js'), 'utf8');
 const STRETCH = readFileSync(join(repo, 'tools/gate/stretch/watch.js'), 'utf8');
 /** the bodies watch (QA B, tools/gate/bodies/watch.js): no body through another */
 const BODIES = readFileSync(join(repo, 'tools/gate/bodies/watch.js'), 'utf8');
+/** the lens watch (QA C, tools/gate/lens/watch.js): the camera in no hillside and no trunk */
+const LENS = readFileSync(join(repo, 'tools/gate/lens/watch.js'), 'utf8');
 
 // Repeatable runs (after init.js, as the replay's page.js does). The same seed on
 // the same build plays the same frames:
@@ -399,6 +401,8 @@ async function runOne(o) {
     L(`stretch watch: ${await P.eval(STRETCH + '\n;window.__stretch.install()')}`);
     // the bodies watch (QA B): no two horses deeper than 0.3 m into each other, none into a man on foot
     L(`bodies watch: ${await P.eval(BODIES + '\n;window.__bodies.install()')}`);
+    // the lens watch (QA C): the camera's near plane in no hillside and no tree's trunk
+    L(`lens watch: ${await P.eval(LENS + '\n;window.__lensWatch.install()')}`);
     if (flag('trace')) L(`trace: ${await P.eval(TRACE)}`);
     const opts = { skip: !!o.skip, speed: 16, stepTimeout: 900, side: o.side, seed: o.seed, jitter: o.jitter, steady: true };
     const r = await P.eval(`import('${botUrl}?v=${Date.now()}').then((m) => m.start(${JSON.stringify(opts)})).catch((e) => 'ERR ' + e.stack)`);
@@ -436,6 +440,8 @@ async function runOne(o) {
     if (v.stretch) L(`stretch: ${v.stretch.bad}/${v.stretch.frames} frames stretched, worst ${v.stretch.worst}x${v.stretch.first.length ? '; first ' + JSON.stringify(v.stretch.first[0]) : ''}`);
     v.bodies = await P.eval('window.__bodies ? window.__bodies.report() : null');
     if (v.bodies) L(`bodies: ${v.bodies.bad}/${v.bodies.frames} frames with a body through another, worst ${v.bodies.worst} m${v.bodies.first.length ? '; first ' + JSON.stringify(v.bodies.first[0]) : ''}`);
+    v.lens = await P.eval('window.__lensWatch ? window.__lensWatch.report() : null');
+    if (v.lens) L(`lens: ${v.lens.bad}/${v.lens.frames} frames with the lens in the land or a trunk, deepest ${v.lens.worst} m${v.lens.first.length ? '; first ' + JSON.stringify(v.lens.first[0]) : ''}`);
     if (flag('trace')) writeFileSync(join(dir, 'trace.json'), JSON.stringify(await P.eval('window.__trace || null')) + '\n');
     L(`clock: ${await P.eval('window.__swarmClock ? window.__swarmClock.fired : null')} timers fired on game time`);
     const C = W && W.complete;
@@ -480,8 +486,10 @@ function judge(v) {
   if (v.stretch && (v.stretch.bad > 0 || v.stretch.error)) c.add('stretch');
   // a body through another (QA B: two horses, or a horse and a man on foot, tools/gate/bodies/watch.js)
   if (v.bodies && (v.bodies.bad > 0 || v.bodies.error)) c.add('bodies');
+  // the lens in the land or a tree's trunk (QA C, tools/gate/lens/watch.js)
+  if (v.lens && (v.lens.bad > 0 || v.lens.error)) c.add('lens');
   if (!v.complete && !c.size) c.add(v.blocked && v.blocked.length ? 'blocked' : 'stopped');
-  const order = ['skip', 'error', 'stretch', 'bodies', 'rescue', 'death', 'timeout', 'blocked', 'stopped'];
+  const order = ['skip', 'error', 'stretch', 'bodies', 'lens', 'rescue', 'death', 'timeout', 'blocked', 'stopped'];
   v.causes = order.filter((k) => c.has(k));
   v.cause = v.causes[0] || '';
   v.result = v.complete && !v.causes.length ? 'pass' : 'fail';
@@ -494,6 +502,8 @@ function judge(v) {
   if (v.stretch && v.stretch.error) why.push(`stretch watch threw: ${String(v.stretch.error).split('\n')[0]}`);
   if (v.bodies && v.bodies.bad > 0) why.push(`${v.bodies.bad} frames with a body through another, worst ${v.bodies.worst} m: ${Object.keys(v.bodies.things).join(', ')}`);
   if (v.bodies && v.bodies.error) why.push(`bodies watch threw: ${String(v.bodies.error).split('\n')[0]}`);
+  if (v.lens && v.lens.bad > 0) why.push(`${v.lens.bad} frames with the lens in ${Object.keys(v.lens.things).join(' or ')}, deepest ${v.lens.worst} m`);
+  if (v.lens && v.lens.error) why.push(`lens watch threw: ${String(v.lens.error).split('\n')[0]}`);
   if (v.rescues.length) why.push(`${v.rescues.length} rescues, first ${v.rescues[0].kind} at ${v.rescues[0].at.join(',')} (${v.rescues[0].t} s)`);
   if (v.deaths > MAX_DEATHS) why.push(`${v.deaths} deaths`);
   if (v.blocked && v.blocked.length && !v.complete) why.push(`blocked at ${v.blocked[v.blocked.length - 1]}`);
