@@ -164,7 +164,8 @@ void main() {
   // colour scattered back (lighter where it is shallow, darker where it is deep)
   // (lit by the one light as a matte surface: what the water scatters back from under its skin; the mirror and the
   // glint on the skin are its own, below)
-  float sh = cloudShadow(vWorld) * sunShadow(vWorld, uSunDir.y);
+  // (the trees' and the banks' cast shadow on it: the desktop's; the phone keeps the clouds' alone)
+  float sh = cloudShadow(vWorld) * (uDetail > 0.5 ? sunShadow(vWorld, uSunDir.y) : 1.0);
   Surface w = surface(mix(uShallow, uDeep, 1.0 - exp(-depth * 0.55)), N);
   w.rough = 1.0;
   w.shadow = sh;
