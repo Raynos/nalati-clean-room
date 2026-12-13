@@ -333,8 +333,9 @@ window.MEDIA_ADAPTER = {
   trailer: {
     canvas() { return document.getElementById('game'); },
     hud(on) {
+      // a class, not the root's visibility: the quiet HUD's readouts set their own visibility (src/ui/screen/css.ts)
       const ui = document.getElementById('ui');
-      if (ui) ui.style.visibility = on ? '' : 'hidden';
+      if (ui) { ui.style.visibility = on ? '' : 'hidden'; ui.classList.toggle('hud-off', !on); }
     },
     reset() {
       const g = window.__game;

@@ -21,6 +21,8 @@ export const QUIET_CSS = `
 .qh .ic { width: 1em; height: 1em; display: block; fill: none; stroke: currentColor; stroke-width: 1.700; stroke-linecap: round; stroke-linejoin: round; }
 .qh .ic .f { fill: currentColor; stroke: none; }
 .qh.hide > * { opacity: 0 !important; pointer-events: none !important; }
+/* the media kit's trailer.hud(false): everything under #ui goes, whatever its own visibility says */
+#ui.hud-off, #ui.hud-off * { visibility: hidden !important; }
 .qh > * { transition: opacity 0.35s; }
 .qh .off { display: none !important; }
 .qh [data-readout] { position: absolute; opacity: 0; visibility: hidden; transition: opacity 0.35s, visibility 0s 0.35s; }
