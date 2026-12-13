@@ -41,7 +41,10 @@ export const SPAWNS: SpawnGroup[] = [
 
   // ---------------------------------------------------------------- crags (6-8)
   // three on the shelf the trail climbs to and the snow leopard apart by the tarn: the eyrie's four are met as a pack and then a duel, not five at once
-  { id: 'crag_leopards', enemy: 'leopard', count: 3, x: -121, z: -191, radius: 11, respawn: 150 },
+  // chapter 6 (order 6.3): on the eyrie's shelf the leopards come one at a time, the next a few seconds after the last
+  // falls; once the chapter is done the three roam the shelf together again
+  { id: 'eyrie_leopards', enemy: 'leopard', count: 1, x: -121, z: -191, radius: 11, respawn: 5, whenStep: 'mq_eagle:1' },
+  { id: 'crag_leopards', enemy: 'leopard', count: 3, x: -121, z: -191, radius: 11, respawn: 150, afterQuest: 'mq_eagle' },
   { id: 'crag_snow', enemy: 'leopard_snow', count: 1, x: -149, z: -200, radius: 4, respawn: 150 },
   { id: 'ledge_leopard', enemy: 'leopard_snow', count: 1, poi: 'lotus_ledge', radius: 10, respawn: 150 },
   { id: 'ledge_ak_bars', enemy: 'ak_bars', count: 1, poi: 'lotus_ledge', radius: 4, respawn: 1200 },

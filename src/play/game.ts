@@ -63,6 +63,7 @@ import { Birds, EAGLE, Eagle, Happenings, Weather, Wildlife } from './skylife.ts
 import { Calls, SIGN_RANGE } from './calls.ts';
 import { Mares } from './mares.ts';
 import { GREEN, learned } from './firsts.ts';
+import { EagleGuide, guides, showsArrow } from './eagle-guide.ts';
 import { MaresView } from './mares-view.ts';
 import { wakeAt } from './falling.ts';
 import { SkyViews } from './skyviews.ts';
@@ -984,6 +985,10 @@ export class Game {
   /** A vista's framed view in hand (order 4.4): which, how long in, and where the rider stood. */
   private vista: { poi: string; t: number; x: number; z: number; side: number } | null = null;
   private readonly vistaCam = { pos: new THREE.Vector3(), look: new THREE.Vector3(), fov: 55, blend: 1 };
+  /** the eagle as the guide (order 6.3): what she was sent for, and the view from her height over it */
+  private readonly eagleGuide = new EagleGuide();
+  private readonly eagleCam = { pos: new THREE.Vector3(), look: new THREE.Vector3(), fov: 50, blend: 1 };
+  private pickT = 0;
   /** Frame a vista: the land it looks over, the rider at the foot of the frame. */
   private frameVista(poi: string): void {
     if (!VISTA_LOOK[poi]) return;
@@ -1196,7 +1201,8 @@ export class Game {
     // minimap markers
     const mk = hs.markers;
     mk.length = 0;
-    if (this.questMark) mk.push({ x: this.questMark.x, z: this.questMark.z, kind: 'quest' });
+    // the way-marker is gone once the eagle is yours: she is the guide (order 6.3)
+    if (this.questMark && showsArrow(this.logic)) mk.push({ x: this.questMark.x, z: this.questMark.z, kind: 'quest' });
     if (this.pin.at) mk.push({ x: this.pin.at.x, z: this.pin.at.z, kind: 'pin' });
     if (player.canRide && !player.mounted) mk.push({ x: steed.x, z: steed.z, kind: 'horse' });
     for (const a of combat.enc.actors) if (a.alive && a.aggro && !a.hidden) mk.push({ x: a.x, z: a.z, kind: 'enemy' });
@@ -1229,8 +1235,10 @@ export class Game {
     }
     if (eagle.perched) {
       // scout where the rider looks
+      // once she is yours she goes up for what you are looking for (order 6.3); with nothing sought, where you look
       const h = Math.hypot(_f.x, _f.z) || 1;
-      eagle.cast({ x: clamp(player.pos.x + (_f.x / h) * 60, -240, 240), z: clamp(player.pos.z + (_f.z / h) * 60, -240, 240) });
+      const sought = guides(this.logic) ? this.eagleGuide.cast(this.questGoal ?? this.questMark) : null;
+      eagle.cast(sought ?? { x: clamp(player.pos.x + (_f.x / h) * 60, -240, 240), z: clamp(player.pos.z + (_f.z / h) * 60, -240, 240) });
     } else eagle.recall();
   }
 
@@ -1939,6 +1947,18 @@ export class Game {
         rig.cine = this.vistaCam;
       }
     }
+    // the view from the eagle's height over what is sought, picked out below (order 6.3; the sparks stand in for its look)
+    const ev = this.eagleGuide.update(rawDt, this.eagle, (x, z) => world.ground(x, z));
+    if (ev && !speaker && !this.vista) {
+      this.eagleCam.pos.set(ev.pos.x, ev.pos.y, ev.pos.z);
+      this.eagleCam.look.set(ev.look.x, ev.look.y, ev.look.z);
+      this.eagleCam.fov = ev.fov;
+      rig.cine = this.eagleCam;
+      if ((this.pickT -= rawDt) <= 0) {
+        this.pickT = 0.25;
+        combat.fx.sparkle(ev.look.x, ev.look.y + 1, ev.look.z);
+      }
+    } else if (rig.cine === this.eagleCam) rig.cine = null;
     if (!this.peopleLaid && this.people.open) this.peopleLaid = layWalks(this.people.open, 2);
     this.people.update(dt, player.pos.x, player.pos.y, player.pos.z, engine.camera.position, world.sky.hour);
     this.pin.update(dt, player.pos.x, player.pos.z, engine.camera.position);
