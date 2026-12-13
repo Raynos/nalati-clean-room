@@ -1,0 +1,89 @@
+{
+  "place": "zone",
+  "about": "The zone board's twelve fixed cameras (docs/REMASTER-ZONE.md; tools/look/zone-board.mjs). `views` is the spec: where each stands (x east, z south, metres), the compass bearing it looks along (degrees clockwise from north), its pitch (degrees, up is positive) and its eye height above the ground. `anchors` and `cameras` are written from it by `node tools/look/zone-board.mjs --pin`, which measures the ground in a build; pin again when the ground under a view changes. The desktop frames are the high level (`query`); the phone frames are the phone tier in a phone's frame (`queryPhone`). Never move a view once a board is filed against it: add a thirteenth instead.",
+  "frame": {
+    "d": [2560, 1440, 1],
+    "p": [402, 874, 2]
+  },
+  "query": "q=high&shots",
+  "weather": "clear",
+  "rig": {
+    "eye": 1.6,
+    "eyePitchDeg": -5,
+    "top": 40,
+    "diag": {
+      "out": 25,
+      "up": 10,
+      "clear": 2
+    },
+    "fov": {
+      "d": 50,
+      "p": 66
+    }
+  },
+  "hours": {
+    "noon": 13,
+    "evening": 18.5
+  },
+  "queryPhone": "tier=phone&shots",
+  "pinned": {
+    "build": "b930935",
+    "on": "2026-12-13",
+    "grounds": {
+      "01-camp": 0.394,
+      "02-wolf-meadows": 4.44,
+      "03-dragon-road": 12.157,
+      "04-rim": 28.273,
+      "05-running-ground": 48.533,
+      "06-corner": -0.073,
+      "07-forest-edge": 10.205,
+      "08-lake-shore": 58.5,
+      "09-cliff": 42.627,
+      "10-far-vista": 23.231,
+      "11-yurts": 0.44,
+      "12-river-reach": -4.174
+    }
+  },
+  "views": [
+    {"id":"01-camp","x":36,"z":114,"bearing":0,"pitch":-5,"eye":1.6,"where":"The camp's south edge","looks":"north to the fire"},
+    {"id":"02-wolf-meadows","x":-120,"z":70,"bearing":0,"pitch":-5,"eye":1.6,"where":"The Wolf Meadows","looks":"north to the elm"},
+    {"id":"03-dragon-road","x":44,"z":-128,"bearing":137,"pitch":0,"eye":1.6,"where":"The Coiling Dragon road","looks":"up the climb"},
+    {"id":"04-rim","x":112,"z":-84,"bearing":200,"pitch":-8,"eye":1.6,"where":"The Rim of the Sky","looks":"south over the valley"},
+    {"id":"05-running-ground","x":186,"z":-128,"bearing":90,"pitch":-5,"eye":1.6,"where":"The Running Ground","looks":"east to the herd"},
+    {"id":"06-corner","x":1.5,"z":232,"bearing":0,"pitch":-5,"eye":1.6,"where":"The corner, the south bank","looks":"north to the river"},
+    {"id":"07-forest-edge","x":-2,"z":-114,"bearing":330,"pitch":2,"eye":1.6,"where":"The Panlong Road","looks":"to the spruce's edge"},
+    {"id":"08-lake-shore","x":126,"z":-181,"bearing":330,"pitch":-6,"eye":1.6,"where":"Mirror Tarn's shore","looks":"north-west over it"},
+    {"id":"09-cliff","x":-126,"z":-138,"bearing":315,"pitch":5,"eye":1.6,"where":"Under the Veil's cliff","looks":"up to the fall"},
+    {"id":"10-far-vista","x":160,"z":86,"bearing":300,"pitch":-2,"eye":1.6,"where":"West of the Golden Mound","looks":"west to camp and peaks"},
+    {"id":"11-yurts","x":24,"z":86,"bearing":350,"pitch":-3,"eye":1.6,"where":"Among the camp's yurts","looks":"north to two of them"},
+    {"id":"12-river-reach","x":-18,"z":204,"bearing":0,"pitch":-5,"eye":1.6,"where":"The south ramp at the ford","looks":"north over the river"}
+  ],
+  "anchors": [
+    {"id":"01-camp","x":36,"z":114,"faces":"N","note":"The camp's south edge"},
+    {"id":"02-wolf-meadows","x":-120,"z":70,"faces":"N","note":"The Wolf Meadows"},
+    {"id":"03-dragon-road","x":44,"z":-128,"faces":"N","note":"The Coiling Dragon road"},
+    {"id":"04-rim","x":112,"z":-84,"faces":"N","note":"The Rim of the Sky"},
+    {"id":"05-running-ground","x":186,"z":-128,"faces":"N","note":"The Running Ground"},
+    {"id":"06-corner","x":1.5,"z":232,"faces":"N","note":"The corner, the south bank"},
+    {"id":"07-forest-edge","x":-2,"z":-114,"faces":"N","note":"The Panlong Road"},
+    {"id":"08-lake-shore","x":126,"z":-181,"faces":"N","note":"Mirror Tarn's shore"},
+    {"id":"09-cliff","x":-126,"z":-138,"faces":"N","note":"Under the Veil's cliff"},
+    {"id":"10-far-vista","x":160,"z":86,"faces":"N","note":"West of the Golden Mound"},
+    {"id":"11-yurts","x":24,"z":86,"faces":"N","note":"Among the camp's yurts"},
+    {"id":"12-river-reach","x":-18,"z":204,"faces":"N","note":"The south ramp at the ford"}
+  ],
+  "cameras": [
+    {"id":"01-camp","anchor":"01-camp","index":1,"kind":"eye","pos":[36,1.994,114],"at":[36,1.122,104.038],"bearingDeg":0,"pitchDeg":-5,"fov":{"d":50,"p":66},"hours":[13,18.5],"phone":true},
+    {"id":"02-wolf-meadows","anchor":"02-wolf-meadows","index":1,"kind":"eye","pos":[-120,6.04,70],"at":[-120,5.168,60.038],"bearingDeg":0,"pitchDeg":-5,"fov":{"d":50,"p":66},"hours":[13,18.5],"phone":true},
+    {"id":"03-dragon-road","anchor":"03-dragon-road","index":1,"kind":"eye","pos":[44,13.757,-128],"at":[50.82,13.757,-120.686],"bearingDeg":137,"pitchDeg":0,"fov":{"d":50,"p":66},"hours":[13,18.5],"phone":true},
+    {"id":"04-rim","anchor":"04-rim","index":1,"kind":"eye","pos":[112,29.873,-84],"at":[108.613,28.481,-74.695],"bearingDeg":200,"pitchDeg":-8,"fov":{"d":50,"p":66},"hours":[13,18.5],"phone":true},
+    {"id":"05-running-ground","anchor":"05-running-ground","index":1,"kind":"eye","pos":[186,50.133,-128],"at":[195.962,49.261,-128],"bearingDeg":90,"pitchDeg":-5,"fov":{"d":50,"p":66},"hours":[13,18.5],"phone":true},
+    {"id":"06-corner","anchor":"06-corner","index":1,"kind":"eye","pos":[1.5,1.527,232],"at":[1.5,0.655,222.038],"bearingDeg":0,"pitchDeg":-5,"fov":{"d":50,"p":66},"hours":[13,18.5],"phone":true},
+    {"id":"07-forest-edge","anchor":"07-forest-edge","index":1,"kind":"eye","pos":[-2,11.805,-114],"at":[-6.997,12.154,-122.655],"bearingDeg":330,"pitchDeg":2,"fov":{"d":50,"p":66},"hours":[13,18.5],"phone":true},
+    {"id":"08-lake-shore","anchor":"08-lake-shore","index":1,"kind":"eye","pos":[126,60.1,-181],"at":[121.027,59.055,-189.613],"bearingDeg":330,"pitchDeg":-6,"fov":{"d":50,"p":66},"hours":[13,18.5],"phone":true},
+    {"id":"09-cliff","anchor":"09-cliff","index":1,"kind":"eye","pos":[-126,44.227,-138],"at":[-133.044,45.099,-145.044],"bearingDeg":315,"pitchDeg":5,"fov":{"d":50,"p":66},"hours":[13,18.5],"phone":true},
+    {"id":"10-far-vista","anchor":"10-far-vista","index":1,"kind":"eye","pos":[160,24.831,86],"at":[151.345,24.482,81.003],"bearingDeg":300,"pitchDeg":-2,"fov":{"d":50,"p":66},"hours":[13,18.5],"phone":true},
+    {"id":"11-yurts","anchor":"11-yurts","index":1,"kind":"eye","pos":[24,2.04,86],"at":[22.266,1.517,76.165],"bearingDeg":350,"pitchDeg":-3,"fov":{"d":50,"p":66},"hours":[13,18.5],"phone":true},
+    {"id":"12-river-reach","anchor":"12-river-reach","index":1,"kind":"eye","pos":[-18,-2.574,204],"at":[-18,-3.446,194.038],"bearingDeg":0,"pitchDeg":-5,"fov":{"d":50,"p":66},"hours":[13,18.5],"phone":true}
+  ]
+}

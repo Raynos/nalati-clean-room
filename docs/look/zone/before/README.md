@@ -1,0 +1,30 @@
+# Zone board: before
+
+Build b930935, shot 2026-12-13 by `node tools/look/zone-board.mjs before`.
+Twelve fixed cameras (docs/look/cameras/zone.json) at noon (1300) and in
+the evening (1830): on a desktop (the high level, 2560 x 1440) and on
+a phone (the phone tier, 402 x 874 at 2). Clear weather; the rider and the
+HUD are hidden.
+
+- [desktop-noon.jpg](desktop-noon.jpg)
+- [desktop-evening.jpg](desktop-evening.jpg)
+- [phone-noon.jpg](phone-noon.jpg)
+- [phone-evening.jpg](phone-evening.jpg)
+
+A desktop sheet is 4 across and 3 down, a phone sheet 6 across and 2 down,
+left to right and then down, in this order:
+
+| #  | Camera            | Where                      | Looks                  |
+|----|-------------------|----------------------------|------------------------|
+| 1  | 01-camp           | The camp's south edge      | north to the fire      |
+| 2  | 02-wolf-meadows   | The Wolf Meadows           | north to the elm       |
+| 3  | 03-dragon-road    | The Coiling Dragon road    | up the climb           |
+| 4  | 04-rim            | The Rim of the Sky         | south over the valley  |
+| 5  | 05-running-ground | The Running Ground         | east to the herd       |
+| 6  | 06-corner         | The corner, the south bank | north to the river     |
+| 7  | 07-forest-edge    | The Panlong Road           | to the spruce's edge   |
+| 8  | 08-lake-shore     | Mirror Tarn's shore        | north-west over it     |
+| 9  | 09-cliff          | Under the Veil's cliff     | up to the fall         |
+| 10 | 10-far-vista      | West of the Golden Mound   | west to camp and peaks |
+| 11 | 11-yurts          | Among the camp's yurts     | north to two of them   |
+| 12 | 12-river-reach    | The south ramp at the ford | north over the river   |
