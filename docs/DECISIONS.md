@@ -4254,3 +4254,14 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
     eight snow lotus pickups are now anyone's (PICKUP_QUEST undefined).
   - The browser bot's --side agenda plays sq_snow in place of the two (tools/bot/side.js climbSnow); not run in
     the browser yet. The view clip (1.9's check) is the graphics lane's (notes-for-fable "the Snow Crag").
+- 2026-12-13 · graphics lane · The halted stand (8b91fef). The lead on the
+  coats board: the three "sit back on their hocks with their forehand
+  up, like the start of a rear".
+  - Cause: the board stood him on a steep meadow, and his body took the
+    whole slope's pitch (up to 0.5 rad) with his hocks hidden in grass.
+    On flat ground he stood square already.
+  - Now: at a halt he takes 0.55 of the slope and all of it from
+    2.5 m/s up (src/actors/steed.ts). His legs still find the ground.
+  - Board: docs/look/zone/stand1/board.jpg.
+  - Not done: his neck is carried high and stiff at a halt; no resting
+    hind leg, no shift of weight; herd horses are unchanged.
