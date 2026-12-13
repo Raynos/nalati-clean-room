@@ -602,8 +602,10 @@ export function khanAbroad(a: Actor, time: number): void {
 function khanSummon(a: Actor, w: AiWorld, id: string, n: number, bound: number): void {
   const py = a.mem.hd;
   for (let k = 0; k < n; k++) {
-    const s = k === 0 ? 1 : -1;
-    summonAdd(a, w, id, a.x + Math.cos(py) * 5 * s, a.z - Math.sin(py) * 5 * s, a.group + '+', bound);
+    // either side of him, and further back for each pair
+    const s = k % 2 === 0 ? 1 : -1;
+    const back = Math.floor(k / 2) * 4;
+    summonAdd(a, w, id, a.x + Math.cos(py) * 5 * s - Math.sin(py) * back, a.z - Math.sin(py) * 5 * s - Math.cos(py) * back, a.group + '+', bound);
   }
 }
 
@@ -648,7 +650,8 @@ function khanAction(a: Actor, w: AiWorld, dt: number): void {
       }
       if (a.attack === 'summon' && at(a, 0.5)) {
         w.cue(a, 'summon', a.x, a.z);
-        if (mounted) khanSummon(a, w, 'ghost', 2, 1);
+        // the Forty who still ride (order 8.5: mem.forty, from the hoards put back; V1's two if the game says nothing)
+        if (mounted) khanSummon(a, w, 'ghost', m.forty >= 0 ? m.forty : 2, 1);
         else khanSummon(a, w, 'wight_gilded', 2, 0);
       }
       if (poseDone(a)) loco(a, mounted ? 'run' : 'walk');
@@ -897,6 +900,7 @@ export const khan: Arch = {
     fill(m, 'wp0', 0);
     fill(m, 'laps', 0);
     fill(m, 'south', 0);
+    fill(m, 'forty', -1);
     fill(m, 'swp', 0);
     fill(m, 'band', 1);
     fill(m, 'stX', 0);

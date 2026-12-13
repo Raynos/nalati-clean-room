@@ -14,6 +14,7 @@ import { type Companion, Gold, GOLD_TUNE } from './gold.ts';
 import { MEADOW_AT, MEADOW_TUNE, Meadow } from './meadow.ts';
 import { MeadowView } from './meadow-view.ts';
 import { Sunrise } from './sunrise.ts';
+import { Forty, fortyRiders } from './forty.ts';
 
 export interface EndgameHost {
   logic: Logic;
@@ -116,6 +117,8 @@ export class EndgameJob {
   readonly meadow: Meadow;
   private readonly meadowView: MeadowView;
   readonly sunrise: Sunrise;
+  readonly forty: Forty;
+  private lastAt = { x: 0, z: 0 };
   private readonly sunriseView: MeadowView;
   private readonly host: EndgameHost;
   private act = false;
@@ -160,6 +163,12 @@ export class EndgameJob {
       if (e === 'horn') host.audio.stinger('boss_intro');
       if (e === 'unload') host.audio.stinger('victory');
     };
+    // the Forty (order 8.5): the hoards' gold put back in its mounds
+    this.forty = new Forty(host.logic);
+    this.forty.onEvent = () => {
+      const n = fortyRiders(host.logic);
+      host.hud.banner('The Forty', 'The gold is back in its mound', n ? `${n} of the Forty still ride with him` : 'None of the Forty will ride with him', false);
+    };
     this.sunriseView = new MeadowView(host.engine, (x, z) => host.ground(x, z));
     host.engine.scene.add(this.sunriseView.group);
   }
@@ -170,14 +179,17 @@ export class EndgameJob {
 
   /** What pressing to act would do here, or null (the game asks this before its own uses of the button). */
   actHere(r: EndgameRider): string | null {
+    this.lastAt = { x: r.x, z: r.z };
     if (this.sunrise.canHorn(r)) return 'Blow the Host\'s horn';
+    const f = this.forty.actHere(r);
+    if (f) return f;
     return this.gold.actHere(r);
   }
 
   /** The rider pressed to act and actHere said yes. */
   press(): void {
     if (this.sunrise.beat === 'chase') this.sunrise.horn(this.khan());
-    else this.act = true;
+    else if (!this.forty.press(this.lastAt)) this.act = true;
   }
 
   update(dt: number, r: EndgameRider): void {
@@ -187,6 +199,7 @@ export class EndgameJob {
     this.meadow.update(dt, r, { night: this.host.sky.phase === 'night' });
     this.meadowView.update(dt, this.meadow);
     this.sunrise.update(dt, r, this.khan());
+    this.forty.update(this.khan());
     const on = this.sunrise.beat === 'ford' || this.sunrise.beat === 'again' || this.sunrise.beat === 'bay';
     this.sunriseView.show(dt, on, this.sunrise.herd, [], this.sunrise.riders);
     // Karabas fights beside you at the door
