@@ -19,7 +19,7 @@ import type { Human } from '../actors/humanoid.ts';
 import { createAudio, type AudioEngine, type SfxId } from '../audio/audio.ts';
 import { Emitter } from '../core/events.ts';
 import type { Bus, GameEvents, TimePhase } from '../game/contract.ts';
-import { SAVE_VERSION, createLogic, type Logic } from '../game/logic.ts';
+import { SAVE_VERSION, createLogic, type Logic, type ObjectiveLine } from '../game/logic.ts';
 import { Combat } from './combat.ts';
 import { newHudState, type HudApi } from '../ui/hud.ts';
 import { createHud } from '../ui/screen/index.ts';
@@ -33,6 +33,7 @@ import { type Rescue, Unstuck, campWake, leaveRide } from './unstuck.ts';
 import { SETTINGS_KEY, clearOwnSaves, nukeLegacySaves, readWhere } from '../game/saves.ts';
 import { People } from './people.ts';
 import { Cast } from './cast.ts';
+import type { StagedJob } from './corner-job.ts';
 import { Barrow } from '../world/barrow.ts';
 import { Riding } from './riding.ts';
 import { RidingViews } from './ridingviews.ts';
@@ -45,7 +46,7 @@ import { Front } from '../ui/front.ts';
 import { Skills } from './skills.ts';
 import { Menus } from '../ui/menus.ts';
 import { paintMap } from '../ui/mappaint.ts';
-import { HALF, POIS, braidDist, streamDist } from '../world/layout.ts';
+import { FOLD, HALF, POIS, braidDist, streamDist } from '../world/layout.ts';
 
 const _f = new THREE.Vector3();
 const _aimAt = { x: 0, y: 0, z: 0 };
@@ -147,6 +148,14 @@ export class Game {
   private zoneName = '';
   private questMark: { x: number; z: number } | null = null;
   private prompt = { icon: 'talk', text: '' };
+  /**
+   * The corner's job (order 2.3), when it has been begun. Until order 4.2 puts it in chapter 1 only a door fixture
+   * begins it (startJob), and with none this is null and the game is V1's.
+   */
+  job: StagedJob | null = null;
+  /** seconds since the job's drive failed: the beat begins again after a breath (rule 6) */
+  private jobFailT = 0;
+  private jobLines: ObjectiveLine[] = [{ text: '', have: 0, need: 0, done: false }];
   private talkWith = '';
   private talkCam = { pos: new THREE.Vector3(), look: new THREE.Vector3(), fov: 40, blend: 1 };
   private dp = { x: 0, y: 0, z: 0, yaw: 0, mounted: false, room: null as string | null, alive: true };
@@ -633,6 +642,40 @@ export class Game {
   }
 
   /** Pull level, gear and unlocks from the rules into the body that acts on them. */
+  /**
+   * Begin a job of the corner (order 2.3). Only a door fixture calls this until order 4.2 puts the job in chapter 1:
+   * it stages the corner's cast (the bodies of order 2.9), lends the rider Marat's mare and begins the drive.
+   */
+  async startJob(id = 'corner', o: { seed?: number } = {}): Promise<StagedJob> {
+    if (id !== 'corner') throw new Error(`no job "${id}"`);
+    if (this.job) return this.job;
+    const { startCornerJob } = await import('./corner-job.ts');
+    const job = await startCornerJob(this, o.seed ?? 1);
+    this.job = job;
+    this.steed.wild = false;
+    this.syncPlayer();
+    job.job.onPay = () => this.hud.banner('Work done', 'The flock is in the fold', '', false);
+    job.place();
+    job.job.begin();
+    this.hudT = 0;
+    return job;
+  }
+
+  /** The job's step each frame, and its one failure: the beat begins again as it was (rule 6). */
+  private updateJob(dt: number): void {
+    const job = this.job;
+    if (!job) return;
+    job.update(dt);
+    const D = job.job.drive;
+    if (D.state !== 'failed') return;
+    if (this.jobFailT === 0) this.hud.banner(D.why === 'time' ? 'The light is going' : 'The flock is scattered', 'Begin again', '', false);
+    this.jobFailT += dt;
+    if (this.jobFailT > 2.5) {
+      this.jobFailT = 0;
+      D.retry();
+    }
+  }
+
   private syncPlayer(): void {
     const { logic, player, steed } = this;
     const st = logic.stats();
@@ -644,7 +687,8 @@ export class Game {
     const melee = logic.equipped('melee');
     const ranged = logic.equipped('ranged');
     player.canRanged = this.dev || (!!ranged && logic.hasFlag('unlock:bow'));
-    player.canRide = this.dev || logic.hasFlag('unlock:horse');
+    // on the job the mare is Marat's, lent: he can sit her and owns no horse
+    player.canRide = this.dev || logic.hasFlag('unlock:horse') || this.job !== null;
     steed.visible = player.canRide;
     player.setGear({
       melee: { cls: melee?.weaponClass ?? 'sabre', look: melee?.look ?? 'sabre_iron' },
@@ -678,7 +722,8 @@ export class Game {
     hs.xp = logic.xpToNext > 0 ? logic.xp / logic.xpToNext : 1;
     hs.mounted = player.mounted;
     hs.steed = steed.stamina / steed.maxStamina;
-    hs.horseName = player.canRide ? steed.name : '';
+    const lent = this.job !== null && !logic.hasFlag('unlock:horse');
+    hs.horseName = player.canRide && !lent ? steed.name : '';
     hs.firstPerson = rig.fp > 0.5;
     hs.draw = player.draw;
     hs.hand = player.hand;
@@ -716,7 +761,7 @@ export class Game {
       hs.prompt = this.prompt;
     } else if (player.canRide && !player.mounted && hd < 3.6 && player.alive && !combat.inCombat) {
       this.prompt.icon = 'horse';
-      this.prompt.text = 'Mount ' + (steed.name || 'your horse');
+      this.prompt.text = lent ? "Mount Marat's mare" : 'Mount ' + (steed.name || 'your horse');
       hs.prompt = this.prompt;
     } else hs.prompt = null;
     const boss = combat.enc.boss;
@@ -775,6 +820,17 @@ export class Game {
       } else {
         hs.quest = null;
         this.questMark = null;
+      }
+      if (this.job) {
+        // the job's own line in the tracker (the words lane owes these words: docs/DECISIONS.md, order 2.3)
+        const r = this.job.job.result();
+        const l = this.jobLines[0];
+        l.text = r.state === 'passed' ? 'The flock is in the fold' : 'Bring the flock through the gate of the fold';
+        l.have = r.through;
+        l.need = this.job.job.drive.def.pass;
+        l.done = r.state === 'passed';
+        this.questMark = FOLD.gate;
+        hs.quest = { kind: 'Work', title: "Marat's flock", lines: this.jobLines, dist: 0 };
       }
       hs.questRev++;
     }
@@ -1259,6 +1315,7 @@ export class Game {
       rig.cine = null;
     }
     this.people.update(dt, player.pos.x, player.pos.y, player.pos.z, engine.camera.position);
+    if (this.job) this.updateJob(dt);
     this.cast.update(dt);
 
     // ---- the khan tears out of his mound: earth and gold thrown at the sky, and your horse comes to you

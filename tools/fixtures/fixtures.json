@@ -1741,6 +1741,56 @@
      "hp": 0.04
     }
    ]
+  },
+  {
+   "id": "corner-job",
+   "kind": "door",
+   "what": "set piece",
+   "title": "The corner's job: Marat's flock over the ford to the fold",
+   "source": "order 2.3: CornerJob in src/play/corner-job.ts, begun by Game.startJob('corner'); nothing in V1's chain reaches it until order 4.2",
+   "step": "mq_arrival:0",
+   "ground": {
+    "place": "The south bank, on the road east of the flock",
+    "x": 2,
+    "z": 228,
+    "face": [
+     -14,
+     219
+    ],
+    "r": 8
+   },
+   "mounted": true,
+   "hour": 16,
+   "level": 1,
+   "actors": [
+    {
+     "flock": 12,
+     "r": 30
+    },
+    {
+     "wolf": "lying",
+     "r": 90
+    }
+   ],
+   "proof": {
+    "event": "job",
+    "match": {
+     "state": "passed"
+    },
+    "text": "nine of the twelve are through the gate of the fold, one having broken away and been brought back"
+   },
+   "before": [
+    {
+     "do": "job",
+     "id": "corner",
+     "seed": 1
+    }
+   ],
+   "setup": [
+    {
+     "do": "beat"
+    }
+   ]
   }
  ]
 }

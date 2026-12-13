@@ -180,6 +180,21 @@
       a.hp = Math.max(1, a.maxHp * o.hp);
       log.push({ f: H().frame, e: 'set', d: { khanHp: +(a.hp / a.maxHp).toFixed(3), phase: a.phase } });
     },
+    /**
+     * a job of the corner (order 2.3), begun as order 4.2 will begin it: Game.startJob stages the corner's cast and
+     * lends the rider Marat's mare. A `before` set-up: the mare must be his to sit before he is placed in the saddle.
+     */
+    async job(fx, o) {
+      const G = g();
+      await G.startJob(o.id ?? 'corner', { seed: o.seed ?? 1 });
+      if (G.player.mounted) G.player.dismount();
+    },
+    /** the job's beat begins now, with the rider placed: what a retry puts back is this frame */
+    async beat() {
+      const J = g().job;
+      if (!J) throw new Error('no job has been begun');
+      J.job.begin();
+    },
   };
 
   // ------------------------------------------------ the actors
@@ -221,6 +236,14 @@
       const k = G.riding.kokpar;
       return { have: k && near(k.carcass.x, k.carcass.z, p.x, p.z) <= r ? 1 : 0 };
     }
+    if (need.flock) {
+      const J = G.job;
+      return { have: J ? J.job.sheep.filter((a) => !a.out && near(a.x, a.z, p.x, p.z) <= r).length : 0 };
+    }
+    if (need.wolf) {
+      const J = G.job;
+      return { have: J && J.job.wolfState === (need.wolf === 'lying' ? 'lie' : need.wolf) && near(J.job.wolf.x, J.job.wolf.z, p.x, p.z) <= r ? 1 : 0 };
+    }
     if (need.storm) {
       const at = need.at || [p.x, p.z];
       const v = G.weather.intensityAt(at[0], at[1]);
@@ -228,8 +251,8 @@
     }
     return { have: 0 };
   }
-  const label = (n) => (n.storm ? 'storm' + (n.at ? ` at (${n.at})` : '') : '') || n.enemy || n.archetype || (n.herd ? 'herd' + (n.running ? ' at a run' : '') : n.stallion ? 'the stallion' : n.rivals ? 'rivals' : n.race ? n.race + ' running' : n.goat ? 'the goat' : n.storm ? 'storm' : '?');
-  const want = (n) => n.count ?? n.herd ?? (n.rivals || 1);
+  const label = (n) => (n.storm ? 'storm' + (n.at ? ` at (${n.at})` : '') : '') || n.enemy || n.archetype || (n.herd ? 'herd' + (n.running ? ' at a run' : '') : n.stallion ? 'the stallion' : n.rivals ? 'rivals' : n.race ? n.race + ' running' : n.goat ? 'the goat' : n.flock ? 'sheep of the flock' : n.wolf ? 'wolf ' + n.wolf : n.storm ? 'storm' : '?');
+  const want = (n) => n.count ?? n.herd ?? n.flock ?? (n.rivals || 1);
 
   /** spawn what the game's own groups did not bring */
   function ensure(fx) {
