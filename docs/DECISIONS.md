@@ -3578,3 +3578,25 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
   - The chained opening on 296e6cb (the horse green in water and on
     steep ground): 376 s against 359 s, 0 deaths, 186 damage. No beat
     of chapters 3 and 4 stalled.
+- 2026-12-13 · 4.8a · The trees, pass 2 (d2bcb99). Board:
+  docs/look/trees/pass2 (hero.jpg first).
+  - The look Jake picked (day 4, evening 3) has full trees on thick
+    trunks with dense clumps of leaf, and his complaint was that ours
+    are far too thin. So a poplar's crown is three quarters of its
+    height across where it was half, and its bole 1.2 m through.
+  - A broadleaf's leaves stand in clumps at the ends of its branches
+    and limbs, each clump lit and shaded as a mass of its own. Before,
+    cards followed every branch and the crown was one even texture.
+  - The spruce is a third of its height across at the foot. Real
+    Schrenk's spruce is a quarter to a third; the fuller end is taken,
+    on Jake's complaint, and it stays a spire.
+  - What hangs under a spruce bough looks down and is in shade, near
+    and in the far picture, so a spruce is lit tops over dark hollows.
+  - Cost goes down: the near file is 998 KB from 1,314, and the phone
+    tier's worst zone camera is 1,295k triangles from 1,333k.
+  - Lone white-hot pixels stood in the new spruce. The light's
+    sun-through-a-leaf term now floors the albedo above zero. The
+    cause is inferred and not proven: any change to the leaf shader
+    also removed them in three trial builds.
+  - Not done: rounder near sprays, the spruce's square branchlets at
+    30 to 90 m, a bole's solid 0.15 m thinner than the bole drawn.
