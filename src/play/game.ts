@@ -69,6 +69,9 @@ import { GREEN, learned } from './firsts.ts';
 import { EagleGuide, guides, showsArrow } from './eagle-guide.ts';
 import { campPoi, currentSite } from '../game/site.ts';
 import { MaresView } from './mares-view.ts';
+import type { MoveUp } from '../game/move-up.ts';
+import { finishMoveUp, keepMoveUp, moveUpDue, resumeMoveUp } from './move-up-job.ts';
+import { MoveUpView } from './move-up-view.ts';
 import { wakeAt } from './falling.ts';
 import { flaskPick } from './mending.ts';
 import { Song } from './song.ts';
@@ -187,6 +190,10 @@ export class Game {
   readonly mares: Mares;
   private readonly maresView: MaresView;
   private maresAct = false;
+  /** the move up (order 6.6): under way from the Captain's fall until the camp stands at the high camp */
+  private moveUp: MoveUp | null = null;
+  private moveUpView: MoveUpView | null = null;
+  private moveUpKeepT = 0;
   readonly wildlife: Wildlife;
   readonly birds: Birds;
   readonly skyViews: SkyViews;
@@ -1932,6 +1939,33 @@ export class Game {
     }
     this.rideViews.update(rawDt, player.pos.x, player.pos.z);
     this.maresView.update(rawDt, this.mares);
+    // the move up (order 6.6): from the Captain's fall the camp goes up the Coiling Dragon road to the high camp, the
+    // player on point; kept in the save as it goes; at its end the camp stands at the high camp (site.ts)
+    if (!this.moveUp && moveUpDue(this.logic)) {
+      this.moveUp = resumeMoveUp(this.logic, { cover: () => 0, scent: () => 1, light: () => (this.world.sky.phase === 'night' ? 0.7 : 1) });
+      this.moveUp.onEvent = (e) => {
+        if (e.type === 'cross') this.hud.banner('The crossroads', 'Four roads, and the flock wants all of them', '', false);
+        else if (e.type === 'brink') this.hud.banner('The brink', 'Easy above the drop: a fright here goes over', '', false);
+        else if (e.type === 'behind') this.hud.banner('One behind', 'A ewe is falling back down the road', '', false);
+        else if (e.type === 'done') this.hud.banner('The high camp', 'The camp stands on the Sky Meadow', '', true);
+      };
+      if (!this.moveUpView) {
+        this.moveUpView = new MoveUpView((x, z) => world.ground(x, z));
+        engine.scene.add(this.moveUpView.group);
+      }
+    }
+    if (this.moveUp) {
+      this.moveUp.update(dt, { x: player.pos.x, z: player.pos.z, speed: player.mounted ? Math.abs(steed.speed) : 2, mounted: player.mounted });
+      if ((this.moveUpKeepT -= rawDt) <= 0) {
+        this.moveUpKeepT = 3;
+        if (!this.moveUp.done) keepMoveUp(this.logic, this.moveUp);
+      }
+      if (this.moveUp.done) {
+        finishMoveUp(this.logic, this.moveUp);
+        this.moveUp = null;
+      }
+    }
+    this.moveUpView?.update(this.moveUp);
     if (this.run.n && this.run.dust) this.runDust(rawDt);
     if (player.room) player.room = roomAt(player.pos.x, player.pos.y, player.pos.z) ?? player.room;
     this.dp.x = player.pos.x;
