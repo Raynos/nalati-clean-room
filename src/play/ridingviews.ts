@@ -127,13 +127,15 @@ export class RidingViews {
   private card = 0;
   private time = 0;
 
-  constructor(engine: Engine, riding: Riding, heightAt: (x: number, z: number) => number, ui: HTMLElement) {
+  /** probe: order 3.1's load test (?run): every horse of the herd drawn, and the near body's edge moved (?runnear) */
+  constructor(engine: Engine, riding: Riding, heightAt: (x: number, z: number) => number, ui: HTMLElement, probe: { drawAll?: boolean; near?: number } = {}) {
     this.engine = engine;
     this.riding = riding;
     this.heightAt = heightAt;
     const n = riding.herd.n;
-    const cap = Math.min(n, engine.quality.grassRange > 60 ? engine.quality.herdDrawn : 80);
+    const cap = probe.drawAll ? n : Math.min(n, engine.quality.grassRange > 60 ? engine.quality.herdDrawn : 80);
     this.herd = new HorseHerd(cap, engine);
+    if (probe.near) this.herd.near = probe.near;
     this.headUp = new Float32Array(n);
     this.slot = new Int32Array(cap).fill(-1);
     // each herd horse strides by the gait model, the cheap way: its pose is looked up in the herd's table by its stride phase.

@@ -76,6 +76,12 @@ export class Game {
   time = 0;
   private last = 0;
   private params = new URLSearchParams(location.search);
+  /**
+   * Order 3.1's load test, a probe off by default (docs/DECISIONS.md): ?run=N makes the wild herd N horses and
+   * draws every one, its running horses kick up the one effects pool's dust, and the riding camera opens on it.
+   * ?rundust=0 and ?runnear=<m> are section 6's first two cuts.
+   */
+  private run = { n: Math.max(0, Math.round(Number(this.params.get('run')) || 0)), dust: this.params.get('rundust') !== '0', near: Number(this.params.get('runnear')) || 0, t: 0 };
   private phase: TimePhase = 'day';
   private deadT = 0;
   private enclosed = false;
@@ -424,8 +430,8 @@ export class Game {
         audio.play(name === 'goal' ? 'quest_tick' : name === 'whistle' || name === 'end' ? 'whistle' : name === 'lost' ? 'ui_error' : 'cloth');
         if (name === 'goal') this.rig.shake(0.3);
       },
-    });
-    this.rideViews = new RidingViews(engine, this.riding, (x, z) => world.ground(x, z), ui);
+    }, this.run.n ? { herdSize: this.run.n + 1 } : {});
+    this.rideViews = new RidingViews(engine, this.riding, (x, z) => world.ground(x, z), ui, this.run.n ? { drawAll: true, near: this.run.near } : {});
     engine.scene.add(this.rideViews.group);
     this.steed.name = this.logic.getBlob<string>('horse.name') ?? '';
     // ---- the sky and what lives under it: the eagle, weather, happenings, animals, birds
@@ -710,6 +716,21 @@ export class Game {
     if (this.jobFailT > 2.5) {
       this.jobFailT = 0;
       D.retry();
+    }
+  }
+
+  /** The load test's probe (?run): each horse of the wild herd at a canter or faster, within 150 m, kicks up dust
+   * from the one effects pool three times a second (a stand-in for 7.8's one dust system for the herd). */
+  private runDust(dt: number): void {
+    const h = this.riding.herd, p = this.player.pos, fx = this.combat.fx;
+    this.run.t += dt;
+    if (this.run.t < 1 / 3) return;
+    this.run.t = 0;
+    for (let i = 1; i < h.n; i++) {
+      if (!h.active[i] || h.gait[i] < 2.5) continue;
+      const x = h.x[i], z = h.z[i];
+      if (Math.abs(x - p.x) > 150 || Math.abs(z - p.z) > 150) continue;
+      fx.dust(x, this.world.ground(x, z) + 0.1, z, 0.5, 0.6, 0.53, 0.42, 0.8);
     }
   }
 
@@ -1384,6 +1405,7 @@ export class Game {
     riding.setWolves(this.wolfXZ, nw);
     if (!player.room) riding.update(dt, rd, this.rin);
     this.rideViews.update(rawDt, player.pos.x, player.pos.z);
+    if (this.run.n && this.run.dust) this.runDust(rawDt);
     if (player.room) player.room = roomAt(player.pos.x, player.pos.y, player.pos.z) ?? player.room;
     this.dp.x = player.pos.x;
     this.dp.y = player.pos.y;
@@ -1640,6 +1662,13 @@ export class Game {
         for (const a of flock) herd.r = Math.max(herd.r, Math.hypot(a.x - herd.x, a.z - herd.z));
         herd.r += 1;
       }
+    }
+    // the load test's probe (?run): the wild herd opens the riding camera as a job's flock does
+    if (this.run.n && player.mounted && !this.job) {
+      const h = this.riding.herd;
+      herd.x = h.cx;
+      herd.z = h.cz;
+      herd.r = h.spread * 2 + 1;
     }
     rig.update(rawDt, input, player.camera(), physics);
     this.twins.update(rawDt, engine.camera);

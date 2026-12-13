@@ -1082,3 +1082,113 @@ wood 23, trot on road 15, canter on grass 15, canter on water 15,
 walk on wood 7, trot on water 3, walk on road 1); 303 beats to the
 score. Every gait on every ground (twenty pairs) is on the listening
 page, two strides each, as the game plays them.
+
+## The run's size, a first figure (order 3.1)
+
+**A first figure, to be taken again in 7.4** with the finished body
+and motion, the herd's own dust and camera, and the storm on. All
+figures are **proxy**: headless Chromium on this Mac (an M5 Max shared
+with other lanes' browsers), not a device. The phone's bar reads
+"proxy only, device unverified".
+
+**The size: 160 horses, with no cut.** Section 6's run: sixty held,
+so 90, 120 and 160 were tried, and each held. 160 is the largest
+size section 6 names, so it is kept; none of the cuts (the dust, the
+near body's distance, the count) was needed. 240 also held, as
+headroom only.
+
+The machine is `node tools/load/run.mjs` (page side
+`tools/load/page.js`), on a scratch build of main at b374736 served
+by `vite preview`, through the `?run=N` probe (off by default;
+DECISIONS 3.1). One run:
+
+- V1's Sky Meadow, the Running Ground's open grass (no forest within
+  46 m of (172, -138)), at 11:00 with the clock held, no storm. The
+  plateau's spawn groups (two raider outriders by day, ghosts by
+  night) are taken out for the run, so the rider is not fought.
+- The wild herd is N horses, every one drawn (all three levels of
+  2.7's body); horses at a canter or faster within 150 m kick dust
+  from the one effects pool, three puffs of two a second each (a
+  stand-in for 7.8's herd dust); the riding camera opens on the herd
+  by 2.6's hook.
+- The scripted rider rides at the herd until it runs, then sits on
+  its flank on the side that turns it back toward the Running Ground,
+  so it runs in a great turn; when it settles (under a third running
+  for 8 s) he rides at it again, and after 20 s more the game's own
+  stampede is called from where he is. The lens is behind him looking
+  at the herd, so the herd is in the picture. At some moment of every
+  ten-minute run all 160 were at the near level.
+- Ten minutes; the first sixty seconds are not counted (7.8).
+- *Frames:* every requestAnimationFrame. The figure is the fewest in
+  any one second. agent-browser on this machine holds a page to 30
+  frames a second unless its session opens with the fps-60 script
+  (`/Users/Shared/agent-browser/fps-60.js`), and at 30 every hitch is
+  a miss; the machine opens at 60 and refuses a page held to less.
+- *Main thread:* the game's own frame, timed per frame; *the herd* is
+  its sim, its bodies and the dust inside that frame.
+- *Memory:* as the first load counts it (1.10a): `footprint` of the
+  renderer plus the GPU process's growth over a blank page that drew
+  one WebGL frame; the largest of readings at 60 s, half way and the
+  end. The cap is 1,200 MB (Jake).
+- *Draws and triangles:* the engine's own counts for the whole frame,
+  sampled each second; the median, and the largest second.
+- *Phone* (proxy): 402 by 874 at 2, touch, an iPhone's user agent,
+  `?tier=phone`, the processor slowed four times
+  (`Emulation.setCPUThrottlingRate`). *Desktop:* 2560 by 1440 at 1,
+  `?tier=desktop`, not slowed.
+
+Each figure was taken three times, the sizes interleaved, 2026-12-13.
+Ranges are the spread of the three. 60, 90, 120 and 240 were run for
+three minutes (two counted), 160 for the full ten.
+
+| Phone, N | Fewest a s | Main, ms | Herd, ms | Draws   | Tris, M   | MB      |
+|----------|------------|----------|----------|---------|-----------|---------|
+| 60       | 60         | 5.2-5.5  | 0.4      | 92-98   | 1.29-1.51 | 865-868 |
+| 90       | 59-60      | 5.3-5.7  | 0.6      | 83-94   | 1.54-1.58 | 845-880 |
+| 120      | 59-60      | 5.2-6.4  | 0.7-0.8  | 88-123  | 1.67-1.75 | 861-899 |
+| 160      | 57-59      | 6.4-8.2  | 1.0-1.2  | 100-103 | 1.98-2.25 | 893-910 |
+| 160 cut  | 59-60      | 7.2-8.3  | 1.1-1.2  | 83-96   | 1.91-1.94 | 831-935 |
+| 240      | 60         | 6.3-7.5  | 1.5-1.6  | 93-98   | 3.74-4.03 | 911-966 |
+
+Draws and triangles are medians. "160 cut" is section 6's first two
+cuts made (no dust, the near body inside 12 m not 25), three minutes.
+In every run the median second held 60 and none held fewer than 30;
+the longest frame was 50 ms (phone, 160). The largest second: draws
+175-204 (the budget is 200: 160 and 240 each passed it by 3-4 in one
+run), triangles 4.0-5.4 M at 160 and 7.3 M at 240.
+
+| Desktop, N | Fewest a s | Main, ms | Draws   | Tris, M   | MB        |
+|------------|------------|----------|---------|-----------|-----------|
+| 160        | 53-60      | 1.7-1.8  | 148-162 | 2.52-3.03 | 1438-1451 |
+
+The desktop's one dip (53, a 133 ms frame) was in one run of three.
+
+What it says:
+
+- **The herd is cheap on the main thread.** About 0.007 ms a horse on
+  the slowed phone (0.4 ms at 60, 1.1 at 160, 1.6 at 240) of a 16.7 ms
+  frame; the game's whole frame is 5-8 ms there.
+- **Triangles are over the phone's budget** (1.5 M) from 90 up, on the
+  median second, and 3.5 times over in the largest (the whole herd at
+  the near level). The proxy draws them at 60 regardless; a phone's
+  GPU may not, and a proxy cannot say. The near body's cut takes the
+  largest second from 5.2-5.4 M to 2.8-4.9 M and barely moves the
+  median (the near level is empty most seconds). This is the first
+  thing to watch on a device.
+- **Memory moves little with the count** (845-966 MB on the phone at
+  any size), under the 1,200 MB cap. The desktop at 2560 by 1440 is
+  1,438-1,451 MB.
+- **The run as a run:** the herd was at a run 52-93% of the counted
+  seconds on the phone (V1's herd settles and is pressed again; 0-4
+  stampedes called a run). The rider was thrown or fell 0-5 times a
+  run and was put back in the saddle where he stood. No page error in
+  any run.
+- **Not yet in it:** 7.8's own herd dust and wide camera, the hoof
+  thunder (no sound cost is counted beyond the game's own), 2.3's
+  pressure field on the wild herd (V1's herd flees the rider by its
+  own rules), the finished body and motion, and the storm. 7.4 takes
+  the figure again with them, and a device figure from Jake's phone
+  is what closes the bar.
+
+Per-run JSON (each second's figures) was written outside the
+repository; the table above is all that is kept.

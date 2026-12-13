@@ -274,6 +274,8 @@ export class HorseHerd {
   readonly capacity: number;
   /** The levels, nearest first: each one instanced mesh. */
   readonly levels: Level[] = [];
+  /** The near level's far edge, m (7.2's 25; order 3.1's load test moves it, behind its ?runnear probe). */
+  near = NEAR;
   private n = 0;
   private shadows: boolean;
   // a horse's own numbers, by slot
@@ -474,7 +476,7 @@ export class HorseHerd {
       const o = i * 7;
       const d = Math.hypot(cam.x - A[o], cam.y - A[o + 1] - 1.2, cam.z - A[o + 2]);
       const lv = this.level[i];
-      const want = Math.min(top, d < NEAR * (lv === 0 ? SLACK : 1) ? 0 : d < MID * (lv <= 1 ? SLACK : 1) ? 1 : 2);
+      const want = Math.min(top, d < this.near * (lv === 0 ? SLACK : 1) ? 0 : d < MID * (lv <= 1 ? SLACK : 1) ? 1 : 2);
       if (this.fresh[i]) {
         this.fresh[i] = 0;
         this.level[i] = want;
