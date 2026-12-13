@@ -2061,3 +2061,21 @@ line once written. Approaches are named here before their first try.
     worst is the run: the web of the flank is drawn out 8 cm.
   - Not yet: a measured cost on the phone; the face and lower legs have
     no locks, only the hide's grain; the fur does not move in the wind.
+
+- 2026-12-13 · zone 8 · The wolf's head and coat, after the lead's look at
+  2 m (f786165).
+  - The head is a wedge in its measures (anatomy_wolf.py): the skull's top
+    3 cm higher, a station for the brow and one for the foot of the stop,
+    and a muzzle that narrows from 9.4 cm to 6.2 cm across and slopes to
+    the nose. The nose is a pad that stands 2 cm off the muzzle's end. The
+    lower jaw is narrower than the lips over it and stops short of the nose.
+  - The muzzle is painted by how far a place lies under its own bridge
+    (ochre on top, pale below, a thin black lip), not by its height.
+  - The fur's rule gives a length, a lift and a width for each place. A
+    summer coat: 2.6 cm and nearly flat on the sides, the back and the
+    upper legs; 6 to 8 cm in the ruff, which runs out over the shoulders.
+  - Two masks carry it to the shader. A card's blue says how close its hair
+    lies; the hide's green says how deep it lies under its coat. Only hide
+    under long locks is darkened as their roots.
+  - The zone board (docs/look/zone/beasts-pass1/) has no wolf in it: none
+    of the twelve cameras holds one.
