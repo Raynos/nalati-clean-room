@@ -306,7 +306,8 @@ export interface GameEvents {
   'quest:started': { quest: QuestDef };
   'quest:progress': { quest: QuestDef; progress: QuestProgress };
   'quest:step': { quest: QuestDef; step: number };
-  'quest:done': { quest: QuestDef };
+  /** `xp`: the experience it paid (side work pays in step with the story, order 8.8; logic.rewardXp(id, true)) */
+  'quest:done': { quest: QuestDef; xp?: number };
   /** An active quest went away without completing (abandoned, or a happening ran out of time). */
   'quest:removed': { quest: QuestDef; reason: 'abandoned' | 'expired' };
   'flag:set': { flag: string };

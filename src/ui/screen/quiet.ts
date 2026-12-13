@@ -295,7 +295,7 @@ export class QuietHud implements HudApi {
     bus.on('quest:progress', () => (this.wayT = Math.max(this.wayT, 4)));
     // a side job or a bounty handed in has its own card (src/ui/menus.ts, the job card); the tale keeps the banner
     bus.on('quest:done', (e) => {
-      if (e.quest.kind !== 'side' && e.quest.kind !== 'bounty') this.banner('Quest Complete', e.quest.title, rewardLine(e.quest), true);
+      if (e.quest.kind !== 'side' && e.quest.kind !== 'bounty') this.banner('Quest Complete', e.quest.title, rewardLine(e.quest, e.xp), true);
     });
     bus.on('level:up', (e) => this.banner('The steppe remembers you', `Level ${e.level}`, `Health ${e.stats.maxHp} · Stamina ${e.stats.maxStamina}`, true));
     bus.on('toast', (e) => this.feed(e.text, e.tone === 'warn' ? 'skull' : e.tone === 'lore' ? 'scroll' : 'dot', e.tone === 'good' ? 'fine' : e.tone === 'warn' ? 'legendary' : ''));

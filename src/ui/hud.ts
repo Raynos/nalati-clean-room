@@ -238,10 +238,11 @@ function kindName(q: QuestDef): string {
   return q.kind === 'main' ? 'Main Quest' : q.kind === 'bounty' ? 'Bounty' : q.kind === 'happening' ? 'Happening' : 'New Quest';
 }
 
-export function rewardLine(q: QuestDef): string {
+/** What a quest pays: `xp` what it paid (a call pays side work's share, as the job card shows), else its full reward. */
+export function rewardLine(q: QuestDef, xp = q.reward.xp): string {
   const r = q.reward;
   const parts: string[] = [];
-  if (r.xp) parts.push(`${r.xp} experience`);
+  if (xp) parts.push(`${xp} experience`);
   if (r.tenge) parts.push(`${r.tenge} tenge`);
   return parts.join(' · ');
 }

@@ -742,7 +742,7 @@ export function createLogic(bus: Bus, world: WorldQuery, storage?: StorageLike, 
     const side = q.kind !== 'main';
     paidXp[q.id] = side ? sideXp(q.reward.xp) : q.reward.xp;
     grantReward(q.reward, side);
-    bus.emit('quest:done', { quest: q });
+    bus.emit('quest:done', { quest: q, xp: paidXp[q.id] });
     if (q.kind === 'bounty') {
       S.board = S.board.filter((id) => id !== q.id);
       if (S.boardDay === S.day && !S.boardDone.includes(q.id)) S.boardDone.push(q.id);
