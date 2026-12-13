@@ -4469,3 +4469,19 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
   - Checks: gold-sound 7, seals 7, signs 7, opening 10, valley 9,
     corner 6, puzzles 8, gait-clock ok; tsc 0 on HEAD plus these;
     listen PASS, 186 heard, peak -1.5 dBFS. Gate owed.
+- 2026-12-13 · mechanics lane · Clip QA: A3, the thrown rider's horse,
+  and the gaits board's two faults (334ba1a, 7ed75a4).
+  - A3 (hocks clip, the hind leg drawn long in a lean): the long-bone
+    clamp of 855c6fa. Rerun with the stretch watch: 0 of 880 frames
+    stretched, worst 1.17x.
+  - Thrown: the fall frightens his horse (horse-mind's shy and bolt).
+    5.5 s after, he is 28.4 m off the rider; 11.4 m before, standing
+    over him first.
+  - Gaits: the quick gaits' trunk carried higher (canter low 0.06, was
+    0.28; gallop 0.12, was 0.2). Withers vs the stand: canter -6.1 cm
+    (was -28.1), gallop -11.7 cm (was -19.7). Higher at the gallop, a
+    hind leg on a 15 degree slope falls short just after lift-off.
+  - The forward seat (figure.ts FORWARD_SEAT): from about 10 m/s the
+    seat up 5 cm, the trunk 0.42 rad forward, the head up.
+  - Not done: the gallop's withers are 3.7 cm past the 8 cm aim; the
+    raider's mounted horse still bucks (rear -0.3) when hit.
