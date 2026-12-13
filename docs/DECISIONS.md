@@ -2898,3 +2898,17 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
   are still painted noise. Everyone has the same brow. There are no
   lower lashes. The iris has no refraction. The clothes pass (folds
   baked into the cloth's relief) is not started.
+- 2026-12-13 · 5.7 · The board and the days of the clock (e1e1491).
+  - The valley counts days: the game gives logic.clock() the sky's hour
+    each frame, and an hour earlier than the last is the next day (past
+    midnight, or a sleep to dawn). Debug and staged hours count too.
+  - A result is kept in the save for 24 hours of the clock a day
+    (logic.keep / kept). It is for the calls (5.4) and the rivals (5.5).
+  - The board deals three a day from one pool: V1's bounties near the
+    rider's level, and twelve everyday jobs (src/game/data/jobs.ts) at
+    any level once their chapter is reached. Taken jobs stay over the
+    night. A job done that day is not put up again that day.
+  - Proof: tests/board.test.ts, seven days at three points of the story,
+    three seeds each.
+  - Not done: the riders reading the board do not take its jobs. The
+    board's screen is the existing one, unchanged.
