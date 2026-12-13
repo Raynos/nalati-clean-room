@@ -106,7 +106,8 @@ export const SPAWNS: SpawnGroup[] = [
   // the Procession of the Dead is shadowed, not fought (order 5.4): its column is the call's own (src/play/calls.ts)
 
   // ---------------------------------------------------------------- the stolen mares, chapter 7 (src/play/mares.ts)
-  // wolves that trailed the drive come for the tied mares; Karabas on foot at his camp (the red camp, 180, -12)
+  // wolves that trailed the drive come for the tied mares; Karabas mounted at his camp (the red camp, 180, -12):
+  // a raider is a rider (brains.ts), and he is met in the saddle
   { id: 'mares_wolves', enemy: 'wolf', count: 3, x: 196, z: -6, radius: 6, respawn: 0, whenStep: 'ch7_mares:4' },
   { id: 'mares_karabas', enemy: 'raider_bek', count: 1, x: 180, z: -14, radius: 2, respawn: 0, whenStep: 'ch7_mares:5' },
 

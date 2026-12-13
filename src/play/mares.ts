@@ -13,7 +13,9 @@
 //   4 the red camp  follow the raiders: within MARES_AT.campR of their camp. The tied stand on the picket line.
 //   5 the picket    on foot: the wolves that trailed the drive (spawn group mares_wolves) and every tied mare cut
 //                   loose (cut, on foot, within MARES_TUNE.cutR of her).
-//   6 Karabas       on foot (spawn group mares_karabas): at half his strength he whistles up his horse and is gone.
+//   6 Karabas       mounted (spawn group mares_karabas; a raider is a rider, and riders against riders is the act's
+//                   theme): he rides at you from his camp, met in the saddle. At half his strength he wheels his
+//                   horse away and is gone.
 //   7 his tent      searched on foot: gold that came out of a grave.
 //   8 home          the loose mares follow a rider in the saddle; all of them in at the corral, all twelve are home.
 //

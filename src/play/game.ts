@@ -689,8 +689,8 @@ export class Game {
         again: ['The drive', 'Too few turned: they are driven on. Again, from the start'],
         turned: ['The drive', 'The camp\'s riders have the ones you turned. Follow the rest'],
         camp: ['The red camp', 'Get down. Wolves are at the picket line'],
-        loose: ['The picket line', 'Every mare cut loose'],
-        karabas: ['Karabas', 'He whistles up his horse and is gone'],
+        loose: ['The picket line', 'Every mare cut loose. Karabas rides out: to your horse'],
+        karabas: ['Karabas', 'He wheels his horse away and is gone'],
         home: ['Riders in Red', 'All twelve are home'],
       };
       const s = said[e];

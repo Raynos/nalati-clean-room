@@ -39,7 +39,7 @@ export const CHAPTER_7: QuestDef = {
         marker: 'mares_wolves',
       },
       {
-        text: 'Karabas', objectives: [{ type: 'flag', flag: 'mares:karabas', text: 'Karabas driven off' }], marker: 'mares_karabas',
+        text: 'Karabas rides out of his camp: meet him in the saddle', objectives: [{ type: 'flag', flag: 'mares:karabas', text: 'Karabas driven off' }], marker: 'mares_karabas',
         outro: [{ who: 'raider_bek', text: 'Four of mine on the Lotus road. Nurlan, Bek-Bolat, the two brothers. I know whose sabre. We will meet.' }],
       },
       {
