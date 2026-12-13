@@ -10,7 +10,7 @@
 
 import * as THREE from 'three';
 import type { Engine } from '../core/engine.ts';
-import type { Logic } from '../game/logic.ts';
+import { ACTIVITY_HOSTS, type Logic } from '../game/logic.ts';
 import { Human } from '../actors/humanoid.ts';
 import { HumanAnimator, type LoopPose } from '../actors/animator.ts';
 import type { Figure } from '../actors/figure.ts';
@@ -131,9 +131,15 @@ export class People {
       const step = q?.steps[pr.step];
       if (!step) continue;
       step.objectives.forEach((o, i) => {
-        if (o.type !== 'talk' || (pr.counts[i] ?? 0) > 0) return;
-        const p = this.list.find((v) => v.id === o.npc);
-        if (p) p.mark = '?';
+        if ((pr.counts[i] ?? 0) > 0) return;
+        if (o.type === 'talk') {
+          const p = this.list.find((v) => v.id === o.npc);
+          if (p) p.mark = '?';
+        } else if (o.type === 'activity') {
+          // a step that wants a ride only he starts (chapter 5: the elder sends the knot): he waits at his post for
+          // you, where his day would walk him home as you climb into the saddle
+          for (const p of this.list) if (ACTIVITY_HOSTS[p.id]?.includes(o.activity)) p.mark = '?';
+        }
       });
     }
     for (const id in quests) {

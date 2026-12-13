@@ -1586,18 +1586,21 @@ function threat(range = 14) {
 
 function* talkTo(npc, choice = null) {
   B.doing = 'talk ' + npc;
-  const sp = npcSpot(npc);
-  if (!sp) {
+  const sp0 = npcSpot(npc);
+  if (!sp0) {
     note('no spot for npc ' + npc);
     return false;
   }
   const before = keyNow();
   for (let attempt = 0; attempt < 6; attempt++) {
+    // where he is now: people walk their day (people-days.ts), so the spot is read again each try and each frame
+    let sp = npcSpot(npc) ?? sp0;
     // on foot for the last stretch: a horse circles a small spot (the bard by the fire) and never stops on it
     yield* travelTo(sp.x, sp.z, { tol: 2.0, foot: true });
     // close enough: face him and wait for the prompt
     let ok = false;
     for (let k = 0; k < 60 * 4; k++) {
+      sp = npcSpot(npc) ?? sp;
       const pr = g.director.prompt;
       if (g.player.mounted && k === 90 && !(pr && pr.id === npc) && dist(sp.x, sp.z) < 8) {
         // a horse cannot always get close (benches, yurts): step down
@@ -1981,6 +1984,12 @@ function dialogueFrame() {
     }
     const ids = btns.map((b) => b.dataset.o);
     let pick = B.want.choice && ids.includes(B.want.choice) ? B.want.choice : null;
+    // a ride the step wants offered here (the elder's talk that gives the knot ends on his menu, the ride in it):
+    // take it, as a player would, rather than say goodbye and come back for it
+    if (!pick) {
+      const ride = objectives().find((v) => v.o.type === 'activity' && !v.have && ids.includes('activity:' + v.o.activity));
+      if (ride) pick = 'activity:' + ride.o.activity;
+    }
     if (!pick) pick = ids.includes('bye') ? 'bye' : ids[ids.length - 1];
     if (pick === B.want.choice) B.want.choice = null;
     const el = btns.find((b) => b.dataset.o === pick);

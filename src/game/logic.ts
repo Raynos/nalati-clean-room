@@ -320,8 +320,8 @@ const ARCH_LABEL: Record<string, string> = {
   wolf: 'Wolves', leopard: 'Leopards', boar: 'Boars', stone: 'Stone warriors', wight: 'Wights', wightArcher: 'Wight archers',
   raider: 'Raiders', ghostRider: 'Ghost riders', giant: 'Giants', guardian: 'Guardians', khan: 'Khans',
 };
-/** Which NPC offers which activities. */
-const ACTIVITY_HOSTS: Record<string, string[]> = {
+/** Which NPC offers which activities (people.ts: a host waits at his post while a step needs his activity). */
+export const ACTIVITY_HOSTS: Record<string, string[]> = {
   race_steward: ['race_valley', 'race_dragon', 'race_sky'],
   kokpar_master: ['kokpar'],
   elder: ['courier_lotus'],
