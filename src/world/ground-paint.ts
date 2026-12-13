@@ -132,7 +132,7 @@ export function makeSoilTexture(size = 256): THREE.DataTexture {
           } else if (dd < c2) c2 = dd;
         }
       const crack = Math.max(0, 1 - (c2 - c1) / 0.07);
-      const h = Math.min(1, lump * 0.35 + (stone > 0 ? 0.3 + Math.sqrt(stone) * sr * 1.4 : 0) - crack * 0.1 + 0.1);
+      const h = Math.min(1, lump * 0.35 + (stone > 0 ? 0.3 + Math.sqrt(stone) * sr * 1.4 : 0) - crack * 0.04 + 0.1);
       const o = (j * size + i) * 4;
       d[o] = mottle * 255;
       d[o + 1] = Math.max(0, h) * 255;
@@ -397,9 +397,9 @@ vec3 handGround(vec2 xz, float y, vec3 N, float dist, float rnd, out float wrap,
   // the tile's slope here (its height spans about 6 cm; a texel is SOIL_TILE / 256 m)
   float hpx = 1.0 / 256.0;
   vec2 grad = vec2(texture2D(uSoilTex, uF + vec2(hpx, 0.0)).g - sF.g, texture2D(uSoilTex, uF + vec2(0.0, hpx)).g - sF.g) * (0.06 / (SOIL_TILE * hpx));
-  // a stone's side toward the sun is lit and its far side in shade, painted into its colour (the light the ground
-  // has today turns in one step, and a fine normal under it draws black rims)
-  float sunSide = clamp(dot(-grad, normalize(uSunDir.xz + vec2(1e-4))) * 1.6, -1.0, 1.0);
+  // a stone's side toward the sun lit and its far side in shade: the light does it by the relief (Nd), except on the
+  // phone tier, which has no relief (uDetail 0), where the sides are painted into the colour
+  float sunSide = clamp(dot(-grad, normalize(uSunDir.xz + vec2(1e-4))) * 1.6, -1.0, 1.0) * (1.0 - uDetail);
   // the biomes meet at edges, not in washes
   vec4 q2 = vec4(HQ(0.5, m2.r + e * 0.3), m2.g, 0.6 * HQ(0.3, m2.b + e * 0.2), HQ(0.5, m2.a + e * 0.3));
   vec4 q3 = vec4(HQ(0.5, m3.r + e * 0.3), HQ(0.55, m3.g + e * 0.1), HQ(0.5, m3.b + e * 0.3), HQ(0.5, m3.a + e * 0.3));
@@ -520,12 +520,14 @@ vec3 handGround(vec2 xz, float y, vec3 N, float dist, float rnd, out float wrap,
   }
 
   // ---- the surface's relief, from the soil tile's height (a normal for a light that shades by it)
-  Nd = normalize(N + vec3(-grad.x, 0.0, -grad.y) * nearD * mix(0.35, 1.0, bare) * (1.0 - snowW));
+  // (not on the rock: the soil tile's stones there read as dents in a sheet)
+  Nd = normalize(N + vec3(-grad.x, 0.0, -grad.y) * nearD * mix(0.35, 1.0, bare) * (1.0 - snowW) * (1.0 - rockW * 0.9) * uDetail);
 
   // ---- wet: the wet meadow, rain on bare ground, puddles in the ruts, and the river's band. Wet earth is darker
   // and holds its hue, and turns glossy (the gloss is for the light; the colour carries it here)
   float puddle = rut * dirtW * smoothstep(0.5, 0.8, uWeather.x + (sM.g - 0.5) * 0.6);
-  wet = clamp(max(q2.a * 0.55 * (1.0 - snowW), uWeather.x * 0.85 * bare) + puddle, 0.0, 1.0);
+  // (the rain's darkening of open ground is the light's: here only the wet meadow, the puddles, the water's edge)
+  wet = clamp(q2.a * 0.55 * (1.0 - snowW) + puddle, 0.0, 1.0);
   col *= mix(vec3(1.0), vec3(0.58, 0.58, 0.62), wet * mix(0.5, 1.0, bare));
   col = mix(col, col * 0.7 + vec3(0.05, 0.06, 0.08), puddle);
   Nd = normalize(mix(Nd, N, puddle));
@@ -591,11 +593,8 @@ void main() {
   // a gust is a band of the lit value crossing the swath; the far ground runs the same band
   float far = smoothstep(uGrassRange * 0.6, uGrassRange, hDist);
   col *= 1.0 + HQ(0.5 + hJit * 0.3, windGust(vWorld.xz)) * 0.3 * far * grassK;
-  Paint s;
-  s.albedo = col;
-  // (the hand's light turns on the normal in one step and draws a fine relief as black rims: the relief, Nd, waits
-  // for the light that shades by the normal; until then it is painted into the colour)
-  s.N = N;
+  // the light that shades by the normal (src/gfx/light.ts, docs/look/LIGHT.md): the ground's relief reads in it
+  Surface s = surface(col, Nd);
   // past the shadow map's reach the standing trees' shadows come from the flora's mask (flora.ts): the far tier
   float shFar = smoothstep(uShadowParams.y, uShadowParams.z, length(c.xz - uCamPos.xz));
   float shSun = sunShadow(c, dot(N, uSunDir));
@@ -604,11 +603,11 @@ void main() {
   // That one read was the dearest thing rounds 5 to 7 added: 0.6 ms of the phone's GPU frame at A1. Below the
   // high tier the ground does not read it at all, uFarShade 0: there the grass alone carries the far shade)
   if (shFar * uFarShade > 0.0) shSun -= shFar * textureLod(uTreeShadeTex, worldUv(c.xz), max(log2(hW * uWorld.y * 1024.0) + 0.5, 0.0)).r;
-  s.shadow = hCast(shSun) * hSoft(cloudShadow(vWorld));
+  s.shadow = clamp(shSun, 0.0, 1.0) * cloudShadow(vWorld);
   s.ao = ao;
   s.wrap = wrap;
-  s.sheen = 0.0;
-  s.gloss = wet * 0.6;
-  gl_FragColor = vec4(applyHaze(paintLight(s, vWorld), hHaze), 1.0);
+  // dry earth and rock 0.9, wet mud and stone 0.3 (the rain's own wet is the light's)
+  s.rough = mix(0.9, 0.3, wet);
+  gl_FragColor = vec4(applyHaze(lightSurface(s, vWorld), hHaze), 1.0);
 }`;
 }
