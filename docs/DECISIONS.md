@@ -238,3 +238,8 @@ line once written. Approaches are named here before their first try.
   without) and alone, after every other lane (`alone` in gate.mjs): beside the
   stuck scan V1's title read 4.9 s, alone 3.0-3.7 s. So the title is not V1's
   red; uncompressed (tools/media/serve.mjs) it reads 7.1-7.7 s.
+- 2026-12-13 · lead · Jake offered to pick between candidates himself.
+  The book's rule stands as the default: the two reviewers choose blind
+  and nothing waits for Jake. Each candidate set also goes to Jake as
+  progress photos; if his pick arrives before the winner is finished,
+  his pick wins and is filed as his.
