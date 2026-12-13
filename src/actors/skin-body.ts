@@ -5,7 +5,7 @@
 // body's own file: beast-body.ts (the sheep, the wolf), figure.ts (a person).
 
 import * as THREE from 'three';
-import type { Engine } from '../core/engine.ts';
+import { pickQuality, type Engine } from '../core/engine.ts';
 import { bodyMaterial, skinnedDepth, type BodyCoat } from './body-material.ts';
 import { FIGURE_KINDS, figureMaterial, type FigureKind, type FigureMaps } from './figure-material.ts';
 import { glbChunks, parseHorseGlb, type HorseGlb } from './horse-glb.ts';
@@ -72,11 +72,24 @@ export function loadBodyFile(name: string): Promise<BodyFile> {
   }
   return f;
 }
-/** One map of a body, fetched and decoded off the frame. It is named by its file. */
+/**
+ * One map of a body, fetched and decoded off the frame. It is named by its file. On the phone a body's relief and
+ * its occlusion, roughness and metal are taken at half size (a quarter of the memory; its colour stays whole), and
+ * the decoded picture is let go once it is on the card (the load budget, docs/FEEL.md: a body's twelve 1024 maps
+ * were about 67 MB on the card and 48 MB more in the page).
+ */
 async function loadMap(url: string, colour: boolean): Promise<THREE.Texture> {
   const loader = new THREE.ImageBitmapLoader();
   loader.setOptions({ premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
-  const t = new THREE.Texture(await loader.loadAsync(url));
+  let img: ImageBitmap = await loader.loadAsync(url);
+  const phone = pickQuality().tier === 'phone';
+  if (phone && !colour && img.width >= 512) {
+    const half = await createImageBitmap(img, { resizeWidth: img.width >> 1, resizeHeight: img.height >> 1, resizeQuality: 'high', premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
+    img.close();
+    img = half;
+  }
+  const t = new THREE.Texture(img);
+  if (phone) t.onUpdate = () => img.close();
   t.name = url.slice(url.lastIndexOf('/bodies/') + 8);
   t.flipY = false;
   t.colorSpace = colour ? THREE.SRGBColorSpace : THREE.NoColorSpace;
