@@ -1,0 +1,752 @@
+[
+ {
+  "view": "p",
+  "screen": "pause",
+  "ok": true,
+  "opened": true,
+  "used": true,
+  "closed": true,
+  "note": "invert turned and turned back",
+  "ms": 714
+ },
+ {
+  "view": "p",
+  "screen": "settings",
+  "ok": true,
+  "opened": true,
+  "used": true,
+  "closed": true,
+  "note": "right-click aim turned and turned back",
+  "ms": 657
+ },
+ {
+  "view": "p",
+  "screen": "bag",
+  "ok": true,
+  "opened": true,
+  "used": true,
+  "closed": true,
+  "note": "looked at Reed Javelins",
+  "ms": 639
+ },
+ {
+  "view": "p",
+  "screen": "journal",
+  "ok": true,
+  "opened": true,
+  "used": true,
+  "closed": true,
+  "note": "turned to the lessons",
+  "ms": 652
+ },
+ {
+  "view": "p",
+  "screen": "lessons",
+  "ok": true,
+  "opened": true,
+  "used": true,
+  "closed": true,
+  "note": "3 verbs learned",
+  "ms": 700
+ },
+ {
+  "view": "p",
+  "screen": "map",
+  "ok": true,
+  "opened": true,
+  "used": true,
+  "closed": true,
+  "note": "a pin at -40, -70",
+  "ms": 653
+ },
+ {
+  "view": "p",
+  "screen": "pin",
+  "ok": true,
+  "opened": true,
+  "used": true,
+  "closed": true,
+  "note": "123 m off; on the minimap: true",
+  "ms": 752
+ },
+ {
+  "view": "p",
+  "screen": "sheet",
+  "ok": true,
+  "opened": true,
+  "used": true,
+  "closed": true,
+  "note": "the rider, then his horse",
+  "ms": 645
+ },
+ {
+  "view": "p",
+  "screen": "minimap",
+  "ok": true,
+  "opened": true,
+  "used": true,
+  "closed": true,
+  "note": "tapped, the map opens",
+  "ms": 1010
+ },
+ {
+  "view": "p",
+  "screen": "talk",
+  "ok": true,
+  "opened": true,
+  "used": true,
+  "closed": true,
+  "note": "line 0 to 1",
+  "ms": 967
+ },
+ {
+  "view": "p",
+  "screen": "shop",
+  "ok": true,
+  "opened": true,
+  "used": true,
+  "closed": true,
+  "note": "paid 90",
+  "ms": 768
+ },
+ {
+  "view": "p",
+  "screen": "board",
+  "ok": true,
+  "opened": true,
+  "used": true,
+  "closed": true,
+  "note": "1 taken",
+  "ms": 681
+ },
+ {
+  "view": "p",
+  "screen": "offer",
+  "ok": true,
+  "opened": true,
+  "used": true,
+  "closed": true,
+  "note": "smith offers \"Tusks for the Smith\"",
+  "ms": 901
+ },
+ {
+  "view": "p",
+  "screen": "done",
+  "ok": true,
+  "opened": true,
+  "used": true,
+  "closed": true,
+  "note": "Tusks for the Smith: 30 tenge",
+  "ms": 734
+ },
+ {
+  "view": "p",
+  "screen": "names",
+  "ok": true,
+  "opened": true,
+  "used": true,
+  "closed": true,
+  "note": "3 names over heads",
+  "ms": 1234
+ },
+ {
+  "view": "p",
+  "screen": "chat",
+  "ok": true,
+  "opened": true,
+  "used": true,
+  "closed": true,
+  "note": "2 lines",
+  "ms": 3488
+ },
+ {
+  "view": "p",
+  "screen": "tracker",
+  "ok": true,
+  "opened": true,
+  "used": true,
+  "closed": true,
+  "note": "0 lines",
+  "ms": 941
+ },
+ {
+  "view": "p",
+  "screen": "keybar",
+  "ok": true,
+  "opened": true,
+  "used": true,
+  "closed": true,
+  "note": "6 keys, 6 named",
+  "ms": 810
+ },
+ {
+  "view": "p",
+  "screen": "stance",
+  "ok": true,
+  "opened": true,
+  "used": true,
+  "closed": true,
+  "note": "stance and hand 0|none to 0|ranged",
+  "ms": 930
+ },
+ {
+  "view": "p",
+  "screen": "wheel",
+  "ok": true,
+  "opened": true,
+  "used": true,
+  "closed": true,
+  "note": "6 weapons; lit jav_reed; took jav_reed",
+  "ms": 932
+ },
+ {
+  "view": "p",
+  "screen": "target",
+  "ok": true,
+  "opened": true,
+  "used": true,
+  "closed": true,
+  "note": "Steppe Wolf",
+  "ms": 1225
+ },
+ {
+  "view": "p",
+  "screen": "blows",
+  "ok": true,
+  "opened": true,
+  "used": true,
+  "closed": true,
+  "note": "19 (melee in hand)",
+  "ms": 1602
+ },
+ {
+  "view": "p",
+  "screen": "race",
+  "ok": true,
+  "opened": true,
+  "used": true,
+  "closed": true,
+  "note": "run 2.7 s",
+  "ms": 2444
+ },
+ {
+  "view": "p",
+  "screen": "kokpar",
+  "ok": true,
+  "opened": true,
+  "used": true,
+  "closed": true,
+  "note": "play",
+  "ms": 2180
+ },
+ {
+  "view": "p",
+  "screen": "fall",
+  "ok": true,
+  "opened": true,
+  "used": true,
+  "closed": true,
+  "note": "fallen",
+  "ms": 1560
+ },
+ {
+  "view": "l",
+  "screen": "pause",
+  "ok": true,
+  "opened": true,
+  "used": true,
+  "closed": true,
+  "note": "invert turned and turned back",
+  "ms": 687
+ },
+ {
+  "view": "l",
+  "screen": "settings",
+  "ok": true,
+  "opened": true,
+  "used": true,
+  "closed": true,
+  "note": "right-click aim turned and turned back",
+  "ms": 658
+ },
+ {
+  "view": "l",
+  "screen": "bag",
+  "ok": true,
+  "opened": true,
+  "used": true,
+  "closed": true,
+  "note": "looked at Reed Javelins",
+  "ms": 689
+ },
+ {
+  "view": "l",
+  "screen": "journal",
+  "ok": true,
+  "opened": true,
+  "used": true,
+  "closed": true,
+  "note": "turned to the lessons",
+  "ms": 707
+ },
+ {
+  "view": "l",
+  "screen": "lessons",
+  "ok": true,
+  "opened": true,
+  "used": true,
+  "closed": true,
+  "note": "3 verbs learned",
+  "ms": 710
+ },
+ {
+  "view": "l",
+  "screen": "map",
+  "ok": true,
+  "opened": true,
+  "used": true,
+  "closed": true,
+  "note": "a pin at -40, -70",
+  "ms": 722
+ },
+ {
+  "view": "l",
+  "screen": "pin",
+  "ok": true,
+  "opened": true,
+  "used": true,
+  "closed": true,
+  "note": "123 m off; on the minimap: true",
+  "ms": 798
+ },
+ {
+  "view": "l",
+  "screen": "sheet",
+  "ok": true,
+  "opened": true,
+  "used": true,
+  "closed": true,
+  "note": "the rider, then his horse",
+  "ms": 671
+ },
+ {
+  "view": "l",
+  "screen": "minimap",
+  "ok": true,
+  "opened": true,
+  "used": true,
+  "closed": true,
+  "note": "tapped, the map opens",
+  "ms": 1111
+ },
+ {
+  "view": "l",
+  "screen": "talk",
+  "ok": true,
+  "opened": true,
+  "used": true,
+  "closed": true,
+  "note": "line 0 to 1",
+  "ms": 1089
+ },
+ {
+  "view": "l",
+  "screen": "shop",
+  "ok": true,
+  "opened": true,
+  "used": true,
+  "closed": true,
+  "note": "paid 90",
+  "ms": 829
+ },
+ {
+  "view": "l",
+  "screen": "board",
+  "ok": true,
+  "opened": true,
+  "used": true,
+  "closed": true,
+  "note": "1 taken",
+  "ms": 735
+ },
+ {
+  "view": "l",
+  "screen": "offer",
+  "ok": true,
+  "opened": true,
+  "used": true,
+  "closed": true,
+  "note": "smith offers \"Tusks for the Smith\"",
+  "ms": 979
+ },
+ {
+  "view": "l",
+  "screen": "done",
+  "ok": true,
+  "opened": true,
+  "used": true,
+  "closed": true,
+  "note": "Tusks for the Smith: 30 tenge",
+  "ms": 831
+ },
+ {
+  "view": "l",
+  "screen": "names",
+  "ok": true,
+  "opened": true,
+  "used": true,
+  "closed": true,
+  "note": "3 names over heads",
+  "ms": 1710
+ },
+ {
+  "view": "l",
+  "screen": "chat",
+  "ok": true,
+  "opened": true,
+  "used": true,
+  "closed": true,
+  "note": "2 lines",
+  "ms": 4488
+ },
+ {
+  "view": "l",
+  "screen": "tracker",
+  "ok": true,
+  "opened": true,
+  "used": true,
+  "closed": true,
+  "note": "0 lines",
+  "ms": 997
+ },
+ {
+  "view": "l",
+  "screen": "keybar",
+  "ok": true,
+  "opened": true,
+  "used": true,
+  "closed": true,
+  "note": "6 keys, 6 named",
+  "ms": 884
+ },
+ {
+  "view": "l",
+  "screen": "stance",
+  "ok": true,
+  "opened": true,
+  "used": true,
+  "closed": true,
+  "note": "stance and hand 0|none to 0|ranged",
+  "ms": 1112
+ },
+ {
+  "view": "l",
+  "screen": "wheel",
+  "ok": true,
+  "opened": true,
+  "used": true,
+  "closed": true,
+  "note": "6 weapons; lit jav_reed; took jav_reed",
+  "ms": 1154
+ },
+ {
+  "view": "l",
+  "screen": "target",
+  "ok": true,
+  "opened": true,
+  "used": true,
+  "closed": true,
+  "note": "Steppe Wolf",
+  "ms": 1561
+ },
+ {
+  "view": "l",
+  "screen": "blows",
+  "ok": true,
+  "opened": true,
+  "used": true,
+  "closed": true,
+  "note": "17 (melee in hand)",
+  "ms": 2107
+ },
+ {
+  "view": "l",
+  "screen": "race",
+  "ok": true,
+  "opened": true,
+  "used": true,
+  "closed": true,
+  "note": "run 2.7 s",
+  "ms": 2930
+ },
+ {
+  "view": "l",
+  "screen": "kokpar",
+  "ok": true,
+  "opened": true,
+  "used": true,
+  "closed": true,
+  "note": "play",
+  "ms": 2922
+ },
+ {
+  "view": "l",
+  "screen": "fall",
+  "ok": true,
+  "opened": true,
+  "used": true,
+  "closed": true,
+  "note": "fallen",
+  "ms": 1786
+ },
+ {
+  "view": "d",
+  "screen": "pause",
+  "ok": true,
+  "opened": true,
+  "used": true,
+  "closed": true,
+  "note": "invert turned and turned back",
+  "ms": 668
+ },
+ {
+  "view": "d",
+  "screen": "settings",
+  "ok": true,
+  "opened": true,
+  "used": true,
+  "closed": true,
+  "note": "right-click aim turned and turned back",
+  "ms": 625
+ },
+ {
+  "view": "d",
+  "screen": "bag",
+  "ok": true,
+  "opened": true,
+  "used": true,
+  "closed": true,
+  "note": "looked at Reed Javelins",
+  "ms": 632
+ },
+ {
+  "view": "d",
+  "screen": "journal",
+  "ok": true,
+  "opened": true,
+  "used": true,
+  "closed": true,
+  "note": "turned to the lessons",
+  "ms": 670
+ },
+ {
+  "view": "d",
+  "screen": "lessons",
+  "ok": true,
+  "opened": true,
+  "used": true,
+  "closed": true,
+  "note": "3 verbs learned",
+  "ms": 679
+ },
+ {
+  "view": "d",
+  "screen": "map",
+  "ok": true,
+  "opened": true,
+  "used": true,
+  "closed": true,
+  "note": "a pin at -40, -70",
+  "ms": 685
+ },
+ {
+  "view": "d",
+  "screen": "pin",
+  "ok": true,
+  "opened": true,
+  "used": true,
+  "closed": true,
+  "note": "123 m off; on the minimap: true",
+  "ms": 725
+ },
+ {
+  "view": "d",
+  "screen": "sheet",
+  "ok": true,
+  "opened": true,
+  "used": true,
+  "closed": true,
+  "note": "the rider, then his horse",
+  "ms": 622
+ },
+ {
+  "view": "d",
+  "screen": "minimap",
+  "ok": true,
+  "opened": true,
+  "used": true,
+  "closed": true,
+  "note": "tapped, the map opens",
+  "ms": 1061
+ },
+ {
+  "view": "d",
+  "screen": "talk",
+  "ok": true,
+  "opened": true,
+  "used": true,
+  "closed": true,
+  "note": "line 0 to 1",
+  "ms": 967
+ },
+ {
+  "view": "d",
+  "screen": "shop",
+  "ok": true,
+  "opened": true,
+  "used": true,
+  "closed": true,
+  "note": "paid 90",
+  "ms": 732
+ },
+ {
+  "view": "d",
+  "screen": "board",
+  "ok": true,
+  "opened": true,
+  "used": true,
+  "closed": true,
+  "note": "1 taken",
+  "ms": 663
+ },
+ {
+  "view": "d",
+  "screen": "offer",
+  "ok": true,
+  "opened": true,
+  "used": true,
+  "closed": true,
+  "note": "smith offers \"Tusks for the Smith\"",
+  "ms": 905
+ },
+ {
+  "view": "d",
+  "screen": "done",
+  "ok": true,
+  "opened": true,
+  "used": true,
+  "closed": true,
+  "note": "Tusks for the Smith: 30 tenge",
+  "ms": 769
+ },
+ {
+  "view": "d",
+  "screen": "names",
+  "ok": true,
+  "opened": true,
+  "used": true,
+  "closed": true,
+  "note": "3 names over heads",
+  "ms": 1198
+ },
+ {
+  "view": "d",
+  "screen": "chat",
+  "ok": true,
+  "opened": true,
+  "used": true,
+  "closed": true,
+  "note": "2 lines",
+  "ms": 3752
+ },
+ {
+  "view": "d",
+  "screen": "tracker",
+  "ok": true,
+  "opened": true,
+  "used": true,
+  "closed": true,
+  "note": "1 lines",
+  "ms": 998
+ },
+ {
+  "view": "d",
+  "screen": "keybar",
+  "ok": true,
+  "opened": true,
+  "used": true,
+  "closed": true,
+  "note": "6 keys, 6 named",
+  "ms": 797
+ },
+ {
+  "view": "d",
+  "screen": "stance",
+  "ok": true,
+  "opened": true,
+  "used": true,
+  "closed": true,
+  "note": "stance and hand 0|none to 0|ranged",
+  "ms": 979
+ },
+ {
+  "view": "d",
+  "screen": "wheel",
+  "ok": true,
+  "opened": true,
+  "used": true,
+  "closed": true,
+  "note": "6 weapons; lit jav_reed; took jav_reed",
+  "ms": 1046
+ },
+ {
+  "view": "d",
+  "screen": "target",
+  "ok": true,
+  "opened": true,
+  "used": true,
+  "closed": true,
+  "note": "Steppe Wolf",
+  "ms": 1458
+ },
+ {
+  "view": "d",
+  "screen": "blows",
+  "ok": true,
+  "opened": true,
+  "used": true,
+  "closed": true,
+  "note": "19 (melee in hand)",
+  "ms": 2065
+ },
+ {
+  "view": "d",
+  "screen": "race",
+  "ok": true,
+  "opened": true,
+  "used": true,
+  "closed": true,
+  "note": "run 2.7 s",
+  "ms": 2865
+ },
+ {
+  "view": "d",
+  "screen": "kokpar",
+  "ok": true,
+  "opened": true,
+  "used": true,
+  "closed": true,
+  "note": "play",
+  "ms": 2825
+ },
+ {
+  "view": "d",
+  "screen": "fall",
+  "ok": true,
+  "opened": true,
+  "used": true,
+  "closed": true,
+  "note": "fallen",
+  "ms": 1890
+ }
+]
