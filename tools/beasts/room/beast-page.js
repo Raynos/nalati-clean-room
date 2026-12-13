@@ -52,6 +52,37 @@ window.BEASTSHOT = {
     }
     return n;
   },
+  /**
+   * A grazing flock of the valley's own (skyviews.ts): its bodies are asked for, and the lens is set by aim() on the
+   * sheep with the most sheep round her. Says how many sheep are in the world, how many within 80 m of her, and how
+   * many of the sky views' bodies are drawn.
+   */
+  wild() {
+    const G = window.__game, C = G.wildlife.critters, V = G.skyViews;
+    V.fetchEwes();
+    // what the sky views' step costs, a frame, since this was last asked
+    if (!V.cost) {
+      const step = V.update.bind(V);
+      V.cost = { ms: 0, n: 0 };
+      // (the page's clock is the boards' own: a mark is stamped by the real one)
+      const real = () => { const t = performance.mark('ewes').startTime; performance.clearMarks('ewes'); return t; };
+      V.update = (...a) => { const t = real(); step(...a); V.cost.ms += real() - t; V.cost.n++; };
+    }
+    const ms = V.cost.n ? Math.round((V.cost.ms / V.cost.n) * 1000) / 1000 : 0;
+    V.cost.ms = V.cost.n = 0;
+    const sheep = [];
+    for (let i = 0; i < C.n; i++) if (C.kind[i] === 0 && C.state[i] !== 4) sheep.push(i);
+    if (!sheep.length) return { sheep: 0 };
+    const near = (i, r) => sheep.filter((j) => Math.hypot(C.x[j] - C.x[i], C.z[j] - C.z[i]) < r).length;
+    // (the nearest good flock to the rider: a flock far from him is not kept up by the valley's life)
+    const p = G.player.pos;
+    const best = sheep.map((i) => [near(i, 12) * 30 - Math.hypot(C.x[i] - p.x, C.z[i] - p.z), i]).sort((a, b) => b[0] - a[0])[0][1];
+    if (this.m) G.cast.remove(this.m);
+    this.m = null;
+    this.speed = 0;
+    this.a = { id: -1, cast: true, def: { scale: 1 }, x: C.x[best], y: G.world.ground(C.x[best], C.z[best]), z: C.z[best], yaw: 0, pose: 'idle' };
+    return { sheep: sheep.length, round: near(best, 80), from: Math.round(Math.hypot(C.x[best] - p.x, C.z[best] - p.z)), bodies: V.ewes.filter((b) => b.root.visible).length, levels: V.ewes.filter((b) => b.root.visible).map((b) => b.level).join(''), ms };
+  },
   /** what it shows from now: a pose of the game's, how far through it (0..1), how fast it goes over the ground, m/s */
   show(pose, through, speed, alive) {
     const a = this.a;

@@ -76,13 +76,15 @@ const COLS = Number(opt('cols', WANT.length));
 const server = await serveDist(resolve(DIST), Number(opt('port', 26522)));
 for (const sig of ['SIGINT', 'SIGTERM']) process.once(sig, async () => { await closeSession(session); server.stop(); process.exit(130); });
 let code = 1;
+let made = 0;
 const frames = OUT + '.frames';
 try {
   mkdirSync(dirname(OUT), { recursive: true });
   rmSync(frames, { recursive: true, force: true });
   mkdirSync(frames, { recursive: true });
   const errors = [];
-  const page = await openPage(server.url, session, 'fresh');
+  // --tier phone: the phone's level (fewer bodies, the middle level nearest, the half-size maps)
+  const page = await openPage(server.url, session, 'fresh' + (opt('tier') ? '&tier=' + opt('tier') : ''));
   try {
     await page.P.viewport(W, H, 1.5);
     for (const f of ['tools/media/adapter.js', 'tools/gate/lens/assert.js', 'tools/camera/page.js', 'tools/horse/motion/page.js']) await page.P.eval(readFileSync(join(ROOT, f), 'utf8') + '\n;0');
@@ -108,7 +110,21 @@ try {
         shots.push('flock');
       }
     }
-    for (const [d, eye, at, fov] of args.includes('--flock') ? [] : LENS) {
+    if (args.includes('--wild')) {
+      // a grazing flock of the valley's own, from near (its sheep in their bodies) and from far (most of them blocks)
+      let seen = await page.ev('BEASTSHOT.wild()', 60000);
+      for (const [d, eye, fov, b] of [[13, 2.6, 50, 0.6], [38, 7, 36, 0.6], [95, 16, 22, 0.6]]) {
+        await page.ev(`(WALKCLIP.aim = () => { BEASTSHOT.aim(${d}, ${eye}, ${b}, ${fov}, 0.4); }, WALKCLIP.step(30))`, 60000);
+        for (let i = 0; i < 40 && !(seen = await page.ev('BEASTSHOT.wild()', 60000)).bodies && d < 60; i++) await page.ev('WALKCLIP.step(5)', 60000);
+        await page.ev(`(WALKCLIP.aim = () => { BEASTSHOT.aim(${d}, ${eye}, ${b}, ${fov}, 0.4); }, WALKCLIP.step(40))`, 60000);
+        seen = await page.ev('BEASTSHOT.wild()', 60000);
+        say(`wild flock at ${d} m: ${JSON.stringify(seen)}`);
+        await label(`a grazing flock, ${d} m: ${seen.round} sheep, ${seen.bodies} in bodies`);
+        writeFileSync(join(frames, String(shots.length).padStart(3, '0') + '.jpg'), await page.P.shot(W, H, 1, 93));
+        shots.push('wild');
+      }
+    }
+    for (const [d, eye, at, fov] of args.includes('--flock') || args.includes('--wild') ? [] : LENS) {
       for (const show of WANT) {
         const [pose, through, speed, lead] = showOf(show);
         await page.ev(`(BEASTSHOT.put(${JSON.stringify(BEASTS[NAME])}, ${AX}, ${AZ}, ${AYAW}), BEASTSHOT.show('idle', 0, 0), WALKCLIP.aim = () => { BEASTSHOT.tick(); BEASTSHOT.aim(${d}, ${eye}, ${BEARING}, ${fov || FOV}, ${at} * BEASTSHOT.a.def.scale); }, WALKCLIP.step(20))`, 60000);
@@ -126,11 +142,12 @@ try {
     }
     // --peek <expression>: something of the page said, for whoever is finding a fault
     if (opt('peek')) say('peek: ' + JSON.stringify(await page.ev(opt('peek'), 60000)));
+    made = shots.length;
     errors.push(...page.errors.slice(0, 5));
   } finally {
     await page.close();
   }
-  ffmpeg(['-framerate', '1', '-i', join(frames, '%03d.jpg'), '-vf', `tile=${COLS}x${Math.ceil((WANT.length * LENS.length) / COLS)}:padding=4:color=0x101010`, '-frames:v', '1', '-q:v', '3', OUT]);
+  ffmpeg(['-framerate', '1', '-i', join(frames, '%03d.jpg'), '-vf', `tile=${COLS}x${Math.ceil((made || WANT.length * LENS.length) / COLS)}:padding=4:color=0x101010`, '-frames:v', '1', '-q:v', '3', OUT]);
   say(`${errors.length ? 'FAIL ' + errors.join('; ') : 'ok'} ${OUT}: ${WANT.join(', ')} at ${LENS.map((l) => l[0] + ' m').join(' and ')}`);
   code = errors.length ? 1 : 0;
 } catch (e) {
