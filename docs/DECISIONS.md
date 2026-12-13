@@ -2745,3 +2745,22 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
   - A grazing sheep inside the bodies' range is never V1's block: she
     has a body or is not drawn. The desktop has 18 bodies, the camp's
     flock. The body is fetched as the rider moves off; boards wait.
+- 2026-12-13 · trees · The phone picks a tree's build by the tree, not
+  by the chunk (the load lane's ask: the flora at 09-cliff to 350k
+  triangles or less, from 538k).
+  - Measured first (tools/look/shoot-cameras.mjs --cost): of the 538k,
+    287k are in view and the rest is the shadow pass. A chunk within
+    43 m drew every spruce in it from the middle build, in the scene
+    and again in the shadow map, out to 200 m.
+  - Approach: on the phone a stand's chunks hold the far build only.
+    The middle build is a pool of the nearest trees within 43 m, as the
+    near build already is of the nearest 4. Only the pools cast shadow.
+  - The desktop keeps its chunks: it has the room.
+- 2026-12-13 · post · The occlusion near the lens (b8abcf7), after an
+  ear went near black at 1 m.
+  - Reach by distance: 4 cm at 1 m, 18 cm at 3 m, 0.7 m from 7 m.
+  - A tap counts by the angle it stands at, at most once. The first
+    form weighed it by one over its distance, which has no ceiling.
+  - Strength 35 percent within 1.5 m, all of it from 8 m. Gain 4.
+  - The numbers in the entry above (bias 0.02 m, strength by reach)
+    are out of date where they differ.
