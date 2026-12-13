@@ -15,6 +15,10 @@ import type { Engine } from '../core/engine.ts';
 import { MeshBuilder, col, paintMaterial } from '../gfx/materials.ts';
 import { CORRAL, DUNGEON_MOUND, FOLD, GREAT_MOUND, MOUNDS, STORM_TABLE, getPoi, type Zone } from './layout.ts';
 import { hash2 } from '../core/math.ts';
+import { chunk } from './chunks.ts';
+
+/** The props' chunks, m square: a view draws the few it sees (a draw and a shadow's each), not all 307 m. */
+const PROP_CHUNK = 64;
 import { CampBuilder, type CampLevel, type CampPalette, campKit, campMaterial, campPalette } from './camp-kit.ts';
 
 export interface PropCollider {
@@ -266,14 +270,26 @@ export class Props {
     this.area = 'fold';
     this.fold();
 
-    const solid = new THREE.Mesh(this.k.b.build(), paintMaterial({ wrap: 0.34, sheen: 0.12, brush: 0.16, brushScale: 1.3, emissive: 2.6 }));
-    solid.frustumCulled = false;
-    this.group.add(solid);
-    engine.castShadow(solid);
-    const cloth = new THREE.Mesh(this.cloth.b.build(), paintMaterial({ sway: 0.55, wrap: 0.6, sheen: 0.3, brush: 0.06, doubleSide: true }));
-    cloth.frustumCulled = false;
-    this.group.add(cloth);
-    engine.castShadow(cloth);
+    // in chunks of PROP_CHUNK m, each culled on its own: one mesh of all of them was 65k triangles 307 m across,
+    // drawn at every view (the load lane)
+    const solidMat = paintMaterial({ wrap: 0.34, sheen: 0.12, brush: 0.16, brushScale: 1.3, emissive: 2.6 });
+    const all = this.k.b.build();
+    for (const g of chunk(all, PROP_CHUNK)) {
+      const solid = new THREE.Mesh(g, solidMat);
+      this.group.add(solid);
+      engine.castShadow(solid);
+    }
+    all.dispose();
+    const clothMat = paintMaterial({ sway: 0.55, wrap: 0.6, sheen: 0.3, brush: 0.06, doubleSide: true });
+    const cl = this.cloth.b.build();
+    for (const g of chunk(cl, PROP_CHUNK)) {
+      // (a flag swings a little past its still bounds)
+      if (g.boundingSphere) g.boundingSphere.radius += 1.5;
+      const cloth = new THREE.Mesh(g, clothMat);
+      this.group.add(cloth);
+      engine.castShadow(cloth);
+    }
+    cl.dispose();
     // (built: the builders' arrays, some 40 MB of plain numbers, are let go; the load budget, docs/FEEL.md)
     this.k.b.clear();
     this.cloth.b.clear();
