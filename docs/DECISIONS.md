@@ -4603,3 +4603,24 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
     bout; the council in the elder's yurt; the match's riders and
     the Host; the valley's ten still ride their day at the river
     camp meanwhile; built in code, not in Blender.
+- 2026-12-13 · graphics lane · The move down, pass 1 (7.5; c40465f).
+  - Each of the ten pack beasts carries its load, by what the load
+    is in move.ts LOADS: felts rolled either side and on top; the
+    lattice folded on each flank with the roof poles long past the
+    tail; the door, its posts and the crown ring upright; the
+    smith's anvil and hafts in two panniers; two painted chests
+    under a rolled carpet. All are roped over a pack pad.
+  - A load is one mesh hung on its beast's body at his seat
+    (src/play/pack-loads.ts), read once as he stands: it does not
+    ride the back's rise and fall. Ten draws more while the move
+    runs; not measured on the phone.
+  - The loads come off with the tack when the camp stays.
+  - The eight mares and their foals wear a coat by name; Ala, the
+    piebald, is pale with black points, since the body has no
+    patched coat. The pack beasts have five coats down the string.
+  - Board: docs/look/zone/move-down1/board.jpg, at the high camp
+    in the move's storm, so it is dim.
+  - Not done: camels; a wet load darker; a lost load left lying;
+    the lead rope from beast to beast; foals at a foal's build;
+    Asan and Bolat as herders; the bolt and scorch of the thunder;
+    the road camp's yurts after; built in code, not in Blender.
