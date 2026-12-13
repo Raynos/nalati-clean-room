@@ -3820,3 +3820,30 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
     phone a person is drawn within 80 m (was 150) and a find's mesh
     within 70 m (beam and glint still show it). Worst now 170. The
     desktop tiers are unchanged.
+- 2026-12-13 · 6.1a · The four puzzles (e56dad6).
+  - src/game/puzzles.ts (pure), src/game/data/puzzles.ts (places,
+    prizes), src/play/puzzles.ts (prompt, button, save, stand-ins).
+  - Shadows: three Watchers on the circle's west rim, each a hand
+    held out 2.2 m at 0.8 m. Its shadow must fall within 0.8 m of
+    its mark. Laid for 19.3: it opens in dusk only, about 10 s real.
+    Of the 512 turnings only one opens it, at any hour.
+  - Wind: three holed stones on the crags. The crag bends the wind at
+    each (+0.75, -0.55, +0.1 rad). A stone sings with its hole within
+    0.45 rad of the wind's line and a gust over 0.45. Three within
+    1.6 s of one another open it, after a stone has been turned.
+  - Water: the basin drains only with the spout to the channel, the
+    channel out and the plug drawn (about 30 s). Every other setting
+    holds it or fills it.
+  - Stones: a 5x4 floor, one broken flag, two stones, two marks; 4
+    pushes at the least. A stone goes away from where he stands.
+  - Each pays once: flag puzzle:<id> and an item. The save keeps the
+    arrangement (blob 'puzzles').
+  - Read "wind on the crags" as the Leopard Crags' holed stones, and
+    "water in the cave" as the Veil's basin; chapter 11's gust-timed
+    climb behind the fall is the story lane's, on the 6.1 climb.
+  - Proof: tests/puzzles.test.ts (8). A bot solves each by pressing
+    the prompt at each part, reading only what the world shows.
+  - Not done:
+    - All drawn as stand-ins with no colliders (spec for Fable).
+    - No sound for a singing stone; no chapter waits on the flags yet.
+    - The reviewers' cold five minutes is the gate's.
