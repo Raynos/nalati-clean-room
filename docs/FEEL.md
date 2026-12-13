@@ -337,6 +337,102 @@ What it says:
   order 2.7 is owed a shoulder and a pastern that do this by their
   own joints.
 
+## The horse's new body on the motion board (order 2.7)
+
+Our build at REV 7e9a68a: the body of order 2.7, built by
+`tools/horse/code/build.mjs` and posed by `src/actors/horse-body.ts`,
+striding by the gait model. Measured by `node tools/motion/motion.mjs
+--body horse-body --build head --out docs/look/motion/horse-body` on
+2026-12-13. Its last line: `motion: done, 4 gaits in
+docs/look/motion/horse-body`. The board, its strips and every contact
+are in that folder. Two runs gave the same figures. The self-test
+read 6.00 cm on each foot. All figures are proxy: desktop Chromium,
+not a device. The machine is the one above, and "stance" is the
+model's own word on when a foot is down.
+
+What is followed on this body is the toe of each hoof, a point the
+body gives (`HorseBody.toe`), read off the bones as drawn that
+frame. This hoof rolls, where V1's did not: reaching forward it
+lands on its heel with the toe up, and late in a stance its heel
+leaves the ground and it turns over its toe. The toe is the part
+that stays, so a foot that slides slides there. A second run
+followed the middle of each sole (`--variant sole`); its figures are
+under the tables.
+
+Slide in cm, over 10 strides, beside V1's body on the same gait
+model from the section above (2.4):
+
+| Gait   | Rule max 2.4 | Now  | Rule mean 2.4 | Now  | Stance max 2.4 | Now  |
+|--------|--------------|------|---------------|------|----------------|------|
+| Walk   | 0.37         | 0.03 | 0.12          | 0.02 | 0.00           | 0.03 |
+| Trot   | 0.58         | 0.15 | 0.21          | 0.10 | 0.00           | 0.15 |
+| Canter | 1.39         | 1.83 | 0.32          | 0.27 | 0.00           | 0.63 |
+| Gallop | 3.56         | 1.70 | 0.89          | 0.30 | 0.00           | 0.26 |
+
+Contacts by the rule: 38, 38, 38 and 39. Stance mean: 0.02, 0.09,
+0.19 and 0.09 cm. Per foot, by the rule, max / mean, cm:
+
+| Gait   | LF          | RF          | LH          | RH          |
+|--------|-------------|-------------|-------------|-------------|
+| Walk   | 0.03 / 0.01 | 0.03 / 0.01 | 0.03 / 0.03 | 0.03 / 0.03 |
+| Trot   | 0.10 / 0.05 | 0.08 / 0.04 | 0.15 / 0.15 | 0.15 / 0.15 |
+| Canter | 0.11 / 0.07 | 0.17 / 0.09 | 0.69 / 0.21 | 1.83 / 0.73 |
+| Gallop | 0.22 / 0.12 | 0.15 / 0.10 | 1.70 / 0.50 | 1.14 / 0.48 |
+
+The same with the middle of the sole followed, cm ("Up": the highest
+that point stood off the ground inside the model's stance):
+
+| Gait   | Rule max | Rule mean | Stance max | Stance mean | Up   |
+|--------|----------|-----------|------------|-------------|------|
+| Walk   | 0.40     | 0.29      | 0.33       | 0.26        | 2.13 |
+| Trot   | 1.20     | 0.58      | 0.54       | 0.25        | 2.65 |
+| Canter | 0.94     | 0.38      | 2.99       | 1.11        | 5.47 |
+| Gallop | 1.21     | 0.31      | 0.54       | 0.16        | 2.42 |
+
+What it says:
+
+- A planted toe stays where it landed: over the model's own stance
+  0.03 cm at the walk, 0.15 at the trot, 0.63 at the canter and
+  0.26 at the gallop, at most; 7.1's bar is 2 cm. It is not 2.4's
+  0.00, because V1's body had its sole set on the model's footfall
+  and this body gets its hoof there by turning its own joints. The
+  canter's 0.63 is a hind toe coming down: in 9 of the canter's 19
+  hind stances the frames catch the hoof landing on its heel, the
+  toe up to 3.76 cm off the ground (0.3 rad, the most the body lets
+  a landing hoof tip), and the toe goes up to 0.6 cm on as it is
+  laid flat.
+- By the rule no contact reads over 2 cm (2.4: four at the gallop,
+  to 3.56). Six read over 1 cm, three at the canter (right hind, to
+  1.83) and three at the gallop (hind feet, to 1.70). Each runs one
+  frame past the model's stance, with the toe risen 1.6 to 2.6 cm
+  as the foot leaves: the rule's 3 cm still calls that down. This
+  hoof rests on the ground (0.02 cm under it), not 3.2 cm under as
+  V1's did, so the rule reaches less far over a planted sole.
+- The middle of the sole moves more than the toe, and that is the
+  roll, not a slide: as the heel leaves the ground the sole's middle
+  lifts and goes forward about the toe. The most is the canter's
+  leading fore (the right), which rolls the full 1.0 rad the body allows:
+  5.47 cm up and 2.99 cm on, over 2 cm in 5 of its 10 stances. No
+  other foot at any gait reads over 1.42 cm across a stance.
+- The leg holds its footfall by its own joints, which 2.4 said was
+  owed: the shoulder blade turns (to 0.5 rad) and glides on the ribs
+  (to 12 cm), the hip bone turns (to 0.3 rad), the hoof rolls, and
+  last the long bones lengthen. On the flat and on a 15 degree slope
+  up and down the longest a leg is drawn is 1.00 of itself at the
+  walk, 1.04 at the trot, 1.11 at the canter and 1.06 at the gallop
+  (the limit is 1.17; V1's body used 1.10, 1.13, 1.17 and 1.17, and
+  slid 26 to 34 cm at its top). These are the figures of
+  `node tests/horse-body.test.ts`, which runs 7.1's check on this
+  body at every gait, lead and slope: no leg is short of its
+  footfall, planted or in its swing (0.0 mm), and the part of a
+  planted hoof that is on the ground stays within 0.19 cm of where
+  it was set down.
+- The strips on this board are the frame's true shape. The strips
+  of the two sections above were drawn with the camera's aspect at
+  1 on a frame of 874 by 402, so they are stretched 2.17 times
+  sideways; their slide figures are measured in the world and are
+  not touched by it.
+
 ## Noticing on the River Road (order 1.5, control)
 
 Untouched V1 (the control), measured by
