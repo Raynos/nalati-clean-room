@@ -4853,3 +4853,23 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
     crown's mantle and the view from the crown were not shot; the
     props' paint still reads it tan, not granite grey; built in
     code, not in Blender.
+- 2026-12-13 · graphics lane · The cliffs' slabs closed (5cac5e3).
+  A fault of this lane's own mesh pass (5e714d0), found at the bluff
+  behind the Snow Crag: a slab of the middle, far and lite levels
+  had no back, and no top or underside where the next bed covered
+  its middle, so from above, behind or along a wall only some faces
+  drew and hung in the air as loose plates.
+  - Each slab is closed on all six sides and runs back to the
+    wall's own back, where the slabs abut; a dark core stands
+    behind each bed's joints, so a joint is not a slit of sky.
+  - A wall costs more: middle 186 to 288 triangles (148 to 232),
+    far 114 to 176 (76 to 120), lite 36 to 48 (24 to 34).
+  - Phone, the zone's 17 cameras after: worst 160 draws and 1,226k
+    triangles (budget 200 and 1,500k).
+  - Board: docs/look/zone/cliffs-pass4/board.jpg.
+  - Still wrong: walls set on steep ground stand at odd angles to
+    each other, so whole blocks jut where plates hung.
+- 2026-12-13 · graphics lane · A slip to know: the commit
+  "Decisions: the Snow Crag, pass 1" also carried the load lane's
+  own uncommitted lines of this file ("The phone's draw sweep,
+  pass 2"), committed by path with mine. Nothing was lost.
