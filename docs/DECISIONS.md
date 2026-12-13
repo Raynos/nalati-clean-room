@@ -2221,3 +2221,37 @@ line once written. Approaches are named here before their first try.
     stand as they were.
   - No photograph of a snow leopard is in the reference set. It is owed a
     look against real photographs: the paws and the face first.
+
+## The load budget (load lane, 2026-12-13; 9ad4f11)
+
+The gate at 90e2875 had two budget reds: memory at 1,200.4 MB and the
+title at 5.2 s. Current main was worse: the camp's 2.27 MB file sat on
+the title's path (7-8 s), and memory was 1,175-1,285 MB. Figures and
+the per-lane budget are in docs/FEEL.md, "The load budget".
+
+- The phone's scene target loses its MSAA, and the final pass smooths
+  edges with FXAA (a uniform, on only for the phone tier with msaa 0).
+  It is the one cut that changes the look. It frees about 95 MB on the
+  proxy, and nothing else that size could go without touching other
+  lanes' looks. The device figure (7.4) decides whether MSAA comes
+  back: a tiled phone GPU pays less for it.
+- The camp is one file a level (camp-near.bin, camp-lite.bin), and a
+  tier fetches the one it draws. tools/camp/build.sh writes both. The
+  new files are byte for byte the old camp.bin's two halves.
+- The horse's skin is lossless WebP, and the phone has its own 1024
+  relief map. tools/horse/room/pack.mjs makes them with cwebp and
+  ImageMagick and records them in files.json. Note for the horse lane:
+  the pack step also rewrites the bodies from build/horse.json, and
+  this machine's build/ is older than main's bodies. I put the bodies
+  back as main has them; repack from a full build.
+- index.html preloads what the title waits for. An inline script
+  picks the phone's files by the same order as pickQuality: ?tier,
+  ?q, the setting, then the device. A new file on the title's path
+  must be added there.
+- A MeshBuilder or CampBuilder is let go once built
+  (`MeshBuilder.clear`). The props' scratch builder is cleared, not
+  just reset.
+- Not cut, for the lanes that own them: the music cache (23 MB), the
+  wolf's 1.37 MB PNG normal map (fetched after the title; it held a
+  frame 383-550 ms twice), and geometry's script copies (three.js
+  rebuilds a lost context from them, and the gate tests that).
