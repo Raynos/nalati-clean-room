@@ -77,7 +77,7 @@ console.log('ok   the horse has no stride table and none of V1\'s hoof timers');
   const made = grep(/new (HorseBody|HorseHerd)\(/).filter((l) => !l.startsWith('src/actors/horse-body.ts:') && !l.startsWith('src/actors/horse-herd.ts:'));
   assert.ok(made.length >= 5, `the horses' bodies were found (${made.length})`);
   const makers = [...new Set(made.map((l) => l.split(':')[0]))].sort();
-  assert.deepEqual(makers, ['src/actors/steed.ts', 'src/dev/debug.ts', 'src/play/actorviews.ts', 'src/play/ridingviews.ts'], 'where horses are drawn');
+  assert.deepEqual(makers, ['src/actors/steed.ts', 'src/dev/debug.ts', 'src/play/actorviews.ts', 'src/play/ridingviews.ts', 'src/play/valley-riders-view.ts'], 'where horses are drawn');
   for (const path of makers) {
     const t = file(path);
     assert.ok(/new Gait\((horseRig\(\)|this\.body\.rig)/.test(t), `${path} draws a horse and makes no gait model on the body's rig for it`);
