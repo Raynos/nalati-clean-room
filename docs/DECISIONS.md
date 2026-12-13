@@ -735,3 +735,6 @@ line once written. Approaches are named here before their first try.
   picture. The wolf is not in it: he stands west of the frame when
   she breaks. Seen in it and not mended here: a driven flock closes
   into a rank abreast of the rider.
+- 2026-12-13 · usage · Jake overrules the throttle: "do not take fewer
+  turns to fit in the week; keep going until 100%". Back to full rate,
+  up to five sessions besides the lead, Fable for Opus-tier lanes.
