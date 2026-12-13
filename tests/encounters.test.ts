@@ -268,7 +268,7 @@ test('a melee sweep kills a wolf: one kill event, loot as granted, corpse cleare
 
 test('a quest kill group comes back while the player waits at its marker (from out of reach)', () => {
   const r = rig('day');
-  // mq_arrival done: mq_wolves step 0 wants six of the four q_wolves
+  // mq_arrival done: mq_wolves step 0 wants six of the three q_wolves
   r.logic.debugStep();
   r.logic.debugStep();
   assert.equal(r.logic.progress('mq_wolves')?.step, 0);
@@ -276,9 +276,9 @@ test('a quest kill group comes back while the player waits at its marker (from o
   at(r, g.x!, g.z!);
   run(r, 0.5);
   const first = inGroup(r, 'q_wolves');
-  assert.equal(first.length, 4);
+  assert.equal(first.length, g.count);
   for (const a of first) r.enc.damage(a, 1e6, 'sabre', g.x!, g.z!, 0.5);
-  assert.equal(r.logic.progress('mq_wolves')?.counts[0], 4);
+  assert.equal(r.logic.progress('mq_wolves')?.counts[0], g.count);
   // stand on the marker: nothing may pop in on top of the player, but the pack must come back
   run(r, g.respawn + 2, () => {
     at(r, g.x!, g.z!);

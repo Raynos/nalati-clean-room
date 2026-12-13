@@ -11,7 +11,8 @@ const NIGHT: TimePhase[] = ['night'];
 
 export const SPAWNS: SpawnGroup[] = [
   // ---------------------------------------------------------------- Wolf Meadows (1-4)
-  { id: 'wm_yearlings', enemy: 'wolf_yearling', count: 3, x: -70, z: 74, radius: 12, respawn: 90, phases: LIGHT },
+  // 61 m south of the story's wolves (they stood 12.8 m off and joined that fight at level 1: V2-PLAN Appendix A1)
+  { id: 'wm_yearlings', enemy: 'wolf_yearling', count: 3, x: -90, z: 30, radius: 12, respawn: 90, phases: LIGHT },
   { id: 'wm_pack', enemy: 'wolf', count: 3, poi: 'wolf_meadows', radius: 18, respawn: 120 },
   { id: 'wm_hunters', enemy: 'wolf_hunter', count: 2, x: -150, z: 100, radius: 14, respawn: 120 },
   { id: 'wm_kokzhal', enemy: 'wolf_rare', count: 1, x: -170, z: 48, radius: 10, respawn: 900 },
@@ -59,7 +60,8 @@ export const SPAWNS: SpawnGroup[] = [
   // ---------------------------------------------------------------- ridges (9-11), night
   { id: 'ridge_host', enemy: 'ghost', count: 3, poi: 'riders_ridge', radius: 24, respawn: 150, phases: NIGHT },
   { id: 'ridge_lancers', enemy: 'ghost_lancer', count: 3, x: -196, z: -80, radius: 18, respawn: 150, phases: NIGHT },
-  { id: 'rim_host', enemy: 'ghost', count: 2, x: 170, z: -100, radius: 16, respawn: 150, phases: NIGHT },
+  // the rim's riders come once the story reaches the Host: before that their path crosses the level 3 horse step (A3)
+  { id: 'rim_host', enemy: 'ghost', count: 2, x: 170, z: -100, radius: 16, respawn: 150, phases: NIGHT, afterQuest: 'mq_stones' },
   // he rides only once the Host's horn is taken: three levels over the rider the elder sends up, he joined that fight uninvited and ended it
   { id: 'ridge_faceless', enemy: 'ghost_rare', count: 1, x: -214, z: -86, radius: 10, respawn: 1200, phases: NIGHT, afterQuest: 'mq_riders' },
   // like the Captain: he rides out when the story calls him (felled in the host fight at step 2 he did not count, and step 3 waited out his respawn or met him whole after a rest)
@@ -80,7 +82,8 @@ export const SPAWNS: SpawnGroup[] = [
   { id: 'b_khan', enemy: 'altyn_khan', count: 1, poi: 'great_mound', room: 'gold_chamber', radius: 3, respawn: 0, whenFlag: 'khan:wake', unlessFlag: 'khan:fallen' },
 
   // ---------------------------------------------------------------- story and happenings
-  { id: 'q_wolves', enemy: 'wolf_yearling', count: 4, x: -62, z: 84, radius: 10, respawn: 25, whenStep: 'mq_wolves:0' },
+  // three at a time, each back 40 s after it falls (four back every 25 s kept a level 1 rider in a fight he could not leave: A1)
+  { id: 'q_wolves', enemy: 'wolf_yearling', count: 3, x: -62, z: 84, radius: 10, respawn: 40, whenStep: 'mq_wolves:0' },
   // in the open below the valley mouth, clear of the spruce: this fight is won from the saddle
   { id: 'q_courier_raiders', enemy: 'raider', count: 4, x: -20, z: -62, radius: 10, respawn: 60, whenStep: 'mq_courier:2' },
   { id: 'q_storm_walker', enemy: 'storm_walker', count: 1, poi: 'storm_ground', radius: 6, respawn: 0, whenFlag: 'storm:summon', unlessFlag: 'storm:broken' },
