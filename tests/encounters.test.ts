@@ -517,7 +517,7 @@ test('an enemy archer shoots the player', () => {
   assert.ok(r.host.shots.length > 0, 'it shot');
   assert.ok(h, 'an arrow landed');
   assert.equal(h!.from, archer);
-  // (a blow of its level's weight, 1.5 over the rig's level-1 rider at most: order 8.8 put the archers at 17)
+  // (a blow of its level's weight, 1.5 over the rig's level-1 rider at most: order 8.8 put the archers at 16)
   assert.ok(h!.amount >= 1 && h!.amount < archer.def.damage * 2, `an arrow of ${h!.amount}`);
   assert.ok(r.host.impacts.some((i) => i.what === 'player' && i.kind === 'arrow'));
   assert.ok(r.host.tels.some((t) => t.actor === archer && t.shape === 'line'), 'aim telegraph');
