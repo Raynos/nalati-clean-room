@@ -5,7 +5,7 @@
 
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import { cliffPlaces, screePlaces, steepBand, wallClear } from '../src/world/cliffs.ts';
+import { bedDip, cliffPlaces, inSheet, screePlaces, steepBand, wallClear } from '../src/world/cliffs.ts';
 import { getPoi, getZone, nearCorner, nearLedgeTrack, nearPad, skyRideDist } from '../src/world/layout.ts';
 import { buildWater } from '../src/world/water.ts';
 import { done, test } from './world-fixture.ts';
@@ -13,9 +13,10 @@ import { done, test } from './world-fixture.ts';
 const zone = getZone();
 // the world's own keep-out (src/world/world.ts)
 const keepOut = (x: number, z: number): boolean => zone.roadDistAt(x, z) < 5 || nearPad(x, z, 2) || nearLedgeTrack(x, z, 5.5) || skyRideDist(x, z) < 5 || nearCorner(x, z, 2);
-const walls = cliffPlaces(zone, keepOut);
-const scree = screePlaces(zone, keepOut, walls);
 const water = buildWater(zone);
+const fall = { top: water.fallTop, foot: water.fallFoot };
+const walls = cliffPlaces(zone, keepOut, fall);
+const scree = screePlaces(zone, keepOut, walls);
 const grad = (x: number, z: number): [number, number] => [(zone.heightAt(x + 1, z) - zone.heightAt(x - 1, z)) / 2, (zone.heightAt(x, z + 1) - zone.heightAt(x, z - 1)) / 2];
 const o = new THREE.Vector3();
 const q = new THREE.Quaternion();
@@ -52,6 +53,40 @@ test('every wall faces out of its hill, on a face over 52 degrees, in a steep ba
     const f = new THREE.Vector3(0, 0, 1).applyQuaternion(q);
     assert.ok(f.x * -gx + f.z * -gz > 0, `wall at ${p.x}, ${p.z} faces into its hill`);
   }
+});
+
+test('the walls stand as jointed rock does: near plumb with level beds, and most as their nearest neighbour stands', () => {
+  const at = walls.map((p) => {
+    p.m.decompose(o, q, s);
+    const f = new THREE.Vector3(0, 0, 1).applyQuaternion(q);
+    const a = new THREE.Vector3(1, 0, 0).applyQuaternion(q);
+    // (off plumb: the face's pitch; the beds' dip: the wall's own x axis off level, less what its kind was built with)
+    assert.ok(Math.asin(f.y) < 0.16, `wall at ${p.x}, ${p.z} leans ${Math.asin(f.y).toFixed(2)} rad back`);
+    assert.ok(Math.abs(Math.asin(a.y) + Math.atan([0.05, -0.07, 0][p.kind]) - bedDip(p.x, p.z)) < 0.01, `wall at ${p.x}, ${p.z}: its beds dip ${Math.asin(a.y).toFixed(3)}`);
+    return { p, y: o.y, yaw: Math.atan2(f.x, f.z) };
+  });
+  let pairs = 0;
+  let alike = 0;
+  for (const w of at) {
+    let best: (typeof at)[number] | null = null;
+    let bd = 9;
+    for (const v of at) {
+      const d = Math.hypot(v.p.x - w.p.x, v.p.z - w.p.z, v.y - w.y);
+      if (v !== w && d < bd) {
+        bd = d;
+        best = v;
+      }
+    }
+    if (!best) continue;
+    pairs++;
+    if (Math.abs(Math.atan2(Math.sin(best.yaw - w.yaw), Math.cos(best.yaw - w.yaw))) < 0.02) alike++;
+  }
+  // (measured: 620 of 957. The first build, each wall on its own ground's bearing and pitch: 80 of 953)
+  assert.ok(pairs > 700 && alike > pairs * 0.5, `${alike} of ${pairs} walls face as their nearest neighbour does`);
+});
+
+test('no wall stands in the Veil\'s falling water', () => {
+  for (const p of walls) assert.ok(!inSheet(p.m, fall), `wall at ${p.x.toFixed(1)}, ${p.z.toFixed(1)} stands in the fall`);
 });
 
 test('the scree lies on ground it can rest on, off the ways and the water', () => {

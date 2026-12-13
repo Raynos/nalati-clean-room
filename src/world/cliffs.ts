@@ -37,14 +37,33 @@ const WALL = 8;
 const STEEP = 1.3;
 /** And only where the steep band rises this far (m): a real cliff, not a bank on a hill. */
 const CLIFF_RISE = 18;
+/**
+ * The rock's joints (the walls' second pass): a wall's face stands on one of twelve bearings and at one of three
+ * leans, the same over the whole massif, as jointed rock parts along a few sets of planes. Each wall on its own
+ * ground's bearing and pitch (the first build) set neighbours at any angle to one another, and on a bluff whole
+ * blocks jutted out of the face.
+ */
+const JOINT_STEP = Math.PI / 6;
+const JOINT_OFF = 0.19;
+/** The two leans back from plumb, rad: on ground over 63 degrees, and under it. */
+const LEANS = [0.05, 0.14];
+/** The beds each kind of wall was built with (tools/rocks/blender/rocks.py CLIFFS: a bed's rise a metre along it). */
+const KIND_DIP = [0.05, -0.07, 0];
+/** The beds' dip over the land, rad: one slow fold, so the walls of a bluff are bedded alike whatever their kind. */
+export function bedDip(x: number, z: number): number {
+  return 0.05 * Math.sin(x * 0.011 + 1.3) * Math.cos(z * 0.009 - 0.4) + 0.02;
+}
+const turnTo = (a: number, b: number): number => Math.atan2(Math.sin(a - b), Math.cos(a - b));
+/** A standing wall as the next ones read it: its place, the gap it keeps, its bearing and its lean. */
+type Stood = [number, number, number, number, number, number];
 
 /**
  * Where the walls stand: on every face over 52 degrees, a wall every five or six metres over its surface (spaced in
- * three dimensions, so a face that stands near upright gets as many as one that leans), each laid a little steeper
- * than the face so its top stands out of the hill over the one above's foot: the face steps. Off the roads, the
- * tracks, the water and the cave behind the Veil.
+ * three dimensions, so a face that stands near upright gets as many as one that leans), each near plumb on a joint's
+ * bearing, so its top stands out of the hill over the one above's foot: the face steps in level benches. Off the
+ * roads, the tracks, the water, the cave behind the Veil and the Veil's own falling sheet (`fall`).
  */
-export function cliffPlaces(zone: Zone, keepOut: (x: number, z: number) => boolean): CliffPlace[] {
+export function cliffPlaces(zone: Zone, keepOut: (x: number, z: number) => boolean, fall?: Fall): CliffPlace[] {
   const lim = 300;
   const st = 1.25;
   const n = Math.round((2 * lim) / st);
@@ -72,7 +91,7 @@ export function cliffPlaces(zone: Zone, keepOut: (x: number, z: number) => boole
   }
   // in a fixed order that is not the grid's
   cells.sort((a, b) => a[4] - b[4]);
-  const grid = new Map<number, Array<[number, number, number, number]>>();
+  const grid = new Map<number, Stood[]>();
   const key = (x: number, y: number, z: number): number => ((Math.floor(x / 8) + 64) * 128 + Math.floor(y / 8) + 64) * 128 + Math.floor(z / 8) + 64;
   const out: CliffPlace[] = [];
   const f = new THREE.Vector3();
@@ -80,6 +99,7 @@ export function cliffPlaces(zone: Zone, keepOut: (x: number, z: number) => boole
   const u = new THREE.Vector3();
   const o = new THREE.Vector3();
   const q = new THREE.Quaternion();
+  const h = new THREE.Vector3();
   for (const [x, z, gx, gz] of cells) {
     const ix = Math.round(x / st);
     const iz = Math.round(z / st);
@@ -88,13 +108,21 @@ export function cliffPlaces(zone: Zone, keepOut: (x: number, z: number) => boole
     const s = 1.0 + hash2(ix, iz, 402) * 0.35;
     const gap = 5.0 * s;
     let near = false;
+    // (and the nearest wall already standing within 12 m: this one stands as it does, where it nearly can)
+    let by: Stood | null = null;
+    let byD = 12;
     for (let dx = -1; dx <= 1 && !near; dx++) {
       for (let dy = -1; dy <= 1 && !near; dy++) {
         for (let dz = -1; dz <= 1 && !near; dz++) {
           for (const p of grid.get(key(x + dx * 8, y + dy * 8, z + dz * 8)) ?? []) {
-            if (Math.hypot(p[0] - x, p[1] - y, p[2] - z) < Math.min(gap, p[3])) {
+            const d = Math.hypot(p[0] - x, p[1] - y, p[2] - z);
+            if (d < Math.min(gap, p[3])) {
               near = true;
               break;
+            }
+            if (d < byD) {
+              byD = d;
+              by = p;
             }
           }
         }
@@ -104,32 +132,99 @@ export function cliffPlaces(zone: Zone, keepOut: (x: number, z: number) => boole
     // only a real cliff: the steep band it stands in rises 18 m or more (a bank of 10 to 15 m on a meadow's hill is
     // left to the outcrops: a wall there read as a dry-stone wall)
     if (steepBand(zone, x, z) < CLIFF_RISE) continue;
-    // the face: out of the hill (the ground's normal), leant a quarter of the way to upright
-    const n = new THREE.Vector3(-gx, 1, -gz).normalize();
-    const h = new THREE.Vector3(-gx, 0, -gz).normalize();
-    f.copy(n).lerp(h, 0.25).normalize();
-    a.set(-h.z, 0, h.x);
-    // the beds dip a little, each wall its own way
-    a.applyAxisAngle(f, (hash2(ix, iz, 403) - 0.5) * 0.16);
-    u.crossVectors(f, a);
-    if (u.y < 0) {
-      a.negate();
-      u.negate();
+    // the face: out of the hill, on the joint bearing nearest the fall of the ground over the wall's own width (not
+    // of the metre under its middle), and near plumb, so every wall's beds lie level and every ledge is a level
+    // bench (leant three quarters of the way to the ground's pitch, as the first build was, a wall's top tipped the
+    // way it faced, and no two tops lay alike); and as its nearest neighbour stands, where that is within three
+    // quarters of a step of its own ground
+    let bx = (zone.heightAt(x + 4, z) - zone.heightAt(x - 4, z)) / 8;
+    let bz = (zone.heightAt(x, z + 4) - zone.heightAt(x, z - 4)) / 8;
+    if (bx * gx + bz * gz < 0.5 * Math.hypot(bx, bz) * Math.hypot(gx, gz)) {
+      bx = gx;
+      bz = gz;
     }
-    // its middle on the face, standing a little out of it (the heightfield is its back, in the hill)
-    o.set(x, y, z).addScaledVector(u, -WALL * 0.5 * s).addScaledVector(f, 0.6 * s);
-    const m = new THREE.Matrix4().makeBasis(a, u, f);
-    q.setFromRotationMatrix(m);
-    m.compose(o, q, new THREE.Vector3(s, s, s * (0.85 + hash2(ix, iz, 404) * 0.3)));
-    if (!wallClear(zone, m, keepOut)) continue;
+    const yaw0 = Math.atan2(-bx, -bz);
+    const rise = Math.max(Math.hypot(bx, bz), Math.hypot(gx, gz) * 0.8);
+    let yaw = Math.round((yaw0 - JOINT_OFF) / JOINT_STEP) * JOINT_STEP + JOINT_OFF;
+    let lean = rise >= 2 ? LEANS[0] : LEANS[1];
+    const stood = by as Stood | null;
+    if (stood && Math.abs(turnTo(stood[4], yaw0)) < JOINT_STEP * 0.75) yaw = stood[4];
+    if (stood && rise > 1.6 && rise < 2.5) lean = stood[5];
     const kind = Math.floor(hash2(ix, iz, 405) * 3);
+    const back0 = Math.min(2.4, Math.max(0, (WALL * 0.5) / rise - WALL * 0.5 * Math.tan(lean) - 1.5));
+    const deep = s * (0.85 + hash2(ix, iz, 404) * 0.3);
+    const m = new THREE.Matrix4();
+    // (laid on a bearing, `more` metres further into the hill; says how far over the ground its further-out end
+    // hangs, m)
+    const lay = (bearing: number, more: number): number => {
+      const out = (0.6 - back0 - more) * s;
+      h.set(Math.sin(bearing), 0, Math.cos(bearing));
+      f.set(h.x * Math.cos(lean), Math.sin(lean), h.z * Math.cos(lean));
+      a.set(-h.z, 0, h.x);
+      // the beds dip as the land's beds do there, whatever dip the wall's kind was built with
+      a.applyAxisAngle(f, bedDip(x, z) - Math.atan(KIND_DIP[kind]));
+      u.crossVectors(f, a);
+      if (u.y < 0) {
+        a.negate();
+        u.negate();
+      }
+      // its middle on the face, standing a little out of it (the heightfield is its back, in the hill); on ground
+      // that falls away behind its top faster than it leans, set back into the hill until its top's back is in the
+      // ground: its foot goes under and its upper part stands as a step of the face
+      o.set(x, y, z).addScaledVector(u, -WALL * 0.5 * s).addScaledVector(f, out);
+      // and no wall stands over the brink it is under: its top comes down to the ground behind it
+      const over = o.y + u.y * WALL * s - zone.heightAt(x + u.x * WALL * 0.5 * s - h.x * 2.2 * s, z + u.z * WALL * 0.5 * s - h.z * 2.2 * s) - 0.5;
+      if (over > 0) o.y -= Math.min(over, WALL * 0.45 * s);
+      m.makeBasis(a, u, f);
+      q.setFromRotationMatrix(m);
+      m.compose(o, q, new THREE.Vector3(s, s, deep));
+      let hang = 0;
+      for (const end of [-1, 1]) hang = Math.max(hang, y + a.y * end * 3.6 * s - zone.heightAt(x + a.x * end * 3.6 * s + f.x * out, z + a.z * end * 3.6 * s + f.z * out));
+      return hang;
+    };
+    // (a wall turned to a joint's bearing whose end would hang out over the drop, a slab in the air, or stand in the
+    // Veil's falling water, lies along its own ground instead; and one that still stands in the water goes back
+    // into the face behind it)
+    if ((lay(yaw, 0) > 4.5 || (fall && inSheet(m, fall))) && yaw !== yaw0) {
+      yaw = yaw0;
+      lay(yaw, 0);
+    }
+    if (fall) for (let more = 0.8; more < 2.5 && inSheet(m, fall); more += 0.8) lay(yaw, more);
+    if (!wallClear(zone, m, keepOut)) continue;
     out.push({ kind, m, x, z });
     const kk = key(x, y, z);
     const list = grid.get(kk) ?? [];
-    list.push([x, y, z, gap]);
+    list.push([x, y, z, gap, yaw, lean]);
     grid.set(kk, list);
   }
   return out;
+}
+
+/** The Veil's lip and foot (src/world/water.ts). */
+export interface Fall { top: THREE.Vector3; foot: THREE.Vector3 }
+
+/**
+ * Whether a wall's front stands out through the Veil's falling water: the sheet leaves the lip level and falls as a
+ * thrown thing does to its foot, 1.4 m either side of its middle at the lip and 3.7 m at the foot (water.ts).
+ */
+export function inSheet(m: THREE.Matrix4, fall: Fall): boolean {
+  const dx = fall.foot.x - fall.top.x;
+  const dz = fall.foot.z - fall.top.z;
+  const land = Math.hypot(dx, dz) || 1;
+  const arc = Math.max(0.05, (fall.top.y - fall.foot.y) / (land * land));
+  const v = new THREE.Vector3();
+  for (let tx = -4; tx <= 4; tx++) {
+    for (let ty = 0; ty <= 8; ty++) {
+      v.set(tx, ty, 0.9).applyMatrix4(m);
+      // (under the lip the water lies on the face itself: a wall there is the rock it runs down)
+      if (v.y > fall.top.y - 1.5 || v.y < fall.foot.y) continue;
+      const along = ((v.x - fall.top.x) * dx + (v.z - fall.top.z) * dz) / land;
+      const across = ((v.x - fall.top.x) * dz - (v.z - fall.top.z) * dx) / land;
+      if (Math.abs(across) > 1.9 + 2.3 * Math.min(1, Math.max(0, along / land)) ** 1.5) continue;
+      if (along > Math.sqrt(Math.max(0, fall.top.y - v.y) / arc) + 0.3) return true;
+    }
+  }
+  return false;
 }
 
 /** The height of the steep band through a place: up and down its fall line while the ground is over 45 degrees. */
@@ -338,7 +433,7 @@ export class Cliffs {
     const phone = engine.quality.tier === 'phone';
     this.midIn = 55 * lod;
     this.nearIn = phone ? 0 : 20;
-    const walls = kit && kit['cliff-a'] ? cliffPlaces(zone, keepOut) : [];
+    const walls = kit && kit['cliff-a'] ? cliffPlaces(zone, keepOut, fall) : [];
     const scree = kit && kit['scree-a'] ? screePlaces(zone, keepOut, walls) : [];
     const mat = rockMaterial();
     const marks = rockMarks();
