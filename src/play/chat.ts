@@ -1,0 +1,321 @@
+// The chat (docs/V2-BUILD.md order 5.2; V2-PLAN 6, "Other riders"): the riders of the valley talk, in a short local
+// chat, about what is true right now: where the herd is, that a storm is building, that a call is up, what a call
+// left behind, that somebody just beat your time, the hour. On a phone that is one line that fades; on a desktop a
+// panel (the HUD's, order 4.7). A line is said only if it is true as it is said: each has its condition, asked of the
+// valley as it is in the frame it is said, and its words are made from that same valley.
+//
+// The riders' answers to a gesture (data/riders.ts `says`) are held to the same rule: an answer that claims something
+// of the hour, the road or the place is given only while that is so, and a plain one in its place otherwise.
+//
+// No three.js and no page: the game hands the valley in (ChatWorld) and says what comes back (Chat.onSay).
+// tests/chat.test.ts asks every line's condition both ways.
+
+import type { TimePhase } from '../game/contract.ts';
+import type { GestureKind } from '../game/data/riders.ts';
+import { POIS } from '../world/layout.ts';
+import { Calls, SIGN_RANGE } from './calls.ts';
+import { DAY, type RiderNow } from './valley-riders.ts';
+
+/** A race the player rode to the line today: what it was, his time and place, and the best who beat him. */
+export interface RaceDone {
+  id: string;
+  name: string;
+  /** the clock's day it was ridden */
+  day: number;
+  /** his time, s */
+  yours: number;
+  place: number;
+  /** the fastest rival over the line ahead of him (null: none was) */
+  beat: { name: string; time: number } | null;
+}
+
+/** A race as it ended for him: who of the rivals was over the line ahead of him, and the fastest of those. */
+export function raceDone(id: string, name: string, day: number, yours: number, place: number, rivals: ReadonlyArray<{ name: string; done: boolean; time?: number }>): RaceDone {
+  let beat: RaceDone['beat'] = null;
+  for (const r of rivals) {
+    if (!r.done || r.time === undefined || !(r.time < yours)) continue;
+    if (!beat || r.time < beat.time) beat = { name: r.name, time: r.time };
+  }
+  return { id, name, day, yours, place, beat };
+}
+
+/** The valley as it is this frame, as far as anybody can talk about it. */
+export interface ChatWorld {
+  hour: number;
+  /** the clock's day (logic.day) */
+  day: number;
+  phase: TimePhase;
+  player: { x: number; z: number };
+  /** the centre of the wild herd's grazing (null: no herd) */
+  herd: { x: number; z: number } | null;
+  /** the one storm cell (skylife Weather.cell) */
+  storm: { active: boolean; x: number; z: number; r: number; strength: number };
+  /** the call that is up (Calls.sign; null: none), by its quest id, where it is */
+  call: { id: string; x: number; z: number } | null;
+  /** what the valley keeps for a day (logic.kept) */
+  kept(key: string): string | undefined;
+  /** the last race he rode to the line (null: none) */
+  race: RaceDone | null;
+  /** water by this place (the river, the stream, the watering) */
+  nearWater(x: number, z: number): boolean;
+}
+
+export interface ChatLine {
+  id: string;
+  /** said before others that are true at the same time (the first in this list goes first) */
+  urgent?: boolean;
+  /** is it true now, said by this rider? */
+  when(w: ChatWorld, who: RiderNow): boolean;
+  /** the words, made from the same valley */
+  say(w: ChatWorld, who: RiderNow): string;
+}
+
+// ---------------------------------------------------------------- the facts the lines are made from
+
+const COMPASS = ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'];
+/** The way from one place to another, as a rider says it (x east, z south). */
+export function compass(fx: number, fz: number, tx: number, tz: number): string {
+  const a = Math.atan2(tx - fx, -(tz - fz));
+  return COMPASS[((Math.round(a / (Math.PI / 4)) % 8) + 8) % 8];
+}
+
+/** How far the herd may be from a named place and still be "near" it, m. */
+export const HERD_NEAR = 120;
+/** The kinds of place a rider names: not a secret, a door under the mounds, or a person's own yurt. */
+const TALKED_OF = new Set(['landmark', 'arena', 'den', 'vista', 'camp', 'activity', 'entrance']);
+/** The named place nearest a point (its edge), if one is within `within` m of it. */
+export function placeNear(x: number, z: number, within = HERD_NEAR): { id: string; name: string } | null {
+  let best: { id: string; name: string } | null = null;
+  let bd = within;
+  for (const p of POIS) {
+    if (!TALKED_OF.has(p.kind)) continue;
+    const d = Math.hypot(p.x - x, p.z - z) - p.r;
+    if (d < bd) {
+      bd = d;
+      best = { id: p.id, name: p.name };
+    }
+  }
+  return best;
+}
+
+const dist = (a: { x: number; z: number }, b: { x: number; z: number }): number => Math.hypot(a.x - b.x, a.z - b.z);
+/** A storm whose edge is this far off or less is "building" over there (beyond it, nobody can tell). */
+export const STORM_SEEN = 900;
+const stormHere = (w: ChatWorld, who: RiderNow): boolean => w.storm.active && w.storm.strength > 0.15 && dist(w.storm, who) <= w.storm.r;
+const stormComing = (w: ChatWorld, who: RiderNow): boolean =>
+  w.storm.active && w.storm.strength > 0.15 && dist(w.storm, who) > w.storm.r && dist(w.storm, who) - w.storm.r < STORM_SEEN;
+const raceToday = (w: ChatWorld): RaceDone | null => (w.race && w.race.day === w.day ? w.race : null);
+const s1 = (t: number): string => t.toFixed(1);
+const plural = (n: number, one: string, many: string): string => `${n} ${n === 1 ? one : many}`;
+
+/** What each call is, heard as it goes up, by its kind (calls.ts). */
+export const CALL_UP: Record<NonNullable<ReturnType<typeof Calls.kind>>, string> = {
+  wolves: 'Wolves at the flock! Hear the horn?',
+  stampede: 'The wild herd is running for the edge!',
+  caravan: 'Smoke on the Kings Road. The caravan is in trouble.',
+  storm: 'The foals are out and the weather is coming!',
+  procession: 'The crows are up over the dead. Keep your distance.',
+};
+
+/** What a call left behind (logic.kept `call:<id>`), by its kind and its result's head. */
+export const CALL_KEPT: Record<NonNullable<ReturnType<typeof Calls.kind>>, Record<string, (n: number) => string>> = {
+  wolves: { whole: () => 'The flock came through the wolves whole.', short: (n) => `The wolves took ${plural(n, 'lamb', 'lambs')} from the flock.` },
+  stampede: { turned: () => 'The wild herd was turned from the edge.', over: () => 'Horses went over the escarpment.' },
+  caravan: { through: () => 'The caravan got through on the Kings Road.', robbed: () => 'The caravan was robbed on the Kings Road.' },
+  storm: { in: () => 'Every foal was in before the storm.', out: (n) => `${plural(n, 'foal was', 'foals were')} out in the storm.` },
+  procession: {
+    followed: () => 'Somebody followed the dead to the end, unseen.',
+    seen: () => 'The dead saw somebody following them.',
+    lost: () => 'Nobody followed the dead to the end.',
+  },
+};
+/** The calls, by quest id, in the order their kept results are talked of. */
+export const CALL_IDS = ['hap_wolf_raid', 'hap_stampede', 'hap_caravan', 'hap_storm_front', 'hap_ghost_procession'];
+
+/** The first kept call result there are words for, and not of the call that is up now. */
+function keptCall(w: ChatWorld): { id: string; text: string } | null {
+  for (const id of CALL_IDS) {
+    if (w.call && w.call.id === id) continue;
+    const k = w.kept(`call:${id}`);
+    const kind = Calls.kind(id);
+    if (!k || !kind) continue;
+    const [head, n] = k.split(':');
+    const f = CALL_KEPT[kind][head];
+    if (f) return { id, text: f(Number(n) || 0) };
+  }
+  return null;
+}
+
+const raceHour = (who: RiderNow): number | null => (who.def.race === null ? null : DAY.race[who.def.race]);
+const HOUR_WORD: Record<number, string> = { 11: 'eleven', 15: 'three' };
+
+// ---------------------------------------------------------------- the lines
+
+export const CHAT_LINES: ChatLine[] = [
+  {
+    id: 'call-up', urgent: true,
+    when: (w, who) => !!w.call && !!Calls.kind(w.call.id) && dist(w.call, who) <= SIGN_RANGE,
+    say: (w) => CALL_UP[Calls.kind(w.call!.id)!],
+  },
+  {
+    id: 'storm-here', urgent: true,
+    when: stormHere,
+    say: () => 'The storm is on us. Keep the horses close.',
+  },
+  {
+    id: 'storm-coming',
+    when: stormComing,
+    say: (w, who) => `A storm is building to the ${compass(who.x, who.z, w.storm.x, w.storm.z)}.`,
+  },
+  {
+    id: 'race-beaten',
+    when: (w) => !!raceToday(w)?.beat,
+    say: (w, who) => {
+      const r = raceToday(w)!;
+      return r.beat!.name === who.def.name
+        ? `I beat your time on the ${r.name}: ${s1(r.beat!.time)} seconds.`
+        : `${r.beat!.name} beat your time on the ${r.name}: ${s1(r.beat!.time)} seconds.`;
+    },
+  },
+  {
+    id: 'race-won',
+    when: (w) => {
+      const r = raceToday(w);
+      return !!r && !r.beat && r.place === 1;
+    },
+    say: (w) => `You won the ${raceToday(w)!.name} in ${s1(raceToday(w)!.yours)} seconds, they say.`,
+  },
+  {
+    id: 'call-kept',
+    when: (w) => !!keptCall(w),
+    say: (w) => keptCall(w)!.text,
+  },
+  {
+    id: 'herd',
+    when: (w) => !!w.herd && !!placeNear(w.herd.x, w.herd.z),
+    say: (w) => `The wild herd is near ${placeNear(w.herd!.x, w.herd!.z)!.name}.`,
+  },
+  {
+    id: 'my-race',
+    when: (w, who) => {
+      const h = raceHour(who);
+      return h !== null && w.hour >= 6 && w.hour < h && (who.doing === 'board' || who.doing === 'work' || who.doing === 'to-work' || who.doing === 'water');
+    },
+    say: (w, who) => `I ride the sprint at ${HOUR_WORD[raceHour(who)!]}.`,
+  },
+  {
+    id: 'dawn',
+    when: (w) => w.phase === 'dawn',
+    say: () => 'Early yet. The dew is still on the grass.',
+  },
+  {
+    id: 'dusk',
+    when: (w, who) => w.phase === 'dusk' && who.doing !== 'fire',
+    say: () => 'The light is going. I am for the fire.',
+  },
+  {
+    id: 'fire',
+    when: (_w, who) => who.doing === 'fire',
+    say: () => 'Sit. The fire is warm.',
+  },
+];
+
+/** The first true line for this rider now, among those not `spent`. */
+export function lineFor(w: ChatWorld, who: RiderNow, spent: (key: string) => boolean = () => false): { id: string; text: string } | null {
+  for (const l of CHAT_LINES) {
+    if (!l.when(w, who)) continue;
+    const text = l.say(w, who);
+    if (spent(text)) continue;
+    return { id: l.id, text };
+  }
+  return null;
+}
+
+// ---------------------------------------------------------------- the riders' answers
+
+/**
+ * The answers (data/riders.ts `says`) that claim something, by `<rider>.<gesture>`: given only while it is true.
+ * The rest claim nothing a moment could make false ("Ride well.", "Mm.").
+ */
+export const ANSWER_CLAIM: Record<string, (w: ChatWorld, who: RiderNow) => boolean> = {
+  // "Peace to you. The water is good here."
+  'erzhan.greet': (w, who) => w.nearWater(who.x, who.z),
+  // "Ha! After noon, at the sprint." (his race is the afternoon's)
+  'erzhan.whip': (w, who) => raceHour(who) === 15 && w.hour >= 4 && w.hour < 15,
+  // "Salem! You ride early."
+  'baurzhan.greet': (w) => w.hour >= 4 && w.hour < 9,
+  // "Aqboz has heard you. Tomorrow." (his race, the morning's, is run)
+  'baurzhan.whip': (w, who) => raceHour(who) !== null && w.hour >= raceHour(who)!,
+  // "Salem. The road was quiet."
+  'serik.greet': (w) => !(w.call && w.call.id === 'hap_caravan') && w.kept('call:hap_caravan') !== 'robbed',
+  // "Peace. The mounds are quiet today."
+  'talgat.greet': (w) => !(w.call && w.call.id === 'hap_ghost_procession') && !w.kept('call:hap_ghost_procession'),
+  // "At my age? Ask me again before noon." (it is not noon yet)
+  'talgat.whip': (w) => w.hour >= 4 && w.hour < 12,
+  // "The sprint. Do not be late." (his race is still to come today)
+  'mukhtar.whip': (w, who) => raceHour(who) !== null && w.hour >= 4 && w.hour < raceHour(who)!,
+};
+
+/** What a rider says in place of an answer that would not be true now. */
+export const PLAIN_ANSWER: Record<GestureKind, string> = {
+  greet: 'Salem.',
+  thanks: 'Rakhmet.',
+  point: 'I see it.',
+  whip: 'Ha! Another day.',
+};
+
+/** A rider's answer to a gesture, true as it is said. */
+export function answerLine(w: ChatWorld, who: RiderNow, kind: GestureKind): string {
+  const claim = ANSWER_CLAIM[`${who.def.id}.${kind}`];
+  return !claim || claim(w, who) ? who.def.says[kind] : PLAIN_ANSWER[kind];
+}
+
+// ---------------------------------------------------------------- the chat
+
+/** How near a rider must be to be heard talking, m. */
+export const CHAT_REACH = 45;
+/** Seconds between lines; an urgent one (a call, the storm on us) may come sooner. */
+export const CHAT_GAP = 24;
+export const CHAT_GAP_URGENT = 6;
+/** The same words are not said again within this, s. */
+export const CHAT_AGAIN = 300;
+
+/** Who says what, and when: the nearest rider in reach says the first true line he has not said lately. */
+export class Chat {
+  onSay: ((who: string, text: string) => void) | null = null;
+  /** seconds since the last line */
+  private quiet = CHAT_GAP;
+  private t = 0;
+  /** the words said, and when */
+  private said = new Map<string, number>();
+
+  /** The line said, if one was (for tests and tools). */
+  update(dt: number, w: ChatWorld, riders: readonly RiderNow[]): { who: string; id: string; text: string } | null {
+    this.t += dt;
+    this.quiet += dt;
+    if (this.quiet < CHAT_GAP_URGENT) return null;
+    let who: RiderNow | null = null;
+    let bd = CHAT_REACH;
+    for (const n of riders) {
+      if (!n.present || n.doing === 'race' || n.doing === 'start' || n.doing === 'away') continue;
+      const d = dist(n, w.player);
+      if (d < bd) {
+        bd = d;
+        who = n;
+      }
+    }
+    if (!who) return null;
+    const spent = (text: string): boolean => {
+      const at = this.said.get(text);
+      return at !== undefined && this.t - at < CHAT_AGAIN;
+    };
+    const line = lineFor(w, who, spent);
+    if (!line) return null;
+    const urgent = CHAT_LINES.find((l) => l.id === line.id)!.urgent;
+    if (!urgent && this.quiet < CHAT_GAP) return null;
+    this.quiet = 0;
+    this.said.set(line.text, this.t);
+    this.onSay?.(who.def.name, line.text);
+    return { who: who.def.name, id: line.id, text: line.text };
+  }
+}

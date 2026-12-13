@@ -46,7 +46,8 @@ import type { StagedJob } from './corner-job.ts';
 import type { StagedFlock } from './flock-job.ts';
 import { CornerSound, Hoofbeats, groundOf, warn, type Ground as HoofGround } from './corner-sound.ts';
 import { StorySound, footGround, footSound, swingSound } from './opening-sound.ts';
-import { RideSound, SignSound, VALLEY_BEDS, scoreTheme, valleyAir, voiceAnswer } from './valley-sound.ts';
+import { RideSound, SignSound, VALLEY_BEDS, scoreTheme, signWhere, valleyAir, voiceAnswer } from './valley-sound.ts';
+import { Chat, answerLine, raceDone, type ChatWorld, type RaceDone } from './chat.ts';
 import { Twins, type TwinKind } from '../ui/twins.ts';
 import { stanceFor } from '../game/data/stances.ts';
 import { waymark } from './waymark.ts';
@@ -112,6 +113,10 @@ export class Game {
   private story!: StorySound;
   /** the sign of the call that is up, heard from three hundred metres (order 5.13b) */
   private signSound!: SignSound;
+  /** the riders' chat (order 5.2): what is true now, said by the nearest; and the last race he rode to the line */
+  private readonly chat = new Chat();
+  private lastRace: RaceDone | null = null;
+  private chatWorld: ChatWorld | null = null;
   private fireT = 0;
   private readonly fireGain = [0, 0, 0, 0];
   private thicket = 0;
@@ -486,6 +491,10 @@ export class Game {
       onFinish: (r) => {
         const def = this.logic.data.activities[r.activity];
         this.rideViews.finish(r, def?.name ?? 'Finish', r.activity === 'kokpar');
+        // the valley talks of it today: who of the rivals was over the line ahead of him (chat.ts)
+        if (r.activity !== 'kokpar' && this.riding.rivals.length) {
+          this.lastRace = raceDone(r.activity, def?.name ?? r.activity, this.logic.day, r.score, r.place, this.riding.rivals);
+        }
         rideSound.onFinish(r);
       },
       onAbort: (_id, reason) => {
@@ -616,6 +625,9 @@ export class Game {
     engine.scene.add(this.riders.group);
     this.pin = new MapPin(engine.scene, this.logic, (x, z) => world.ground(x, z));
     this.riders.onSay = (who, text) => this.hud.say(who, text);
+    // the riders talk of what is true now, and answer a gesture only with what is true now (chat.ts)
+    this.chat.onSay = (who, text) => this.hud.say(who, text);
+    this.riders.sim.answerLine = (who, kind) => answerLine(this.chatNow(), who, kind);
     this.cast = new Cast(engine, (x, z) => world.ground(x, z));
     // order 2.9: the corner's people and animals as bodies, only when asked for (?cast=corner)
     if (this.params.get('cast') === 'corner') {
@@ -1258,6 +1270,29 @@ export class Game {
     }, 600);
   }
 
+  /** The valley as it is this frame, for the chat (chat.ts): the clock, the herd, the storm, the call, the last race. */
+  private chatNow(): ChatWorld {
+    const w = (this.chatWorld ??= {
+      hour: 0, day: 0, phase: 'day', player: { x: 0, z: 0 }, herd: null, storm: this.weather.cell, call: null,
+      kept: (key) => this.logic.kept(key), race: null,
+      nearWater: (x, z) => braidDist(x, z) < 30 || streamDist(x, z) < 12,
+    });
+    const sky = this.world.sky;
+    w.hour = sky.hour;
+    w.day = this.logic.day;
+    w.phase = sky.phase;
+    w.player.x = this.player.pos.x;
+    w.player.z = this.player.pos.z;
+    const herd = this.riding.herd;
+    w.herd = herd.n > 0 ? { x: herd.cx, z: herd.cz } : null;
+    w.storm = this.weather.cell;
+    const sign = this.calls.sign;
+    const at = sign ? signWhere(sign, this.calls.on) : null;
+    w.call = sign && at ? { id: sign.id, x: at.x, z: at.z } : null;
+    w.race = this.lastRace;
+    return w;
+  }
+
   /**
    * The player makes a gesture (order 5.1), and the rider it is to answers. A greeting with no rider named, beside
    * the horse's neck on foot or up at a stand, is a pat (order 2.8a).
@@ -1774,6 +1809,8 @@ export class Game {
     this.people.update(dt, player.pos.x, player.pos.y, player.pos.z, engine.camera.position);
     this.pin.update(dt, player.pos.x, player.pos.z, engine.camera.position);
     this.riders.update(dt, world.sky.hour, player.pos.x, player.pos.y, player.pos.z, engine.camera.position);
+    // the nearest rider says what is true now; nobody talks over a conversation or under the mounds
+    if (!this.director.dialogue && player.room === '') this.chat.update(rawDt, this.chatNow(), this.riders.sim.now);
     if (this.job) this.updateJob(dt);
     if (this.flock) this.updateFlock(dt);
     this.cornerSound?.update(dt);

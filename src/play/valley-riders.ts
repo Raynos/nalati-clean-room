@@ -652,6 +652,8 @@ export class ValleyRiders {
   private free: Array<Free | null>;
   /** a rider held at a place (the board of the ten, a test): standing there, in the saddle or on foot */
   private pins: Array<{ x: number; z: number; yaw: number; mounted: boolean } | null> = RIDERS.map(() => null);
+  /** His answer to a gesture as it is true now (chat.ts answerLine, order 5.2); none: his own words as written. */
+  answerLine: ((who: RiderNow, kind: GestureKind) => string) | null = null;
 
   /** their days being laid over open ground a frame at a time (lay), and days laid and waiting to be taken up */
   private laying: { i: number; g: Generator<void, Leg[]> } | null = null;
@@ -822,7 +824,7 @@ export class ValleyRiders {
       }
     }
     if (!pick || dry) return pick;
-    pick.answer = { kind, line: pick.def.says[kind], t: 0 };
+    pick.answer = { kind, line: this.answerLine?.(pick, kind) ?? pick.def.says[kind], t: 0 };
     return pick;
   }
 
