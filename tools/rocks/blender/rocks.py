@@ -8,6 +8,19 @@
 # Colour: r how open the place is to the sky (1 open, 0 in a crease), g the tone of the bed it lies in, b how far
 # it is an edge that stands out (the lit lip of a bed, the arris of a fracture), a 255.
 # A rock is about 2 m across at scale 1 (x and z in -1..1), its top near y 0.9, its bed at y -0.35 (sunk).
+#
+# The cliffs (the bible 5.13): three walls of bedded stone for the zone's steep faces (src/world/cliffs.ts), each
+# 8 m across (x -4..4) and 8 m up (y 0..8), its face toward +z and its back at z -2.6 (the back and the bottom are
+# cut away: they are in the hill). Beds 0.4 to 1.1 m thick and now and then a massive one of 1.4 to 2.4 m, each
+# standing out or set back on its own (±0.45 m), split into blocks by three to five joints that run up through
+# the beds; a block's face leans and skews, one in ten has fallen out (an alcove); the blocks are joined into one
+# solid by a voxel remesh (8 cm), worn round, weathered by noise, and the whole face bows in and out over metres.
+# The face steps: ledges where a bed stands out under one set back. They are written as marks (the header's
+# `marks`), where the game sets a tuft of grass.
+# The tuft: a few blades, colour a 0 (the game paints it as grass; r the light at the blade, g how far up it).
+# The scree: two patches of loose stones (4 m across), lying on y 0, for the slopes under the rock.
+# The near level of every piece goes into its own file (rocks-near.bin beside rocks.bin): only the desktop draws
+# it (the load budget, docs/FEEL.md).
 import json
 import math
 import os
@@ -34,6 +47,10 @@ ROCKS = [
 ]
 # triangles at each level
 LEVELS = [('near', 1600), ('mid', 360), ('far', 72)]
+# name, seed, dip (m a metre across)
+CLIFFS = [('cliff-a', 51, 0.05), ('cliff-b', 67, -0.07), ('cliff-c', 83, 0.0)]
+CLIFF_LEVELS = [('near', 5000), ('mid', 900), ('far', 140)]
+SCREES = [('scree-a', 91, 2.0, 2.0), ('scree-b', 97, 1.5, 2.6)]
 
 
 def say(*a):
@@ -140,7 +157,8 @@ def level(src, colours, tris):
     ob.data = src.data.copy()
     ob.name = src.name + '_' + str(tris)
     bpy.context.collection.objects.link(ob)
-    have = len(ob.data.polygons) * 1.0
+    # (in triangles: a remeshed source is quads)
+    have = sum(len(p.vertices) - 2 for p in ob.data.polygons) * 1.0
     if tris < have:
         md = ob.modifiers.new('dec', 'DECIMATE')
         md.ratio = tris / have
@@ -183,7 +201,228 @@ def level(src, colours, tris):
     return dict(pos=pos, nor=nor, col=col, idx=idx)
 
 
-def write(meshes):
+def sky_colours(bm, reach, floor_y, tone_of, lip_of=None):
+    """r the sky's view (rays over the hemisphere), g a tone, b how far the place stands out."""
+    tree = BVHTree.FromBMesh(bm)
+    dirs = []
+    for i in range(24):
+        z = (i + 0.5) / 24
+        r = math.sqrt(1 - z * z)
+        a = i * 2.39996
+        dirs.append(Vector((r * math.cos(a), z, r * math.sin(a))))
+    out = {}
+    for v in bm.verts:
+        n = v.normal
+        t = n.orthogonal().normalized()
+        bt = n.cross(t)
+        o = v.co + n * 0.02
+        free = 0
+        for d in dirs:
+            w = t * d.x + n * d.y + bt * d.z
+            hit = tree.ray_cast(o, w, reach)
+            if hit[0] is None and o.y + w.y * reach * 0.5 > floor_y:
+                free += 1
+        nb = [e.other_vert(v).co for e in v.link_edges]
+        mean = sum(nb, Vector()) / max(1, len(nb))
+        conv = (v.co - mean).dot(n)
+        lip = lip_of(v) if lip_of else 0.0
+        out[v.index] = (free / len(dirs), tone_of(v), max(0.0, min(1.0, conv * 30.0 + lip)))
+    return out
+
+
+def cliff(name, seed, dip):
+    """A wall of bedded stone: strata of blocks, joined into one solid by a voxel remesh, then weathered."""
+    rng = random.Random(seed)
+    W, H, D = 8.0, 8.0, 2.6
+    layers = []
+    y = -0.4
+    while y < H + 0.3:
+        # beds thin and thick: now and then a massive one
+        t = rng.uniform(1.4, 2.4) if rng.random() < 0.3 else rng.uniform(0.4, 1.1)
+        layers.append((y, y + t, rng.uniform(-0.45, 0.45)))
+        y += t
+    # the joints: a few cracks that run up through several beds, wandering a little, not a brick's bond
+    joints = []
+    for k in range(rng.randint(3, 5)):
+        x0 = rng.uniform(-W / 2, W / 2)
+        joints.append([x0 + rng.uniform(-0.25, 0.25) for _ in layers])
+    bm = bmesh.new()
+    fronts = []
+    for li, (y0, y1, lout) in enumerate(layers):
+        cuts = sorted(j[li] for j in joints if rng.random() < 0.65)
+        edges = [-W / 2 - 0.6] + [c for c in cuts if -W / 2 - 0.3 < c < W / 2 + 0.3] + [W / 2 + 0.6]
+        row = []
+        for x0, x1 in zip(edges[:-1], edges[1:]):
+            gap = rng.uniform(0.08, 0.2)
+            x1 = x1 - gap
+            if x1 - x0 < 0.3:
+                continue
+            front = lout + rng.uniform(-0.25, 0.25)
+            # now and then a block has fallen out of the face: an alcove
+            if rng.random() < 0.1:
+                front -= rng.uniform(0.5, 1.0)
+            # each block's face leans: its top set back or hanging out a little, one end standing proud of the other
+            lean = rng.uniform(-0.45, 0.2)
+            skew = rng.uniform(-0.3, 0.3)
+            a, b = y0 + x0 * dip, y1 + x0 * dip
+            c, d = y0 + x1 * dip, y1 + x1 * dip
+            vs = [bm.verts.new(p) for p in [(x0, a, -D), (x1, c, -D), (x1, d, -D), (x0, b, -D),
+                                             (x0, a, front - skew), (x1, c, front + skew), (x1, d, front + skew + lean), (x0, b, front - skew + lean)]]
+            for f in [(0, 1, 2, 3), (4, 7, 6, 5), (0, 4, 5, 1), (3, 2, 6, 7), (0, 3, 7, 4), (1, 5, 6, 2)]:
+                bm.faces.new([vs[i] for i in f])
+            row.append((x0, x1, front + lean * 0.5))
+        fronts.append(row)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    me = bpy.data.meshes.new(name)
+    bm.to_mesh(me)
+    bm.free()
+    ob = bpy.data.objects.new(name, me)
+    bpy.context.collection.objects.link(ob)
+    bpy.context.view_layer.objects.active = ob
+    for o in bpy.context.selected_objects:
+        o.select_set(False)
+    ob.select_set(True)
+    md = ob.modifiers.new('remesh', 'REMESH')
+    md.mode = 'VOXEL'
+    md.voxel_size = 0.08
+    md.adaptivity = 0.0
+    bpy.ops.object.modifier_apply(modifier=md.name)
+    # the arrises worn round a little
+    md = ob.modifiers.new('smooth', 'SMOOTH')
+    md.factor = 0.6
+    md.iterations = 3
+    bpy.ops.object.modifier_apply(modifier=md.name)
+    bm = bmesh.new()
+    bm.from_mesh(ob.data)
+    bm.normal_update()
+    def layer_at(co):
+        yy = co.y - co.x * dip
+        for li, (y0, y1, _) in enumerate(layers):
+            if yy < y1:
+                return li, (yy - y0) / (y1 - y0)
+        return len(layers) - 1, 1.0
+    # weathering: the arrises chipped and rounded, the faces rippled, more on the front than the beds
+    for v in bm.verts:
+        p = v.co
+        w = noise.fractal(p * 1.7 + Vector((seed, 0, 0)), 0.55, 2.1, 4)
+        w1 = noise.noise(p * 0.45 + Vector((0, 0, seed)))
+        w2 = noise.noise(p * 6.0 + Vector((0, seed, 0)))
+        # and the whole face bows in and out over metres, so no two walls meet on one plane
+        bow = noise.noise(Vector((p.x * 0.16, p.y * 0.16, seed * 0.37))) * 0.7
+        v.co = p + v.normal * (w * 0.1 + w1 * 0.16 + w2 * 0.022) + Vector((0, 0, bow))
+    bm.normal_update()
+    # the back and the bottom are in the hill: cut away
+    gone = [f for f in bm.faces if (f.normal.z < -0.6 and f.calc_center_median().z < -D + 0.5) or (f.normal.y < -0.8 and f.calc_center_median().y < 0.0) or f.calc_center_median().z < -D + 0.2]
+    bmesh.ops.delete(bm, geom=gone, context='FACES')
+    loose = [v for v in bm.verts if not v.link_faces]
+    bmesh.ops.delete(bm, geom=loose, context='VERTS')
+    bm.normal_update()
+    tones = {li: hash1(li + 400, seed) for li in range(len(layers))}
+    def lip(v):
+        li, f = layer_at(v.co)
+        return max(0.0, (f - 0.82) / 0.18) * 0.6 * max(0.0, v.normal.y)
+    colours = sky_colours(bm, 2.5, -1.0, lambda v: tones[layer_at(v.co)[0]], lip)
+    bm.to_mesh(ob.data)
+    bm.free()
+    # the ledges: where a bed stands out under one set back, a tuft can grow on it
+    marks = []
+    for li in range(len(fronts) - 1):
+        y1 = layers[li][1]
+        if y1 < 0.3 or y1 > H - 0.2:
+            continue
+        for x0, x1, f0 in fronts[li]:
+            xm = (x0 + x1) / 2
+            above = [f for a0, a1, f in fronts[li + 1] if a0 <= xm <= a1]
+            if above and f0 - above[0] > 0.3 and rng.random() < 0.7:
+                marks.append((round(xm + rng.uniform(-0.3, 0.3), 3), round(y1 + xm * dip, 3), round((f0 + above[0]) / 2 + 0.05, 3)))
+    return ob, colours, marks
+
+
+def tuft(seed):
+    """A tuft of grass for a ledge: nine blades from one root, leaning out. Colour a 0: the game paints it."""
+    rng = random.Random(seed)
+    bm = bmesh.new()
+    cols = []
+    for i in range(9):
+        a = i * 2.39996 + rng.uniform(-0.3, 0.3)
+        r0 = rng.uniform(0.0, 0.07)
+        h = rng.uniform(0.22, 0.42)
+        lean = rng.uniform(0.12, 0.3)
+        w = rng.uniform(0.025, 0.04)
+        bx, bz = math.cos(a), math.sin(a)
+        tx, tz = -bz, bx
+        base = Vector((bx * r0, 0.0, bz * r0))
+        mid = base + Vector((bx * lean * 0.4, h * 0.6, bz * lean * 0.4))
+        tip = base + Vector((bx * lean, h, bz * lean))
+        vs = [bm.verts.new(base + Vector((tx * w, 0, tz * w))), bm.verts.new(base - Vector((tx * w, 0, tz * w))),
+              bm.verts.new(mid - Vector((tx * w * 0.7, 0, tz * w * 0.7))), bm.verts.new(mid + Vector((tx * w * 0.7, 0, tz * w * 0.7))), bm.verts.new(tip)]
+        for f in [(0, 1, 2, 3), (3, 2, 4)]:
+            bm.faces.new([vs[k] for k in f])
+        for k, v in enumerate(vs):
+            up = v.co.y / max(h, 1e-3)
+            cols.append((v, (0.4 + 0.6 * up, up, rng.random())))
+    bm.normal_update()
+    pos, nor, col, idx = [], [], [], []
+    vi = {}
+    for v, c in cols:
+        vi[v] = len(pos)
+        pos.append(tuple(v.co))
+        n = Vector((v.co.x, 0.6, v.co.z)).normalized()
+        nor.append(tuple(n))
+        col.append(tuple(int(round(x * 255)) for x in c) + (0,))
+    for f in bm.faces:
+        ids = [vi[v] for v in f.verts]
+        for k in range(1, len(ids) - 1):
+            idx += [ids[0], ids[k], ids[k + 1]]
+    bm.free()
+    return dict(pos=pos, nor=nor, col=col, idx=idx)
+
+
+def scree(name, seed, rx, rz, lv):
+    """Loose stones lying on a slope's floor (y 0), denser at the middle; the level sets how many and how fine."""
+    rng = random.Random(seed)
+    stones = []
+    for i in range(70):
+        u = rng.random() ** 0.7
+        a = rng.random() * math.tau
+        x, z = math.cos(a) * u * rx, math.sin(a) * u * rz
+        size = 0.07 + 0.38 * rng.random() ** 2.6 * (1.0 - 0.6 * u)
+        stones.append((size, x, z, rng.random() * math.tau, rng.uniform(0.45, 0.75), rng.random()))
+    stones.sort(reverse=True)
+    keep = {'near': stones, 'mid': [s for s in stones if s[0] > 0.14], 'far': stones[:6]}[lv]
+    bm = bmesh.new()
+    tone = {}
+    for k, (size, x, z, rot, flat, t) in enumerate(keep):
+        sub = 2 if (lv == 'near' and size > 0.18) else (1 if lv != 'far' else 0)
+        g = bmesh.new()
+        bmesh.ops.create_icosphere(g, subdivisions=sub, radius=1.0)
+        for v in g.verts:
+            d = v.co.normalized()
+            j = 1.0 + noise.noise(d * 1.6 + Vector((k * 3.1, seed, 0))) * 0.3
+            p = Vector((d.x * j, d.y * j * flat, d.z * j * (0.7 + 0.3 * t)))
+            p = Vector((p.x * math.cos(rot) - p.z * math.sin(rot), p.y, p.x * math.sin(rot) + p.z * math.cos(rot)))
+            v.co = p * size + Vector((x, size * flat * 0.45, z))
+        m = bpy.data.meshes.new('s')
+        g.to_mesh(m)
+        g.free()
+        n0 = len(bm.verts)
+        bm.from_mesh(m)
+        bpy.data.meshes.remove(m)
+        for v in list(bm.verts)[n0:]:
+            tone[v.index] = t
+    bm.verts.index_update()
+    bm.normal_update()
+    tone = {v.index: tone.get(v.index, 0.5) for v in bm.verts}
+    colours = sky_colours(bm, 0.8, -0.05, lambda v: tone[v.index])
+    me = bpy.data.meshes.new(name + '_' + lv)
+    bm.to_mesh(me)
+    bm.free()
+    ob = bpy.data.objects.new(name + '_' + lv, me)
+    bpy.context.collection.objects.link(ob)
+    return ob, colours
+
+
+def pack(meshes):
     header = []
     blobs = []
     off = 0
@@ -199,15 +438,26 @@ def write(meshes):
         blob = p + nr + c + i + b'\0' * pad
         blobs.append(blob)
         off += len(blob)
-    hj = json.dumps(dict(rocks=header)).encode()
+    return header, blobs
+
+
+def write_file(path, meshes, marks=None):
+    header, blobs = pack(meshes)
+    hj = json.dumps(dict(rocks=header, **({'marks': marks} if marks else {}))).encode()
     hj += b' ' * ((4 - len(hj) % 4) % 4)
-    os.makedirs(os.path.dirname(os.path.abspath(OUT)), exist_ok=True)
-    with open(OUT, 'wb') as f:
+    os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
+    with open(path, 'wb') as f:
         f.write(struct.pack('<I', len(hj)))
         f.write(hj)
         for b in blobs:
             f.write(b)
-    say('wrote', OUT, sum(len(b) for b in blobs) + len(hj) + 4, 'bytes')
+    say('wrote', path, sum(len(b) for b in blobs) + len(hj) + 4, 'bytes')
+
+
+def write(meshes, marks):
+    # the near level, which only the desktop draws, in a file of its own
+    write_file(OUT, [m for m in meshes if m[1] != 'near'], marks)
+    write_file(OUT.replace('.bin', '-near.bin'), [m for m in meshes if m[1] == 'near'])
 
 
 if __name__ == '__main__':
@@ -219,6 +469,24 @@ if __name__ == '__main__':
             m = level(ob, colours, tris)
             meshes.append((spec[0], lv, m))
             say(spec[0], lv, len(m['idx']) // 3, 'tris', len(m['pos']), 'verts')
-    write(meshes)
+    marks = {}
+    for name, seed, dip in CLIFFS:
+        ob, colours, mk = cliff(name, seed, dip)
+        marks[name] = mk
+        say(name, 'source', len(ob.data.polygons), 'faces,', len(mk), 'ledge marks')
+        for lv, tris in CLIFF_LEVELS:
+            m = level(ob, colours, tris)
+            meshes.append((name, lv, m))
+            say(name, lv, len(m['idx']) // 3, 'tris', len(m['pos']), 'verts')
+    t = tuft(5)
+    meshes.append(('tuft', 'mid', t))
+    say('tuft mid', len(t['idx']) // 3, 'tris')
+    for name, seed, rx, rz in SCREES:
+        for lv, _ in LEVELS:
+            ob, colours = scree(name, seed, rx, rz, lv)
+            m = level(ob, colours, 10 ** 9)
+            meshes.append((name, lv, m))
+            say(name, lv, len(m['idx']) // 3, 'tris', len(m['pos']), 'verts')
+    write(meshes, marks)
     if BLEND:
         bpy.ops.wm.save_as_mainfile(filepath=BLEND)

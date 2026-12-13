@@ -6,19 +6,27 @@
 // far it stands out (a bed's lip, a fracture's arris).
 //
 // Where they stand: the boulders and the talus are the flora's (src/world/flora.ts, its rock scatter); the outcrops,
-// runs of blocks standing out of the zone's rock walls (5.6), are placed here (outcrops).
+// runs of blocks standing out of the zone's rock walls (5.6), are placed here (outcrops); the cliffs over 60 degrees
+// and the scree below the rock are src/world/cliffs.ts's (5.13), from the same file.
+// The file is two: rocks.bin, the middle and far builds and the ledges' marks, which every tier loads; and
+// rocks-near.bin, the full builds, which only the desktop fetches (the phone draws no near rock).
 
 import * as THREE from 'three';
 import { GLSL_COMMON, GLSL_LIGHT, GLSL_SHADOW, globalUniforms } from '../gfx/globals.ts';
 import { groundMaps } from './ground-paint.ts';
 import { type Zone, newSurface } from './layout.ts';
 import { hash2 } from '../core/math.ts';
+import { pickQuality } from '../core/engine.ts';
 
 export type RockLevel = 'near' | 'mid' | 'far';
 export const ROCK_NAMES = ['boulder', 'block', 'slab'] as const;
-export type RockKit = Record<(typeof ROCK_NAMES)[number], Record<RockLevel, THREE.BufferGeometry>>;
+/** Every piece in the file by name (the rocks, the cliffs' walls, the scree, the ledges' tuft), each at its levels. */
+export type RockKit = Record<(typeof ROCK_NAMES)[number], Record<RockLevel, THREE.BufferGeometry>> & Record<string, Record<RockLevel, THREE.BufferGeometry> | undefined>;
+/** A wall's ledges, in the wall's own frame (x along, y up, z out): where a tuft of grass grows. */
+export type RockMarks = Record<string, Array<[number, number, number]>>;
 
 let kit: RockKit | null = null;
+let marks: RockMarks = {};
 let loading: Promise<RockKit | null> | null = null;
 
 /** The rocks, once loadRockKit has fetched them (null before, or where there is no file: the old rocks stand). */
@@ -37,12 +45,18 @@ interface Head {
   idx: number;
 }
 
-/** Read the rocks' file (tools/rocks/blender/rocks.py writes it). */
-export function parseRocks(buf: ArrayBuffer): RockKit {
+/** The walls' ledges (with the kit). */
+export function rockMarks(): RockMarks {
+  return marks;
+}
+
+/** Read the rocks' file (tools/rocks/blender/rocks.py writes it), into `into` if given. */
+export function parseRocks(buf: ArrayBuffer, into?: RockKit): RockKit {
   const hl = new DataView(buf).getUint32(0, true);
-  const head = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, hl))) as { rocks: Head[] };
+  const head = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, hl))) as { rocks: Head[]; marks?: RockMarks };
+  if (head.marks) marks = head.marks;
   const base = 4 + hl;
-  const out = {} as RockKit;
+  const out = into ?? ({} as RockKit);
   for (const h of head.rocks) {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(buf.slice(base + h.pos, base + h.pos + h.verts * 12)), 3));
@@ -50,20 +64,41 @@ export function parseRocks(buf: ArrayBuffer): RockKit {
     g.setAttribute('aColor', new THREE.BufferAttribute(new Uint8Array(buf.slice(base + h.col, base + h.col + h.verts * 4)), 4, true));
     g.setIndex(new THREE.BufferAttribute(new Uint16Array(buf.slice(base + h.idx, base + h.idx + h.tris * 6)), 1));
     g.computeBoundingSphere();
-    const name = h.name as (typeof ROCK_NAMES)[number];
-    (out[name] ??= {} as Record<RockLevel, THREE.BufferGeometry>)[h.level] = g;
+    (out[h.name] ??= {} as Record<RockLevel, THREE.BufferGeometry>)[h.level] = g;
   }
   return out;
 }
 
-/** Fetch the rocks (public/rocks/rocks.bin) before the world is built. */
-export function loadRockKit(): Promise<RockKit | null> {
-  loading ??= Promise.resolve()
-    .then(() => fetch(`${import.meta.env?.BASE_URL ?? '/'}rocks/rocks.bin`))
-    .then(async (res) => (res.ok ? parseRocks(await res.arrayBuffer()) : null))
+/**
+ * Fetch the rocks (public/rocks/rocks.bin) before the world is built, and on the desktop their full builds
+ * (rocks-near.bin). Without the full builds a piece's near level is its middle one.
+ */
+export function loadRockKit(near = typeof location === 'undefined' || pickQuality().tier !== 'phone'): Promise<RockKit | null> {
+  const get = (f: string): Promise<ArrayBuffer | null> =>
+    fetch(`${import.meta.env?.BASE_URL ?? '/'}rocks/${f}`)
+      .then((res) => (res.ok ? res.arrayBuffer() : null))
+      .catch(() => null);
+  loading ??= Promise.all([get('rocks.bin'), near ? get('rocks-near.bin') : Promise.resolve(null)])
+    .then(([buf, nearBuf]) => {
+      if (!buf) return null;
+      const k = parseRocks(buf);
+      if (nearBuf) parseRocks(nearBuf, k);
+      for (const lv of Object.values(k)) if (lv && !lv.near) lv.near = lv.mid;
+      return k;
+    })
     .catch(() => null)
     .then((k) => (kit = k));
   return loading;
+}
+
+// where the Veil falls: the wall under it is wet (set when the water is built)
+const WET_TOP = new THREE.Vector3(0, -9999, 0);
+const WET_FOOT = new THREE.Vector3(0, -9999, 0);
+
+/** The Veil's lip and foot (src/world/water.ts): the stone below and beside the line between them is wet. */
+export function setWetFall(top: THREE.Vector3, foot: THREE.Vector3): void {
+  WET_TOP.copy(top);
+  WET_FOOT.copy(foot);
 }
 
 /** The rocks' paint: dark quiet stone in three colours by the mottle, its beds' tones, lichen, moss on the tops. */
@@ -73,6 +108,8 @@ export function rockMaterial(): THREE.ShaderMaterial {
     uniforms: {
       ...globalUniforms(),
       uSoilTex: { value: groundMaps.soil },
+      uWetTop: { value: WET_TOP },
+      uWetFoot: { value: WET_FOOT },
     },
     vertexShader: /* glsl */ `
       ${GLSL_COMMON}
@@ -101,6 +138,8 @@ export function rockMaterial(): THREE.ShaderMaterial {
       ${GLSL_SHADOW}
       ${GLSL_LIGHT}
       uniform sampler2D uSoilTex;
+      uniform vec3 uWetTop;
+      uniform vec3 uWetFoot;
       varying vec3 vWorld;
       varying vec3 vNormal;
       varying vec4 vColor;
@@ -145,6 +184,22 @@ export function rockMaterial(): THREE.ShaderMaterial {
         float bn = sM.r;
         float snowLine = smoothstep(96.0, 124.0, vWorld.y + (bn - 0.5) * 30.0);
         alb = mix(alb, hex(244., 247., 255.), snowLine * smoothstep(0.35, 0.65, N.y + (bn - 0.5) * 0.4));
+        // streaks down a face where the rain runs off the ledges: the soil tile read long and thin down the face
+        float steep = 1.0 - smoothstep(0.35, 0.7, abs(N.y));
+        vec2 hz = normalize(N.xz + vec2(1e-4));
+        float along = dot(vWorld.xz, vec2(-hz.y, hz.x));
+        float sr = texture2D(uSoilTex, vec2(along * 0.31, vWorld.y * 0.012 + along * 0.02)).r;
+        float streak = smoothstep(0.5, 0.78, sr) * steep;
+        // and under the Veil the wall is wet through: dark, and where it is wettest the stone shines
+        vec2 fl = uWetFoot.xz - uWetTop.xz;
+        float ft = clamp(dot(vWorld.xz - uWetTop.xz, fl) / max(dot(fl, fl), 1e-3), 0.0, 1.0);
+        float fd = length(vWorld.xz - (uWetTop.xz + fl * ft));
+        float wet = (1.0 - smoothstep(2.5, 9.0, fd + (sM.r - 0.5) * 4.0)) * (1.0 - smoothstep(uWetTop.y, uWetTop.y + 2.0, vWorld.y));
+        // (in the spray the streaks run close and dark: the stone between them only damp)
+        float wetK = max(wet * mix(0.55, 1.0, smoothstep(0.35, 0.6, sr)), streak * 0.45);
+        alb = mix(alb, alb * vec3(0.26, 0.29, 0.28), wetK);
+        // green-black where it never dries, at the edge of the spray
+        alb = mix(alb, hex(34., 44., 34.), wet * smoothstep(0.3, 0.7, sF.r) * 0.45);
         // the stone's grain: the fine read's height as relief, on the desktop's tier only
         float grain = (sF.g * 0.03 + sM.g * 0.08) * uDetail;
         vec3 Nm = nrmHeight(N, vWorld, grain, 1.0);
@@ -152,7 +207,7 @@ export function rockMaterial(): THREE.ShaderMaterial {
         s.shadow = cloudShadow(vWorld) * sunShadow(vWorld + N * 0.06, dot(N, uSunDir));
         s.ao = mix(0.35, 1.0, vColor.r);
         // dry rock 0.9; moss a touch softer
-        s.rough = mix(0.9, 0.95, moss);
+        s.rough = mix(mix(0.9, 0.95, moss), 0.38, wet * (0.6 + 0.4 * streak));
         vec3 col = lightSurface(s, vWorld);
         gl_FragColor = vec4(applyHaze(col, vWorld), 1.0);
       }`,

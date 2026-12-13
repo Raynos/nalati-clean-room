@@ -1,0 +1,430 @@
+// The zone's cliffs and scree (the graphics bible 5.13; docs/REMASTER-ZONE.md, thing 5): the faces over 52 degrees
+// are walls of bedded stone built in Blender by script (tools/rocks/blender/rocks.py, three walls 8 m across and 8 m
+// up), laid on the face so they cover the heightfield's sheet: beds that stand out and step back, blocks split by
+// joints, ledges with moss (the rock paint's, on whatever faces the sky) and tufts of grass. Below the rock, on the
+// slopes the ground paints as scree, lie patches of loose stones (two patches, 4 m across).
+// One material for all the stone (src/world/rocks.ts), so a wall, a boulder and the rock ground are one stone, and
+// under the Veil the wall is dark and wet.
+//
+// What it costs: each kind is drawn whole from its far build (140 triangles a wall, 120 a patch, one draw a kind;
+// the phone draws no far scree); the walls and patches near the eye leave it and stand in the middle build (and on
+// the desktop, nearest of all, the full build from rocks-near.bin, which the phone never fetches). Only the near
+// ones cast shadows. (Far walls in nine meshes over the zone, to leave those behind the eye undrawn, cost more draws
+// and no fewer triangles: tried and dropped.)
+
+import * as THREE from 'three';
+import type { Engine } from '../core/engine.ts';
+import { hash2 } from '../core/math.ts';
+import { G, GLSL_COMMON, GLSL_LIGHT, GLSL_SHADOW, globalUniforms } from '../gfx/globals.ts';
+import { type Zone, CELL, GRID_MIN, GRID_N, WATER_Y, getPoi, newSurface } from './layout.ts';
+import { MASK_N } from './terrain.ts';
+import { type RockLevel, rockKit, rockMarks, rockMaterial, setWetFall } from './rocks.ts';
+
+export const CLIFF_NAMES = ['cliff-a', 'cliff-b', 'cliff-c'] as const;
+export const SCREE_NAMES = ['scree-a', 'scree-b'] as const;
+
+/** A wall's or a patch's place: its matrix (the wall's x along the face, y up it, z out of it). */
+export interface CliffPlace {
+  kind: number;
+  m: THREE.Matrix4;
+  x: number;
+  z: number;
+}
+
+/** A wall is 8 m across and 8 m up at scale 1. */
+const WALL = 8;
+/** The faces the walls cover: a rise of 1.3 m a metre (52 degrees) and steeper; under that the outcrops (rocks.ts). */
+const STEEP = 1.3;
+
+/**
+ * Where the walls stand: on every face over 52 degrees, a wall every five or six metres over its surface (spaced in
+ * three dimensions, so a face that stands near upright gets as many as one that leans), each laid a little steeper
+ * than the face so its top stands out of the hill over the one above's foot: the face steps. Off the roads, the
+ * tracks, the water and the cave behind the Veil.
+ */
+export function cliffPlaces(zone: Zone, keepOut: (x: number, z: number) => boolean): CliffPlace[] {
+  const lim = 300;
+  const st = 1.25;
+  const n = Math.round((2 * lim) / st);
+  const grad = (x: number, z: number): [number, number] => [(zone.heightAt(x + 1, z) - zone.heightAt(x - 1, z)) / 2, (zone.heightAt(x, z + 1) - zone.heightAt(x, z - 1)) / 2];
+  // (first on a grid twice as coarse, a looser test: the fine grid is read only near ground that is steep at all;
+  // the phone's loading is four times slower than this machine's)
+  const nc = n / 2;
+  const rough = new Uint8Array(nc * nc);
+  for (let j = 0; j < nc; j++) {
+    for (let i = 0; i < nc; i++) {
+      const [gx, gz] = grad(-lim + (i * 2 + 0.5) * st, -lim + (j * 2 + 0.5) * st);
+      if (gx * gx + gz * gz >= STEEP * STEEP * 0.45) for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) if (i + di >= 0 && i + di < nc && j + dj >= 0 && j + dj < nc) rough[(j + dj) * nc + i + di] = 1;
+    }
+  }
+  const cells: Array<[number, number, number, number, number]> = [];
+  for (let j = 0; j < n; j++) {
+    for (let i = 0; i < n; i++) {
+      if (!rough[(j >> 1) * nc + (i >> 1)]) continue;
+      const x = -lim + i * st;
+      const z = -lim + j * st;
+      const [gx, gz] = grad(x, z);
+      if (gx * gx + gz * gz < STEEP * STEEP) continue;
+      cells.push([x, z, gx, gz, hash2(Math.round(x / st), Math.round(z / st), 401)]);
+    }
+  }
+  // in a fixed order that is not the grid's
+  cells.sort((a, b) => a[4] - b[4]);
+  const grid = new Map<number, Array<[number, number, number, number]>>();
+  const key = (x: number, y: number, z: number): number => ((Math.floor(x / 8) + 64) * 128 + Math.floor(y / 8) + 64) * 128 + Math.floor(z / 8) + 64;
+  const out: CliffPlace[] = [];
+  const f = new THREE.Vector3();
+  const a = new THREE.Vector3();
+  const u = new THREE.Vector3();
+  const o = new THREE.Vector3();
+  const q = new THREE.Quaternion();
+  for (const [x, z, gx, gz] of cells) {
+    const ix = Math.round(x / st);
+    const iz = Math.round(z / st);
+    const y = zone.heightAt(x, z);
+    if (y < WATER_Y + 1.5 || zone.waterDepthAt(x, z) > 0) continue;
+    const s = 1.0 + hash2(ix, iz, 402) * 0.35;
+    const gap = 5.0 * s;
+    let near = false;
+    for (let dx = -1; dx <= 1 && !near; dx++) {
+      for (let dy = -1; dy <= 1 && !near; dy++) {
+        for (let dz = -1; dz <= 1 && !near; dz++) {
+          for (const p of grid.get(key(x + dx * 8, y + dy * 8, z + dz * 8)) ?? []) {
+            if (Math.hypot(p[0] - x, p[1] - y, p[2] - z) < Math.min(gap, p[3])) {
+              near = true;
+              break;
+            }
+          }
+        }
+      }
+    }
+    if (near) continue;
+    // the face: out of the hill (the ground's normal), leant a quarter of the way to upright
+    const n = new THREE.Vector3(-gx, 1, -gz).normalize();
+    const h = new THREE.Vector3(-gx, 0, -gz).normalize();
+    f.copy(n).lerp(h, 0.25).normalize();
+    a.set(-h.z, 0, h.x);
+    // the beds dip a little, each wall its own way
+    a.applyAxisAngle(f, (hash2(ix, iz, 403) - 0.5) * 0.16);
+    u.crossVectors(f, a);
+    if (u.y < 0) {
+      a.negate();
+      u.negate();
+    }
+    // its middle on the face, standing a little out of it (the heightfield is its back, in the hill)
+    o.set(x, y, z).addScaledVector(u, -WALL * 0.5 * s).addScaledVector(f, 0.6 * s);
+    const m = new THREE.Matrix4().makeBasis(a, u, f);
+    q.setFromRotationMatrix(m);
+    m.compose(o, q, new THREE.Vector3(s, s, s * (0.85 + hash2(ix, iz, 404) * 0.3)));
+    if (!wallClear(zone, m, keepOut)) continue;
+    const kind = Math.floor(hash2(ix, iz, 405) * 3);
+    out.push({ kind, m, x, z });
+    const kk = key(x, y, z);
+    const list = grid.get(kk) ?? [];
+    list.push([x, y, z, gap]);
+    grid.set(kk, list);
+  }
+  return out;
+}
+
+/**
+ * The ways stay open: where a wall's front (half a metre out of its plane, in its own frame) comes down onto ground
+ * you can walk (under 40 degrees), it must not stand on a road, a track, a place people stand, or in the cave
+ * behind the Veil. Up the face it may hang over them.
+ */
+export function wallClear(zone: Zone, m: THREE.Matrix4, keepOut: (x: number, z: number) => boolean): boolean {
+  const cave = getPoi('veil_cave');
+  const caveY = zone.heightAt(cave.x, cave.z);
+  const v = new THREE.Vector3();
+  for (const tx of [-4, -2, 0, 2, 4]) {
+    for (const ty of [0, 1.2, 2.4, 3.6, 5.6, 8]) {
+      v.set(tx, ty, 0.5).applyMatrix4(m);
+      if (Math.hypot(v.x - cave.x, v.z - cave.z) < cave.r + 0.5 && v.y < caveY + 3) return false;
+      if (v.y > zone.heightAt(v.x, v.z) + 2.5) continue;
+      const sx = (zone.heightAt(v.x + 1, v.z) - zone.heightAt(v.x - 1, v.z)) / 2;
+      const sz = (zone.heightAt(v.x, v.z + 1) - zone.heightAt(v.x, v.z - 1)) / 2;
+      if (sx * sx + sz * sz < 0.7 && keepOut(v.x, v.z)) return false;
+    }
+  }
+  return true;
+}
+
+/**
+ * Where the scree lies: below the rock, where the ground paints it (the rock's reach, on slopes up to the angle loose
+ * stone rests at), a patch every five metres or so, more where the rock is near; now and then on the rock's own
+ * gentler ground; and at the foot of the walls, where what falls off them comes to rest. Tilted to the slope.
+ */
+export function screePlaces(zone: Zone, keepOut: (x: number, z: number) => boolean, walls: CliffPlace[] = []): CliffPlace[] {
+  const lim = 300;
+  const st = 4.5;
+  const s = newSurface();
+  const out: CliffPlace[] = [];
+  const up = new THREE.Vector3(0, 1, 0);
+  const n = new THREE.Vector3();
+  const q = new THREE.Quaternion();
+  const q2 = new THREE.Quaternion();
+  const mask = ((G.uMask1.value as THREE.DataTexture | null)?.image?.data as Uint8Array | undefined) ?? null;
+  const ext = (GRID_N - 1) * CELL;
+  for (let z = -lim; z < lim; z += st) {
+    for (let x = -lim; x < lim; x += st) {
+      const ix = Math.round(x / st);
+      const iz = Math.round(z / st);
+      const jx = x + (hash2(ix, iz, 411) - 0.5) * st * 0.9;
+      const jz = z + (hash2(ix, iz, 412) - 0.5) * st * 0.9;
+      const gx = (zone.heightAt(jx + 1, jz) - zone.heightAt(jx - 1, jz)) / 2;
+      const gz = (zone.heightAt(jx, jz + 1) - zone.heightAt(jx, jz - 1)) / 2;
+      n.set(-gx, 1, -gz).normalize();
+      if (n.y < 0.62) continue;
+      // (the ground's rock and ways from the baked mask the ground is painted from, when it is baked: a sample of
+      // the surface is the slow part on a phone)
+      let rock: number;
+      if (mask) {
+        const i = Math.min(MASK_N - 1, Math.max(0, Math.floor(((jx - GRID_MIN) / ext) * MASK_N)));
+        const j = Math.min(MASK_N - 1, Math.max(0, Math.floor(((jz - GRID_MIN) / ext) * MASK_N)));
+        const o = (j * MASK_N + i) * 4;
+        if (mask[o] > 25) continue;
+        rock = mask[o + 2] / 255;
+      } else {
+        zone.surfaceAt(jx, jz, s);
+        if (s.road > 0.1 || s.pad > 0.1) continue;
+        rock = s.rock;
+      }
+      // the ground paint's scree (src/world/ground-paint.ts: its weight from the rock's reach and the slope)
+      const w = rock * 2.4 + Math.max(0.86 - n.y, 0) * 0.8 * (rock > 0.04 ? 1 : 0) - 0.42;
+      const chance = rock > 0.55 ? (n.y < 0.93 ? 0.2 : 0) : w > 0.08 ? Math.min(0.85, 0.35 + w) : 0;
+      if (hash2(ix, iz, 413) > chance) continue;
+      put(jx, jz, n, hash2(ix, iz, 414), hash2(ix, iz, 415), hash2(ix, iz, 416));
+    }
+  }
+  // at the walls' feet: down the fall line from a wall's foot to where the ground eases under 50 degrees
+  walls.forEach((p, i) => {
+    if (hash2(i, 7, 417) > 0.55) return;
+    const e = p.m.elements;
+    const fx = e[8];
+    const fz = e[10];
+    const fl = Math.hypot(fx, fz) || 1;
+    for (let d = 2; d < 14; d += 1.5) {
+      const x = p.x + (fx / fl) * d + (hash2(i, 8, 418) - 0.5) * 3;
+      const z = p.z + (fz / fl) * d + (hash2(i, 9, 418) - 0.5) * 3;
+      const gx = (zone.heightAt(x + 1, z) - zone.heightAt(x - 1, z)) / 2;
+      const gz = (zone.heightAt(x, z + 1) - zone.heightAt(x, z - 1)) / 2;
+      n.set(-gx, 1, -gz).normalize();
+      if (n.y < 0.64) continue;
+      zone.surfaceAt(x, z, s);
+      if (s.road < 0.1 && s.pad < 0.1) put(x, z, n, hash2(i, 10, 419), hash2(i, 11, 419), hash2(i, 12, 419));
+      return;
+    }
+  });
+  function put(x: number, z: number, nrm: THREE.Vector3, r0: number, r1: number, r2: number): void {
+    const y = zone.heightAt(x, z);
+    if (y < WATER_Y + 0.6 || zone.waterDepthAt(x, z) > 0 || keepOut(x, z)) return;
+    if (out.some((o) => Math.abs(o.x - x) < 3 && Math.abs(o.z - z) < 3)) return;
+    const sc = 0.75 + r0 * 0.6;
+    q.setFromUnitVectors(up, nrm);
+    q2.setFromAxisAngle(up, r1 * 6.283);
+    q.multiply(q2);
+    const m = new THREE.Matrix4().compose(new THREE.Vector3(x, y - 0.06, z), q, new THREE.Vector3(sc, sc, sc));
+    out.push({ kind: r2 < 0.5 ? 0 : 1, m, x, z });
+  }
+  return out;
+}
+
+/** The ledges' grass: blades from a root, dark at the foot and light at the tip, now and then gone to straw. */
+function tuftMaterial(): THREE.ShaderMaterial {
+  return new THREE.ShaderMaterial({
+    uniforms: { ...globalUniforms() },
+    side: THREE.DoubleSide,
+    vertexShader: /* glsl */ `
+      ${GLSL_COMMON}
+      attribute vec4 aColor;
+      varying vec3 vWorld;
+      varying vec3 vNormal;
+      varying vec4 vColor;
+      varying float vOwn;
+      void main() {
+        mat4 m = modelMatrix * instanceMatrix;
+        vec3 origin = m[3].xyz;
+        vOwn = hash12(origin.xz * 1.7);
+        vec4 wp = m * vec4(position, 1.0);
+        // the wind takes the tips
+        float k = aColor.g * aColor.g;
+        wp.xz += uWind.xy * k * 0.06 * sin(uTime * 2.3 + origin.x * 0.7 + origin.z * 0.4 + aColor.b * 6.0);
+        vNormal = normalize(mat3(m) * normal);
+        vColor = aColor;
+        vWorld = wp.xyz;
+        gl_Position = projectionMatrix * viewMatrix * wp;
+      }`,
+    fragmentShader: /* glsl */ `
+      ${GLSL_COMMON}
+      ${GLSL_SHADOW}
+      ${GLSL_LIGHT}
+      varying vec3 vWorld;
+      varying vec3 vNormal;
+      varying vec4 vColor;
+      varying float vOwn;
+      void main() {
+        vec3 N = normalize(vNormal);
+        if (!gl_FrontFacing) N = -N;
+        vec3 root = hex(44., 54., 28.);
+        vec3 tip = mix(hex(118., 128., 58.), hex(96., 118., 64.), vOwn);
+        vec3 alb = mix(root, tip, smoothstep(0.0, 0.9, vColor.g));
+        // a blade or two gone to straw
+        alb = mix(alb, hex(160., 140., 92.), step(0.82, fract(vColor.b * 3.7 + vOwn)) * smoothstep(0.3, 0.9, vColor.g));
+        Surface s = surface(alb, N);
+        s.wrap = 0.6;
+        s.thin = 0.4;
+        s.sheen = 0.2;
+        s.rough = 0.8;
+        s.ao = mix(0.45, 1.0, vColor.g);
+        s.shadow = cloudShadow(vWorld) * sunShadow(vWorld + N * 0.05, 0.5);
+        vec3 col = lightSurface(s, vWorld);
+        gl_FragColor = vec4(applyHaze(col, vWorld), 1.0);
+      }`,
+  });
+}
+
+interface Set {
+  places: CliffPlace[];
+  far: THREE.InstancedMesh;
+  mid: THREE.InstancedMesh;
+  near: THREE.InstancedMesh | null;
+  farM: Float32Array;
+  ids: number[];
+}
+
+/** The walls and the scree, drawn by distance (see the head of this file). */
+export class Cliffs {
+  readonly group = new THREE.Group();
+  readonly count: { walls: number; scree: number; tufts: number };
+  private sets: Set[] = [];
+  private tufts: THREE.InstancedMesh | null = null;
+  private tuftAt: Array<{ x: number; z: number; m: THREE.Matrix4 }> = [];
+  private midIn: number;
+  private nearIn: number;
+  private tick = 0;
+  private readonly zero = new THREE.Matrix4().makeScale(0, 0, 0);
+
+  constructor(zone: Zone, engine: Engine, keepOut: (x: number, z: number) => boolean, fall: { top: THREE.Vector3; foot: THREE.Vector3 }) {
+    setWetFall(fall.top, fall.foot);
+    const kit = rockKit();
+    const lod = engine.quality.lod;
+    const phone = engine.quality.tier === 'phone';
+    this.midIn = 55 * lod;
+    this.nearIn = phone ? 0 : 20;
+    const walls = kit && kit['cliff-a'] ? cliffPlaces(zone, keepOut) : [];
+    const scree = kit && kit['scree-a'] ? screePlaces(zone, keepOut, walls) : [];
+    const mat = rockMaterial();
+    const marks = rockMarks();
+    if (kit) {
+      CLIFF_NAMES.forEach((name, k) => this.addSet(walls.filter((p) => p.kind === k), kit[name], mat, engine, phone, 160));
+      // (the phone draws no far scree: six stones a patch past 38 m are a few pixels, and 58,000 triangles)
+      SCREE_NAMES.forEach((name, k) => this.addSet(scree.filter((p) => p.kind === k), kit[name], mat, engine, phone, 240, !phone));
+      // the ledges' tufts, two or three to a mark, where a wall's ledge is
+      const tuft = kit.tuft?.mid;
+      if (tuft) {
+        const local = new THREE.Vector3();
+        const sm = new THREE.Matrix4();
+        const q = new THREE.Quaternion();
+        walls.forEach((p, i) => {
+          const list = marks[CLIFF_NAMES[p.kind]] ?? [];
+          list.forEach((mk, j) => {
+            for (let t = 0; t < 3; t++) {
+              if (hash2(i, j * 3 + t, 420) < 0.3) continue;
+              local.set(mk[0] + (hash2(i, j * 3 + t, 421) - 0.5) * 1.4, mk[1], mk[2] - hash2(i, j + t, 422) * 0.25);
+              local.applyMatrix4(p.m);
+              // a tuft stands up (to the sky, not the wall), its size its own
+              const sc = 0.7 + hash2(i, j * 3 + t, 423) * 0.8;
+              q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), hash2(i, j + t, 424) * 6.283);
+              sm.compose(local, q, new THREE.Vector3(sc, sc, sc));
+              this.tuftAt.push({ x: local.x, z: local.z, m: sm.clone() });
+            }
+          });
+        });
+        if (this.tuftAt.length) {
+          const cap = Math.min(this.tuftAt.length, phone ? 240 : 600);
+          this.tufts = new THREE.InstancedMesh(tuft, tuftMaterial(), cap);
+          this.tufts.count = 0;
+          this.tufts.frustumCulled = false;
+          this.tufts.matrixAutoUpdate = false;
+          this.group.add(this.tufts);
+        }
+      }
+    }
+    this.count = { walls: walls.length, scree: scree.length, tufts: this.tuftAt.length };
+  }
+
+  private addSet(places: CliffPlace[], levels: Record<RockLevel, THREE.BufferGeometry> | undefined, mat: THREE.Material, engine: Engine, phone: boolean, cap: number, farOn = true): void {
+    if (!places.length || !levels) return;
+    const far = new THREE.InstancedMesh(levels.far, mat, places.length);
+    places.forEach((p, i) => far.setMatrixAt(i, p.m));
+    far.instanceMatrix.needsUpdate = true;
+    far.computeBoundingSphere();
+    far.matrixAutoUpdate = false;
+    far.visible = farOn;
+    this.group.add(far);
+    const mk = (g: THREE.BufferGeometry, n: number): THREE.InstancedMesh => {
+      const im = new THREE.InstancedMesh(g, mat, n);
+      im.count = 0;
+      im.frustumCulled = false;
+      im.matrixAutoUpdate = false;
+      this.group.add(im);
+      engine.castShadow(im);
+      return im;
+    };
+    const n = Math.min(places.length, cap);
+    const mid = mk(levels.mid, n);
+    const near = !phone && levels.near !== levels.mid ? mk(levels.near, Math.min(n, 24)) : null;
+    this.sets.push({ places, far, mid, near, farM: new Float32Array(far.instanceMatrix.array), ids: [] });
+  }
+
+  update(cam: THREE.Vector3): void {
+    if (this.tick++ % 6 !== 0) return;
+    for (const set of this.sets) {
+      const picked: Array<[number, number]> = [];
+      const reach = this.midIn + 6;
+      for (let i = 0; i < set.places.length; i++) {
+        const p = set.places[i];
+        const dx = p.x - cam.x;
+        const dz = p.z - cam.z;
+        if (Math.abs(dx) > reach || Math.abs(dz) > reach) continue;
+        const d = Math.hypot(dx, dz);
+        if (d < this.midIn) picked.push([d, i]);
+      }
+      picked.sort((a, b) => a[0] - b[0]);
+      const ids = picked.slice(0, set.mid.instanceMatrix.count).map((p) => p[1]);
+      const same = ids.length === set.ids.length && ids.every((v, k) => v === set.ids[k]);
+      if (same) continue;
+      // put back the ones that left, take out the ones that came
+      const arr = set.far.instanceMatrix.array as Float32Array;
+      for (const i of set.ids) arr.set(set.farM.subarray(i * 16, i * 16 + 16), i * 16);
+      let nm = 0;
+      let nn = 0;
+      for (const [k, i] of ids.entries()) {
+        const p = set.places[i];
+        this.zero.toArray(arr, i * 16);
+        if (set.near && nn < set.near.instanceMatrix.count && picked[k][0] < this.nearIn) set.near.setMatrixAt(nn++, p.m);
+        else set.mid.setMatrixAt(nm++, p.m);
+      }
+      set.mid.count = nm;
+      set.mid.instanceMatrix.needsUpdate = true;
+      if (set.near) {
+        set.near.count = nn;
+        set.near.instanceMatrix.needsUpdate = true;
+      }
+      set.far.instanceMatrix.needsUpdate = true;
+      set.ids = ids;
+    }
+    // the tufts near the eye
+    if (this.tufts) {
+      const cap = this.tufts.instanceMatrix.count;
+      const r = this.midIn * 0.8;
+      let n = 0;
+      for (const t of this.tuftAt) {
+        if (n >= cap) break;
+        if (Math.abs(t.x - cam.x) < r && Math.abs(t.z - cam.z) < r) this.tufts.setMatrixAt(n++, t.m);
+      }
+      this.tufts.count = n;
+      this.tufts.instanceMatrix.needsUpdate = true;
+    }
+  }
+}

@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import type { Engine } from '../core/engine.ts';
 import { G } from '../gfx/globals.ts';
-import { getZone, newSurface, type SurfaceSample, type Zone } from './layout.ts';
+import { getZone, nearCorner, nearLedgeTrack, nearPad, newSurface, skyRideDist, type SurfaceSample, type Zone } from './layout.ts';
 import { bakeMaps, buildTerrain } from './terrain.ts';
 import { Sky } from './sky.ts';
 import { Grass } from './grass.ts';
@@ -16,6 +16,7 @@ import { loadRockKit } from './rocks.ts';
 import { loadTrees } from './trees.ts';
 import { loadCampKit } from './camp-kit.ts';
 import { Bushes, loadBushKit } from './bushes.ts';
+import { Cliffs } from './cliffs.ts';
 
 export class World {
   readonly zone: Zone;
@@ -25,6 +26,7 @@ export class World {
   readonly flora: Flora;
   readonly props: Props;
   readonly bushes: Bushes;
+  readonly cliffs: Cliffs;
   readonly terrain: ReturnType<typeof buildTerrain>;
   private surf: SurfaceSample = newSurface();
   private pushN = 0;
@@ -43,6 +45,9 @@ export class World {
     engine.scene.add(this.water.group);
     this.flora = new Flora(zone, engine);
     engine.scene.add(this.flora.group);
+    // the cliffs (faces over 52 degrees) and the scree below the rock (src/world/cliffs.ts), off the ways
+    this.cliffs = new Cliffs(zone, engine, (x, z) => zone.roadDistAt(x, z) < 5 || nearPad(x, z, 2) || nearLedgeTrack(x, z, 5.5) || skyRideDist(x, z) < 5 || nearCorner(x, z, 2), { top: this.water.fallTop, foot: this.water.fallFoot });
+    engine.scene.add(this.cliffs.group);
     this.props = new Props(zone, engine);
     engine.scene.add(this.props.group);
     // the bushes and the wood's floor, clear of the trunks (src/world/bushes.ts)
@@ -58,6 +63,7 @@ export class World {
     this.grass.group.visible = on;
     this.water.group.visible = on;
     this.flora.group.visible = on;
+    this.cliffs.group.visible = on;
     this.props.group.visible = on;
     this.bushes.group.visible = on;
   }
@@ -122,6 +128,7 @@ export class World {
     this.grass.update(cam);
     this.pressed?.update(dt, cam.position.x, cam.position.z);
     this.flora.update(cam.position);
+    this.cliffs.update(cam.position);
     this.bushes.update(cam);
     this.props.update(dt);
     for (let i = this.pushN; i < 4; i++) (G.uPushers.value[i] as THREE.Vector4).set(0, -9999, 0, 0.001);
