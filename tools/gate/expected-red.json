@@ -15,7 +15,6 @@
   "loading",
   "notice",
   "overlevel",
-  "replay",
   "stuck-scan",
   "swarm-deaths",
   "tier",
@@ -95,11 +94,6 @@
    "check": "tracker",
    "item": "A4",
    "line": "the tracker points more than 60 degrees off the way to go at 1 of 11 bends of the Coiling Dragon: mq_horse:1 at (88,-108) 83 deg"
-  },
-  {
-   "check": "replay",
-   "item": "1.7",
-   "line": "first-minute.json differs from 1072 (the recorded dismount) since 14e92d7, the deep-water WIP (order 2.2a, paused for the horse); 14e92d7^ plays it at 0.000 m. Owed by 2.2a on its restart: fix or re-record."
   }
  ],
  "swarm": "quick-control-20261212-224302",
