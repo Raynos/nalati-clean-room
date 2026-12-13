@@ -2255,3 +2255,48 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
   wolf's 1.37 MB PNG normal map (fetched after the title; it held a
   frame 383-550 ms twice), and geometry's script copies (three.js
   rebuilds a lost context from them, and the gate tests that).
+- 2026-12-13 · zone 2 · The grass pass, first (docs/REMASTER-ZONE.md,
+  thing 2, taken from the look lane on the lead's order; c790275,
+  board f325746 in docs/look/zone/grass-pass1/, against beasts-pass2).
+  Checked against the painterly-game meadows and glades.
+  - The blades (src/world/grass.ts) are lit by surface()/lightSurface:
+    rough 0.6, wrap 0.6, thin 0.7, sheen 0.2. The normal leans to the
+    ground's, so the meadow is one soft mass. ao runs from 0.22 at a
+    blade's root to 1 at its tip, and the key is cut to half at the
+    root. The hand's three flat values are gone; its grass pieces left
+    hand.ts, whose handGrass now gives the ground only the range (60 m).
+  - Colour: the ground's green, desaturated 18% and darker. Each clump
+    has its own hue between yellow-green and blue-green, and its own
+    value. 3-35% of blades are straw (more in tall grass, dry turf and
+    thin cover). Tips are lighter and warmer.
+  - Shape: blades are thinner and thicker on the ground (150 a m² near,
+    clumps of 8-14), with a few broad leaves. Tussocks a pace across
+    and drifts with hollows give the height its variation. Seed heads
+    are slimmer.
+  - Flowers stand in drifts: cells of about 11 m, two in three holding
+    a drift, one kind to a drift (buttercup, cranesbill, aster, poppy,
+    gentian, lousewort), with strays between. Each is a head on a stalk
+    cut from one quad, its petals by its kind.
+  - The ground under the sward is as dark as a root (the load lane's
+    4e1de34, at my ask).
+  - Bushes and the wood's floor (src/world/bushes.ts, built in Blender
+    by tools/bushes/blender/bushes.py into public/bushes/bushes.bin,
+    249 KB, no texture): creeping juniper, broadleaf shrub, fern and a
+    round-leaved herb, each with a near build and a lite one. Leaves are
+    cards whose outline the shader cuts from the uv. Sky occlusion is
+    cast in Blender; under a crown the sky is cut again by where the
+    cover stands. Placement: juniper where rock is a few metres off and
+    on steep alpine slopes; shrubs by one tree in five at the wood's edge
+    and on wet ground; ferns and herbs under every spruce and poplar.
+    In all: 551 juniper, 755 shrub, 9812 fern, 4173 herb. One instanced
+    draw a piece and level, rewritten only when the lens moves a metre
+    or the chunks in view change. Juniper and shrub cast shadows.
+  - The phone gets lite builds only and shorter reaches: bushes 100 m,
+    ferns 26, herbs 18 (desktop 170, 48, 36). No new texture.
+  Frame cost against main, 3 rounds, phone then desktop:
+  02-wolf-meadows 2.9→3.1, 10.0→10.0 ms; 07-forest-edge 2.7→3.7,
+  8.4→9.5; 03-dragon-road 3.8→5.0, 7.7→9.4 (before the phone's reaches
+  were cut).
+  Not done: bushes in the far tier past 170 m (they shrink away); the
+  grass under a tree's crown still sees the whole sky; tall grass reads
+  flat khaki at noon; no berries, catkins or blossom on the shrubs.
