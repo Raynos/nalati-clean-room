@@ -1384,11 +1384,27 @@ vec3 horseLight(vec3 alb, vec4 mask, vec3 N, vec3 world) {
   col += moonRim(alb, N, world);
   return col;
 }
-// A horse dissolves only where the lens is pressed against him: from 1.5 m of it, and gone inside half a metre.
-// (V1 also opened a window through any beast between the lens and the rider. In a herd that cut a hole 2 to 3 m
-// wide through horses 9 m off, so a horse keeps his body, and one that stands before the rider hides him.)
+// The rider's window. Where a body stands between the lens and the rider, a hole his own size is opened in it, so
+// he is never lost behind the herd: a cone from the lens that is 0.6 m wide and 0.9 m tall where he is (his head
+// and trunk; narrower nearer the lens, as he is on the screen), open in its middle and soft over its outer part.
+// Nothing within 1.7 m of him opens (his own horse), and nothing in a staged shot (uNearFade is 0 there).
+float riderWindow(vec3 world) {
+  vec3 cf = uFocus.xyz - uCamPos;
+  float fl = max(length(cf), 0.001);
+  vec3 cd = cf / fl;
+  vec3 rel = world - uCamPos;
+  float along = dot(rel, cd);
+  vec3 off = rel - cd * along;
+  vec3 across = normalize(vec3(cd.z, 0.0, -cd.x) + vec3(1e-4, 0.0, 0.0));
+  vec3 up = cross(across, cd);
+  float d = length(vec2(dot(off, across) / 0.30, dot(off, up) / 0.45)) / max(along / fl, 0.05);
+  return min(uFocus.w, uNearFade) * (1.0 - smoothstep(0.55, 1.0, d)) * step(0.0, along) * (1.0 - smoothstep(fl - 2.6, fl - 1.7, along));
+}
+// A horse dissolves where the lens is pressed against him (from 1.5 m of it, and gone inside half a metre) and
+// where he covers the rider. (V1's window to the rider was 1.4 to 3 m wide and grew with distance: in a herd it
+// cut a hole 2 to 3 m wide through horses 9 m off.)
 float horseHole(vec3 world) {
-  return uNearFade * (1.0 - smoothstep(0.5, 1.5, length(world - uCamPos)));
+  return max(riderWindow(world), uNearFade * (1.0 - smoothstep(0.5, 1.5, length(world - uCamPos))));
 }
 // The dissolve's grain: interleaved gradient noise, a fine even scatter with no ruled rows in it.
 float horseGrain() {

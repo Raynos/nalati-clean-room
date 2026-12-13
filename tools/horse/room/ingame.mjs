@@ -7,6 +7,8 @@
 //        [--port 26521] [--session nalati-horse-room-3] [--gaits walk,trot,canter] [--left]
 //        [--hour 12] [--coat 7a4526,15100d,0.45]
 //   node tools/horse/room/ingame.mjs --dist <built game> --herd [--out docs/look/horse/herd.jpg]
+//   node tools/horse/room/ingame.mjs --dist <built game> --herd --window --out <file>    (the rider's window: a herd
+//       horse stood between the game's own lens and the rider, and the same horse beside that line)
 //   node tools/horse/room/ingame.mjs --dist <built game> --herd --against --out <file>   (the lens 0.9 m and 2.6 m
 //       from a herd horse's middle: what the lens is pressed against dissolves, and nothing further off does)
 //
@@ -71,6 +73,16 @@ try {
         const mid = await page.ev(`HERDSHOT.near(${at.cx}, ${at.cz})[0]`, 60000);
         await page.ev(`WALKCLIP.start('side', ${JSON.stringify({ ...shot('walk', 0), x: mid.x, z: mid.z + 16, yaw: Math.PI, tilt: 0, lead: 90 })})`, 180000);
         await page.ev('(window.__game.steed.wild = false, 0)', 60000);
+        if (args.includes('--window')) {
+          // the rider's window, by the game's own lens: a herd horse stood between the lens and him, then beside the line
+          for (const [name, aside] of [['a herd horse covers the rider', 0], ['the same horse beside the line to him', 1.7]]) {
+            const seen = await page.ev(`(WALKCLIP.aim = () => HERDSHOT.cover(0.5, ${aside}), WALKCLIP.step(150).then(() => HERDSHOT.cover(0.5, ${aside})))`, 60000);
+            await label(`${name}: the game's lens ${seen.lens} m from him, the horse ${seen.horse} m`);
+            writeFileSync(join(frames, String(k++).padStart(3, '0') + '.jpg'), await page.P.shot(W, H, 1, 93));
+          }
+          errors.push(...page.errors.slice(0, 5));
+          continue;
+        }
         for (const [count, dist, eye, fov, name] of args.includes('--against') ? [[1, 0.9, 1.3, 60, 'against the lens'], [1, 2.6, 1.3, 60, 'a length off']] : [[1, 5, 1.5, 38, 'near'], [14, 22, 3.2, 36, 'far']]) {
           const seen = await page.ev(`(WALKCLIP.aim = () => HERDSHOT.aim('${name}', ${count}, ${dist}, ${eye}, ${fov}), WALKCLIP.aim(), WALKCLIP.step(40).then(() => (HERDSHOT.aim('${name}', ${count}, ${dist}, ${eye}, ${fov}, true), WALKCLIP.step(10))).then(() => HERDSHOT.aim('${name}', ${count}, ${dist}, ${eye}, ${fov})))`, 60000);
           await label(`the wild herd, ${name}: ${at.n} horses in the world, the nearest ${seen.near.slice(0, 3).join(', ')} m from the rider`);

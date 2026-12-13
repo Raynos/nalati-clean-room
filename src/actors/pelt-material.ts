@@ -98,21 +98,29 @@ void main() {
   float isEye = band(kind, 0.4);
   float pelt = isFur + isHide;
   float dither = fract(dot(gl_FragCoord.xy, vec2(0.7548777, 0.5698403)));
+  // the dissolve's grain, as the horse's (horse-body.ts): a fine even scatter with no ruled rows in it
+  float grain = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
   vec4 lock = texture2D(uPeltF, vUv);
   // a lock is cut out by its strands; the cut is broken up a little so its edge is soft at any distance
   if (isFur > 0.5 && lock.a < 0.38 + 0.24 * dither) discard;
   {
-    // as the other bodies: a beast between the lens and the rider opens up, and any body the lens is pressed against dissolves
+    // As the horse (riderWindow in horse-body.ts; the two are kept alike by hand). Where a beast covers the rider a
+    // hole his own size opens in it: a cone from the lens that is 0.6 m wide and 0.9 m tall where he is, soft over
+    // its outer part; nothing within 1.7 m of him, and nothing in a staged shot (uNearFade is 0 there). And a
+    // beast the lens is pressed against dissolves, from 1.5 m of it.
     vec3 cf = uFocus.xyz - uCamPos;
-    float fl = length(cf);
-    vec3 cd = cf / max(fl, 0.001);
+    float fl = max(length(cf), 0.001);
+    vec3 cd = cf / fl;
     vec3 rel = vWorld - uCamPos;
     float along = dot(rel, cd);
-    float off = length(rel - cd * along);
-    float hole = uHole * uFocus.w * (1.0 - smoothstep(0.7, 1.5 + along * 0.1, off)) * step(0.0, along) * (1.0 - smoothstep(fl - 2.6, fl - 1.7, along));
-    hole = max(hole, uNearFade * (1.0 - smoothstep(0.5, 1.6, length(rel))));
+    vec3 off = rel - cd * along;
+    vec3 across = normalize(vec3(cd.z, 0.0, -cd.x) + vec3(1e-4, 0.0, 0.0));
+    vec3 up = cross(across, cd);
+    float d = length(vec2(dot(off, across) / 0.30, dot(off, up) / 0.45)) / max(along / fl, 0.05);
+    float hole = uHole * min(uFocus.w, uNearFade) * (1.0 - smoothstep(0.55, 1.0, d)) * step(0.0, along) * (1.0 - smoothstep(fl - 2.6, fl - 1.7, along));
+    hole = max(hole, uNearFade * (1.0 - smoothstep(0.5, 1.5, length(rel))));
     hole = max(hole, 1.0 - uOpacity);
-    if (hole > dither) discard;
+    if (hole > grain) discard;
   }
   // the normal the light sees: the hide's own, with its relief; a card of fur has the coat's under it, whichever of
   // its faces is shown (docs/look/LIGHT.md: the one light, a Surface for every material)

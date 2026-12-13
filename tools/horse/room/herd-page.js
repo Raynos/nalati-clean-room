@@ -15,6 +15,26 @@ window.HERDSHOT = {
   },
   turn: {},
   /**
+   * The rider on foot with the game's own lens behind him (no staged shot: a staged shot opens no window), and the
+   * herd horse that was nearest him stood broadside `share` of the way from him to the lens and `aside` m off that line: at 0 it
+   * covers him. Called every frame, since the herd walks.
+   */
+  cover(share, aside) {
+    const G = window.__game, H = G.riding.herd, p = G.player.pos, cam = G.rig.cam.position;
+    G.rig.cine = null;
+    // on foot: from the saddle the lens looks over a herd horse's back, and it covers no more of him than his own horse's legs
+    if (G.player.mounted) G.player.dismount();
+    // and the lens brought down level with his chest, as a player does to look across the herd
+    G.rig.pitch = 0.22;
+    if (this.pin === undefined) this.pin = this.near(p.x, p.z)[0].i;
+    const i = this.pin, dx = cam.x - p.x, dz = cam.z - p.z, l = Math.hypot(dx, dz) || 1;
+    H.x[i] = H.tx[i] = p.x + dx * share - (dz / l) * aside;
+    H.z[i] = H.tz[i] = p.z + dz * share + (dx / l) * aside;
+    H.yaw[i] = Math.atan2(-dz, dx);
+    H.speed[i] = 0;
+    return { lens: +l.toFixed(1), horse: +(l * share).toFixed(1) };
+  },
+  /**
    * The lens `dist` m from the middle of the `count` horses nearest the rider and `eye` m over the ground. Of
    * twenty-four places round them it stands where the nearest horse is furthest from it (up to 3.5 m: past that the
    * higher ground wins, so it looks down the slope at them, not into it), with no horse within 3 m of its line to
