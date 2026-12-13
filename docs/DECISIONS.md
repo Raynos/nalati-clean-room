@@ -3161,3 +3161,14 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
       spec is in notes-for-fable.md.
     - The HUD has no prompt for the shoulder or the brace.
     - The browser bot was not run.
+- 2026-12-13 · 5.6 · Kokpar's shoulder and brace prompts (6009cb2).
+  - They are the HUD's one prompt, with its brass look unchanged.
+    Beside a rival carrier at his pace it says "Shoulder him". Carrying
+    with a Naiman close, it says "Brace".
+  - The prompt shows the hold's key: the dodge key on a desktop (Ctrl)
+    and LT on a pad. A prompt with btn 'block' presses block.
+  - On a touch screen, a tap of the prompt holds for 0.6 s, which is
+    long enough to brace through a barge. This applies only in a match.
+  - Proof: tests/kokpar.test.ts. Both matches offer the shoulder; only
+    the Naiman match offers the brace.
+  - Not done: no frame was shot in the browser.
