@@ -35,3 +35,31 @@ section 2 (why V1 scored 6.16) and Appendix A. Worst gap first.
 
 Everything else in the book waits. A thing not reached is written down,
 not half-built.
+
+## The next ten (Jake, 2026-12-13 12:25: "Refocus on the next top 10")
+
+The first ten each have a first version in the game. These are the
+next ten, worst gap first, from the four promises and "Everything is
+remade". One Fable helper (the rider faces), four Opus.
+
+| #  | What                                              | Orders           |
+|----|---------------------------------------------------|------------------|
+| 1  | The clean-room horse in the game, every gait      | 2.7/2.8 port     |
+| 2  | The opening playable end to end at the standard   | 4.2-4.5a         |
+| 3  | Gate 3 and the ship: swarm, reviewers, live       | 4.10, 4.11       |
+| 4  | The opening's enemies in bodies of their own      | 4.6a             |
+| 5  | A blow you can see and feel                       | 4.9a             |
+| 6  | The opening's people finished; who you are        | 4.6, 4.6b        |
+| 7  | Sound and score of the opening and the valley     | 4.9b, 5.13b      |
+| 8  | The five-minute loop: calls, races, kokpar, board | 5.4-5.7          |
+| 9  | Gear seen on the body; your yurt and name; tack   | 5.11a, 5.8, 5.11 |
+| 10 | The zone's second pass: valley light, cliffs      | 4.8a, 5.13       |
+
+Lanes:
+- Fable (rider faces): 6, then the men of 4.6a.
+- Opus (horse and beasts, from the horse room's handover): 1, then the
+  beasts of 4.6a.
+- Opus (opening): 2, then 5.
+- Opus (load): the lost-context fix, the cliffs, 4.7a, then 9.
+- Opus (look, from the look loop's handover): 10, then 7, then 8.
+- Lead: 3 when 1, 2 and 4 land; the gate on main through the day.
