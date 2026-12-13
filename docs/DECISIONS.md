@@ -1861,3 +1861,18 @@ line once written. Approaches are named here before their first try.
   5.6 to 6.4 against 5.9 to 8.1); the desktop 10.9 ms against 10.3
   (9.8 to 12.2 against 9.5 to 11.2). The board is
   docs/look/zone/ground-pass1/.
+- 2026-12-13 · trees · The look lane's approach to the zone's trees, pass
+  1 (docs/REMASTER-ZONE.md, thing 3; Jake: "trees are far too thin"):
+  every tree is rebuilt in Blender by script (tools/flora/, bpy and
+  numpy, run headless), not by the in-engine generator. A branching
+  skeleton per kind; wood as tapered tubes with a root flare and bark
+  maps; foliage as leaf-card clusters whose colour, coverage and normal
+  maps the script draws leaf by leaf; occlusion baked into the vertices
+  by depth in the crown; three levels of detail, the far one a few big
+  cards. Written to public/flora/ and drawn by flora.ts's chunks with a
+  leaf and a bark material that feed `Surface`. Poplars get a broad
+  crown near half their height wide on a thick trunk; spruce get
+  drooping boughs in whorls round a dark core; the lone elm is rebuilt
+  the same way. The wind stays: the trunk bends, limbs sway, leaves
+  flutter. Judged against real photographs of Tian Shan spruce and of
+  poplars, not against any generated picture.
