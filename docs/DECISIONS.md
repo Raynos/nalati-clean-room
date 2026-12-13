@@ -5149,3 +5149,32 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
     side work now brings more slowly, so little is taken while
     chapter 5 is in hand). The quiet screen's "Quest Complete"
     banner for a call still shows the full xp.
+- 2026-12-13 · graphics lane · A hoard's gold put back in its
+  mound is seen (8.5; forty-view.ts). Before, a banner only.
+  - At the rider's feet, 1.9 m toward the mound's heart: the
+    turf opens on dark earth (the grass parted by a pusher),
+    seven pieces of gold fall from his hand, sink 0.2 m under
+    a gold light, and the turf closes by 4.6 s.
+  - A breath: the grass is pressed outward in a ring that
+    widens to 11 m over 1.6 s (World.press, so it stands again
+    in the press's own time, up to 28 s) and chaff flies.
+  - One of the Forty on a pale horse, 2.6 m beside the crown
+    (a small mound's stele stands on the crown itself), in
+    the wight's body and the Host's cloth. He is seen from
+    0.5 s, turns away at 3.1 s and is gone by 5.9 s. He casts
+    the Host's light, carries no gear, and makes no sound.
+  - Chosen over the plan's "three discs and a far figure":
+    the far figure is boxes at 12 m, and discs under 0.6 m
+    grass do not show without the turf opened.
+  - Nothing is built until the first hoard goes back. While
+    it plays, on the phone's tier: 10 draws and 53k triangles
+    more, for six seconds.
+  - Found: that phone camera (on the mound at (84, 62), the
+    rider and his horse shown) draws 273 draws and 1,812k
+    triangles before the change. None of the gate's cameras
+    stands there with the rider shown.
+  - Staged by stage.forty in the camera tool. Checks: forty 3
+    pass, tsc clean. Gate owed.
+  - Board: docs/look/zone/forty-gold/board.jpg.
+  - Still wrong: at night the man is dim on a bright horse;
+    the horse's bow hardly reads; the stele is a plain box.
