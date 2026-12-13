@@ -244,6 +244,8 @@ const ITEMS = `(() => {
       }
       // (stage.coat: his horse's coat, {coat, points, white})
       if (st.coat) A.g.steed.setCoat(st.coat);
+      // (stage.mark: what the eagle has found is held lit at [x, z], as seen from stage.markDist metres, 6.3)
+      if (st.mark) A.g.goalMark.held = { x: st.mark[0], z: st.mark[1], dist: st.markDist || 60 };
       // (the grazing flocks' bodies are asked for at the first take, not when the first sheep comes near the lens,
       // so a frame with a flock in it does not race their files: skyviews.ts)
       A.g.skyViews?.fetchEwes?.();

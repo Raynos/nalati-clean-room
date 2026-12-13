@@ -87,6 +87,7 @@ import { flaskPick } from './mending.ts';
 import { Song } from './song.ts';
 import { SkyViews } from './skyviews.ts';
 import { WorldViews } from './worldviews.ts';
+import { GoalMark } from './goal-mark.ts';
 import { Herons } from './herons.ts';
 import { G } from '../gfx/globals.ts';
 import { Front } from '../ui/front.ts';
@@ -1122,6 +1123,8 @@ export class Game {
   readonly puzzles: PuzzleRoom;
   private readonly eagleCam = { pos: new THREE.Vector3(), look: new THREE.Vector3(), fov: 50, blend: 1 };
   private pickT = 0;
+  /** What the eagle has found, lit on the ground under her view (order 6.3). */
+  private readonly goalMark = new GoalMark();
   /** Frame a vista: the land it looks over, the rider at the foot of the frame. */
   private frameVista(poi: string): void {
     if (!VISTA_LOOK[poi]) return;
@@ -2162,6 +2165,8 @@ export class Game {
     }
     // the view from the eagle's height over what is sought, picked out below (order 6.3; the sparks stand in for its look)
     const ev = this.eagleGuide.update(rawDt, this.eagle, (x, z) => world.ground(x, z));
+    // (the place is lit: a warm pool with rings going out and a shaft over it, up in half a second and gone with the view)
+    this.goalMark.update(rawDt, ev && !speaker && !this.vista ? ev : null, (x, z) => world.ground(x, z), engine.scene);
     if (ev && !speaker && !this.vista) {
       this.eagleCam.pos.set(ev.pos.x, ev.pos.y, ev.pos.z);
       this.eagleCam.look.set(ev.look.x, ev.look.y, ev.look.z);
