@@ -2185,3 +2185,23 @@ line once written. Approaches are named here before their first try.
     a boar is known to be. It is owed a look against real photographs.
   - The hide's check allows a taller beast as much more draw as it is
     taller than a wolf (tools/beasts/deform.ts).
+
+- 2026-12-13 · people 9 · Thing 7's last group: the barrow's dead, the
+  riders of the host, the Guardian of the Vault and Altyn Khan wear
+  built bodies from the rider's base (docs/look/people/sheet-4.jpg,
+  sheet-5.jpg). Four bodies for nine of V1's looks; the other ranks
+  wear a second cloth map. They are on the one light with moonRim, as
+  every figure is.
+  - The room has two new hats: a helmet of beaten metal and a crown.
+    The scarred raider wears the helmet too.
+  - Each is built at a man's height. The game gives V1's sizes, so a
+    built fighter's size is V1's scale times the height his file names.
+  - The fire in their eyes is V1's colour for the look. The eye gives
+    it off by itself (figure-material.ts, uGlow; Figure.glow).
+  - A ghost rider is seen through by the body's own fade, a stipple at
+    V1's 0.62.
+  - The stone warriors and the Storm Walker are not people: V1's stay.
+
+  Not done: no armour, capes or mantle; the helmet is a plain dome; the
+  wight is not yet a corpse; the dead's skin still takes the living
+  skin's red in its shade.
