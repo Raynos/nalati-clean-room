@@ -564,7 +564,7 @@ export class Menus {
     this.jobT = paid ? 6 : 0;
     this.job.className = 'job on' + (paid ? ' paid' : '');
     this.job.innerHTML = `<div class="job-k">${paid ? (q.kind === 'bounty' ? 'Bounty claimed' : 'Job done') : kind + (giver ? ' · ' + esc(giver) : '')}</div><h3>${esc(q.title)}</h3>${paid ? '' : `<p>${esc(q.summary)}</p>`}
-      <div class="job-rw"><span>${icon('star')}${r.xp}</span><span>${icon('coin')}${r.tenge}</span>${items}${paid ? '' : `<em>Level ${q.level}</em>`}</div>
+      <div class="job-rw"><span>${icon('star')}${L.rewardXp(q.id, paid)}</span><span>${icon('coin')}${r.tenge}</span>${items}${paid ? '' : `<em>Level ${q.level}</em>`}</div>
       <div class="job-b">${paid ? '<button class="btn alt" data-a="ok">Ride on</button>' : '<button class="btn" data-a="take">Take it</button><button class="btn alt" data-a="leave">Not now</button>'}</div>`;
     if (paid) this.d.sound('buy');
   }
@@ -887,7 +887,7 @@ export class Menus {
     const lines = where === 'log' ? L.objectiveLines(q.id).map((o) => `<div class="o${o.done ? ' done' : ''}">${esc(o.text)}${o.need > 1 ? `<em>${o.have}/${o.need}</em>` : ''}</div>`).join('') : '';
     const items = (r.items ?? []).map((i) => `<span class="r-${L.data.items[i.item]?.rarity ?? 'common'}">${(L.data.items[i.item] ? itemIcon(L.data.items[i.item]) : icon('bag'))}${esc(L.data.items[i.item]?.name ?? i.item)}</span>`).join('');
     const btn = where === 'board' ? `<button class="btn" data-a="accept" data-v="${q.id}">Take it</button>` : tracked ? '<button class="btn alt off">Tracking</button>' : `<button class="btn alt" data-a="track" data-v="${q.id}">Track</button>`;
-    return `<div class="q${tracked ? ' trk' : ''}"><div class="k">${kind} · Level ${q.level}</div><h3>${esc(q.title)}</h3><p>${esc(q.summary)}</p>${lines}<div class="rw"><span>${icon('star')}${r.xp}</span><span>${icon('coin')}${r.tenge}</span>${items}${btn}</div></div>`;
+    return `<div class="q${tracked ? ' trk' : ''}"><div class="k">${kind} · Level ${q.level}</div><h3>${esc(q.title)}</h3><p>${esc(q.summary)}</p>${lines}<div class="rw"><span>${icon('star')}${L.rewardXp(q.id)}</span><span>${icon('coin')}${r.tenge}</span>${items}${btn}</div></div>`;
   }
 
   private detail(mode: string): string {

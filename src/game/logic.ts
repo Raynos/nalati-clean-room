@@ -19,7 +19,7 @@ import { SAVE_BACKUP_KEY, SAVE_FILE_MARK, SAVE_KEY, type SaveIds, sanitizeProgre
 import { SHIPPED_LANDS } from './shipped-lands.ts';
 import {
   type Buff, MAX_LEVEL, XP_TO_NEXT, arrivalLevel, computeDamageToEnemy, computeDamageToPlayer, deriveStats, gearScore,
-  levelMult, ridePay, weaponSlot, xpBonus, xpLevelFactor,
+  levelMult, ridePay, sideCap, sidePay, weaponSlot, xpBonus, xpForLevel, xpLevelFactor,
 } from './progression.ts';
 
 export { LEGACY_SAVE_KEYS, SAVE_KEY } from './saves.ts';
@@ -126,6 +126,11 @@ export interface Logic {
   stats(): DerivedStats;
   /** Grant XP (applies the gear XP bonus), levelling up as needed. */
   addXp(amount: number): void;
+  /**
+   * The xp a quest's reward pays now, before the gear's bonus (order 8.8: side work's is cut past the side cap while a
+   * chapter is in hand); `paid`: what it paid when last finished.
+   */
+  rewardXp(questId: string, paid?: boolean): number;
   /** Add (or with a negative amount, spend) tenge; false if the purse is too thin. */
   addTenge(amount: number): boolean;
   /** Damage the player deals to `def` for a hit the presentation detected. */
@@ -405,11 +410,24 @@ export function createLogic(bus: Bus, world: WorldQuery, storage?: StorageLike, 
     return S.level;
   };
 
-  function addXp(amount: number): void {
+  /** Where side work stops paying in full (order 8.8; progression.ts sideCap): none with the story told. */
+  const sideCapNow = (): number => {
+    const id = DATA.mainOrder.find((q) => !S.completions[q]);
+    return id ? sideCap(QUESTS[id].level) : Infinity;
+  };
+  /** What `amount` of side xp pays now, before the gear's bonus and the story's pull. */
+  const sideXp = (amount: number): number => Math.round(sidePay(amount, xpForLevel(S.level) + S.xp, sideCapNow()));
+  /** What each quest last paid in xp (for its paid card; not saved). */
+  const paidXp: Record<string, number> = {};
+
+  /** `side`: side work's pay, cut past the cap while a chapter is in hand (sideCapNow); kills and the story never are. */
+  function addXp(amount: number, side = false): void {
     if (S.level >= MAX_LEVEL || amount <= 0) return;
     // the story pulls a rider up: behind the main quest's level, everything teaches faster, so
     // someone who only follows the story still meets each chapter near its level
-    const base = Math.round(amount * (1 + xpBonus(gearItems())));
+    const bonused = amount * (1 + xpBonus(gearItems()));
+    const base = Math.round(side ? sidePay(bonused, xpForLevel(S.level) + S.xp, sideCapNow()) : bonused);
+    if (base <= 0) return;
     const story = storyLevel();
     let bonus = Math.round(base * 0.5 * Math.min(3, Math.max(0, story - S.level)));
     if (bonus > 0) {
@@ -698,8 +716,9 @@ export function createLogic(bus: Bus, world: WorldQuery, storage?: StorageLike, 
 
   const holds = (item: string): boolean => count(item) > 0 || Object.values(S.gear).includes(item);
 
-  function grantReward(r: QuestReward): void {
-    addXp(r.xp);
+  /** `side`: the xp is side work's pay (order 8.8); the coin, the things and the unlocks are paid whole. */
+  function grantReward(r: QuestReward, side: boolean): void {
+    addXp(r.xp, side);
     addTenge(r.tenge);
     for (const it of r.items ?? []) add(it.item, it.count ?? 1);
     for (const f of r.unlock ?? []) setFlag(f);
@@ -718,7 +737,10 @@ export function createLogic(bus: Bus, world: WorldQuery, storage?: StorageLike, 
       S.kept[`side:${q.id}`] = fate.keeps;
       S.keptUntil[`side:${q.id}`] = hoursNow() + 24;
     }
-    grantReward(q.reward);
+    // side work pays in step with the story (order 8.8); the main story's own reward is paid whole
+    const side = q.kind !== 'main';
+    paidXp[q.id] = side ? sideXp(q.reward.xp) : q.reward.xp;
+    grantReward(q.reward, side);
     bus.emit('quest:done', { quest: q });
     if (q.kind === 'bounty') {
       S.board = S.board.filter((id) => id !== q.id);
@@ -1297,19 +1319,24 @@ export function createLogic(bus: Bus, world: WorldQuery, storage?: StorageLike, 
   offs.push(bus.on('enemy:killed', (ev) => {
     const def = ev.def;
     S.kills[def.id] = (S.kills[def.id] ?? 0) + 1;
-    addXp(def.xp * xpLevelFactor(def.level, S.level));
-    const loot = rollLoot(def);
-    addTenge(loot.tenge);
-    for (const it of loot.items) add(it.item, it.count);
-    progressWhere((o) =>
+    const counts = (o: Objective): boolean =>
       o.type === 'kill' &&
       (!o.enemy || o.enemy === def.id || o.enemy === def.of) &&
       (!o.archetype || o.archetype === def.archetype) &&
       (!o.tier || o.tier === def.tier) &&
       (!o.group || o.group === ev.group) &&
       (!o.mounted || ev.mounted) &&
-      (!o.weaponClass || o.weaponClass === ev.weaponClass),
-    );
+      (!o.weaponClass || o.weaponClass === ev.weaponClass);
+    // a kill for a side job, or of a rare, an elite or a boss, that the story does not ask for is side work's pay
+    // (order 8.8): the story's own fights pay whole, and so does the hunt of plain enemies
+    const asks = (kind: (k: string) => boolean): boolean =>
+      activeList().some((p) => kind(QUESTS[p.id].kind) && QUESTS[p.id].steps[p.step]?.objectives.some(counts));
+    const side = !asks((k) => k === 'main') && (def.tier !== 'normal' || asks((k) => k !== 'main'));
+    addXp(def.xp * xpLevelFactor(def.level, S.level), side);
+    const loot = rollLoot(def);
+    addTenge(loot.tenge);
+    for (const it of loot.items) add(it.item, it.count);
+    progressWhere(counts);
   }));
   offs.push(bus.on('npc:talk', (ev) => progressWhere((o) => o.type === 'talk' && o.npc === ev.npc)));
   // Apa Gulzhan takes what he gathered and makes draughts of it: her stock grows with what he brings (order 5.12a)
@@ -1331,7 +1358,7 @@ export function createLogic(bus: Bus, world: WorldQuery, storage?: StorageLike, 
     if (!S.discovered.includes(ev.poi) && POI_BY_ID.has(ev.poi)) {
       S.discovered.push(ev.poi);
       bus.emit('discover', { poi: ev.poi });
-      addXp(DISCOVER_XP[POI_BY_ID.get(ev.poi)!.kind] ?? 25);
+      addXp(DISCOVER_XP[POI_BY_ID.get(ev.poi)!.kind] ?? 25, true);
     }
     const mounted = world.isMounted();
     progressWhere((o) => o.type === 'reach' && o.poi === ev.poi && (!o.mounted || mounted));
@@ -1340,7 +1367,7 @@ export function createLogic(bus: Bus, world: WorldQuery, storage?: StorageLike, 
     if (S.pickups.includes(ev.id)) return;
     S.pickups.push(ev.id);
     S.pickupKinds[ev.kind] = (S.pickupKinds[ev.kind] ?? 0) + 1;
-    addXp(15);
+    addXp(15, true);
     if (ev.kind === 'cache') {
       addTenge(randInt(10, 30));
       add(CACHE_LOOT[Math.floor(rand() * CACHE_LOOT.length)], 1);
@@ -1378,15 +1405,18 @@ export function createLogic(bus: Bus, world: WorldQuery, storage?: StorageLike, 
     const prev = MEDAL_RANK[S.medals[a.id] ?? 'none'];
     const got = MEDAL_RANK[ev.medal] ?? 0;
     const tiers: Array<Exclude<Medal, 'none'>> = ['bronze', 'silver', 'gold'];
+    // a ride is side work (order 8.8) unless the chapter in hand asks for it, as chapter 5 asks for the Lotus Ride
+    const side = !activeList().some((p) => QUESTS[p.id].kind === 'main' && QUESTS[p.id].steps[p.step]?.objectives.some((o) => o.type === 'activity' && o.activity === a.id));
     for (let r = prev + 1; r <= got; r++) {
       const tier = tiers[r - 1];
-      grantReward(a.rewards[tier]);
+      grantReward(a.rewards[tier], side);
       toast(`${a.name}: ${a.kind === 'kokpar' ? DATA.kokparRanks[tier] : `${tier} medal`}!`, 'good');
     }
     if (got > prev) S.medals[a.id] = ev.medal;
     // the valley's other work pays (order 5.12): every ride to a medal pays a share of the level in hand, so a rider
-    // who only races and herds still climbs; the medal's own reward above is paid once, this every time
-    if (got > 0) addXp(ridePay(S.level, ev.medal as Exclude<Medal, 'none'>));
+    // who only races and herds still climbs (past the side cap at a tenth: order 8.8); the medal's own reward above is
+    // paid once, this every time
+    if (got > 0) addXp(ridePay(S.level, ev.medal as Exclude<Medal, 'none'>), side);
     progressWhere((o) => o.type === 'activity' && o.activity === a.id && (!o.medal || MEDAL_RANK[ev.medal] >= MEDAL_RANK[o.medal]));
     autosave();
   }));
@@ -1409,6 +1439,12 @@ export function createLogic(bus: Bus, world: WorldQuery, storage?: StorageLike, 
     get tenge() { return S.tenge; },
     stats,
     addXp,
+    rewardXp: (id, paid = false) => {
+      const q = QUESTS[id];
+      if (!q) return 0;
+      if (paid && id in paidXp) return paidXp[id];
+      return q.kind === 'main' ? q.reward.xp : sideXp(q.reward.xp);
+    },
     addTenge,
     damageToEnemy: (def, hit) => {
       const w = S.gear[weaponSlot(hit.weaponClass)];

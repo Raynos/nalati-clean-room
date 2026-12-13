@@ -32,6 +32,35 @@ export const AT_LEVEL_CHAPTERS = 4;
 export const arrivalLevel = (index: number, chapterLevel: number): number =>
   index < AT_LEVEL_CHAPTERS ? chapterLevel : Math.max(1, chapterLevel - 1);
 
+/** Total xp at a level with its fraction (7.5 is half way through level 7). */
+export function xpAt(level: number): number {
+  const l = Math.max(1, Math.min(MAX_LEVEL, Math.floor(level)));
+  return xpForLevel(l) + (level - l) * (XP_TO_NEXT[l] ?? 0);
+}
+
+/**
+ * Side work pays in step with the story (order 8.8): a rider who does all the side work there is takes up each
+ * chapter at its level or one over. While a chapter is in hand, side work (side quests, the board, the calls, the
+ * rides, the finds, the kills a job asks for, and rares, elites and bosses the story does not) pays in full until the
+ * rider is SIDE_AIM into the chapter's own level (sideCap); past that it pays SIDE_OVER of itself. The chapter's own
+ * pay then brings him to the next one about as far into its level, since the main story is set to carry a rider from
+ * each chapter's level to the next's (all but chapter 4's, which pays little: he comes to chapter 5 under its level
+ * and a half, and the side work open then makes it up). The main story and the hunt of plain enemies pay as ever, so
+ * a rider who hunts still climbs; with the story told nothing is cut. The coin, gear and unlocks of side work are
+ * paid whole: they are the other half of what it earns.
+ */
+export const SIDE_AIM = 0.5;
+export const SIDE_OVER = 0.1;
+
+/** The cap, in total xp, while a chapter of `chapterLevel` is in hand. */
+export const sideCap = (chapterLevel: number): number => xpAt(Math.min(MAX_LEVEL, chapterLevel + SIDE_AIM));
+
+/** What `amount` of side xp pays to a rider with `total` xp under `cap`: in full up to the cap, SIDE_OVER past it. */
+export function sidePay(amount: number, total: number, cap: number): number {
+  const under = Math.max(0, Math.min(amount, cap - total));
+  return under + (amount - under) * SIDE_OVER;
+}
+
 /**
  * How an enemy's level reads against the rider's (order 5.12; an MMO's con colours): grey is far below and worth
  * little, green a little below, even within a level, orange two or three above, red four and more above.

@@ -9,6 +9,11 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { Emitter } from '../src/core/events.ts';
 import type { GameEvents, Medal, TimePhase, WeaponClass } from '../src/game/contract.ts';
 import { DATA } from '../src/game/data/index.ts';
+import { FIND_KINDS, type FindWay } from '../src/game/data/finds.ts';
+import { RETIRED_BOUNTIES } from '../src/game/data/quests-chapters.ts';
+import { sideOffered } from '../src/game/data/quests-side.ts';
+import { PICKUPS, PICKUP_QUEST } from '../src/play/placements.ts';
+import { POIS } from '../src/world/layout.ts';
 import { type Logic, LEVELS_20, SAVE_KEY, SAVE_VERSION, createLogic } from '../src/game/logic.ts';
 import { AT_LEVEL_CHAPTERS, BAND, MAX_LEVEL, XP_TO_NEXT, arrivalLevel, xpForLevel, xpLevelFactor } from '../src/game/progression.ts';
 
@@ -161,8 +166,12 @@ test('every chapter takes section 10\'s level; enemies, skills and gear rise wit
 
 // ------------------------------------------------------------ the main story alone
 
-/** Plays the main chain with the kills each step asks for and nothing else; the total xp as each chapter is taken up. */
-function mainStory(): { arrive: Record<string, number>; end: number; level: number } {
+/**
+ * Plays the main chain with the kills each step asks for and nothing else; the total xp as each chapter is taken up.
+ * With `side`, as each chapter is reached the rider first does the side work it finds open (sideWork below), and the
+ * chapter is taken up with what that brought him.
+ */
+function mainStory(side?: (r: Rig) => void): { arrive: Record<string, number>; end: number; level: number } {
   const r = rig(11);
   const L = r.logic;
   L.reset();
@@ -176,18 +185,30 @@ function mainStory(): { arrive: Record<string, number>; end: number; level: numb
   };
   r.bus.on('quest:started', look);
   look();
+  /** A chapter done; with side work, the next is taken up only once what is open has been done. */
+  const fin = (id: string): void => {
+    done(r, id);
+    const next = DATA.mainOrder[DATA.mainOrder.indexOf(id) + 1];
+    if (!side || !next) return;
+    const was = { ph: r.world.ph, mounted: r.world.mounted, here: r.here };
+    side(r);
+    r.here = was.here;
+    r.world.mounted = was.mounted;
+    phase(r, was.ph);
+    arrive[next] = total(L);
+  };
   // 1. The Summer Road
   enter(r, 'bridge');
   enter(r, 'camp');
   talk(r, 'elder');
-  done(r, 'mq_arrival');
+  fin('mq_arrival');
   look();
   // 2. Grass Taller Than a Saddle
   enter(r, 'wolf_meadows');
   killGroup(r, 'q_wolves', 6);
   enter(r, 'camp');
   talk(r, 'elder');
-  done(r, 'mq_wolves');
+  fin('mq_wolves');
   // 3. A Horse Is the Wind
   enter(r, 'sky_rim');
   talk(r, 'horsemaster');
@@ -196,7 +217,7 @@ function mainStory(): { arrive: Record<string, number>; end: number; level: numb
   r.bus.emit('player:mount', { mounted: true });
   r.bus.emit('horse:named', { name: 'Tulpar' });
   r.bus.emit('player:mount', { mounted: true, run: 7 });
-  done(r, 'mq_horse');
+  fin('mq_horse');
   // 4. The Still Moment
   enter(r, 'camp');
   talk(r, 'hunter');
@@ -207,7 +228,7 @@ function mainStory(): { arrive: Record<string, number>; end: number; level: numb
   killGroup(r, 'wm_pack', 3, { weapon: 'bow', mounted: true });
   enter(r, 'camp');
   talk(r, 'hunter');
-  done(r, 'mq_bow');
+  fin('mq_bow');
   // 5. The Lotus Ride
   talk(r, 'elder');
   activity(r, 'courier_lotus', 92, 'silver');
@@ -215,7 +236,7 @@ function mainStory(): { arrive: Record<string, number>; end: number; level: numb
   killGroup(r, 'q_courier_raiders', 4, { mounted: true });
   enter(r, 'eagle_hut');
   talk(r, 'eagle_hunter');
-  done(r, 'mq_courier');
+  fin('mq_courier');
   // 6. Wings Over the Field
   enter(r, 'leopard_crags');
   flag(r, 'climb:eyrie');
@@ -226,12 +247,12 @@ function mainStory(): { arrive: Record<string, number>; end: number; level: numb
   for (let i = 0; i < 3; i++) r.bus.emit('eagle:mark', { tag: 'waking_stones' });
   enter(r, 'camp');
   talk(r, 'elder');
-  done(r, 'mq_eagle');
+  fin('mq_eagle');
   // 7. Riders in Red
   flag(r, 'mares:horn', 'mares:caught', 'mares:turned', 'mares:camp');
   killGroup(r, 'mares_wolves', 3);
   flag(r, 'mares:loose', 'mares:karabas', 'mares:plaque', 'mares:home');
-  done(r, 'ch7_mares');
+  fin('ch7_mares');
   // 8. When the Stones Wake
   enter(r, 'camp');
   talk(r, 'smith');
@@ -245,7 +266,7 @@ function mainStory(): { arrive: Record<string, number>; end: number; level: numb
   enter(r, 'camp');
   talk(r, 'elder');
   flag(r, 'move:up', 'yurt:high');
-  done(r, 'mq_stones');
+  fin('mq_stones');
   // 9. Feast of Four Roads
   flag(r, 'feast:in');
   talk(r, 'shepherd');
@@ -254,7 +275,7 @@ function mainStory(): { arrive: Record<string, number>; end: number; level: numb
   enter(r, 'kokpar_field');
   flag(r, 'feast:host', 'feast:round');
   talk(r, 'elder');
-  done(r, 'ch9_feast');
+  fin('ch9_feast');
   // 10. The Host on the Ridge
   enter(r, 'riders_ridge');
   flag(r, 'riders:beside');
@@ -263,11 +284,11 @@ function mainStory(): { arrive: Record<string, number>; end: number; level: numb
   phase(r, 'dawn');
   enter(r, 'campfire');
   talk(r, 'bard');
-  done(r, 'mq_riders');
+  fin('mq_riders');
   // 11. The Verse No One Sings
   phase(r, 'night');
   flag(r, 'verse:across', 'climb:veil', 'verse:read', 'verse:sung');
-  done(r, 'ch11_verse');
+  fin('ch11_verse');
   // 12. Tengri's Table: the move down (when the chapter opens with it), then the Walker
   phase(r, 'day');
   enter(r, 'camp');
@@ -284,7 +305,7 @@ function mainStory(): { arrive: Record<string, number>; end: number; level: numb
   killGroup(r, 'q_storm_walker', 1, { mounted: true, weapon: 'spear' });
   enter(r, 'camp');
   talk(r, 'elder');
-  done(r, 'mq_storm');
+  fin('mq_storm');
   // 13. What Was Taken
   flag(r, 'gold:camp', 'gold:parley', 'gold:carried');
   for (const n of [1, 2, 3]) {
@@ -292,11 +313,11 @@ function mainStory(): { arrive: Record<string, number>; end: number; level: numb
     killGroup(r, 'gold_wave' + n, 3);
   }
   flag(r, 'gold:lights');
-  done(r, 'ch13_gold');
+  fin('ch13_gold');
   // 14. The Empty Meadow
   flag(r, 'meadow:horn', 'meadow:up', 'meadow:turned', 'meadow:stays');
   talk(r, 'elder');
-  done(r, 'ch14_meadow');
+  fin('ch14_meadow');
   // 15. The Barrow of the Forty
   enter(r, 'barrow_door');
   r.world.mounted = false;
@@ -305,7 +326,7 @@ function mainStory(): { arrive: Record<string, number>; end: number; level: numb
   flag(r, 'barrow:hall', 'puzzle:barrow', 'barrow:chasm');
   killGroup(r, 'b_chasm', 3);
   killGroup(r, 'b_guardian', 1);
-  done(r, 'mq_barrow');
+  fin('mq_barrow');
   // 16. The Sleeper in Gold
   r.bus.emit('world:interact', { target: 'gold_door' });
   flag(r, 'khan:phase2', 'khan:phase3');
@@ -313,7 +334,7 @@ function mainStory(): { arrive: Record<string, number>; end: number; level: numb
   killGroup(r, 'b_khan', 1, { mounted: true, weapon: 'spear' });
   enter(r, 'camp');
   talk(r, 'elder');
-  done(r, 'mq_khan');
+  fin('mq_khan');
   return { arrive, end: total(L), level: L.level };
 }
 
@@ -331,6 +352,111 @@ test('the main story alone brings a rider to chapters 1-4 at their level, and ea
   assert.equal(AT_LEVEL_CHAPTERS, 4);
   assert.deepEqual(bad, [], 'every chapter within a quarter of a level of its arrival');
   assert.equal(level, 20, 'the Khan broken, the rider is at the top of the levels');
+});
+
+// ------------------------------------------------------------ a rider who does every side job as soon as it is open
+
+type Objective = (typeof DATA.quests)[string]['steps'][number]['objectives'][number];
+let fresh = 0;
+
+/** Does what an objective asks, the way the presentation tells the logic of it. */
+function play(r: Rig, o: Objective, need: number): void {
+  const E = DATA.enemies;
+  switch (o.type) {
+    case 'kill': {
+      const g = DATA.spawns.find((s) =>
+        (!o.group || s.id === o.group) && (!o.enemy || s.enemy === o.enemy || E[s.enemy].of === o.enemy) &&
+        (!o.archetype || E[s.enemy].archetype === o.archetype) && (!o.tier || E[s.enemy].tier === o.tier));
+      assert.ok(g, `no ground for ${JSON.stringify(o)}`);
+      killGroup(r, g.id, need, { mounted: o.mounted || r.world.mounted, weapon: o.weaponClass });
+      return;
+    }
+    case 'pickup':
+      for (let i = 0; i < need; i++) r.bus.emit('world:pickup', { id: `side_${o.kind}_${fresh++}`, kind: o.kind });
+      return;
+    case 'collect': r.logic.add(o.item, need); return;
+    case 'talk': talk(r, o.npc); return;
+    case 'reach':
+      if (o.mounted) r.world.mounted = true;
+      r.here = undefined;
+      enter(r, o.poi);
+      return;
+    case 'interact': r.bus.emit('world:interact', { target: o.target }); return;
+    case 'flag': flag(r, o.flag); return;
+    case 'activity': activity(r, o.activity, 1, 'gold'); return;
+    case 'phase': phase(r, o.phase); return;
+    case 'hit_target': for (let i = 0; i < need; i++) r.bus.emit('target:hit', {}); return;
+    case 'hit_lane': for (let i = 0; i < need; i++) r.bus.emit('lane:hit', { still: false, gallop: true }); return;
+    case 'eagle_mark': for (let i = 0; i < need; i++) r.bus.emit('eagle:mark', { tag: o.tag }); return;
+    case 'eagle_strike': for (let i = 0; i < need; i++) r.bus.emit('eagle:strike', {}); return;
+    case 'reins': r.bus.emit('reins:held', {}); return;
+    default: assert.ok(false, `the side rider cannot do ${o.type}`);
+  }
+}
+
+/** Takes a side job and does it through; false if it cannot be taken. */
+function doJob(r: Rig, id: string): boolean {
+  const L = r.logic;
+  const before = L.completions(id);
+  const h = DATA.happenings[id];
+  if (h?.phases) phase(r, h.phases[0]);
+  if (h ? !L.startHappening(id) : !L.accept(id)) return false;
+  for (let guard = 0; guard < 12 && L.completions(id) === before; guard++) {
+    const p = L.progress(id)!;
+    DATA.quests[id].steps[p.step].objectives.forEach((o, i) => {
+      const need = ('count' in o ? o.count : 1) - (p.counts[i] ?? 0);
+      if (need > 0) play(r, o, need);
+    });
+  }
+  assert.ok(L.completions(id) > before, `side job ${id} done (step ${L.progress(id)?.step})`);
+  return true;
+}
+
+/**
+ * Every side job open as a chapter is reached: every find and place in the valley once, every ride and match to gold
+ * once, and every side quest, board job and call the rider may take (each repeatable one once a chapter), until none
+ * is left. What V2-BUILD 8.8 calls side work, and more than the bot's agenda, which is part of it.
+ */
+function sideWork(r: Rig): void {
+  const L = r.logic;
+  // a find is open once one of its ways is: on foot from the start, from the saddle with the horse, by the eagle or a
+  // climb from chapter 6 (the herbs and berries are picked from the saddle)
+  const open = (w: FindWay): boolean =>
+    w === 'walk' || w === 'sun' || (w === 'eagle' || w === 'climb' ? L.completions('mq_eagle') > 0 : L.hasFlag('unlock:horse'));
+  for (const p of PICKUPS) {
+    if (!PICKUP_QUEST[p.kind] && (FIND_KINDS[p.kind]?.ways ?? ['snatch']).some(open)) r.bus.emit('world:pickup', { id: p.id, kind: p.kind });
+  }
+  for (const p of POIS) enter(r, p.id);
+  for (const a of Object.values(DATA.activities)) {
+    if (L.medal(a.id) === 'gold' || (a.kind === 'courier' ? !L.completions('mq_courier') : !L.hasFlag('unlock:horse'))) continue;
+    activity(r, a.id, a.kind === 'kokpar' ? 99 : 1, 'gold');
+  }
+  const taken = new Set<string>();
+  for (let any = true; any;) {
+    any = false;
+    for (const q of Object.values(DATA.quests)) {
+      if (q.kind === 'main' || taken.has(q.id) || L.questState(q.id) !== 'available') continue;
+      if (q.kind === 'side' && (!sideOffered(q.id) || q.level > L.level + 3)) continue;
+      if (q.kind === 'bounty' && (RETIRED_BOUNTIES.has(q.id) || !(DATA.everyday.has(q.id) || (q.level <= L.level + 2 && q.level >= L.level - 4)))) continue;
+      taken.add(q.id);
+      if (doJob(r, q.id)) any = true;
+    }
+  }
+}
+
+test('with every side job done as soon as it is open, each chapter is taken up at its level or one over', () => {
+  const { arrive, level } = mainStory(sideWork);
+  console.log('\n  chapter        level  arrives (xp)');
+  const bad: string[] = [];
+  for (const id of DATA.mainOrder) {
+    const lv = DATA.quests[id].level;
+    const at = asLevel(arrive[id]);
+    console.log(`  ${id.padEnd(14)} ${String(lv).padStart(5)} ${at.toFixed(2).padStart(8)} (${String(arrive[id]).padStart(5)})`);
+    if (Math.floor(at) < lv || Math.floor(at) > lv + 1) bad.push(`${id} L${lv} at ${at.toFixed(2)}`);
+  }
+  console.log('');
+  assert.deepEqual(bad, [], 'every chapter at its level or one over');
+  assert.equal(level, 20);
 });
 
 // ------------------------------------------------------------ a rider who only hunts
