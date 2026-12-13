@@ -85,6 +85,9 @@ export class PostStack {
             vec3 N = normalize(cross(abs(xa.z) < abs(xb.z) ? xa : xb, abs(ya.z) < abs(yb.z) ? ya : yb));
             // the reach on the screen, held under a sixth of it so a thing against the lens costs no more
             float reach = min(uRadius.x / (z * uProj.w) * 0.5, 0.16);
+            // (and the reach in metres as held: against the lens it is a few centimetres, and the sum is weighed by
+            // it. Weighed by the full reach, a rock a pace off went dark in bands)
+            float rw = reach * 2.0 * z * uProj.w;
             float turn = ign(gl_FragCoord.xy) * 6.2832;
             float sum = 0.0;
             for (int i = 0; i < TAPS; i++) {
@@ -94,10 +97,11 @@ export class PostStack {
               vec2 uv = vUv + vec2(cos(a), sin(a)) * r * vec2(uProj.w / uProj.z, 1.0);
               vec3 v = eyePos(uv, eyeZ(uv)) - P;
               float vv = dot(v, v);
-              sum += max(dot(v, N) - 0.02 - 0.012 * z, 0.0) / (vv + 0.004) * max(1.0 - vv / (uRadius.x * uRadius.x), 0.0);
+              sum += max(dot(v, N) - 0.02 - 0.012 * z, 0.0) / (vv + 0.004) * max(1.0 - vv / (rw * rw), 0.0);
             }
-            float ao = clamp(1.0 - sum * (1.6 * uRadius.x / float(TAPS)), 0.0, 1.0);
-            ao = mix(ao, 1.0, smoothstep(uRadius.y * 0.45, uRadius.y, z));
+            float ao = clamp(1.0 - sum * (1.6 * rw / float(TAPS)), 0.0, 1.0);
+            // none far off, and none on what is against the lens (it is dissolving there)
+            ao = mix(ao, 1.0, max(smoothstep(uRadius.y * 0.45, uRadius.y, z), 1.0 - smoothstep(0.3, 0.9, z)));
             // (its distance goes with it, in two bytes, for the blur to stop at edges by)
             float zn = clamp(z / uRadius.y, 0.0, 1.0) * 255.0;
             gl_FragColor = vec4(ao, floor(zn) / 255.0, fract(zn), 1.0);
