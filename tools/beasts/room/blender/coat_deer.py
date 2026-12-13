@@ -32,13 +32,13 @@ def coat(P, Nrm, part, have, kit):
     edge = np.clip(1 - np.abs(patch - 0.35) / 0.3, 0, 1) * sstep(-0.50, -0.62, z)
 
     # ---- the dark: the back's line, the neck and its mane, the legs' fronts, the muzzle, the ears' backs
-    line = sstep(0.11, 0.02, under_top) * sstep(-0.70, -0.40, z) * (0.5 + 0.5 * streak)
+    line = sstep(0.11, 0.02, under_top) * sstep(-0.70, -0.40, z) * (0.6 + 0.4 * cloud)
     dark = np.where(hull, 0.45 * line + 0.18 * sstep(0.55, 0.9, cloud), 0.0)
     mane = sstep(0.56, 0.72, z) * (0.42 + 0.30 * sstep(0.2, -0.5, ny) + 0.25 * streak)
     dark = np.where(neck, np.maximum(dark, mane), dark)
     front = sstep(-0.2, 0.6, nz)
     socks = sstep(0.66, 0.30, y)
-    dark = np.where(leg, np.maximum(dark, (0.35 + 0.45 * front) * socks + 0.2 * streak), dark)
+    dark = np.where(leg, np.maximum(dark, (0.35 + 0.45 * front) * socks + 0.15 * cloud), dark)
     ear = head & (y > 1.752) & (x > 0.07) & (z < 0.96)
     dark = np.where(ear, 0.30 + 0.45 * sstep(0.2, -0.4, nz), dark)
     muzzle = sstep(1.14, 1.27, z)
@@ -70,7 +70,19 @@ def coat(P, Nrm, part, have, kit):
     warm = np.clip(warm, 0, 1) * (1 - dark) * (1 - pale)
 
     # ---- the tone
-    tone = 0.5 + 0.12 * (cloud - 0.5) + 0.08 * (fine - 0.5) + 0.10 * (streak - 0.5)
+    # (no streaks: a summer coat is short and smooth; the tone is broad, darker toward the back and lighter low)
+    tone = 0.5 + 0.12 * (cloud - 0.5) + 0.04 * (fine - 0.5) + np.where(hull & ~head & ~neck & ~leg, -0.08 * (sstep(0.75, 1.25, y) - 0.5), 0.0)
+    # the coat's colour follows the muscle: lighter on the shoulder, the ribs and the haunch, darker in the hollows
+    # between them
+    def at(cy, cz, ry, rz):
+        return np.exp(-(((y - cy) / ry) ** 2 + ((z - cz) / rz) ** 2))
+    side = np.where(hull & ~head & ~leg, sstep(0.05, 0.12, x), 0.0)
+    swell = side * (at(0.99, 0.50, 0.20, 0.10) + 0.7 * at(0.98, 0.08, 0.22, 0.18) + at(1.02, -0.52, 0.20, 0.14))
+    groove = side * (at(1.00, 0.285, 0.24, 0.05) + at(1.06, -0.27, 0.15, 0.08) + 0.8 * at(1.10, 0.66, 0.20, 0.045) + 0.6 * at(0.96, -0.69, 0.18, 0.03))
+    dark = np.clip(dark + 0.26 * groove * (1 - pale), 0, 1)
+    pale = np.clip(pale + 0.12 * swell * (1 - dark), 0, 1)
+    warm = warm * (1 - 0.5 * groove)
+    tone = tone + 0.10 * swell - 0.14 * groove
     # black skin: round the eye, the lips
     liner = np.clip(1 - np.linalg.norm((Pm - e) / np.array((0.024, 0.018, 0.028)), axis=-1), 0, 1) ** 0.6
     lipline = np.interp(z, [s[0][1] for s in A.HULL[-4:]], [s[1][0] for s in A.HULL[-4:]])
@@ -83,10 +95,10 @@ def coat(P, Nrm, part, have, kit):
     warm = warm * (1 - black)
     tone = tone - 0.22 * black
     # how much the coat's grain shows: close hair on the face, the ears and the lower legs
-    lie = np.ones(y.shape)
-    lie = np.where(head, 0.75 - 0.5 * muzzle, lie)
+    lie = np.where(neck, 0.85, 0.22)
+    lie = np.where(head, 0.35 - 0.2 * muzzle, lie)
     lie = np.where(ear, 0.3, lie)
-    lie = np.where(leg, 0.35 + 0.65 * sstep(0.40, 0.66, y), lie)
+    lie = np.where(leg, 0.15, lie)
     lie = np.where(jaw, 0.4, lie)
     z0 = np.zeros(y.shape)
     return (np.where(have, dark, z0), np.where(have, pale, z0), np.where(have, warm, z0), np.where(have, tone, 0.5), np.where(have, lie, z0))
