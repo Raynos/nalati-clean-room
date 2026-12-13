@@ -512,7 +512,8 @@ export function createLogic(bus: Bus, world: WorldQuery, storage?: StorageLike, 
 
   function stockLeft(npcId: string, itemId: string): number {
     const entry = NPCS[npcId]?.vendor?.find((v) => v.item === itemId);
-    if (!entry) return 0;
+    // what the vendor keeps under the cloth until a name opens it (order 5.8: the smith's best tack)
+    if (!entry || (entry.flag && !flags.has(entry.flag))) return 0;
     if (entry.stock === undefined) return Infinity;
     return S.stock[`${npcId}:${itemId}`] ?? entry.stock;
   }
@@ -894,6 +895,8 @@ export function createLogic(bus: Bus, world: WorldQuery, storage?: StorageLike, 
     }
     if (npc.vendor?.length) out.push({ id: 'vendor', label: 'Trade', kind: 'vendor' });
     if (npcId === 'bard') out.push({ id: 'rest', label: 'Rest by the fire', kind: 'rest' });
+    // the first name opens a seat at the elder's fire (order 5.8)
+    else if (npcId === 'elder' && flags.has('name:1')) out.push({ id: 'rest', label: 'Sit at the elder\'s fire', kind: 'rest' });
     out.push({ id: 'bye', label: 'Farewell', kind: 'bye' });
     return out;
   }

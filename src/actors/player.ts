@@ -585,7 +585,7 @@ export class Player {
       // the gallop is free: his wind pays only for the burst (moveMounted), and comes back once the burst is over
       steed.burstT = Math.max(0, steed.burstT - dt);
       steed.windWait = Math.max(0, steed.windWait - dt);
-      if (steed.windWait <= 0) steed.stamina = Math.min(steed.maxStamina, steed.stamina + dt * (Math.abs(steed.speed) < GAITS.trot ? 14 : 7));
+      if (steed.windWait <= 0) steed.stamina = Math.min(steed.maxStamina, steed.stamina + dt * (Math.abs(steed.speed) < GAITS.trot ? 14 : 7) * steed.windBack);
       steed.winded = steed.stamina < BURST.cost;
       this.sprinting = steed.holding;
       this.stamina = Math.min(this.maxStamina, this.stamina + dt * 16);
@@ -594,7 +594,7 @@ export class Player {
       if (this.sprinting) this.stamina = Math.max(0, this.stamina - dt * 11);
       else if (this.regenDelay < 3.2) this.stamina = Math.min(this.maxStamina, this.stamina + dt * (this.blocking ? 8 : 22));
       if (steed) {
-        steed.stamina = Math.min(steed.maxStamina, steed.stamina + dt * 12);
+        steed.stamina = Math.min(steed.maxStamina, steed.stamina + dt * 12 * steed.windBack);
         steed.burstT = steed.windWait = 0;
       }
     }

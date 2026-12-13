@@ -32,6 +32,8 @@ import { type Ground, type Spot as GroundSpot, barrowGround, nearestOpen, openAt
 import { HorseSense, senseGround } from './horse-sense.ts';
 import { type Rescue, Unstuck, campWake, leaveRide } from './unstuck.ts';
 import { SETTINGS_KEY, clearOwnSaves, nukeLegacySaves, readWhere } from '../game/saves.ts';
+import { YURT_BEAT, atYurt, giveName, pitchWhy, raiseYurt, settleNames } from '../game/home.ts';
+import { WATER_Y } from '../world/layout.ts';
 import { People } from './people.ts';
 import { GESTURE_CLIP, ValleyRidersView } from './valley-riders-view.ts';
 import { MapPin } from './map-pin.ts';
@@ -205,6 +207,8 @@ export class Game {
   /** where the tracked quest goes; the mark may be a waymark on the way (src/play/waymark.ts) */
   private questGoal: { x: number; z: number } | null = null;
   private prompt = { icon: 'talk', text: '' };
+  /** the prompt is your yurt's (order 5.8) */
+  private yurtPrompt = false;
   /** kokpar's shoulder and brace are pressed by the hold, and say so (order 5.6) */
   private holdPrompt = { icon: 'horse', text: '', btn: 'block' as const };
   /** a tapped hold (the prompt on a touch screen) is held this much longer, s: long enough to brace through a barge */
@@ -290,6 +294,8 @@ export class Game {
     }
     this.logic = createLogic(this.bus, { phase: () => world.sky.phase, playerPos: () => this.player.pos, isMounted: () => this.player.mounted }, this.params.has('nosave') ? undefined : store, { world: this.stamp, core: this.coreStamp });
     const loaded = this.logic.load();
+    // a save from before the names and the yurt (order 5.8) comes up to where its chapters stand
+    settleNames(this.logic);
     if (!loaded) this.logic.reset();
     if (this.dev) {
       // a full kit from the first step, for testing
@@ -566,6 +572,15 @@ export class Game {
       },
     });
     this.bus.on('quest:done', (e) => this.calls.noteDone(e.quest.id));
+    // your name and your yurt (order 5.8): a chapter's end may give a name, and the mares home raise the yurt
+    this.bus.on('quest:done', (e) => {
+      const n = giveName(this.logic, e.quest.id);
+      if (n) {
+        this.hud.banner('Your name', n.name, 'The camp calls you this now. It opens ' + n.word + '.', true);
+        if (n.line) this.hud.say(this.logic.data.npcs[n.who]?.name ?? n.who, n.line);
+      }
+      if (e.quest.id === YURT_BEAT && raiseYurt(this.logic)) this.hud.feed('The camp has raised a yurt for you', 'fire');
+    });
     this.signSound = new SignSound(audio, ground);
     this.happenings = new Happenings(this.logic, {
       onHappening: (def) => {
@@ -650,6 +665,16 @@ export class Game {
       },
       volume: () => this.volume,
       setVolumes: (v) => audio.setVolumes(v),
+      rest: (phase) => this.restUntil(phase),
+      // the yurt pitched where the rider stands, the door toward the way he faces (order 5.8)
+      pitchHere: () => {
+        const p = this.player;
+        const why = p.mounted ? 'Get down first' : this.combat.inCombat ? 'Not in a fight' : pitchWhy(p.pos.x, p.pos.z, {
+          slope: (x, z) => this.world.zone.slopeAt(x, z),
+          wet: (x, z) => this.world.zone.heightAt(x, z) < WATER_Y + 0.35,
+        });
+        return why ? { why } : { at: { x: p.pos.x, z: p.pos.z, yaw: p.yaw + Math.PI } };
+      },
       setShake: (on) => (this.rig.shakeOn = on),
       setHands: (scale, lefty) => this.hud.setHands?.(scale, lefty),
       setGraphics: (g) => this.engine.setQuality(g === 'auto' ? pickQuality(true) : QUALITIES[g]),
@@ -927,6 +952,7 @@ export class Game {
     player.hp = Math.min(player.hp, player.maxHp);
     steed.speedMul = st.horseSpeed;
     steed.maxStamina = 100 * st.horseStamina;
+    steed.windBack = st.horseRecover;
     const melee = logic.equipped('melee');
     const ranged = logic.equipped('ranged');
     player.canRanged = this.dev || (!!ranged && logic.hasFlag('unlock:bow'));
@@ -1024,7 +1050,13 @@ export class Game {
       this.prompt.icon = 'horse';
       this.prompt.text = 'Get down';
       hs.prompt = this.prompt;
+    } else if (!player.mounted && player.alive && !combat.inCombat && !sporting && atYurt(logic, player.pos.x, player.pos.z)) {
+      // your yurt (order 5.8): the bed, the chest, the rack and the wall
+      this.prompt.icon = 'fire';
+      this.prompt.text = 'Your yurt';
+      hs.prompt = this.prompt;
     } else hs.prompt = null;
+    this.yurtPrompt = hs.prompt !== null && this.prompt.text === 'Your yurt';
     const boss = combat.enc.boss;
     hs.boss = boss ? { name: boss.def.name, title: boss.def.title ?? '', frac: boss.hp / boss.maxHp, phase: boss.phase, phases: boss.def.tier === 'boss' ? 3 : 1 } : null;
     // who the fight is with: the nearest enemy that has turned on the rider, or the one "next enemy" picked while it
@@ -1566,6 +1598,9 @@ export class Game {
     const riding = this.riding;
     if (!held && input.hit('interact') && director.prompt && player.alive && riding.race === null && riding.kokpar === null) {
       director.interact();
+      input.pressed.delete('interact');
+    } else if (!held && input.hit('interact') && this.yurtPrompt && player.alive) {
+      menus.show('yurt');
       input.pressed.delete('interact');
     } else if (!held && player.alive && (input.hit('interact') || input.hit('attack')) && (riding.canLeap || riding.kokpar?.canGrab || (riding.offer && !riding.busy && input.hit('interact')))) {
       if (riding.interact()) {

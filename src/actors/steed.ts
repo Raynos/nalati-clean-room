@@ -66,6 +66,8 @@ export class Steed {
   windWait = 0;
   /** Top speed multiplier from tack. */
   speedMul = 1;
+  /** How fast his wind comes back, a multiplier from tack (order 5.11: the blanket). */
+  windBack = 1;
   name = '';
   /** Set on the step a hoof comes down, from the stride's footfalls: 1 walk, 2 trot, 3 canter and gallop, 4 landing a jump; 0 otherwise. */
   beat = 0;

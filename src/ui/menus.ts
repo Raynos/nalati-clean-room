@@ -14,6 +14,8 @@ import { icon, hasIcon } from './icons.ts';
 import { itemIcon } from './item-icons.ts';
 import { IS_TOUCH } from '../core/engine.ts';
 import { BINDABLE, keyName } from '../core/input.ts';
+import { calledName, chestPut, chestTake, pitchYurt, rackHang, rackTake, strikeYurt, wallHang, wallTake, yurt, type YurtAt } from '../game/home.ts';
+import type { TimePhase } from '../game/contract.ts';
 import { BUTTON_SCALE, DEFAULT_PREFS, type Gfx, type Prefs, applyPrefs, loadPrefs, savePrefs } from './settings.ts';
 
 /** What each thumb does, in place of the key list a phone has no use for. */
@@ -34,7 +36,7 @@ const TOUCH_GUIDE = `<div class="thumbs">
 </div>`;
 
 export type { Gfx } from './settings.ts';
-export type Panel = '' | 'bag' | 'quests' | 'map' | 'pause' | 'shop' | 'board' | 'name' | 'sheet';
+export type Panel = '' | 'bag' | 'quests' | 'map' | 'pause' | 'shop' | 'board' | 'name' | 'sheet' | 'yurt';
 
 /** The horse as the sheet shows him (order 4.7). */
 export interface HorseSheet {
@@ -63,6 +65,10 @@ export interface MenuDeps {
   sound(id: 'open' | 'close' | 'tick' | 'buy' | 'equip' | 'deny' | 'page'): void;
   setVolume(v: number): void;
   volume(): number;
+  /** Sleep in your yurt until the sky reaches a phase (order 5.8; the game's rest, faded). */
+  rest?(phase: TimePhase): void;
+  /** Where the struck yurt would be pitched now, or why not (order 5.8). */
+  pitchHere?(): { at: YurtAt } | { why: string };
   /** The settings' four volumes (order 4.7a). */
   setVolumes?(v: { music: number; sfx: number; voice: number; ambience: number }): void;
   /** The lens's shake on or off (order 4.7a). */
@@ -288,6 +294,7 @@ function statLine(it: ItemDef, cmp?: ItemDef): string {
     if (b.crit) parts.push(`+${Math.round(b.crit * 100)}% crit`);
     if (b.horseSpeed) parts.push(`+${Math.round(b.horseSpeed * 100)}% horse speed`);
     if (b.horseStamina) parts.push(`+${Math.round(b.horseStamina * 100)}% horse wind`);
+    if (b.horseRecover) parts.push(`+${Math.round(b.horseRecover * 100)}% wind back`);
     if (b.xp) parts.push(`+${Math.round(b.xp * 100)}% experience`);
   }
   if (it.heal) parts.push(`Restores ${Math.round(it.heal * 100)}% health`);
@@ -703,7 +710,10 @@ export class Menus {
         .join('');
       html = `${this.head('Saddlebags', true)}<div class="pn-body"><div class="gear">${gear}</div>
         <div class="stats"><span>Level<b>${L.level}</b></span><span>Health<b>${st.maxHp}</b></span><span>Stamina<b>${st.maxStamina}</b></span><span>Attack<b>+${st.attack}</b></span><span>Armour<b>${Math.round(st.defense * 100)}%</b></span><span>Crit<b>${Math.round(st.crit * 100)}%</b></span></div>
-        ${cells ? `<div class="it-grid">${cells}</div>` : '<div class="pn-empty">Nothing but dust and a few crumbs.</div>'}</div><div class="pn-foot">${this.detail('bag')}</div>`;
+        ${cells ? `<div class="it-grid">${cells}</div>` : '<div class="pn-empty">Nothing but dust and a few crumbs.</div>'}
+        ${this.carried()}</div><div class="pn-foot">${this.detail('bag')}</div>`;
+    } else if (this.open === 'yurt') {
+      html = `${this.head('Your Yurt')}<div class="pn-body">${this.yurtBody()}</div>`;
     } else if (this.open === 'shop') {
       const shop = this.d.director.shop;
       const npc = shop ? L.data.npcs[shop.npc] : undefined;
@@ -794,7 +804,8 @@ export class Menus {
   private riderSheet(): string {
     const L = this.d.logic;
     const st = L.stats();
-    const me = this.d.rider?.() ?? { name: 'Rider of Aq Bulaq', title: 'Of the Kerey, from the river' };
+    // what the camp calls you (order 5.8)
+    const me = this.d.rider?.() ?? { name: calledName(L), title: 'Rider of Aq Bulaq, of the Kerey' };
     const xp = L.xpToNext > 0 ? Math.min(1, L.xp / L.xpToNext) : 1;
     const gear = SLOTS.slice(0, 6).map((s) => {
       const it = L.equipped(s);
@@ -851,10 +862,79 @@ export class Menus {
     return `<div class="dt"><div class="it r-${it.rarity}">${itemIcon(it)}</div><div class="tx"><b class="r-${it.rarity}">${esc(it.name)}</b><div class="st">${statLine(it, worn ? undefined : cur)}</div><p>${esc(it.desc)}</p></div><div class="act">${acts}</div></div>`;
   }
 
+  /** The struck yurt in the bag, and its pitching (order 5.8). */
+  private carried(): string {
+    const y = yurt(this.d.logic);
+    if (!y.raised || y.at) return '';
+    return `<div class="set-note">Your yurt is struck and tied behind the saddle.${this.yurtNote ? ' ' + esc(this.yurtNote) : ''}</div><div class="pn-btns"><button class="btn alt" data-a="pitch">Pitch your yurt here</button></div>`;
+  }
+  /** what the last pitch or strike said */
+  private yurtNote = '';
+
+  /** Your yurt (order 5.8): the bed, the chest, the rack, the wall, and striking it. */
+  private yurtBody(): string {
+    const L = this.d.logic;
+    const y = yurt(L);
+    const row = (id: string, n: number, act: string, verb: string): string => {
+      const it = L.data.items[id];
+      if (!it) return '';
+      return `<div class="it-row"><div class="it r-${it.rarity}">${itemIcon(it)}</div><div class="nm"><b class="r-${it.rarity}">${esc(it.name)}${n > 1 ? ' ×' + n : ''}</b><span>${statLine(it) || esc(it.desc)}</span></div><button class="btn alt" data-a="${act}" data-v="${id}">${verb}</button></div>`;
+    };
+    const bag = L.list();
+    const sect = (title: string, body: string): string => `<div class="yt"><h4>${title}</h4>${body || '<div class="pn-empty">Nothing yet.</div>'}</div>`;
+    const bed = `<div class="pn-btns"><button class="btn alt" data-a="sleep" data-v="dusk">Sleep until dusk</button><button class="btn alt" data-a="sleep" data-v="night">Sleep until night</button><button class="btn alt" data-a="sleep" data-v="dawn">Sleep until dawn</button></div>`;
+    const chest = Object.entries(y.chest).map(([id, n]) => row(id, n, 'chest-take', 'Take')).join('')
+      + bag.filter((e) => e.item.kind !== 'quest' && !SLOTS.some((s) => L.equipped(s)?.id === e.item.id && e.count <= 1)).map((e) => row(e.item.id, e.count, 'chest-put', 'Put in')).join('');
+    const rack = y.rack.map((id) => row(id, 1, 'rack-take', 'Take down')).join('')
+      + bag.filter((e) => e.item.kind === 'tack').map((e) => row(e.item.id, e.count, 'rack-hang', 'Hang')).join('');
+    const wall = y.wall.map((id) => row(id, 1, 'wall-take', 'Take down')).join('')
+      + bag.filter((e) => e.item.kind === 'trophy').map((e) => row(e.item.id, e.count, 'wall-hang', 'Hang')).join('');
+    return sect('The bed', bed) + sect('The chest', chest) + sect('The rack', rack) + sect('The wall', wall)
+      + `<div class="pn-btns"><button class="btn red" data-a="strike">Strike the yurt</button><button class="btn" data-a="close">Go out</button></div>`;
+  }
+
   private act(a: string, v: string, el: HTMLElement): void {
     const L = this.d.logic;
     const D = this.d;
     switch (a) {
+      case 'sleep':
+        this.close();
+        D.rest?.(v as TimePhase);
+        return;
+      case 'chest-put':
+      case 'chest-take':
+      case 'rack-hang':
+      case 'rack-take':
+      case 'wall-hang':
+      case 'wall-take': {
+        const f = { 'chest-put': chestPut, 'chest-take': chestTake, 'rack-hang': rackHang, 'rack-take': rackTake, 'wall-hang': wallHang, 'wall-take': wallTake }[a];
+        D.sound(f(L, v) ? 'equip' : 'deny');
+        L.save();
+        break;
+      }
+      case 'strike':
+        if (strikeYurt(L)) {
+          L.save();
+          D.sound('equip');
+          this.yurtNote = '';
+          this.close();
+          return;
+        }
+        D.sound('deny');
+        break;
+      case 'pitch': {
+        const r = D.pitchHere?.() ?? { why: 'Not here' };
+        if ('at' in r && pitchYurt(L, r.at)) {
+          L.save();
+          this.yurtNote = '';
+          D.sound('equip');
+          this.close();
+          return;
+        }
+        this.yurtNote = 'why' in r ? r.why + '.' : '';
+        D.sound('deny');
+        break;
+      }
       case 'close':
         this.close();
         return;

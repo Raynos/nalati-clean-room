@@ -24,7 +24,9 @@ const list: NpcDef[] = [
       { item: 'sabre_steppe' }, { item: 'spear_boar' }, { item: 'spear_red', stock: 1 }, { item: 'axe_wood' },
       { item: 'axe_bronze' }, { item: 'bow_sinew' }, { item: 'jav_iron' }, { item: 'coat_quilted' },
       { item: 'hat_fox' }, { item: 'boots_riding' }, { item: 'saddle_plain' }, { item: 'bridle_rope' },
-      { item: 'blanket_felt' }, { item: 'bridle_studded', stock: 1 }, { item: 'saddle_silver', stock: 1 },
+      { item: 'blanket_felt' }, { item: 'bridle_studded', stock: 1 },
+      // the smith's best, under the cloth until the camp calls you Storm-Rider (order 5.8)
+      { item: 'saddle_silver', stock: 1, flag: 'name:3' },
     ],
   },
   {

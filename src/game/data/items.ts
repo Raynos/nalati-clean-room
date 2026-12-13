@@ -236,22 +236,25 @@ const armour: Record<string, Def> = {
   },
 };
 
+// Tack (order 5.11; V2-PLAN P3, "Dressing him"): three slots, and each piece changes one number of the ride by no
+// more than one part in twenty: a saddle his wind (how long he gallops), a bridle his speed, a blanket how fast his
+// wind comes back. The look changes a lot (the bodies are the Fable lane's: notes-for-fable.md, "Tack").
 const tack: Record<string, Def> = {
   // ---------------------------------------------------------------- saddles
   saddle_plain: {
-    name: 'Herder\'s Saddle', kind: 'tack', rarity: 'common', slot: 'saddle', level: 1, bonus: { horseStamina: 0.06 },
+    name: 'Herder\'s Saddle', kind: 'tack', rarity: 'common', slot: 'saddle', level: 1, bonus: { horseStamina: 0.02 },
     value: 40, icon: 'saddle', look: 'saddle_plain', desc: 'Wooden tree, felt pad, iron stirrups. Your first saddle. Oil it.',
   },
   saddle_red: {
-    name: 'Red Lacquered Saddle', kind: 'tack', rarity: 'fine', slot: 'saddle', level: 1, bonus: { horseSpeed: 0.04, horseStamina: 0.08 },
+    name: 'Red Lacquered Saddle', kind: 'tack', rarity: 'fine', slot: 'saddle', level: 1, bonus: { horseStamina: 0.03 },
     value: 200, icon: 'saddle', look: 'saddle_red', desc: 'The Valley Sprint\'s gold prize. Bright as a poppy, light as a cradle.',
   },
   saddle_silver: {
-    name: 'Silver-Bossed Saddle', kind: 'tack', rarity: 'rare', slot: 'saddle', level: 1, bonus: { horseSpeed: 0.06, horseStamina: 0.12 },
+    name: 'Silver-Bossed Saddle', kind: 'tack', rarity: 'rare', slot: 'saddle', level: 1, bonus: { horseStamina: 0.04 },
     value: 480, icon: 'saddle', look: 'saddle_silver', desc: 'Silver bosses on the pommel, each one a little sun. Made in Turkistan.',
   },
   saddle_sky: {
-    name: 'Saddle of the Sky Circuit', kind: 'tack', rarity: 'epic', slot: 'saddle', level: 1, bonus: { horseSpeed: 0.1, horseStamina: 0.15 },
+    name: 'Saddle of the Sky Circuit', kind: 'tack', rarity: 'epic', slot: 'saddle', level: 1, bonus: { horseStamina: 0.05 },
     value: 1100, icon: 'saddle', look: 'saddle_gold', desc: 'Only one rider a summer wins it. Clouds are embroidered under the flaps.',
   },
   // ---------------------------------------------------------------- bridles
@@ -260,36 +263,36 @@ const tack: Record<string, Def> = {
     value: 30, icon: 'bridle', look: 'bridle_rope', desc: 'Plaited from the tail of a good mare. It will not break.',
   },
   bridle_studded: {
-    name: 'Studded Bridle', kind: 'tack', rarity: 'fine', slot: 'bridle', level: 1, bonus: { horseSpeed: 0.04, horseStamina: 0.03 },
+    name: 'Studded Bridle', kind: 'tack', rarity: 'fine', slot: 'bridle', level: 1, bonus: { horseSpeed: 0.03 },
     value: 160, icon: 'bridle', look: 'bridle_brass', desc: 'Brass studs on red leather. Your horse holds its head higher in it.',
   },
   bridle_kokpar: {
-    name: 'Kokpar Rider\'s Bridle', kind: 'tack', rarity: 'rare', slot: 'bridle', level: 1, bonus: { horseSpeed: 0.06, horseStamina: 0.06 },
+    name: 'Kokpar Rider\'s Bridle', kind: 'tack', rarity: 'rare', slot: 'bridle', level: 1, bonus: { horseSpeed: 0.035 },
     value: 380, icon: 'bridle', look: 'bridle_black', desc: 'Short reins for a horse that turns on a coin. Earned in the scrum.',
   },
   bridle_silver: {
-    name: 'Silver Bridle', kind: 'tack', rarity: 'rare', slot: 'bridle', level: 1, bonus: { horseSpeed: 0.08 },
+    name: 'Silver Bridle', kind: 'tack', rarity: 'rare', slot: 'bridle', level: 1, bonus: { horseSpeed: 0.04 },
     value: 450, icon: 'bridle', look: 'bridle_silver', desc: 'Prize of the Coiling Dragon Run. The bit is engraved with a dragon\'s tail.',
   },
   bridle_wind: {
-    name: 'Bridle of the Wind Horse', kind: 'tack', rarity: 'epic', slot: 'bridle', level: 1, bonus: { horseSpeed: 0.11, horseStamina: 0.04 },
+    name: 'Bridle of the Wind Horse', kind: 'tack', rarity: 'epic', slot: 'bridle', level: 1, bonus: { horseSpeed: 0.05 },
     value: 1000, icon: 'bridle', look: 'bridle_wind', desc: 'Blue silk tassels. The old men say a horse in it hears the wind before it comes.',
   },
   // ---------------------------------------------------------------- blankets
   blanket_felt: {
-    name: 'Felt Saddle Blanket', kind: 'tack', rarity: 'common', slot: 'blanket', level: 1, bonus: { horseStamina: 0.05 },
+    name: 'Felt Saddle Blanket', kind: 'tack', rarity: 'common', slot: 'blanket', level: 1, bonus: { horseRecover: 0.02 },
     value: 30, icon: 'blanket', look: 'blanket_felt', desc: 'Plain grey felt. Keeps the saddle from galling on long rides.',
   },
   blanket_red: {
-    name: 'Red Tekemet', kind: 'tack', rarity: 'fine', slot: 'blanket', level: 1, bonus: { horseStamina: 0.1 },
+    name: 'Red Tekemet', kind: 'tack', rarity: 'fine', slot: 'blanket', level: 1, bonus: { horseRecover: 0.03 },
     value: 180, icon: 'blanket', look: 'blanket_red', desc: 'Pressed felt in red and gold, rams\' horns chasing round the border.',
   },
   blanket_stitched: {
-    name: 'Embroidered Blanket', kind: 'tack', rarity: 'rare', slot: 'blanket', level: 1, bonus: { horseStamina: 0.15, horseSpeed: 0.02 },
+    name: 'Embroidered Blanket', kind: 'tack', rarity: 'rare', slot: 'blanket', level: 1, bonus: { horseRecover: 0.04 },
     value: 420, icon: 'blanket', look: 'blanket_blue', desc: 'A bride\'s work, blue on cream. Too fine for mud, and you will ride it through mud.',
   },
   blanket_snow: {
-    name: 'Snow Leopard Blanket', kind: 'tack', rarity: 'epic', slot: 'blanket', level: 1, bonus: { horseStamina: 0.2, horseSpeed: 0.03 },
+    name: 'Snow Leopard Blanket', kind: 'tack', rarity: 'epic', slot: 'blanket', level: 1, bonus: { horseRecover: 0.05 },
     value: 1000, icon: 'blanket', look: 'blanket_snow', desc: 'Kokpar champions ride under it. Horses carrying it do not tire on the climb.',
   },
 };

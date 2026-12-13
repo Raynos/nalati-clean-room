@@ -82,7 +82,7 @@ export interface ItemDef {
   /** Extra damage multiplier when used from the saddle (e.g. lance at gallop). */
   mountedBonus?: number;
   // armor / tack / charm stat bonuses
-  bonus?: Partial<{ hp: number; attack: number; defense: number; stamina: number; crit: number; horseSpeed: number; horseStamina: number; xp: number }>;
+  bonus?: Partial<{ hp: number; attack: number; defense: number; stamina: number; crit: number; horseSpeed: number; horseStamina: number; horseRecover: number; xp: number }>;
   // consumable
   heal?: number; // fraction of max hp
   buff?: { stat: 'attack' | 'defense' | 'speed'; amount: number; seconds: number };
@@ -214,7 +214,8 @@ export interface NpcDef {
   look: string;
   /** Idle chatter when they have nothing to offer. */
   barks: string[];
-  vendor?: Array<{ item: string; stock?: number }>;
+  /** what is sold; `flag`: kept back until the rider has that flag (order 5.8: a name opens the smith's best tack) */
+  vendor?: Array<{ item: string; stock?: number; flag?: string }>;
 }
 
 export interface ActivityDef {
@@ -239,6 +240,8 @@ export interface DerivedStats {
   crit: number; // 0..1
   horseSpeed: number; // multiplier, 1 = base
   horseStamina: number; // multiplier
+  /** how fast his wind comes back: a multiplier (order 5.11, the blanket) */
+  horseRecover: number;
 }
 
 export interface QuestProgress {

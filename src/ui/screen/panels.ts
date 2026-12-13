@@ -210,4 +210,8 @@ export const PANEL_CSS = `
 .mn .it.has.r-rare::after { content: '◆◆'; color: #74bcff; }
 .mn .it.has.r-epic::after { content: '◆◆◆'; color: #c992ff; }
 .mn .it.has.r-legendary::after { content: '★'; font-size: 10px; color: #ffb44e; }
+/* your yurt (order 5.8): its four parts, each a heading over its rows */
+.mn .yt { margin: 4px 0 14px; }
+.mn .yt h4 { margin: 10px 0 6px; font: 600 11px/1 var(--f-ui); letter-spacing: 0.22em; text-transform: uppercase; color: var(--brass); }
+.mn .yt .it-row .btn { margin-left: auto; flex: none; padding: 8px 12px; }
 `;

@@ -32,7 +32,7 @@ export interface Buff {
 
 /** Level + gear + buffs. */
 export function deriveStats(level: number, gear: ItemDef[], buffs: Buff[]): DerivedStats {
-  let hp = 0, attack = 0, defense = 0, stamina = 0, crit = 0, horseSpeed = 0, horseStamina = 0;
+  let hp = 0, attack = 0, defense = 0, stamina = 0, crit = 0, horseSpeed = 0, horseStamina = 0, horseRecover = 0;
   for (const g of gear) {
     const b = g.bonus;
     if (!b) continue;
@@ -43,6 +43,7 @@ export function deriveStats(level: number, gear: ItemDef[], buffs: Buff[]): Deri
     crit += b.crit ?? 0;
     horseSpeed += b.horseSpeed ?? 0;
     horseStamina += b.horseStamina ?? 0;
+    horseRecover += b.horseRecover ?? 0;
   }
   for (const b of buffs) {
     if (b.stat === 'attack') attack += b.amount;
@@ -57,6 +58,7 @@ export function deriveStats(level: number, gear: ItemDef[], buffs: Buff[]): Deri
     crit: Math.min(0.6, 0.05 + crit),
     horseSpeed: 1 + horseSpeed,
     horseStamina: 1 + horseStamina,
+    horseRecover: 1 + horseRecover,
   };
 }
 
@@ -124,6 +126,6 @@ export function gearScore(it: ItemDef): number {
   return (
     (it.damage ?? 0) * 3 +
     (b.hp ?? 0) * 0.5 + (b.defense ?? 0) * 400 + (b.attack ?? 0) * 3 + (b.crit ?? 0) * 300 + (b.stamina ?? 0) * 0.3 +
-    (b.horseSpeed ?? 0) * 500 + (b.horseStamina ?? 0) * 300 + (b.xp ?? 0) * 100
+    (b.horseSpeed ?? 0) * 500 + (b.horseStamina ?? 0) * 300 + (b.horseRecover ?? 0) * 300 + (b.xp ?? 0) * 100
   );
 }
