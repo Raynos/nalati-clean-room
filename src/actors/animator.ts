@@ -503,6 +503,9 @@ export class HumanAnimator {
         this.set(J.aR, 20 - sn * swing * 0.2, 0, -10);
         this.set(J.fR, -100);
         if (riding < 0.5) {
+          // on foot it is held as a spear (clip QA D1): the wrist cocked back, so from the grip a third of the way
+          // up the point stands forward and up and the butt trails behind, not the point in the grass
+          this.set(J.hR, -38);
           this.set(J.aL, -45 + sn * swing * 0.2, -25, 0, 1 - run * 0.7);
           this.set(J.fL, -45, 0, 0, 1 - run * 0.7);
         }
