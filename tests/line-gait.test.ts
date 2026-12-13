@@ -30,7 +30,7 @@ G.document = on;
 const input = new Input(on as unknown as HTMLElement);
 delete G.window;
 delete G.document;
-const rig: any = { yaw: 0, bodyYaw: 0, fp: 0, pitch: -0.1, wantAim: false, wantFirst: false,
+const rig: any = { yaw: 0, bodyYaw: 0, view: 0, fp: 0, pitch: -0.1, wantAim: false, wantFirst: false,
   aimDir(v: any) { v.x = 0; v.y = 0; v.z = -1; return v; }, forward(v: any) { v.x = 0; v.y = 0; v.z = -1; return v; } };
 
 horseFromDisk();

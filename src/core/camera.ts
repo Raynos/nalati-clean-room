@@ -1,12 +1,18 @@
 // The camera rig: third-person action camera on foot and in the saddle, and a
-// first-person view whenever a ranged weapon is in hand. The switch between
-// the two is one smooth, deliberate move, never a cut.
+// first-person view whenever a ranged weapon is in hand on foot. The switch
+// between the two is one smooth, deliberate move, never a cut.
+//
+// In the saddle it is the riding camera (V2-PLAN 4, "The camera rides with
+// him"; order 2.6; RIDE below): low behind at a walk, further back and wider
+// with speed, carried to the outside of a turn, the horse's middle held at one
+// height of the frame, and with a bow or a javelin in hand a close view over
+// the shoulder in place of first person.
 
 import * as THREE from 'three';
 import type { Input } from './input.ts';
 import type { Physics } from './physics.ts';
 import { GROUP } from './physics.ts';
-import { clamp, damp, lerp, smoothstep } from './math.ts';
+import { clamp, damp, lerp, smoothstep, wrapAngle } from './math.ts';
 
 export interface CameraTarget {
   /** Feet. */
@@ -22,21 +28,76 @@ export interface CameraTarget {
   rush: number;
   /** Underground: tighter camera. */
   indoors: boolean;
+  /** In the saddle: how fast his heading turns, rad/s, as a camera yaw (positive to the left). */
+  turn: number;
+  /** A body of animals near him that the riding camera opens to: its middle and how far out it reaches (m). r 0: none. */
+  herd: { x: number; z: number; r: number };
 }
+
+/**
+ * The riding camera (V2-PLAN 4, order 2.6). Lengths in metres, angles in radians, lenses in degrees; `tall` is a
+ * portrait screen and `wide` any other. docs/FEEL.md has what these come to at each gait.
+ */
+export const RIDE = {
+  /** the speeds the boom runs between: a walk and the gallop (a burst runs past the far end) */
+  slow: 1.9,
+  fast: 14.8,
+  tall: { near: 5.3, far: 8.4, fov: [66, 77], frame: 0.73, pitch: -0.02, side: 0.42 },
+  wide: { near: 5.2, far: 7.8, fov: [50, 61], frame: 0.73, pitch: -0.08, side: 0.8 },
+  /** the horse's middle over his feet (the middle of his trunk, measured on his body): the height the frame is set by */
+  mid: 1.0,
+  /** the pivot the boom swings on, over his feet (V1's) */
+  pivot: 2.25,
+  /** how soon the boom and the lens follow his speed, 1/s */
+  ease: 2.2,
+  /** the look thumb at rest this long, and he moving this fast, before the picture is carried (V1's wait and speed) */
+  wait: 0.9,
+  moving: 1.2,
+  /** how fast the picture is taken up once it is, 1/s, and how fast the lens settles to its pitch */
+  take: 1.1,
+  settle: 1.4,
+  /** the picture is carried ahead of his heading by this many seconds of his turning, to this much at most */
+  lead: 0.55,
+  leadMax: 0.45,
+  leadEase: 2.6,
+  /** a herd in front opens the boom by up to this share of itself, and tips the lens down by up to this */
+  herdOpen: 0.6,
+  herdPitch: -0.11,
+  herdNear: 30,
+  herdFar: 45,
+  /** within `reach` of the horse the lens keeps above `over` (the rider's head); from `reach` out, above `floor` (his croup) */
+  reach: 2.6,
+  over: 3.1,
+  floor: 1.95,
+  /** over the shoulder, from his eye: back along the aim, to his right, up; and its lens at rest and steadied */
+  shoulder: {
+    tall: { back: 3.4, side: 0.55, up: 0.55, fov: [70, 58] },
+    wide: { back: 3.2, side: 0.75, up: 0.3, fov: [54, 48] },
+  },
+} as const;
 
 const _d = new THREE.Vector3();
 const _r = new THREE.Vector3();
 const _p = new THREE.Vector3();
 const _tp = new THREE.Vector3();
+const _o = new THREE.Vector3();
+const _s = new THREE.Vector3();
 const _e = new THREE.Euler(0, 0, 0, 'YXZ');
 
 export class CameraRig {
   readonly cam: THREE.PerspectiveCamera;
-  /** Camera yaw: 0 looks north (-z); positive turns left. */
+  /**
+   * Camera yaw: 0 looks north (-z); positive turns left. The stick is read against this, and it is the aim. The
+   * picture is drawn at `view`, which is this yaw except in the saddle with the look thumb at rest.
+   */
   yaw = 0;
   pitch = -0.1;
-  /** 0 third person .. 1 first person (eased). */
+  /** The yaw the picture is drawn at. In the saddle, the look thumb at rest, it is carried behind his heading and ahead of it into a turn. */
+  view = 0;
+  /** 0 third person .. 1 first person (eased). On foot only: in the saddle a ranged weapon is `shoulder`. */
   fp = 0;
+  /** 0 the riding camera .. 1 the view over his shoulder, a ranged weapon in hand in the saddle (eased). */
+  shoulder = 0;
   /** What the game wants: true while a ranged weapon is in hand. */
   wantFirst = false;
   /** 0..1 aim-down zoom. */
@@ -55,6 +116,16 @@ export class CameraRig {
   private dist = 5;
   private idle = 0;
   private fpRaw = 0;
+  private shRaw = 0;
+  /** 0 the picture is at `yaw` .. 1 it is carried by the ride. */
+  private carry = 0;
+  /** how far ahead of his heading the picture is carried now, rad */
+  private lead = 0;
+  /** 0 on foot .. 1 in the saddle (eased), and 0 a walk .. 1 the gallop (eased; a burst runs past 1) */
+  private ride = 0;
+  private pace = 0;
+  /** metres a herd in front has opened the boom by */
+  private open = 0;
   private eyeS = new THREE.Vector3();
   private eyeInit = false;
   private pivotY = 1.5;
@@ -69,9 +140,9 @@ export class CameraRig {
     this.cam = cam;
   }
 
-  /** Unit forward on the ground plane. */
+  /** Unit forward of the picture on the ground plane. */
   forward(out: THREE.Vector3): THREE.Vector3 {
-    return out.set(-Math.sin(this.yaw), 0, -Math.cos(this.yaw));
+    return out.set(-Math.sin(this.view), 0, -Math.cos(this.view));
   }
   /** Full aim direction. */
   aimDir(out: THREE.Vector3): THREE.Vector3 {
@@ -100,57 +171,103 @@ export class CameraRig {
     // ---- look
     const lx = input.lookX;
     const ly = input.lookY;
+    const lay = portrait ? RIDE.tall : RIDE.wide;
+    // a look by hand, a weapon raised to aim, a foot on the ground: the picture as it stands is the frame from here on
+    if (this.carry > 0 && (lx !== 0 || ly !== 0 || this.wantFirst || !tg.mounted)) {
+      this.yaw = this.view;
+      this.carry = 0;
+    }
     this.yaw -= lx;
     this.pitch += ly;
     if (lx !== 0 || ly !== 0) this.idle = 0;
     else this.idle += dt;
-    const first = this.fp > 0.5;
+    const first = this.fp > 0.5 || this.shoulder > 0.5;
     this.pitch = clamp(this.pitch, first ? -1.25 : -1.05, first ? 1.25 : 0.95);
     if (input.wheel) this.zoom = clamp(this.zoom + input.wheel * 0.08, 0.55, 1.7);
+    // a herd in front of the picture opens the boom until its shape is inside the frame, and tips the lens down on it
+    const base = lerp(lay.near, lay.far, this.pace);
+    let open = 0;
+    if (tg.mounted && tg.herd.r > 0 && !this.wantFirst) {
+      const hx = tg.herd.x - tg.pos.x;
+      const hz = tg.herd.z - tg.pos.z;
+      const along = -Math.sin(this.view) * hx - Math.cos(this.view) * hz;
+      const across = Math.abs(Math.cos(this.view) * hx - Math.sin(this.view) * hz);
+      const half = Math.tan((cam.fov * Math.PI) / 360) * cam.aspect;
+      if (along > -tg.herd.r) open = clamp((tg.herd.r * 1.15 + across) / half - along - base, 0, base * RIDE.herdOpen) * smoothstep(RIDE.herdFar, RIDE.herdNear, Math.hypot(hx, hz));
+    }
+    this.open = damp(this.open, open, 1.2, dt);
+    const ridePitch = lay.pitch + RIDE.herdPitch * clamp(this.open / (base * RIDE.herdOpen), 0, 1);
     // drift behind the direction of travel when the look thumb rests
-    if (!first && this.idle > (tg.mounted ? 0.9 : 1.6) && tg.speed > 1.2) {
-      let dy = tg.travelYaw - this.yaw;
-      dy = Math.atan2(Math.sin(dy), Math.cos(dy));
+    const resting = !first && !this.wantFirst && this.idle > (tg.mounted ? RIDE.wait : 1.6);
+    let dy = wrapAngle(tg.travelYaw - this.yaw);
+    if (resting && tg.speed > RIDE.moving) {
       const rate = (tg.mounted ? 1.5 : 0.7) * smoothstep(1.2, 5, tg.speed) * (Math.abs(dy) > 2.6 ? 0 : 1);
       this.yaw += dy * (1 - Math.exp(-dt * rate));
-      if (tg.mounted) this.pitch = damp(this.pitch, -0.12, 0.8, dt);
+      dy = wrapAngle(tg.travelYaw - this.yaw);
+    }
+    // in the saddle the picture is carried further than the frame: right behind his heading, and ahead of it into a
+    // turn, which is the outside of the turn. Once taken up it is kept, through a halt, until a look by hand
+    this.lead = damp(this.lead, tg.mounted ? clamp(tg.turn * RIDE.lead, -RIDE.leadMax, RIDE.leadMax) * smoothstep(0.5, 2.5, tg.speed) : 0, RIDE.leadEase, dt);
+    if (tg.mounted && resting && (this.carry > 0 || (tg.speed > RIDE.moving && Math.abs(dy) <= 2.6))) {
+      this.carry = Math.min(1, this.carry + dt * RIDE.take);
+      this.pitch = damp(this.pitch, ridePitch, RIDE.settle, dt);
+      // the thumb giving no line, nothing is being read against the frame: it comes round to the picture
+      if (Math.hypot(input.moveX, input.moveY) < 0.15) this.yaw += wrapAngle(this.view - this.yaw) * (1 - Math.exp(-dt * 8));
     }
     this.yaw = Math.atan2(Math.sin(this.yaw), Math.cos(this.yaw));
+    const carried = this.carry * this.carry * (3 - 2 * this.carry);
+    this.view = carried > 0 ? wrapAngle(this.yaw + carried * wrapAngle(tg.travelYaw + this.lead - this.yaw)) : this.yaw;
     this.recoil = damp(this.recoil, 0, 9, dt);
     this.trauma = Math.max(0, this.trauma - dt * 1.7);
     this.fovKick = damp(this.fovKick, 0, 7, dt);
 
-    // ---- first/third blend
-    this.fpRaw = clamp(this.fpRaw + ((this.wantFirst ? 1 : -1) * dt) / this.switchTime, 0, 1);
+    // ---- first/third blend: first person on foot, over the shoulder in the saddle
+    this.fpRaw = clamp(this.fpRaw + ((this.wantFirst && !tg.mounted ? 1 : -1) * dt) / this.switchTime, 0, 1);
     this.fp = this.fpRaw * this.fpRaw * (3 - 2 * this.fpRaw);
+    this.shRaw = clamp(this.shRaw + ((this.wantFirst && tg.mounted ? 1 : -1) * dt) / this.switchTime, 0, 1);
+    this.shoulder = this.shRaw * this.shRaw * (3 - 2 * this.shRaw);
     this.aim = damp(this.aim, this.wantAim && this.wantFirst ? 1 : 0, 14, dt);
+    this.ride = damp(this.ride, tg.mounted ? 1 : 0, 6, dt);
+    this.pace = damp(this.pace, tg.mounted ? clamp((tg.speed - RIDE.slow) / (RIDE.fast - RIDE.slow), 0, 1.25) : 0, RIDE.ease, dt);
 
     // ---- third-person pose
     const pitch = this.pitch + this.recoil;
     const cp = Math.cos(pitch);
-    _d.set(-Math.sin(this.yaw) * cp, Math.sin(pitch), -Math.cos(this.yaw) * cp);
-    _r.set(Math.cos(this.yaw), 0, -Math.sin(this.yaw));
-    const targetPivot = tg.mounted ? 2.25 : 1.5;
+    _d.set(-Math.sin(this.view) * cp, Math.sin(pitch), -Math.cos(this.view) * cp);
+    _r.set(Math.cos(this.view), 0, -Math.sin(this.view));
+    const targetPivot = tg.mounted ? RIDE.pivot : 1.5;
     this.pivotY = damp(this.pivotY, targetPivot, 6, dt);
     _p.set(tg.pos.x, tg.pos.y + this.pivotY, tg.pos.z);
-    let want = (tg.mounted ? 6.4 : 4.5) * (portrait ? 1.22 : 1) * this.zoom * (tg.indoors ? 0.72 : 1);
+    // the riding boom: near at a walk, further back with his speed, and opened by a herd
+    const rideWant = lerp(lay.near, lay.far, this.pace) + this.open;
+    let want = lerp(4.5 * (portrait ? 1.22 : 1), rideWant, this.ride) * this.zoom * (tg.indoors ? 0.72 : 1);
     // looking up from below pulls in so the ground does not swallow the camera
     want *= lerp(1, 0.62, smoothstep(0.1, 0.9, pitch));
-    const side = (portrait ? 0.32 : 0.62) * (tg.mounted ? 1.3 : 1);
-    const rise = (portrait ? 0.95 : 0.42) * (tg.mounted ? 1.2 : 1);
-    // collide
-    let allowed = want;
+    // the riding lens: wider with his speed
+    const rideFov = lerp(lay.fov[0], lay.fov[1], this.pace ** 1.5);
+    // to the right of him; in a turn to the right, to his left: the outside
+    const turned = this.lead / RIDE.leadMax;
+    const side = lerp(portrait ? 0.32 : 0.62, lay.side * (turned < 0 ? Math.max(-1, 1 + 2 * turned) : 1), this.ride);
+    // the rise that puts the horse's middle `frame` of the way down the picture when the lens is at the riding pitch
+    const drop = Math.atan((2 * lay.frame - 1) * Math.tan((rideFov * Math.PI) / 360)) - ridePitch;
+    const rideRise = RIDE.mid - RIDE.pivot + want * (Math.sin(ridePitch) + Math.cos(ridePitch) * Math.tan(drop));
+    const rise = lerp(portrait ? 0.95 : 0.42, rideRise, this.ride);
+    // the boom, from the pivot to where the lens would be; rock, a wall or the ground on it shortens it
+    _o.copy(_d).multiplyScalar(-want).addScaledVector(_r, side);
+    _o.y += rise * Math.cos(pitch);
+    const reach = _o.length();
+    let allowed = reach;
     if (physics) {
-      const hit = physics.sphereCast(_p.x, _p.y, _p.z, -_d.x, -_d.y, -_d.z, 0.26, want + 0.3, GROUP.TERRAIN | GROUP.STATIC | GROUP.DUNGEON);
-      allowed = Math.min(want, Math.max(0.5, hit - 0.12));
+      const hit = physics.sphereCast(_p.x, _p.y, _p.z, _o.x / reach, _o.y / reach, _o.z / reach, 0.26, reach + 0.3, GROUP.TERRAIN | GROUP.STATIC | GROUP.DUNGEON);
+      allowed = Math.min(reach, Math.max(0.5, hit - 0.12));
     }
     if (allowed < this.dist) this.dist = allowed;
     else this.dist = Math.min(allowed, this.dist + dt * 7);
-    const squeeze = clamp(this.dist / want, 0, 1);
-    _tp.copy(_p).addScaledVector(_d, -this.dist).addScaledVector(_r, side * squeeze);
-    _tp.y += rise * squeeze * Math.cos(pitch);
+    _tp.copy(_p).addScaledVector(_o, clamp(this.dist / reach, 0, 1));
     const g = this.groundAt(_tp.x, _tp.z) + 0.3;
     if (!tg.indoors && _tp.y < g) _tp.y = g;
+    // squeezed in on the horse, the lens goes over the rider's head, not into his back
+    if (this.ride > 0.5) this.clear(_tp, tg);
 
     // ---- first-person pose: a steadied head
     if (!this.eyeInit) {
@@ -162,6 +279,25 @@ export class CameraRig {
     this.eyeS.z = tg.eye.z;
     this.eyeS.y += (tg.eye.y - this.eyeS.y) * (1 - Math.exp(-dt * 26));
 
+    // ---- over his shoulder in the saddle: behind his eye along the aim, to his right and above, clear of the horse
+    if (this.shoulder > 0.001) {
+      const S = portrait ? RIDE.shoulder.tall : RIDE.shoulder.wide;
+      const back = S.back * lerp(1, 0.6, smoothstep(0.1, 0.9, pitch));
+      _o.copy(_d).multiplyScalar(-back).addScaledVector(_r, S.side);
+      _o.y += S.up;
+      const len = _o.length();
+      let ok = len;
+      if (physics) {
+        const hit = physics.sphereCast(this.eyeS.x, this.eyeS.y, this.eyeS.z, _o.x / len, _o.y / len, _o.z / len, 0.26, len + 0.3, GROUP.TERRAIN | GROUP.STATIC | GROUP.DUNGEON);
+        ok = Math.min(len, Math.max(0.3, hit - 0.12));
+      }
+      _s.copy(this.eyeS).addScaledVector(_o, ok / len);
+      const gs = this.groundAt(_s.x, _s.z) + 0.3;
+      if (!tg.indoors && _s.y < gs) _s.y = gs;
+      this.clear(_s, tg);
+      _tp.lerp(_s, this.shoulder);
+    }
+
     cam.position.lerpVectors(_tp, this.eyeS, this.fp);
 
     // ---- shake
@@ -170,11 +306,12 @@ export class CameraRig {
     const sy = sh * 0.035 * (Math.sin(t * 1.3) + Math.sin(t * 2.7 + 1.1) * 0.5);
     const sx = sh * 0.03 * (Math.sin(t * 1.7 + 4.0) + Math.sin(t * 3.1) * 0.5);
     const sz = sh * 0.03 * Math.sin(t * 2.1 + 2.0);
-    _e.set(pitch + sx, this.yaw + sy, sz);
+    _e.set(pitch + sx, this.view + sy, sz);
     cam.quaternion.setFromEuler(_e);
 
     // ---- field of view
-    const tpFov = (portrait ? 66 : 50) + tg.rush * (tg.mounted ? 11 : 4);
+    const sfov = (portrait ? RIDE.shoulder.tall : RIDE.shoulder.wide).fov;
+    const tpFov = lerp(lerp((portrait ? 66 : 50) + (tg.mounted ? 0 : tg.rush * 4), rideFov, this.ride), lerp(sfov[0], sfov[1], this.aim), this.shoulder);
     const fpFov = lerp(portrait ? 74 : 60, portrait ? 52 : 40, this.aim);
     let fov = lerp(tpFov, fpFov, this.fp) + this.fovKick;
 
@@ -193,7 +330,7 @@ export class CameraRig {
     }
     // on a wide screen the hotbar sits under the rider: shift the lens so the whole figure, boots and
     // hooves included, stands clear above it (not in first person, where the centre is the aim, nor in staged shots)
-    const shift = portrait ? 0 : 0.085 * (1 - this.fp) * (1 - this.cineW);
+    const shift = portrait ? 0 : 0.085 * (1 - this.fp) * (1 - this.shoulder) * (1 - this.cineW);
     if (Math.abs(shift - this.lensShift) > 0.0004 || (shift === 0 && this.lensShift !== 0)) {
       this.lensShift = shift;
       // setViewOffset sets aspect = fullWidth / fullHeight, so the full view is given the window's shape;
@@ -206,6 +343,13 @@ export class CameraRig {
       cam.updateProjectionMatrix();
     }
     cam.updateMatrixWorld();
-    input.lookScale = lerp(1, lerp(0.8, 0.42, this.aim), this.fp);
+    input.lookScale = lerp(1, lerp(0.8, 0.42, this.aim), Math.max(this.fp, this.shoulder));
+  }
+
+  /** In the saddle the lens stays out of the horse and the man on him: near them it keeps above the rider's head. */
+  private clear(at: THREE.Vector3, tg: CameraTarget): void {
+    const d = Math.hypot(at.x - tg.pos.x, at.z - tg.pos.z);
+    const low = tg.pos.y + lerp(RIDE.over, RIDE.floor, smoothstep(RIDE.reach * 0.55, RIDE.reach, d));
+    if (at.y < low) at.y = low;
   }
 }

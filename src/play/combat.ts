@@ -358,9 +358,9 @@ export class Combat implements EncounterHost {
     const bow = cls === 'bow';
     const speed = o?.speed ?? (bow ? lerp(42, 80, power) : 36);
     const gravity = bow ? 7 : 11;
-    const ox = cam.position.x + dir.x * 0.55;
-    const oy = cam.position.y + dir.y * 0.55 - 0.06;
-    const oz = cam.position.z + dir.z * 0.55;
+    let ox = cam.position.x + dir.x * 0.55;
+    let oy = cam.position.y + dir.y * 0.55 - 0.06;
+    let oz = cam.position.z + dir.z * 0.55;
     // a thumb is not a mouse: bend the shot toward what the crosshair is all but on
     const cone = (this.input.touch ? 0.075 : 0.032) * (bow ? 1 : 1.3);
     const target = this.enc.aimTarget(ox, oy, oz, dir.x, dir.y, dir.z, bow ? 95 : 45, cone, _aim);
@@ -380,6 +380,13 @@ export class Combat implements EncounterHost {
       tx = ox + dir.x * d;
       ty = oy + dir.y * d + 0.5 * gravity * t * t;
       tz = oz + dir.z * d;
+    }
+    if (this.rig.shoulder > 0.5) {
+      // the lens is over his shoulder, outside him: the shot leaves from his own eye for what the mark is on
+      const eye = p.camera().eye;
+      ox = eye.x + dir.x * 0.6;
+      oy = eye.y + dir.y * 0.6 - 0.06;
+      oz = eye.z + dir.z * 0.6;
     }
     _b.set(tx - ox, ty - oy, tz - oz).normalize();
     if (o?.yaw) {

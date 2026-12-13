@@ -253,7 +253,7 @@ export class Player {
     this.anim = new HumanAnimator(this.human, 0.3);
     this.body = physics.createCharacter({ radius: FOOT.r, height: FOOT.h, stepHeight: 0.4, maxSlope: 0.95, snap: 0.45 });
     this.pos = this.body.position;
-    this.camTarget = { pos: this.pos, eye: this.eye, mounted: false, travelYaw: 0, speed: 0, rush: 0, indoors: false };
+    this.camTarget = { pos: this.pos, eye: this.eye, mounted: false, travelYaw: 0, speed: 0, rush: 0, indoors: false, turn: 0, herd: { x: 0, z: 0, r: 0 } };
     engine.scene.add(this.human.root);
   }
 
@@ -604,7 +604,8 @@ export class Player {
       // twist the torso toward the aim while the legs stay with the horse
       root.quaternion.copy(_q);
       const tw = first ? wrapAngle(rig.bodyYaw - steed.yaw) : 0;
-      s.lookYaw = first ? 0 : clamp(wrapAngle(rig.bodyYaw - steed.yaw), -1.2, 1.2) * 0.6;
+      // his head goes where the picture looks: into a turn
+      s.lookYaw = first ? 0 : clamp(wrapAngle(rig.view + Math.PI - steed.yaw), -1.2, 1.2) * 0.6;
       this.twist = damp(this.twist, clamp(tw, -2.7, 2.7), 14, dt);
       s.rideGait = steed.anim.gait;
       s.ridePhase = steed.anim.phase;
@@ -637,6 +638,7 @@ export class Player {
     t.speed = this.speed;
     t.rush = this.mounted && steed ? clamp((Math.abs(steed.speed) - GAITS.canter * 0.7) / (GAITS.gallop - GAITS.canter * 0.7), 0, 1) : this.sprinting ? 0.6 : 0;
     t.travelYaw = (this.mounted && steed ? steed.yaw : this.yaw) + Math.PI;
+    t.turn = this.mounted && steed ? steed.yawRate : 0;
     t.indoors = this.room !== '';
     this.human.bonePos(BONE.head, this.eye);
     if (this.eye.y === 0 && this.eye.x === 0) this.eye.set(this.pos.x, this.pos.y + 1.6, this.pos.z);

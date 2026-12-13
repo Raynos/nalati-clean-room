@@ -157,7 +157,7 @@ class Stick {
 
 /** The camera as Player.update reads it: looking north, third person. */
 function stubRig() {
-  return { yaw: 0, pitch: -0.1, fp: 0, bodyYaw: 0, wantFirst: false, wantAim: false, aimDir(v) { return v.set(0, 0, -1); } };
+  return { yaw: 0, pitch: -0.1, fp: 0, bodyYaw: 0, view: 0, wantFirst: false, wantAim: false, aimDir(v) { return v.set(0, 0, -1); } };
 }
 
 /** The game's rider and horse in world `w`, ready for trials. */
