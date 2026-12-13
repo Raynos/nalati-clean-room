@@ -96,7 +96,7 @@ export const SHEEP: BeastKind = {
   neck: ['neck1', 'neck2', 'head'],
   tail: ['tail1'],
   cannon: { follow: [0.85, 0.6], fold: [1.25, 0.55] },
-  graze: [1.22, 0.56, -0.12],
+  graze: [1.3, 0.5, -0.8],
   alert: [-0.2, -0.1, 0.12],
   tailRest: 0,
   tailRun: 0.25,
