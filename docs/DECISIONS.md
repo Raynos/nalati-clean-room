@@ -3601,3 +3601,50 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
   - Not done: rounder near sprays, the spruce's square branchlets at
     30 to 90 m, a bole's solid 0.15 m thinner than the bole drawn.
 - 2026-12-13, order 6.3 (chapter 6, the eagle): the eagle is the guide once `unlock:eagle` is set. The minimap's quest diamond is not drawn after that point, and the tracker's name and distance stay. A cast sends her to the tracked goal; she is capped at 150 m from the rider by EAGLE.aimMax. With nothing tracked she flies 60 m ahead as before. After 2 s of circling above 18 m, the camera takes her view for 4.5 s, once per cast, looking down on the goal. The goal's pick-out is a placeholder sparkle, specced for Fable. The eyrie's leopards come one at a time (`eyrie_leopards`, 1 at a time, 5 s apart) during mq_eagle:1; the pack of three returns after the chapter. Not done: the climb, because 6.1 climbing is unbuilt, and Impaler's shown (no stance-showing hook exists).
+- 2026-12-13 · 5.9 · Things to find (0d47e6e; director.ts as 64f7851).
+  - Every one of V1's finds has a meaning and at least two ways to be
+    found (src/game/data/finds.ts FIND_KINDS). The meaning shows on
+    the first find of each kind.
+    - Grave gold: walk, horse, eagle.
+    - Ribbons: walk, snatch.
+    - Petroglyphs, a line of the old song: walk, sun, eagle.
+    - Lambs: walk, snatch, horse.
+    - Feathers: snatch, eagle, climb.
+    - Snow lotus: walk, climb.
+    - Vistas: climb, saddle.
+  - Each way is made true:
+    - The snatch takes a lamb, ribbon, feather or wall thing from the
+      saddle at a canter (finds.ts snatchFind; game.ts each frame).
+    - The horse turns his head to grave gold, a lamb, a wall thing or a
+      tune within 30 m, once each (FindSense; said in the HUD's line).
+    - The eagle marks grave gold, the petroglyphs and the feathers on
+      the map as it soars over them (skylife world marks).
+    - Three wall things are seen only from the saddle (FINDS_SADDLE).
+    - Three petroglyphs are read only in the low sun, 05:00-08:30 and
+      17:00-20:30 (FINDS_LOW_SUN).
+  - Two new kinds, open to all:
+    - 8 things for the yurt wall ('wall').
+    - 7 tunes Saule does not know ('tune'), a herder on a stone with
+      a flute.
+    - They are placed a few metres off the roads, where the rides went
+      longest with nothing to notice.
+  - In line with 5.4a's SIDE_FATES, ribbons, petroglyphs and feathers
+    are open finds (no quest needs to be on). Ribbons are no longer
+    saddle-only, so the tie-back test still walks up to them.
+  - Proof:
+    - tests/finds.test.ts covers the meanings, the ways and the gates.
+    - tools/notice/roads.mjs records a ride of each of the 11 roads at
+      a canter (the stick aimed 6 m on along the road, through the
+      camera) and plays it under the noticing recorder. Results:
+      the longest gap on each road at a canter is River Road 10.8 s,
+      Panlong Road 22.1 s, Kings Road 22.3 s, Wolf Road 15.2 s, the
+      Coiling Dragon Climb 12.7 s, the Snow Lotus Trail 10.6 s, the Camp
+      Path 11.0 s, the Mound Path 13.0 s, the Shepherds Ramp 10.4 s, the
+      Herd Track 5.3 s and the Hunters Trail 16.2 s. Every ride reached
+      within 7 m of its road's end. The bar is 40 s.
+  - Not done:
+    - The wall things and tunes have no look; the spec is in
+      notes-for-fable.md.
+    - A wall thing taken is only counted; it does not hang in the yurt
+      yet (5.8a).
+    - A tune taken is only counted; the song is 5.10.
