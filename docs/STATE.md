@@ -15,8 +15,7 @@ Each done order's command and last line is in its merge commit.
 - 1.2 stuck scan: --control "1 traps (mounted 1)".
 - 1.3 lens: FAILs "a talk under cover [A6]".
 - 1.4, 1.4b swarm: seeds repeat (seed 3 twice "pass, 1427.57 game s").
-- 1.5 noticing: river-road --control --markers "PASS ... 12 noticed".
-- 1.6 turntable, motion: slide test "6 cm measures 6.00 cm".
+- 1.5 noticing: "PASS ... 12 noticed". 1.6 turntable, motion: slide test "6 cm measures 6.00 cm".
 - 1.7 replay: play --times 3 "worst 0.000 m ... events the same: 186".
 - 1.8 fixtures: "PASS 42 of 42 door", "23 of 23 save" (1 V1 red).
 - 1.10 listening: "listen: PASS all 150 heard over -60 dBFS".
