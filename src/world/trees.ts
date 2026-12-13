@@ -250,20 +250,28 @@ const VERT_MOVE = /* glsl */ `
 // the window to the rider through what stands between the lens and him, and the dissolve of what the lens is pushed
 // into (the old trees had both, src/gfx/materials.ts SEETHRU and PRUNE; the window is now fitted to the rider).
 // `soft` is 1 on leaves, 0 on wood: a bole only parts for the rider's window and when the lens is on it. `prune` is
-// 1 on a spruce.
+// 1 on a spruce. treeGrain is the dissolve's grain, the horse's: a fine even scatter with no ruled rows in it.
 const FRAG_HOLE = /* glsl */ `
+  float treeGrain() {
+    return fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+  }
   float treeHole(vec3 wp, float soft, float prune) {
     vec3 cf = uFocus.xyz - uCamPos;
-    float fl = length(cf);
-    vec3 cd = cf / max(fl, 0.001);
+    float fl = max(length(cf), 0.001);
+    vec3 cd = cf / fl;
     vec3 rel = wp - uCamPos;
     float along = dot(rel, cd);
-    float off = length(rel - cd * along);
-    // the rider's window: a tree between the lens and the rider opens only where it covers him, a disc 0.6 m across
-    // at his chest as the lens sees it (so narrower the nearer the lens), with a soft edge. Not the old trees' hole
-    // of 2 to 3 m, which opened half a crown
-    float r = 0.3 * clamp(along / max(fl, 0.001), 0.0, 1.0);
-    float hole = uFocus.w * (1.0 - smoothstep(r, r * 1.8 + 0.03, off)) * step(0.0, along) * (1.0 - smoothstep(fl - 0.9, fl + 0.4, along));
+    vec3 off = rel - cd * along;
+    // the rider's window, by the rule the horse and the beasts keep (riderWindow in src/actors/horse-body.ts, kept
+    // alike by hand): where a tree covers the rider a hole his own size opens in it, a cone from the lens that is
+    // 0.6 m wide and 0.9 m tall where he is, open in its middle and soft over its outer 45 percent; and none in a
+    // staged shot (uNearFade is 0 there). Not the old trees' hole of 2 to 3 m, which opened half a crown. A tree's
+    // one difference: it opens right up to him (a bole he stands behind, a bough across his chest), where a body
+    // leaves the last 1.7 m alone for his own horse.
+    vec3 across = normalize(vec3(cd.z, 0.0, -cd.x) + vec3(1e-4, 0.0, 0.0));
+    vec3 up = cross(across, cd);
+    float w = length(vec2(dot(off, across) / 0.30, dot(off, up) / 0.45)) / max(along / fl, 0.05);
+    float hole = min(uFocus.w, uNearFade) * (1.0 - smoothstep(0.55, 1.0, w)) * step(0.0, along) * (1.0 - smoothstep(fl - 0.9, fl + 0.4, along));
     float d = length(rel);
     // leaf cards read as paper against the lens: they go by 1.2 m and are whole by 3 (a spruce's by 1.6 and 2.8)
     float cut = 1.0 - smoothstep(mix(1.2, 1.6, prune), mix(3.0, 2.8, prune), d);
@@ -348,7 +356,7 @@ export function leafMaterial(k: TreeKit, atlas: TreeAtlas, o: LeafOpts = {}): TH
         float leaf = vColor.a;
         float cov = mix(1.0, base.a, leaf);
         float dith = fract(dot(gl_FragCoord.xy, vec2(0.7548777, 0.5698403)));
-        if (treeHole(vWorld, leaf, uKind.x) > dith) discard;
+        if (treeHole(vWorld, leaf, uKind.x) > treeGrain()) discard;
         // the cut (the graphics bible, 6.11): near, the map's edge sharpened to a pixel; far, where a leaf is
         // smaller than a pixel, the map's own averaged cover, as a share of the pixel's samples
         vec2 tx = vUv * vec2(textureSize(uBase, 0));
@@ -475,7 +483,7 @@ export function barkMaterial(k: TreeKit, bark: TreeBark, o: { sway?: number } = 
       varying vec3 vOrigin;
       ${FRAG_HOLE}
       void main() {
-        if (treeHole(vWorld, 0.0, 0.0) > fract(dot(gl_FragCoord.xy, vec2(0.7548777, 0.5698403)))) discard;
+        if (treeHole(vWorld, 0.0, 0.0) > treeGrain()) discard;
         vec3 N = normalize(vNormal);
         if (!gl_FrontFacing) N = -N;
         vec3 alb = texture2D(uBase, vUv).rgb * vColor.rgb;
