@@ -3648,3 +3648,13 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
     - A wall thing taken is only counted; it does not hang in the yurt
       yet (5.8a).
     - A tune taken is only counted; the song is 5.10.
+- 2026-12-13, order 6.4 (the camp as sites): `src/game/site.ts` holds the one current site, kept in the save
+  (`keep('site')` for good) and the river camp until the camp moves.
+  - Who reads it: Director.setSite moves the fire, the board, the pole and the camp's people (elder, smith, healer,
+    trader and the rest whose POI is the camp's) each frame it changes. People live their day round it. campWake
+    and markerPos read it.
+  - The layouts: the high and road camps place the camp's eight POIs by hand round the move's middles, taking
+    the households from docs/look/sites.md. The high camp's fire stands east of the Horse-Master. Things stand
+    near their POI at scale 0.9 (high) and 0.6 (road).
+  - Not done: the valley riders still sit at the river camp's fire and board (valley-riders.ts FIRE_SEATS);
+    the yurts and props drawn at a site are the move's and Fable's.
