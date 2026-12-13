@@ -140,7 +140,12 @@
     const specs = quadMeshes(g);
     const names = new Map();
     if (g.player && g.player.human) names.set(g.player.human.mesh, 'the rider');
-    for (const p of (g.people && g.people.list) || []) if (p.human) names.set(p.human.mesh, 'person ' + (p.name || p.id));
+    for (const p of (g.people && g.people.list) || []) {
+      if (p.human) names.set(p.human.mesh, 'person ' + (p.name || p.id));
+      // a person who wears a built body (src/play/people.ts dress, actors/figure.ts) is drawn by its meshes, which
+      // follow the figure wherever the person's day has taken them
+      if (p.body && p.body.root) p.body.root.traverse((o) => { if (o.isSkinnedMesh) names.set(o, 'person ' + (p.name || p.id)); });
+    }
     const humans = [];
     const quads = [];
     const horses = [];
