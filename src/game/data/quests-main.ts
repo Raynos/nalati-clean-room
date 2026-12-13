@@ -315,14 +315,14 @@ export const MAIN_QUESTS: QuestDef[] = [
         outro: [
           { who: 'bard', text: 'The Horn of the Host. In the song, Kara Bek blew it once, and forty riders followed their khan into the dark.' },
           { who: 'bard', text: 'There is a last verse no one sings. The khan asked Tengri for a storm to stand over his grave forever.' },
-          { who: 'bard', text: 'If the storm is walking, the grave is open. Go up to Tengri\'s Table. Kozhakhmet will know.' },
+          // (her line that sends you to Tengri's Table is at chapter 11's end now: order 7.3, quests-chapters.ts)
         ],
       },
     ],
     reward: { xp: 2400, tenge: 160, items: [{ item: 'horn_host' }, { item: 'kumis_old', count: 3 }] },
   },
   {
-    id: 'mq_storm', title: 'Tengri\'s Table', kind: 'main', level: 11, giver: 'bard', requires: ['mq_riders'],
+    id: 'mq_storm', title: 'Tengri\'s Table', kind: 'main', level: 11, giver: 'bard', requires: ['ch11_verse'],
     summary: 'A giant walks inside the storm on the Sky Meadow. Bring it down, and only from the saddle.',
     intro: [
       { who: 'bard', text: 'I will sing you the storm verse: "He walks in the rain, his spear is the lightning, his feet are the thunder."' },

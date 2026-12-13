@@ -121,6 +121,59 @@ export const CHAPTER_9: QuestDef = {
   reward: { xp: 1200, tenge: 130 },
 };
 
+/** Chapter 11's id (src/play/verse.ts). */
+export const VERSE_QUEST = 'ch11_verse';
+
+/**
+ * Chapter 11, "The Verse No One Sings" (order 7.3; V2-BUILD 10). It follows chapter 10 and has no giver: Saule's
+ * intro is said as chapter 10 ends at her fire. V1's line that sends you to Tengri's Table is at its end now. Its
+ * level is between chapter 10's and chapter 12's; order 8.8 sets the final 13.
+ */
+export const CHAPTER_11: QuestDef = {
+  id: VERSE_QUEST, title: 'The Verse No One Sings', kind: 'main', level: 10, requires: ['mq_riders'],
+  summary: 'The song of Altyn Khan has a last verse that nobody sings. It is cut in the rock behind the Veil of the Snow Maiden.',
+  intro: [
+    { who: 'bard', text: 'Nobody alive has the words of that verse. My teacher\'s teacher said they are cut in the rock behind the Veil of the Snow Maiden.' },
+    { who: 'bard', text: 'I have never seen them. I cannot climb, and I cannot ride there alone, not with the Host out.' },
+    { who: 'bard', text: 'Take me tonight. The dead ride at night, and so must we.' },
+  ],
+  steps: [
+    { text: 'Wait for nightfall with Saule at the fire', objectives: [{ type: 'phase', phase: 'night', text: 'Night falls' }], marker: 'campfire' },
+    {
+      // the escort (src/play/verse.ts): the Host's outriders come for her; thrown, it starts again from the fire
+      text: 'Bring Saule to the Veil of the Snow Maiden, and keep the Host\'s outriders off her',
+      objectives: [{ type: 'flag', flag: 'verse:across', text: 'Saule at the Veil' }], marker: 'waterfall',
+      outro: [
+        { who: 'bard', text: 'Here. I can go no further than the pool. The words are up behind the water.' },
+        { who: 'bard', text: 'Wait for the wind. When it gusts, the Veil lifts off the rock for a breath. Climb in the breath.' },
+      ],
+    },
+    {
+      text: 'On foot, alone: climb behind the fall, each reach when a gust parts the water',
+      objectives: [{ type: 'flag', flag: 'climb:veil', text: 'Behind the Veil, at the top' }], marker: 'veil_cave',
+    },
+    {
+      text: 'Read the verse cut in the rock', objectives: [{ type: 'flag', flag: 'verse:read', text: 'The verse read' }], marker: 'veil_cave',
+      outro: [
+        { who: 'player', text: 'Forty rode down with him into the dark, and their gold lay down with them.' },
+        { who: 'player', text: 'Stone stood watch at the circle, a horn was blown over the Host, and Tengri set a storm on the Table.' },
+        { who: 'player', text: 'While the forty lie with their gold, the three hold fast. Take the gold, and they fail, one after another.' },
+      ],
+    },
+    {
+      text: 'Back down to Saule at the pool: the way down is east along the shelf', objectives: [{ type: 'flag', flag: 'verse:sung', text: 'Saule sings it' }], marker: 'waterfall',
+      outro: [
+        { who: 'bard', text: 'Say it to me again. Slowly. ... There. Now it is sung, and it will not be lost again.' },
+        { who: 'bard', text: 'The locks hold only while the forty lie with their gold. You have seen grave gold this summer, in a thieves\' camp.' },
+        // V1's line from chapter 10 (mq_riders), moved here (V2-BUILD 10, chapter 11)
+        { who: 'bard', text: 'If the storm is walking, the grave is open. Go up to Tengri\'s Table. Kozhakhmet will know.' },
+      ],
+    },
+  ],
+  // (small: chapter 12 is still to be met at level 13, tests/logic.test.ts; order 8.8 sets the curve)
+  reward: { xp: 500, tenge: 80 },
+};
+
 /** Chapter 13's id (src/play/gold.ts). */
 export const GOLD_QUEST = 'ch13_gold';
 
@@ -228,6 +281,8 @@ export const CHAIN_INSERTS: ReadonlyArray<{ quest: string; after: string; clean:
   },
   // order 7.1: chapter 9 after chapter 8 and the move up; a save past it has the feast had and the match broken off
   { quest: FEAST_QUEST, after: 'mq_stones', clean: ['feast:in', 'feast:bout', 'feast:host', 'feast:round'] },
+  // order 7.3: chapter 11 after chapter 10; a save past it has the verse read and sung
+  { quest: VERSE_QUEST, after: 'mq_riders', clean: ['verse:across', 'climb:veil', 'verse:read', 'verse:sung'] },
   // order 8.1: chapter 13 after chapter 12; a save past it has the gold laid down and the riders in red with the valley
   { quest: GOLD_QUEST, after: 'mq_storm', clean: ['gold:camp', 'gold:parley', 'gold:carried', 'gold:wave1', 'gold:wave2', 'gold:wave3', 'gold:lights', 'red:valley'] },
   // order 8.2: chapter 14 after chapter 13; a save past it has the herd turned and his first

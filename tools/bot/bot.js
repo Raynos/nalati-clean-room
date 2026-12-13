@@ -16,7 +16,8 @@ import { NPC_SPOTS, BUTTS, BUTT_Y, SHOOTING_LINE, CAMPFIRE, LANE, LANE_MARKS } f
 import { CHASM, GOLD_DOOR, BARROW_DOOR } from '/src/play/dungeon-plan.ts';
 import { gearScore } from '/src/game/progression.ts';
 import { WAKING_STONES } from '/src/play/skylife.ts';
-import { lipAt, wayUp } from '/src/game/climb.ts';
+import { WATER, lipAt, wayUp } from '/src/game/climb.ts';
+import { VERSE } from '/src/play/verse.ts';
 import { EYRIE } from '/src/game/data/climbs.ts';
 import { SHADOW_HOUR } from '/src/game/puzzles.ts';
 import { SITE } from '/src/game/site.ts';
@@ -667,6 +668,130 @@ function* hostBeside() {
     if (!best) steerDir(-150 - P().x, -74 - P().z, dist(-150, -74) > 8 ? 0.6 : 0);
     else if (bd > 16) steerDir(best.x - P().x, best.z - P().z, bd > 40 ? 1 : 0.4);
     else C.my = 0;
+    yield;
+  }
+}
+
+/**
+ * Chapter 11's escort (order 7.3): ride to Saule at the fire, then on to the Veil at a pace she keeps; any outrider
+ * of the Host near her is met in passes; she thrown, back to her at the fire.
+ */
+function* verseEscort() {
+  const key = keyNow();
+  const V = g.seals.verse;
+  const S = V.saule;
+  const seenOut = new Set();
+  const doneOut = new Set();
+  let lastProgress = 0;
+  for (let k = 0; k < 60 * 600 && keyNow() === key; k++) {
+    if (!g.player.mounted) {
+      yield* mountUp();
+      continue;
+    }
+    let foe = null;
+    let fd = 1e9;
+    // what became of the outriders: laid by a pass, or gone
+    for (const a of enemies()) {
+      if (a.group !== VERSE.outriders.group || !a.alive || seenOut.has(a) || doneOut.has(a)) continue;
+      seenOut.add(a);
+      log(`escort: an outrider out at ${dist(a.x, a.z).toFixed(0)} m`);
+    }
+    for (const a of seenOut) {
+      if (a.alive && enemies().includes(a)) continue;
+      seenOut.delete(a);
+      doneOut.add(a);
+      log(`escort: an outrider ${a.alive ? 'gone' : 'laid'} (${dist(a.x, a.z).toFixed(0)} m off, Saule ${hyp(a.x - S.x, a.z - S.z).toFixed(0)} m from it)`);
+    }
+    if (V.waiting && V.progress === 0 && lastProgress > 0.05) log('escort: Saule thrown, back to the fire');
+    lastProgress = V.progress;
+    for (const a of enemies()) {
+      if (!a.alive || !a.mounted || a.group !== VERSE.outriders.group) continue;
+      const d = hyp(a.x - S.x, a.z - S.z);
+      if (d < fd) {
+        fd = d;
+        foe = a;
+      }
+    }
+    const ds = dist(S.x, S.z);
+    B.doing = `escort: Saule ${ds.toFixed(0)} m${V.waiting ? ' (waiting)' : ''}, ${(V.progress * 100).toFixed(0)}% across${foe ? `, outrider ${fd.toFixed(0)} m from her` : ''}`;
+    if (foe && fd < 45) passFrame(foe);
+    else if (V.waiting) steerDir(S.x - P().x, S.z - P().z, ds > 30 ? 1 : 0.5);
+    else if (ds > 10) steerDir(S.x - P().x, S.z - P().z, 0.6);
+    else steerDir(VERSE.veil.x - P().x, VERSE.veil.z - P().z, 0.55);
+    yield;
+  }
+}
+
+/** Chapter 11's climb (order 7.3): on foot behind the Veil, waiting on the hold below each reach for a gust. */
+function* climbVeil() {
+  const key = keyNow();
+  const R = g.climbing.routes.find((r) => r.id === 'veil');
+  const F = R.foot;
+  if (g.player.mounted) {
+    yield* travelTo(VERSE.foot.x, VERSE.foot.z, { tol: 3 });
+    yield* dismount();
+  }
+  yield* travelTo(F.x, F.z, { tol: 0.8, foot: true, mount: 'no' });
+  const c = g.climbing.climber;
+  const first = R.ledges[0];
+  const fx = (first.ax + first.bx) / 2;
+  const fz = (first.az + first.bz) / 2 + 0.5;
+  let waited = 0;
+  for (let k = 0; k < 60 * 240 && keyNow() === key; k++) {
+    C.mx = C.my = 0;
+    if (c.on) {
+      if (c.mode === 'hang' && c.hold) {
+        const w = wayUp(c.hold);
+        const p = lipAt(c.hold.ledge, c.hold.s);
+        const along = Math.cos(g.rig.yaw) * p.tx - Math.sin(g.rig.yaw) * p.tz;
+        C.mx = w.side * (along < 0 ? -1 : 1);
+        C.my = w.up;
+        C.yaw = g.rig.yaw;
+        if (w.jump) C.tap.add('jump');
+        if (!w.jump && !w.side && !w.up) waited += DT;
+      }
+    } else {
+      const d = dist(fx, fz);
+      steerDir(fx - P().x, fz - P().z, d > 0.3 ? 0.4 : 0);
+      if (d < 0.9 && g.player.body.grounded && WATER.parted) C.tap.add('jump');
+      else if (d < 0.9) waited += DT;
+    }
+    B.doing = `behind the Veil: ${c.hold ? c.hold.ledge.id : 'at the foot'}, the water ${WATER.parted ? 'parted' : 'shut'}, waited ${waited.toFixed(1)} s`;
+    yield;
+  }
+}
+
+/** Chapter 11's verse: on foot at the stone at the top until it is read. */
+function* readVerse() {
+  const key = keyNow();
+  for (let k = 0; k < 60 * 30 && keyNow() === key; k++) {
+    B.doing = 'reading the verse';
+    const d = dist(VERSE.read.x, VERSE.read.z);
+    steerDir(VERSE.read.x - P().x, VERSE.read.z - P().z, d > 1 ? 0.3 : 0);
+    yield;
+  }
+}
+
+/** Chapter 11's end: down from the shelf and back to Saule at the pool. */
+function* backToSaule() {
+  const key = keyNow();
+  const S = g.seals.verse.saule;
+  let wp = 0;
+  for (let k = 0; k < 60 * 120 && keyNow() === key; k++) {
+    B.doing = `back down to Saule: ${dist(S.x, S.z).toFixed(0)} m`;
+    if (g.climbing.climber.on) {
+      C.tap.add('crouch');
+      yield;
+      continue;
+    }
+    // the way down: east along the shelf and down the slope beyond it (VERSE.down), then to her
+    // (never back up the way: on from the nearest waypoint, and straight to her once down by the pool)
+    let near = 0;
+    for (let i = 1; i < VERSE.down.length; i++) if (dist(VERSE.down[i].x, VERSE.down[i].z) < dist(VERSE.down[near].x, VERSE.down[near].z)) near = i;
+    wp = Math.max(wp, near);
+    while (wp < VERSE.down.length && dist(VERSE.down[wp].x, VERSE.down[wp].z) < 2.5) wp++;
+    const t = wp < VERSE.down.length && P().y > 50 ? VERSE.down[wp] : S;
+    steerDir(t.x - P().x, t.z - P().z, 0.45);
     yield;
   }
 }
@@ -2388,6 +2513,12 @@ function planFor(key) {
     case 'mq_riders:2': return hostBeside();
     case 'mq_riders:3': return hunt(first, [{ x: -150, z: -62, r: 24 }, { x: -196, z: -80, r: 18 }], { mounted: true, phases: ['night'] });
     case 'mq_riders:4': return hunt(first, [{ x: -150, z: -62, r: 6 }], { mounted: true, phases: ['night'] });
+    // chapter 11 (order 7.3): Saule across by night, the climb behind the Veil, the verse, back to her
+    case 'ch11_verse:0': return restUntil('night');
+    case 'ch11_verse:1': return verseEscort();
+    case 'ch11_verse:2': return climbVeil();
+    case 'ch11_verse:3': return readVerse();
+    case 'ch11_verse:4': return backToSaule();
     case 'mq_storm:1': return (function* () {
       yield* travelTo(poi('storm_ground').x, poi('storm_ground').z, { tol: 25, mount: 'yes' });
     })();

@@ -63,6 +63,8 @@ export type Ledge = {
   y: number;
   /** ground on top of it: he can pull up onto it */
   top?: boolean;
+  /** under falling water (the Veil, order 7.3): taken only while a gust parts it (WATER) */
+  gust?: boolean;
 } & (
   | { kind: 'line'; ax: number; az: number; bx: number; bz: number; nx: number; nz: number }
   /** round a crag about (cx, cz) at radius r, from angle a0 to a1 (rad; the point at a is (cx + r sin a, cz + r cos a)) */
@@ -91,6 +93,16 @@ export interface LipPoint {
   tx: number;
   tz: number;
 }
+
+/**
+ * The water over the holds behind the Veil (order 7.3, chapter 11): a ledge marked `gust` is under the fall and is
+ * taken only while `parted` (the game sets it from the gust at the fall each frame, src/play/verse.ts). Held already,
+ * it is not let go: the water only shuts the way in.
+ */
+export const WATER = { parted: true };
+
+/** Whether a ledge can be taken now. */
+export const takeable = (L: Ledge): boolean => !L.gust || WATER.parted;
 
 export function ledgeLength(L: Ledge): number {
   return L.kind === 'line' ? Math.hypot(L.bx - L.ax, L.bz - L.az) : (L.a1 - L.a0) * L.r;
@@ -172,7 +184,7 @@ export function findGrab(routes: readonly ClimbRoute[], x: number, y: number, z:
   for (const route of routes) {
     for (const L of route.ledges) {
       const dy = L.y - hands;
-      if (dy > CLIMB.grabUp || dy < -CLIMB.grabDown) continue;
+      if (dy > CLIMB.grabUp || dy < -CLIMB.grabDown || !takeable(L)) continue;
       const n = lipNear(L, x, z);
       if (n.over > 0.05 || n.out < CLIMB.grabIn || n.out > CLIMB.grabOut) continue;
       const len = ledgeLength(L);
@@ -205,7 +217,7 @@ export function leapTarget(route: ClimbRoute, L: Ledge, s: number, side: number,
   let best: Hold | null = null;
   let bestD = Infinity;
   for (const M of route.ledges) {
-    if (M === L) continue;
+    if (M === L || !takeable(M)) continue;
     const dy = M.y - h.y;
     if (Math.abs(dy) > CLIMB.leapUp) continue;
     const len = ledgeLength(M);
@@ -475,6 +487,13 @@ export function wayUp(h: Hold): Intent {
   if (L.top) return { side: 0, up: 1, jump: true, drop: false };
   const up = leapTarget(h.route, L, h.s, 0, 1);
   if (up && up.ledge.y > L.y + 0.3) return { side: 0, up: 1, jump: true, drop: false };
+  if (!WATER.parted) {
+    // the hold above is under the water: hang on and wait for a gust to part it
+    WATER.parted = true;
+    const under = leapTarget(h.route, L, h.s, 0, 1);
+    WATER.parted = false;
+    if (under && under.ledge.y > L.y + 0.3) return { side: 0, up: 0, jump: false, drop: false };
+  }
   const here = lipAt(L, h.s);
   let side = 0;
   let bd = Infinity;

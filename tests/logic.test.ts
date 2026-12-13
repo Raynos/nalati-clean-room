@@ -562,6 +562,13 @@ test('full playthrough: arrival to the Sleeper in Gold', () => {
   assert.ok(L.spawnActive(DATA.spawns.find((g) => g.id === 'ridge_bek_again')!, 'night'), 'and he rides for it');
   L.abandon('b_kara_bek');
 
+  // chapter 11, The Verse No One Sings (order 7.3; src/play/verse.ts plays its beats, tests/chapter11.test.ts climbs it)
+  assert.equal(L.questState('ch11_verse'), 'active', 'chapter 11 is taken up as chapter 10 ends');
+  phase(r, 'night');
+  for (const f of ['verse:across', 'climb:veil', 'verse:read', 'verse:sung']) L.setFlag(f);
+  done('ch11_verse');
+  assert.equal(L.questState('mq_storm'), 'active', 'and chapter 12 follows it');
+
   // 9. Tengri's Table, plus the vistas and The Leopard and the Snow on the way (order 8.6; tests/snow.test.ts climbs it)
   phase(r, 'day');
   acceptFrom(r, 'healer', 'sq_snow');

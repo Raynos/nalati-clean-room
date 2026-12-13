@@ -15,7 +15,7 @@ import { GROUP, type Physics } from '../core/physics.ts';
 import { clamp, dampAngle, lerp } from '../core/math.ts';
 import { BONE } from '../actors/humanoid.ts';
 import type { ClimbHook, Player } from '../actors/player.ts';
-import { CLIMB, ClimbStep, Climber, type ClimbRoute, type Intent, climbFrame, ledgeLength, leapTarget, lipAt, lipNear, type Hold } from '../game/climb.ts';
+import { CLIMB, ClimbStep, Climber, type ClimbRoute, type Intent, climbFrame, ledgeLength, leapTarget, lipAt, lipNear, takeable, type Hold } from '../game/climb.ts';
 import { paintMaterial } from '../gfx/materials.ts';
 
 /** What the climb needs of the game. */
@@ -226,7 +226,7 @@ export class Climbing implements ClimbHook {
     for (const r of this.routes) {
       for (const L of r.ledges) {
         const rise = L.y - P.pos.y;
-        if (rise < CLIMB.reach - 0.2 || rise > CLIMB.reach + 1.6) continue;
+        if (rise < CLIMB.reach - 0.2 || rise > CLIMB.reach + 1.6 || !takeable(L)) continue;
         const n = lipNear(L, P.pos.x, P.pos.z);
         if (n.over < 0.2 && n.out > 0 && n.out < 1.6) return { route: r, ledge: L, s: clamp(n.s, CLIMB.endIn, ledgeLength(L) - CLIMB.endIn) };
       }

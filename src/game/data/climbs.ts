@@ -10,7 +10,7 @@
 // third, and from it to the rim; pull up beside the nest. No hold is in reach of the next from where it is taken:
 // each must be edged along. The holds are angles round the crag (0: +z, south; 90: +x, east).
 
-import type { ClimbRoute, Ledge } from '../climb.ts';
+import { CLIMB, type ClimbRoute, type Ledge } from '../climb.ts';
 
 /** The eyrie crag's middle (props.ts ex2, ez2) and its solid's top over the ground there. */
 export const EYRIE = { x: -128.5, z: -198.5, r: 2.7, top: 6.5 } as const;
@@ -30,9 +30,74 @@ export const SNOW_CRAG = { x: -213, z: -157, r: 3.2, top: 24.1, at: 0.5, first: 
 /** The ledge's height at the Snow Crag's foot. */
 export const snowBase = (heightAt: (x: number, z: number) => number): number => heightAt(SNOW_CRAG.x, SNOW_CRAG.z + SNOW_CRAG.r + SNOW_CRAG.at);
 
+/**
+ * Behind the Veil (order 7.3, chapter 11, The Verse No One Sings): the rock face behind the Snow Maiden's fall, from
+ * the cave at its foot (layout.ts veil_cave, a pad at 45.3) up to the shelf the water pours off (about 69.5), where
+ * the verse is cut. The face rises nearly sheer behind the water at x -140 from z -154 to -157 and lies back to the
+ * shelf by -159. Its ledges run across it, lip along x at the face's own contour, each at most `rise` over the last
+ * and with the hands no more than `reach` from it, so each is leapt to straight up from the last (closer where the
+ * face lies back). The top is the shelf's own edge. Three reaches: the first hold of each (the first, and those a
+ * third and two thirds of the way up) is under the water (`gust`) and is taken only while a gust parts it.
+ */
+export const VEIL = { x0: -140.9, x1: -139.1, x: -140, zFrom: -153.8, zTo: -161, first: 3.0, rise: 2.1, reach: 2.35 } as const;
+
+/** The cave floor behind the Veil (the first hold is measured from it). */
+export const veilBase = (heightAt: (x: number, z: number) => number): number => heightAt(VEIL.x, VEIL.zFrom + 0.4);
+
+function veil(heightAt: (x: number, z: number) => number): ClimbRoute {
+  const V = VEIL;
+  const by = veilBase(heightAt);
+  // where the face at x reaches height y, stepping back into it from the cave (the face runs a little across x, so
+  // each lip is laid from its contour at both ends)
+  const faceZ = (x: number, y: number): number => {
+    let z = V.zFrom;
+    while (z > V.zTo && heightAt(x, z) < y) z -= 0.05;
+    return z;
+  };
+  // (the lip stands where the rock is a hand under it: where the face lies back, the lip is its edge)
+  const lipZ = (x: number, y: number): number => faceZ(x, y - 0.3) + 0.05;
+  // the top's lip is the shelf's own edge: as high as the ground a step in over it
+  let yTop = by + 24;
+  for (let i = 0; i < 8; i++) yTop = heightAt(V.x, lipZ(V.x, yTop) - CLIMB.pullIn);
+  // the holds: up the face from the first, each as high as a leap reaches, until the top is in reach
+  const ys = [by + V.first];
+  for (let i = 0; i < 30; i++) {
+    const y0 = ys[ys.length - 1];
+    const z0 = lipZ(V.x, y0);
+    if (Math.hypot(yTop - y0, lipZ(V.x, yTop) - z0) <= V.reach) break;
+    let y = y0 + V.rise;
+    while (y > y0 + 0.5 && Math.hypot(y - y0, lipZ(V.x, y) - z0) > V.reach) y -= 0.05;
+    ys.push(y);
+  }
+  ys.push(yTop);
+  const n = ys.length;
+  const reaches = [0, Math.round(n / 3), Math.round((2 * n) / 3)];
+  const ledges: Ledge[] = ys.map((y, k) => {
+    const top = k === n - 1;
+    // the top's lip at each end: a step out from where the shelf reaches its height
+    // (and it is shorter: the shelf's edge is level only so far across)
+    const x0 = top ? V.x0 + 0.3 : V.x0;
+    const x1 = top ? V.x1 - 0.3 : V.x1;
+    const az = top ? faceZ(x0, y) + CLIMB.pullIn : lipZ(x0, y);
+    const bz = top ? faceZ(x1, y) + CLIMB.pullIn : lipZ(x1, y);
+    const l = Math.hypot(x1 - x0, bz - az);
+    return { id: top ? 'veil-top' : `veil-${k + 1}`, kind: 'line', ax: x0, az, bx: x1, bz, nx: -(bz - az) / l, nz: (x1 - x0) / l, y, top, gust: reaches.includes(k) };
+  });
+  const last = ledges[ledges.length - 1];
+  const tz = (last.kind === 'line' ? last.az : V.zTo) - 0.8;
+  return {
+    id: 'veil',
+    name: 'Behind the Veil',
+    flag: 'climb:veil',
+    foot: { x: V.x, y: by, z: V.zFrom + 0.6, yaw: Math.PI },
+    top: { x: V.x, y: heightAt(V.x, tz), z: tz, r: 1.4 },
+    ledges,
+  };
+}
+
 /** Every climb, laid on the ground as it is (heightAt: the zone's). */
 export function climbRoutes(heightAt: (x: number, z: number) => number): ClimbRoute[] {
-  return [...eyrie(heightAt), snow(heightAt)];
+  return [...eyrie(heightAt), snow(heightAt), veil(heightAt)];
 }
 
 function snow(heightAt: (x: number, z: number) => number): ClimbRoute {

@@ -194,7 +194,7 @@ for (const id of Object.keys(quests)) ok(reachable.has(id), `quest ${id} unreach
 
 // V2 4.1: the horse comes before the bow (the horse follows the wolves, the bow the horse, the courier the bow);
 // chapter 7, Riders in Red, between the eagle and the stones (order 6.5)
-const MAIN = ['mq_arrival', 'mq_wolves', 'mq_horse', 'mq_bow', 'mq_courier', 'mq_eagle', 'ch7_mares', 'mq_stones', 'ch9_feast', 'mq_riders', 'mq_storm', 'ch13_gold', 'ch14_meadow', 'mq_barrow', 'mq_khan'];
+const MAIN = ['mq_arrival', 'mq_wolves', 'mq_horse', 'mq_bow', 'mq_courier', 'mq_eagle', 'ch7_mares', 'mq_stones', 'ch9_feast', 'mq_riders', 'ch11_verse', 'mq_storm', 'ch13_gold', 'ch14_meadow', 'mq_barrow', 'mq_khan'];
 ok(JSON.stringify(DATA.mainOrder) === JSON.stringify(MAIN), 'main order');
 MAIN.forEach((id, i) => {
   const q = quests[id];

@@ -12,6 +12,7 @@ import type { Emitter } from '../core/events.ts';
 import type { GameEvents, Medal } from '../game/contract.ts';
 import type { Logic } from '../game/logic.ts';
 import { FIRSTS } from './firsts.ts';
+import { CUT_VERSE } from './verse.ts';
 
 /** The sixteen chapters (V2-PLAN 7), each with the verse Saule makes of it. */
 export const CHAPTERS: ReadonlyArray<{ n: number; title: string; verse: readonly string[] }> = [
@@ -104,6 +105,8 @@ export class Song {
       if (e.quest.kind === 'side' && !CHAPTERS.some((c) => c.title === e.quest.title)) this.sing(`side:${e.quest.id}`, `You saw "${e.quest.title}" through.`);
     }));
     this.offs.push(bus.on('flag:set', (e) => {
+      // the verse cut behind the Veil (order 7.3, chapter 11): read, its words are in the song
+      if (e.flag === 'verse:read') CUT_VERSE.forEach((t, i) => this.sing(`verse:cut:${i}`, t, 11));
       if (!e.flag.startsWith('first:')) return;
       const f = FIRSTS.find((x) => 'first:' + x.id === e.flag);
       if (f) this.sing(e.flag, f.words, this.chapterOf(f.quest));
