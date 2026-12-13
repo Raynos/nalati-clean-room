@@ -493,3 +493,84 @@ line once written. Approaches are named here before their first try.
   Opus 2>1>3, tied on faults; Brass costs least to draw. Finishing it
   starts with its named fault (whose health is whose in a fight), and
   deletes layouts 1 and 3 with the switch once Jake has had his say.
+- 2026-12-12 · 2.9 · The people and the animals, approach 1: each body
+  is built in code from lofted rings by a script in `tools/bodies/`
+  (the horse's kit, `tools/horse/code/loft.mjs`, on a skeleton of its
+  own), written as a GLB of the horse's layout into `public/bodies/`,
+  and read by the horse's reader. No mesh is generated. A person keeps
+  V1's eighteen joints where V1 has them, so V1's own motion (walk,
+  stances, blows, the ride) drives the new body bone for bone, and
+  adds a jaw, eyes, lids, a brow, fingers, toes, coat skirts and a
+  braid. In the saddle the seat, the feet and the hands are placed,
+  not posed: the pelvis on the horse's seat, the boots in the
+  stirrups, the hands at the reins' ends, the joints between solved.
+  The sheep and the wolf stride by a clock of their own (they are
+  not horses: `tests/gait-clock.test.ts` lists it) with feet that
+  stay where they land, each leg reaching by its own joints.
+- 2026-12-12 · 2.9 · The horse's body lives on an unmerged branch
+  (`worktree-agent-a39d8fec879d9cac1`); 338f3c9 of it is merged into
+  this lane so riders sit on candidate A. None of its files is
+  changed here. Until the horse's tack lands, a rider brings his own
+  saddle, stirrups, headstall and reins (`src/actors/tack.ts`), hung
+  on the horse's bones from outside.
+- 2026-12-12 · 2.9 · Order 2.3's job is not built, so the corner's
+  cast stands behind `?cast=corner` (off by default, as `?horse=a`
+  is): Marat at the fold, the rider on the far bank, twelve sheep,
+  the wolf in his grass, the player in the new rider's body on the
+  lent mare. Their minds are 2.3's; here each only does what its
+  body must show.
+- 2026-12-12 · 2.9 · A person keeps V1's eighteen joints, first and
+  in V1's places, so V1's animator moves the new body and the
+  player's new body shadows the figure the controller already moves
+  (the controller is another lane's). V1's own figure is hidden while
+  the new one is worn, except in first person.
+- 2026-12-12 · 2.9 · A vertex's colour says what its surface is (its
+  alpha: pelt, wool, skin, horn, hair, eye, dyed cloth, leather,
+  metal, cloth), and one material lights them all. A loft holds one
+  kind only; a second kind is a second loft.
+- 2026-12-12 · 2.9 · The mare's ears and head are turned from outside
+  her body, on her bones after her own pose (`Cast.heed`), because
+  the horse's body is the horse lane's. When that lane gives her a
+  heed of her own, this one goes.
+- 2026-12-12 · 2.9 · The sheep and the wolf keep a stride clock of
+  their own (listed in `tests/gait-clock.test.ts`): the gait model
+  is the horse's measures, and a sheep is not a small horse.
+- 2026-12-12 · 2.9 · The wolf-and-mare clip uses the game's own
+  camera at the player's nearest zoom, held to her off side, with the
+  HUD hidden and V1's meadow wolves cleared, in V1's wolf meadow (the
+  corner's grass is order 2.2's). Far forms (levels of detail) are
+  not built in this order.
+- 2026-12-13 · 2.1e, 2.7 · The two orders passed alone and broke
+  together: a Steed cannot be made before the horse's files are read,
+  and the mounted body's test and the stuck scan make one under node.
+  Approach, named before its first try (core-fix lane): the node side
+  reads `public/horse/` from disk once and hands it to the game's own
+  loader (`tests/horse-fixture.ts`; the scan's world reads the folder
+  of whichever tree it scans, none on the control). The game's code
+  has no node path. The new body changed nothing the snag fix
+  measured: the scan finds 0 traps and the 39 checks pass. The gate's
+  "commit 7ec4cde is not HEAD" was main's head moving under a running
+  gate, not a fault: the same check passes on a still tree.
+- 2026-12-13 · 2.9, 2.7 · The two tacks are one (reconciling lane;
+  approach named before its first try: merge 2.9, make the horse's
+  body the thing a rider is placed by, delete the stand-in). The
+  body says where its saddle's top, each iron's tread and a seated
+  hand's hold on its rein are (`HorseBody.seat`, `stirrup`, `rein`),
+  so it is a `Mount` as it stands; `src/actors/tack.ts` is deleted.
+  The tread is the iron's mark less the hoop's radius, a number kept
+  beside the body's reader and checked against the file's own skin by
+  `tests/bodies.test.ts`, so the files are not rebuilt for it. A
+  rider standing in the stirrups carries his own hands on from the
+  seated hold. The body's reins run to the rider's fists, both to the
+  left when the game's rider has his right hand armed, as V1's do.
+- 2026-12-13 · 2.9, 2.7 · The mare's heeding is her body's own
+  (`HorseBody.attend`), as 2.9 said it would be once the body could:
+  it has ear and neck bones, and turned from outside her reins left a
+  bit that had moved. 2.9's numbers are kept. Its ear flick back to
+  the rider is not: the body's own idle flick stands in for it. Her
+  head eases back along the bearing it last had; 2.9's snapped.
+- 2026-12-13 · 2.9, 2.7 · Reshot on the finished horse: the riders'
+  boards (rider, rider/stand, far-rider, far-rider/stand) and the
+  wolf-and-mare clip, by the same tools at the same distances, gaits
+  and lengths. Marat, the sheep, the wolf and the rider on foot have
+  no horse in them and are not reshot.

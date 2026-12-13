@@ -1,0 +1,419 @@
+// A person of order 2.9 as the game moves him (the rider, Marat, the rider on
+// the far bank; tools/bodies/human.mjs builds them).
+//
+// His first eighteen joints are V1's, in V1's order and at V1's places, so
+// the game's own animator (animator.ts) moves him bone for bone: on his own
+// (a person of the cast has an animator of his own) or as the shadow of a V1
+// figure the game already moves (the player: `follow`).
+//
+// What V1's body could not do is done here, after the animator:
+//  - In the saddle he is placed, not posed: his seat on the saddle, each boot
+//    on its stirrup's tread and each hand at its rein, by the limb's own two
+//    joints. He stands in the stirrups by `stand`: the seat leaves the
+//    saddle, the boots stay where they are and the knees take it.
+//  - His fingers close on what he holds, his skirts ride on his thighs, his
+//    braid hangs and swings, his eyes blink and turn to what he looks at,
+//    his jaw moves when he speaks.
+//  - Marat's staff walks with him and his hand stays on it.
+
+import * as THREE from 'three';
+import type { Engine } from '../core/engine.ts';
+import { HumanAnimator, type HumanState } from './animator.ts';
+import { BONE, BONE_COUNT, LID_OPEN, type Human } from './humanoid.ts';
+import { loadBodyFile, SkinBody, type BodyFile } from './skin-body.ts';
+import type { BodyCoat } from './body-material.ts';
+
+/**
+ * What a rider sits on: the saddle's seat, the stirrups and the reins, in the world. The horse's body is one
+ * (horse-body.ts: its own saddle, irons and pommel, order 2.7).
+ */
+export interface Mount {
+  /** the top of the saddle where he sits, and how the back is turned */
+  seat(pos: THREE.Vector3, quat: THREE.Quaternion): void;
+  /** the tread of a stirrup: 0 his left, 1 his right */
+  stirrup(side: number, out: THREE.Vector3): THREE.Vector3;
+  /** where a seated hand holds its rein (standing in the stirrups, the rider carries his hands on from it) */
+  rein(side: number, out: THREE.Vector3): THREE.Vector3;
+  /** the horse's gait number and stride phase, and his lean into a turn */
+  gait: number;
+  phase: number;
+  lean: number;
+}
+
+export interface FigureIn {
+  dt: number;
+  /** on foot: his ground point and heading (not read when he is mounted or follows) */
+  x?: number;
+  y?: number;
+  z?: number;
+  yaw?: number;
+  mount?: Mount | null;
+  /** 0 seated .. 1 standing in the stirrups */
+  stand?: number;
+  /** a place in the world his head and eyes turn to */
+  look?: { x: number; y: number; z: number } | null;
+  /** 0..1 speaking */
+  talk?: number;
+}
+
+const X = new THREE.Vector3(1, 0, 0);
+const Y = new THREE.Vector3(0, 1, 0);
+const Z = new THREE.Vector3(0, 0, 1);
+const clamp = (v: number, a: number, b: number): number => (v < a ? a : v > b ? b : v);
+const sstep = (a: number, b: number, v: number): number => {
+  const t = clamp((v - a) / (b - a), 0, 1);
+  return t * t * (3 - 2 * t);
+};
+const _p = new THREE.Vector3(), _t = new THREE.Vector3(), _k = new THREE.Vector3(), _n = new THREE.Vector3();
+const _dir = new THREE.Vector3(), _perp = new THREE.Vector3(), _e1 = new THREE.Vector3(), _e2 = new THREE.Vector3(), _e3 = new THREE.Vector3();
+const _f1 = new THREE.Vector3(), _f2 = new THREE.Vector3(), _f3 = new THREE.Vector3();
+const _mA = new THREE.Matrix4(), _mB = new THREE.Matrix4();
+const _qP = new THREE.Quaternion(), _qU = new THREE.Quaternion(), _qL = new THREE.Quaternion(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion();
+const _s = new THREE.Vector3(), _v = new THREE.Vector3(), _w = new THREE.Vector3(), _u = new THREE.Vector3();
+const ID = new THREE.Quaternion();
+// the caller's own (limb() uses the ones above)
+const cT = new THREE.Vector3(), cP = new THREE.Vector3(), cF = new THREE.Vector3(), cU = new THREE.Vector3(), cS = new THREE.Vector3(), cV = new THREE.Vector3(), cV2 = new THREE.Vector3();
+const cQ = new THREE.Quaternion(), cQ2 = new THREE.Quaternion(), cQ3 = new THREE.Quaternion();
+
+/** The turn that takes the frame (e1 along a bone, pole beside it) at rest to (f1, the plane's normal n) in the world. */
+function frameQuat(along: THREE.Vector3, poleLocal: THREE.Vector3, f1: THREE.Vector3, n: THREE.Vector3, out: THREE.Quaternion): THREE.Quaternion {
+  _e1.copy(along).normalize();
+  _e3.crossVectors(_e1, poleLocal).normalize();
+  _e2.crossVectors(_e3, _e1);
+  _f3.copy(n);
+  _f2.crossVectors(_f3, f1);
+  _mA.makeBasis(_e1, _e2, _e3).transpose();
+  _mB.makeBasis(f1, _f2, _f3).multiply(_mA);
+  return out.setFromRotationMatrix(_mB);
+}
+
+/**
+ * A limb of two bones: put `end` at `target` (the world), the middle joint toward `pole` (a world direction).
+ * poleLocal: where the middle joint points at rest (a knee forward, an elbow back). endQuat: how the end is
+ * turned in the world, if it is given. The bones above must have their world matrices. Returns how far it fell short.
+ */
+function limb(upper: THREE.Bone, lower: THREE.Bone, end: THREE.Bone, target: THREE.Vector3, pole: THREE.Vector3, poleLocal: THREE.Vector3, scale: number, endQuat: THREE.Quaternion | null): number {
+  const parent = upper.parent!;
+  parent.matrixWorld.decompose(_p, _qP, _s);
+  _p.copy(upper.position).applyMatrix4(parent.matrixWorld);
+  const a = lower.position.length() * scale, b = end.position.length() * scale;
+  _dir.copy(target).sub(_p);
+  const far = _dir.length();
+  const d = clamp(far, Math.abs(a - b) + 1e-4, a + b - 1e-4);
+  _dir.divideScalar(far || 1);
+  const cosA = clamp((a * a + d * d - b * b) / (2 * a * d), -1, 1);
+  const sinA = Math.sqrt(1 - cosA * cosA);
+  _perp.copy(pole).addScaledVector(_dir, -pole.dot(_dir));
+  if (_perp.lengthSq() < 1e-8) _perp.set(0, 0, 1).addScaledVector(_dir, -_dir.z);
+  _perp.normalize();
+  _n.crossVectors(_dir, _perp).normalize();
+  // the middle joint, and the end as far along the line as the limb reaches
+  _f1.copy(_dir).multiplyScalar(cosA).addScaledVector(_perp, sinA);
+  _k.copy(_p).addScaledVector(_f1, a);
+  _t.copy(_p).addScaledVector(_dir, d);
+  frameQuat(lower.position, poleLocal, _f1, _n, _qU);
+  upper.quaternion.copy(_qP).invert().multiply(_qU);
+  _f1.copy(_t).sub(_k).normalize();
+  frameQuat(end.position, poleLocal, _f1, _n, _qL);
+  lower.quaternion.copy(_qU).invert().multiply(_qL);
+  if (endQuat) end.quaternion.copy(_qL).invert().multiply(endQuat);
+  return Math.max(0, far - d);
+}
+
+/** How far a rider standing in the stirrups carries his hands from where a seated hand holds its rein, m. */
+export const STAND_HANDS = { up: 0.13, ahead: 0.1 };
+/** The fist's middle from the wrist, in the hand's own frame (V1's grip, humanoid.ts), for a body of scale 1. */
+const GRIP = new THREE.Vector3(0, -0.075, 0.012);
+const POLE_KNEE = new THREE.Vector3(0, 0, 1);
+const POLE_ELBOW = new THREE.Vector3(0, 0, -1);
+
+export class Figure extends SkinBody {
+  /** The animator's state: speed, stance, what he is doing (animator.ts). His own unless he follows. */
+  readonly anim: HumanAnimator;
+  readonly s: HumanState;
+  /** Height as a scale on the body (his file says). */
+  readonly scale: number;
+  /** How far the last pose left a boot short of its stirrup, or a hand of its rein, m. */
+  short = 0;
+  /** Ground speed as measured from where he was put, m/s. */
+  speed = 0;
+
+  private puppet: Human | null = null;
+  private lidOf = new THREE.Object3D();
+  private cloth = new THREE.Vector3();
+  private lastX = NaN;
+  private lastZ = 0;
+  private time: number;
+  private stand = 0;
+  private stoop: number;
+  private lookYaw = 0;
+  private lookPitch = 0;
+  private iJaw: number;
+  private iLid: number;
+  private iBrow: number;
+  private iEye: [number, number];
+  private iFing: number[][];
+  private iSkirt: [number, number];
+  private iBraid: number[];
+  private iStaff: number;
+  private braidX = 0;
+  private braidZ = 0;
+
+  constructor(file: BodyFile, engine: Engine | null, coat?: BodyCoat, seed = 0) {
+    super(file, engine, coat, false);
+    this.scale = typeof file.extras.height === 'number' ? file.extras.height : 1;
+    this.root.scale.setScalar(this.scale);
+    this.stoop = typeof file.extras.stoop === 'number' ? file.extras.stoop : 0;
+    this.time = seed * 40;
+    const opt = (n: string): number => (this.has(n) ? this.at(n) : -1);
+    this.iJaw = this.at('jaw');
+    this.iLid = this.at('lid');
+    this.iBrow = this.at('brow');
+    this.iEye = [this.at('eyeL'), this.at('eyeR')];
+    this.iFing = [[this.at('fing1L'), this.at('fing2L'), this.at('thumbL')], [this.at('fing1R'), this.at('fing2R'), this.at('thumbR')]];
+    this.iSkirt = [this.at('skirtL'), this.at('skirtR')];
+    this.iBraid = ['braid1', 'braid2', 'braid3'].map(opt).filter((i) => i >= 0);
+    this.iStaff = opt('staff');
+    // the animator needs of a figure only its eighteen bones, its root, its lids and somewhere to leave the cloth's swing
+    this.lidOf.scale.y = LID_OPEN;
+    const duck = { bones: this.bones, root: this.root, lid: this.lidOf, material: { uniforms: { uCloth: { value: this.cloth } } } };
+    this.anim = new HumanAnimator(duck as unknown as Human, seed);
+    this.s = this.anim.s;
+  }
+
+  /** Be the body of a V1 figure the game already moves (the player): its place, its joints, its blink. Its own mesh is hidden. */
+  follow(human: Human | null): void {
+    if (this.puppet && this.puppet !== human) this.puppet.mesh.visible = true;
+    this.puppet = human;
+    if (human) human.mesh.visible = false;
+  }
+
+  /** He was moved as one piece (a turntable, a cut): no stride is owed for it. */
+  warp(): void {
+    this.lastX = NaN;
+  }
+
+  pose(o: FigureIn): void {
+    const B = this.bones, dt = o.dt;
+    this.time += dt;
+    const mount = o.mount ?? null;
+    const pup = this.puppet;
+    let cloth = this.cloth;
+    let shut = 0;
+
+    // ---- the eighteen joints: the game's animator, his own or the one he follows
+    if (pup) {
+      this.root.position.copy(pup.root.position);
+      this.root.quaternion.copy(pup.root.quaternion);
+      this.root.visible = pup.root.visible;
+      // in first person the game draws its own figure's arms close to the eye: that view stays V1's
+      const fp = ((pup.material.uniforms.uNearClip?.value as number) ?? 0) > 0.5;
+      pup.mesh.visible = fp;
+      this.mesh.visible = !fp;
+      for (let j = 1; j < BONE_COUNT; j++) B[j].quaternion.copy(pup.bones[j].quaternion);
+      B[BONE.hips].position.copy(pup.bones[BONE.hips].position);
+      cloth = pup.material.uniforms.uCloth.value as THREE.Vector3;
+      shut = (pup.lid.scale.y - LID_OPEN) / (1 - LID_OPEN);
+    } else {
+      const s = this.s;
+      if (mount) {
+        mount.seat(this.root.position, this.root.quaternion);
+        s.ride = 1;
+        s.rideGait = mount.gait;
+        s.ridePhase = mount.phase;
+        s.lean = mount.lean;
+        s.speed = 0;
+        this.lastX = NaN;
+      } else {
+        const x = o.x ?? 0, z = o.z ?? 0;
+        let v = 0;
+        if (!Number.isNaN(this.lastX) && dt > 1e-5) v = Math.hypot(x - this.lastX, z - this.lastZ) / dt;
+        if (v > 14) v = 0;
+        this.lastX = x;
+        this.lastZ = z;
+        this.speed += (v - this.speed) * Math.min(1, dt * 12);
+        this.root.position.set(x, o.y ?? 0, z);
+        this.root.rotation.set(0, o.yaw ?? 0, 0);
+        s.ride = 0;
+        s.speed = this.speed / this.scale;
+      }
+      this.root.updateMatrixWorld(false);
+      this.anim.update(dt);
+      // an old back: bent a little, the head held up out of it
+      if (this.stoop) {
+        B[BONE.spine].rotation.x += this.stoop;
+        B[BONE.chest].rotation.x += this.stoop * 0.6;
+        B[BONE.head].rotation.x -= this.stoop * 0.9;
+      }
+      shut = (this.lidOf.scale.y - LID_OPEN) / (1 - LID_OPEN);
+    }
+    const riding = mount ? 1 : 0;
+    this.stand += ((o.stand ?? 0) * riding - this.stand) * Math.min(1, dt * 5);
+    const stand = this.stand;
+
+    // ---- in the saddle: the seat on the saddle (or off it, standing), the trunk over the boots
+    if (mount) {
+      mount.seat(_v, _q);
+      this.root.position.copy(_v);
+      this.root.quaternion.copy(_q);
+      const hips = B[BONE.hips];
+      // the animator's seat is V1's (sunk in V1's back): his is on the saddle; it keeps the animator's bounce
+      const bounce = hips.position.y - 0.08;
+      hips.position.y = 0.118 + bounce * 0.6 + stand * 0.17;
+      hips.position.z += stand * 0.075;
+      B[BONE.hips].rotation.x += stand * 0.2;
+      B[BONE.spine].rotation.x += stand * 0.16;
+      B[BONE.head].rotation.x -= stand * 0.3;
+    }
+    this.root.updateMatrixWorld(true);
+    this.short = 0;
+    if (mount) {
+      // he stands no higher than his legs are long: the seat comes down until both boots reach their treads
+      let over = 0;
+      for (let side = 0; side < 2; side++) {
+        const thigh = B[side === 0 ? BONE.thighL : BONE.thighR], shin = B[side === 0 ? BONE.shinL : BONE.shinR], foot = B[side === 0 ? BONE.footL : BONE.footR];
+        mount.stirrup(side, cT);
+        cT.y += 0.088 * this.scale;
+        thigh.getWorldPosition(cV);
+        const d = cV.distanceTo(cT), most = (shin.position.length() + foot.position.length()) * this.scale * 0.975;
+        if (d > most) over = Math.max(over, ((d - most) * d) / Math.max(0.05, cV.y - cT.y));
+      }
+      if (over > 0) {
+        B[BONE.hips].position.y -= over / this.scale;
+        this.root.updateMatrixWorld(true);
+      }
+    }
+
+    if (mount) {
+      // the horse's own axes at the saddle
+      mount.seat(cV, cQ);
+      cF.set(0, 0, 1).applyQuaternion(cQ);
+      cU.set(0, 1, 0).applyQuaternion(cQ);
+      for (let side = 0; side < 2; side++) {
+        const sg = side === 0 ? 1 : -1;
+        const thigh = B[side === 0 ? BONE.thighL : BONE.thighR], shin = B[side === 0 ? BONE.shinL : BONE.shinR], foot = B[side === 0 ? BONE.footL : BONE.footR];
+        cS.set(sg, 0, 0).applyQuaternion(cQ);
+        // the boot on the tread: toes out a little, heel down
+        cQ2.copy(cQ).multiply(cQ3.setFromAxisAngle(Y, sg * 0.24)).multiply(cQ3.setFromAxisAngle(X, -0.14 - stand * 0.1));
+        mount.stirrup(side, cT);
+        // the ankle is above and behind the ball of the foot
+        cT.add(cV.set(0, 0.088 * this.scale, -0.095 * this.scale).applyQuaternion(cQ2));
+        cP.copy(cF).multiplyScalar(0.9).addScaledVector(cU, 0.25).addScaledVector(cS, 0.45);
+        this.short = Math.max(this.short, limb(thigh, shin, foot, cT, cP, POLE_KNEE, this.scale, cQ2));
+      }
+      // the hands: both to the reins unless one is busy (a weapon in it, or something being done)
+      const free = pup ? pup.inHand === 'none' : this.s.stance === 'none' && this.s.act === '';
+      for (let side = 0; side < 2; side++) {
+        if (!free) continue;
+        const sg = side === 0 ? 1 : -1;
+        const arm = B[side === 0 ? BONE.armL : BONE.armR], fore = B[side === 0 ? BONE.foreL : BONE.foreR], hand = B[side === 0 ? BONE.handL : BONE.handR];
+        cS.set(sg, 0, 0).applyQuaternion(cQ);
+        // the wrist is behind the fist
+        mount.rein(side, cT);
+        // standing in the stirrups his hands go forward and up with him
+        cT.addScaledVector(cU, stand * STAND_HANDS.up).addScaledVector(cF, stand * STAND_HANDS.ahead);
+        cT.addScaledVector(cF, -0.06 * this.scale).addScaledVector(cU, 0.012);
+        cP.copy(cU).multiplyScalar(-0.8).addScaledVector(cS, 0.5).addScaledVector(cF, -0.45);
+        this.short = Math.max(this.short, limb(arm, fore, hand, cT, cP, POLE_ELBOW, this.scale, null));
+        hand.rotation.set(0.25, sg * 0.35, 0);
+      }
+    }
+
+    // ---- the staff walks with him: lifted and tipped as he goes, set down when he stands
+    let holdR = mount ? 1 : 0.3, holdL = mount ? 1 : 0.3;
+    if (this.iStaff >= 0 && !mount) {
+      const st = B[this.iStaff], rest = this.rest[this.iStaff];
+      const mv = sstep(0.15, 0.9, this.speed);
+      const ph = this.anim.phase * Math.PI * 2;
+      st.position.set(rest.x, rest.y + mv * (0.07 + 0.035 * Math.sin(ph)), rest.z + mv * 0.05 * Math.sin(ph));
+      st.rotation.set(mv * (0.08 + 0.07 * Math.sin(ph)), 0, -0.03);
+      this.root.updateMatrixWorld(true);
+      st.getWorldPosition(cT);
+      this.root.matrixWorld.decompose(cV, cQ, cV2);
+      cF.set(0, 0, 1).applyQuaternion(cQ);
+      cS.set(-1, 0, 0).applyQuaternion(cQ);
+      cT.addScaledVector(cF, -0.055 * this.scale).addScaledVector(cS, 0.01);
+      cP.set(0, -0.8, 0).addScaledVector(cS, 0.5).addScaledVector(cF, -0.5);
+      limb(B[BONE.armR], B[BONE.foreR], B[BONE.handR], cT, cP, POLE_ELBOW, this.scale, null);
+      B[BONE.handR].rotation.set(0.1, -0.2, 0);
+      holdR = 1;
+    }
+
+    // ---- fingers: closed on a rein or a staff or a weapon, loose otherwise
+    const gripR = pup && pup.inHand !== 'none' ? 1 : holdR;
+    for (let side = 0; side < 2; side++) {
+      const sg = side === 0 ? 1 : -1, c = side === 0 ? holdL : gripR;
+      const [f1, f2, th] = this.iFing[side];
+      B[f1].rotation.set(0, 0, -sg * (0.15 + c * 1.25));
+      B[f2].rotation.set(0, 0, -sg * (0.2 + c * 1.35));
+      B[th].rotation.set(c * 0.25, -sg * c * 0.5, -sg * c * 0.45);
+    }
+
+    // ---- skirts on the thighs; in the saddle they lie further out, over the horse
+    for (let side = 0; side < 2; side++) {
+      const th = B[side === 0 ? BONE.thighL : BONE.thighR];
+      B[this.iSkirt[side]].quaternion.copy(ID).slerp(th.quaternion, mount ? 0.96 : 0.6);
+    }
+
+    // ---- the braid hangs from the head and is late for everything
+    if (this.iBraid.length) {
+      this.root.matrixWorld.decompose(_p, _q, _s);
+      _v.copy(cloth).applyQuaternion(_q2.copy(_q).invert());
+      const k = Math.min(1, dt * 9);
+      this.braidX += (clamp(_v.x * 3.2, -0.7, 0.7) - this.braidX) * k;
+      this.braidZ += (clamp(_v.z * 3.2, -0.9, 0.5) - this.braidZ) * k;
+      const b1 = B[this.iBraid[0]];
+      // undo the head's nod so the braid hangs from it rather than turns with it
+      b1.parent!.getWorldQuaternion(_qP);
+      _qU.copy(_q).multiply(_qL.setFromEuler(_eul.set(-this.braidZ * 0.5 - 0.04, 0, this.braidX * 0.5)));
+      b1.quaternion.copy(_qP).invert().multiply(_qU);
+      for (let i = 1; i < this.iBraid.length; i++) B[this.iBraid[i]].rotation.set(-this.braidZ * 0.35, 0, this.braidX * 0.35 + Math.sin(this.time * 2.1 + i) * 0.02);
+    }
+
+    // ---- the face: where he looks, the blink, the brow, the jaw
+    let wantYaw = 0, wantPitch = 0;
+    if (o.look) {
+      B[BONE.chest].getWorldQuaternion(_qP);
+      B[BONE.head].getWorldPosition(_p);
+      _v.set(o.look.x - _p.x, o.look.y - _p.y, o.look.z - _p.z).applyQuaternion(_qP.invert());
+      wantYaw = clamp(Math.atan2(_v.x, _v.z), -1.25, 1.25);
+      wantPitch = clamp(Math.atan2(_v.y, Math.hypot(_v.x, _v.z)), -0.6, 0.6);
+    }
+    const lk = Math.min(1, dt * 5);
+    this.lookYaw += (wantYaw - this.lookYaw) * lk;
+    this.lookPitch += (wantPitch - this.lookPitch) * lk;
+    if (!pup) {
+      B[BONE.neck].rotation.y += this.lookYaw * 0.3;
+      B[BONE.head].rotation.y += this.lookYaw * 0.5;
+      B[BONE.head].rotation.x -= this.lookPitch * 0.6;
+    }
+    // the eyes go first and furthest, and never rest
+    const dart = Math.sin(this.time * 0.7) * 0.04 + Math.sin(this.time * 1.9 + 1) * 0.02;
+    const ey = clamp((wantYaw - this.lookYaw) * 0.9 + this.lookYaw * 0.25 + dart, -0.45, 0.45);
+    const ex = clamp(-(wantPitch - this.lookPitch) * 0.8 - this.lookPitch * 0.2, -0.3, 0.3);
+    for (const i of this.iEye) B[i].rotation.set(ex, ey, 0);
+    B[this.iLid].rotation.x = clamp(shut, 0, 1) * 0.95 + Math.max(0, ex) * 0.5;
+    B[this.iBrow].position.y = this.rest[this.iBrow].y - this.rest[BONE.head].y + (o.look ? 0.0025 : 0) - clamp(shut, 0, 1) * 0.0015;
+    const talk = o.talk ?? 0;
+    B[this.iJaw].rotation.x = talk * (0.07 + 0.06 * Math.sin(this.time * 13) + 0.04 * Math.sin(this.time * 7.3));
+
+    this.root.updateMatrixWorld(true);
+  }
+
+  /** The middle of a fist, in the world: 0 his left, 1 his right. A rein he holds ends here. */
+  grip(side: number, out: THREE.Vector3): THREE.Vector3 {
+    const hand = this.bones[side === 0 ? BONE.handL : BONE.handR];
+    return out.copy(GRIP).multiplyScalar(this.scale).applyQuaternion(hand.getWorldQuaternion(_q)).add(_v.setFromMatrixPosition(hand.matrixWorld));
+  }
+
+  override dispose(): void {
+    this.follow(null);
+    super.dispose();
+  }
+}
+const _eul = new THREE.Euler();
+
+/** A person of order 2.9 by name: public/bodies/<name>.glb. */
+export async function loadFigure(name: 'rider' | 'marat' | 'far-rider', engine: Engine | null, coat?: BodyCoat, seed = 0): Promise<Figure> {
+  return new Figure(await loadBodyFile(name), engine, coat, seed);
+}

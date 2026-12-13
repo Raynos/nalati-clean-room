@@ -13,6 +13,7 @@ import { GROUP } from '../src/core/physics.ts';
 import { MAX_SLOPE, RIDE_BODY, SURFACE_SOLIDS, openAt, rideFits, rideSpot } from '../src/play/safe-ground.ts';
 import { type Rescue, Unstuck, campWake } from '../src/play/unstuck.ts';
 import { getPoi } from '../src/world/layout.ts';
+import { horseFromDisk } from './horse-fixture.ts';
 import { buildWorld, done, test } from './world-fixture.ts';
 
 const W = await buildWorld('high');
@@ -23,6 +24,8 @@ const input: any = { moveX: 0, moveY: 0, blocked: false, pressed: new Set<string
 const rig: any = { yaw: 0, bodyYaw: 0, fp: 0, pitch: -0.1, wantAim: false, wantFirst: false,
   aimDir(v: any) { v.x = 0; v.y = 0; v.z = -1; return v; }, forward(v: any) { v.x = 0; v.y = 0; v.z = -1; return v; } };
 
+// the steed wears the body of public/horse/ (order 2.7), read here as the game reads it at its start
+horseFromDisk();
 const player = new Player(engine, W.physics, 'coat_blue', { tall: () => 0, water: (x, z) => W.water(x, z) });
 const steed = new Steed(engine, (x, z) => W.ground(x, z));
 player.steed = steed;
