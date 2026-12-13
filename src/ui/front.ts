@@ -2,8 +2,7 @@
 // falls when the rider does, and the last card when the main story is told.
 // Plain DOM over the canvas; the game decides when each one shows.
 
-import { SCREEN } from './screen/layout.ts';
-import { TITLE_CSS, titleClass, titleHtml } from './screen/title.ts';
+import { TITLE_CSS, titleHtml } from './screen/title.ts';
 
 const CSS = `
 .fr { position: absolute; inset: 0; pointer-events: none; color: #f6efe0; overflow: hidden; -webkit-font-smoothing: antialiased;
@@ -23,12 +22,10 @@ const CSS = `
 .fr > div.fr-black { background: #07070b; transition: opacity 0.45s ease; pointer-events: none; }
 .fr-title { justify-content: space-between; background:
   linear-gradient(180deg, rgba(14,10,26,0.5) 0%, rgba(14,10,26,0.2) 30%, rgba(14,10,26,0) 48%, rgba(10,8,16,0.15) 74%, rgba(10,8,16,0.72) 100%); }
-.fr-title .top { margin-top: calc(var(--st) + 11vh); padding: 0 18px; }
 .fr-title .kick { font: 700 10.5px/1 var(--f-ui); letter-spacing: 0.46em; text-transform: uppercase; color: var(--gold); text-shadow: 0 1px 3px rgba(0,0,0,0.7); }
 .fr-title h1 { margin: 14px 0 0; font: 600 68px/0.95 var(--f-title); letter-spacing: 0.03em; color: #fff6dc; text-shadow: 0 3px 6px rgba(0,0,0,0.55), 0 0 34px rgba(20,10,30,0.55); }
 .fr-title h2 { margin: 6px 0 0; font: 600 21px/1 var(--f-title); letter-spacing: 0.56em; text-indent: 0.56em; text-transform: uppercase; color: #f6efe0; text-shadow: 0 2px 4px rgba(0,0,0,0.7); }
 .fr-title .tag { font: italic 500 15px/1.4 var(--f-title); text-shadow: 0 1px 2px rgba(0,0,0,0.95), 0 0 14px rgba(10,8,20,0.85), 0 0 4px rgba(10,8,20,0.7); max-width: 300px; margin: 0 auto; }
-.fr-title .bot { margin-bottom: calc(var(--sb) + 7vh); display: flex; flex-direction: column; align-items: center; }
 .fr-title .hint { margin-top: 18px; font: 600 9.5px/1.5 var(--f-ui); letter-spacing: 0.2em; text-transform: uppercase; opacity: 0.7; }
 .fr-title button.go { animation: fr-breathe 2.6s ease-in-out infinite; }
 @keyframes fr-breathe { 0%, 100% { box-shadow: 0 6px 22px rgba(0,0,0,0.45), 0 0 0 0 rgba(246,220,152,0.5), inset 0 1px 0 rgba(255,255,255,0.6); } 50% { box-shadow: 0 6px 22px rgba(0,0,0,0.45), 0 0 0 12px rgba(246,220,152,0), inset 0 1px 0 rgba(255,255,255,0.6); } }
@@ -52,19 +49,11 @@ const CSS = `
 .fr-end .thanks { margin-top: 16px; font: 600 9.5px/1.5 var(--f-ui); letter-spacing: 0.24em; text-transform: uppercase; opacity: 0.6; }
 
 @media (orientation: landscape) and (max-height: 520px) {
-  .fr-title .top { margin-top: calc(var(--st) + 5vh); }
-  .fr-title h1 { font-size: 50px; }
-  .fr-title h2 { font-size: 16px; }
-  .fr-title .tagwrap { display: none; }
-  .fr-title .bot { margin-bottom: calc(var(--sb) + 5vh); }
   .fr-end h1 { font-size: 28px; }
   .fr-end .tally { grid-template-columns: repeat(4, minmax(0, 1fr)); max-width: 620px; margin: 12px auto 14px; }
   .fr-dead h1 { font-size: 38px; }
 }
 @media (min-width: 900px) and (min-height: 600px) {
-  .fr-title h1 { font-size: 112px; }
-  .fr-title h2 { font-size: 30px; }
-  .fr-title .tag { font-size: 18px; max-width: 460px; }
   .fr-dead h1 { font-size: 72px; }
   .fr-end h1 { font-size: 60px; }
   .fr-end .tally { grid-template-columns: repeat(4, minmax(0, 1fr)); max-width: 720px; }
@@ -84,15 +73,15 @@ export class Front {
 
   constructor(parent: HTMLElement) {
     const style = document.createElement('style');
-    style.textContent = CSS + (SCREEN ? TITLE_CSS : '');
+    style.textContent = CSS + TITLE_CSS;
     document.head.appendChild(style);
     const root = document.createElement('div');
     root.className = 'fr';
     root.innerHTML = '<div class="fr-title"></div><div class="fr-dead"></div><div class="fr-end"></div><div class="fr-black"></div>';
     parent.appendChild(root);
     this.title = root.children[0] as HTMLDivElement;
-    // a candidate design (order 2.12) makes the same card its own way
-    this.title.className += titleClass(SCREEN);
+    // the title is brass (order 2.12, src/ui/screen/title.ts)
+    this.title.className += ' tt';
     this.dead = root.children[1] as HTMLDivElement;
     this.end = root.children[2] as HTMLDivElement;
     this.blackEl = root.children[3] as HTMLDivElement;
@@ -103,10 +92,7 @@ export class Front {
   showTitle(saved: { level: number; where: string } | null, onRide: () => void, onNew: () => void): void {
     this.open = 'title';
     const t = this.title;
-    t.innerHTML = SCREEN ? titleHtml(saved) : `<div class="top"><div class="kick">A tale of the high steppe</div><h1>Nalati</h1><h2>Grasslands</h2><div class="tagwrap"><div class="rule"></div>
-      <div class="tag">A herder, a horse and an eagle.<br/>A king who sleeps in gold under the hill.</div></div></div>
-      <div class="bot"><button class="go" data-a="ride">${saved ? 'Ride on' : 'Ride out'}</button>
-      ${saved ? `<button class="quiet" data-a="new">Begin a new journey</button><div class="hint">Level ${saved.level} · ${esc(saved.where)}</div>` : '<div class="hint">Best with sound on</div>'}</div>`;
+    t.innerHTML = titleHtml(saved);
     let asked = false;
     t.onclick = (ev) => {
       const b = (ev.target as HTMLElement).closest('button');

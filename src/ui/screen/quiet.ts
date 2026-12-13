@@ -6,10 +6,9 @@
 // tale's lines when they change; in a fight, who it is with. Five things sit
 // under the right thumb and each has its word.
 //
-// One DOM tree and one set of rules for three designs: a design is a skin
-// (css.ts) and a table of where the thumb's things sit (GEO below). It is fed
-// the same HudState as V1's HUD (src/ui/hud.ts) and answers to the same
-// HudApi, so the game does not know which one is up.
+// Its look is brass (css.ts), the design the reviewers and Jake chose, and
+// where the thumb's things sit is a table (GEO below). It is fed the
+// HudState the game fills (src/ui/hud.ts) and answers to its HudApi.
 //
 // What V1's controller has no verb for yet (order 2.11a brings them) is bound
 // to the nearest thing V1 has, and said here:
@@ -26,8 +25,7 @@ import type { Btn, Input } from '../../core/input.ts';
 import type { Bus } from '../../game/contract.ts';
 import { drawMiniMap, rewardLine, type HudApi, type HudState, type Layout } from '../hud.ts';
 import { icon } from '../icons.ts';
-import { QUIET_BASE, SKIN_BRASS, SKIN_FELT, SKIN_TACK } from './css.ts';
-import type { ScreenId } from './layout.ts';
+import { QUIET_CSS } from './css.ts';
 
 /** right, bottom, size (CSS px) */
 type Spot = [number, number, number];
@@ -35,7 +33,7 @@ type Verb = 'move' | 'burst' | 'ease' | 'whistle' | 'guard' | 'dodge' | 'jump';
 
 interface Geo {
   strike: Spot;
-  /** the four places round the strike, and which way each one's word hangs (brass) */
+  /** the four places round the strike, and which way each one's word hangs */
   slots: [Spot, Spot, Spot, Spot];
   sides: [string, string, string, string];
   badge: Spot;
@@ -44,67 +42,27 @@ interface Geo {
   prompt: [number, number];
   /** the gait's word and marks: right, bottom */
   gait: [number, number];
-  /** the wind's line, in a box of `box` px hung from the bottom right corner */
+  /** the wind's line up the right edge, in a box of `box` px hung from the bottom right corner */
   box: number;
   wind: string;
 }
 
-/** a point on a circle round (pr, pb), measured from the bottom right corner, as a point in the box */
-const onArc = (pr: number, pb: number, R: number, deg: number, S: number): string => {
-  const a = (deg * Math.PI) / 180;
-  return `${(S - (pr + R * Math.cos(a))).toFixed(1)} ${(S - (pb + R * Math.sin(a))).toFixed(1)}`;
-};
-const arc = (pr: number, pb: number, R: number, a0: number, a1: number, S: number): string => `M${onArc(pr, pb, R, a0, S)}A${R} ${R} 0 0 1 ${onArc(pr, pb, R, a1, S)}`;
-/** a place on the strap: `deg` up from the foot of the screen, on a circle of R round a pivot just outside the corner */
-const strapSpot = (deg: number, size: number, R = 215, off = -10): Spot => {
-  const a = (deg * Math.PI) / 180;
-  return [Math.round(R * Math.cos(a) + off - size / 2), Math.round(R * Math.sin(a) + off - size / 2), size];
-};
-
 const BOX = 270;
-const GEO: Record<1 | 2 | 3, Record<'portrait' | 'landscape', Geo>> = {
-  // felt: the strike in the corner and a fan of four round it, a quarter turn
-  1: {
-    portrait: {
-      strike: [14, 46, 82], slots: [[143, 59, 56], [127, 117, 56], [85, 159, 56], [27, 175, 56]], sides: ['', '', '', ''],
-      badge: [33, 242, 44], flask: [87, 244, 40], prompt: [138, 247], gait: [112, 14], box: BOX, wind: arc(55, 87, 156, -3, 93, BOX),
-    },
-    landscape: {
-      strike: [18, 24, 82], slots: [[147, 37, 56], [131, 95, 56], [89, 137, 56], [31, 153, 56]], sides: ['', '', '', ''],
-      badge: [37, 220, 44], flask: [91, 222, 40], prompt: [142, 225], gait: [116, 4], box: BOX, wind: arc(59, 65, 156, -3, 93, BOX),
-    },
+// everything on an edge. Two up the right edge over the strike, two along the foot beside it
+// (the word of the outer one on the foot stands beside it, the inner one's over it, so the two never meet)
+const GEO: Record<'portrait' | 'landscape', Geo> = {
+  portrait: {
+    strike: [12, 40, 78], slots: [[102, 24, 50], [162, 24, 50], [27, 124, 48], [27, 178, 48]], sides: ['t', 'l', 'l', 'l'],
+    badge: [33, 238, 36], flask: [83, 239, 34], prompt: [132, 238], gait: [12, 10], box: BOX, wind: `M${BOX - 12} ${BOX - 124}L${BOX - 12} ${BOX - 226}`,
   },
-  // brass: everything on an edge. Two up the right edge over the strike, two along the foot beside it
-  // (the word of the outer one on the foot stands beside it, the inner one's over it, so the two never meet)
-  2: {
-    portrait: {
-      strike: [12, 40, 78], slots: [[102, 24, 50], [162, 24, 50], [27, 124, 48], [27, 178, 48]], sides: ['t', 'l', 'l', 'l'],
-      badge: [33, 238, 36], flask: [83, 239, 34], prompt: [132, 238], gait: [12, 10], box: BOX, wind: `M${BOX - 12} ${BOX - 124}L${BOX - 12} ${BOX - 226}`,
-    },
-    landscape: {
-      strike: [16, 32, 78], slots: [[106, 22, 48], [162, 22, 48], [31, 116, 46], [31, 168, 46]], sides: ['t', 'l', 'l', 'l'],
-      badge: [36, 226, 36], flask: [86, 227, 34], prompt: [134, 226], gait: [16, 6], box: BOX, wind: `M${BOX - 14} ${BOX - 116}L${BOX - 14} ${BOX - 214}`,
-    },
-  },
-  // tack: five on one strap swung from the corner, the strike in its middle; the badge and the flask in the hollow of it
-  3: {
-    portrait: {
-      strike: strapSpot(45, 76), slots: [strapSpot(11.5, 48), strapSpot(26, 48), strapSpot(64, 48), strapSpot(78.5, 48)], sides: ['', '', '', ''],
-      badge: [34, 34, 52], flask: [102, 24, 36], prompt: [12, 250], gait: [12, 8], box: BOX, wind: arc(-10, -10, 252, 6, 84, BOX),
-    },
-    landscape: {
-      strike: strapSpot(45, 76), slots: [strapSpot(11.5, 48), strapSpot(26, 48), strapSpot(64, 48), strapSpot(78.5, 48)], sides: ['', '', '', ''],
-      badge: [34, 34, 52], flask: [102, 24, 36], prompt: [12, 250], gait: [12, 8], box: BOX, wind: arc(-10, -10, 252, 6, 84, BOX),
-    },
+  landscape: {
+    strike: [16, 32, 78], slots: [[106, 22, 48], [162, 22, 48], [31, 116, 46], [31, 168, 46]], sides: ['t', 'l', 'l', 'l'],
+    badge: [36, 226, 36], flask: [86, 227, 34], prompt: [134, 226], gait: [16, 6], box: BOX, wind: `M${BOX - 14} ${BOX - 116}L${BOX - 14} ${BOX - 214}`,
   },
 };
 
 /** which verb sits on which of the four places, in the saddle and on foot. The weapon's move keeps its place. */
-const PLACES: Record<1 | 2 | 3, { saddle: [Verb, Verb, Verb, Verb]; foot: [Verb, Verb, Verb, Verb] }> = {
-  1: { saddle: ['move', 'whistle', 'ease', 'burst'], foot: ['move', 'guard', 'dodge', 'jump'] },
-  2: { saddle: ['move', 'whistle', 'ease', 'burst'], foot: ['move', 'dodge', 'guard', 'jump'] },
-  3: { saddle: ['whistle', 'move', 'ease', 'burst'], foot: ['dodge', 'move', 'guard', 'jump'] },
-};
+const PLACES: { saddle: [Verb, Verb, Verb, Verb]; foot: [Verb, Verb, Verb, Verb] } = { saddle: ['move', 'whistle', 'ease', 'burst'], foot: ['move', 'dodge', 'guard', 'jump'] };
 
 const VERBS: Record<Verb, { word: string; icon: string; btns: Btn[] }> = {
   move: { word: 'Move', icon: 'star', btns: ['skill1'] },
@@ -150,7 +108,6 @@ export class QuietHud implements HudApi {
   layout: Layout = 'portrait';
   onMenu: ((which: 'quests' | 'bag' | 'map' | 'pause') => void) | null = null;
   mapImage: HTMLCanvasElement | null = null;
-  readonly screen: 1 | 2 | 3;
 
   private input: Input;
   private el: Record<string, HTMLElement> = {};
@@ -183,18 +140,16 @@ export class QuietHud implements HudApi {
   private popT = 0;
   private state: HudState | null = null;
 
-  constructor(parent: HTMLElement, input: Input, bus: Bus, screen: ScreenId) {
+  constructor(parent: HTMLElement, input: Input, bus: Bus) {
     this.input = input;
-    this.screen = screen === 2 ? 2 : screen === 3 ? 3 : 1;
     if (!document.getElementById('qh-css')) {
       const st = document.createElement('style');
       st.id = 'qh-css';
-      st.textContent = QUIET_BASE + (this.screen === 1 ? SKIN_FELT : this.screen === 2 ? SKIN_BRASS : SKIN_TACK);
+      st.textContent = QUIET_CSS;
       document.head.appendChild(st);
     }
     const root = document.createElement('div');
     root.className = 'qh';
-    root.dataset.screen = String(this.screen);
     root.innerHTML = `
       <div class="q-hurt" data-k="hurt"></div>
       <div class="q-dir" data-k="dir"><i></i></div>
@@ -224,7 +179,7 @@ export class QuietHud implements HudApi {
       <div class="q-map" data-k="map"><canvas></canvas><span class="q-clock" data-k="clock"></span></div>
       <div class="q-bar" data-k="bar"></div>
       <div class="q-stick" data-k="stick"><i></i></div>
-      <div class="q-arc" data-k="arc"><svg class="q-strap" data-k="strap"></svg></div>
+      <div class="q-arc" data-k="arc"></div>
       <div class="q-prompt" data-k="prompt"><span class="key"></span><span class="txt"></span></div>
       <div class="q-eagle off" data-k="eagle">${icon('eagle')}</div>
       <div class="q-menu" data-k="menu">${icon('bag')}<i class="pip"></i></div>
@@ -425,7 +380,7 @@ export class QuietHud implements HudApi {
     set(this.root, 'layout', this.layout);
     set(this.root, 'touch', phone ? '1' : '0');
     if (this.layout !== 'desktop') {
-      const g = GEO[this.screen][this.layout];
+      const g = GEO[this.layout];
       const safe = this.layout === 'landscape' ? 'var(--sr)' : '0px';
       const put = (el: HTMLElement, [r, b, s]: Spot): void => {
         const st = el.style;
@@ -457,18 +412,6 @@ export class QuietHud implements HudApi {
       const gs = this.el.gait.style;
       gs.right = g.gait[0] + 'px';
       gs.bottom = g.gait[1] + 'px';
-      if (this.screen === 3) {
-        // the strap: a band of leather swung from the corner, its two seams, a stud at each end
-        const S = g.box;
-        const st = this.el.strap;
-        st.setAttribute('width', String(S));
-        st.setAttribute('height', String(S));
-        st.setAttribute('viewBox', `0 0 ${S} ${S}`);
-        st.style.right = `calc(${safe})`;
-        st.style.bottom = 'var(--sb)';
-        st.innerHTML = `<path class="edge" stroke-width="63" d="${arc(-10, -10, 215, -3, 93, S)}"/><path class="band" stroke-width="60" d="${arc(-10, -10, 215, -3, 93, S)}"/>`
-          + `<path class="seam" d="${arc(-10, -10, 240, -3, 93, S)}"/><path class="seam" d="${arc(-10, -10, 190, -3, 93, S)}"/>`;
-      }
     } else {
       for (const k of ['right', 'bottom', 'width', 'height'] as const) this.el.horse.style[k] = '';
       const ps = this.el.prompt.style;
@@ -693,7 +636,7 @@ export class QuietHud implements HudApi {
     if (!desktop) {
       if (this.mode !== mode) {
         this.mode = mode;
-        const verbs = PLACES[this.screen][mode];
+        const verbs = PLACES[mode];
         this.keys.forEach((k, i) => (k.verb = verbs[i]));
         this.last.cd = -1;
       }

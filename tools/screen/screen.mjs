@@ -1,42 +1,45 @@
 #!/usr/bin/env node
-// The screens (order 2.12): the replay that runs the title, the loading
-// screen, the open ride and one fight in each candidate design, the open-ride
-// test, and the stills, clips and boards the reviewers choose from.
+// The screens (order 2.12), in brass: the replay that runs the title, the
+// loading screen, the open ride and one fight, the open-ride test, the test of
+// whose health is whose, and the stills, clip and board of the screens.
 //
-//   node tools/screen/screen.mjs replay [--layouts 1,2,3] [--views p,l,d] [--no-shots]
-//   node tools/screen/screen.mjs clips  [--layouts 1,2,3]
-//   node tools/screen/screen.mjs boards [--layouts 1,2,3]
-//   node tools/screen/screen.mjs v1     (V1's own screens, to docs/look/screen/v1, on no board)
+//   node tools/screen/screen.mjs replay [--views p,l,d] [--safe] [--no-shots]
+//   node tools/screen/screen.mjs clips
+//   node tools/screen/screen.mjs boards
 //
 // Options: --dist <dir> (the built game; default dist/), --url <address> (a
 // served build instead), --port <n>, --session <name> (default
-// nalati-media-51), --out <dir> (default docs/look/screen).
+// nalati-media-51), --out <dir> (default docs/look/screen/brass-final).
 //
-// replay: for each design and each of the media kit's three views (a phone at
-// 402 by 874, the phone on its side, a desktop at 1440 by 900) one page is
-// opened under ?media (seeded Math.random, fixed 60 Hz clock) with ?title,
-// ?loadhold and ?layout=<n>. Behind the held loading screen the story is
-// brought to the courier's ride by the game's own steps and the rider is put
-// in the saddle on open ground (tools/screen/page.js). Then, as a player
-// meets them: the loading screen (shot at 62%), let go; the title; a real
-// click on its way in; three seconds up the valley at a canter (the open
-// ride: the test of two readouts and a clear middle third is made here); and
-// a fight on foot with three wolves. Each is shot as a still to
-// <out>/layout-<n>/<screen>-<view>.jpg. Prints a line a run and a last line;
-// exits 0 when every run went through its four screens with no page error and
-// its open ride showed two readouts and nothing in the middle third.
+// replay: for each of the media kit's three views (a phone at 402 by 874, the
+// phone on its side, a desktop at 1440 by 900) one page is opened under ?media
+// (seeded Math.random, fixed 60 Hz clock) with ?title and ?loadhold. Behind
+// the held loading screen the story is brought to the courier's ride by the
+// game's own steps and the rider is put in the saddle on open ground
+// (tools/screen/page.js). Then, as a player meets them: the loading screen
+// (shot at 62%), let go; the title; a real click on its way in; three seconds
+// up the valley at a canter (the open ride: the test of two readouts and a
+// clear middle third is made here); and a fight on foot with three wolves
+// (the test of whose health is whose is made here). Each is shot as a still
+// to <out>/<screen>-<view>.jpg. With --safe the phone views are run again
+// with an iPhone 16 Pro's safe-area insets (62 px top and 34 px bottom
+// upright; 62 px each side and 21 px bottom on its side), shot to
+// <out>/<screen>-<view>-safe.jpg, and each screen is checked to keep its
+// type and buttons inside them. Prints a line a run and a last line; exits 0
+// when every run went through its four screens with no page error, its open
+// ride showed two readouts and nothing in the middle third, and its fight
+// showed each health named and apart.
 //
-// clips: one ten-second portrait clip a design, <out>/layout-<n>/clip-p.mp4
-// (H.264, 402 by 874, 30 fps, muted): the loading screen filling, the title,
-// the click, the ride breaking into a gallop, and three wolves met from the
-// saddle at the end of it. The clock is stepped two frames a video frame and each one is a
+// clips: one ten-second portrait clip, <out>/clip-p.mp4 (H.264, 402 by 874,
+// 30 fps, muted): the loading screen filling, the title, the click, the ride
+// breaking into a gallop, and three wolves met from the saddle at the end of
+// it. The clock is stepped two frames a video frame and each one is a
 // screenshot of the frozen page; the page's own CSS animations are stepped
 // with it. The order is the order the game runs: the world is built before
 // the title's live view can be drawn, so the loading screen comes first.
 //
-// boards: <out>/layout-<n>/board.jpg (the design's twelve stills) and
-// <out>/board-<view>.jpg (the three designs side by side, a view a board).
-// ImageMagick draws them. V1's frames go on no board.
+// boards: <out>/board.jpg, the twelve stills (and the safe-area ones, when
+// shot), a view a row. ImageMagick draws it. V1's frames go on no board.
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
@@ -49,7 +52,6 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(HERE, '../..');
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const SCREENS = ['loading', 'title', 'ride', 'fight'];
-const NAMES = { 0: 'V1', 1: 'Felt', 2: 'Brass', 3: 'Tack' };
 const VIEW_NAMES = { p: 'portrait 402x874', l: 'landscape 874x402', d: 'desktop 1440x900' };
 
 /** judge an open ride: obs is SCR.quiet()'s */
@@ -60,10 +62,13 @@ export function judge(obs) {
   return faults;
 }
 
-const query = (layout, hold = true) => ['fresh', 'title', 'hour=10.5', layout ? 'layout=' + layout : '', hold ? 'loadhold' : ''].filter(Boolean).join('&');
+const query = (hold = true) => ['fresh', 'title', 'hour=10.5', hold ? 'loadhold' : ''].filter(Boolean).join('&');
+/** an iPhone 16 Pro's safe-area insets (402 x 874), upright and on its side */
+export const SAFE = { p: { top: 62, bottom: 34, left: 0, right: 0 }, l: { top: 0, bottom: 21, left: 62, right: 62 } };
 
-async function open(base, layout, view, session) {
-  const page = await openGame(base, { session, view: VIEWS[view], touch: view !== 'd', query: query(layout) });
+async function open(base, view, session, safe = null) {
+  const before = safe ? (P) => P.send('Emulation.setSafeAreaInsetsOverride', { insets: { ...safe, topMax: safe.top, bottomMax: safe.bottom, leftMax: safe.left, rightMax: safe.right } }) : undefined;
+  const page = await openGame(base, { session, view: VIEWS[view], touch: view !== 'd', query: query(), before });
   await page.P.eval(readFileSync(join(HERE, 'page.js'), 'utf8') + '\n;0');
   return page;
 }
@@ -74,18 +79,19 @@ async function click(P, x, y) {
   await P.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x, y, button: 'left', clickCount: 1 });
 }
 
-/** one design in one view: its four screens, the open-ride test, the stills */
-async function runOne(base, layout, view, session, out, shots) {
+/** one view: its four screens, the open-ride test, the stills */
+async function runOne(base, view, session, out, shots, safe = null) {
   const [w, h] = VIEWS[view];
-  const r = { layout, view, ok: false, faults: [], screens: [] };
-  const dir = join(out, layout ? 'layout-' + layout : 'v1');
+  const r = { view, safe: !!safe, ok: false, faults: [], screens: [] };
+  const dir = out;
+  const tag = view + (safe ? '-safe' : '');
   mkdirSync(dir, { recursive: true });
-  const page = await open(base, layout, view, session);
+  const page = await open(base, view, session, safe);
   const { P } = page;
   const shot = async (name) => {
     await P.eval('window.__media.freeze()');
     await sleep(900);
-    if (shots) writeFileSync(join(dir, `${name}-${view}.jpg`), await P.shot(w, h, 1, 90));
+    if (shots) writeFileSync(join(dir, `${name}-${tag}.jpg`), await P.shot(w, h, 1, 90));
     r.screens.push(name);
   };
   try {
@@ -114,7 +120,7 @@ async function runOne(base, layout, view, session, out, shots) {
     await sleep(700);
     r.quiet = await P.eval('SCR.quiet()');
     if (!r.ride.mounted || r.ride.combat || r.ride.prompt) r.faults.push('not an open ride: ' + JSON.stringify(r.ride));
-    if (layout) r.faults.push(...judge(r.quiet));
+    r.faults.push(...judge(r.quiet));
     await shot('ride');
     // ---- one fight
     await P.eval('window.__media.thaw()');
@@ -132,17 +138,17 @@ async function runOne(base, layout, view, session, out, shots) {
   return r;
 }
 
-/** the ten-second portrait clip of one design */
-async function clipOne(base, layout, session, out) {
+/** the ten-second portrait clip */
+async function clipOne(base, session, out) {
   const view = 'p';
   const [w, h] = VIEWS[view];
   const fps = 30, secs = 10, per = 2, n = fps * secs;
-  const dir = join(out, 'layout-' + layout);
+  const dir = out;
   const frames = join(dir, 'clip-frames');
   rmSync(frames, { recursive: true, force: true });
   mkdirSync(frames, { recursive: true });
-  const r = { layout, ok: false, faults: [], marks: {} };
-  const page = await open(base, layout, view, session);
+  const r = { ok: false, faults: [], marks: {} };
+  const page = await open(base, view, session);
   const { P } = page;
   try {
     await page.ev('SCR.stage()', 180000);
@@ -209,41 +215,26 @@ function cell(src, text, cw, tmp, i) {
   magick(src, '-resize', `${cw}x`, '-background', BG, '-gravity', 'north', '-splice', '0x34', '-fill', '#e8e8e8', ...label(19, '+0+7', text), f);
   return f;
 }
-function boards(out, layouts) {
+function boards(out) {
   const tmp = join(out, '.board-tmp');
   rmSync(tmp, { recursive: true, force: true });
   mkdirSync(tmp, { recursive: true });
-  const made = [];
   let k = 0;
-  const still = (l, s, v) => join(out, 'layout-' + l, `${s}-${v}.jpg`);
   const row = (cells, name) => { const f = join(tmp, name + '.png'); magick(...cells, '-background', BG, '-gravity', 'north', '+smush', '12', f); return f; };
-  const stack = (rows, file, title) => {
-    magick(...rows, '-background', BG, '-gravity', 'center', '-smush', '16', '-bordercolor', BG, '-border', '18', '-gravity', 'north', '-splice', '0x44', '-fill', '#ffffff', ...label(25, '+0+12', title), '-quality', '88', file);
-    made.push(relative(ROOT, file));
-  };
-  // a design's own board: its twelve stills, a view a row
-  for (const l of layouts) {
-    const rows = [];
-    for (const v of ['p', 'l', 'd']) {
-      const cw = v === 'p' ? 360 : 640;
-      rows.push(row(SCREENS.map((s) => cell(still(l, s, v), `${s} · ${VIEW_NAMES[v]}`, cw, tmp, k++)), `L${l}${v}`));
-    }
-    stack(rows, join(out, 'layout-' + l, 'board.jpg'), `Nalati screens, layout ${l}: loading, title, the open ride, one fight; portrait, landscape, desktop`);
+  const rows = [];
+  for (const v of ['p', 'l', 'd', 'p-safe', 'l-safe']) {
+    const stills = SCREENS.map((s) => [s, join(out, `${s}-${v}.jpg`)]).filter(([, f]) => existsSync(f));
+    if (!stills.length) continue;
+    const base = v.split('-')[0];
+    const cw = base === 'p' ? 360 : 640;
+    const what = VIEW_NAMES[base] + (v.endsWith('-safe') ? `, an iPhone's insets (${Object.entries(SAFE[base]).filter(([, n]) => n).map(([s, n]) => s + ' ' + n).join(', ')})` : '');
+    rows.push(row(stills.map(([s, f]) => cell(f, `${s} · ${what}`, cw, tmp, k++)), 'r' + v));
   }
-  // the three side by side, a view a board
-  for (const v of ['p', 'l', 'd']) {
-    if (v === 'p') {
-      const blocks = SCREENS.map((s) => row(layouts.map((l) => cell(still(l, s, v), `${s} · layout ${l}`, 300, tmp, k++)), `P${s}`));
-      const f = join(tmp, 'pall.png');
-      magick(...blocks, '-background', BG, '-gravity', 'north', '+smush', '44', f);
-      stack([f], join(out, 'board-p.jpg'), `Nalati screens, layouts ${layouts.join(', ')} side by side, ${VIEW_NAMES[v]}: loading, title, the open ride, one fight`);
-    } else {
-      const rows = SCREENS.map((s) => row(layouts.map((l) => cell(still(l, s, v), `${s} · layout ${l}`, v === 'l' ? 780 : 800, tmp, k++)), `${v}${s}`));
-      stack(rows, join(out, `board-${v}.jpg`), `Nalati screens, layouts ${layouts.join(', ')} side by side, ${VIEW_NAMES[v]}: loading, title, the open ride, one fight`);
-    }
-  }
+  const file = join(out, 'board.jpg');
+  magick(...rows, '-background', BG, '-gravity', 'center', '-smush', '16', '-bordercolor', BG, '-border', '18', '-gravity', 'north', '-splice', '0x44', '-fill', '#ffffff',
+    ...label(25, '+0+12', 'Nalati screens, brass: loading, title, the open ride, one fight; portrait, landscape, desktop'), '-quality', '88', file);
   rmSync(tmp, { recursive: true, force: true });
-  return made;
+  return [relative(ROOT, file)];
 }
 
 // ------------------------------------------------------------ main
@@ -254,12 +245,11 @@ async function main() {
   const opt = (n, d) => { const i = args.indexOf('--' + n); return i >= 0 ? args[i + 1] : d; };
   const flag = (n) => args.includes('--' + n);
   const say = (s) => console.log('screen: ' + s);
-  const out = resolve(opt('out', join(ROOT, 'docs/look/screen')));
-  const layouts = opt('layouts', '1,2,3').split(',').map(Number);
+  const out = resolve(opt('out', join(ROOT, 'docs/look/screen/brass-final')));
   const views = opt('views', 'p,l,d').split(',');
   const session = opt('session', 'nalati-media-51');
   if (cmd === 'boards') {
-    const made = boards(out, layouts);
+    const made = boards(out);
     say(`PASS ${made.length} boards: ${made.join(', ')}`);
     return 0;
   }
@@ -273,22 +263,19 @@ async function main() {
     if (!base) { server = await serveDist(dist, Number(opt('port', 0))); base = server.url; }
     const results = [];
     if (cmd === 'clips') {
-      for (const l of layouts) {
-        const r = await clipOne(base, l, session, out);
-        results.push(r);
-        say(`${r.ok ? 'pass' : 'FAIL'} clip layout ${l} (${NAMES[l]}): ${r.probe ? `${r.probe.duration.toFixed(2)} s, ${r.probe.frames} frames, ${r.probe.size}` : 'not cut'}; the screen lifts at ${r.marks.lift?.toFixed(2)} s, the click at ${r.marks.click?.toFixed(2)} s, the burst at ${r.marks.burst?.toFixed(2)} s, the fight from ${r.marks.fight?.toFixed(2) ?? '-'} s; ${r.file}` + (r.ok ? '' : ' -- ' + r.faults.join('; ')));
-      }
+      const r = await clipOne(base, session, out);
+      results.push(r);
+      say(`${r.ok ? 'pass' : 'FAIL'} clip: ${r.probe ? `${r.probe.duration.toFixed(2)} s, ${r.probe.frames} frames, ${r.probe.size}` : 'not cut'}; the screen lifts at ${r.marks.lift?.toFixed(2)} s, the click at ${r.marks.click?.toFixed(2)} s, the burst at ${r.marks.burst?.toFixed(2)} s, the fight from ${r.marks.fight?.toFixed(2) ?? '-'} s; ${r.file}` + (r.ok ? '' : ' -- ' + r.faults.join('; ')));
     } else {
-      const list = cmd === 'v1' ? [0] : layouts;
-      for (const l of list) {
-        for (const v of views) {
-          const r = await runOne(base, l, v, session, out, !flag('no-shots'));
-          results.push(r);
-          const q = r.quiet;
-          say(`${r.ok ? 'pass' : 'FAIL'} layout ${l} (${NAMES[l]}) ${VIEW_NAMES[v]}: ${r.screens.join(', ')}; `
-            + (q ? `open ride: ${q.readouts.length} readouts (${q.readouts.join(', ') || 'none'}), ${q.mid.length} of ${q.looked} drawn things in the middle third (${q.band.join(',')})` + (q.world.length ? `, ${q.world.length} of the world's own marks there` : '') : 'open ride not reached')
-            + `; ${r.errors?.length || 0} page errors` + (r.ok ? '' : ' -- ' + r.faults.join('; ')));
-        }
+      const runs = views.map((v) => [v, null]);
+      if (flag('safe')) for (const v of views) if (SAFE[v]) runs.push([v, SAFE[v]]);
+      for (const [v, safe] of runs) {
+        const r = await runOne(base, v, session, out, !flag('no-shots'), safe);
+        results.push(r);
+        const q = r.quiet;
+        say(`${r.ok ? 'pass' : 'FAIL'} ${VIEW_NAMES[v]}${safe ? ' at an iPhone\'s insets' : ''}: ${r.screens.join(', ')}; `
+          + (q ? `open ride: ${q.readouts.length} readouts (${q.readouts.join(', ') || 'none'}), ${q.mid.length} of ${q.looked} drawn things in the middle third (${q.band.join(',')})` + (q.world.length ? `, ${q.world.length} of the world's own marks there` : '') : 'open ride not reached')
+          + `; ${r.errors?.length || 0} page errors` + (r.ok ? '' : ' -- ' + r.faults.join('; ')));
       }
     }
     mkdirSync(join(HERE, 'out'), { recursive: true });
@@ -296,7 +283,7 @@ async function main() {
     const passed = results.filter((r) => r.ok).length;
     say(`${passed === results.length ? 'PASS' : 'FAIL'} ${passed} of ${results.length} ${cmd === 'clips' ? 'clips' : 'runs'}`
       + (cmd === 'clips' ? ': each ten seconds, through the loading screen, the title, the ride and a fight, no page error'
-        : cmd === 'v1' ? ": V1's own screens, shot for the record" : ': title, load, ride and one fight with no page error; on the open ride two readouts and nothing in the middle third'));
+        : ': title, load, ride and one fight with no page error; on the open ride two readouts and nothing in the middle third'));
     code = passed === results.length ? 0 : 1;
   } catch (e) {
     say('FAIL ' + String(e?.message || e).split('\n')[0]);

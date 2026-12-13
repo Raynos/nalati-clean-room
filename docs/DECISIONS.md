@@ -738,3 +738,22 @@ line once written. Approaches are named here before their first try.
 - 2026-12-13 · usage · Jake overrules the throttle: "do not take fewer
   turns to fit in the week; keep going until 100%". Back to full rate,
   up to five sessions besides the lead, Fable for Opus-tier lanes.
+- 2026-12-13 · 2.12 · Jake keeps 2 Brass ("Keep 2 brass"). Felt, Tack
+  and the `?layout` switch are deleted, and with them V1's HUD
+  (`Hud` in `src/ui/hud.ts`, `src/ui/style.ts`) and V1's title
+  markup: nothing reads them any more (the gate's checks read the
+  game, not V1's HUD; the bot reads `hud.el.prompt` and `hud.el.map`,
+  which the quiet HUD has). V1's own screens are still seen on the
+  control (`.control/dist`) and in `docs/look/screen/v1`.
+- 2026-12-13 · 2.12 · The approach for Brass's named fault (the
+  rider's own health read as the enemy's): whose health is whose is
+  said twice, by place and by word. The enemy keeps the top centre
+  with its name; the rider's health leaves it in a fight and goes
+  where the rider's own things are, named with V1's words ("Rider of
+  Aq Bulaq", `src/ui/hud.ts`) and his numbers as V1 writes them
+  ("56 / 100"): low on the left above the stick on a phone upright,
+  the top left corner on its side (the way's place, which a fight
+  clears), above the bar on a desktop. A test in the screens' replay
+  reads both plates in every fight and fails when either is unnamed
+  or the two stand together. Then the polish, by eye on the three
+  views and at an iPhone's insets.
