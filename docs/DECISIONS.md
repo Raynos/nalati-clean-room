@@ -4024,3 +4024,21 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
     the struck yurt's roll behind the saddle; race ribbons; herd and
     NPC horses still wear the baked tack; nothing of 5.11a (weapons,
     coats, hats, charms as bodies).
+- 2026-12-13, order 8.3 (chapter 15, The Barrow of the Forty; endgame lane; in 3178d30, swept into the story lane's chapter 9 commit while staged): mq_barrow's steps are now
+  one per room's ask: the door; the hall (a pack); the ossuary (the stones); the chasm (the jump and the archers);
+  the Guardian. Bot: tests/chapter15.test.ts.
+  - The hall's dead are the Forty's hounds (grave_hound: a wolf's mind at the dead's level 12; data.test's wolf
+    band lets this one id through). Its two wight archers are gone: the bows are the chasm's.
+  - The ossuary's puzzle (6.1a's stones) is a step, and opens the way: until puzzle:barrow a grille bars the
+    chasm stair. The grille is a placeholder: walking past it fades you back a step with a toast (director.ts).
+  - The chasm step asks for the jump and for the three archers on the far ledge laid down.
+  - The Guardian's two kinds (kinds.ts): in phase 1 a blade, his shield bash a charge; in phase 2 a charger
+    while a run is on him (windup, run and stop), stone between. Phase 2 is a new brain: he backs off to 4.5-9 m
+    and gores (13 m/s, 1.3 s); whirls only on one within 4.5 m; pillars as before. A missed gore leaves him
+    winded 2.6 s (cue 'winded', which already has its sound). The shield bash is also his shove at close range.
+  - Won two ways by the bot, two seeds each, from the vault's door at level 13 with the Batyr's crescent and Kara
+    Bek's lance: the stances (Falcon's parry, then Impaler's set spear) in about 2.5 min; the feet (out of every
+    blow, cut between them and while he is winded) in about 6 min. The feet way is slow: phase 2 is stone between
+    runs, so only his runs and winded stands are worth cutting. Left so; the reviewers' hands are the test.
+  - ai.test no longer asks for the whirl from its circling player (who never hugs him in phase 2);
+    chapter15.test sees every move.
