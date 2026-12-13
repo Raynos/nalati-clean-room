@@ -1598,3 +1598,27 @@ line once written. Approaches are named here before their first try.
   canter's and the gallop's sources carry the trunk 0.28 m and 0.20 m
   low the whole stride, and the old rule lifted the mane and tail by
   1.2 times that: the mane stood over the neck as a comb.
+- 2026-12-13 · 2.8a · The horse off the gait is data and a mind.
+  The body takes HorseIdle (a hind leg rested on its toe and its hip
+  dropped, the weight's sway, the tail at flies, drinking, patted,
+  the startle's crouch); play/horse-mind.ts says what he does. Loose
+  he stands, grazes a step at a time on dry ground, and goes to water
+  within 25 m to drink at the edge, his muzzle over it. He notices a
+  wolf lying up at 30 m (50 m in sight; the corner shows it the rider
+  at 15), a rider at 80, the herd at 120, a strike at 400; his ears
+  go first, his head after, and he shies only 0.45 s after his ears
+  (V2-PLAN 3: "his ears go forward before he shies"). Loose he then
+  bolts 22 m and stands to watch it; ridden, the shy is a swing of
+  0.55 rad and a check to a walk. He refuses a brink and the plunge
+  under the fall (water over his chest within 14 m of its foot is
+  the water he cannot swim; the lake and river he swims, 7.17). He
+  jumps by himself, at a trot or faster, a thing met square on whose
+  top is under a metre, with room beyond; his body goes over by the
+  jump's own arc. The call (Appendix A3 as the push names it): V1's
+  placing him 38 m behind the camera is gone. He comes from where he
+  is by a 2 m grid search kept 0.35 m clear of any solid, round
+  banks steeper than 35 degrees and the plunge, its corners pulled
+  tight only where there is 1.2 m either side; he follows it by a
+  point ahead of him and slows for each corner, walking the tight
+  parts. A rider in a thicket is come to at its edge. The gesture
+  button beside his neck (or up, at a stand) is a pat.
