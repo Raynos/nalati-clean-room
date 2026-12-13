@@ -73,6 +73,25 @@ export class Body extends Loft {
   vert(p, color, weights) {
     return super.vert(p, color, weights.map(([b, w]) => [typeof b === 'number' ? b : this.bone(b), w]));
   }
+  /** a vertex whose normal is known (a surface written as a field: its gradient), kept over the faces' own */
+  setNormal(v, n) {
+    (this.normals ||= new Map()).set(v, n);
+  }
+  /** drop every triangle whose three vertices all pass `drop(v)` (a mouth cut open in a closed skin) */
+  cut(drop) {
+    const keep = [];
+    for (let t = 0; t < this.idx.length; t += 3) {
+      const a = this.idx[t], b = this.idx[t + 1], c = this.idx[t + 2];
+      if (drop(a) && drop(b) && drop(c)) continue;
+      keep.push(a, b, c);
+    }
+    this.idx = keep;
+  }
+  finish() {
+    const out = super.finish();
+    if (this.normals) for (const [v, n] of this.normals) out.normal.set(n, v * 3);
+    return out;
+  }
 
   /**
    * A tube along a path. stations: [{ at: [x, y, z], r | [rx, ry], color, weights, e, up }].
