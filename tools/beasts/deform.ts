@@ -57,6 +57,17 @@ const GRAZES: typeof SHOWS = [
   ['grazing on', { graze: 1 }, 0.5, 90, 120],
 ];
 
+/** and of the deer, which grazes and bounds away */
+const BROWSES: typeof SHOWS = [
+  ['stand', {}, 0, 30, 30],
+  ['walk', {}, 1.3, 60, 120],
+  ['trot', {}, 3.6, 60, 90],
+  ['run', {}, 10.5, 60, 90],
+  ['alert', { alert: 1 }, 0, 60, 10],
+  ['graze', { graze: 1 }, 0, 90, 30],
+  ['grazing on', { graze: 1 }, 0.6, 90, 120],
+];
+
 function read(name: string): BeastFiles {
   const bytes = readFileSync(join(ROOT, 'public/bodies', name + '.glb'));
   const file = parseBody(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer);
@@ -64,7 +75,7 @@ function read(name: string): BeastFiles {
 }
 
 let bad = 0;
-for (const name of names.length ? names : ['wolf', 'wolf-yearling', 'boar', 'leopard', 'sheep']) {
+for (const name of names.length ? names : ['wolf', 'wolf-yearling', 'boar', 'leopard', 'sheep', 'deer']) {
   const files = read(name);
   const glb = files.file.glb;
   const longest = LONGER * Math.max(1, (Number(files.file.extras.marks?.height) || 0.8) / 0.8);
@@ -90,7 +101,7 @@ for (const name of names.length ? names : ['wolf', 'wolf-yearling', 'boar', 'leo
   console.log(`${name}: ${glb.index.length / 3} triangles, ${edges.length / 2} edges of hide`);
   const out = new Float32Array(n * 3);
   const _v = new THREE.Vector3(), _s = new THREE.Vector3(), _m = new THREE.Matrix4();
-  for (const [show, ask, speed, lead, frames] of files.kind.name === 'sheep' ? GRAZES : SHOWS) {
+  for (const [show, ask, speed, lead, frames] of files.kind.name === 'sheep' ? GRAZES : files.kind.name === 'deer' ? BROWSES : SHOWS) {
     const body = makeBeast(files, null, undefined, 0.3);
     const mesh = body.mesh, bones = mesh.skeleton.bones, inv = mesh.skeleton.boneInverses;
     const dt = 1 / 60;

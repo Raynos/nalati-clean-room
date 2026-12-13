@@ -129,6 +129,34 @@ export const WOLF: BeastKind = {
 };
 
 /** The boar: all fore end on short fine legs. He trots stiffly, gallops in short bounds with his tail straight up, and roots with his snout. */
+/**
+ * The deer: a maral stag, long in the leg. He walks with his head carried a little forward of where he holds it to
+ * look, trots high, and bounds away at a gallop the valley's life sets at 10.5 m/s. He reaches the grass by folding
+ * his long neck down from its root.
+ */
+export const DEER: BeastKind = {
+  name: 'deer',
+  gaits: [
+    { speed: 1.3, stride: 1.45, duty: 0.64, down: [0.25, 0.75, 0, 0.5], lift: 0.09, bounce: 0.008, beats: 2, flex: 0 },
+    { speed: 3.6, stride: 2.2, duty: 0.44, down: [0.5, 0, 0, 0.5], lift: 0.16, bounce: 0.03, beats: 2, flex: 0.02 },
+    { speed: 10.5, stride: 3.1, duty: 0.26, down: [0.58, 0.48, 0, 0.1], lift: 0.24, bounce: 0.03, beats: 1, flex: 0.14 },
+  ],
+  comfort: 0.18,
+  neck: ['neck1', 'neck2', 'head'],
+  tail: ['tail1', 'tail2'],
+  cannon: { follow: [0.85, 0.6], fold: [1.2, 0.6] },
+  graze: [1.9, 0.3, -1.15],
+  alert: [-0.15, -0.08, 0.1],
+  carry: [0.18, 0.08, -0.15],
+  glide: { share: 0.3, most: 0.1, sink: 0.05 },
+  tailRest: 0,
+  tailRun: 0.3,
+  earTurn: 0.6,
+  earBack: 0.5,
+  pant: 0.02,
+  fallen: 0.3,
+};
+
 export const BOAR: BeastKind = {
   name: 'boar',
   gaits: [
@@ -202,6 +230,15 @@ export const SHEEP_COATS: Record<string, PeltCoat> = {
   russet: { coat: 0x8a6244, points: 0x2e1e16, white: 0xb08c66, warm: 0x70482c },
   black: { coat: 0x3a322d, points: 0x151211, white: 0x5c5148, warm: 0x4b3b2c },
 };
+/** A maral's summer coat: tawny or greyer; the points are the neck's mane, the legs' fronts and the muzzle; the white is the rump's patch and the belly. */
+export const DEER_COATS: Record<string, PeltCoat> = {
+  tawny: { coat: 0x86745a, points: 0x30251e, white: 0xd6c69e, warm: 0x96663e },
+  grey: { coat: 0x857866, points: 0x2c2420, white: 0xd4c8a8, warm: 0x86684c },
+};
+/** A deer's coat by his own number. */
+export function deerCoat(seed: number): PeltCoat {
+  return Math.abs(Math.sin(seed * 57.3 + 1.7) * 43758.5453) % 1 < 0.6 ? DEER_COATS.tawny : DEER_COATS.grey;
+}
 /** A sheep's fleece by her own number: most of a flock is pale, with brown and black ones through it. */
 export function sheepCoat(seed: number): PeltCoat {
   const r = Math.abs(Math.sin(seed * 91.7 + 3.1) * 43758.5453) % 1;
@@ -838,7 +875,7 @@ function sized(K: BeastKind, name: string, s: number): BeastKind {
     glide: K.glide && { share: K.glide.share, most: K.glide.most * s, sink: K.glide.sink * s },
   };
 }
-const KINDS: Record<string, BeastKind> = { sheep: SHEEP, wolf: WOLF, 'wolf-yearling': sized(WOLF, 'wolf-yearling', 0.86), boar: BOAR, leopard: LEOPARD };
+const KINDS: Record<string, BeastKind> = { sheep: SHEEP, wolf: WOLF, 'wolf-yearling': sized(WOLF, 'wolf-yearling', 0.86), boar: BOAR, leopard: LEOPARD, deer: DEER };
 
 /** The kind a body's file is of, by the file's name. */
 export function beastKind(name: string): BeastKind {
@@ -877,6 +914,6 @@ export function makeBeast(files: BeastFiles, engine: Engine | null, coat?: BodyC
 /** A sheep or a wolf: public/bodies/<name>.glb. A sheep given no coat wears a fleece of the flock's by her number. */
 export async function loadBeast(name: 'sheep' | 'wolf', engine: Engine | null, coat?: BodyCoat | PeltCoat | string, seed = 0): Promise<BeastBody> {
   // (a fleece may be asked for by its name: the boards do)
-  const own = typeof coat === 'string' ? SHEEP_COATS[coat] : coat;
-  return makeBeast(await loadBeastFiles(name), engine, own ?? (name === 'sheep' ? sheepCoat(seed) : undefined), seed);
+  const own = typeof coat === 'string' ? SHEEP_COATS[coat] ?? DEER_COATS[coat] : coat;
+  return makeBeast(await loadBeastFiles(name), engine, own ?? (name === 'sheep' ? sheepCoat(seed) : (name as string) === 'deer' ? deerCoat(seed) : undefined), seed);
 }

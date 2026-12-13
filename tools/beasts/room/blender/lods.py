@@ -8,8 +8,8 @@ import lib
 
 # the share of its triangles each thing keeps; a thing not named keeps `rest`; 0 leaves it off
 LEVELS = dict(
-    mid=dict(Body=0.34, Tail=0.5, Jaw=0.6, Gum=0.0, Tongue=0.0, Teeth=0.0, Claws=0.0, Eye=0.6, EyeLid=0.0, Nose=0.5, Fur=-1, rest=0.5),
-    far=dict(Body=0.085, Tail=0.2, Jaw=0.3, Gum=0.0, Tongue=0.0, Teeth=0.0, Claws=0.0, Eye=0.0, EyeLid=0.0, Nose=0.0, Fur=0.0, rest=0.2),
+    mid=dict(Body=0.34, Tail=0.5, Jaw=0.6, Gum=0.0, Tongue=0.0, Teeth=0.0, Claws=0.0, Eye=0.6, EyeLid=0.0, Nose=0.5, Antler=1.0, Fur=-1, rest=0.5),
+    far=dict(Body=0.085, Tail=0.2, Jaw=0.3, Gum=0.0, Tongue=0.0, Teeth=0.0, Claws=0.0, Eye=0.0, EyeLid=0.0, Nose=0.0, Antler=0.5, Fur=0.0, rest=0.2),
 )
 
 

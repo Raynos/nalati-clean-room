@@ -23,7 +23,9 @@ window.BEASTSHOT = {
       // no enemy but one of the cast's animals (the flock's sheep): the cast draws it, by the body its job wears
       const a = this.a = { id: 900000 + this.n++, cast: true, def: { scale: 1, ...def }, x, y: G.world.ground(x, z), z, yaw, pose: 'idle' };
       this.speed = 0;
-      void G.cast.beast(def.cast, { x, z, yaw }, def.look, 0.5).then((m) => { if (this.a === a) this.m = m; else G.cast.remove(m); });
+      // (the cast poses its sheep and its wolf: a beast of another kind stood here for its picture is posed as they
+      // are, by its own body and its own kind's gaits)
+      void G.cast.beast(def.cast, { x, z, yaw }, def.look, 0.5).then((m) => { m.kind = 'sheep'; if (this.a === a) this.m = m; else G.cast.remove(m); });
       return { by: 'nothing' };
     }
     this.a = {

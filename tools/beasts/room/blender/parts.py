@@ -454,6 +454,53 @@ def hooves(mk):
     return out
 
 
+# ---------------------------------------------------------------- antlers
+def tube(run, m=6):
+    """A branch of horn: rings of m places round a run of (place, radius), drawn to a point at its last place."""
+    pts = [np.array(p, dtype=float) for p, _ in run]
+    verts, faces = [], []
+    for i, (_, r) in enumerate(run[:-1]):
+        d = pts[i + 1] - pts[max(i - 1, 0)]
+        d /= np.linalg.norm(d)
+        u = np.cross(d, (1.0, 0.0, 0.0))
+        if np.linalg.norm(u) < 1e-3:
+            u = np.cross(d, (0.0, 0.0, 1.0))
+        u /= np.linalg.norm(u)
+        v = np.cross(d, u)
+        for k in range(m):
+            a = 2 * math.pi * k / m
+            verts.append(pts[i] + (u * math.cos(a) + v * math.sin(a)) * r)
+    rings = len(run) - 1
+    faces += grid_faces(rings, m, 0, wrap=True)
+    verts.append(pts[-1])
+    faces += [((rings - 1) * m + k, (rings - 1) * m + (k + 1) % m, rings * m) for k in range(m)]
+    return verts, faces
+
+
+def antlers(mk):
+    """A stag's antlers (ANTLERS: runs of (place, radius), the left one's): horn on the head's bone, dark at the
+    root and worn pale at the points."""
+    spec = getattr(A, 'ANTLERS', None)
+    if not spec:
+        return []
+    out = []
+    base = np.array(spec['colour'], dtype=float)
+    tip = np.array((0.55, 0.47, 0.34, base[3]))
+    for sfx, sign in (('_L', 1), ('_R', -1)):
+        verts, faces, mask = [], [], []
+        for run in spec['runs']:
+            tv, tf = tube([((sign * p[0], p[1], p[2]), r) for p, r in run])
+            at = len(verts)
+            rings = len(run) - 1
+            verts += [tuple(v) for v in tv]
+            faces += [tuple(i + at for i in f) for f in tf]
+            for i in range(len(tv)):
+                t = min(1.0, (i // 6) / max(1, rings)) ** 2.5
+                mask.append(tuple(base + (tip - base) * t))
+        out.append(mk.obj('Antler' + sfx, verts, faces, np.array(mask), 'head'))
+    return out
+
+
 # ---------------------------------------------------------------- fur
 # a lock this long or longer is the full, shaggy lock; one half as long lies as close hair (a card's own mask says which)
 SHAGGY = 0.052
@@ -567,6 +614,6 @@ def build(body, X, W, level='near'):
     mk = Maker(body, X, W)
     made = eyes(mk) + nose(mk) + jaw(mk)
     t = tail(mk)
-    made += t + claws(mk)
+    made += t + claws(mk) + antlers(mk)
     made += fur(mk, t[0], level)
     return made

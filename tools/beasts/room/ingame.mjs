@@ -46,6 +46,8 @@ const BEASTS = {
   sheep: { cast: 'sheep', look: 'cream', scale: 1 },
   'sheep-rust': { cast: 'sheep', look: 'rust', scale: 1 },
   'sheep-russet': { cast: 'sheep', look: 'russet', scale: 1 },
+  deer: { cast: 'deer', look: 'tawny', scale: 1 },
+  'deer-grey': { cast: 'deer', look: 'grey', scale: 1 },
   'sheep-black': { cast: 'sheep', look: 'black', scale: 1 },
 };
 /** what it shows: the game's pose, how far through it, m/s over the ground, frames before the picture */
