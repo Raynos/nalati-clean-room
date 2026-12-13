@@ -18,7 +18,8 @@ import { type Zone, newSurface } from './layout.ts';
 import { hash2 } from '../core/math.ts';
 import { pickQuality } from '../core/engine.ts';
 
-export type RockLevel = 'near' | 'mid' | 'far';
+/** (lite: a lighter far build, the phone's; only the cliffs' walls have one) */
+export type RockLevel = 'near' | 'mid' | 'far' | 'lite';
 export const ROCK_NAMES = ['boulder', 'block', 'slab'] as const;
 /** Every piece in the file by name (the rocks, the cliffs' walls, the scree, the ledges' tuft), each at its levels. */
 export type RockKit = Record<(typeof ROCK_NAMES)[number], Record<RockLevel, THREE.BufferGeometry>> & Record<string, Record<RockLevel, THREE.BufferGeometry> | undefined>;
@@ -273,7 +274,8 @@ export function outcrops(zone: Zone, keepOut: (x: number, z: number) => boolean)
       const heading = Math.atan2(cx, cz);
       let along = -((n - 1) / 2) * 3.6;
       for (let k = 0; k < n; k++) {
-        if (hash2(ix * 7 + k, iz, 305) < 0.12) {
+        // (a third missing, so a run is broken rock and not a wall laid along the hill)
+        if (hash2(ix * 7 + k, iz, 305) < 0.33) {
           along += 3.6;
           continue;
         }
@@ -290,12 +292,14 @@ export function outcrops(zone: Zone, keepOut: (x: number, z: number) => boolean)
         const fz = bz - dz * w * 0.35;
         const y = zone.heightAt(fx - dx * w, fz - dz * w);
         const kind = hash2(ix + k, iz + k, 308) < 0.6 ? 1 : hash2(ix + k, iz + k, 309) < 0.5 ? 0 : 2;
-        insts[kind].push({ x: fx, y: y - 0.4, z: fz, rot: heading + (hash2(ix + k, iz, 310) - 0.5) * 0.3, sx: w, sy: h, tilt: 0.05 });
+        // half buried in the slope, leaning its own way, so it crops out of the hill and is not stacked on it
+        const sink = 0.4 + h * (0.25 + hash2(ix + k, iz, 313) * 0.2);
+        insts[kind].push({ x: fx, y: y - sink, z: fz, rot: heading + (hash2(ix + k, iz, 310) - 0.5) * 0.6, sx: w, sy: h, tilt: 0.08 + hash2(ix + k, iz, 314) * 0.17 });
         solids.push({ x: fx, y, z: fz, r: w * 0.85, h });
         // a second course on some, stepped back into the hill
-        if (hash2(ix + k, iz, 311) < 0.4) {
+        if (hash2(ix + k, iz, 311) < 0.25) {
           const y2 = zone.heightAt(bx + dx * w * 0.6, bz + dz * w * 0.6);
-          insts[1].push({ x: bx + dx * w * 0.7, y: Math.max(y2, y + h * 0.7) - h * 0.2, z: bz + dz * w * 0.7, rot: heading + (hash2(ix + k, iz, 312) - 0.5) * 0.4, sx: w * 0.85, sy: h * 0.8, tilt: 0.05 });
+          insts[1].push({ x: bx + dx * w * 0.7, y: Math.max(y2, y + h * 0.7) - h * 0.45, z: bz + dz * w * 0.7, rot: heading + (hash2(ix + k, iz, 312) - 0.5) * 0.4, sx: w * 0.85, sy: h * 0.8, tilt: 0.05 });
         }
         along += w * 2.0 + 0.2;
       }

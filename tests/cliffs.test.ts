@@ -5,7 +5,7 @@
 
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import { cliffPlaces, screePlaces, wallClear } from '../src/world/cliffs.ts';
+import { cliffPlaces, screePlaces, steepBand, wallClear } from '../src/world/cliffs.ts';
 import { getPoi, getZone, nearCorner, nearLedgeTrack, nearPad, skyRideDist } from '../src/world/layout.ts';
 import { buildWater } from '../src/world/water.ts';
 import { done, test } from './world-fixture.ts';
@@ -43,8 +43,9 @@ test('the cave behind the Veil stays open, and no wall comes down on walkable gr
   }
 });
 
-test('every wall faces out of its hill, on a face over 52 degrees', () => {
+test('every wall faces out of its hill, on a face over 52 degrees, in a steep band that rises 18 m: a cliff, not a bank on a hill', () => {
   for (const p of walls) {
+    assert.ok(steepBand(zone, p.x, p.z) >= 18, `wall at ${p.x}, ${p.z} on a bank`);
     const [gx, gz] = grad(p.x, p.z);
     assert.ok(Math.hypot(gx, gz) >= 1.3, `wall at ${p.x}, ${p.z} on a slope of ${Math.hypot(gx, gz).toFixed(2)}`);
     p.m.decompose(o, q, s);
@@ -62,8 +63,8 @@ test('the scree lies on ground it can rest on, off the ways and the water', () =
 });
 
 test('the counts the load budget was measured with', () => {
-  assert.ok(walls.length > 1000 && walls.length < 1600, `walls: ${walls.length}`);
-  assert.ok(scree.length > 300 && scree.length < 700, `scree patches: ${scree.length}`);
+  assert.ok(walls.length > 800 && walls.length < 1300, `walls: ${walls.length}`);
+  assert.ok(scree.length > 250 && scree.length < 700, `scree patches: ${scree.length}`);
 });
 
 done();

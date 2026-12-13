@@ -35,6 +35,8 @@ export interface CliffPlace {
 const WALL = 8;
 /** The faces the walls cover: a rise of 1.3 m a metre (52 degrees) and steeper; under that the outcrops (rocks.ts). */
 const STEEP = 1.3;
+/** And only where the steep band rises this far (m): a real cliff, not a bank on a hill. */
+const CLIFF_RISE = 18;
 
 /**
  * Where the walls stand: on every face over 52 degrees, a wall every five or six metres over its surface (spaced in
@@ -99,6 +101,9 @@ export function cliffPlaces(zone: Zone, keepOut: (x: number, z: number) => boole
       }
     }
     if (near) continue;
+    // only a real cliff: the steep band it stands in rises 18 m or more (a bank of 10 to 15 m on a meadow's hill is
+    // left to the outcrops: a wall there read as a dry-stone wall)
+    if (steepBand(zone, x, z) < CLIFF_RISE) continue;
     // the face: out of the hill (the ground's normal), leant a quarter of the way to upright
     const n = new THREE.Vector3(-gx, 1, -gz).normalize();
     const h = new THREE.Vector3(-gx, 0, -gz).normalize();
@@ -125,6 +130,28 @@ export function cliffPlaces(zone: Zone, keepOut: (x: number, z: number) => boole
     grid.set(kk, list);
   }
   return out;
+}
+
+/** The height of the steep band through a place: up and down its fall line while the ground is over 45 degrees. */
+export function steepBand(zone: Zone, x0: number, z0: number): number {
+  let hi = zone.heightAt(x0, z0);
+  let lo = hi;
+  for (const sgn of [1, -1]) {
+    let x = x0;
+    let z = z0;
+    for (let k = 0; k < 50; k++) {
+      const gx = (zone.heightAt(x + 1, z) - zone.heightAt(x - 1, z)) / 2;
+      const gz = (zone.heightAt(x, z + 1) - zone.heightAt(x, z - 1)) / 2;
+      const g = Math.hypot(gx, gz);
+      if (g < 1) break;
+      x += (gx / g) * sgn * 1.25;
+      z += (gz / g) * sgn * 1.25;
+      const h = zone.heightAt(x, z);
+      hi = Math.max(hi, h);
+      lo = Math.min(lo, h);
+    }
+  }
+  return hi - lo;
 }
 
 /**
@@ -355,7 +382,7 @@ export class Cliffs {
 
   private addSet(places: CliffPlace[], levels: Record<RockLevel, THREE.BufferGeometry> | undefined, mat: THREE.Material, engine: Engine, phone: boolean, cap: number, farOn = true): void {
     if (!places.length || !levels) return;
-    const far = new THREE.InstancedMesh(levels.far, mat, places.length);
+    const far = new THREE.InstancedMesh((phone && levels.lite) || levels.far, mat, places.length);
     places.forEach((p, i) => far.setMatrixAt(i, p.m));
     far.instanceMatrix.needsUpdate = true;
     far.computeBoundingSphere();

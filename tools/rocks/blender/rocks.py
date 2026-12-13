@@ -49,7 +49,8 @@ ROCKS = [
 LEVELS = [('near', 1600), ('mid', 360), ('far', 72)]
 # name, seed, dip (m a metre across)
 CLIFFS = [('cliff-a', 51, 0.05), ('cliff-b', 67, -0.07), ('cliff-c', 83, 0.0)]
-CLIFF_LEVELS = [('near', 5000), ('mid', 900), ('far', 140)]
+# (lite: the phone's far wall)
+CLIFF_LEVELS = [('near', 5000), ('mid', 900), ('far', 140), ('lite', 56)]
 SCREES = [('scree-a', 91, 2.0, 2.0), ('scree-b', 97, 1.5, 2.6)]
 
 
