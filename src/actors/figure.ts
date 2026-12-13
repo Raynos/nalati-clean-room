@@ -54,12 +54,27 @@ export interface FigureIn {
   look?: { x: number; y: number; z: number } | null;
   /** 0..1 speaking */
   talk?: number;
+  /** what his face says while he listens or speaks (default 'calm') */
+  mood?: Mood;
+  /** 0..1 his lids held shut (over his own blinking) */
+  shut?: number;
 }
+
+/** A face's few expressions: at rest, glad, hard, troubled. */
+export type Mood = 'calm' | 'warm' | 'stern' | 'worry';
+/** a mood as the face's bones take it: the brows (lift m, inner ends' turn rad), the mouth's corners (up m, out m), the lower lids */
+const MOODS: Record<Mood, [number, number, number, number, number]> = {
+  calm: [0, 0, 0, 0, 0],
+  warm: [0.0012, -0.02, 0.0034, 0.0024, 0.55],
+  stern: [-0.0026, 0.16, -0.0014, -0.0004, 0.35],
+  worry: [0.0022, -0.2, -0.0016, -0.0006, 0.1],
+};
 
 const X = new THREE.Vector3(1, 0, 0);
 const Y = new THREE.Vector3(0, 1, 0);
 const Z = new THREE.Vector3(0, 0, 1);
 const clamp = (v: number, a: number, b: number): number => (v < a ? a : v > b ? b : v);
+const smooth = (a: number, b: number, v: number): number => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 const sstep = (a: number, b: number, v: number): number => {
   const t = clamp((v - a) / (b - a), 0, 1);
   return t * t * (3 - 2 * t);
@@ -150,8 +165,14 @@ export class Figure extends SkinBody {
   private lookPitch = 0;
   private iJaw: number;
   private iLid: number;
-  private iBrow: number;
+  private iLidLow: number;
+  private iBrow: [number, number];
+  private iCorner: [number, number];
   private iEye: [number, number];
+  private lidShut: number;
+  /** the face's mood as it is now, eased toward the one asked */
+  private face = [0, 0, 0, 0, 0];
+  private said = 0;
   private iFing: number[][];
   private iSkirt: [number, number];
   private iBraid: number[];
@@ -168,7 +189,11 @@ export class Figure extends SkinBody {
     const opt = (n: string): number => (this.has(n) ? this.at(n) : -1);
     this.iJaw = this.at('jaw');
     this.iLid = this.at('lid');
-    this.iBrow = this.at('brow');
+    this.iLidLow = this.at('lidLow');
+    this.iBrow = [this.at('browL'), this.at('browR')];
+    this.iCorner = [this.at('cornerL'), this.at('cornerR')];
+    const faceOf = file.extras.face as { lidShut?: number } | undefined;
+    this.lidShut = faceOf?.lidShut ?? 0.62;
     this.iEye = [this.at('eyeL'), this.at('eyeR')];
     this.iFing = [[this.at('fing1L'), this.at('fing2L'), this.at('thumbL')], [this.at('fing1R'), this.at('fing2R'), this.at('thumbR')]];
     this.iSkirt = [this.at('skirtL'), this.at('skirtR')];
@@ -392,10 +417,40 @@ export class Figure extends SkinBody {
     const ey = clamp((wantYaw - this.lookYaw) * 0.9 + this.lookYaw * 0.25 + dart, -0.45, 0.45);
     const ex = clamp(-(wantPitch - this.lookPitch) * 0.8 - this.lookPitch * 0.2, -0.3, 0.3);
     for (const i of this.iEye) B[i].rotation.set(ex, ey, 0);
-    B[this.iLid].rotation.x = clamp(shut, 0, 1) * 0.95 + Math.max(0, ex) * 0.5;
-    B[this.iBrow].position.y = this.rest[this.iBrow].y - this.rest[BONE.head].y + (o.look ? 0.0025 : 0) - clamp(shut, 0, 1) * 0.0015;
-    const talk = o.talk ?? 0;
-    B[this.iJaw].rotation.x = talk * (0.07 + 0.06 * Math.sin(this.time * 13) + 0.04 * Math.sin(this.time * 7.3));
+    // the mood comes over the face in a third of a second
+    const want = MOODS[o.mood ?? 'calm'];
+    const mk = Math.min(1, dt * 3.2);
+    for (let i = 0; i < 5; i++) this.face[i] += (want[i] - this.face[i]) * mk;
+    const [browUp, browTurn, cornerUp, cornerOut, squint] = this.face;
+    // speech: syllables at about five a second, in phrases with a breath between; the jaw drops on each,
+    // the corners draw in on the round sounds and out on the wide ones, and the brows mark a stress
+    const talk = clamp(o.talk ?? 0, 0, 1);
+    const t = this.time;
+    const phrase = smooth(-0.55, -0.2, Math.sin(t * 0.83) + 0.6 * Math.sin(t * 1.71 + 2));
+    const syl = Math.pow(Math.max(0, Math.sin(t * 15.5 + Math.sin(t * 3.1) * 1.4)), 0.7) * (0.55 + 0.45 * Math.sin(t * 2.3 + 1));
+    const want2 = talk * phrase * Math.max(0, syl);
+    this.said += (want2 - this.said) * Math.min(1, dt * 26);
+    const open = this.said;
+    const round = talk * phrase * Math.sin(t * 4.3 + 0.5);
+    const stress = talk * phrase * Math.max(0, Math.sin(t * 1.9 + 0.7)) * 0.0012;
+    // the lids: the upper comes down nine tenths of the way and the lower rises to meet it; they go with the
+    // eye as it looks up or down, and a smile or a hard look narrows them from below
+    const sh = clamp(Math.max(shut, o.shut ?? 0), 0, 1);
+    B[this.iLid].rotation.x = sh * this.lidShut * 0.9 + ex * 0.55 + squint * 0.03;
+    B[this.iLidLow].rotation.x = -(sh * 0.1 + squint * 0.11) * this.lidShut * 2 + ex * 0.3;
+    for (let k = 0; k < 2; k++) {
+      const sd = k === 0 ? 1 : -1;
+      const ib = this.iBrow[k], ic = this.iCorner[k];
+      const rb = this.rest[ib], rc = this.rest[ic], rh = this.rest[BONE.head];
+      B[ib].position.set(rb.x - rh.x, rb.y - rh.y + browUp + stress + (o.look ? 0.0008 : 0) - sh * 0.0014, rb.z - rh.z);
+      B[ib].rotation.z = sd * browTurn;
+      B[ic].position.set(
+        rc.x - rh.x + sd * (cornerOut - round * 0.0022 * (0.4 + open)),
+        rc.y - rh.y + cornerUp - open * 0.0032,
+        rc.z - rh.z - cornerOut * 0.6 + Math.max(0, round) * 0.001,
+      );
+    }
+    B[this.iJaw].rotation.x = open * 0.135 + talk * 0.008;
 
     this.root.updateMatrixWorld(true);
   }

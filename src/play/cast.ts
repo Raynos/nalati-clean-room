@@ -22,7 +22,7 @@ import * as THREE from 'three';
 import type { Engine } from '../core/engine.ts';
 import type { BodyCoat } from '../actors/body-material.ts';
 import type { BeastBody } from '../actors/beast-body.ts';
-import type { Figure } from '../actors/figure.ts';
+import type { Figure, Mood } from '../actors/figure.ts';
 import type { Gait } from '../actors/gait.ts';
 import type { HorseBody, HorseCoat } from '../actors/horse-body.ts';
 import type { Human } from '../actors/humanoid.ts';
@@ -83,6 +83,10 @@ export interface PersonMember {
   stand: number;
   look: Place | null;
   talk: number;
+  /** what his face says (figure.ts: Mood) */
+  mood: Mood;
+  /** 0..1 his lids held shut */
+  shut: number;
   visible: boolean;
   mind: ((m: PersonMember, dt: number) => void) | null;
 }
@@ -141,7 +145,7 @@ export class Cast {
     const body = await loadFigure(name, this.engine, o.coat, o.seed ?? this.members.length * 0.213);
     this.engine.scene.add(body.root);
     if (o.follow) body.follow(o.follow);
-    const m: PersonMember = { kind: 'person', name, body, x: at.x, z: at.z, yaw: at.yaw ?? 0, on: o.on ?? null, stand: 0, look: null, talk: 0, visible: true, mind: null };
+    const m: PersonMember = { kind: 'person', name, body, x: at.x, z: at.z, yaw: at.yaw ?? 0, on: o.on ?? null, stand: 0, look: null, talk: 0, mood: 'calm', shut: 0, visible: true, mind: null };
     if (m.on) m.on.rider = m;
     this.members.push(m);
     return m;
@@ -201,7 +205,7 @@ export class Cast {
       m.mind?.(m, dt);
       const h = m.on;
       m.body.root.visible = m.visible && (!h || h.body.root.visible);
-      m.body.pose({ dt, x: m.x, y: this.ground(m.x, m.z), z: m.z, yaw: m.yaw, mount: h ? h.body : null, stand: m.stand, look: m.look, talk: m.talk });
+      m.body.pose({ dt, x: m.x, y: this.ground(m.x, m.z), z: m.z, yaw: m.yaw, mount: h ? h.body : null, stand: m.stand, look: m.look, talk: m.talk, mood: m.mood, shut: m.shut });
       if (h) {
         m.x = h.x;
         m.z = h.z;

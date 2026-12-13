@@ -1,0 +1,35 @@
+{
+ "rider": {
+  "who": "rider",
+  "triangles": 13311,
+  "bones": 38,
+  "hiddenOthers": 42,
+  "rev": "served",
+  "spot": {
+   "bearing": 30,
+   "sun": 0.999
+  }
+ },
+ "marat": {
+  "who": "marat",
+  "triangles": 13169,
+  "bones": 36,
+  "hiddenOthers": 42,
+  "rev": "served",
+  "spot": {
+   "bearing": 30,
+   "sun": 0.999
+  }
+ },
+ "far-rider": {
+  "who": "far-rider",
+  "triangles": 13377,
+  "bones": 35,
+  "hiddenOthers": 42,
+  "rev": "served",
+  "spot": {
+   "bearing": 30,
+   "sun": 0.999
+  }
+ }
+}

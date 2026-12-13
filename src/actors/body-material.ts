@@ -109,6 +109,12 @@ void main() {
   vec3 H = normalize(V + uSunDir);
   float sp = pow(saturate(dot(N, H)), mix(24.0, 180.0, gloss));
   col += uSunColor * sp * gloss * 1.4 * shadow;
+  // an eye is wet: its upper half holds the sky, and one small catch of light sits high on it toward the sun's
+  // side whichever way he faces, so an eye in shade is still alive
+  vec3 R = reflect(-V, N);
+  col += isEye * uAmbSky * smoothstep(0.1, 0.8, R.y) * 0.1;
+  vec3 Hc = normalize(V + normalize(vec3(uSunDir.x * 0.6, 0.9, uSunDir.z * 0.6)));
+  col += isEye * (vec3(0.5) + uSunColor * 0.5) * pow(saturate(dot(N, Hc)), 320.0);
   col += alb * fireLight(vWorld, N, 0.2);
   col += alb * vec3(0.75, 0.82, 1.0) * uWeather.y * 2.2 * (0.4 + 0.6 * up);
   col += moonRim(alb, N, vWorld);
