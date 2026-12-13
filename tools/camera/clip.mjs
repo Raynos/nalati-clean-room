@@ -38,7 +38,9 @@ const session = opt('session', 'nalati-media-47');
 /** frames of the 60 Hz clock: two seconds at a walk, 2.5 at a canter, three at the gallop, 2.5 in the turn, two of the burst */
 const plan = {
   x: Number(opt('x', 100)), z: Number(opt('z', 0)), yaw: Number(opt('yaw', Math.PI / 2)), lead: 200,
-  walk: 120, canter: 150, gallop: 180, turn: 150, burst: 120, lean: Number(opt('lean', -0.5)), after: 0.3,
+  walk: 120, canter: 150, gallop: 180, turn: 150, burst: 120, lean: Number(opt('lean', -0.5)),
+  // out of the turn the thumb keeps this share of its lean, which is where the frame it is read in has got to: he straightens
+  after: 0.7,
 };
 const total = plan.walk + plan.canter + plan.gallop + plan.turn + plan.burst;
 const parts = [['a walk', 0], ['a canter', plan.walk], ['the gallop', plan.walk + plan.canter], ['a turn', plan.walk + plan.canter + plan.gallop], ['a burst', total - plan.burst]];
@@ -87,7 +89,7 @@ try {
       + `his middle ${seen.mid[0].toFixed(2)} to ${seen.mid[1].toFixed(2)} down the picture on every frame; the lens inside nothing; he slowed on ${seen.slowed} pictures; from (${f1(track[0].x)}, ${f1(track[0].z)}) to (${f1(track[n - 1].x)}, ${f1(track[n - 1].z)})`
       + (page.errors.length ? '; page error: ' + page.errors[0] : '');
     // a sheet: eight frames, one or two of each part
-    const picks = [60, 200, 330, 420, 520, 590, 640, 700].map((k) => Math.min(n - 1, Math.round(k / 2)));
+    const picks = [60, 200, 330, 420, 520, 590, 640, 672].map((k) => Math.min(n - 1, Math.round(k / 2)));
     const sheet = join(out, 'camera.jpg');
     ffmpeg([...picks.flatMap((p) => ['-i', name(p)]), '-filter_complex', picks.map((_, i) => `[${i}:v]`).join('') + 'hstack=inputs=' + picks.length, '-q:v', '3', sheet]);
     if (flag('dry')) {
