@@ -13,6 +13,7 @@ import { BONE, Human, type HumanGear } from './humanoid.ts';
 import { HumanAnimator, type Stance } from './animator.ts';
 import { gaitNumber } from './gait.ts';
 import { BURST, GAITS, type Steed } from './steed.ts';
+import { type Band, FOOT_WATER, RIDE_WATER, SWIM, bandOf, canFightIn, wadeShare } from './swim.ts';
 
 export interface MeleeSwing {
   cls: WeaponClass;
@@ -58,6 +59,13 @@ const SLIDE = { gain: 14, top: 9, lose: 36 };
  * long after as the body is still inside one), as trunks part for a wedged horse.
  */
 const SLIP = { held: 0.1, slip: 0.35, part: 0.6 };
+/**
+ * A fall on foot (V2-BUILD 7.17), measured from the highest the feet were since they last stood: more than `roll` m
+ * ends in a roll forward and costs health, from `cost[0]` of his health to `cost[1]` at `wake` m, and never the last
+ * of it; more than `wake` m wakes him at the fire. Landing in water over the knee breaks any fall. The roll lasts
+ * `secs`, carries him on at `speed` m/s, and turns him once about a point `pivot` m up.
+ */
+export const FALL = { roll: 3, wake: 8, cost: [0.15, 0.65], secs: 0.75, speed: 3.2, pivot: 0.5 } as const;
 /** Ground steeper than this (the y of its normal) is not stood on: the controller's maxSlope. */
 const STEEP_Y = Math.cos(0.95);
 /**
@@ -169,6 +177,15 @@ export class Player {
   /** Sides a held slide has found shut, and seconds the trunks still part for it. */
   private slipShut = 0;
   private partT = 0;
+  /** The water he is in (V2-BUILD 7.17): dry, to the knee, to the chest, or over it, swimming. Mounted, the horse's. */
+  band: Band = 'dry';
+  /** The highest his feet were since they last stood (a fall is measured from it), and seconds of a roll left. */
+  private airTop = Number.NaN;
+  private rollT = 0;
+  /** The last fall: how far (m), the health it cost, and whether it woke him at the fire. */
+  lastFall: { drop: number; cost: number; wake: boolean } | null = null;
+  /** A fall of more than FALL.roll m ended (the game makes the sound and, for a wake, the fire). */
+  onFall: ((drop: number, cost: number, wake: boolean) => void) | null = null;
   /** The horse is holding at what he sees ahead (a rise he cannot stand on, a gap under his width, a wall). */
   refusing = false;
   private balkT = 0;
@@ -269,12 +286,29 @@ export class Player {
     this.yaw = yaw;
     this.vel.set(0, 0, 0);
     this.vy = 0;
+    this.airTop = Number.NaN;
+    this.rollT = 0;
     this.endSlide();
   }
 
   /** Sliding down ground too steep to stand on. */
   get sliding(): boolean {
     return this.slideV > 0;
+  }
+
+  /** Swimming: the water is over the chest (his, on foot; the horse's, mounted) and the body floats. */
+  get swimming(): boolean {
+    return this.band === 'swim';
+  }
+
+  /** Rolling out of a fall. */
+  get rolling(): boolean {
+    return this.rollT > 0;
+  }
+
+  /** May he fight here: not with the water at his chest, nor swimming (V2-BUILD 7.17). */
+  get canFight(): boolean {
+    return canFightIn(this.band);
   }
 
   get speed(): number {
@@ -321,9 +355,9 @@ export class Player {
     this.teleport(x, y, z);
   }
 
-  /** True when a skill move may start: alive, not mid-swing, not dashing, not being broken in. */
+  /** True when a skill move may start: alive, not mid-swing, not dashing, not being broken in, not in water to the chest. */
   get canAct(): boolean {
-    return this.alive && !this.frozen && !this.act && this.dashT <= 0 && !this.bronc;
+    return this.alive && !this.frozen && !this.act && this.dashT <= 0 && !this.bronc && this.canFight && this.rollT <= 0;
   }
 
   /** Skill: pull the bow to full over `dur` seconds, then let the string go (the skill looses the arrow). */
@@ -478,7 +512,7 @@ export class Player {
     const first = this.hand === 'ranged';
 
     // ---- weapon swap: ranged in hand means first person
-    if (live && input.hit('swap') && this.canRanged && !this.act) {
+    if (live && input.hit('swap') && this.canRanged && !this.act && (this.canFight || first)) {
       this.hand = first ? 'none' : 'ranged';
       this.human.hold(this.hand);
       this.draw = 0;
@@ -488,7 +522,8 @@ export class Player {
     // ---- mount / dismount
     if (live && input.hit('interact') && steed && this.canRide && !this.bronc) {
       if (this.mounted) {
-        if (Math.abs(steed.speed) < GAITS.canter) this.dismount();
+        // (not while he swims: there is no ground to step down onto)
+        if (Math.abs(steed.speed) < GAITS.canter && !this.swimming) this.dismount();
       } else if (Math.hypot(steed.x - this.pos.x, steed.z - this.pos.z) < 3.2 && !this.act) {
         this.mount();
         input.pressed.delete('interact');
@@ -521,22 +556,24 @@ export class Player {
     if (live && input.hit('crouch') && !this.mounted) this.crouching = !this.crouching;
     this.inTallGrass = this.env.tall(this.pos.x, this.pos.z) > 0.45;
     this.wade = this.room ? 0 : this.env.water(this.pos.x, this.pos.z);
+    this.setBand(bandOf(this.wade, this.mounted ? RIDE_WATER : FOOT_WATER, this.band === 'swim'));
     this.concealed = this.inTallGrass && (this.crouching || this.speed < 0.3) && !this.mounted;
 
     // ---- attacks
-    this.blocking = live && !first && input.held('block') && !this.act && this.dashT <= 0;
+    const fight = live && this.canFight && this.rollT <= 0;
+    this.blocking = fight && !first && input.held('block') && !this.act && this.dashT <= 0;
     // a guard is raised with steel: the blade comes out if it was at the hip
     if (this.blocking && this.hand !== 'melee') {
       this.hand = 'melee';
       this.human.hold('melee');
     }
     this.blockT = this.blocking ? this.blockT + dt : 0;
-    if (live && !first) {
+    if (fight && !first) {
       if (input.hit('attack')) {
         if (!this.act && this.dashT <= 0) this.swing();
         else if (this.actT / this.actDur > 0.35) this.queued = true;
       }
-    } else if (live && first) {
+    } else if (fight && first) {
       this.ranged(dt, input, rig);
     }
     if (this.act) {
@@ -555,7 +592,7 @@ export class Player {
     }
 
     // ---- dodge
-    if (live && input.hit('dodge') && !this.mounted && this.dashT <= 0 && this.body.grounded) {
+    if (fight && input.hit('dodge') && !this.mounted && this.dashT <= 0 && this.body.grounded) {
       if (this.stamina >= 18) {
         this.stamina -= 18;
         this.regenDelay = 3.6;
@@ -579,13 +616,15 @@ export class Player {
     if (!this.alive) this.deadT += dt;
 
     // ---- animation state
-    s.grounded = this.mounted ? true : this.body.grounded || this.coyote > 0;
+    // (swimming he is neither standing nor in the air: the animator gives him his stroke)
+    s.grounded = this.mounted || this.swimming ? true : this.body.grounded || this.coyote > 0;
+    s.swim = damp(s.swim, this.swimming && !this.mounted ? 1 : 0, 6, dt);
     s.vy = this.vy;
     s.crouch = damp(s.crouch, this.crouching && !this.mounted ? 1 : 0, 12, dt);
     s.ride = this.ride;
     s.stance = (this.hand === 'melee' ? this.meleeClass : this.hand === 'ranged' ? this.rangedClass : 'none') as Stance;
-    s.act = this.dashT > 0 ? 'dash' : this.act;
-    s.actT = this.dashT > 0 ? 1 - this.dashT / 0.36 : this.actDur > 0 ? this.actT / this.actDur : 0;
+    s.act = this.rollT > 0 ? 'roll' : this.dashT > 0 ? 'dash' : this.act;
+    s.actT = this.rollT > 0 ? 1 - this.rollT / FALL.secs : this.dashT > 0 ? 1 - this.dashT / 0.36 : this.actDur > 0 ? this.actT / this.actDur : 0;
     s.draw = first && this.rangedClass === 'bow' ? Math.max(this.draw, 0.02) : 0;
     s.block = damp(s.block, this.blocking ? 1 : 0, 18, dt);
     s.hit = this.hitT / 0.35;
@@ -621,6 +660,16 @@ export class Player {
         spin = this.spinTurns * 6.2832 * (u * u * (3 - 2 * u));
       }
       root.rotation.set(0, this.yaw + spin, 0);
+      if (this.rollT > 0) {
+        // the roll out of a fall: once over, forward, about a point FALL.pivot up
+        const a = Math.PI * 2 * (1 - this.rollT / FALL.secs);
+        _q.setFromAxisAngle(_n.set(1, 0, 0), a);
+        root.quaternion.multiply(_q);
+        const up = FALL.pivot;
+        root.position.x += Math.sin(this.yaw) * (-up * Math.sin(a));
+        root.position.y += up - up * Math.cos(a);
+        root.position.z += Math.cos(this.yaw) * (-up * Math.sin(a));
+      }
       this.twist = damp(this.twist, 0, 14, dt);
       s.lookYaw = 0;
     }
@@ -727,6 +776,70 @@ export class Player {
     }
   }
 
+  /**
+   * Into a band of water. Swimming, the body is not held to the ground (the controller's snap is off), and with the
+   * water at the chest a bow is put up (first person is no place to swim in).
+   */
+  private setBand(b: Band): void {
+    if (b === this.band) return;
+    const was = this.band;
+    this.band = b;
+    if ((b === 'swim') !== (was === 'swim')) this.body.setOptions({ snap: b === 'swim' ? 0 : 0.45 });
+    // walked in, he is afloat from where he stands (the ground's hold on his feet, vy -3, is no sinking); fallen in, he sinks a little first
+    if (b === 'swim' && this.body.grounded && this.vy < 0) this.vy = 0;
+    if (!canFightIn(b)) {
+      if (this.hand === 'ranged') {
+        this.hand = 'none';
+        this.human.hold('none');
+        this.draw = 0;
+      }
+      this.blocking = false;
+      if (this.act && (this.swingInfo || this.skilling)) {
+        this.endAct();
+        this.swingInfo = null;
+      }
+    }
+  }
+
+  /**
+   * The step up or down of a body that swims: it comes to the line where the water is at its chest (never under the
+   * bed), sinking a little first if it fell in. Its vertical speed is kept in vy.
+   */
+  private float(dt: number, chest: number): number {
+    const bed = this.groundAt ? this.groundAt(this.pos.x, this.pos.z) : this.pos.y;
+    const line = Math.max(bed, bed + this.wade - chest);
+    const want = clamp((line - this.pos.y) * SWIM.float, -SWIM.rise, SWIM.rise);
+    this.vy = damp(this.vy, want, 4, dt);
+    return this.vy * dt;
+  }
+
+  /** A fall on foot ended at the body's feet (V2-BUILD 7.17): a roll and its cost in health, or the fire. */
+  private landed(drop: number): void {
+    if (!(drop > FALL.roll)) return;
+    const wake = drop > FALL.wake;
+    const share = FALL.cost[0] + (FALL.cost[1] - FALL.cost[0]) * clamp((drop - FALL.roll) / (FALL.wake - FALL.roll), 0, 1);
+    const cost = wake ? this.hp : Math.min(Math.round(this.maxHp * share), Math.max(0, this.hp - 1));
+    this.hp -= cost;
+    this.regenDelay = 4;
+    this.lastFall = { drop, cost, wake };
+    if (wake) {
+      this.hp = 0;
+      this.alive = false;
+      this.deadT = 0;
+    } else {
+      // the roll carries him on the way he was going, and once over
+      this.rollT = FALL.secs;
+      const l = Math.hypot(this.vel.x, this.vel.z);
+      if (l > 0.3) this.dashDir.set(this.vel.x / l, 0, this.vel.z / l);
+      else this.dashDir.set(Math.sin(this.yaw), 0, Math.cos(this.yaw));
+      this.yaw = Math.atan2(this.dashDir.x, this.dashDir.z);
+      this.endAct();
+      this.swingInfo = null;
+      this.crouching = false;
+    }
+    this.onFall?.(drop, cost, wake);
+  }
+
   private moveFoot(dt: number, input: Input, rig: CameraRig, mag: number, wx: number, wz: number, live: boolean, first: boolean): void {
     const body = this.body;
     const grounded = body.grounded;
@@ -737,12 +850,15 @@ export class Player {
     if (first) top = Math.min(top, this.draw > 0.1 ? 2.6 : 4.4);
     if (this.blocking) top = Math.min(top, 1.8);
     if (acting) top = 0.6;
-    top *= lerp(1, 0.5, clamp(this.wade / 0.8, 0, 1));
+    // wading slows him, more with the water at his chest; swimming he goes at half a walk (V2-BUILD 7.17)
+    const swim = this.swimming;
+    if (swim) top = SWIM.foot;
+    else top *= wadeShare(this.wade, FOOT_WATER, false);
     const l = Math.hypot(wx, wz) || 1;
     let tx = (wx / l) * top * Math.min(1, mag * 1.6);
     let tz = (wz / l) * top * Math.min(1, mag * 1.6);
     if (mag < 0.05 || !live) tx = tz = 0;
-    const rate = grounded ? 13 : 2.5;
+    const rate = grounded || swim ? (swim ? 4 : 13) : 2.5;
     this.vel.x = damp(this.vel.x, tx, rate, dt);
     this.vel.z = damp(this.vel.z, tz, rate, dt);
 
@@ -763,6 +879,13 @@ export class Player {
       ax = Math.sin(this.yaw) * push;
       az = Math.cos(this.yaw) * push;
     }
+    if (this.rollT > 0) {
+      // rolling out of a fall: carried on, slowing as he comes up
+      this.rollT = Math.max(0, this.rollT - dt);
+      const k = FALL.speed * (0.4 + 0.6 * (this.rollT / FALL.secs));
+      this.vel.x = this.dashDir.x * k;
+      this.vel.z = this.dashDir.z * k;
+    }
     if (this.dashT > 0) {
       this.dashT -= dt;
       const k = this.rushSpeed > 0 ? this.rushSpeed : lerp(4.5, 11.5, clamp(this.dashT / 0.36, 0, 1));
@@ -775,7 +898,7 @@ export class Player {
     // jump and gravity
     this.coyote = grounded ? 0.12 : this.coyote - dt;
     this.jumped = false;
-    if (live && input.hit('jump') && this.coyote > 0 && this.dashT <= 0 && !acting) {
+    if (live && input.hit('jump') && this.coyote > 0 && this.dashT <= 0 && !acting && this.canFight && this.rollT <= 0) {
       this.vy = 7.2;
       this.jumped = true;
       this.coyote = 0;
@@ -784,13 +907,23 @@ export class Player {
     }
     const wasAir = !grounded;
     const fallSpeed = this.vy;
-    this.vy -= 22 * dt;
-    if (grounded && this.vy < 0) this.vy = -3;
+    if (!swim) {
+      this.vy -= 22 * dt;
+      if (grounded && this.vy < 0) this.vy = -3;
+    }
     this.knock.multiplyScalar(Math.exp(-dt * 7));
     const d = _m.set((this.vel.x + ax + this.knock.x) * dt, 0, (this.vel.z + az + this.knock.z) * dt);
     this.slide(dt, d);
-    this.slid(dt, body.move(d.x, this.drop(dt), d.z));
-    if (wasAir && body.grounded && fallSpeed < -6) this.onLand?.(-fallSpeed);
+    this.slid(dt, body.move(d.x, swim ? this.float(dt, FOOT_WATER.chest) : this.drop(dt), d.z));
+    // a fall is measured from the highest his feet were since they stood; water over the knee breaks it
+    if (swim || body.grounded || !Number.isFinite(this.airTop)) {
+      const top = this.airTop;
+      this.airTop = this.pos.y;
+      if (wasAir && body.grounded && !swim && Number.isFinite(top) && this.alive) {
+        if (this.wade <= FOOT_WATER.knee) this.landed(top - this.pos.y);
+      }
+    } else this.airTop = Math.max(this.airTop, this.pos.y);
+    if (wasAir && body.grounded && fallSpeed < -6 && !swim) this.onLand?.(-fallSpeed);
 
     const s = this.anim.s;
     const sp = Math.hypot(this.vel.x, this.vel.z);
@@ -853,11 +986,20 @@ export class Player {
       throttle = Math.min(throttle / steed.reach, CAP_SPEED[steed.cap] / GAITS.canter);
     }
     if (!live) throttle = 0;
-    top *= lerp(1, 0.62, clamp(this.wade / 0.9, 0, 1));
+    // wading slows him, more with the water at his chest; swimming he carries you at a walk (V2-BUILD 7.17)
+    const swim = this.swimming;
+    if (swim) {
+      top = Math.min(top, SWIM.ride);
+      throttle = Math.min(throttle, 1);
+      steed.holding = false;
+      steed.burstT = 0;
+    } else top *= wadeShare(this.wade, RIDE_WATER, true);
     const d = steed.drive(dt, throttle, want, top, _m, surge ? BURST.gather : 0, steed.holding && steed.windWait > 0 ? BURST.settle : 0);
-    if (live && input.hit('jump') && steed.jump()) this.onJump?.();
-    this.vy -= 22 * dt;
-    if (this.body.grounded && this.vy < 0) this.vy = -3;
+    if (live && input.hit('jump') && this.canFight && steed.jump()) this.onJump?.();
+    if (!swim) {
+      this.vy -= 22 * dt;
+      if (this.body.grounded && this.vy < 0) this.vy = -3;
+    }
     // horse sense: no horse goes over a brink. Where the ground ahead falls away like a cliff it checks and holds
     // (terrain against terrain, so a bridge deck over a river is not a brink)
     this.brinkCd = Math.max(0, this.brinkCd - dt);
@@ -886,7 +1028,7 @@ export class Player {
     // ground too steep to stand on carries him down it, whatever he is asked
     this.slide(dt, d);
     const before = _w.copy(this.pos);
-    this.slid(dt, this.body.move(d.x, this.drop(dt), d.z));
+    this.slid(dt, this.body.move(d.x, swim ? this.float(dt, RIDE_WATER.chest) : this.drop(dt), d.z));
     this.longShape(dt);
     // blocked by a tree or a cliff: the horse checks instead of grinding on
     const got = Math.hypot(this.pos.x - before.x, this.pos.z - before.z);
@@ -932,6 +1074,7 @@ export class Player {
     steed.x = this.pos.x;
     steed.z = this.pos.z;
     steed.y = this.pos.y - 0.02;
+    steed.swimming = swim;
     this.yaw = steed.yaw;
     this.vel.set(Math.sin(steed.yaw) * steed.speed, 0, Math.cos(steed.yaw) * steed.speed);
     if (steed.beat) this.onStep?.(true, steed.beat / 3);

@@ -10,6 +10,7 @@ import { GAIT_TABLE, Gait, LH, RH, gaitNumber, type FootEvent } from './gait.ts'
 import { newAnim, type CoatLook, type QuadAnim } from './quadruped.ts';
 import { HorseBody, horseFiles } from './horse-body.ts';
 import type { Human } from './humanoid.ts';
+import { RIDE_WATER, SWIM, paddle, strokeAt } from './swim.ts';
 
 /** The four gaits' speeds, m/s: the gait table's (V1's own). */
 export const GAITS = { walk: GAIT_TABLE[0].speed, trot: GAIT_TABLE[1].speed, canter: GAIT_TABLE[2].speed, gallop: GAIT_TABLE[3].speed };
@@ -85,6 +86,17 @@ export class Steed {
   /** Seconds of rearing left (mounting flourish, hard stops, fright). */
   rearT = 0;
   visible = true;
+  /**
+   * He is swimming (V2-BUILD 7.17): the rider's body floats him (player.ts), or, loose, he floats himself (roam).
+   * His feet are then let go and he paddles (swim.ts); `swim` is how far into the paddle his pose is, 0..1.
+   */
+  swimming = false;
+  swim = 0;
+  /** Water depth at a place (the game wires it): loose in deep water he floats instead of walking the bed. */
+  water: ((x: number, z: number) => number) | null = null;
+  /** Each fore foot's stroke as he swims, where it is: the game plays the ford's water there. */
+  onStroke: ((x: number, y: number, z: number) => void) | null = null;
+  private lastStroke = NaN;
   private time = 0;
   private lastX = NaN;
   private lastZ = NaN;
@@ -157,9 +169,14 @@ export class Steed {
     } else this.yawRate = damp(this.yawRate, 0, 8, dt);
     this.yaw = wrapAngle(this.yaw + this.yawRate * dt);
     this.speed = this.speed < target ? Math.min(target, this.speed + 7 * dt) : Math.max(target, this.speed - 10 * dt);
+    // in water over his chest he swims, at a walk at most, the water at the point of his shoulder
+    const deep = this.water ? this.water(this.x, this.z) : 0;
+    this.swimming = deep > RIDE_WATER.chest || (this.swimming && deep > RIDE_WATER.chest - SWIM.out);
+    if (this.swimming && this.speed > SWIM.ride) this.speed = SWIM.ride;
     this.x += Math.sin(this.yaw) * this.speed * dt;
     this.z += Math.cos(this.yaw) * this.speed * dt;
-    this.y = this.heightAt(this.x, this.z);
+    const bed = this.heightAt(this.x, this.z);
+    this.y = this.swimming ? Math.max(bed, bed + (this.water ? this.water(this.x, this.z) : 0) - RIDE_WATER.chest) : bed;
     return near;
   }
 
@@ -176,7 +193,8 @@ export class Steed {
     const sp = Math.abs(this.speed);
     this.time += dt;
     a.turn = damp(a.turn, clamp(this.yawRate / 1.5, -1, 1), 6, dt);
-    a.head = damp(a.head, grazing && sp < 0.1 ? -1 : sp > GAITS.canter ? 0.2 : 0.35, 2.5, dt);
+    this.swim = damp(this.swim, this.swimming ? 1 : 0, 5, dt);
+    a.head = damp(a.head, this.swimming ? SWIM.head : grazing && sp < 0.1 ? -1 : sp > GAITS.canter ? 0.2 : 0.35, 2.5, dt);
     // jump arc
     if (this.air > 0) {
       this.vy -= 17 * dt;
@@ -194,7 +212,7 @@ export class Steed {
     const fz = Math.cos(this.yaw);
     const hf = this.heightAt(this.x + fx * 0.75, this.z + fz * 0.75);
     const hb = this.heightAt(this.x - fx * 0.75, this.z - fz * 0.75);
-    this.pitch = damp(this.pitch, clamp(Math.atan2(hf - hb, 1.5), -0.5, 0.5), 8, dt);
+    this.pitch = damp(this.pitch, this.swimming ? SWIM.pitch : clamp(Math.atan2(hf - hb, 1.5), -0.5, 0.5), this.swimming ? 3 : 8, dt);
     // the stride: it goes by the ground he covered, not by the speed he was asked for
     const m = this.stride;
     const dist = Number.isNaN(this.lastX) ? 0 : Math.hypot(this.x - this.lastX, this.z - this.lastZ);
@@ -202,8 +220,19 @@ export class Steed {
     this.lastZ = this.z;
     m.step({
       dt, x: this.x, y: this.y + this.air, z: this.z, yaw: this.yaw, speed: this.speed, dist, turn: this.yawRate,
-      ground: this.heightAt, pitch: this.pitch, lean: a.turn, rear: a.rear, air: this.air > 0, time: this.time,
+      ground: this.heightAt, pitch: this.pitch, lean: a.turn, rear: a.rear, air: this.air > 0 || this.swim > 0.5, time: this.time,
     });
+    // swimming, his feet are free and he paddles: the stroke laid over the step, on the stride clock (swim.ts)
+    if (this.swim > 0.01) {
+      const stroke = strokeAt(m, this.time);
+      paddle(m, stroke, this.swim, this.x, this.y + this.air, this.z, this.yaw, this.pitch);
+      // each fore stroke is heard where his chest is
+      const k = Math.floor(stroke * 2);
+      if (this.swimming && k !== this.lastStroke && !Number.isNaN(this.lastStroke)) {
+        this.onStroke?.(this.x + Math.sin(this.yaw) * 0.9, this.y + RIDE_WATER.chest, this.z + Math.cos(this.yaw) * 0.9);
+      }
+      this.lastStroke = k;
+    } else this.lastStroke = NaN;
     a.gait = m.number;
     a.phase = m.ridePhase;
     // hoof beats: the feet that came down this step

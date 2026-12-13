@@ -176,7 +176,8 @@ export class Game {
     this.audio = audio;
     const zone = world.zone;
     this.rig = new CameraRig(engine.camera);
-    this.rig.groundAt = (x, z) => world.ground(x, z);
+    // the lens keeps over the water as it keeps over the ground: a swimmer's camera never goes under (V2-BUILD 7.17)
+    this.rig.groundAt = (x, z) => world.ground(x, z) + world.wade(x, z);
 
     // colliders: the ground, trunks and boulders, props, the butts, the edge walls, and the barrow under the mounds
     addSolids(physics, { zone, placed: world.flora.placed, props: world.props.colliders, ground: (x, z) => world.ground(x, z) });
@@ -194,6 +195,8 @@ export class Game {
     this.player.teleport(start.x, zone.heightAt(start.x, start.z) + 0.1, start.z, Math.PI);
 
     this.steed = new Steed(engine, (x, z) => world.ground(x, z));
+    // loose in water over his chest he swims, as he does ridden (V2-BUILD 7.17)
+    this.steed.water = (x, z) => world.wade(x, z);
     engine.scene.add(this.steed.body.root);
     this.reinHands = { human: this.player.human, both: true };
     this.steed.x = start.x + 3;
@@ -1120,6 +1123,18 @@ export class Game {
       a.play(v > 11 ? 'land_heavy' : 'land', { vol: clamp(v / 12, 0.4, 1) });
       this.rig.shake(clamp(v / 40, 0.05, 0.4));
     };
+    // a fall of more than three metres on foot: a roll and its cost in health; more than eight wakes him at the fire
+    // (the fall is the game's own: the grey, and the banner, "You wake by the fire") (V2-BUILD 7.17)
+    p.onFall = (drop, cost, wake) => {
+      a.play('land_heavy', { vol: 1 });
+      this.rig.shake(wake ? 0.6 : clamp(0.2 + drop / 30, 0.2, 0.5));
+      this.engine.fx.flash.setRGB(0.55, 0.06, 0.04);
+      if (cost > 0 && !wake) this.combat.floaters.number(String(cost), p.pos.x, p.pos.y + 1.8, p.pos.z, 'hurt');
+      if (wake) this.combat.onPlayerDeath?.();
+    };
+    // a swimming horse is heard at each stroke as the ford's water is (order 2.11's call)
+    // (its pitch from where it is, not a draw: the seeded stream of ?media, the replays and the swarm is left as it was)
+    this.steed.onStroke = (x, y, z) => a.play('hoof_water', { x, y, z, vol: 0.55, pitch: 0.82 + 0.08 * Math.abs(Math.sin(x * 12.9898 + z * 78.233)) });
     p.onDodge = () => a.play('dodge');
     p.onSwing = (cls, heavy) => a.play(cls === 'spear' ? 'swing_spear' : cls === 'axe' ? 'swing_axe' : heavy ? 'swing_heavy' : 'swing_light', { pitch: 0.95 + Math.random() * 0.1 });
     p.onDrawStart = () => a.play('bow_draw');
@@ -1255,7 +1270,7 @@ export class Game {
       }
     }
     player.update(dt, input, rig);
-    // ---- never stuck: buried, wedged, in a crease, held under water, out of or under the world (docs/SAVES.md)
+    // ---- never stuck: buried, wedged, in a crease, out of or under the world (docs/SAVES.md); deep water is swum (7.17)
     if (player.alive && !player.frozen && !player.bronc && !this.frozen && !this.fading && !director.dialogue && this.front.open === '' && dt > 0) {
       const b = player.body;
       const r = this.unstuck.update(dt, {
@@ -1265,7 +1280,7 @@ export class Game {
         // the stick in world space, as the player turns it (camera forward (-sin, -cos), right (cos, -sin))
         pushX: input.blocked ? 0 : -Math.sin(rig.yaw) * input.moveY + Math.cos(rig.yaw) * input.moveX,
         pushZ: input.blocked ? 0 : -Math.cos(rig.yaw) * input.moveY - Math.sin(rig.yaw) * input.moveX,
-        jump: player.jumped, mounted: player.mounted,
+        jump: player.jumped, mounted: player.mounted, swimming: player.swimming,
       });
       if (r) this.rescue(r);
     }

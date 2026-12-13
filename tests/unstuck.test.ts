@@ -1,5 +1,5 @@
 // The runtime unstuck facility with the real controller in the real world (docs/SAVES.md):
-// buried, wedged, crease, out of bounds, fallen through, held under water, NaN, the last safe spot,
+// buried, wedged, crease, out of bounds, fallen through, deep water swum (no rescue), NaN, the last safe spot,
 // and the Unstuck button. Run: node tests/unstuck.test.ts
 
 import assert from 'node:assert/strict';
@@ -181,13 +181,15 @@ test('fallen through the ground (or below the kill floor) -> last safe spot, els
   assert.equal(watch().update(DT, state(CHASM.respawn.x, CHASM.respawn.y, CHASM.respawn.z, { room: 'chasm' })), null);
 });
 
-test('held under water with no way out -> nearest dry open ground', () => {
+test('deep water is swum, not rescued (V2-BUILD 7.17): afloat and still, or pushing, or wading across, no rescue comes', () => {
   const deep = deepWater(W, 2.2);
   const y = W.ground(deep.x, deep.z);
-  const { r, t } = until(watch(), 6, () => state(deep.x, y, deep.z, { push: 1 }));
-  assert.equal(r?.kind, 'water');
-  assert.ok(Math.abs(t - HOLD.water) < 0.05);
-  assert.ok(isOpen(W.surface, r!.x, r!.z) && W.water(r!.x, r!.z) <= 1);
+  // afloat at the line where the water is at his chest, ungrounded, still: neither a crease nor held under water
+  const line = y + W.water(deep.x, deep.z) - 1.3;
+  assert.equal(until(watch(), 10, () => state(deep.x, line, deep.z, { grounded: false, swimming: true })).r, null);
+  assert.equal(until(watch(), 10, () => state(deep.x, line, deep.z, { grounded: false, swimming: true, push: 1, pushX: 1, pushZ: 0 })).r, null);
+  // V1's case, a body on the bed under the water, is no longer one the watch answers: the body swims instead
+  assert.equal(until(watch(), 6, () => state(deep.x, y, deep.z, { push: 1 })).r, null);
   // wading across, still making way: left alone
   let i = 0;
   assert.equal(until(watch(), 4, () => state(deep.x + (i++) * 0.05, y, deep.z, { push: 1 })).r, null);

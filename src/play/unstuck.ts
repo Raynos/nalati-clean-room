@@ -3,13 +3,14 @@
 // "We should never be stuck in the terrain." Pure TypeScript over the physics wrapper, so the tests
 // drive it with the real controller in the real world under plain node.
 
-import { BODY, type Ground, MAX_SLOPE, type Spot, WADE_MAX, buriedAt, embedding, nearestOpen, openAt, reachable } from './safe-ground.ts';
+import { type Ground, MAX_SLOPE, type Spot, WADE_MAX, buriedAt, embedding, nearestOpen, openAt, reachable } from './safe-ground.ts';
 import { CHASM } from './dungeon-plan.ts';
 import { GROUP } from '../core/physics.ts';
 import { NoProgressWatch } from '../core/unstuck.ts';
 import { HALF, getPoi } from '../world/layout.ts';
 
-export type StuckKind = 'nan' | 'bounds' | 'fell' | 'buried' | 'wedged' | 'crease' | 'water' | 'trapped';
+// (V1's rescue from deep water is gone: deeper than the chest, rider and horse swim, V2-BUILD 7.17)
+export type StuckKind = 'nan' | 'bounds' | 'fell' | 'buried' | 'wedged' | 'crease' | 'trapped';
 export type RescueKind = StuckKind | 'button' | 'home';
 
 /** One frame of the rider's body, after it moved. */
@@ -36,6 +37,11 @@ export interface BodyState {
   jump?: boolean;
   /** On horseback: the horse moves the body, so the no-progress watch rests. */
   mounted?: boolean;
+  /**
+   * Swimming (V2-BUILD 7.17): the body floats, with no ground under its feet and no fall to make. Afloat and still is
+   * neither a crease nor a wedge, and never a fall the no-progress watch counts.
+   */
+  swimming?: boolean;
 }
 
 export interface UnstuckHost {
@@ -57,7 +63,7 @@ export interface SafeSpot extends Spot {
 }
 
 /** Seconds a state must last before the rider is moved. */
-export const HOLD = { buried: 0.5, wedged: 0.5, crease: 0.75, water: 3 } as const;
+export const HOLD = { buried: 0.5, wedged: 0.5, crease: 0.75 } as const;
 /** How often the last safe spot is refreshed, seconds. */
 const SAFE_EVERY = 0.25;
 /** A spot becomes the last safe one only once the rider has walked this far off it (a trap is never left, so never kept). */
@@ -86,7 +92,6 @@ export class Unstuck {
   private buriedT = 0;
   private wedgedT = 0;
   private creaseT = 0;
-  private waterT = 0;
   private safeT = 0;
   private lastButton = -Infinity;
   private px = Number.NaN;
@@ -102,7 +107,7 @@ export class Unstuck {
    * rescue): a spot from before a teleport is no way back from after it.
    */
   reset(): void {
-    this.buriedT = this.wedgedT = this.creaseT = this.waterT = 0;
+    this.buriedT = this.wedgedT = this.creaseT = 0;
     this.px = this.py = this.pz = Number.NaN;
     this.lastSafe = this.pending = null;
     this.watch.reset({ x: Number.NaN, y: Number.NaN, z: Number.NaN });
@@ -122,7 +127,6 @@ export class Unstuck {
     if (!(dt > 0)) return null;
     if (![s.x, s.y, s.z, s.vx, s.vy, s.vz].every(Number.isFinite)) return this.toHome('nan');
     const g = this.host.ground(s.room);
-    const moved = Number.isFinite(this.px) ? Math.hypot(s.x - this.px, s.z - this.pz) : 0;
     const moved3 = Number.isFinite(this.px) ? Math.hypot(s.x - this.px, s.y - this.py, s.z - this.pz) : 1;
     this.px = s.x;
     this.py = s.y;
@@ -141,23 +145,22 @@ export class Unstuck {
 
     // going nowhere whatever holds him: pushed one way and back and never 5 cm on; a wall
     // lets him go some other way, so a rider leaning on a wall, a fence or a corner is never moved
-    this.watch.step(dt, s, !s.mounted, s.pushX ?? 0, s.pushZ ?? 0, !!s.jump, !s.grounded && s.vy < 0);
+    const swim = !!s.swimming;
+    this.watch.step(dt, s, !s.mounted, s.pushX ?? 0, s.pushZ ?? 0, !!s.jump, !s.grounded && !swim && s.vy < 0);
     if (!s.mounted && this.watch.trapped(inside)) return this.near('trapped', s, g);
 
     // wedged: pushing the stick, going nowhere (not even up or down: a jump at a wall is no wedge), with no
     // ground to stand on (or only ground too steep to)
-    const footless = !s.grounded || s.normalY < Math.cos(MAX_SLOPE);
+    const footless = !swim && (!s.grounded || s.normalY < Math.cos(MAX_SLOPE));
     this.wedgedT = s.push > 0.3 && footless && moved3 < dt * 0.3 ? this.wedgedT + dt : 0;
     if (this.wedgedT >= HOLD.wedged) return this.near('wedged', s, g);
 
     // a crease or a V-notch: not standing, and not falling either, stick or no stick
-    this.creaseT = !s.grounded && moved3 < dt * 0.2 ? this.creaseT + dt : 0;
+    this.creaseT = !s.grounded && !swim && moved3 < dt * 0.2 ? this.creaseT + dt : 0;
     if (this.creaseT >= HOLD.crease) return this.near('crease', s, g);
 
-    // held under water: in over the head and making no headway
+    // deep water is no trap: he swims in it (V2-BUILD 7.17), so no rescue comes for standing in it
     const depth = g.water(s.x, s.z);
-    this.waterT = depth > BODY.h - 0.2 && moved < dt * 0.5 ? this.waterT + dt : 0;
-    if (this.waterT >= HOLD.water) return this.near('water', s, g);
 
     // the last safe spot: open ground, the feet on it (not on a boulder or a cart), dry enough, not going
     // nowhere; kept only once he has walked off it, so the spot of a trap no test sees is never kept

@@ -162,6 +162,13 @@ const CLIPS: Record<string, Clip> = {
     [0.7, { hd: [-14, -30], sp: [-12], aL: [-30, 0, 44], aR: [-30, 0, -44], fL: [-60], fR: [-60], mv: [0, 0.03, 0] }],
     [1, { hd: [0], sp: [0], aL: [0, 0, 8], aR: [0, 0, -8], fL: [-25], fR: [-25], mv: [0, 0, 0] }],
   ]),
+  // the roll out of a fall (V2-BUILD 7.17): tucked tight while the body goes over (player.ts turns it), then up
+  roll: clip([
+    [0, { sp: [40], hd: [30], mv: [0, -0.2, 0], tL: [-80], sL: [100], tR: [-80], sR: [100], aL: [-40, 0, 30], aR: [-40, 0, -30], fL: [-100], fR: [-100] }],
+    [0.25, { sp: [62], hd: [40], mv: [0, -0.42, 0], tL: [-120], sL: [140], tR: [-120], sR: [140], aL: [-30, 0, 20], aR: [-30, 0, -20], fL: [-120], fR: [-120] }],
+    [0.65, { sp: [55], hd: [30], mv: [0, -0.4, 0], tL: [-110], sL: [135], tR: [-110], sR: [135] }],
+    [1, { sp: [0], hd: [0], mv: [0, 0, 0], tL: [0], sL: [0], tR: [0], sR: [0], aL: [0, 0, 8], aR: [0, 0, -8], fL: [-25], fR: [-25] }],
+  ]),
   mount: clip([
     [0, { tR: [-30, 0, -20], sR: [50], aL: [-110, 0, 10], aR: [-110, 0, -10], fL: [-30], fR: [-30], mv: [0, 0.1, 0] }],
     [0.5, { tR: [-60, 0, -80], sR: [40], mv: [0, 0.18, 0], sp: [20] }],
@@ -213,11 +220,13 @@ export interface HumanState {
   loop: LoopPose;
   /** Lean into turns while riding, -1..1. */
   lean: number;
+  /** 0..1 swimming (V2-BUILD 7.17): the water over the chest, the body afloat. */
+  swim: number;
 }
 
 export const newHumanState = (): HumanState => ({
   speed: 0, moveYaw: 0, grounded: true, vy: 0, crouch: 0, ride: 0, rideGait: 0, ridePhase: 0, aimPitch: 0, lookYaw: 0,
-  stance: 'none', act: '', actT: 0, draw: 0, block: 0, hit: 0, dead: 0, loop: 'idle', lean: 0,
+  stance: 'none', act: '', actT: 0, draw: 0, block: 0, hit: 0, dead: 0, loop: 'idle', lean: 0, swim: 0,
 });
 
 const sstep = (a: number, b: number, v: number): number => {
@@ -406,6 +415,41 @@ export class HumanAnimator {
       this.set(J.fR, -35, 0, 0, 0.85);
       this.set(J.sp, mix(6, -6, up));
       t[MV + 1] = 0;
+    }
+
+    // ---------------- swimming (V2-BUILD 7.17): a breaststroke on the walk's own phase, and treading water when still.
+    // Laid forward from the hips, the head held up out of the water, the arms reach and sweep, the legs draw and kick.
+    if (s.swim > 0.001 && riding < 0.5) {
+      const w = s.swim;
+      const go = sstep(0.15, 0.9, s.speed);
+      const lean = mix(12, 48, go);
+      // the stroke on the walk's phase while he goes; a slow scull of his own while he treads water
+      const reach = Math.sin(p), sweep = Math.cos(p);
+      const sc = time * 0.9 * Math.PI * 2, scull = Math.sin(sc), kick = Math.sin(sc + 1);
+      const tread = 1 - go;
+      this.set(J.hip, lean, 0, 0, w);
+      this.set(J.sp, 4, 0, 0, w);
+      this.set(J.ch, 2, 0, 0, w);
+      this.set(J.hd, -lean * 0.85, 0, 0, w);
+      // arms: reach forward together, part and sweep out and back, draw in under the chest (treading: a scull at the sides)
+      const ax = mix(-95 - 55 * reach, -35 + 10 * scull, tread);
+      const az = mix(30 + 32 * sweep, 48 + 12 * Math.cos(sc), tread);
+      const fa = mix(-30 - 70 * Math.max(0, -reach), -60 - 20 * Math.cos(sc), tread);
+      this.set(J.aL, ax, 0, az, w);
+      this.set(J.aR, ax, 0, -az, w);
+      this.set(J.fL, fa, 0, 0, w);
+      this.set(J.fR, fa, 0, 0, w);
+      this.set(J.hL, 0, 0, 0, w);
+      this.set(J.hR, 0, 0, 0, w);
+      // legs: drawn up as the arms sweep, kicked out straight as they reach
+      const draw = Math.max(0, -reach);
+      this.set(J.tL, mix(-8 - 55 * draw, -30 + 18 * kick, tread), 0, mix(10 + 18 * draw, 8, tread), w);
+      this.set(J.tR, mix(-8 - 55 * draw, -30 - 18 * kick, tread), 0, -mix(10 + 18 * draw, 8, tread), w);
+      this.set(J.sL, mix(15 + 95 * draw, 55 + 25 * kick, tread), 0, 0, w);
+      this.set(J.sR, mix(15 + 95 * draw, 55 - 25 * kick, tread), 0, 0, w);
+      this.set(J.ftL, 35, 0, 0, w);
+      this.set(J.ftR, 35, 0, 0, w);
+      t[MV + 1] = mix(t[MV + 1], 0.06, w);
     }
 
     // ---------------- stance: what the hands are doing at rest
