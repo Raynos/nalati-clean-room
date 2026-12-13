@@ -268,3 +268,14 @@ line once written. Approaches are named here before their first try.
   lags, and the cap of two Fable sessions at once is lifted to the
   five-session cap. Sonnet lanes stay Sonnet. The lead reads
   `python3 ~/.claude/usage-active.py` at each merge and steers by it.
+- 2026-12-13 · 2.1g · The phone tier exists and a phone gets it (A17
+  passes), but page memory on the proxy phone stays near 1,000 MB:
+  it lives in synthesised sound (59 MB of buffers), geometry, script
+  heap and the GPU process's own heaps, none of which a graphics tier
+  sets. The first-load-memory line stays red; getting under 600 MB is
+  owed to an order on game data and sound (filed for stage 2's end).
+- 2026-12-13 · 2.7 · The horse's body is A, built in code (lofted
+  rings): the reviewers tied on ranks and faults, and A costs less to
+  draw (10,212 against 12,384 triangles). Watch items: the mane's flat
+  saw-toothed strips; the near hind thigh swallowing the hock in swing.
+  Jake may overrule from the choices page until A is finished.
