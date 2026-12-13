@@ -44,9 +44,9 @@ const made = (id: string | null | undefined, what: string): void => {
 const BODIES = Object.values(ENEMIES).filter((e) => OPENING_BODY[e.archetype]);
 const WEAPONS: WeaponClass[] = ['sabre', 'bow'];
 // the blows the enemies' minds strike with (src/game/ai/*.ts strike(a, w, kind, ...)), read from the source
-const AI = new URL('../src/game/ai/', import.meta.url);
+const AI = new URL('../src/game/ai/', import.meta.url).pathname;
 const STRIKE_KINDS = [...new Set(readdirSync(AI).filter((f) => f.endsWith('.ts')).flatMap((f) =>
-  [...readFileSync(new URL(f, AI), 'utf8').matchAll(/strike\(a, w, '([a-z]+)'/g)].map((m) => m[1])))];
+  [...readFileSync(AI + f, 'utf8').matchAll(/strike\(a, w, '([a-z]+)'/g)].map((m) => m[1])))];
 
 test('each kind of body the opening has is in the table', () => {
   const kinds = new Set(BODIES.map((e) => OPENING_BODY[e.archetype]));
@@ -133,7 +133,7 @@ test('the camp by the hour, and the steppe away from it', () => {
   // the camp is different by the hour, not one bed at one level
   assert.ok(new Set(phases.map((p) => JSON.stringify(CAMP_BY_HOUR[p]))).size === 4);
   for (const id of ['camp_life', 'birds_day', 'crickets_night', 'fire'] as const) assert.ok(LOOP_IDS.includes(id), `${id}: no such loop`);
-  assert.ok(MUSIC_STATE_IDS.includes(CAMP_MUSIC));
+  assert.ok((MUSIC_STATE_IDS as readonly string[]).includes(CAMP_MUSIC));
   return 'the camp at its work: ' + lines.join(', ');
 });
 
@@ -160,7 +160,7 @@ test('what the story tells the player is heard, once', () => {
     if (s.sfx) made(s.sfx, ev);
     if (s.by !== 'story') {
       // played where it happens: that file plays it
-      const src = readFileSync(new URL('../src/play/' + s.by, import.meta.url), 'utf8');
+      const src = readFileSync(new URL('../src/play/' + s.by, import.meta.url).pathname, 'utf8');
       const id = s.stinger ?? s.sfx!;
       assert.ok(src.includes(`'${id}'`), `${ev}: ${s.by} does not play ${id}`);
       continue;
