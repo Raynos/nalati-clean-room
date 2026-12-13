@@ -1100,3 +1100,9 @@ line once written. Approaches are named here before their first try.
     rig's yaw instead turned the horse too, because the stick is read
     in the camera's frame.
   - The HUD is hidden.
+- 2026-12-13 · 2.8 · Walk reviewers split (Opus 1>2, Codex 2>1); the
+  tie rule does not separate them. The lead takes 1, route C (the free
+  motion library), provisionally: its faults are fixes within the route
+  and the library carries every gait, where film needs a traced plate
+  per gait. The run-off is dropped (the same two routes again). Fixes:
+  a level croup, more fold in the swing. Jake can overrule.
