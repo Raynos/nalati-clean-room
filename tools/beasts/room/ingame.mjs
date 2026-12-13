@@ -42,12 +42,19 @@ const BEASTS = {
   'smoke-on-the-rocks': { id: 'leopard_rare', archetype: 'leopard', look: 'ghost', scale: 1.3 },
   'ak-bars': { id: 'ak_bars', archetype: 'leopard', look: 'snow', scale: 1.5 },
   tusker: { id: 'boar_tusker', archetype: 'boar', look: 'black', scale: 1.12 },
+  // the flock's sheep: no enemy, so the cast draws her (cast: its kind; look: a fleece of SHEEP_COATS)
+  sheep: { cast: 'sheep', look: 'cream', scale: 1 },
+  'sheep-rust': { cast: 'sheep', look: 'rust', scale: 1 },
+  'sheep-russet': { cast: 'sheep', look: 'russet', scale: 1 },
+  'sheep-black': { cast: 'sheep', look: 'black', scale: 1 },
 };
 /** what it shows: the game's pose, how far through it, m/s over the ground, frames before the picture */
 const SHOWS = {
   stand: ['idle', 0, 0, 50], trot: ['idle', 0, 3.2, 96], windup: ['windup', 1, 0, 40], walk: ['idle', 0, 1.3, 110], run: ['run', 0, 8.2, 80],
   strike: ['strike', 0.5, 0, 14], leap: ['leap', 0.5, 0, 12], howl: ['howl', 0.5, 0, 60], stalk: ['stalk', 0, 1.0, 100], alert: ['alert', 0, 0, 40],
   sleep: ['sleep', 0, 0, 120], dead: ['dead', 0, 0, 90], stagger: ['stagger', 0.5, 0, 20],
+  // the sheep's
+  graze: ['graze', 0, 0, 110], amble: ['idle', 0, 0.9, 110], flee: ['idle', 0, 6.0, 80],
 };
 // a show with a number after it (run+6) is the same show that many frames later: a stride in pictures
 const showOf = (name) => { const [n, more] = name.split('+'); const s = SHOWS[n]; return [s[0], s[1], s[2], s[3] + Number(more || 0)]; };
@@ -90,10 +97,23 @@ try {
     }
     say(`bodies here: ${ready.join(', ') || 'none'}`);
     const shots = [];
-    for (const [d, eye, at, fov] of LENS) {
+    if (args.includes('--flock')) {
+      // the flock as the job has it: twelve of the cast's sheep, each in her own fleece, from two distances
+      await page.ev(`(BEASTSHOT.flock(12, ${AX}, ${AZ}, ${AYAW}), BEASTSHOT.show('graze', 0, 0), 0)`, 60000);
+      for (let i = 0; i < 80 && (await page.ev('(BEASTSHOT.others || []).length', 60000)) < 11; i++) await page.ev('WALKCLIP.step(5)', 60000);
+      for (const [d, eye, fov] of [[7, 1.6, 50], [16, 2.6, 40]]) {
+        await page.ev(`(WALKCLIP.aim = () => { BEASTSHOT.tick(); BEASTSHOT.aim(${d}, ${eye}, ${BEARING}, ${fov}, 0.4); }, WALKCLIP.step(90))`, 60000);
+        await label(`the flock: twelve sheep, ${d} m`);
+        writeFileSync(join(frames, String(shots.length).padStart(3, '0') + '.jpg'), await page.P.shot(W, H, 1, 93));
+        shots.push('flock');
+      }
+    }
+    for (const [d, eye, at, fov] of args.includes('--flock') ? [] : LENS) {
       for (const show of WANT) {
         const [pose, through, speed, lead] = showOf(show);
         await page.ev(`(BEASTSHOT.put(${JSON.stringify(BEASTS[NAME])}, ${AX}, ${AZ}, ${AYAW}), BEASTSHOT.show('idle', 0, 0), WALKCLIP.aim = () => { BEASTSHOT.tick(); BEASTSHOT.aim(${d}, ${eye}, ${BEARING}, ${fov || FOV}, ${at} * BEASTSHOT.a.def.scale); }, WALKCLIP.step(20))`, 60000);
+        // one of the cast's comes when its files do
+        for (let i = 0; i < 60 && BEASTS[NAME].cast && (await page.ev('BEASTSHOT.drawn()', 60000)).by !== 'body'; i++) await page.ev('WALKCLIP.step(5)', 60000);
         await page.ev(`(BEASTSHOT.show('${pose}', ${through}, ${speed}, ${show !== 'dead'}), WALKCLIP.step(${lead}))`, 60000);
         // --pre <expression>: something done to the page before the picture, for whoever is finding a fault
         if (opt('pre')) await page.ev(`((${opt('pre')}), WALKCLIP.step(3))`, 60000);

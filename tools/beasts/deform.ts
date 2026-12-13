@@ -4,7 +4,7 @@
 // each vertex of the hide skinned as the shader skins it, and every edge of
 // the hide measured against its length at rest.
 //
-//   node tools/beasts/deform.ts [wolf wolf-yearling boar] [--worst]
+//   node tools/beasts/deform.ts [wolf wolf-yearling boar sheep] [--worst]
 //
 // A hide stretches and folds at its joints, so the limits are loose, and they
 // are the first pass's own (they hold what it reached, so a later change to
@@ -46,6 +46,17 @@ const SHOWS: [string, Partial<BeastIn>, number, number, number][] = [
   ['fallen', { dead: 1 }, 0, 120, 10],
 ];
 
+/** and of the flock's sheep, which hunts nothing: her own gaits, her head down to graze, her head up at a wolf */
+const GRAZES: typeof SHOWS = [
+  ['stand', {}, 0, 30, 30],
+  ['walk', {}, 0.9, 60, 120],
+  ['trot', {}, 2.4, 60, 90],
+  ['run', {}, 6.0, 60, 90],
+  ['alert', { alert: 1 }, 0, 60, 10],
+  ['graze', { graze: 1 }, 0, 90, 30],
+  ['grazing on', { graze: 1 }, 0.5, 90, 120],
+];
+
 function read(name: string): BeastFiles {
   const bytes = readFileSync(join(ROOT, 'public/bodies', name + '.glb'));
   const file = parseBody(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer);
@@ -53,7 +64,7 @@ function read(name: string): BeastFiles {
 }
 
 let bad = 0;
-for (const name of names.length ? names : ['wolf', 'wolf-yearling', 'boar', 'leopard']) {
+for (const name of names.length ? names : ['wolf', 'wolf-yearling', 'boar', 'leopard', 'sheep']) {
   const files = read(name);
   const glb = files.file.glb;
   const longest = LONGER * Math.max(1, (Number(files.file.extras.marks?.height) || 0.8) / 0.8);
@@ -79,7 +90,7 @@ for (const name of names.length ? names : ['wolf', 'wolf-yearling', 'boar', 'leo
   console.log(`${name}: ${glb.index.length / 3} triangles, ${edges.length / 2} edges of hide`);
   const out = new Float32Array(n * 3);
   const _v = new THREE.Vector3(), _s = new THREE.Vector3(), _m = new THREE.Matrix4();
-  for (const [show, ask, speed, lead, frames] of SHOWS) {
+  for (const [show, ask, speed, lead, frames] of files.kind.name === 'sheep' ? GRAZES : SHOWS) {
     const body = makeBeast(files, null, undefined, 0.3);
     const mesh = body.mesh, bones = mesh.skeleton.bones, inv = mesh.skeleton.boneInverses;
     const dt = 1 / 60;

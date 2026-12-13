@@ -64,6 +64,16 @@ const made = existsSync(join(root, 'files.json')) ? JSON.parse(readFileSync(join
 // ---- the maps: each PNG the bake wrote becomes a lossless WebP of the same pixels (-exact keeps the colour under
 // a clear texel: the relief's and the coat's fourth channel is not a cut-out), and the PNG goes
 for (const m of ['n', 'c', 'f']) for (const ext of ['png', 'webp']) delete made[`${name}/${name}-${m}.${ext}`];
+// The phone's maps: the relief and the coat at half the size each way (512), a quarter of the memory. Each of the
+// four channels is halved by itself (a mean of four texels): the fourth is not a cut-out, so nothing is weighed by it.
+const SMALL = 512;
+function small(webp) {
+  const to = webp.replace(/\.webp$/, `-${SMALL}.webp`), png = to.replace(/\.webp$/, '.png');
+  execFileSync('/opt/homebrew/bin/magick', [webp, '-alpha', 'on', '-channel', 'RGBA', '-separate', '-scale', `${SMALL}x${SMALL}`, '-channel', 'RGBA', '-combine', '-set', 'colorspace', 'sRGB', png]);
+  execFileSync('/opt/homebrew/bin/cwebp', ['-quiet', '-lossless', '-exact', png, '-o', to]);
+  rmSync(png);
+  return to;
+}
 const sha = (file) => createHash('sha256').update(readFileSync(file)).digest('hex');
 const SHARED_FUR = 'pelt-f';
 let fur;
@@ -73,7 +83,14 @@ for (const m of ['n', 'c', 'f']) {
     execFileSync('/opt/homebrew/bin/cwebp', ['-quiet', '-lossless', '-exact', png, '-o', webp]);
     rmSync(png);
   }
-  if (!existsSync(webp)) continue;
+  if (!existsSync(webp)) {
+    // a repack with no new bake: locks that were found the same as the shared file went into it then
+    if (m === 'f' && existsSync(join(out, SHARED_FUR + '.webp'))) {
+      fur = SHARED_FUR;
+      made[SHARED_FUR + '.webp'] = sha(join(out, SHARED_FUR + '.webp'));
+    }
+    continue;
+  }
   if (m === 'f') {
     // the locks: the first beast packed gives the shared file; one whose locks are the same wears it
     const shared = join(out, SHARED_FUR + '.webp');
@@ -86,6 +103,7 @@ for (const m of ['n', 'c', 'f']) {
     }
   }
   made[`${name}/${name}-${m}.webp`] = sha(webp);
+  if (m !== 'f') made[`${name}/${name}-${m}-${SMALL}.webp`] = sha(small(webp));
 }
 
 function pack(as, at, marks) {

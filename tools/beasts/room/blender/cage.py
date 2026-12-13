@@ -145,9 +145,17 @@ def build_cage():
     rows = [base]
     hs = [0.0]
     # height up the ear, half width (x), half depth (z)
+    # an upright ear's rings lie level (x, z). A lopped one's ('square') lie square to its own length: across is the
+    # way that is x for an upright ear, turned with the lean, and the other way is fore and aft
+    eu, ev = (1.0, 0.0, 0.0), (0.0, 0.0, 1.0)
+    if e.get('square'):
+        eu = (lean[1], -lean[0], 0.0)
+        ul = math.sqrt(sum(c * c for c in eu))
+        eu = tuple(c / ul for c in eu)
+        ev = (eu[1] * lean[2] - eu[2] * lean[1], eu[2] * lean[0] - eu[0] * lean[2], eu[0] * lean[1] - eu[1] * lean[0])
     for hgt, rx, rz in e['rings']:
         c = [e['base'][k] + lean[k] * hgt for k in range(3)]
-        rows.append([bm.verts.new(B((c[0] + sx * rx, c[1], c[2] + sz * rz))) for sx, sz in ((-1, -1), (-1, 1), (1, 1), (1, -1))])
+        rows.append([bm.verts.new(B(tuple(c[k] + sx * rx * eu[k] + sz * rz * ev[k] for k in range(3)))) for sx, sz in ((-1, -1), (-1, 1), (1, 1), (1, -1))])
         hs.append(hgt / e['length'])
     euv = lambda k, c: inrect(RECT['ear'], c / 4, hs[k] * 0.9)
     for k in range(len(rows) - 1):

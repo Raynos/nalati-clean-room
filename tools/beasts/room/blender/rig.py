@@ -214,6 +214,11 @@ def by_hand(W, body, X):
         ear = INDEX['ear' + sfx]
         base = np.array(BONES[ear]['head'])
         up = np.clip((X[:, 1] - (base[1] - 0.012)) / 0.03, 0, 1) * ((sheet == 3) & (X[:, 0] * sign > 0))
+        if A.EAR.get('square'):
+            # a lopped ear does not stand above its root: it is its own from a little way out along it
+            lean = np.array(A.EAR['lean'], dtype=float) * np.array((sign, 1, 1))
+            lean /= np.linalg.norm(lean)
+            up = np.clip(((X - base) @ lean + 0.012) / 0.03, 0, 1) * ((sheet == 3) & (X[:, 0] * sign > 0))
         W *= (1 - up)[:, None]
         W[:, ear] += up
         # the blade: the skin over it, on the side of the withers
@@ -223,6 +228,27 @@ def by_hand(W, body, X):
         share = 0.6 * np.clip(1 - d, 0, 1) ** 1.5 * (sheet == 0)
         W *= (1 - share)[:, None]
         W[:, bl] += share
+    # a fleece (FLEECE: the share of a leg's pull the trunk's hide keeps): the wool over the shoulder, the thigh and
+    # the belly hangs from the trunk and does not go fore and aft with the legs under it
+    keep = getattr(A, 'FLEECE', 1.0)
+    if keep < 1.0:
+        legs = [INDEX[n + k + sfx] for n in ('upper_', 'lower_', 'cannon_', 'foot_') for k in ('f', 'h') for sfx in ('_L', '_R')]
+        # (and the tops of the legs, inside the fleece, go with it: all of the legs' pull only below the wool's skirt)
+        skirt = getattr(A, 'FLEECE_SKIRT', (0.27, 0.44))
+        inside = np.clip((X[:, 1] - skirt[0]) / (skirt[1] - skirt[0]), 0, 1)
+        inside = inside * inside * (3 - 2 * inside)
+        share = np.where(sheet == 0, keep, 1 - (1 - keep) * inside)[:, None]
+        W[:, legs] = W[:, legs] * share
+        # what a place gives up of its legs goes to the trunk's bones in the shares it has of them already (to the
+        # nearer end's alone where it has none), so the trunk's own bend is spread as it was
+        lost = 1 - W.sum(axis=1)
+        spine = [INDEX['spine1'], INDEX['spine2'], INDEX['spine3']]
+        has = W[:, spine].sum(axis=1)
+        fore = X[:, 2] > 0
+        even = np.stack([np.where(fore, 0.0, 1.0), np.zeros(len(X)), np.where(fore, 1.0, 0.0)], axis=1)
+        part = np.where((has > 0.02)[:, None], W[:, spine] / np.maximum(has, 1e-6)[:, None], even)
+        W[:, spine] += part * lost[:, None]
+        W /= W.sum(axis=1, keepdims=True)
     return W
 
 

@@ -79,6 +79,8 @@ export interface BeastKind {
   lie?: { drop: number; fore: [number, number, number]; hind: [number, number, number]; neck: number[]; pitch: number };
   /** the stalk: how far the trunk comes down (m), how high the shoulder blades stand (m), the neck's turn */
   crouch?: { drop: number; blades: number; neck: number[] };
+  /** how far the jaw hangs open at a run, rad (a hunter pants: 0.16 unless said) */
+  pant?: number;
   /** fallen on its side: how high its middle lies, m (none: a wolf's) */
   fallen?: number;
 }
@@ -88,7 +90,7 @@ export const SHEEP: BeastKind = {
   gaits: [
     { speed: 0.9, stride: 0.78, duty: 0.64, down: [0.25, 0.75, 0, 0.5], lift: 0.045, bounce: 0.005, beats: 2, flex: 0 },
     { speed: 2.4, stride: 1.15, duty: 0.46, down: [0.5, 0, 0, 0.5], lift: 0.075, bounce: 0.014, beats: 2, flex: 0 },
-    { speed: 6.0, stride: 2.0, duty: 0.3, down: [0.34, 0.46, 0, 0.1], lift: 0.13, bounce: 0.035, beats: 1, flex: 0.17 },
+    { speed: 6.0, stride: 1.6, duty: 0.3, down: [0.34, 0.46, 0, 0.1], lift: 0.13, bounce: 0.035, beats: 1, flex: 0.13 },
   ],
   comfort: 0.1,
   neck: ['neck1', 'neck2', 'head'],
@@ -100,6 +102,7 @@ export const SHEEP: BeastKind = {
   tailRun: 0.25,
   earTurn: 0.2,
   earBack: 0.3,
+  pant: 0.03,
 };
 
 export const WOLF: BeastKind = {
@@ -187,6 +190,23 @@ export const LEOPARD_COATS: Record<string, PeltCoat> = {
   smoke: { coat: 0x86858a, points: 0x141317, white: 0xcfcdc6, warm: 0x8e826c },
   ghost: { coat: 0xb4c0d0, points: 0x3d4a62, white: 0xe4eaf0, warm: 0xa2b0c4 },
 };
+
+/**
+ * The fleeces of a flock. The coat is the wool; the points are the bare head, the ears and the legs below the
+ * fleece; the white is the wool's weathered tips along the back and the blaze down the nose; the warm is the
+ * yellowed, soiled wool low on her and on the tail.
+ */
+export const SHEEP_COATS: Record<string, PeltCoat> = {
+  cream: { coat: 0xcfc6ae, points: 0x2c2622, white: 0xece6d4, warm: 0xa89068 },
+  rust: { coat: 0xc8bc9f, points: 0x6a4630, white: 0xe6dcc4, warm: 0xa0825a },
+  russet: { coat: 0x8a6244, points: 0x2e1e16, white: 0xb08c66, warm: 0x70482c },
+  black: { coat: 0x3a322d, points: 0x151211, white: 0x5c5148, warm: 0x4b3b2c },
+};
+/** A sheep's fleece by her own number: most of a flock is pale, with brown and black ones through it. */
+export function sheepCoat(seed: number): PeltCoat {
+  const r = Math.abs(Math.sin(seed * 91.7 + 3.1) * 43758.5453) % 1;
+  return r < 0.46 ? SHEEP_COATS.cream : r < 0.7 ? SHEEP_COATS.rust : r < 0.88 ? SHEEP_COATS.russet : SHEEP_COATS.black;
+}
 
 /** The coats a boar wears, by an enemy's look. Dark bristle; the pale is the straw of its tips and the grizzle of the jowls. */
 export const BOAR_COATS: Record<string, PeltCoat> = {
@@ -608,7 +628,7 @@ export class BeastBody extends SkinBody {
       const share = i === n - 1 ? 0.4 : 0.6 / (n - 1);
       B[this.neck[i]].rotation.set(this.carry[i] + (i === 0 ? nod + crop : 0) - this.lookPitch * share * (1 - graze), this.lookYaw * share * (1 - graze * 0.7), 0, 'YXZ');
     }
-    if (this.iJaw >= 0) B[this.iJaw].rotation.x = Math.max(graze * (0.1 + 0.1 * Math.sin(this.time * 9 + this.seed * 5)) + sstep(2.2, 3, g) * 0.16, act * 0.62, snarl * 0.2, howl * 0.34, fall * 0.22);
+    if (this.iJaw >= 0) B[this.iJaw].rotation.x = Math.max(graze * (0.1 + 0.1 * Math.sin(this.time * 9 + this.seed * 5)) + sstep(2.2, 3, g) * (K.pant ?? 0.16), act * 0.62, snarl * 0.2, howl * 0.34, fall * 0.22);
     // ears: toward what it looks at; flat back at a run; a flick now and then
     const flick = Math.max(0, Math.sin(this.time * 1.3 + this.seed * 40) - 0.93) * 6;
     this.ears.forEach((i, s) => {
@@ -854,7 +874,9 @@ export function makeBeast(files: BeastFiles, engine: Engine | null, coat?: BodyC
   return new BeastBody(files.file, engine, files.kind, coat, seed, files.more);
 }
 
-/** A sheep or a wolf: public/bodies/<name>.glb. */
-export async function loadBeast(name: 'sheep' | 'wolf', engine: Engine | null, coat?: BodyCoat, seed = 0): Promise<BeastBody> {
-  return makeBeast(await loadBeastFiles(name), engine, coat, seed);
+/** A sheep or a wolf: public/bodies/<name>.glb. A sheep given no coat wears a fleece of the flock's by her number. */
+export async function loadBeast(name: 'sheep' | 'wolf', engine: Engine | null, coat?: BodyCoat | PeltCoat | string, seed = 0): Promise<BeastBody> {
+  // (a fleece may be asked for by its name: the boards do)
+  const own = typeof coat === 'string' ? SHEEP_COATS[coat] : coat;
+  return makeBeast(await loadBeastFiles(name), engine, own ?? (name === 'sheep' ? sheepCoat(seed) : undefined), seed);
 }

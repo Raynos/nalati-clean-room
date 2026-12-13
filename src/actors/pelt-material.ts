@@ -18,6 +18,7 @@
 //   0.7 wet skin, 0.6 horn, 0.4 eye: r, g, b a colour, linear
 
 import * as THREE from 'three';
+import { pickQuality } from '../core/engine.ts';
 import { GLSL_COMMON, GLSL_LIGHT, GLSL_SHADOW, globalUniforms } from '../gfx/globals.ts';
 import type { BodyCoat } from './body-material.ts';
 
@@ -185,7 +186,8 @@ function flatMaps(): PeltMaps {
 const _maps = new Map<string, Promise<PeltMaps>>();
 const _furs = new Map<string, Promise<THREE.Texture>>();
 /**
- * A beast's maps: `<base><dir>/<dir>-n.webp`, `-c.webp` and the fur's locks, fetched once. The locks are
+ * A beast's maps: `<base><dir>/<dir>-n.webp`, `-c.webp` (on the phone `-n-512.webp`, `-c-512.webp`) and the fur's
+ * locks, fetched once. The locks are
  * `<dir>-f.webp`, or `<base><fur>.webp` where the body names a file it shares with other beasts: that one is fetched
  * and held once for all of them.
  */
@@ -205,6 +207,8 @@ export function loadPeltMaps(base: string, dir: string, fur?: string): Promise<P
       t.needsUpdate = true;
       return t;
     });
+    // the phone wears the relief and the coat at half size (512: a quarter of the memory); the locks are small already
+    const size = pickQuality().tier === 'phone' ? '-512' : '';
     const locks = fur ?? `${dir}/${dir}-f`;
     let f = _furs.get(locks);
     if (!f) {
@@ -212,7 +216,7 @@ export function loadPeltMaps(base: string, dir: string, fur?: string): Promise<P
       _furs.set(locks, f);
       f.catch(() => _furs.delete(locks));
     }
-    m = Promise.all([one(`${dir}/${dir}-n`, 4), one(`${dir}/${dir}-c`, 4), f]).then(([n, c, f]) => ({ n, c, f }));
+    m = Promise.all([one(`${dir}/${dir}-n${size}`, 4), one(`${dir}/${dir}-c${size}`, 4), f]).then(([n, c, f]) => ({ n, c, f }));
     _maps.set(dir, m);
     m.catch(() => _maps.delete(dir));
   }

@@ -301,22 +301,26 @@ def jaw(mk):
     # teeth. Lower: the canines, the cutting teeth between them, the cheek teeth. Upper: the same, hanging from the
     # muzzle's under side inside the lip.
     lower, upper = [], []
+    # a grazer (TEETH = 'grazer') has no fangs and no upper front teeth (she crops against a pad), and her cheek
+    # teeth are low
+    grazer = getattr(A, 'TEETH', '') == 'grazer'
     zc, topc, _, hwc = J[-1]
     ztip = zc + 0.004
     lip = lambda z: np.interp(z, [s[0][1] for s in A.HULL[-4:]], [s[1][0] for s in A.HULL[-4:]])
     width = lambda z: np.interp(z, [s[0][1] for s in A.HULL[-4:]], [s[2] for s in A.HULL[-4:]])
     for s in (1, -1):
-        lower.append(cone((s * hwc * 0.66, topc - 0.004, zc - 0.006), (s * hwc * 0.70, topc + 0.016, zc - 0.002), 0.0042))
         zu = zc - 0.022
         xu = min(width(zu) * 0.62, hwc * 0.84)
-        upper.append(cone((s * xu, lip(zu) + 0.010, zu), (s * xu * 1.03, lip(zu) - 0.012, zu + 0.003), 0.0048))
+        if not grazer:
+            lower.append(cone((s * hwc * 0.66, topc - 0.004, zc - 0.006), (s * hwc * 0.70, topc + 0.016, zc - 0.002), 0.0042))
+            upper.append(cone((s * xu, lip(zu) + 0.010, zu), (s * xu * 1.03, lip(zu) - 0.012, zu + 0.003), 0.0048))
         # cheek teeth: a run of small points each side, the largest near the corner of the mouth
         for k in range(5):
             t = k / 4
             z = J[1][0] + (J[3][0] - J[1][0]) * t + 0.01
             hw = np.interp(z, [j[0] for j in J], [j[3] for j in J])
             top = np.interp(z, [j[0] for j in J], [j[1] for j in J])
-            h = 0.009 - 0.004 * t
+            h = (0.009 - 0.004 * t) * (0.45 if grazer else 1.0)
             lower.append(cone((s * hw * 0.74, top - 0.004, z), (s * hw * 0.74, top + h - 0.002, z + 0.001), 0.0042, m=4, squash=1.7))
             zu = z + 0.008
             xu = min(width(zu) * 0.66, hw * 0.70)
@@ -325,7 +329,8 @@ def jaw(mk):
         x = (k - 2.5) * hwc * 0.22
         lower.append(cone((x, topc - 0.001, ztip - 0.002 - 0.004 * abs(k - 2.5) / 2.5), (x, topc + 0.007, ztip - 0.004 * abs(k - 2.5) / 2.5), 0.0022, m=4))
         zu = zc + 0.002
-        upper.append(cone((x * 1.25, lip(zu) + 0.003, zu - 0.004 * abs(k - 2.5) / 2.5), (x * 1.25, lip(zu) - 0.007, zu + 0.001 - 0.004 * abs(k - 2.5) / 2.5), 0.0026, m=4))
+        if not grazer:
+            upper.append(cone((x * 1.25, lip(zu) + 0.003, zu - 0.004 * abs(k - 2.5) / 2.5), (x * 1.25, lip(zu) - 0.007, zu + 0.001 - 0.004 * abs(k - 2.5) / 2.5), 0.0026, m=4))
     # a boar's tusks: the lower ones stand up out of the jaw past the lip, the upper ones curl out over them
     for base, tip, r in getattr(A, 'TUSKS', {}).get('lower', ()):
         for s in (1, -1):

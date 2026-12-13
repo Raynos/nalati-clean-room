@@ -16,7 +16,16 @@ window.BEASTSHOT = {
   /** a beast of `def` at (x, z), heading `yaw`; the one before it leaves */
   put(def, x, z, yaw) {
     const G = window.__game, V = G.combat.views;
-    if (this.a) V.remove(this.a);
+    if (this.m) G.cast.remove(this.m);
+    this.m = null;
+    if (this.a && !this.a.cast) V.remove(this.a);
+    if (def.cast) {
+      // no enemy but one of the cast's animals (the flock's sheep): the cast draws it, by the body its job wears
+      const a = this.a = { id: 900000 + this.n++, cast: true, def: { scale: 1, ...def }, x, y: G.world.ground(x, z), z, yaw, pose: 'idle' };
+      this.speed = 0;
+      void G.cast.beast(def.cast, { x, z, yaw }, def.look, 0.5).then((m) => { if (this.a === a) this.m = m; else G.cast.remove(m); });
+      return { by: 'nothing' };
+    }
     this.a = {
       id: 900000 + this.n++, def: { name: 'beast', tier: 'normal', level: 1, ...def }, x, y: G.world.ground(x, z), z, yaw,
       pose: 'idle', poseT: 0, poseDur: 0, alive: true, hidden: false, mounted: false,
@@ -25,9 +34,32 @@ window.BEASTSHOT = {
     V.add(this.a);
     return this.drawn();
   },
+  /**
+   * A flock: `n` of the cast's sheep in a loose group round (x, z), each in the fleece its own number gives it (as the
+   * job's flock is made: flock-job.ts), most with their heads down. The lens is set on their middle by aim().
+   */
+  flock(n, x, z, yaw) {
+    const G = window.__game;
+    this.put({ cast: 'sheep', look: undefined, scale: 1 }, x, z, yaw);
+    this.others = [];
+    let r = 7;
+    const rnd = () => (r = (r * 16807) % 2147483647) / 2147483647;
+    for (let i = 1; i < n; i++) {
+      const t = rnd() * Math.PI * 2, d = 1.2 + Math.sqrt(rnd()) * 4.2;
+      const at = { x: x + Math.sin(t) * d, z: z + Math.cos(t) * d * 0.7, yaw: yaw + (rnd() - 0.5) * 2.4 };
+      const graze = rnd() < 0.7 ? 1 : 0;
+      void G.cast.beast('sheep', at, undefined, i * 0.31 + 0.5).then((m) => { m.graze = graze; m.alert = graze ? 0 : 0.6; this.others.push(m); });
+    }
+    return n;
+  },
   /** what it shows from now: a pose of the game's, how far through it (0..1), how fast it goes over the ground, m/s */
   show(pose, through, speed, alive) {
     const a = this.a;
+    if (a.cast) {
+      a.pose = pose;
+      this.speed = speed || 0;
+      return;
+    }
     a.pose = pose;
     a.poseDur = 1;
     a.poseT = through;
@@ -41,6 +73,13 @@ window.BEASTSHOT = {
     a.x += Math.sin(a.yaw) * this.speed / 60;
     a.z += Math.cos(a.yaw) * this.speed / 60;
     a.y = G.world.ground(a.x, a.z);
+    if (this.m) {
+      const m = this.m, to = (v, t) => v + (t - v) * 0.08;
+      m.x = a.x; m.z = a.z; m.yaw = a.yaw;
+      m.graze = to(m.graze, a.pose === 'graze' ? 1 : 0);
+      m.alert = to(m.alert, a.pose === 'alert' ? 1 : 0);
+      m.lie = to(m.lie, a.pose === 'sleep' ? 1 : 0);
+    }
   },
   /** the lens `dist` m from its middle, `eye` m over the ground, `bearing` rad round from its nose (to its right) */
   aim(dist, eye, bearing, fov, at) {
@@ -60,6 +99,10 @@ window.BEASTSHOT = {
   },
   /** how it is drawn: by its own body (and which level, of how many triangles) or as V1 drew it */
   drawn() {
+    if (this.a.cast) {
+      const b = this.m && this.m.body;
+      return b ? { by: 'body', level: b.level, triangles: b.counts[b.level] ?? b.triangles, scale: 1 } : { by: 'nothing' };
+    }
     const v = window.__game.combat.views.views.get(this.a.id);
     if (!v) return { by: 'nothing' };
     if (v.body) return { by: 'body', level: v.body.level, triangles: v.body.counts[v.body.level] ?? v.body.triangles, scale: v.scale };
