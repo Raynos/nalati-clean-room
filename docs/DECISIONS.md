@@ -4724,3 +4724,24 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
   - Not done: Sarybai kneeling and the plaques laid at the door;
     Karabas's walk and blows at the door; the companions on foot
     have no walk; built in code, not in Blender.
+- 2026-12-13, order 8.9b, the gameplay half (story lane; 225dc15):
+  a rider at each gate turns you back with a line of his own.
+  - src/play/gates.ts: Rakhimzhan (South Road), Old Tursyn (Pass of
+    Winds), Zhaksylyk (Kings Road), Bekzat (Wolf Road). Each stands
+    on the road at his gate. Read along the road, not as a circle:
+    within 16 m of the gate (and 30 m of the road) he rides out to
+    you, up to 6 m and never nearer than 4 m, and faces you; within
+    8 m he says his line in a banner, once, until you have been
+    40 m back in. At the map's edge by a gate the 25 s edge word is
+    his; elsewhere it is V1's.
+  - Why along the road: the game begins at the ford, 18 m inside
+    the South Road's gate. A circle would have turned every new
+    game back at its first step.
+  - Drawn as a placeholder: the far-rider's body on a cast horse.
+    His look and the place boards are the graphics lane's.
+  - Proof: tests/gates.test.ts (4); in the browser at the ford
+    nothing is said, and at 239 on the South Road and 238 on the
+    Kings Road each man's banner came and his body stood on the
+    road facing the rider.
+  - Not done: the raider spawn gate_shora (226, -12) stands beside
+    the Kings Road's man and attacks there; the men do not fight.
