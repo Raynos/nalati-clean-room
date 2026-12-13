@@ -1,7 +1,7 @@
 #!/bin/bash
 # The zone's rocks, cliffs and scree, built: Blender makes them from tools/rocks/blender/rocks.py into
-# public/rocks/rocks.bin (the middle and far builds, every tier) and public/rocks/rocks-near.bin (the full builds,
-# the desktop only).
+# public/rocks/rocks.bin (the rocks' middle and far builds, before the title), public/rocks/cliffs.bin (the cliffs',
+# scree's and tuft's, after it) and public/rocks/rocks-near.bin (the full builds, the desktop only).
 #   tools/rocks/build.sh            (the game's file)
 #   tools/rocks/build.sh --look     (and a still of them, tools/rocks/build/rocks.png)
 set -e

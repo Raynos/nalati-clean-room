@@ -19,8 +19,9 @@
 # `marks`), where the game sets a tuft of grass.
 # The tuft: a few blades, colour a 0 (the game paints it as grass; r the light at the blade, g how far up it).
 # The scree: two patches of loose stones (4 m across), lying on y 0, for the slopes under the rock.
-# The near level of every piece goes into its own file (rocks-near.bin beside rocks.bin): only the desktop draws
-# it (the load budget, docs/FEEL.md).
+# The files (the load budget, docs/FEEL.md): rocks.bin, the rocks' middle and far builds, which the world waits for;
+# cliffs.bin, the walls', the scree's and the tuft's, and the ledges' marks, fetched after the title; rocks-near.bin,
+# every piece's near build, which only the desktop fetches.
 import json
 import math
 import os
@@ -456,8 +457,11 @@ def write_file(path, meshes, marks=None):
 
 
 def write(meshes, marks):
-    # the near level, which only the desktop draws, in a file of its own
-    write_file(OUT, [m for m in meshes if m[1] != 'near'], marks)
+    # the rocks the world waits for; the cliffs, the scree and the ledges' tuft, which come after the title (the load
+    # budget, docs/FEEL.md); and the near level, which only the desktop draws, in a file of its own
+    cliffy = lambda n: n.startswith('cliff') or n.startswith('scree') or n == 'tuft'
+    write_file(OUT, [m for m in meshes if m[1] != 'near' and not cliffy(m[0])])
+    write_file(OUT.replace('rocks.bin', 'cliffs.bin'), [m for m in meshes if m[1] != 'near' and cliffy(m[0])], marks)
     write_file(OUT.replace('.bin', '-near.bin'), [m for m in meshes if m[1] == 'near'])
 
 

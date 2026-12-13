@@ -7,9 +7,10 @@
 //
 // Where they stand: the boulders and the talus are the flora's (src/world/flora.ts, its rock scatter); the outcrops,
 // runs of blocks standing out of the zone's rock walls (5.6), are placed here (outcrops); the cliffs over 60 degrees
-// and the scree below the rock are src/world/cliffs.ts's (5.13), from the same file.
-// The file is two: rocks.bin, the middle and far builds and the ledges' marks, which every tier loads; and
-// rocks-near.bin, the full builds, which only the desktop fetches (the phone draws no near rock).
+// and the scree below the rock are src/world/cliffs.ts's (5.13), from cliffs.bin (after the title).
+// The file is three: rocks.bin, the rocks' middle and far builds, which the world waits for; cliffs.bin, the cliffs',
+// the scree's and the ledges' tuft's, and the ledges' marks, fetched once the world is built (off the title's path);
+// and rocks-near.bin, the full builds, which only the desktop fetches (the phone draws no near rock).
 
 import * as THREE from 'three';
 import { GLSL_COMMON, GLSL_LIGHT, GLSL_SHADOW, globalUniforms } from '../gfx/globals.ts';
@@ -74,11 +75,27 @@ export function parseRocks(buf: ArrayBuffer, into?: RockKit): RockKit {
  * Fetch the rocks (public/rocks/rocks.bin) before the world is built, and on the desktop their full builds
  * (rocks-near.bin). Without the full builds a piece's near level is its middle one.
  */
+const get = (f: string): Promise<ArrayBuffer | null> =>
+  fetch(`${import.meta.env?.BASE_URL ?? '/'}rocks/${f}`)
+    .then((res) => (res.ok ? res.arrayBuffer() : null))
+    .catch(() => null);
+
+let cliffLoading: Promise<RockKit | null> | null = null;
+
+/** The cliffs, the scree and the tuft (public/rocks/cliffs.bin), into the kit: after the world is built. */
+export function loadCliffKit(): Promise<RockKit | null> {
+  cliffLoading ??= Promise.all([loadRockKit(), get('cliffs.bin')])
+    .then(([k, buf]) => {
+      if (!k || !buf) return null;
+      parseRocks(buf, k);
+      for (const lv of Object.values(k)) if (lv && !lv.near) lv.near = lv.mid;
+      return k;
+    })
+    .catch(() => null);
+  return cliffLoading;
+}
+
 export function loadRockKit(near = typeof location === 'undefined' || pickQuality().tier !== 'phone'): Promise<RockKit | null> {
-  const get = (f: string): Promise<ArrayBuffer | null> =>
-    fetch(`${import.meta.env?.BASE_URL ?? '/'}rocks/${f}`)
-      .then((res) => (res.ok ? res.arrayBuffer() : null))
-      .catch(() => null);
   loading ??= Promise.all([get('rocks.bin'), near ? get('rocks-near.bin') : Promise.resolve(null)])
     .then(([buf, nearBuf]) => {
       if (!buf) return null;

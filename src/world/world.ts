@@ -12,7 +12,7 @@ import { Flora } from './flora.ts';
 import { Props } from './props.ts';
 import { Press } from './press.ts';
 import { HAND } from '../gfx/hand.ts';
-import { loadRockKit } from './rocks.ts';
+import { loadCliffKit, loadRockKit } from './rocks.ts';
 import { loadTrees } from './trees.ts';
 import { loadCampKit } from './camp-kit.ts';
 import { Bushes, loadBushKit } from './bushes.ts';
@@ -26,7 +26,9 @@ export class World {
   readonly flora: Flora;
   readonly props: Props;
   readonly bushes: Bushes;
-  readonly cliffs: Cliffs;
+  /** (built when their file is in, after the title: src/world/rocks.ts loadCliffKit) */
+  cliffs: Cliffs | null = null;
+  private surfaceOn = true;
   readonly terrain: ReturnType<typeof buildTerrain>;
   private surf: SurfaceSample = newSurface();
   private pushN = 0;
@@ -45,9 +47,14 @@ export class World {
     engine.scene.add(this.water.group);
     this.flora = new Flora(zone, engine);
     engine.scene.add(this.flora.group);
-    // the cliffs (faces over 52 degrees) and the scree below the rock (src/world/cliffs.ts), off the ways
-    this.cliffs = new Cliffs(zone, engine, (x, z) => zone.roadDistAt(x, z) < 5 || nearPad(x, z, 2) || nearLedgeTrack(x, z, 5.5) || skyRideDist(x, z) < 5 || nearCorner(x, z, 2), { top: this.water.fallTop, foot: this.water.fallFoot });
-    engine.scene.add(this.cliffs.group);
+    // the cliffs (faces over 52 degrees) and the scree below the rock (src/world/cliffs.ts), off the ways; their file
+    // comes after the title
+    void loadCliffKit().then((k) => {
+      if (!k) return;
+      this.cliffs = new Cliffs(zone, engine, (x, z) => zone.roadDistAt(x, z) < 5 || nearPad(x, z, 2) || nearLedgeTrack(x, z, 5.5) || skyRideDist(x, z) < 5 || nearCorner(x, z, 2), { top: this.water.fallTop, foot: this.water.fallFoot });
+      this.cliffs.group.visible = this.surfaceOn;
+      engine.scene.add(this.cliffs.group);
+    });
     this.props = new Props(zone, engine);
     engine.scene.add(this.props.group);
     // the bushes and the wood's floor, clear of the trunks (src/world/bushes.ts)
@@ -63,7 +70,8 @@ export class World {
     this.grass.group.visible = on;
     this.water.group.visible = on;
     this.flora.group.visible = on;
-    this.cliffs.group.visible = on;
+    this.surfaceOn = on;
+    if (this.cliffs) this.cliffs.group.visible = on;
     this.props.group.visible = on;
     this.bushes.group.visible = on;
   }
@@ -128,7 +136,7 @@ export class World {
     this.grass.update(cam);
     this.pressed?.update(dt, cam.position.x, cam.position.z);
     this.flora.update(cam.position);
-    this.cliffs.update(cam.position);
+    this.cliffs?.update(cam.position);
     this.bushes.update(cam);
     this.props.update(dt);
     for (let i = this.pushN; i < 4; i++) (G.uPushers.value[i] as THREE.Vector4).set(0, -9999, 0, 0.001);
