@@ -219,7 +219,8 @@ void main() {
   // (soft, so its fill is the light's grey, and held back: the white of an eye in shade is no bluer or brighter
   // than the skin about it)
   s.wrap = 0.5;
-  s.rough = 0.4;
+  // (the iris is matt in its map: the eye's catch of light is the cornea's, over it, not a shine on the iris)
+  s.rough = max(0.4, rough);
   s.ao *= 0.55;
 #else
   s.wrap = 0.2;
@@ -266,7 +267,8 @@ void main() {
   {
     vec3 T = figStrand(Ng, vWorld, vUv);
     float th = dot(T, H);
-    col += min(alb, vec3(0.1)) * uSunColor * (pow(sqrt(max(1.0 - th * th, 0.0)), 60.0) * 1.6 * smoothstep(0.0, 0.3, key));
+    // (a band of light across the strands, in the hair's own colour and a little of the sun's: dark hair has it too)
+    col += (min(alb, vec3(0.12)) * 1.5 + vec3(0.002)) * uSunColor * (pow(sqrt(max(1.0 - th * th, 0.0)), 48.0) * 1.6 * smoothstep(0.0, 0.3, key));
   }
 #endif
 #if FIG_KIND == EYE
