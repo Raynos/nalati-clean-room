@@ -291,3 +291,19 @@ line once written. Approaches are named here before their first try.
   now, first, and ship 1 runs again after it. Risk filed: any change
   that draws differently reshuffles every seed, so swarm lines will
   move until the snags are gone.
+- 2026-12-13 · 2.1e · The snags are fixed in the controller, not in the
+  watch and not in the bot (core-fix lane; the approach, named before
+  its first try). Every wedge in the swarm is one fault: on ground
+  steeper than the controller stands on, the push up is refused, the
+  way down is refused by the horse's own brink sense, and nothing
+  slides, so a held stick goes nowhere with no footing. So: ground too
+  steep to stand on slides the body down it, on foot and mounted (7.17
+  asks it; 2.2a adds the roll and the cost); the stick cannot push up
+  it and no enemy's body holds a sliding rider. The horse looks ahead,
+  by his length, for a rise he cannot stand on and a gap under his
+  width, and holds as he does at a brink. A trunk never holds a horse
+  already inside it. The horse is mounted only where his body fits (the
+  burial at (36,1,98) is the death respawn standing him in the camp
+  fire's log seat). Judged by the stuck scan, a ride at every snag
+  place under the unstuck watch, 7.11's gap test, and a quick swarm
+  with no rescue.
