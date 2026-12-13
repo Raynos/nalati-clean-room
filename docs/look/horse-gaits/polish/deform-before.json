@@ -1,0 +1,844 @@
+{
+ "limits": {
+  "stretchJoint": 0.25,
+  "squashJoint": 0.25,
+  "stretchBone": 0.08,
+  "squashBone": 0.08,
+  "radius": 0.9,
+  "jerkBone": 0.5,
+  "jerkJoint": 2.5,
+  "pop": 30,
+  "anglePop": 0.3
+ },
+ "frames": 129,
+ "lines": [
+  {
+   "region": "left fore, withers to blade",
+   "joint": true,
+   "verts": 77,
+   "stretch": 0.4318622322499235,
+   "squash": 0.22968961170637636,
+   "stretch99": 0.35874641430334653,
+   "squash99": 0.17295364676815872,
+   "radius": 0.9003877425538006,
+   "jerk": 2.5890000313114854,
+   "pop": 1641.8968650787924,
+   "anglePop": 6.200412075512869,
+   "fails": [
+    "stretch",
+    "skin jerk",
+    "pop",
+    "angle pop"
+   ]
+  },
+  {
+   "region": "left fore, shoulder",
+   "joint": false,
+   "verts": 19,
+   "stretch": 0.0000013411025154841383,
+   "squash": 0.0000012513378565559563,
+   "stretch99": 0.0000010795119667061925,
+   "squash99": 0.000001030885195985043,
+   "radius": 1,
+   "jerk": 0.00019245730866625143,
+   "pop": 2057.1926401261303,
+   "anglePop": 0,
+   "fails": [
+    "pop"
+   ]
+  },
+  {
+   "region": "left fore, point of shoulder",
+   "joint": true,
+   "verts": 57,
+   "stretch": 0.6521305606073746,
+   "squash": 0.9334519759045905,
+   "stretch99": 0.5432333134292562,
+   "squash99": 0.7808885245487331,
+   "radius": 0.8157118973034893,
+   "jerk": 14.860261410948747,
+   "pop": 69173.09085370875,
+   "anglePop": 282.994268570195,
+   "fails": [
+    "stretch",
+    "squash",
+    "radius",
+    "skin jerk",
+    "pop",
+    "angle pop"
+   ]
+  },
+  {
+   "region": "left fore, upper arm",
+   "joint": false,
+   "verts": 19,
+   "stretch": 0.000001536991214079464,
+   "squash": 0.0000014811179995799506,
+   "stretch99": 0.000001086918171688822,
+   "squash99": 0.0000010817348830016726,
+   "radius": 1,
+   "jerk": 0.00016660004686562638,
+   "pop": 94226.00525532042,
+   "anglePop": 0,
+   "fails": [
+    "pop"
+   ]
+  },
+  {
+   "region": "left fore, elbow",
+   "joint": true,
+   "verts": 57,
+   "stretch": 0.45466838850226354,
+   "squash": 0.7752713695098636,
+   "stretch99": 0.3913689411589185,
+   "squash99": 0.6568088752173409,
+   "radius": 0.7942095171470105,
+   "jerk": 8.850785223245058,
+   "pop": 90712.57094380155,
+   "anglePop": 414.4804753125585,
+   "fails": [
+    "stretch",
+    "squash",
+    "radius",
+    "skin jerk",
+    "pop",
+    "angle pop"
+   ]
+  },
+  {
+   "region": "left fore, forearm",
+   "joint": false,
+   "verts": 114,
+   "stretch": 0.14370009208797963,
+   "squash": 0.05624943285255746,
+   "stretch99": 0.10638974378616073,
+   "squash99": 0.030777969447032927,
+   "radius": 1,
+   "jerk": 0.37109744212196394,
+   "pop": 72809.02581472565,
+   "anglePop": 0,
+   "fails": [
+    "stretch",
+    "pop"
+   ]
+  },
+  {
+   "region": "left fore, knee",
+   "joint": true,
+   "verts": 76,
+   "stretch": 0.3140733566582392,
+   "squash": 0.37147861414094574,
+   "stretch99": 0.2494221294906338,
+   "squash99": 0.28953823173551485,
+   "radius": 0.9601294986192194,
+   "jerk": 2.781243840128983,
+   "pop": 40767.93329978274,
+   "anglePop": 135.2745066114272,
+   "fails": [
+    "stretch",
+    "squash",
+    "skin jerk",
+    "pop",
+    "angle pop"
+   ]
+  },
+  {
+   "region": "left fore, cannon",
+   "joint": false,
+   "verts": 114,
+   "stretch": 0.12975256336197138,
+   "squash": 0.10727567505108482,
+   "stretch99": 0.10728583933782976,
+   "squash99": 0.07477559762626407,
+   "radius": 1,
+   "jerk": 0.7033676323690696,
+   "pop": 33632.43354003101,
+   "anglePop": 0,
+   "fails": [
+    "stretch",
+    "squash",
+    "skin jerk",
+    "pop"
+   ]
+  },
+  {
+   "region": "left fore, fetlock",
+   "joint": true,
+   "verts": 76,
+   "stretch": 0.2762753271731482,
+   "squash": 0.33237789137634455,
+   "stretch99": 0.20162811625914867,
+   "squash99": 0.2312090660723206,
+   "radius": 0.9584404568998768,
+   "jerk": 1.2047904268130019,
+   "pop": 26658.244961196622,
+   "anglePop": 78.7759780999051,
+   "fails": [
+    "stretch",
+    "squash",
+    "pop",
+    "angle pop"
+   ]
+  },
+  {
+   "region": "left fore, pastern",
+   "joint": false,
+   "verts": 57,
+   "stretch": 0.07320844012589567,
+   "squash": 0.051466919855562177,
+   "stretch99": 0.05083480055746814,
+   "squash99": 0.036699140277441034,
+   "radius": 1,
+   "jerk": 0.33248653735415035,
+   "pop": 25253.654996606045,
+   "anglePop": 0,
+   "fails": [
+    "pop"
+   ]
+  },
+  {
+   "region": "left hind, croup to hip",
+   "joint": true,
+   "verts": 72,
+   "stretch": 0.5864248297512136,
+   "squash": 0.2668901527806915,
+   "stretch99": 0.3073982445836654,
+   "squash99": 0.17974932840654478,
+   "radius": 0.9973976558719859,
+   "jerk": 1.070893967449047,
+   "pop": 7213.4386116854685,
+   "anglePop": 8.803624496067641e-11,
+   "fails": [
+    "stretch",
+    "squash",
+    "pop"
+   ]
+  },
+  {
+   "region": "left hind, haunch",
+   "joint": false,
+   "verts": 4,
+   "stretch": 0.011349447081774988,
+   "squash": 0.006667543688165911,
+   "stretch99": 0.011331085792137152,
+   "squash99": 0.00666662858704592,
+   "radius": 1,
+   "jerk": 2.8259967429503585,
+   "pop": 3930.1731586985593,
+   "anglePop": 0,
+   "fails": [
+    "skin jerk",
+    "pop"
+   ]
+  },
+  {
+   "region": "left hind, hip joint",
+   "joint": true,
+   "verts": 89,
+   "stretch": 0.9098344194961265,
+   "squash": 0.6019100699187383,
+   "stretch99": 0.7052248213659646,
+   "squash99": 0.49712582283367857,
+   "radius": 0.9412804137289408,
+   "jerk": 7.308210288769125,
+   "pop": 35230.84394390125,
+   "anglePop": 135.96147222398693,
+   "fails": [
+    "stretch",
+    "squash",
+    "skin jerk",
+    "pop",
+    "angle pop"
+   ]
+  },
+  {
+   "region": "left hind, thigh",
+   "joint": false,
+   "verts": 18,
+   "stretch": 0.13235702405389893,
+   "squash": 0.10847709006412998,
+   "stretch99": 0.10948048154719059,
+   "squash99": 0.096212870745772,
+   "radius": 1,
+   "jerk": 1.964131989143929,
+   "pop": 50896.755234393546,
+   "anglePop": 0,
+   "fails": [
+    "stretch",
+    "squash",
+    "skin jerk",
+    "pop"
+   ]
+  },
+  {
+   "region": "left hind, stifle",
+   "joint": true,
+   "verts": 76,
+   "stretch": 1.1942607738992757,
+   "squash": 0.4835349597208628,
+   "stretch99": 1.0440862930809924,
+   "squash99": 0.35004641574586104,
+   "radius": 0.9429426298538219,
+   "jerk": 14.696941090733166,
+   "pop": 52507.027859516726,
+   "anglePop": 344.5689927928907,
+   "fails": [
+    "stretch",
+    "squash",
+    "skin jerk",
+    "pop",
+    "angle pop"
+   ]
+  },
+  {
+   "region": "left hind, gaskin",
+   "joint": false,
+   "verts": 95,
+   "stretch": 0.1944569900854607,
+   "squash": 0.1372439111826551,
+   "stretch99": 0.1084968279478642,
+   "squash99": 0.08136345273361623,
+   "radius": 1,
+   "jerk": 1.2281912859104982,
+   "pop": 63665.0948920327,
+   "anglePop": 0,
+   "fails": [
+    "stretch",
+    "squash",
+    "skin jerk",
+    "pop"
+   ]
+  },
+  {
+   "region": "left hind, hock",
+   "joint": true,
+   "verts": 76,
+   "stretch": 0.31717693904888433,
+   "squash": 0.48489582071236037,
+   "stretch99": 0.2819906409156143,
+   "squash99": 0.3615873062041167,
+   "radius": 0.8999600182512651,
+   "jerk": 4.372720431484864,
+   "pop": 64871.0485734079,
+   "anglePop": 343.9009349071049,
+   "fails": [
+    "stretch",
+    "squash",
+    "radius",
+    "skin jerk",
+    "pop",
+    "angle pop"
+   ]
+  },
+  {
+   "region": "left hind, cannon",
+   "joint": false,
+   "verts": 133,
+   "stretch": 0.26243495576520504,
+   "squash": 0.189272728725293,
+   "stretch99": 0.18489490151502896,
+   "squash99": 0.11798517287126353,
+   "radius": 1,
+   "jerk": 0.66966571405735,
+   "pop": 51549.52565402117,
+   "anglePop": 0,
+   "fails": [
+    "stretch",
+    "squash",
+    "skin jerk",
+    "pop"
+   ]
+  },
+  {
+   "region": "left hind, fetlock",
+   "joint": true,
+   "verts": 76,
+   "stretch": 0.3088293198591705,
+   "squash": 0.36776776442006887,
+   "stretch99": 0.2553016900844225,
+   "squash99": 0.2975286725685603,
+   "radius": 0.9476653001279418,
+   "jerk": 1.6725166621857013,
+   "pop": 22199.78431642578,
+   "anglePop": 146.83322075972885,
+   "fails": [
+    "stretch",
+    "squash",
+    "pop",
+    "angle pop"
+   ]
+  },
+  {
+   "region": "left hind, pastern",
+   "joint": false,
+   "verts": 57,
+   "stretch": 0.06494111504920852,
+   "squash": 0.052843248037024004,
+   "stretch99": 0.05361067511391182,
+   "squash99": 0.04289302359879066,
+   "radius": 1,
+   "jerk": 0.4377738879885441,
+   "pop": 16551.048900297075,
+   "anglePop": 0,
+   "fails": [
+    "pop"
+   ]
+  },
+  {
+   "region": "right fore, withers to blade",
+   "joint": true,
+   "verts": 77,
+   "stretch": 0.43548987085403734,
+   "squash": 0.22967482184928656,
+   "stretch99": 0.3539295455021918,
+   "squash99": 0.1725883702610963,
+   "radius": 0.9001485629283205,
+   "jerk": 3.663833747475271,
+   "pop": 862.8449270740673,
+   "anglePop": 8.40316681160397,
+   "fails": [
+    "stretch",
+    "skin jerk",
+    "pop",
+    "angle pop"
+   ]
+  },
+  {
+   "region": "right fore, shoulder",
+   "joint": false,
+   "verts": 19,
+   "stretch": 0.0000014867715594224507,
+   "squash": 0.0000012304773576721217,
+   "stretch99": 0.000001042119748717596,
+   "squash99": 0.000001023263634492011,
+   "radius": 1,
+   "jerk": 0.00019543577332222813,
+   "pop": 1080.95774949218,
+   "anglePop": 0,
+   "fails": [
+    "pop"
+   ]
+  },
+  {
+   "region": "right fore, point of shoulder",
+   "joint": true,
+   "verts": 57,
+   "stretch": 1.0109012865124152,
+   "squash": 0.8951446848297473,
+   "stretch99": 0.573214901492402,
+   "squash99": 0.7695999831905045,
+   "radius": 0.8588830825284371,
+   "jerk": 26.7439453783311,
+   "pop": 62639.13624958889,
+   "anglePop": 260.21766118534134,
+   "fails": [
+    "stretch",
+    "squash",
+    "radius",
+    "skin jerk",
+    "pop",
+    "angle pop"
+   ]
+  },
+  {
+   "region": "right fore, upper arm",
+   "joint": false,
+   "verts": 19,
+   "stretch": 0.0000013143720838382222,
+   "squash": 0.0000013765498435569512,
+   "stretch99": 0.0000010719227481192917,
+   "squash99": 0.000001090396662406512,
+   "radius": 1,
+   "jerk": 0.0001501712528671799,
+   "pop": 85532.5676355115,
+   "anglePop": 0,
+   "fails": [
+    "pop"
+   ]
+  },
+  {
+   "region": "right fore, elbow",
+   "joint": true,
+   "verts": 57,
+   "stretch": 0.6213028814136909,
+   "squash": 0.7515900611964555,
+   "stretch99": 0.39705440977864925,
+   "squash99": 0.623092162004508,
+   "radius": 0.801911383782556,
+   "jerk": 18.305675655764706,
+   "pop": 82173.54264552762,
+   "anglePop": 388.89568679441487,
+   "fails": [
+    "stretch",
+    "squash",
+    "radius",
+    "skin jerk",
+    "pop",
+    "angle pop"
+   ]
+  },
+  {
+   "region": "right fore, forearm",
+   "joint": false,
+   "verts": 114,
+   "stretch": 0.17901643441388182,
+   "squash": 0.05664032036801869,
+   "stretch99": 0.134276452790548,
+   "squash99": 0.03062977278031087,
+   "radius": 1,
+   "jerk": 0.6092895367411582,
+   "pop": 65702.78076223437,
+   "anglePop": 0,
+   "fails": [
+    "stretch",
+    "skin jerk",
+    "pop"
+   ]
+  },
+  {
+   "region": "right fore, knee",
+   "joint": true,
+   "verts": 76,
+   "stretch": 0.3619282272455615,
+   "squash": 0.45641802104783535,
+   "stretch99": 0.2869117395875729,
+   "squash99": 0.35590692629003096,
+   "radius": 0.9446581748425873,
+   "jerk": 2.3831319549855436,
+   "pop": 36447.89763033245,
+   "anglePop": 202.85886943745982,
+   "fails": [
+    "stretch",
+    "squash",
+    "pop",
+    "angle pop"
+   ]
+  },
+  {
+   "region": "right fore, cannon",
+   "joint": false,
+   "verts": 114,
+   "stretch": 0.14891021962198447,
+   "squash": 0.126194300317516,
+   "stretch99": 0.12169273642274847,
+   "squash99": 0.08923827654794758,
+   "radius": 1,
+   "jerk": 0.8445870627696707,
+   "pop": 32047.7774220187,
+   "anglePop": 0,
+   "fails": [
+    "stretch",
+    "squash",
+    "skin jerk",
+    "pop"
+   ]
+  },
+  {
+   "region": "right fore, fetlock",
+   "joint": true,
+   "verts": 76,
+   "stretch": 0.2677820762497831,
+   "squash": 0.31954969669809963,
+   "stretch99": 0.19304020054337423,
+   "squash99": 0.2179971505407109,
+   "radius": 0.9571032545421992,
+   "jerk": 3.2336381434888333,
+   "pop": 19355.48610481326,
+   "anglePop": 137.8771162034675,
+   "fails": [
+    "stretch",
+    "squash",
+    "skin jerk",
+    "pop",
+    "angle pop"
+   ]
+  },
+  {
+   "region": "right fore, pastern",
+   "joint": false,
+   "verts": 57,
+   "stretch": 0.0700430502557674,
+   "squash": 0.0496160137242454,
+   "stretch99": 0.046830027766811444,
+   "squash99": 0.03361929511894812,
+   "radius": 1,
+   "jerk": 0.9051127848331402,
+   "pop": 18813.66200037511,
+   "anglePop": 0,
+   "fails": [
+    "skin jerk",
+    "pop"
+   ]
+  },
+  {
+   "region": "right hind, croup to hip",
+   "joint": true,
+   "verts": 72,
+   "stretch": 0.5913919506701941,
+   "squash": 0.26990897451676354,
+   "stretch99": 0.2951853284081314,
+   "squash99": 0.17686693459219738,
+   "radius": 0.9974773093319121,
+   "jerk": 0.8924272928660025,
+   "pop": 988.3289419575585,
+   "anglePop": 8.803624496067641e-11,
+   "fails": [
+    "stretch",
+    "squash",
+    "pop"
+   ]
+  },
+  {
+   "region": "right hind, haunch",
+   "joint": false,
+   "verts": 4,
+   "stretch": 0.01143543060335328,
+   "squash": 0.006197251857800623,
+   "stretch99": 0.01141329691835491,
+   "squash99": 0.006187871365599729,
+   "radius": 1,
+   "jerk": 1.8494024506183195,
+   "pop": 1407.8927861546038,
+   "anglePop": 0,
+   "fails": [
+    "skin jerk",
+    "pop"
+   ]
+  },
+  {
+   "region": "right hind, hip joint",
+   "joint": true,
+   "verts": 89,
+   "stretch": 0.9167371593675686,
+   "squash": 0.5560092233207077,
+   "stretch99": 0.6930549190466118,
+   "squash99": 0.4831767566595351,
+   "radius": 0.9473870583533185,
+   "jerk": 5.25003430412147,
+   "pop": 3571.913215976164,
+   "anglePop": 13.897139878378795,
+   "fails": [
+    "stretch",
+    "squash",
+    "skin jerk",
+    "pop",
+    "angle pop"
+   ]
+  },
+  {
+   "region": "right hind, thigh",
+   "joint": false,
+   "verts": 18,
+   "stretch": 0.13366022080496842,
+   "squash": 0.11416007451179921,
+   "stretch99": 0.11876603865052981,
+   "squash99": 0.09468253849143748,
+   "radius": 1,
+   "jerk": 1.4119656317977283,
+   "pop": 4875.70489703267,
+   "anglePop": 0,
+   "fails": [
+    "stretch",
+    "squash",
+    "skin jerk",
+    "pop"
+   ]
+  },
+  {
+   "region": "right hind, stifle",
+   "joint": true,
+   "verts": 76,
+   "stretch": 1.1826418907325666,
+   "squash": 0.5624436028578306,
+   "stretch99": 1.0094161142715405,
+   "squash99": 0.42460882353125073,
+   "radius": 0.9260646674008219,
+   "jerk": 12.266290631520903,
+   "pop": 10846.585957417745,
+   "anglePop": 49.46072972308613,
+   "fails": [
+    "stretch",
+    "squash",
+    "skin jerk",
+    "pop",
+    "angle pop"
+   ]
+  },
+  {
+   "region": "right hind, gaskin",
+   "joint": false,
+   "verts": 95,
+   "stretch": 0.19359435680941606,
+   "squash": 0.1367598325775391,
+   "stretch99": 0.1083958534221865,
+   "squash99": 0.07887135352888297,
+   "radius": 1,
+   "jerk": 1.335366548178986,
+   "pop": 16596.685348256735,
+   "anglePop": 0,
+   "fails": [
+    "stretch",
+    "squash",
+    "skin jerk",
+    "pop"
+   ]
+  },
+  {
+   "region": "right hind, hock",
+   "joint": true,
+   "verts": 76,
+   "stretch": 0.316611450786628,
+   "squash": 0.48271798716642533,
+   "stretch99": 0.287904425482129,
+   "squash99": 0.334066171152152,
+   "radius": 0.8902218502534106,
+   "jerk": 4.5016277059540455,
+   "pop": 17154.94397883366,
+   "anglePop": 49.71130874577196,
+   "fails": [
+    "stretch",
+    "squash",
+    "radius",
+    "skin jerk",
+    "pop",
+    "angle pop"
+   ]
+  },
+  {
+   "region": "right hind, cannon",
+   "joint": false,
+   "verts": 133,
+   "stretch": 0.26138368317883853,
+   "squash": 0.18882328248060254,
+   "stretch99": 0.18486974904535214,
+   "squash99": 0.11751767940979807,
+   "radius": 1,
+   "jerk": 0.5257607369242108,
+   "pop": 15849.472793190811,
+   "anglePop": 0,
+   "fails": [
+    "stretch",
+    "squash",
+    "skin jerk",
+    "pop"
+   ]
+  },
+  {
+   "region": "right hind, fetlock",
+   "joint": true,
+   "verts": 76,
+   "stretch": 0.316359935518163,
+   "squash": 0.37743625898131683,
+   "stretch99": 0.2513900048409987,
+   "squash99": 0.28713083259250116,
+   "radius": 0.945212693783061,
+   "jerk": 1.3163843501800192,
+   "pop": 15263.006108441527,
+   "anglePop": 54.37437362291284,
+   "fails": [
+    "stretch",
+    "squash",
+    "pop",
+    "angle pop"
+   ]
+  },
+  {
+   "region": "right hind, pastern",
+   "joint": false,
+   "verts": 57,
+   "stretch": 0.06013292777840884,
+   "squash": 0.047974515708046894,
+   "stretch99": 0.05203485854442147,
+   "squash99": 0.04021289514748638,
+   "radius": 1,
+   "jerk": 0.33029465918737927,
+   "pop": 14871.506043120638,
+   "anglePop": 0,
+   "fails": [
+    "pop"
+   ]
+  },
+  {
+   "region": "neck, root",
+   "joint": true,
+   "verts": 308,
+   "stretch": 0.035801219848225374,
+   "squash": 0.03497154297011151,
+   "stretch99": 0.030528003488399014,
+   "squash99": 0.024075854932964935,
+   "radius": 0.9987767119172788,
+   "jerk": 0.2560919276643081,
+   "pop": 310.2709477904633,
+   "anglePop": 4.156675004196586e-12,
+   "fails": [
+    "pop"
+   ]
+  },
+  {
+   "region": "neck, joint 1",
+   "joint": true,
+   "verts": 110,
+   "stretch": 0.03483208166128238,
+   "squash": 0.0335363343798426,
+   "stretch99": 0.030160834850172513,
+   "squash99": 0.023692598838524814,
+   "radius": 0.9978660706284809,
+   "jerk": 0.15716108153489516,
+   "pop": 306.33040054260107,
+   "anglePop": 0.13547247648118432,
+   "fails": [
+    "pop"
+   ]
+  },
+  {
+   "region": "neck, joint 2",
+   "joint": true,
+   "verts": 110,
+   "stretch": 0.027862551482219278,
+   "squash": 0.026886236710505385,
+   "stretch99": 0.02312340809738478,
+   "squash99": 0.018492619085584416,
+   "radius": 0.9998863872629788,
+   "jerk": 0.0950102983532195,
+   "pop": 303.1282060247639,
+   "anglePop": 0.09031498431027796,
+   "fails": [
+    "pop"
+   ]
+  },
+  {
+   "region": "neck, joint 3",
+   "joint": true,
+   "verts": 110,
+   "stretch": 0.03210170149058622,
+   "squash": 0.03091663073262574,
+   "stretch99": 0.02664617126355373,
+   "squash99": 0.019311244632402524,
+   "radius": 0.9995438740075864,
+   "jerk": 0.13116598170747334,
+   "pop": 300.4775973478415,
+   "anglePop": 0.04515749215189491,
+   "fails": [
+    "pop"
+   ]
+  },
+  {
+   "region": "neck, between joints",
+   "joint": false,
+   "verts": 208,
+   "stretch": 0.23060557489982858,
+   "squash": 0.17824329474559053,
+   "stretch99": 0.07621291866323232,
+   "squash99": 0.06079569003029539,
+   "radius": 1,
+   "jerk": 0.00020914776396182479,
+   "pop": 304.2671703876827,
+   "anglePop": 0,
+   "fails": [
+    "stretch",
+    "squash",
+    "pop"
+   ]
+  }
+ ]
+}

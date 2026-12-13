@@ -1,0 +1,47 @@
+deform: the walk, 2 strides, 129 frames at 60 Hz, 7352 vertices; limits: stretch/squash 0.25 at a joint, 0.08 between; radius 0.9; skin jerk 2.5 / 0.5 mm; pop 30 mm/s; angle pop 0.3 rad/s (at 960 steps a second)
+FAIL left fore, withers to blade     stretch 0.43 (0.36)  squash 0.23 (0.17)  radius 0.90  skin jerk  2.59 mm  pop 1641.9 mm/s  angle pop   6.20 rad/s   over: stretch, skin jerk, pop, angle pop
+FAIL left fore, shoulder             stretch 0.00 (0.00)  squash 0.00 (0.00)               skin jerk  0.00 mm  pop 2057.2 mm/s   over: pop
+FAIL left fore, point of shoulder    stretch 0.65 (0.54)  squash 0.93 (0.78)  radius 0.82  skin jerk 14.86 mm  pop 69173.1 mm/s  angle pop 282.99 rad/s   over: stretch, squash, radius, skin jerk, pop, angle pop
+FAIL left fore, upper arm            stretch 0.00 (0.00)  squash 0.00 (0.00)               skin jerk  0.00 mm  pop 94226.0 mm/s   over: pop
+FAIL left fore, elbow                stretch 0.45 (0.39)  squash 0.78 (0.66)  radius 0.79  skin jerk  8.85 mm  pop 90712.6 mm/s  angle pop 414.48 rad/s   over: stretch, squash, radius, skin jerk, pop, angle pop
+FAIL left fore, forearm              stretch 0.14 (0.11)  squash 0.06 (0.03)               skin jerk  0.37 mm  pop 72809.0 mm/s   over: stretch, pop
+FAIL left fore, knee                 stretch 0.31 (0.25)  squash 0.37 (0.29)  radius 0.96  skin jerk  2.78 mm  pop 40767.9 mm/s  angle pop 135.27 rad/s   over: stretch, squash, skin jerk, pop, angle pop
+FAIL left fore, cannon               stretch 0.13 (0.11)  squash 0.11 (0.07)               skin jerk  0.70 mm  pop 33632.4 mm/s   over: stretch, squash, skin jerk, pop
+FAIL left fore, fetlock              stretch 0.28 (0.20)  squash 0.33 (0.23)  radius 0.96  skin jerk  1.20 mm  pop 26658.2 mm/s  angle pop  78.78 rad/s   over: stretch, squash, pop, angle pop
+FAIL left fore, pastern              stretch 0.07 (0.05)  squash 0.05 (0.04)               skin jerk  0.33 mm  pop 25253.7 mm/s   over: pop
+FAIL left hind, croup to hip         stretch 0.59 (0.31)  squash 0.27 (0.18)  radius 1.00  skin jerk  1.07 mm  pop 7213.4 mm/s  angle pop   0.00 rad/s   over: stretch, squash, pop
+FAIL left hind, haunch               stretch 0.01 (0.01)  squash 0.01 (0.01)               skin jerk  2.83 mm  pop 3930.2 mm/s   over: skin jerk, pop
+FAIL left hind, hip joint            stretch 0.91 (0.71)  squash 0.60 (0.50)  radius 0.94  skin jerk  7.31 mm  pop 35230.8 mm/s  angle pop 135.96 rad/s   over: stretch, squash, skin jerk, pop, angle pop
+FAIL left hind, thigh                stretch 0.13 (0.11)  squash 0.11 (0.10)               skin jerk  1.96 mm  pop 50896.8 mm/s   over: stretch, squash, skin jerk, pop
+FAIL left hind, stifle               stretch 1.19 (1.04)  squash 0.48 (0.35)  radius 0.94  skin jerk 14.70 mm  pop 52507.0 mm/s  angle pop 344.57 rad/s   over: stretch, squash, skin jerk, pop, angle pop
+FAIL left hind, gaskin               stretch 0.19 (0.11)  squash 0.14 (0.08)               skin jerk  1.23 mm  pop 63665.1 mm/s   over: stretch, squash, skin jerk, pop
+FAIL left hind, hock                 stretch 0.32 (0.28)  squash 0.48 (0.36)  radius 0.90  skin jerk  4.37 mm  pop 64871.0 mm/s  angle pop 343.90 rad/s   over: stretch, squash, radius, skin jerk, pop, angle pop
+FAIL left hind, cannon               stretch 0.26 (0.18)  squash 0.19 (0.12)               skin jerk  0.67 mm  pop 51549.5 mm/s   over: stretch, squash, skin jerk, pop
+FAIL left hind, fetlock              stretch 0.31 (0.26)  squash 0.37 (0.30)  radius 0.95  skin jerk  1.67 mm  pop 22199.8 mm/s  angle pop 146.83 rad/s   over: stretch, squash, pop, angle pop
+FAIL left hind, pastern              stretch 0.06 (0.05)  squash 0.05 (0.04)               skin jerk  0.44 mm  pop 16551.0 mm/s   over: pop
+FAIL right fore, withers to blade    stretch 0.44 (0.35)  squash 0.23 (0.17)  radius 0.90  skin jerk  3.66 mm  pop  862.8 mm/s  angle pop   8.40 rad/s   over: stretch, skin jerk, pop, angle pop
+FAIL right fore, shoulder            stretch 0.00 (0.00)  squash 0.00 (0.00)               skin jerk  0.00 mm  pop 1081.0 mm/s   over: pop
+FAIL right fore, point of shoulder   stretch 1.01 (0.57)  squash 0.90 (0.77)  radius 0.86  skin jerk 26.74 mm  pop 62639.1 mm/s  angle pop 260.22 rad/s   over: stretch, squash, radius, skin jerk, pop, angle pop
+FAIL right fore, upper arm           stretch 0.00 (0.00)  squash 0.00 (0.00)               skin jerk  0.00 mm  pop 85532.6 mm/s   over: pop
+FAIL right fore, elbow               stretch 0.62 (0.40)  squash 0.75 (0.62)  radius 0.80  skin jerk 18.31 mm  pop 82173.5 mm/s  angle pop 388.90 rad/s   over: stretch, squash, radius, skin jerk, pop, angle pop
+FAIL right fore, forearm             stretch 0.18 (0.13)  squash 0.06 (0.03)               skin jerk  0.61 mm  pop 65702.8 mm/s   over: stretch, skin jerk, pop
+FAIL right fore, knee                stretch 0.36 (0.29)  squash 0.46 (0.36)  radius 0.94  skin jerk  2.38 mm  pop 36447.9 mm/s  angle pop 202.86 rad/s   over: stretch, squash, pop, angle pop
+FAIL right fore, cannon              stretch 0.15 (0.12)  squash 0.13 (0.09)               skin jerk  0.84 mm  pop 32047.8 mm/s   over: stretch, squash, skin jerk, pop
+FAIL right fore, fetlock             stretch 0.27 (0.19)  squash 0.32 (0.22)  radius 0.96  skin jerk  3.23 mm  pop 19355.5 mm/s  angle pop 137.88 rad/s   over: stretch, squash, skin jerk, pop, angle pop
+FAIL right fore, pastern             stretch 0.07 (0.05)  squash 0.05 (0.03)               skin jerk  0.91 mm  pop 18813.7 mm/s   over: skin jerk, pop
+FAIL right hind, croup to hip        stretch 0.59 (0.30)  squash 0.27 (0.18)  radius 1.00  skin jerk  0.89 mm  pop  988.3 mm/s  angle pop   0.00 rad/s   over: stretch, squash, pop
+FAIL right hind, haunch              stretch 0.01 (0.01)  squash 0.01 (0.01)               skin jerk  1.85 mm  pop 1407.9 mm/s   over: skin jerk, pop
+FAIL right hind, hip joint           stretch 0.92 (0.69)  squash 0.56 (0.48)  radius 0.95  skin jerk  5.25 mm  pop 3571.9 mm/s  angle pop  13.90 rad/s   over: stretch, squash, skin jerk, pop, angle pop
+FAIL right hind, thigh               stretch 0.13 (0.12)  squash 0.11 (0.09)               skin jerk  1.41 mm  pop 4875.7 mm/s   over: stretch, squash, skin jerk, pop
+FAIL right hind, stifle              stretch 1.18 (1.01)  squash 0.56 (0.42)  radius 0.93  skin jerk 12.27 mm  pop 10846.6 mm/s  angle pop  49.46 rad/s   over: stretch, squash, skin jerk, pop, angle pop
+FAIL right hind, gaskin              stretch 0.19 (0.11)  squash 0.14 (0.08)               skin jerk  1.34 mm  pop 16596.7 mm/s   over: stretch, squash, skin jerk, pop
+FAIL right hind, hock                stretch 0.32 (0.29)  squash 0.48 (0.33)  radius 0.89  skin jerk  4.50 mm  pop 17154.9 mm/s  angle pop  49.71 rad/s   over: stretch, squash, radius, skin jerk, pop, angle pop
+FAIL right hind, cannon              stretch 0.26 (0.18)  squash 0.19 (0.12)               skin jerk  0.53 mm  pop 15849.5 mm/s   over: stretch, squash, skin jerk, pop
+FAIL right hind, fetlock             stretch 0.32 (0.25)  squash 0.38 (0.29)  radius 0.95  skin jerk  1.32 mm  pop 15263.0 mm/s  angle pop  54.37 rad/s   over: stretch, squash, pop, angle pop
+FAIL right hind, pastern             stretch 0.06 (0.05)  squash 0.05 (0.04)               skin jerk  0.33 mm  pop 14871.5 mm/s   over: pop
+FAIL neck, root                      stretch 0.04 (0.03)  squash 0.03 (0.02)  radius 1.00  skin jerk  0.26 mm  pop  310.3 mm/s  angle pop   0.00 rad/s   over: pop
+FAIL neck, joint 1                   stretch 0.03 (0.03)  squash 0.03 (0.02)  radius 1.00  skin jerk  0.16 mm  pop  306.3 mm/s  angle pop   0.14 rad/s   over: pop
+FAIL neck, joint 2                   stretch 0.03 (0.02)  squash 0.03 (0.02)  radius 1.00  skin jerk  0.10 mm  pop  303.1 mm/s  angle pop   0.09 rad/s   over: pop
+FAIL neck, joint 3                   stretch 0.03 (0.03)  squash 0.03 (0.02)  radius 1.00  skin jerk  0.13 mm  pop  300.5 mm/s  angle pop   0.05 rad/s   over: pop
+FAIL neck, between joints            stretch 0.23 (0.08)  squash 0.18 (0.06)               skin jerk  0.00 mm  pop  304.3 mm/s   over: stretch, squash, pop
+deform: 0 of 45 regions within their limits

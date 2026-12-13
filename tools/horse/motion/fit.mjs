@@ -44,7 +44,38 @@ const at = (a, t) => {
 };
 const mean = (a) => a.reduce((s, v) => s + v, 0) / a.length;
 
-export function fit(c) {
+/**
+ * Every curve of a source's stride, filtered round the stride (a Gaussian of SMOOTH samples): a clip keyed at a few
+ * dozen frames a second and read straight between its keys has a corner at every key, and the leg would turn with
+ * one too. The filter takes the corners off and leaves the shape.
+ */
+const SMOOTH = 2;
+function smooth(a) {
+  const n = a.length, r = Math.ceil(SMOOTH * 3), w = [];
+  for (let k = -r; k <= r; k++) w.push(Math.exp(-(k * k) / (2 * SMOOTH * SMOOTH)));
+  const sum = w.reduce((x, y) => x + y, 0);
+  return a.map((_, i) => w.reduce((acc, wk, j) => acc + wk * a[(((i + j - r) % n) + n) % n], 0) / sum);
+}
+function smoothCycle(c) {
+  const f = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, Array.isArray(v) ? smooth(v) : v]));
+  return { ...c, feet: c.feet.map(f), trunk: f(c.trunk) };
+}
+/**
+ * A source with no pastern (the library's skeleton: its hoof's turn is its cannon's) is given the fetlock's fold in
+ * its swing: on Muybridge's plate 574 (traced, data/muybridge-574.trace.json) the fetlock of a fore leg folds in the
+ * swing about as far as its knee, a hind one a little less. Without it the hoof hangs toe down off a stiff leg.
+ */
+const FETLOCK = { fore: 1.0, hind: 0.8 };
+/** How much of the swing's end the hoof takes to come to a stand. */
+const LAND = 0.25;
+
+/**
+ * `opts.pitch`: how much of the source's pitch the trunk keeps. The walk keeps a third: the library's walk rocks
+ * the trunk with every nod, and a walking horse's back stays level while his neck nods.
+ */
+export function fit(c0, opts = {}) {
+  const c = smoothCycle(c0);
+  const PITCH = opts.pitch ?? 1;
   const n = c.n;
   // ---- each foot's stance: where it comes down and goes up, in strides of the source
   const feet = c.feet.map((f, k) => {
@@ -90,7 +121,7 @@ export function fit(c) {
   for (let k = 0; k < POSES; k++) {
     const t = warp(k / POSES);
     trunk.bounce.push(at(c.trunk.y, t) - y0);
-    trunk.pitch.push(at(c.trunk.pitch, t) - p0);
+    trunk.pitch.push((at(c.trunk.pitch, t) - p0) * PITCH);
     trunk.flex.push(0);
     trunk.nod.push((at(c.trunk.neck, t) - n0) / NOD);
   }
@@ -112,13 +143,20 @@ export function fit(c) {
     const out = { h: [], p: [], th: [], fold: [] };
     let pmax = 0;
     const th1 = at(f.th, tAt(1)) - th0;
+    const fOff = at(f.fold, tAt(0)), fOn = at(f.fold, tAt(1));
+    const hind = k >= 2;
     for (let i = 0; i < SWING; i++) {
       const u = i / (SWING - 1);
-      out.h.push(Math.max(0, at(f.y, tAt(u)) - ground - (h0 + (h1 - h0) * u)));
+      // the hoof comes down to a stand: its rise, its pace over the ground, the knee's or hock's fold and its own
+      // turn all run down to nothing as it lands (the library's clip sets it down at speed, toe still swinging)
+      const down = sstep(1, 1 - LAND, u);
+      out.h.push(Math.max(0, at(f.y, tAt(u)) - ground - (h0 + (h1 - h0) * u)) * down);
       pmax = Math.max(pmax, clamp((wz(u) - z0) / (z1 - z0), 0, 1));
-      out.p.push(i === SWING - 1 ? 1 : pmax);
-      out.th.push(at(f.th, tAt(u)) - th0 - th1 * sstep(0.66, 1, u));
-      out.fold.push(Math.max(0, at(f.fold, tAt(u)) - fold0));
+      out.p.push(i === SWING - 1 ? 1 : 1 - (1 - pmax) * down);
+      // the fold past a straight line from lift-off's to landing's: none at either end
+      const fold = Math.max(0, at(f.fold, tAt(u)) - (fOff + (fOn - fOff) * u)) * down;
+      out.fold.push(fold);
+      out.th.push((at(f.th, tAt(u)) - th0 - th1 * sstep(0.66, 1, u)) * down - (c.pastern === false ? (hind ? FETLOCK.hind : FETLOCK.fore) * fold : 0));
     }
     out.h[SWING - 1] = 0; out.p[0] = 0;
     return out;
@@ -138,8 +176,8 @@ export function fit(c) {
 
 const r4 = (a) => a.map((v) => +v.toFixed(4));
 /** The candidate's file, as the game reads it, and what was found fitting it. */
-export function walkFile(c) {
-  const { trunk, swing, facts } = fit(c);
+export function walkFile(c, opts = { pitch: 1 / 3 }) {
+  const { trunk, swing, facts } = fit(c, opts);
   const text = JSON.stringify({
     about: "The walk (order 2.8: the free motion library's stride, fitted to the gait table), as the gait model takes it (src/actors/gait.ts, GaitSource). Made by tools/horse/motion/make.mjs.",
     bounce: r4(trunk.bounce), pitch: r4(trunk.pitch), flex: r4(trunk.flex), nod: r4(trunk.nod),

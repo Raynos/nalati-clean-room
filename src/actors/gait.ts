@@ -194,17 +194,53 @@ export interface GaitSource {
   swing: { h: number[]; p: number[]; th: number[]; fold: number[] }[];
 }
 
-/** A curve at even steps over 0..1 (or round a stride, `loop`), at t. */
+/**
+ * The second derivatives of a cubic spline through even points (a periodic one round a stride, `loop`; else a
+ * swing's, which sets off as it may and comes to rest at its end, as a hoof lands): a curve read through them turns
+ * with no corner and no jolt at a point (its slope and its bend both run on through it). Kept per curve.
+ */
+const BENDS = new WeakMap<object, Float64Array>();
+function bends(c: ArrayLike<number>, loop: boolean, stride = 1, at = 0, n = c.length): Float64Array {
+  const m = new Float64Array(n), r = new Float64Array(n);
+  const y = (i: number): number => c[at + i * stride];
+  for (let i = 0; i < n; i++) {
+    if (!loop && (i === 0 || i === n - 1)) continue;
+    r[i] = 6 * (y((i + 1) % n) - 2 * y(i) + y((i + n - 1) % n));
+  }
+  // M[i-1] + 4 M[i] + M[i+1] = r[i]: strongly diagonal, so it settles by sweeps (each halves what is left)
+  // (a swing's end: still, 2 M[n-1] + M[n-2] = -6 (y[n-1] - y[n-2]))
+  for (let k = 0; k < 60; k++) {
+    for (let i = 0; i < n; i++) {
+      if (!loop && i === 0) continue;
+      if (!loop && i === n - 1) m[i] = (-6 * (y(i) - y(i - 1)) - m[i - 1]) / 2;
+      else m[i] = (r[i] - m[(i + n - 1) % n] - m[(i + 1) % n]) / 4;
+    }
+  }
+  return m;
+}
+/** The spline between points b and c (with their bends mb, mc), w of the way. */
+function spline(b: number, c: number, mb: number, mc: number, w: number): number {
+  const v = 1 - w;
+  return v * b + w * c + ((v * v * v - v) * mb + (w * w * w - w) * mc) / 6;
+}
+
+/**
+ * A curve at even steps over 0..1 (or round a stride, `loop`), at t: a smooth curve through the points (a cubic
+ * spline), so a joint read from it turns with no corner and no jolt at a point.
+ */
 export function curveAt(c: readonly number[], t: number, loop = false): number {
   const n = c.length;
+  if (n < 2) return c[0] ?? 0;
+  let m = BENDS.get(c);
+  if (!m) BENDS.set(c, (m = bends(c, loop)));
   if (loop) {
     const x = fract(t) * n;
-    const i = Math.floor(x) % n;
-    return c[i] + (c[(i + 1) % n] - c[i]) * (x - Math.floor(x));
+    const i = Math.floor(x) % n, j = (i + 1) % n;
+    return spline(c[i], c[j], m[i], m[j], x - Math.floor(x));
   }
   const x = clamp(t, 0, 1) * (n - 1);
   const i = Math.min(n - 2, Math.floor(x));
-  return c[i] + (c[i + 1] - c[i]) * (x - i);
+  return spline(c[i], c[i + 1], m[i], m[i + 1], x - i);
 }
 
 /** Sources for whole gait numbers (1 walk .. 4 gallop); a rig made after one is set bakes it. */
@@ -541,10 +577,19 @@ function lookup(R: GaitRig, gait: number, lead: number, phase: number, out: Floa
   const t = R.table[gait][lead < 0 ? 1 : 0];
   const x = fract(phase) * POSES;
   const i0 = Math.floor(x) % POSES;
-  const i1 = (i0 + 1) % POSES;
   const w = x - Math.floor(x);
-  const a = i0 * POSE_SIZE, b = i1 * POSE_SIZE;
-  for (let i = 0; i < POSE_SIZE; i++) out[i] = t[a + i] + (t[b + i] - t[a + i]) * w;
+  // between the table's poses, a smooth curve through them round the stride (no corner or jolt in any joint's turn)
+  let m = BENDS.get(t);
+  if (!m) {
+    m = new Float64Array(POSES * POSE_SIZE);
+    for (let i = 0; i < POSE_SIZE; i++) {
+      const col = bends(t, true, POSE_SIZE, i, POSES);
+      for (let k = 0; k < POSES; k++) m[k * POSE_SIZE + i] = col[k];
+    }
+    BENDS.set(t, m);
+  }
+  const b = i0 * POSE_SIZE, c = ((i0 + 1) % POSES) * POSE_SIZE;
+  for (let i = 0; i < POSE_SIZE; i++) out[i] = spline(t[b + i], t[c + i], m[b + i], m[c + i], w);
 }
 
 // ---------------------------------------------------------------- the model
@@ -629,6 +674,9 @@ class Foot {
    */
   bx = 0;
   bz = 0;
+  /** and the same place in the world: a source's swing runs over the ground from it */
+  lx = 0;
+  lz = 0;
   /** the eased share of the swing already behind him when it was last re-aimed (the path runs on from where the foot is) */
   e0 = 0;
   /** what is left of the swing's height and hoof turn from before a change of gait, fading with the pose */
@@ -979,6 +1027,8 @@ export class Gait {
     const dx = x - this.x, dz = z - this.z;
     F.bx = dx * this.cy - dz * this.sy;
     F.bz = dx * this.sy + dz * this.cy;
+    F.lx = x;
+    F.lz = z;
     F.e0 = this.prog(f, F.u);
   }
 
@@ -1109,9 +1159,18 @@ export class Gait {
         } else {
           // V1's swing: eased, beside the body, from where the foot left the ground to where it would come down now
           const e = F.e0 < 1 ? clamp((this.prog(f, F.u) - F.e0) / (1 - F.e0), 0, 1) : 1;
-          this.landing(f, 0, half, i.speed, i.turn, g > 0, _t);
-          wx = mix(this.x + F.bx * this.cy + F.bz * this.sy, _t[0], e);
-          wz = mix(this.z - F.bx * this.sy + F.bz * this.cy, _t[1], e);
+          if (R.src[g] && this.dir > 0 && g > 0 && !F.quick) {
+            // a source's swing is its way over the ground, from where the hoof left it to where it will come down
+            // (where it would now, and the ground the body covers in the rest of the swing): the hoof leaves the
+            // ground and comes down to it at the pace the source's curve has, not at the body's
+            this.landing(f, (1 - F.u) * (1 - d) * S, half, i.speed, i.turn, true, _t);
+            wx = mix(F.lx, _t[0], e);
+            wz = mix(F.lz, _t[1], e);
+          } else {
+            this.landing(f, 0, half, i.speed, i.turn, g > 0, _t);
+            wx = mix(this.x + F.bx * this.cy + F.bz * this.sy, _t[0], e);
+            wz = mix(this.z - F.bx * this.sy + F.bz * this.cy, _t[1], e);
+          }
           this.swing(f, F.u, _shape);
           F.h = _shape.h * slow + F.oh * w;
           F.th = _shape.th * slow + F.oth * w;

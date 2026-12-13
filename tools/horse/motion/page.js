@@ -40,9 +40,11 @@
       const G = g(), s = G.steed, o = W.opts;
       if (W.view === 'side') {
         // his right hand is (-cos yaw, sin yaw); the lens stands off it, level, and looks square across at his middle
-        const rx = -Math.cos(s.yaw), rz = Math.sin(s.yaw);
+        // (turned `bearing` rad from square toward his nose: a three-quarter view of the same lens)
+        const b = o.bearing || 0, c = Math.cos(b), si = Math.sin(b);
+        const rx = -Math.cos(s.yaw) * c + Math.sin(s.yaw) * si, rz = Math.sin(s.yaw) * c + Math.cos(s.yaw) * si;
         const y = G.world.ground(s.x, s.z);
-        A().camera({ pos: [s.x + rx * o.dist, y + o.eye, s.z + rz * o.dist], at: [s.x, y + 0.9, s.z], fov: o.fov }, true);
+        A().camera({ pos: [s.x + rx * o.dist, y + o.eye, s.z + rz * o.dist], at: [s.x, y + (o.at ?? 0.9), s.z], fov: o.fov }, true);
         const cam = G.rig.cam, want = innerWidth / innerHeight;
         if (Math.abs(cam.aspect - want) > 1e-4) { cam.aspect = want; cam.updateProjectionMatrix(); }
       }

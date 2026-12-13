@@ -97,7 +97,7 @@ const r4 = (a) => a.map((v) => +v.toFixed(4));
 writeFileSync(OUT, JSON.stringify({
   made: 'node tools/horse/motion/library.mjs',
   source: { name: 'Quaternius, "Horse" (Ultimate Animated Animals)', licence: 'CC0 1.0', url: 'https://poly.pizza/m/qvTrSG9pZF', clip: CLIP, secs: +A.dur.toFixed(4) },
-  n: N, scale: +scale.toFixed(4),
+  n: N, scale: +scale.toFixed(4), pastern: false,
   feet: feet.map((f) => ({ y: r4(f.y), z: r4(f.z), th: r4(f.th), fold: r4(f.fold) })),
   trunk: { y: r4(trunk.y), pitch: r4(trunk.pitch), neck: r4(trunk.neck) },
 }) + '\n');

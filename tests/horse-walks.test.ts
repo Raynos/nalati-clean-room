@@ -131,5 +131,5 @@ const part = [0, 0, 0];
     console.log(`ok   ${label.padEnd(20)} phase ${phaseErr.toFixed(3)}  duty ${dutyErr.toFixed(3)}  hoof held ${mm(hold).padStart(5)} mm  short ${mm(shortDown)} / ${mm(shortUp)} mm  leg ${stretch.toFixed(3)}  lift ${mm(lift)} mm  fold ${folded.toFixed(2)}`);
   }
 }
-assert.equal(curveAt([0, 1], 0.5), 0.5, 'a curve is read between its points');
+assert.ok([0, 0.5, 1].every((t, i) => Math.abs(curveAt([0, 2, 1], t) - [0, 2, 1][i]) < 1e-9), 'a curve runs through its points');
 console.log('ok   7.1\'s check passes on the body with the walk');
