@@ -72,6 +72,10 @@ const LOOK = {
   square: 0.94,
   /** a way round is this much room (m) along what he met */
   round: 0.6,
+  /** or his width clear ahead this far (m) to one side: a post, a stone, a cart's corner. He bears off that way */
+  aside: 1.3,
+  /** by this much of his step */
+  bear: 0.5,
   /** what he meets facing up this much (the y of its normal) is under his feet, not in his way */
   floor: 0.5,
   /** how far ahead of his middle (m) he feels for a rise he cannot stand on */
@@ -1001,7 +1005,8 @@ export class Player {
    * The horse looks ahead by his length (V2-BUILD 7.11) along the step `d` he is asked for, and holds, as he does at
    * a brink, at what he would only push against: ground rising ahead that he cannot stand on, and, with his width
    * swept from his middle to a nose past where he can stop, a wall square on or a gap he does not fit. What he can
-   * turn along (a wall met aslant, a rock with room beside it) he is left to slide past. True when he holds.
+   * turn along (a wall met aslant, a rock with room beside it) he is left to slide past, and a narrow thing met
+   * square on (a post) he bears off from, to the side that is clear. True when he holds.
    */
   private lookAhead(dt: number, d: THREE.Vector3): boolean {
     const steed = this.steed!;
@@ -1036,6 +1041,20 @@ export class Player {
           sx /= sl;
           sz /= sl;
           shut = ph.sphereCast(p.x + fx * t + nx * 0.02, y, p.z + fz * t + nz * 0.02, sx, 0, sz, LOOK.r, LOOK.round, LOOK_MASK) < LOOK.round;
+        }
+        if (shut) {
+          // a narrow thing has a way past beside it: the side it turns him to first, then the other
+          const first = nx * -fz + nz * fx >= 0 ? 1 : -1;
+          for (const side of [first, -first]) {
+            const lx = -fz * side;
+            const lz = fx * side;
+            if (ph.sphereCast(p.x, y, p.z, lx, 0, lz, LOOK.r, LOOK.aside, LOOK_MASK) < LOOK.aside) continue;
+            if (ph.sphereCast(p.x + lx * LOOK.aside, y, p.z + lz * LOOK.aside, fx, 0, fz, LOOK.r, reach, LOOK_MASK) < reach) continue;
+            d.x += lx * push * LOOK.bear;
+            d.z += lz * push * LOOK.bear;
+            shut = false;
+            break;
+          }
         }
         if (shut) room = Math.max(0, t - NOSE);
       }

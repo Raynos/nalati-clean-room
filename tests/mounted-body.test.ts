@@ -179,6 +179,25 @@ test('7.11: a wall met square on is held off by his nose; met aslant he turns al
   assert.ok(beside < x - 0.3 - RIDE_BODY.r + 0.05, 'and not through it');
 });
 
+test('7.11: a post met square on is no wall: he bears off round it and rides on', () => {
+  // a bridge's end post (0.16 m), dead ahead and a little to each side of his line, at a walk and at a gallop
+  const x = M.x + 8;
+  const y = W.ground(x, M.z);
+  for (const off of [0, 0.12, -0.25]) {
+    for (const gait of ['walk', 'gallop'] as const) {
+      const post = W.physics.addStaticCylinder(x, y + 1, M.z + off, 0.16, 2);
+      put('mounted', M.x, M.z, 1, 0, GAITS[gait], gait === 'gallop');
+      let past = -1;
+      for (let i = 0; i < 8 * 60 && past < 0; i++) {
+        assert.equal(frame(), null, 'no rescue');
+        if (player.pos.x > x + 3) past = i * DT;
+      }
+      post.remove();
+      assert.ok(past >= 0, `the post ${off} m off his line, at a ${gait}: past it (he got to ${(player.pos.x - M.x).toFixed(1)} m of 11)`);
+    }
+  }
+});
+
 test('7.11: his length turns with him: turned beside a wall, his chest and croup stay out of it', () => {
   const x = M.x + 6;
   const y = W.ground(x, M.z);
