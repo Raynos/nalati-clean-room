@@ -1271,3 +1271,66 @@ preloaded.
   250 ms. The wolf's 1.37 MB PNG normal map held one 383-550 ms on two
   of eleven runs (`first-load-bytes`). It is the largest file fetched;
   lossless WebP makes it 1.13 MB.
+
+### The sweep (2026-12-13, noon)
+
+Content landed faster than the budget held: the trees, the sheep, the
+ten riders and the cliffs. The sweep brought the gate's three figures
+back. All figures are **proxy**: the gate's first-load machine (the
+phone 402 by 874 at 2x, the slow line, `vite preview`), and the frame
+bench for triangles. This is a first figure; 7.4 takes it again on a
+device.
+
+| Figure                 | Before (840a907) | After (d13e3d9)     |
+|------------------------|------------------|---------------------|
+| Title, slow line       | 5.7-6.3 s        | 4.3-4.8 s           |
+| Page memory, riding    | 1,160-1,207 MB   | 1,067-1,091 MB      |
+| Phone tris, cliff view | 1.53-1.64 M      | 1.33-1.47 M         |
+
+- *Before:* six runs at load averages 6-14. *After:* six runs at
+  5.6-10. One run at load 18 read 5.2 s. One run read 1,241 MB, with
+  368 MB of script heap the collector had not yet taken back; the
+  other five read under 1,100 MB. Each cut was measured on its own
+  against the same revision, alternating, three runs each.
+
+**The cuts:**
+
+- *The physics' WebAssembly is a file of its own* (vite.config.ts).
+  The physics package carried it as 4.1 MB of base64 inside the
+  game's script, which the phone fetched, parsed and decoded before
+  the title. The script went from 5.15 MB to 1.04 MB. The wasm is
+  preloaded and compiled as it streams in. Title 5.8-6.1 s became
+  4.1-4.6 s.
+- *The cliffs come after the title.* `rocks.bin` is the rocks the
+  world waits for, 45 KB (it was 262 KB). `cliffs.bin` (217 KB) loads
+  once the world is built. `rocks-near.bin` is the desktop's only.
+- *The horse's coat map is lossy* at 92, with its alpha (the hair's
+  cut) exact: 464 KB became 94 KB, at 37-41 dB.
+- *A body's maps on the phone* (src/actors/skin-body.ts): the relief
+  and the ORM maps are half size, and each decoded picture is freed
+  once it is on the card. Memory went from 1,088-1,149 MB to
+  1,048-1,094 MB. Every body near the lens pays the same, so the camp
+  with its people gains more than the first load shows.
+- *The cliffs on the phone:* the far wall is 56 triangles, and walls
+  stand only on a steep band of 18 m or more. The cliff views are
+  under 1.5 M triangles.
+
+**Still over, and whose** (phone triangles and draws, the bench at
+the zone board's cameras):
+
+- *16-flock: 1.64 M triangles, 197 draws.* The ten riders cost
+  150-210k triangles and 22-34 draws at every view. That is V1's
+  figure at 15.6k triangles and 2 draws each, out to 320 m. Passed to
+  the motion lane: a nearer range or a far figure on the phone, for
+  50k triangles or less.
+- *The props' one solid merged mesh:* 65k triangles over 307 m, never
+  culled, 130k at every view. Passed to the motion lane: split it by
+  area.
+- *The trees at 09-cliff:* 538k triangles, 80 draws on the phone.
+  Passed to the look lane: 350k or less.
+- *The sheep:* 91k triangles on the phone at 16-flock. They stay as
+  they are, and must not grow.
+
+**Headroom now:** 10-130 MB under the 1,200 MB cap, and the title has
+0.2-0.7 s in hand. The rules above still hold. Anything new on the
+title's path is fetched after it.
