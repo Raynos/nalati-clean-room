@@ -3781,3 +3781,18 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
     logic. Each has its line in the song.
 - 2026-12-13 · Item icons (c5460db). The four herbs and berries of
   5.12a have colours of their own, and the icon test counts 106.
+- 2026-12-13, order 6.6 (the move up): src/game/move-up.ts, wired in by src/play/move-up-job.ts.
+  - Start: it begins when mq_stones is done (the Captain's fall) and runs alongside chapter 9's start.
+  - The route: 585 m from the river camp, by the River Road to the crossroads, then the North Road, the Coiling
+    Dragon Climb and the plateau road to the high camp.
+  - The flock: Marat's 14 sheep follow the route as a Field way, pressed from their rear quarters by the camp's
+    two riders. At the crossroads a sheep with no rider within 16 m is pulled down her own road.
+  - The string: the loads go at 1.2 m/s. They wait up to 90 s for the flock, then go on, and the riders go with
+    them once the flock is 70 m back.
+  - What is lost: a sheep panicked within 6 m of the brink, or left 80 m behind the last rider, or still out
+    120 s after the string is in. Each has its sign first.
+  - Saves: the blob 'moveUp' is kept every 3 s. At the end the game keeps moveUp:arrived and moveUp:lost and
+    calls setSite('high').
+  - Node bots: riding well brings 12 of 14 up and riding badly 0; a half-way save resumes.
+  - Not done: the door fixture in tools/fixtures (the test starts from a logic save at the Captain's fall);
+    camels and bodies are placeholders (Fable spec); the brink is never reached by the bad bot.
