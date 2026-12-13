@@ -322,14 +322,15 @@ export const MAIN_QUESTS: QuestDef[] = [
         outro: [
           { who: 'elder', text: 'A seal, a horn, a heart. The three things the song says sealed him in. And you have brought them all out.' },
           { who: 'elder', text: 'No, do not look like that. They were already broken. You only carried them home.' },
-          { who: 'elder', text: 'Now the barrow. The Forty sleep under the small mound by the Field. The seal will open their door.' },
+          // order 8.1: chapter 13 follows, the gold bought back from the riders in red
+          { who: 'elder', text: 'Now the gold. You saw it in the red camp. Whatever it costs us, it goes back into the mound.' },
         ],
       },
     ],
     reward: { xp: 3400, tenge: 220, items: [{ item: 'storm_heart' }, { item: 'draught', count: 2 }] },
   },
   {
-    id: 'mq_barrow', title: 'The Barrow of the Forty', kind: 'main', level: 13, giver: 'elder', requires: ['mq_storm'],
+    id: 'mq_barrow', title: 'The Barrow of the Forty', kind: 'main', level: 13, giver: 'elder', requires: ['ch13_gold'],
     summary: 'Open the Barrow of the Forty with the Seal of the Watchers and take the Golden Key from its guardian.',
     intro: [
       { who: 'elder', text: 'Take kumis, take a torch, and take your courage. Your eagle cannot follow you under the earth.' },

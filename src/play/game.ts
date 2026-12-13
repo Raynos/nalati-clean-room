@@ -69,6 +69,7 @@ import { GREEN, learned } from './firsts.ts';
 import { EagleGuide, guides, showsArrow } from './eagle-guide.ts';
 import { campPoi, currentSite } from '../game/site.ts';
 import { MaresView } from './mares-view.ts';
+import { EndgameJob } from './endgame-job.ts';
 import type { MoveUp } from '../game/move-up.ts';
 import { finishMoveUp, keepMoveUp, moveUpDue, resumeMoveUp } from './move-up-job.ts';
 import { MoveUpView } from './move-up-view.ts';
@@ -192,6 +193,8 @@ export class Game {
   readonly mares: Mares;
   private readonly maresView: MaresView;
   private maresAct = false;
+  /** The gold's chapters (stage 8): chapter 13's beats, and the companions who ride them with you. */
+  readonly endgame: EndgameJob;
   /** the move up (order 6.6): under way from the Captain's fall until the camp stands at the high camp */
   private moveUp: MoveUp | null = null;
   private moveUpView: MoveUpView | null = null;
@@ -641,6 +644,8 @@ export class Game {
     };
     this.maresView = new MaresView(engine, (x, z) => world.ground(x, z));
     engine.scene.add(this.maresView.group);
+    // the gold's chapters (stage 8): their beats, said and staged (endgame-job.ts)
+    this.endgame = new EndgameJob({ logic: this.logic, bus: this.bus, hud: this.hud, audio, sky: world.sky, enc: this.combat.enc, cast: () => this.cast });
     // your name and your yurt (order 5.8): a chapter's end may give a name, and the mares home raise the yurt
     this.bus.on('quest:done', (e) => {
       const n = giveName(this.logic, e.quest.id);
@@ -1145,6 +1150,11 @@ export class Game {
     } else if (puzzleWord) {
       this.prompt.icon = 'interact';
       this.prompt.text = puzzleWord;
+      hs.prompt = this.prompt;
+    } else if (!sporting && this.endgame.actHere({ x: player.pos.x, z: player.pos.z, speed: 0, mounted: player.mounted })) {
+      // the gold's chapters (stage 8): the parley at the red camp
+      this.prompt.icon = 'talk';
+      this.prompt.text = this.endgame.actHere({ x: player.pos.x, z: player.pos.z, speed: 0, mounted: player.mounted }) ?? '';
       hs.prompt = this.prompt;
     } else if (this.riding.canLeap && !player.mounted) {
       this.prompt.icon = 'horse';
@@ -1752,6 +1762,10 @@ export class Game {
       // the stolen mares (order 3.6): cut a tied mare loose, search Karabas's tent
       this.maresAct = true;
       input.pressed.delete('interact');
+    } else if (!held && input.hit('interact') && player.alive && this.endgame.actHere({ x: player.pos.x, z: player.pos.z, speed: 0, mounted: player.mounted })) {
+      // the gold's chapters (stage 8): the parley at the red camp
+      this.endgame.press();
+      input.pressed.delete('interact');
     } else if (!held && player.alive && (input.hit('interact') || input.hit('attack')) && (riding.canLeap || riding.kokpar?.canGrab || (riding.offer && !riding.busy && input.hit('interact')))) {
       if (riding.interact()) {
         input.pressed.delete('interact');
@@ -1933,6 +1947,7 @@ export class Game {
     this.mares.update(dt, sr, { act: this.maresAct, karabas: kb ? kb.hp / kb.maxHp : null });
     this.maresAct = false;
     if (kb && this.mares.karabasGone) kb.mem.despawn = 1;
+    this.endgame.update(dt, sr);
     this.wildlife.update(dt, this.time, sr, combat.enc.actors);
     this.birds.update(dt, this.time, sr);
     let nw = 0;

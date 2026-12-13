@@ -33,7 +33,8 @@ export const SPAWNS: SpawnGroup[] = [
   { id: 'kings_raiders', enemy: 'raider', count: 2, x: 142, z: 4, radius: 16, respawn: 150, phases: DAY },
   { id: 'cross_raiders', enemy: 'raider_rider', count: 2, x: 18, z: -26, radius: 12, respawn: 150, phases: DAY },
   { id: 'wolfroad_raiders', enemy: 'raider_rider', count: 2, x: -150, z: 4, radius: 14, respawn: 150, phases: DAY },
-  { id: 'mound_robbers', enemy: 'raider_robber', count: 2, poi: 'great_mound', radius: 20, respawn: 180, phases: DAY },
+  // the riders in red opened the mounds for grave gold until chapter 13 (order 8.1): from then they ride with the valley
+  { id: 'mound_robbers', enemy: 'raider_robber', count: 2, poi: 'great_mound', radius: 20, respawn: 180, phases: DAY, unlessFlag: 'red:valley' },
   { id: 'plateau_thieves', enemy: 'raider_outrider', count: 2, x: 220, z: -150, radius: 14, respawn: 180, phases: DAY },
   { id: 'gate_shora', enemy: 'raider_rare', count: 1, x: 226, z: -12, radius: 10, respawn: 900, phases: DAY },
   // Karabas's camp at the Wolf Road gate and its guard are retired (order 6.5): he lives, and is met at the red camp
@@ -99,4 +100,12 @@ export const SPAWNS: SpawnGroup[] = [
   // wolves that trailed the drive come for the tied mares; Karabas on foot at his camp (the red camp, 180, -12)
   { id: 'mares_wolves', enemy: 'wolf', count: 3, x: 196, z: -6, radius: 6, respawn: 0, whenStep: 'ch7_mares:4' },
   { id: 'mares_karabas', enemy: 'raider_bek', count: 1, x: 180, z: -14, radius: 2, respawn: 0, whenStep: 'ch7_mares:5' },
+
+  // ---------------------------------------------------------------- what was taken, chapter 13 (src/play/gold.ts)
+  // the dead ride after the gold across the Field of Kings; at the barrow door they come three times, each wave once
+  // the last is laid down (gold.ts sets gold:wave<n>), the first when he is on his feet at the door
+  { id: 'gold_dead', enemy: 'ghost', count: 4, x: 150, z: 20, radius: 16, respawn: 0, whenStep: 'ch13_gold:2' },
+  { id: 'gold_wave1', enemy: 'ghost', count: 3, poi: 'barrow_door', radius: 12, respawn: 0, whenStep: 'ch13_gold:3', whenFlag: 'gold:wave1' },
+  { id: 'gold_wave2', enemy: 'wight', count: 3, poi: 'barrow_door', radius: 12, respawn: 0, whenStep: 'ch13_gold:3', whenFlag: 'gold:wave2' },
+  { id: 'gold_wave3', enemy: 'ghost_lancer', count: 3, poi: 'barrow_door', radius: 12, respawn: 0, whenStep: 'ch13_gold:3', whenFlag: 'gold:wave3' },
 ];

@@ -58,6 +58,58 @@ export const CHAPTER_7: QuestDef = {
     reward: { xp: 1500, tenge: 100 },
 };
 
+/** Chapter 13's id (src/play/gold.ts). */
+export const GOLD_QUEST = 'ch13_gold';
+
+/**
+ * Chapter 13, "What Was Taken" (order 8.1; V2-BUILD 10). It follows chapter 12 (the Storm Walker, the Heart) and has
+ * no giver: Sarybai rides with you. The parley's words are the save's (src/play/gold.ts parleyLines: the mares that came
+ * down with the camp, by name), so its step has no outro of its own. Its level is chapter 12's or more and chapter 15's
+ * or less; order 8.8 sets the final 16.
+ */
+export const CHAPTER_13: QuestDef = {
+  id: GOLD_QUEST, title: 'What Was Taken', kind: 'main', level: 12, requires: ['mq_storm'],
+  summary: 'The riders in red have the grave gold. Sarybai rides with you to buy it back, and it must go into the mound again.',
+  intro: [
+    { who: 'elder', text: 'The verse said it. The locks hold only while the Forty lie with their gold, and Karabas has their gold.' },
+    { who: 'elder', text: 'I will ride with you to the red camp. Some things an old man has to say himself.' },
+  ],
+  steps: [
+    { text: 'Ride with Sarybai to the red camp', objectives: [{ type: 'flag', flag: 'gold:camp', text: 'At the red camp' }], marker: 'mares_karabas' },
+    {
+      // the words are the save's (gold.ts parleyLines); the brand is handed over at its end
+      text: 'The parley: hear Karabas out, and Sarybai\'s offer', objectives: [{ type: 'flag', flag: 'gold:parley', text: 'The parley heard out' }],
+      marker: 'mares_karabas', give: [{ item: 'trophy_raider_bek' }],
+    },
+    {
+      text: 'Carry the gold across the Field of Kings to the small mound, in the saddle',
+      objectives: [{ type: 'flag', flag: 'gold:carried', text: 'The gold at the barrow door' }], marker: 'barrow_door',
+      outro: [{ who: 'raider_bek', text: 'Get down, herder, and put your back to mine. They will not let it go in without a fight.' }],
+    },
+    {
+      text: 'Back to back with Karabas at the door, while Sarybai lays the gold down',
+      objectives: [
+        { type: 'kill', group: 'gold_wave1', count: 3, text: 'The dead come' },
+        { type: 'kill', group: 'gold_wave2', count: 3, text: 'They come again' },
+        { type: 'kill', group: 'gold_wave3', count: 3, text: 'A third time' },
+      ],
+      marker: 'barrow_door',
+      outro: [{ who: 'elder', text: 'It is in. Every plaque of it back where it was taken from.' }],
+    },
+    {
+      text: 'Watch the ridge', objectives: [{ type: 'flag', flag: 'gold:lights', text: 'The lights on the ridge' }], marker: 'barrow_door',
+      // the riders in red ride with the valley from here (the horn at the end calls them: src/play/sunrise.ts)
+      setOnDone: ['red:valley'],
+      outro: [
+        { who: 'player', text: 'Along the ridge the dead men\'s lights go out. One, and another, and then all of them.' },
+        { who: 'raider_bek', text: 'The river pasture, then. My riders ride with your valley from tonight. Blow a horn and we come.' },
+        { who: 'elder', text: 'It does not mend a seal. He sleeps badly still. But his riders sleep.' },
+      ],
+    },
+  ],
+  reward: { xp: 3800, tenge: 240 },
+};
+
 /** Chapters put into the chain after saves were made past them: each follows `after`, and a save already past it is
  * given it done, with what a clean run sets (V2-BUILD 7.13: all twelve mares home). */
 export const CHAIN_INSERTS: ReadonlyArray<{ quest: string; after: string; clean: string[] }> = [
@@ -65,6 +117,8 @@ export const CHAIN_INSERTS: ReadonlyArray<{ quest: string; after: string; clean:
     quest: MARES_QUEST, after: 'mq_eagle',
     clean: ['mares:horn', 'mares:caught', 'first:night', 'mares:turned', 'mares:camp', 'mares:loose', 'mares:karabas', 'mares:plaque', 'mares:home'],
   },
+  // order 8.1: chapter 13 after chapter 12; a save past it has the gold laid down and the riders in red with the valley
+  { quest: GOLD_QUEST, after: 'mq_storm', clean: ['gold:camp', 'gold:parley', 'gold:carried', 'gold:wave1', 'gold:wave2', 'gold:wave3', 'gold:lights', 'red:valley'] },
 ];
 
 /** Bounties retired from the board (order 6.5: Karabas lives). A save that holds one is paid for it and has it closed. */

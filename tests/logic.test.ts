@@ -571,6 +571,18 @@ test('full playthrough: arrival to the Sleeper in Gold', () => {
   done('mq_storm');
   enter(r, 'eagle_hut');
 
+  // chapter 13, What Was Taken (order 8.1; src/play/gold.ts plays its beats): the parley, the gold, the door
+  assert.equal(L.questState('ch13_gold'), 'active', 'chapter 13 is taken up as chapter 12 ends');
+  for (const f of ['camp', 'parley', 'carried']) L.setFlag('gold:' + f);
+  r.world.mounted = false;
+  for (const n of [1, 2, 3]) {
+    L.setFlag('gold:wave' + n);
+    killGroup(r, 'gold_wave' + n, 3);
+  }
+  L.setFlag('gold:lights');
+  done('ch13_gold');
+  assert.equal(L.count('trophy_raider_bek'), 1, 'his brand handed over at the parley');
+
   // 10. The Barrow of the Forty
   enter(r, 'barrow_door');
   r.world.mounted = false;
