@@ -32,11 +32,13 @@
 //               server; ./bot/bot.js for a static snapshot, see snapshot.sh)
 
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const here = dirname(fileURLToPath(import.meta.url));
+/** the stretch watch (QA A1, tools/gate/stretch/watch.js), put into the page beside the bot */
+const STRETCH = readFileSync(join(here, '../gate/stretch/watch.js'), 'utf8');
 const OUT = join(here, 'out');
 mkdirSync(OUT, { recursive: true });
 const args = process.argv.slice(2);
@@ -108,6 +110,8 @@ async function inject(fresh) {
     await sleep(500);
   }
   await sleep(1500);
+  // the stretch watch (QA A1): every frame, no body's bone past 1.3 times its rest length
+  say(`stretch watch: ${evalJs(STRETCH + '\n;window.__stretch.install()')}`);
   const r = evalJs(`import('${botPath}?v=${Date.now()}').then((m) => m.start(${JSON.stringify(opts)})).catch((e) => 'ERR ' + e.stack)`);
   say(`bot: ${typeof r === 'string' ? r : JSON.stringify(r)}`);
 }
@@ -189,6 +193,17 @@ async function main() {
       for (const n of s.notes) say(`    - ${n}`);
     }
     if (report.side) say('SIDE ' + JSON.stringify(report.side));
+  }
+  try {
+    const st = evalJs('window.__stretch ? JSON.stringify(window.__stretch.report()) : null');
+    const s = typeof st === 'string' ? JSON.parse(st) : st;
+    if (s) {
+      if (report) writeFileSync(join(OUT, `report-${stamp}.json`), JSON.stringify({ ...report, stretch: s }, null, 2));
+      say(`${s.bad || s.error ? 'STRETCH FAIL' : 'stretch ok'}: ${s.bad}/${s.frames} frames with a body stretched past ${s.limit}x, worst ${s.worst}x${s.first.length ? '; first ' + JSON.stringify(s.first[0]) : ''}${s.error ? '; the watch threw: ' + s.error.split('\n')[0] : ''}`);
+      if (s.bad || s.error) process.exitCode = 1;
+    }
+  } catch (e) {
+    say('stretch report failed: ' + e.message);
   }
   void last;
 }

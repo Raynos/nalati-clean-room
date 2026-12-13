@@ -1103,6 +1103,10 @@ export class HorseBody {
       }
     }
 
+    // (the long bones' length is a length, not a joint: the lift-off's run-on and the air's springs carry joints on
+    // at their pace, and carried on, a length changing quickly went to 2.8 times the leg or 0.7 of it in a hard turn
+    // (the stretch watch, tools/gate/stretch/watch.js). It stays between its rest and its most.)
+    A[6] = clamp(A[6], 1, REACH.stretch);
     const bn = L.bones;
     const top = B[bn[0]];
     top.quaternion.setFromAxisAngle(Z, A[7]).multiply(_q.setFromAxisAngle(X, -A[0]));

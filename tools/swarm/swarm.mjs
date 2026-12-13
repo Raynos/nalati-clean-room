@@ -232,6 +232,8 @@ function sessionsInUse(names) {
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const initJs = readFileSync(join(repo, 'tools/media/init.js'), 'utf8');
+/** the stretch watch (QA A1, tools/gate/stretch/watch.js), put in beside the run's own watch */
+const STRETCH = readFileSync(join(repo, 'tools/gate/stretch/watch.js'), 'utf8');
 
 // Repeatable runs (after init.js, as the replay's page.js does). The same seed on
 // the same build plays the same frames:
@@ -391,6 +393,8 @@ async function runOne(o) {
     if (!ok) throw new Error('the game was never ready (window.__game and its map)');
     v.fpsCap = await P.eval('window.__agentFpsCap ?? null');
     L(`watch: ${await P.eval(WATCH)}; fps cap ${v.fpsCap}; seeded ${await P.eval('!!window.__media')}; held at frame ${await P.eval('window.__media.frame')}`);
+    // the stretch watch (QA A1): every frame, no body's bone past 1.3 times its rest length
+    L(`stretch watch: ${await P.eval(STRETCH + '\n;window.__stretch.install()')}`);
     if (flag('trace')) L(`trace: ${await P.eval(TRACE)}`);
     const opts = { skip: !!o.skip, speed: 16, stepTimeout: 900, side: o.side, seed: o.seed, jitter: o.jitter, steady: true };
     const r = await P.eval(`import('${botUrl}?v=${Date.now()}').then((m) => m.start(${JSON.stringify(opts)})).catch((e) => 'ERR ' + e.stack)`);
@@ -424,6 +428,8 @@ async function runOne(o) {
     if (rep) writeFileSync(join(dir, 'report.json'), JSON.stringify(JSON.parse(rep), null, 2) + '\n');
     const report = rep ? JSON.parse(rep) : null;
     const W = await P.eval('window.__swarm || null');
+    v.stretch = await P.eval('window.__stretch ? window.__stretch.report() : null');
+    if (v.stretch) L(`stretch: ${v.stretch.bad}/${v.stretch.frames} frames stretched, worst ${v.stretch.worst}x${v.stretch.first.length ? '; first ' + JSON.stringify(v.stretch.first[0]) : ''}`);
     if (flag('trace')) writeFileSync(join(dir, 'trace.json'), JSON.stringify(await P.eval('window.__trace || null')) + '\n');
     L(`clock: ${await P.eval('window.__swarmClock ? window.__swarmClock.fired : null')} timers fired on game time`);
     const C = W && W.complete;
@@ -464,8 +470,10 @@ function judge(v) {
   if (v.pageErrors.length || v.botError) c.add('error');
   if (v.rescues.length) c.add('rescue');
   if (v.deaths > MAX_DEATHS) c.add('death');
+  // a body drawn stretched (QA A1: a bone past 1.3 times its rest length, tools/gate/stretch/watch.js)
+  if (v.stretch && (v.stretch.bad > 0 || v.stretch.error)) c.add('stretch');
   if (!v.complete && !c.size) c.add(v.blocked && v.blocked.length ? 'blocked' : 'stopped');
-  const order = ['skip', 'error', 'rescue', 'death', 'timeout', 'blocked', 'stopped'];
+  const order = ['skip', 'error', 'stretch', 'rescue', 'death', 'timeout', 'blocked', 'stopped'];
   v.causes = order.filter((k) => c.has(k));
   v.cause = v.causes[0] || '';
   v.result = v.complete && !v.causes.length ? 'pass' : 'fail';
@@ -474,6 +482,8 @@ function judge(v) {
   if (v.debugSteps) why.push(`${v.debugSteps} debug steps`);
   if (v.pageErrors.length) why.push(`page error: ${v.pageErrors[0]}`);
   if (v.botError) why.push(`bot error: ${v.botError}`);
+  if (v.stretch && v.stretch.bad > 0) why.push(`${v.stretch.bad} frames with a body stretched, worst ${v.stretch.worst}x: ${Object.keys(v.stretch.things).join(', ')}`);
+  if (v.stretch && v.stretch.error) why.push(`stretch watch threw: ${String(v.stretch.error).split('\n')[0]}`);
   if (v.rescues.length) why.push(`${v.rescues.length} rescues, first ${v.rescues[0].kind} at ${v.rescues[0].at.join(',')} (${v.rescues[0].t} s)`);
   if (v.deaths > MAX_DEATHS) why.push(`${v.deaths} deaths`);
   if (v.blocked && v.blocked.length && !v.complete) why.push(`blocked at ${v.blocked[v.blocked.length - 1]}`);

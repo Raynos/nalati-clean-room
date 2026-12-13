@@ -47,6 +47,12 @@ export const SOLVE_RANGE = 90;
 const NEAR = 25, MID = 70, SLACK = 1.08;
 /** The phone's edges: its budget is 1.5 M triangles a frame, and a herd at its own 120 horses was 3 M at the near level (FEEL.md). */
 const NEAR_PHONE = 7, MID_PHONE = 26;
+/**
+ * The phone's herd triangles a frame, its draws and their shadows (order 7.4: the run of 160 at its nearest was
+ * 2.1 M with the scene). Over it, the edges come in for the next frame and the farther horses go down a level
+ * sooner; well under it they go back out to the phone's own.
+ */
+const TRIS_PHONE = 550_000;
 /** A horse's reach from his place for the view test, m (his body, a little over), and the most his shadow adds. */
 const BODY_R = 2.2, SHADOW_R = 9;
 const FADE_SECS = 0.25;
@@ -318,6 +324,11 @@ export class HorseHerd {
   near = NEAR;
   /** The middle level's far edge, m. */
   mid = MID;
+  /** The herd's triangles a frame at most (the phone's; none elsewhere), and what it drew in the last. */
+  budget = Infinity;
+  triangles = 0;
+  /** the edges as the budget has brought them in, a share of `near` and `mid` */
+  private squeeze = 1;
   private n = 0;
   private camera: THREE.Camera | null;
   private shadowRange: number;
@@ -358,7 +369,7 @@ export class HorseHerd {
     this.shadows = !!engine;
     this.camera = engine?.camera ?? null;
     this.shadowRange = engine?.quality?.shadowRange ?? Infinity;
-    if (engine?.quality?.tier === 'phone') { this.near = NEAR_PHONE; this.mid = MID_PHONE; }
+    if (engine?.quality?.tier === 'phone') { this.near = NEAR_PHONE; this.mid = MID_PHONE; this.budget = TRIS_PHONE; }
     this.order = new Int32Array(capacity);
     this.seen = new Uint8Array(capacity);
     const files = horseFiles();
@@ -468,6 +479,8 @@ export class HorseHerd {
       if (!b || this.fresh[i] || Math.abs(time - this.puppetAt[i]) > PUPPET_LAPSE) b = this.puppets[i] = new HorseBody([horseFiles()[0]], null);
       this.puppetAt[i] = time;
       b.poseBones(g, { dt: 0, x, y, z, yaw, pitch, scale, head: a.head, lean: a.turn, rear: a.rear, dead: a.dead, clock: time + seed * 40 });
+      // (the stretch watch's hook, tools/gate/stretch/watch.js: set only in the gate's and the bot's runs)
+      (globalThis as { __stretchHorse?: (body: HorseBody, slot: number) => void }).__stretchHorse?.(b, i);
       b.writeSkin(this.solved, i * this.bonesN * 12);
       this.solvedDirty = true;
       b.seat(_p, _q);
@@ -551,7 +564,8 @@ export class HorseHerd {
       this.seen[i] = !planes || d < r || inView(planes, A[o], A[o + 1] + 1.2 * A[o + 4], A[o + 2], r) ? (casts ? 2 : 1) : 0;
       if (this.seen[i] === 2) this.order[nCast++] = i;
       const lv = this.level[i];
-      const want = Math.min(top, d < this.near * (lv === 0 ? SLACK : 1) ? 0 : d < this.mid * (lv <= 1 ? SLACK : 1) ? 1 : 2);
+      const near = this.near * this.squeeze, mid = this.mid * this.squeeze;
+      const want = Math.min(top, d < near * (lv === 0 ? SLACK : 1) ? 0 : d < mid * (lv <= 1 ? SLACK : 1) ? 1 : 2);
       if (this.fresh[i]) {
         this.fresh[i] = 0;
         this.level[i] = want;
@@ -575,6 +589,12 @@ export class HorseHerd {
       if (j === nCast - 1) for (let k = 0; k <= top; k++) this.casting[k] = used[k];
     }
     if (!nCast) this.casting.fill(0);
+    // the budget: over it the edges come in for the next frame, well under it they go back out
+    let tris = 0;
+    this.levels.forEach((L, k) => (tris += (used[k] + (this.shadows ? this.casting[k] : 0)) * L.triangles));
+    this.triangles = tris;
+    if (tris > this.budget) this.squeeze = Math.max(0.15, this.squeeze * 0.85);
+    else if (tris < this.budget * 0.7) this.squeeze = Math.min(1, this.squeeze * 1.01);
     this.levels.forEach((L, k) => {
       L.mesh.count = used[k];
       if (!used[k]) return;
