@@ -90,7 +90,7 @@ try {
     await page.P.eval(`(() => { const ui = document.getElementById('ui'); if (ui) ui.style.opacity = '0'; return 0; })()`);
     const frames = [];
     for (let n = 0; k0 + n <= k1; n++) {
-      writeFileSync(join(resolve(out), String(n).padStart(3, '0') + '.jpg'), await page.P.shot(W, H, 2, 92));
+      writeFileSync(join(resolve(out), String(n).padStart(3, '0') + '.jpg'), await page.P.shot(W, H, 1, 92));
       const w = await page.P.eval('JOBBOT.where()');
       frames.push({ n, k: w.k, broke: w.broke, wolf: w.wolf, strays: w.strays });
       await page.ev('JOBBOT.step(1)', 60000);
