@@ -2168,3 +2168,20 @@ line once written. Approaches are named here before their first try.
   Not done: tethers and a foal line, saddles on the rail, hay, the
   bridge, the ribbon pole and the drying line are still the old
   painted builds; the arba's bed planks read small.
+
+- 2026-12-13 · zone 8 · The boar, first pass (da4c6c4; the board
+  docs/look/beasts/boar.jpg).
+  - The boar is built by the wolf's build on the wolf's bones by name, so
+    BeastBody moves it: tools/beasts/room/build.sh boar --bake --lods. Its
+    own are three files: its measures, its flesh, its coat.
+  - What differs between beasts is said in those files, not in the shared
+    ones: the fur's rule and the tail's brush (coat_<beast>.py); feet as
+    paws or hooves, the nose a pad or a disc, tusks, the eye's colours
+    (anatomy_<beast>.py). A new beast is three files and a kind in
+    src/actors/beast-body.ts.
+  - It is 0.99 m at the withers, V1's size, so its reach and its hits
+    stand as they were.
+  - No photograph of a boar is in the reference set. Its measures are what
+    a boar is known to be. It is owed a look against real photographs.
+  - The hide's check allows a taller beast as much more draw as it is
+    taller than a wolf (tools/beasts/deform.ts).
