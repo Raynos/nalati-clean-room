@@ -58,6 +58,69 @@ export const CHAPTER_7: QuestDef = {
     reward: { xp: 1500, tenge: 100 },
 };
 
+/** Chapter 9's id (src/play/feast.ts). */
+export const FEAST_QUEST = 'ch9_feast';
+
+/**
+ * Chapter 9, "Feast of Four Roads" (order 7.1; V2-BUILD 10). It follows chapter 8 and the move up, at the high camp,
+ * and has no giver. The household's words are the save's (feast.ts householdLines: how the flock came up), said as
+ * the bout begins. Its level is between chapter 8's and chapter 10's; order 8.8 sets the final 11.
+ */
+export const CHAPTER_9: QuestDef = {
+  id: FEAST_QUEST, title: 'Feast of Four Roads', kind: 'main', level: 8, requires: ['mq_stones'],
+  summary: 'Sarybai sends his knots out by the four roads. The camps come in to the high camp to feast, to wrestle, and to decide.',
+  intro: [
+    { who: 'elder', text: 'Four knots, four riders, four roads. By tonight every camp in the valley will be at our fire.' },
+    { who: 'elder', text: 'A seal in a circle of stones is not a thing one camp decides about. We will eat first. Then we will argue.' },
+  ],
+  steps: [
+    { text: 'The camps come in by the four roads', objectives: [{ type: 'flag', flag: 'feast:in', text: 'The camps are in' }], marker: 'camp' },
+    {
+      text: 'The feast: sit with Marat, whose flock you brought up', objectives: [{ type: 'talk', npc: 'shepherd' }], marker: 'camp',
+    },
+    {
+      text: 'The bout in the ring, on foot, against Qaisar of the Naiman', objectives: [{ type: 'flag', flag: 'feast:bout', text: 'Qaisar yields' }],
+      marker: 'feast_champion',
+      outro: [
+        { who: 'player', text: 'Qaisar lies on his back in the trampled grass, laughing, and holds up a hand to be pulled up.' },
+        { who: 'elder', text: 'Good. Now they will listen to Aq Bulaq. Walk with me to the council. Say nothing; hear everything.' },
+      ],
+    },
+    {
+      text: 'The council: walk with Sarybai and hear it', objectives: [{ type: 'talk', npc: 'elder', text: 'The council heard' }], marker: 'elder_yurt',
+      outro: [
+        { who: 'elder', text: 'You have heard what woke in the Field of Kings. The Watchers broke. Here is their seal.' },
+        { who: 'elder', text: 'Aqsaqal Tursyn says the Kerey have summered here for nine generations and the dead can keep their own counsel.' },
+        { who: 'elder', text: 'Zhaksylyk of the Naiman says a valley where the stones walk is no valley for lambs, and he will go tomorrow.' },
+        { who: 'elder', text: 'Old Esim of the Argyn says nothing for a long time, and then: at the summer\'s end, all of us, together. Not before, and not one camp alone.' },
+        { who: 'elder', text: 'So it is voted. At the summer\'s end the camps leave the valley. Until then, we play kokpar, under truce, Karabas and all.' },
+      ],
+    },
+    {
+      text: 'Ride down with the camps to the kokpar field', objectives: [{ type: 'reach', poi: 'kokpar_field', mounted: true, text: 'At the kokpar field' }],
+      marker: 'kokpar_field',
+    },
+    {
+      text: 'Kokpar at dusk for Aq Bulaq, against Karabas and his riders, under truce', objectives: [{ type: 'flag', flag: 'feast:host', text: 'The match' }],
+      marker: 'kokpar_field',
+      outro: [{ who: 'player', text: 'Off the ridge they come, the dead, at a gallop, through the middle of the game. Nobody can answer them.' }],
+    },
+    {
+      text: 'He bolts with the rest: ride it out and bring him round', objectives: [{ type: 'flag', flag: 'feast:round', text: 'Brought round' }],
+      marker: 'kokpar_field',
+    },
+    {
+      text: 'Back to Sarybai', objectives: [{ type: 'talk', npc: 'elder' }], marker: 'elder_yurt',
+      outro: [
+        { who: 'elder', text: 'Forty camps at one fire, and not a rider among them could stand his horse in front of them.' },
+        { who: 'elder', text: 'Neither won nor lost, they will say of the match. They will say it of the summer too, if nobody answers the dead.' },
+        { who: 'elder', text: 'Someone has to.' },
+      ],
+    },
+  ],
+  reward: { xp: 1200, tenge: 130 },
+};
+
 /** Chapter 13's id (src/play/gold.ts). */
 export const GOLD_QUEST = 'ch13_gold';
 
@@ -163,6 +226,8 @@ export const CHAIN_INSERTS: ReadonlyArray<{ quest: string; after: string; clean:
     quest: MARES_QUEST, after: 'mq_eagle',
     clean: ['mares:horn', 'mares:caught', 'first:night', 'mares:turned', 'mares:camp', 'mares:loose', 'mares:karabas', 'mares:plaque', 'mares:home'],
   },
+  // order 7.1: chapter 9 after chapter 8 and the move up; a save past it has the feast had and the match broken off
+  { quest: FEAST_QUEST, after: 'mq_stones', clean: ['feast:in', 'feast:bout', 'feast:host', 'feast:round'] },
   // order 8.1: chapter 13 after chapter 12; a save past it has the gold laid down and the riders in red with the valley
   { quest: GOLD_QUEST, after: 'mq_storm', clean: ['gold:camp', 'gold:parley', 'gold:carried', 'gold:wave1', 'gold:wave2', 'gold:wave3', 'gold:lights', 'red:valley'] },
   // order 8.2: chapter 14 after chapter 13; a save past it has the herd turned and his first

@@ -67,6 +67,7 @@ import { HomeView } from './home-view.ts';
 import { Birds, EAGLE, Eagle, Happenings, WAKING_STONES, Weather, Wildlife } from './skylife.ts';
 import { Calls, SIGN_RANGE } from './calls.ts';
 import { Mares } from './mares.ts';
+import { FEAST, Feast } from './feast.ts';
 import { GREEN, learned } from './firsts.ts';
 import { EagleGuide, guides, showsArrow } from './eagle-guide.ts';
 import { campPoi, currentSite } from '../game/site.ts';
@@ -200,6 +201,8 @@ export class Game {
   readonly mares: Mares;
   private readonly maresView: MaresView;
   private maresAct = false;
+  /** Chapter 9, the feast (order 7.1): the camps in, the bout, the council, the truce match and the Host through it. */
+  readonly feast: Feast;
   /** The gold's chapters (stage 8): chapter 13's beats, and the companions who ride them with you. */
   readonly endgame: EndgameJob;
   /** the move up (order 6.6): under way from the Captain's fall until the camp stands at the high camp */
@@ -656,6 +659,42 @@ export class Game {
     };
     this.maresView = new MaresView(engine, (x, z) => world.ground(x, z));
     engine.scene.add(this.maresView.group);
+    // chapter 9, the feast (order 7.1): its beats on the high camp, the ten riders' names, V1's kokpar and the Host
+    this.feast = new Feast(this.logic, {
+      hour: () => world.sky.hour,
+      setHour: (h) => (world.sky.hour = h),
+      startMatch: () => this.riding.start('kokpar'),
+      matchLive: () => this.riding.kokpar !== null,
+      breakMatch: () => this.riding.abort('cancelled'),
+      champion: () => {
+        const a = this.combat.enc.actors.find((x) => x.alive && x.group === 'feast_champion');
+        // the bout is on foot: he stands in the ring as a rider thrown does, and fights there (riders.ts footRaider)
+        if (a && a.mounted) {
+          a.mem.thrown = 1;
+          a.mounted = false;
+        }
+        return a ? a.hp / a.maxHp : null;
+      },
+      yieldChampion: () => {
+        for (const a of this.combat.enc.actors) if (a.group === 'feast_champion') a.mem.despawn = 1;
+      },
+      say: (lines) => this.bus.emit('dialogue', { lines }),
+      banner: (t, l, big) => this.hud.banner(t, '', l, big),
+    });
+    this.feast.onEvent = (e) => {
+      const said: Record<string, [string, string]> = {
+        knots: ['Feast of Four Roads', "Sarybai's knots go out by the four roads"],
+        yield: ['The bout', 'Qaisar yields'],
+        match: ['Kokpar under truce', 'For Aq Bulaq, against Karabas and his riders'],
+        host: ['The Host', 'Off the ridge and through the game. The match is broken off'],
+        bolt: ['He bolts', 'Ride it out, and bring him round'],
+        round: ['Brought round', 'He comes back to your hand'],
+        spent: ['Run out', 'He runs himself out, and comes back to your hand'],
+      };
+      const s = said[e];
+      if (s) this.hud.banner(s[0], '', s[1], e === 'knots' || e === 'host');
+      if (e === 'host') audio.stinger('dusk');
+    };
     // the gold's chapters (stage 8): their beats, said and staged (endgame-job.ts)
     this.endgame = new EndgameJob({ logic: this.logic, bus: this.bus, hud: this.hud, audio, sky: world.sky, enc: this.combat.enc, cast: () => this.cast, engine, ground: (x, z) => world.ground(x, z) });
     // your name and your yurt (order 5.8): a chapter's end may give a name, and the mares home raise the yurt
@@ -1961,6 +2000,13 @@ export class Game {
     this.mares.update(dt, sr, { act: this.maresAct, karabas: kb ? kb.hp / kb.maxHp : null });
     this.maresAct = false;
     if (kb && this.mares.karabasGone) kb.mem.despawn = 1;
+    // chapter 9 (order 7.1): its beats; while he bolts he holds his own line at a gallop, against the rein
+    this.feast.update(dt, { x: player.pos.x, z: player.pos.z, yaw: player.mounted ? steed.yaw : player.yaw, mounted: player.mounted });
+    if (this.feast.bolting && player.mounted) {
+      steed.speed = Math.max(steed.speed, FEAST.pace);
+      const off = Math.atan2(Math.sin(this.feast.boltYaw - steed.yaw), Math.cos(this.feast.boltYaw - steed.yaw));
+      steed.yaw += Math.sign(off) * Math.min(Math.abs(off), dt * FEAST.pull);
+    }
     this.endgame.update(dt, sr);
     this.wildlife.update(dt, this.time, sr, combat.enc.actors);
     this.birds.update(dt, this.time, sr);

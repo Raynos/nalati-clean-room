@@ -612,15 +612,24 @@ test('the barrow: seal the door open, enter, wake the rooms, cross the hall and 
   goTo(r, 'barrow_exit');
   assert.equal(dir.prompt?.text, 'Climb out of the barrow');
 
-  // lay four wights down and cross the hall
-  const wight = DATA.enemies.wight;
-  for (let i = 0; i < 4; i++) r.bus.emit('enemy:killed', { def: wight, group: 'b_hall', x: 0, y: 0, z: 0, mounted: false, weaponClass: 'sabre' });
+  // lay four of the Forty's hounds down and cross the hall (order 8.3: the hall is a pack)
+  const hound = DATA.enemies.grave_hound;
+  for (let i = 0; i < 4; i++) r.bus.emit('enemy:killed', { def: hound, group: 'b_hall', x: 0, y: 0, z: 0, mounted: false, weaponClass: 'sabre' });
   at(r, 133, 44, 'hall_forty');
   assert.equal(dir.place, 'Hall of the Forty');
   assert.ok(!L.hasFlag('barrow:hall'));
   at(r, 146, 44, 'hall_forty');
   assert.ok(L.hasFlag('barrow:hall'), 'crossing the hall');
-  assert.equal(L.progress('mq_barrow')?.step, 2, 'on to the chasm');
+  assert.equal(L.progress('mq_barrow')?.step, 2, 'on to the ossuary');
+  // the grille holds the stair until the marks are covered (chapter15.test.ts plays the stones)
+  const back = r.host.travels.length;
+  at(r, 146.5, 44, 'hall_forty');
+  assert.equal(r.host.travels.length, back + 1, 'the grille turns you back');
+  L.setFlag('puzzle:barrow');
+  assert.equal(L.progress('mq_barrow')?.step, 3, 'on to the chasm');
+  while (dir.dialogue) dir.close();
+  at(r, 146.5, 44, 'hall_forty');
+  assert.equal(r.host.travels.length, back + 1, 'the grille is up');
 
   // the chasm: fall, respawn, then jump it
   at(r, 152, 44, 'chasm');
@@ -639,7 +648,9 @@ test('the barrow: seal the door open, enter, wake the rooms, cross the hall and 
   at(r, 166, 44, 'chasm');
   at(r, 171, 44, 'chasm');
   assert.ok(L.hasFlag('barrow:chasm'), 'across');
-  assert.equal(L.progress('mq_barrow')?.step, 3);
+  const bowman = DATA.enemies.wight_archer_gilded;
+  for (let i = 0; i < 3; i++) r.bus.emit('enemy:killed', { def: bowman, group: 'b_chasm', x: 0, y: 0, z: 0, mounted: false, weaponClass: 'sabre' });
+  assert.equal(L.progress('mq_barrow')?.step, 4);
 
   // the guardian, then the gold door
   at(r, 168, 60, 'guardian_vault');

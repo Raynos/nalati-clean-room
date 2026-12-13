@@ -51,6 +51,13 @@ export function rushing(a: Actor, px: number, pz: number): boolean {
 export function kindOf(a: Actor, px: number, pz: number): Kind | null {
   if (!a.alive || a.pose === 'dead' || a.pose === 'sleep') return null;
   const arch = a.def.archetype;
+  // the Guardian of the Vault is two kinds (order 8.3): squared up behind his shield he is a blade, and his shield bash
+  // a rush; with the shield dropped he is a charger while a run is on him (its windup, the run, the stop at its end),
+  // stone between his runs
+  if (arch === 'guardian') {
+    if (a.phase >= 2) return a.attack === 'gore' ? 'charge' : 'stone';
+    return rushing(a, px, pz) ? 'charge' : 'blade';
+  }
   if (STONE.has(arch)) return 'stone';
   if (rushing(a, px, pz)) return 'charge';
   if (ARMED.has(arch)) return 'blade';

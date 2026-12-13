@@ -259,19 +259,36 @@ function guardianAction(a: Actor, w: AiWorld): void {
         if (a.attack === 'shield_bash') {
           m.chit = 0;
           setPose(a, 'charge', 0.5, 'shield_bash');
+        } else if (a.attack === 'gore') {
+          m.chit = 0;
+          setPose(a, 'charge', 1.3, 'gore');
         } else setPose(a, 'strike', a.attack === 'whirl' ? 2.5 : a.attack === 'pillar' ? 1.4 : 0.3, a.attack);
       }
       return;
-    case 'charge':
-      a.vx = Math.sin(m.lockY) * 11;
-      a.vz = Math.cos(m.lockY) * 11;
+    case 'charge': {
+      // the gore (phase 2, order 8.3): a longer, faster run that strikes only what is in its way; a miss carries him
+      // on into the vault and leaves him winded, long enough for any stance to answer it
+      const gore = a.attack === 'gore';
+      const sp = gore ? 13 : 11;
+      a.vx = Math.sin(m.lockY) * sp;
+      a.vz = Math.cos(m.lockY) * sp;
       a.faceYaw = m.lockY;
+      if (gore) {
+        // he strikes once, as he reaches you or at the end of his run; m.chit 2: it landed
+        if (!m.chit && ((d < 2.4 && Math.abs(angleDelta(m.lockY, py)) < 0.6) || poseDone(a))) m.chit = strike(a, w, 'slam', 2.6, 1.0, 1.6, 10) ? 2 : 1;
+        if (poseDone(a)) {
+          if (m.chit !== 2) w.cue(a, 'winded', a.x, a.z);
+          setPose(a, 'recover', m.chit === 2 ? 0.8 : 2.6, a.attack);
+        }
+        return;
+      }
       if (!m.chit && (d < 2.8 || poseDone(a))) {
         m.chit = 1;
         strike(a, w, 'slam', 3, 1.4, 1.2, 8);
       }
       if (poseDone(a)) setPose(a, 'recover', 0.7, a.attack);
       return;
+    }
     case 'strike':
       if (a.attack === 'whirl') {
         steer(a, w, py, 2.5, false);
@@ -358,20 +375,55 @@ export const guardian: Arch = {
       m.summoned = 1;
       return;
     }
-    if (w.time >= m.nextAtk) {
+    if (w.time >= m.nextAtk && a.phase === 2) {
+      // phase 2 is another kind (order 8.3): the shield is down and he is a charger. Close in, he whirls; with room,
+      // he gores across the vault; now and then the pillars
       const r = w.rand();
       m.lockY = py;
-      if (a.phase === 2 && d < 6 && r < 0.35) {
+      if (d < 4.5 && r < 0.6) {
         setPose(a, 'windup', 0.8, 'whirl');
         telegraph(a, w, 'circle', a.x, a.z, 0, 4, 0, 0.8, true);
         return;
       }
+      if (d >= 3 && d <= 20 && r < 0.9) {
+        setPose(a, 'windup', 0.9, 'gore');
+        telegraph(a, w, 'line', a.x, a.z, py, Math.min(d + 6, 18), 2.6, 0.9);
+        return;
+      }
+      if (w.time > m.pillarT) {
+        m.pillarT = w.time + 9;
+        setPose(a, 'windup', 0.9, 'pillar');
+        placePillar(a, w, 0);
+        return;
+      }
+      m.nextAtk = w.time + 0.3;
+    }
+    if (a.phase === 2) {
+      // he backs off to have room for his run
+      if (d < 4.5) {
+        steer(a, w, wrapAngle(py + Math.PI), a.def.speed * 0.6);
+        a.faceYaw = py;
+        loco(a, 'walk');
+      } else if (d > 9) {
+        steer(a, w, py, a.def.speed * 0.8);
+        loco(a, 'walk');
+      } else {
+        stop(a);
+        face(a, py);
+        loco(a, 'idle');
+      }
+      return;
+    }
+    if (w.time >= m.nextAtk) {
+      const r = w.rand();
+      m.lockY = py;
       if (d < 5 && r < 0.75) {
         setPose(a, 'windup', 0.9, 'cleave');
         telegraph(a, w, 'cone', a.x, a.z, py, 5.5, Math.PI, 0.9, true);
         return;
       }
-      if (d >= 3 && d <= 10 && r < 0.85) {
+      // the bash is also his shove at one who hugs him (order 8.3: one of his two kinds' moves, seen by all)
+      if (d <= 10 && r < 0.85) {
         setPose(a, 'windup', 0.7, 'shield_bash');
         telegraph(a, w, 'line', a.x, a.z, py, Math.min(d + 1.5, 9), 2.4, 0.7);
         return;

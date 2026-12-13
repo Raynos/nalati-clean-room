@@ -196,6 +196,11 @@ const specs: Record<string, Spec> = {
     name: 'Barrow Wight', archetype: 'wight', tier: 'normal', level: 12, look: 'bone',
     loot: [{ item: 'bone_charm', chance: 0.5 }, { item: 'grave_gold', chance: 0.3 }, kumis(0.12), { item: 'sabre_barrow', chance: 0.03 }],
   },
+  // the Forty's hounds (order 8.3): the hall's pack, buried with their riders; a wolf's mind, the dead's level
+  grave_hound: {
+    name: 'Hound of the Forty', archetype: 'wolf', tier: 'normal', level: 12, look: 'grey',
+    loot: [{ item: 'bone_charm', chance: 0.35 }, { item: 'wolf_fang', chance: 0.3 }],
+  },
   wight_archer: {
     name: 'Wight Archer', archetype: 'wightArcher', tier: 'normal', level: 12, look: 'bone',
     loot: [{ item: 'bone_charm', chance: 0.45 }, { item: 'arrowhead', chance: 0.6 }, kumis(0.12), { item: 'coat_scale', chance: 0.02 }],

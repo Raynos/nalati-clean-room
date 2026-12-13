@@ -21,6 +21,7 @@ import { EYRIE } from '/src/game/data/climbs.ts';
 import { SHADOW_HOUR } from '/src/game/puzzles.ts';
 import { SITE } from '/src/game/site.ts';
 import { CIRCLE } from '/src/play/stones.ts';
+import { FEAST } from '/src/play/feast.ts';
 import { buildSurface, buildBarrow } from './nav.js';
 import { sidePlan, sideStart, sideObserve, sideKey, sideSummary } from './side.js';
 import { makeTouch } from './touch.js';
@@ -591,8 +592,8 @@ function* pitchHigh() {
     if (g.combat.inCombat) yield* fightUntilClear(40, 60);
     if (g.player.mounted) yield* dismount();
     yield* wait(0.5);
+    // (the bag opened and its button pressed in one frame: the bot's own bag handling closes a panel it did not open)
     g.menus.show('bag');
-    yield* wait(0.3);
     const b = document.querySelector('[data-a="pitch"]');
     if (!b) {
       note('no pitch button in the bag');
@@ -604,6 +605,39 @@ function* pitchHigh() {
     if (g.menus.yurtNote) log(`pitch refused: ${g.menus.yurtNote}`);
     if (g.menus.open) g.menus.close();
     yield* wait(0.5);
+  }
+}
+
+/** Chapter 9 (order 7.1): wait where a beat is had until the quest moves on. */
+function* waitBeat(key, what, x, z) {
+  if (x !== undefined && dist(x, z) > 12) yield* travelTo(x, z, { tol: 8 });
+  for (let k = 0; k < 60 * 300 && keyNow() === key; k++) {
+    B.doing = what;
+    yield;
+  }
+}
+
+/** Chapter 9's bout: on foot in the ring, against Qaisar, until he yields. */
+function* bout() {
+  yield* travelTo(FEAST.ring.x - FEAST.ring.r - 4, FEAST.ring.z, { tol: 3 });
+  if (g.player.mounted) yield* dismount();
+  yield* hunt({ type: 'kill', group: 'feast_champion', count: 1 }, [{ x: FEAST.ring.x, z: FEAST.ring.z, r: 4 }]);
+}
+
+/** Chapter 9's bolt: turn him round against his line and hold him there until he comes back to the hand. */
+function* boltRound() {
+  const key = keyNow();
+  for (let k = 0; k < 60 * 90 && keyNow() === key; k++) {
+    B.doing = 'he bolts: bringing him round';
+    if (!g.player.mounted) {
+      yield;
+      continue;
+    }
+    // turn him round, against the line he bolts on
+    const by = g.feast.boltYaw + Math.PI;
+    C.yaw = yawTo(Math.sin(by), Math.cos(by));
+    C.my = 1;
+    yield;
   }
 }
 
@@ -2307,6 +2341,12 @@ function planFor(key) {
     case 'mq_stones:3': return captainOnFoot(first);
     case 'mq_stones:5': return moveUpRide();
     case 'mq_stones:6': return pitchHigh();
+    // chapter 9 (order 7.1): the camps in, the feast (talk), the bout, the council (talk), down to the field (reach),
+    // the match until the Host breaks it off, the bolt, Sarybai (talk)
+    case 'ch9_feast:0': return waitBeat(key, 'the camps come in', SITE.high.x, SITE.high.z);
+    case 'ch9_feast:2': return bout();
+    case 'ch9_feast:5': return waitBeat(key, 'kokpar under truce');
+    case 'ch9_feast:6': return boltRound();
     case 'mq_riders:0': return restUntil('night');
     case 'mq_riders:1': return (function* () {
       if (g.world.sky.phase !== 'night') yield* restUntil('night');

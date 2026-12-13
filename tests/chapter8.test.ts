@@ -110,7 +110,7 @@ test('the chapter ends in the move up: due at its step, the yurt comes up struck
   assert.ok(pitchYurt(L, { x: SITE.high.x + 20, z: SITE.high.z + 10, yaw: 0 }));
   assert.ok(yurtUpHigh(L));
   assert.equal(L.questState('mq_stones'), 'done');
-  assert.ok(['available', 'active'].includes(L.questState('mq_riders')), 'chapter 9 next');
+  assert.equal(L.questState('ch9_feast'), 'active', 'chapter 9 next (order 7.1)');
 });
 
 function saveOf(state: object): MemStorage {

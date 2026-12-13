@@ -599,13 +599,13 @@ test('full playthrough: arrival to the Sleeper in Gold', () => {
   r.world.mounted = false;
   r.bus.emit('world:interact', { target: 'barrow_door' });
   killGroup(r, 'b_ante', 3);
-  killGroup(r, 'b_hall', 3);
-  killGroup(r, 'b_hall_bows', 2);
+  killGroup(r, 'b_hall', 4);
   L.setFlag('barrow:hall');
   assert.equal(L.progress('mq_barrow')?.step, 2);
+  L.setFlag('puzzle:barrow'); // chapter 15 (order 8.3): the ossuary's stones open the chasm stair
   killGroup(r, 'b_ossuary', 3);
-  killGroup(r, 'b_chasm', 3);
   L.setFlag('barrow:chasm');
+  killGroup(r, 'b_chasm', 3);
   killGroup(r, 'b_guardian', 1);
   done('mq_barrow');
   assert.equal(L.count('golden_key'), 1);

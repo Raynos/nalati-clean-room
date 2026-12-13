@@ -738,7 +738,9 @@ function dps(sim: Sim, a: Actor, perSec: number, k: number): void {
   assert.equal(sim.summons.filter((s) => s === 'wight').length, 2, 'summons 2 wights once');
   assert.ok(sim.actors.filter((a) => a.def.id === 'wight').every((a) => a.room === 'guardian_vault'), 'adds join the vault');
   const moves = sim.attacksSeen.get('guardian') ?? new Set();
-  for (const m of ['shield_bash', 'cleave', 'pillar', 'whirl']) assert.ok(moves.has(m), `guardian uses ${m}`);
+  // two kinds (order 8.3): the shield and the blade, then the charger's gore; he whirls only on one who hugs him
+  // in phase 2, which this circling player never does (tests/chapter15.test.ts sees it)
+  for (const m of ['shield_bash', 'cleave', 'pillar', 'gore']) assert.ok(moves.has(m), `guardian uses ${m}`);
   noViolations(sim, 'guardian');
   results.push(`Guardian: phases 1-2, 2 wights, moves ${[...moves].join('/')} in ${(k / 60).toFixed(0)} s`);
 }

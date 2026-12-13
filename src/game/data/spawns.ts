@@ -74,8 +74,8 @@ export const SPAWNS: SpawnGroup[] = [
 
   // ---------------------------------------------------------------- the Barrow of the Forty (12-14)
   { id: 'b_ante', enemy: 'wight', count: 3, poi: 'barrow_door', room: 'antechamber', radius: 6, respawn: 300 },
-  { id: 'b_hall', enemy: 'wight', count: 3, poi: 'barrow_door', room: 'hall_forty', radius: 10, respawn: 300 },
-  { id: 'b_hall_bows', enemy: 'wight_archer', count: 2, poi: 'barrow_door', room: 'hall_forty', radius: 10, respawn: 300 },
+  // order 8.3: each room asks its own: the hall a pack of the Forty's hounds; the bows are on the chasm's far ledge
+  { id: 'b_hall', enemy: 'grave_hound', count: 5, poi: 'barrow_door', room: 'hall_forty', radius: 8, respawn: 300 },
   { id: 'b_ossuary', enemy: 'wight_gilded', count: 3, poi: 'barrow_door', room: 'ossuary', radius: 8, respawn: 300 },
   { id: 'b_tolagai', enemy: 'wight_rare', count: 1, poi: 'barrow_door', room: 'ossuary', radius: 4, respawn: 1200 },
   { id: 'b_chasm', enemy: 'wight_archer_gilded', count: 3, poi: 'barrow_door', room: 'chasm', radius: 10, respawn: 300 },

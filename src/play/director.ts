@@ -28,6 +28,9 @@ import {
   BARROW_DOOR, BURST_KHAN, BURST_PLAYER, CHASM, ENTRY, EXIT_AT, GOLD_DOOR, SURFACE_OUT, type DRoom, floorAt, roomAnchor,
   roomName,
 } from './dungeon-plan.ts';
+
+/** The chasm stair's grille, x on the hall's side (order 8.3). */
+const GRILLE_X = 145.8;
 import {
   BOARD, BUTTS, BUTT_Y, CAMPFIRE, LANE_MARKS, MARE_LINE, MARKS, NPC_SPOTS, PICKUPS, PICKUP_QUEST, PICKUP_TEXT, RIBBON_POLE, VISTAS,
 } from './placements.ts';
@@ -332,6 +335,13 @@ export class Director {
     const beyond = room === 'guardian_vault' || room === 'gold_chamber';
     if (!L.hasFlag('barrow:hall') && (beyond || room === 'chasm' || (room === 'hall_forty' && P.x > 144.5))) L.setFlag('barrow:hall');
     if (!L.hasFlag('barrow:chasm') && (beyond || (room === 'chasm' && P.x >= CHASM.crossedX && P.y >= CHASM.ledgeY - 1))) L.setFlag('barrow:chasm');
+    // order 8.3: a grille bars the stair down to the chasm until the Forty's marks in the ossuary are covered
+    if (room === 'hall_forty' && P.x > GRILLE_X && !L.hasFlag('puzzle:barrow') && !L.hasFlag('barrow:chasm')) {
+      const x = GRILLE_X - 1.2;
+      const z = Math.min(45, Math.max(43, P.z));
+      this.host.travel({ x, y: floorAt(x, z, 'hall_forty'), z, yaw: -Math.PI / 2, room: 'hall_forty' });
+      this.bus.emit('toast', { text: 'A grille of bronze bars the stair. On it, the marks of the Forty, as on the ossuary floor.', tone: 'lore' });
+    }
   }
 
   private checkFall(): void {

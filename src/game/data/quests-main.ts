@@ -367,15 +367,29 @@ export const MAIN_QUESTS: QuestDef[] = [
         marker: 'barrow_door', setOnDone: ['barrow:open'],
         outro: [{ who: 'player', text: 'The seal fits. Stone grinds on stone. Cold air breathes out of the mound, smelling of horse and old smoke.' }],
       },
+      // order 8.3: every room asks its own: the hall a pack, the ossuary a puzzle, the chasm archers on a ledge and the jump
       {
-        text: 'Fight through the Hall of the Forty',
+        text: 'The Forty\'s hounds hold the Hall: stand against the pack and cross it',
         objectives: [
-          { type: 'kill', archetype: 'wight', count: 4, text: 'Restless dead laid down' },
+          { type: 'kill', enemy: 'grave_hound', count: 4, text: 'Hounds of the Forty laid down' },
           { type: 'flag', flag: 'barrow:hall', text: 'Hall of the Forty crossed' },
         ],
         marker: 'b_hall',
       },
-      { text: 'Cross the chasm beneath the Golden Mound', objectives: [{ type: 'flag', flag: 'barrow:chasm', text: 'Chasm crossed' }], marker: 'b_chasm' },
+      {
+        text: 'A grille bars the chasm stair: cover the Forty\'s marks in the ossuary',
+        objectives: [{ type: 'flag', flag: 'puzzle:barrow', text: 'Two stones on the marks' }],
+        marker: 'b_ossuary',
+        outro: [{ who: 'player', text: 'Behind the wall a weight drops. Back in the hall the grille over the chasm stair grinds up into the roof.' }],
+      },
+      {
+        text: 'Jump the chasm under the archers\' bows, and lay them down on the far ledge',
+        objectives: [
+          { type: 'flag', flag: 'barrow:chasm', text: 'Chasm crossed' },
+          { type: 'kill', group: 'b_chasm', count: 3, text: 'Archers on the ledge laid down' },
+        ],
+        marker: 'b_chasm',
+      },
       {
         text: 'Defeat the Guardian of the Vault', objectives: [{ type: 'kill', enemy: 'tomb_guardian', count: 1 }], marker: 'b_guardian',
         setOnDone: ['barrow:guardian'],

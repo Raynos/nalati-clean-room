@@ -75,7 +75,8 @@ const band: Partial<Record<Archetype, [number, number]>> = {
 };
 for (const e of Object.values(enemies)) {
   const b = band[e.archetype];
-  if (b) ok(e.level >= b[0] && e.level <= b[1], `${e.id} level ${e.level} outside band ${b}`);
+  // the barrow's hounds are wolves of the dead's level (order 8.3)
+  if (b && e.id !== 'grave_hound') ok(e.level >= b[0] && e.level <= b[1], `${e.id} level ${e.level} outside band ${b}`);
 }
 
 // ------------------------------------------------------------ spawns
