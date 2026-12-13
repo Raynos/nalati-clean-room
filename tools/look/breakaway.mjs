@@ -13,7 +13,7 @@
 //
 // Two passes. The first rides with no pictures until one ewe has broken away, and reads when. The second, on a
 // fresh page, rides to --before seconds ahead of that, then takes a picture every frame of the clock (402 by 874
-// at 2, the phone's frame) until --after seconds past it. Writes <out>/000.jpg ..., <out>/clip.mp4 (30 fps: half
+// at 2, the phone's frame, HUD hidden) until --after seconds past it. Writes <out>/000.jpg ..., <out>/clip.mp4 (30 fps: half
 // speed, every frame shown) and <out>/breakaway.json (each picture's frame of the ride, and what the job says).
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -85,6 +85,9 @@ try {
     const k0 = Math.max(0, Math.round((at - before) * 60));
     const k1 = Math.round((at + after) * 60);
     await page.ev(`JOBBOT.step(${k0})`, 600000);
+    // the HUD is off in the pictures: it marks a stray with a badge, and the question is when the land's own look
+    // lets her be picked out (the kit's way: tools/look/shoot-cameras.mjs)
+    await page.P.eval(`(() => { const ui = document.getElementById('ui'); if (ui) ui.style.opacity = '0'; return 0; })()`);
     const frames = [];
     for (let n = 0; k0 + n <= k1; n++) {
       writeFileSync(join(resolve(out), String(n).padStart(3, '0') + '.jpg'), await page.P.shot(W, H, 2, 92));

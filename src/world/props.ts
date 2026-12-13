@@ -764,19 +764,22 @@ export class Props {
       k.box(ax + ux * L * t + nx * (k.rnd() - 0.5) * 0.05, at(t) - 0.06, az + uz * L * t + nz * (k.rnd() - 0.5) * 0.05, w, 0.09, 0.39, k.tone(WOOD_L, 0.16), yaw, -slope);
     }
     // stringers, rails, posts, piers
-    // a rail post is a log proud of the top rail, six broad faces tapering to an end sawn square and pale, with a
-    // seat cut into it for each rail: a dark block let into the post on the rail's line, not a band round it
+    // a rail post is a hewn log proud of the top rail: six flat faces, each its own tone, tapering to an end sawn
+    // a little out of square and pale. The rails are let into it: they run to its heart and nothing clasps them
     // (its own numbers come from where it stands: the kit's one run of random numbers is left as it was, since
     // everything built after the bridge draws its place and size from that run)
     const railPost = (x: number, y: number, z: number): void => {
-      const h1 = hash2(Math.round(x * 10), Math.round(z * 10), 91);
-      const r = 0.1 + h1 * 0.014;
-      k.cyl(x, y - 0.2, z, r * 0.8, r, 1.52, col(WOOD_D, 0.92 + hash2(Math.round(x * 10), Math.round(z * 10), 92) * 0.16), 6);
-      k.b.push().translate(x, y + 1.326, z).rotate((h1 - 0.5) * 0.24, h1 * 6.28, 0.06).add(new THREE.CylinderGeometry(r * 0.78, r * 0.8, 0.016, 6), col(WOOD_L)).pop();
-      // (a seat lies in the one face of the post on each side that the rail crosses, flush with it: a dark flat
-      // let into the log above and below the rail, and the post's outline is left whole)
-      k.box(x, y + 1.02, z, r * 1.455 + 0.008, 0.19, r * 0.76, col(WOOD_D, 0.6), yaw);
-      k.box(x, y + 0.55, z, r * 1.56 + 0.008, 0.16, r * 0.8, col(WOOD_D, 0.6), yaw);
+      const hx = Math.round(x * 10);
+      const hz = Math.round(z * 10);
+      const h1 = hash2(hx, hz, 91);
+      const r = 0.104 + h1 * 0.014;
+      const tone = 0.92 + hash2(hx, hz, 92) * 0.16;
+      const g = new THREE.CylinderGeometry(r * 0.78, r, 1.52, 6, 1, true).toNonIndexed();
+      g.computeVertexNormals();
+      k.b.push().translate(x, y - 0.2 + 0.76, z).rotate(0, yaw, 0).add(g, (_lp, ln, out) => {
+        out.copy(col(WOOD_D, tone * (0.84 + 0.32 * hash2(Math.round(ln.x * 4) + hx, Math.round(ln.z * 4) + hz, 93))));
+      }).pop();
+      k.b.push().translate(x, y + 1.322, z).rotate((h1 - 0.5) * 0.3, yaw, 0.08).add(new THREE.CylinderGeometry(r * 0.775, r * 0.78, 0.02, 6), col(WOOD_L)).pop();
     };
     const seg = 12;
     for (let s = -1; s <= 1; s += 2) {
@@ -822,13 +825,14 @@ export class Props {
     }
     // a few stones stand proud of the bar below the bridge's upstream rail, half buried, each a top and a side
     k.aside(() => {
-      for (let i = 0; i < 9; i++) {
-        const sx = -4.6 - hash2(i, 3, 95) * 5.2;
-        const sz = 174.6 + hash2(i, 7, 96) * 4.6;
+      for (let i = 0; i < 8; i++) {
+        const sx = -6.0 - hash2(i, 3, 95) * 3.6;
+        const sz = 174.9 + hash2(i, 7, 96) * 4.0;
         const gy = this.y(sx, sz);
         if (gy < -7.42) continue;
-        const sr = 0.1 + hash2(i, 11, 97) * 0.15;
-        k.stone(sx, gy - sr * 0.12, sz, sr * (1 + hash2(i, 13, 98) * 0.5), sr * 0.72, sr, k.tone(hash2(i, 19, 94) < 0.3 ? STONE_D : STONE_L, 0.08), hash2(i, 17, 99) * 6.28, 0.08);
+        // (the first is the big one; each stands out of the gravel far enough to show a top and a pitched side)
+        const sr = i === 0 ? 0.3 : 0.13 + hash2(i, 11, 97) * 0.13;
+        k.stone(sx, gy + sr * 0.12, sz, sr * (1 + hash2(i, 13, 98) * 0.35), sr * 0.66, sr * 0.86, k.tone(hash2(i, 19, 94) < 0.3 ? STONE_D : STONE_L, 0.08), hash2(i, 17, 99) * 6.28, 0.2 + hash2(i, 23, 90) * 0.22);
       }
     });
     this.flagLine(posts[0][0], posts[0][1], posts[0][2], posts[2][0], posts[2][1], posts[2][2], 1.5, 34);

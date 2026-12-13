@@ -661,8 +661,8 @@ export function baseHeight(x: number, z: number): number {
         hills = lerp(hills, 150 + r * 560 * saddle + (fbm(x * 0.008, z * 0.008, 3, 15) - 0.5) * 90 - cut, nr);
       }
       // (the ranges east and west stand near enough that their summits show over the valley's own shoulders)
-      const side = smoothstep(1150, 2500, Math.abs(x)) * smoothstep(900, -400, z);
-      if (side > 0) hills = lerp(hills, Math.max(hills, 150 + ridged(x * 0.0017, z * 0.0017 + 3, 4, 17) * 520), side);
+      const side = smoothstep(1000, 2300, Math.abs(x)) * smoothstep(900, -400, z);
+      if (side > 0) hills = lerp(hills, Math.max(hills, 180 + ridged(x * 0.0017, z * 0.0017 + 3, 4, 17) * 620), side);
       // the roads leave through open valleys
       // (the south road's valley swings east as it goes, so the eye meets hills and not a slot cut to the horizon)
       const xs = x - (z > 0 ? 260 * smoothstep(300, 1000, z) : 0);

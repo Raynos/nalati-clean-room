@@ -206,7 +206,9 @@ export function buildWater(zone: Zone): WaterBuild {
   // points: the sheet below hangs from them
   const yd = ys.slice();
   const wide = ys.map(() => 1);
-  for (let i = foot + 3; i < n - 1; i++) yd[i] = Math.max(ys[i] - 0.3, ys[i - 1] * 0.25 + ys[i] * 0.5 + ys[i + 1] * 0.25);
+  // (eased upward only: the hollow at a drop's foot is filled, and a lip keeps its height, or the bank beside it
+  // stands through the water)
+  for (let i = foot + 3; i < n - 1; i++) yd[i] = Math.max(ys[i], ys[i - 1] * 0.25 + ys[i] * 0.5 + ys[i + 1] * 0.25);
   for (let i = foot + 3; i < n; i++) {
     const before = Math.max(ys[i - 2] - ys[i - 1], ys[i - 3] - ys[i - 2]);
     const here = i < n - 1 ? ys[i] - ys[i + 1] : 0;

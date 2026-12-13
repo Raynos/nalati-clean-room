@@ -224,17 +224,25 @@ function trunk(b: MeshBuilder, r: number, h: number, sides: number, bark: THREE.
 
 /** A bole through several points, [x, y, z, radius], with a ring at each (the rings lie flat: a bole stands near upright). */
 function bole(b: MeshBuilder, pts: Array<[number, number, number, number]>, sides: number, bark: THREE.Color): void {
-  let prev: number[] = [];
-  pts.forEach(([x, y, z, r], k) => {
-    const c = bark.clone().multiplyScalar(lerp(1, 0.8, k / (pts.length - 1)));
-    const ring: number[] = [];
-    for (let i = 0; i < sides; i++) {
-      const a = (i / sides) * Math.PI * 2;
-      ring.push(b.vert(x + Math.cos(a) * r, y, z + Math.sin(a) * r, Math.cos(a), 0.15, Math.sin(a), c, Math.max(0, y) * y));
-    }
-    if (k > 0) for (let i = 0; i < sides; i++) b.quad(prev[i], ring[i], ring[(i + 1) % sides], prev[(i + 1) % sides]);
-    prev = ring;
-  });
+  // broad bark faces: each side of the bole is a flat face of its own tone from the root to the fork, so the
+  // turn of the light down a trunk is an edge between two faces and a trunk in shade still has a side
+  for (let i = 0; i < sides; i++) {
+    const a0 = (i / sides) * Math.PI * 2;
+    const a1 = ((i + 1) / sides) * Math.PI * 2;
+    const am = (a0 + a1) / 2;
+    const face = 0.86 + 0.24 * hash2(i, sides, 77);
+    let p0 = -1;
+    let p1 = -1;
+    pts.forEach(([x, y, z, r], k) => {
+      const c = bark.clone().multiplyScalar(lerp(1, 0.8, k / (pts.length - 1)) * face);
+      const sw = Math.max(0, y) * y;
+      const v0 = b.vert(x + Math.cos(a0) * r, y, z + Math.sin(a0) * r, Math.cos(am), 0.15, Math.sin(am), c, sw);
+      const v1 = b.vert(x + Math.cos(a1) * r, y, z + Math.sin(a1) * r, Math.cos(am), 0.15, Math.sin(am), c, sw);
+      if (k > 0) b.quad(p0, v0, v1, p1);
+      p0 = v0;
+      p1 = v1;
+    });
+  }
 }
 
 /**
@@ -288,6 +296,14 @@ function poplarGeo(detail: number, seed: number): THREE.BufferGeometry {
     const my = lerp(yb, y, top ? 0.4 : 0.5);
     limb(b, hx, yb - 0.004, hz, mx, my, mz, w, w * 0.7, shade, detail > 1 ? 5 : 4);
     limb(b, mx, my, mz, x * 0.9, y + (top ? ry * 0.1 : -ry * 0.1), z * 0.9, w * 0.7, w * 0.25, shade, detail > 1 ? 5 : 4);
+    // a bough's leaves are a bunch with a heart: a dark mass inside the dabs, so sky shows between two boughs and
+    // not through one
+    const core = new THREE.IcosahedronGeometry(1, detail > 1 ? 1 : 0);
+    b.push().translate(x, y - ry * 0.04, z).scale(r * 0.56, ry * 0.64, r * 0.56).add(core, (lp, _ln, out, d) => {
+      out.copy(dark).multiplyScalar(0.82);
+      const wy = y - ry * 0.04 + lp.y * ry * 0.64;
+      d[0] = wy * wy;
+    }).pop();
     dabCrown(b, rng, x, y, z, r, ry, Math.round(per * (top ? 1.7 : 1)), size, dark, light, 1.0, 0.34);
   }
   return b.build();
