@@ -122,7 +122,7 @@ const wrap = (a: number): number => Math.atan2(Math.sin(a), Math.cos(a));
 export class QuietHud implements HudApi {
   readonly root: HTMLDivElement;
   layout: Layout = 'portrait';
-  onMenu: ((which: 'quests' | 'bag' | 'map' | 'pause') => void) | null = null;
+  onMenu: ((which: 'quests' | 'bag' | 'map' | 'pause' | 'sheet') => void) | null = null;
   mapImage: HTMLCanvasElement | null = null;
 
   private input: Input;
@@ -196,10 +196,14 @@ export class QuietHud implements HudApi {
       <div class="q-prompt" data-k="prompt"><span class="key"></span><span class="txt"></span></div>
       <div class="q-eagle off" data-k="eagle">${icon('eagle')}</div>
       <div class="q-menu" data-k="menu">${icon('bag')}<i class="pip"></i></div>
+      <div class="q-wheel" data-k="wheel"></div>
+      <div class="q-chat" data-k="chat"></div>
       <div class="q-pop" data-k="pop">
         <button data-m="map">${icon('map')}Map<kbd>M</kbd></button>
         <button data-m="bag">${icon('bag')}Bag<kbd>B</kbd><i class="pip"></i></button>
         <button data-m="quests">${icon('scroll')}Song<kbd>J</kbd><i class="pip"></i></button>
+        <button data-m="sheet">${icon('horse')}Rider<kbd>K</kbd></button>
+        <button data-m="pause">${icon('pause')}Rest<kbd>Esc</kbd></button>
       </div>`;
     parent.appendChild(root);
     this.root = root;
@@ -275,7 +279,10 @@ export class QuietHud implements HudApi {
     bus.on('quest:started', () => (this.wayT = 7));
     bus.on('quest:step', () => (this.wayT = 7));
     bus.on('quest:progress', () => (this.wayT = Math.max(this.wayT, 4)));
-    bus.on('quest:done', (e) => this.banner(e.quest.kind === 'bounty' ? 'Bounty Claimed' : 'Quest Complete', e.quest.title, rewardLine(e.quest), true));
+    // a side job or a bounty handed in has its own card (src/ui/menus.ts, the job card); the tale keeps the banner
+    bus.on('quest:done', (e) => {
+      if (e.quest.kind !== 'side' && e.quest.kind !== 'bounty') this.banner('Quest Complete', e.quest.title, rewardLine(e.quest), true);
+    });
     bus.on('level:up', (e) => this.banner('The steppe remembers you', `Level ${e.level}`, `Health ${e.stats.maxHp} · Stamina ${e.stats.maxStamina}`, true));
     bus.on('toast', (e) => this.feed(e.text, e.tone === 'warn' ? 'skull' : e.tone === 'lore' ? 'scroll' : 'dot', e.tone === 'good' ? 'fine' : e.tone === 'warn' ? 'legendary' : ''));
 
@@ -456,6 +463,59 @@ export class QuietHud implements HudApi {
     this.dirAngle = angle;
   }
 
+  private chatLines: Array<{ who: string; text: string; t: number }> = [];
+  /**
+   * A line of chat (order 4.7): the riders' answers and greetings, and what the valley says to the rider. A desktop
+   * keeps the last six over its minimap, fading when nothing has been said for a while; a phone shows the newest
+   * one for a moment in the feed's place.
+   */
+  say(who: string, text: string): void {
+    this.chatLines.push({ who, text, t: 0 });
+    if (this.chatLines.length > 6) this.chatLines.shift();
+    const el = this.el.chat;
+    el.innerHTML = this.chatLines.map((l) => `<div class="ln"><b>${esc(l.who)}</b> ${esc(l.text)}</div>`).join('');
+    el.classList.add('on');
+    this.chatT = 12;
+  }
+  private chatT = 0;
+
+  /** a slice of the weapon wheel tapped: its place in the list */
+  onWheel: ((i: number) => void) | null = null;
+  private wheelKey = '';
+  /**
+   * The weapon wheel (order 4.7): every weapon the rider carries round a ring at the middle of the screen, the
+   * one lit to be taken when the hold ends (its name under the ring), the one in hand ringed. null puts it away.
+   */
+  wheel(list: Array<{ id: string; icon: string; name: string; cur: boolean }> | null, lit: number): void {
+    const el = this.el.wheel;
+    if (!list) {
+      if (this.wheelKey) {
+        this.wheelKey = '';
+        el.classList.remove('on');
+      }
+      return;
+    }
+    const key = list.map((w) => w.id + (w.cur ? '*' : '')).join(',');
+    if (key !== this.wheelKey) {
+      this.wheelKey = key;
+      const n = list.length;
+      el.innerHTML = list.map((w, i) => {
+        const a = (i / n) * Math.PI * 2 - Math.PI / 2;
+        return `<button class="wh-s${w.cur ? ' cur' : ''}" data-i="${i}" data-id="${w.id}" style="left:calc(50% + ${(Math.cos(a) * 92).toFixed(1)}px);top:calc(50% + ${(Math.sin(a) * 92).toFixed(1)}px)">${w.icon}</button>`;
+      }).join('') + '<div class="wh-n"><b></b><i></i></div>';
+      el.querySelectorAll<HTMLElement>('.wh-s').forEach((b) => b.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        this.onWheel?.(Number(b.dataset.i));
+      }));
+    }
+    el.classList.add('on');
+    el.querySelectorAll('.wh-s').forEach((b, i) => b.classList.toggle('lit', i === lit));
+    const w = list[lit];
+    (el.querySelector('.wh-n b') as HTMLElement).textContent = w ? w.name : '';
+    (el.querySelector('.wh-n i') as HTMLElement).textContent = w ? (w.cur ? 'In hand' : 'Let go to take it') : '';
+  }
+
   pip(which: 'quests' | 'bag', on: boolean): void {
     this.el.pop.querySelector(`button[data-m="${which}"]`)?.classList.toggle('new', on);
     this.el.menu.classList.toggle('new', !!this.el.pop.querySelector('button.new'));
@@ -490,6 +550,7 @@ export class QuietHud implements HudApi {
   }
 
   update(dt: number, s: HudState): void {
+    if (this.chatT > 0 && (this.chatT -= dt) <= 0) this.el.chat.classList.remove('on');
     const root = this.root;
     const el = this.el;
     root.classList.toggle('hide', s.hidden);
@@ -705,8 +766,8 @@ export class QuietHud implements HudApi {
       el.dir.style.transform = `rotate(${this.dirAngle}rad)`;
     }
 
-    // ---- a desktop's minimap, where it shows
-    if (desktop && root.dataset.quiet === '0') {
+    // ---- the minimap, where it shows: a desktop's, and a phone's smaller one at camp (order 4.7), never on an open ride
+    if (root.dataset.quiet === '0' && (desktop || root.dataset.fight === '0')) {
       if (this.put('clock', s.clock)) el.clock.textContent = s.clock;
       this.mapT -= dt;
       if (this.mapT <= 0) {

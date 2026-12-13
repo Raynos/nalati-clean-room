@@ -182,6 +182,11 @@ export const QUIET_CSS = `
 .q-map .q-clock { position: absolute; left: 50%; bottom: -9px; transform: translateX(-50%); padding: 2px 7px; font: 700 10px/1 var(--f-num); letter-spacing: 0.06em; white-space: nowrap; }
 .qh[data-layout="desktop"] .q-map { display: block; }
 .qh[data-layout="desktop"][data-quiet="0"][data-fight="0"] .q-map { opacity: 1; visibility: visible; transition: opacity 0.35s, visibility 0s; }
+/* a phone's minimap (order 4.7): smaller, under the one button, at camp and on foot; gone on an open ride and in a fight */
+.qh[data-layout="portrait"] .q-map, .qh[data-layout="landscape"] .q-map { display: block; width: 92px; height: 92px; }
+.qh[data-layout="portrait"][data-quiet="0"][data-fight="0"] .q-map, .qh[data-layout="landscape"][data-quiet="0"][data-fight="0"] .q-map { opacity: 1; visibility: visible; transition: opacity 0.35s, visibility 0s; }
+.qh[data-layout="portrait"] .q-map { right: calc(var(--sr) + 12px); top: calc(var(--st) + 66px); }
+.qh[data-layout="landscape"] .q-map { right: calc(max(var(--sr), 10px) + 4px); top: 62px; width: 80px; height: 80px; }
 .qh[data-layout="desktop"] .q-horse svg { display: none; }
 .qh[data-layout="desktop"] .q-horse { right: auto; bottom: auto; display: flex; flex-direction: column; gap: 6px; }
 .qh[data-layout="desktop"] .q-horse .q-gait { position: static; font-size: 11px; }
@@ -317,4 +322,27 @@ export const QUIET_CSS = `
 .qh[data-layout="desktop"] .q-eagle { right: 78px; top: 20px; }
 .qh[data-layout="desktop"] .q-map { left: 30px; bottom: 44px; }
 .qh[data-layout="desktop"] .q-bar { bottom: 26px; }
+
+/* ---- chat (order 4.7): the riders' words, a line each, the name in brass. A desktop keeps six over its minimap; a phone the newest, at the feed's place */
+.qh .q-chat { position: absolute; left: calc(var(--sl) + 14px); top: calc(var(--st) + 118px); max-width: 300px; opacity: 0; transition: opacity 0.6s; pointer-events: none; text-shadow: var(--ts); }
+.qh .q-chat.on { opacity: 1; }
+.qh .q-chat .ln { font: 500 12.500px/1.35 var(--f-ui); color: var(--cream); padding: 2px 0; }
+.qh .q-chat .ln b { font-weight: 700; letter-spacing: 0.08em; color: var(--brass); margin-right: 4px; }
+.qh:not([data-layout="desktop"]) .q-chat .ln:not(:last-child) { display: none; }
+.qh[data-layout="landscape"] .q-chat { top: calc(var(--st) + 84px); }
+.qh[data-layout="desktop"] .q-chat { left: 30px; top: auto; bottom: 236px; width: 300px; max-width: none; padding: 8px 10px; background: rgba(12, 14, 30, 0.34); border-left: 1px solid var(--brass); }
+
+/* ---- the weapon wheel (order 4.7): a brass ring of diamonds at the middle, the lit one large, its name under */
+.qh .q-wheel { position: absolute; left: 50%; top: 50%; width: 260px; height: 260px; margin: -130px 0 0 -130px; opacity: 0; pointer-events: none; transition: opacity 0.18s; }
+.qh .q-wheel.on { opacity: 1; pointer-events: auto; }
+.qh .q-wheel::before { content: ""; position: absolute; inset: 38px; border-radius: 50%; border: 1px solid rgba(230, 199, 128, 0.55); box-shadow: 0 0 0 40px rgba(12, 14, 30, 0.42); }
+.qh .q-wheel .wh-s { position: absolute; width: 52px; height: 52px; margin: -26px 0 0 -26px; display: grid; place-items: center; color: var(--cream); font-size: 26px; background: none; border: 0; padding: 0; }
+.qh .q-wheel .wh-s::before { content: ""; position: absolute; inset: 8px; transform: rotate(45deg); border: 1.2px solid var(--brass); background: rgba(12, 14, 30, 0.75); z-index: -1; transition: transform 0.15s, background 0.15s; }
+.qh .q-wheel .wh-s.cur::after { content: ""; position: absolute; inset: 2px; transform: rotate(45deg); border: 1px solid rgba(248, 241, 223, 0.45); }
+.qh .q-wheel .wh-s.lit { color: var(--ink, #131935); }
+.qh .q-wheel .wh-s.lit::before { background: var(--brass); transform: rotate(45deg) scale(1.28); }
+.qh .q-wheel .wh-s .ic, .qh .q-wheel .wh-s svg { width: 26px; height: 26px; }
+.qh .q-wheel .wh-n { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 150px; text-align: center; text-shadow: var(--ts); }
+.qh .q-wheel .wh-n b { display: block; font: 600 12px/1.25 var(--f-ui); letter-spacing: 0.16em; text-transform: uppercase; color: var(--cream); }
+.qh .q-wheel .wh-n i { display: block; margin-top: 6px; font: 600 9.5px/1 var(--f-ui); font-style: normal; letter-spacing: 0.22em; text-transform: uppercase; color: var(--brass); }
 `;

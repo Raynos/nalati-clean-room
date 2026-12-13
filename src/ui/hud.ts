@@ -11,7 +11,7 @@ export type Layout = 'portrait' | 'landscape' | 'desktop';
 export interface MapMarker {
   x: number;
   z: number;
-  kind: 'quest' | 'enemy' | 'horse' | 'poi' | 'npc' | 'herd';
+  kind: 'quest' | 'enemy' | 'horse' | 'poi' | 'npc' | 'herd' | 'pin';
 }
 
 export interface HudState {
@@ -73,7 +73,7 @@ export interface HudState {
 export interface HudApi {
   readonly root: HTMLDivElement;
   layout: Layout;
-  onMenu: ((which: 'quests' | 'bag' | 'map' | 'pause') => void) | null;
+  onMenu: ((which: 'quests' | 'bag' | 'map' | 'pause' | 'sheet') => void) | null;
   mapImage: HTMLCanvasElement | null;
   relayout(): void;
   feed(text: string, ic: string, cls?: string): void;
@@ -81,6 +81,12 @@ export interface HudApi {
   mark(kind: 'hit' | 'crit' | 'head' | 'kill'): void;
   hurt(amountFrac: number, angle: number): void;
   pip(which: 'quests' | 'bag', on: boolean): void;
+  /** The weapon wheel (order 4.7): the weapons round a ring, one lit; null puts it away. */
+  wheel(list: Array<{ id: string; icon: string; name: string; cur: boolean }> | null, lit: number): void;
+  /** a slice of the wheel tapped */
+  onWheel: ((i: number) => void) | null;
+  /** A line of chat (order 4.7): who said it and what. A desktop keeps the last few by its minimap. */
+  say(who: string, text: string): void;
   update(dt: number, s: HudState): void;
 }
 
@@ -137,6 +143,25 @@ export function drawMiniMap(ctx: CanvasRenderingContext2D, W: number, range: num
       ctx.strokeStyle = '#3a2408';
       ctx.lineWidth = 1.3 * u;
       const r = (out ? 3.2 : 4.2) * u;
+      ctx.fillRect(-r, -r, r * 2, r * 2);
+      ctx.strokeRect(-r, -r, r * 2, r * 2);
+      ctx.restore();
+    } else if (m.kind === 'pin') {
+      // the map's pin: a brass diamond on a dark stem, kept on the rim when it is past the edge
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.strokeStyle = 'rgba(19, 25, 53, 0.95)';
+      ctx.lineWidth = 3 * u;
+      ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, -6 * u); ctx.stroke();
+      ctx.strokeStyle = '#e6c780';
+      ctx.lineWidth = 1.2 * u;
+      ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, -6 * u); ctx.stroke();
+      ctx.translate(0, -9 * u);
+      ctx.rotate(Math.PI / 4);
+      const r = (out ? 2.6 : 3.4) * u;
+      ctx.fillStyle = '#e6c780';
+      ctx.strokeStyle = 'rgba(19, 25, 53, 0.95)';
+      ctx.lineWidth = 1.2 * u;
       ctx.fillRect(-r, -r, r * 2, r * 2);
       ctx.strokeRect(-r, -r, r * 2, r * 2);
       ctx.restore();

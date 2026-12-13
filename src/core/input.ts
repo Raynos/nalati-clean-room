@@ -20,6 +20,8 @@ export type Btn =
   | 'burst' | 'ease'
   // order 2.11a: the weapon's move of the stance on the arc, the stance (the badge's tap), a gesture, the next enemy
   | 'move' | 'stance' | 'gesture' | 'target'
+  // order 4.7: the sheet of rider and horse
+  | 'sheet'
   // the one button, as a pad has it (View): map, then bag, then song, then shut
   | 'menu';
 
@@ -38,7 +40,7 @@ const KEYS: Record<string, Btn | Btn[]> = {
   Space: 'jump', ShiftLeft: ['sprint', 'burst'], ShiftRight: ['sprint', 'burst'], KeyC: 'crouch', ControlLeft: ['dodge', 'ease'], AltLeft: 'dodge', KeyV: 'dodge',
   KeyE: 'interact', KeyR: 'whistle', KeyF: 'eagle', KeyH: 'potion', KeyG: 'gesture', Tab: 'target',
   // 1 is the weapon's move: the stance's on the arc (V1's first skill until the stance is changed); 2 and 3 stay V1's
-  Digit1: 'move', Digit2: 'skill2', Digit3: 'skill3', KeyM: 'map', KeyI: 'bag', KeyB: 'bag', KeyJ: 'quests', KeyL: 'quests', Escape: 'pause', KeyP: 'pause',
+  Digit1: 'move', Digit2: 'skill2', Digit3: 'skill3', KeyM: 'map', KeyI: 'bag', KeyB: 'bag', KeyJ: 'quests', KeyL: 'quests', KeyK: 'sheet', Escape: 'pause', KeyP: 'pause',
 };
 /** Keys that are a tap and a hold: a tap presses one thing as the key comes up, a hold the other once it has lasted HOLD_S. */
 const TAP_HOLD: Record<string, [Btn, Btn]> = { KeyQ: ['stance', 'swap'] };
@@ -199,6 +201,11 @@ export class Input {
    */
   holdDown(src: string, tap: Act, hold: Act): void {
     if (!this.tapHold.has(src)) this.tapHold.set(src, { t: this.clock(), tap, hold, fired: false });
+  }
+  /** Is a tap-and-hold source still down after its hold fired (the weapon wheel stays open while it is)? */
+  holding(): boolean {
+    for (const h of this.tapHold.values()) if (h.fired) return true;
+    return false;
   }
   /** it comes up: a tap, unless its hold has fired already (`cancel`: nothing) */
   holdUp(src: string, cancel = false): void {

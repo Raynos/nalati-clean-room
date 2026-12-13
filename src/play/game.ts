@@ -34,6 +34,12 @@ import { type Rescue, Unstuck, campWake, leaveRide } from './unstuck.ts';
 import { SETTINGS_KEY, clearOwnSaves, nukeLegacySaves, readWhere } from '../game/saves.ts';
 import { People } from './people.ts';
 import { GESTURE_CLIP, ValleyRidersView } from './valley-riders-view.ts';
+import { MapPin } from './map-pin.ts';
+import { LESSONS } from '../game/data/lessons.ts';
+import { itemIcon } from '../ui/item-icons.ts';
+
+/** the weapon wheel's lit one moves on this often while the hold lasts, s */
+const WHEEL_STEP_S = 0.7;
 import type { GestureKind } from '../game/data/riders.ts';
 import { Cast } from './cast.ts';
 import type { StagedJob } from './corner-job.ts';
@@ -52,7 +58,7 @@ import { Herons } from './herons.ts';
 import { G } from '../gfx/globals.ts';
 import { Front } from '../ui/front.ts';
 import { Skills } from './skills.ts';
-import { Menus } from '../ui/menus.ts';
+import { Menus, type HorseSheet } from '../ui/menus.ts';
 import { paintMap } from '../ui/mappaint.ts';
 import { FOLD, HALF, POIS, braidDist, streamDist } from '../world/layout.ts';
 
@@ -117,6 +123,8 @@ export class Game {
   readonly view: ViewModel;
   readonly director: Director;
   readonly people: People;
+  /** the pin set on the map, standing in the world (order 4.7) */
+  readonly pin: MapPin;
   /** the ten riders who share the valley (order 5.1) */
   readonly riders: ValleyRidersView;
   /** the gesture button held this long (-1 up), and the rider whose name was tapped for it */
@@ -572,6 +580,8 @@ export class Game {
     engine.scene.add(this.people.group);
     this.riders = new ValleyRidersView(engine, (x, z) => world.ground(x, z), ui, (x, z) => Math.abs(x) > 248 || Math.abs(z) > 248 || openAt(this.surface, x, z).why === 'open');
     engine.scene.add(this.riders.group);
+    this.pin = new MapPin(engine.scene, this.logic, (x, z) => world.ground(x, z));
+    this.riders.onSay = (who, text) => this.hud.say(who, text);
     this.cast = new Cast(engine, (x, z) => world.ground(x, z));
     // order 2.9: the corner's people and animals as bodies, only when asked for (?cast=corner)
     if (this.params.get('cast') === 'corner') {
@@ -595,6 +605,9 @@ export class Game {
       volume: () => this.volume,
       setGraphics: (g) => this.engine.setQuality(g === 'auto' ? pickQuality(true) : QUALITIES[g]),
       unstuck: () => this.unstuckPress(),
+      horse: () => (this.player.canRide ? this.horseSheet() : null),
+      pin: (at) => this.pin.set(at),
+      pinAt: () => this.pin.at,
       restart: () => {
         this.logic.reset();
         try {
@@ -1012,6 +1025,7 @@ export class Game {
     const mk = hs.markers;
     mk.length = 0;
     if (this.questMark) mk.push({ x: this.questMark.x, z: this.questMark.z, kind: 'quest' });
+    if (this.pin.at) mk.push({ x: this.pin.at.x, z: this.pin.at.z, kind: 'pin' });
     if (player.canRide && !player.mounted) mk.push({ x: steed.x, z: steed.z, kind: 'horse' });
     for (const a of combat.enc.actors) if (a.alive && a.aggro && !a.hidden) mk.push({ x: a.x, z: a.z, kind: 'enemy' });
     for (const m of this.eagle.marked) if (m.t < EAGLE.markShow) mk.push({ x: m.x, z: m.z, kind: m.kind === 'enemy' ? 'enemy' : 'poi' });
@@ -1194,6 +1208,77 @@ export class Game {
     this.riders.gesture(kind, player.pos.x, player.pos.z, player.yaw, this.gestureTo);
   }
 
+  /** the weapon wheel: what is on it, which is lit, how long it has been lit (-1: put away), a slice tapped */
+  private wheelList: Array<{ id: string; slot: 'melee' | 'ranged'; icon: string; name: string; cur: boolean }> = [];
+  private wheelLit = 0;
+  private wheelT = -1;
+  private wheelTapped = -1;
+
+  /** every weapon the rider carries, blades first, the one in hand marked */
+  private weapons(): typeof this.wheelList {
+    const L = this.logic, hand = this.player.hand;
+    const inHand = hand === 'ranged' ? L.equipped('ranged')?.id : L.equipped('melee')?.id;
+    const out: typeof this.wheelList = [];
+    for (const slot of ['melee', 'ranged'] as const) {
+      const worn = L.equipped(slot);
+      const ids = new Set<string>();
+      if (worn) ids.add(worn.id);
+      for (const e of L.list()) if (e.item.slot === slot && (e.item.level ?? 0) <= L.level) ids.add(e.item.id);
+      for (const id of ids) {
+        const it = L.data.items[id];
+        if (it) out.push({ id, slot, icon: itemIcon(it), name: it.name, cur: id === inHand });
+      }
+    }
+    return out;
+  }
+
+  private updateWheel(rawDt: number, held: boolean): void {
+    const input = this.input, player = this.player;
+    if (this.wheelT < 0) {
+      if (held || !player.alive || !input.hit('swap')) return;
+      // the hold of the badge or Q: the wheel, not V1's swap
+      input.pressed.delete('swap');
+      this.wheelList = this.weapons();
+      if (this.wheelList.length < 2) {
+        // one weapon: nothing to choose; the hold draws or puts up the bow as before
+        input.pressed.add('swap');
+        return;
+      }
+      const cur = this.wheelList.findIndex((w) => w.cur);
+      this.wheelLit = (cur + 1) % this.wheelList.length;
+      this.wheelT = 0;
+      this.wheelTapped = -1;
+      this.hud.onWheel = (i) => (this.wheelTapped = i);
+      this.hud.wheel(this.wheelList, this.wheelLit);
+      return;
+    }
+    input.pressed.delete('swap');
+    this.wheelT += rawDt;
+    // the lit one goes round while it is held, a turn of the ring in under a breath at five weapons
+    if (this.wheelTapped < 0 && this.wheelT > WHEEL_STEP_S) {
+      this.wheelT = 0;
+      this.wheelLit = (this.wheelLit + 1) % this.wheelList.length;
+    }
+    if (this.wheelTapped >= 0) this.wheelLit = this.wheelTapped;
+    this.hud.wheel(this.wheelList, this.wheelLit);
+    if (input.holding() && this.wheelTapped < 0 && player.alive) return;
+    // let go (or a slice tapped): the lit one is taken, and brought to hand
+    const w = this.wheelList[this.wheelLit];
+    this.wheelT = -1;
+    this.hud.wheel(null, 0);
+    if (!w || !player.alive) return;
+    if (this.logic.equipped(w.slot)?.id !== w.id) this.logic.equip(w.id);
+    if ((w.slot === 'ranged') !== (player.hand === 'ranged')) input.pressed.add('swap');
+    this.audio.play('ui_equip');
+  }
+
+  /** The horse as the sheet shows him (order 4.7): his name, his wind, each gait's top speed with his tack, how he is. */
+  private horseSheet(): HorseSheet {
+    const s = this.steed, mind = this.horseSense.mind;
+    const mood = this.player.mounted ? 'Under saddle' : ({ stand: 'Calm', graze: 'Grazing', drink: 'Drinking', 'go-drink': 'Going to water', come: 'Coming to you', shy: 'Afraid', bolt: 'Afraid', patted: 'Content' } as Record<string, string>)[mind.act] ?? 'Calm';
+    return { name: s.name, wind: s.stamina, maxWind: s.maxStamina, mood: mind.heedKind && mood === 'Calm' ? 'Wary' : mood, gaits: [['Walk', GAITS.walk * s.speedMul], ['Trot', GAITS.trot * s.speedMul], ['Canter', GAITS.canter * s.speedMul], ['Gallop', GAITS.gallop * s.speedMul]] };
+  }
+
   private applyUse(eff: { heal: number }): void {
     const { player } = this;
     if (eff.heal > 0) {
@@ -1352,6 +1437,9 @@ export class Game {
     if (input.hit('bag')) menus.toggle('bag');
     if (input.hit('quests')) menus.toggle('quests');
     if (input.hit('map')) menus.toggle('map');
+    if (input.hit('sheet')) menus.toggle('sheet');
+    // a verb's first use writes its lesson in the journal (order 4.7)
+    for (const l of LESSONS) if (!this.logic.hasFlag('verb:' + l.id) && l.btns.some((b) => input.hit(b))) this.logic.setFlag('verb:' + l.id);
     // the one button on a pad (View): the map, then the bag, then the song, then shut (V2-BUILD 7.16)
     if (input.hit('menu')) {
       const next = ({ '': 'map', map: 'bag', bag: 'quests' } as Record<string, 'map' | 'bag' | 'quests'>)[menus.open];
@@ -1391,6 +1479,8 @@ export class Game {
       audio.play('whistle');
       this.whistled = this.time;
     }
+    // the badge held (Q, Y): the weapon wheel (order 4.7). Open while the hold lasts, the lit one taken as it ends
+    this.updateWheel(rawDt, held);
     // the badge's tap (Q, Y): the weapon's other move onto the arc; with one move, blade for bow as V1's Q did
     if (!held && input.hit('stance') && player.alive) {
       if (this.skills.slots()[1]) this.stance = 1 - this.stance;
@@ -1582,6 +1672,7 @@ export class Game {
       rig.cine = null;
     }
     this.people.update(dt, player.pos.x, player.pos.y, player.pos.z, engine.camera.position);
+    this.pin.update(dt, player.pos.x, player.pos.z, engine.camera.position);
     this.riders.update(dt, world.sky.hour, player.pos.x, player.pos.y, player.pos.z, engine.camera.position);
     if (this.job) this.updateJob(dt);
     if (this.flock) this.updateFlock(dt);

@@ -2,6 +2,8 @@
 // board, bag and gear, the quest log, the map, settings, naming the horse.
 // Plain DOM, built on demand, redrawn only when something changes.
 
+import { PANEL_CSS } from './screen/panels.ts';
+import { LESSONS } from '../game/data/lessons.ts';
 import type { Bus, EquipSlot, ItemDef, QuestDef } from '../game/contract.ts';
 import type { Logic, UseEffect } from '../game/logic.ts';
 import type { Director } from '../play/director.ts';
@@ -9,6 +11,7 @@ import type { Input } from '../core/input.ts';
 import { POIS } from '../world/layout.ts';
 import { PICKUPS, VISTAS } from '../play/placements.ts';
 import { icon, hasIcon } from './icons.ts';
+import { itemIcon } from './item-icons.ts';
 import { IS_TOUCH } from '../core/engine.ts';
 
 /** What each thumb does, in place of the key list a phone has no use for. */
@@ -29,7 +32,19 @@ const TOUCH_GUIDE = `<div class="thumbs">
 </div>`;
 
 export type Gfx = 'auto' | 'low' | 'medium' | 'high';
-export type Panel = '' | 'bag' | 'quests' | 'map' | 'pause' | 'shop' | 'board' | 'name';
+export type Panel = '' | 'bag' | 'quests' | 'map' | 'pause' | 'shop' | 'board' | 'name' | 'sheet';
+
+/** The horse as the sheet shows him (order 4.7). */
+export interface HorseSheet {
+  name: string;
+  /** his wind now, and its most */
+  wind: number;
+  maxWind: number;
+  /** each gait's word and its top speed, m/s, with his tack */
+  gaits: Array<[string, number]>;
+  /** how he is, in a word or two (calm, wary, afraid) */
+  mood: string;
+}
 
 export interface MenuDeps {
   logic: Logic;
@@ -52,6 +67,14 @@ export interface MenuDeps {
   restart(): void;
   /** Stuck: to the nearest open ground; pressed again within a few seconds, back to the camp fire. */
   unstuck(): void;
+  /** The horse, for the sheet (order 4.7). */
+  horse?(): HorseSheet | null;
+  /** The rider's name and his line, for the sheet. */
+  rider?(): { name: string; title: string };
+  /** A pin set on the map at (x, z), or taken up (null). */
+  pin?(at: { x: number; z: number } | null): void;
+  /** Where the pin stands, if one is set. */
+  pinAt?(): { x: number; z: number } | null;
 }
 
 const CSS = `
@@ -233,10 +256,10 @@ const CSS = `
 const ESCAPE_HOLD_MS = 250;
 
 const SLOTS: EquipSlot[] = ['melee', 'ranged', 'coat', 'hat', 'boots', 'charm', 'saddle', 'bridle', 'blanket'];
+const SLOT_WORD: Record<EquipSlot, string> = { melee: 'Blade', ranged: 'Bow', coat: 'Coat', hat: 'Hat', boots: 'Boots', charm: 'Charm', saddle: 'Saddle', bridle: 'Bridle', blanket: 'Blanket' };
 const SLOT_ICON: Record<EquipSlot, string> = { melee: 'sabre', ranged: 'bow', coat: 'coat', hat: 'hat', boots: 'boots', charm: 'charm', saddle: 'saddle', bridle: 'bridle', blanket: 'blanket' };
 const OPT_ICON: Record<string, string> = { accept: 'scroll', turnin: 'star', vendor: 'coin', activity: 'horse', rest: 'fire', bye: 'dodge' };
 const esc = (t: string): string => t.replace(/[&<>"]/g, (c) => (c === '&' ? '&amp;' : c === '<' ? '&lt;' : c === '>' ? '&gt;' : '&quot;'));
-const ic = (name: string): string => icon(hasIcon(name) ? name : 'bag');
 
 function statLine(it: ItemDef, cmp?: ItemDef): string {
   const parts: string[] = [];
@@ -280,22 +303,47 @@ export class Menus {
   private nameDone: ((name: string) => void) | null = null;
   private mapT = 0;
   private dirty = false;
+  private job: HTMLDivElement;
+  /** the quest on the job card, and whether it is the paid one; how long a paid card has left */
+  private jobQuest = '';
+  private jobPaid = false;
+  private jobT = 0;
 
   constructor(parent: HTMLElement, deps: MenuDeps) {
     this.d = deps;
     if (!document.getElementById('mn-css')) {
       const st = document.createElement('style');
       st.id = 'mn-css';
-      st.textContent = CSS;
+      // V1's structure, then brass over it (order 4.7)
+      st.textContent = CSS + PANEL_CSS;
       document.head.appendChild(st);
     }
     const root = document.createElement('div');
     root.className = 'mn';
-    root.innerHTML = `<div class="tk"><div class="tk-box"><div class="tk-who"><b></b><i></i></div><div class="tk-rule"></div><div class="tk-line"></div><div class="tk-next">${icon('jump')}</div><div class="tk-opts"></div></div></div><div class="pn"></div>`;
+    root.innerHTML = `<div class="tk"><div class="tk-box"><div class="tk-who"><b></b><i></i></div><div class="tk-rule"></div><div class="tk-line"></div><div class="tk-next">${icon('jump')}</div><div class="tk-opts"></div></div></div><div class="job"></div><div class="pn"></div>`;
     parent.appendChild(root);
     this.root = root;
     this.tk = root.querySelector('.tk') as HTMLDivElement;
     this.pn = root.querySelector('.pn') as HTMLDivElement;
+    this.job = root.querySelector('.job') as HTMLDivElement;
+    // a job's card: taken or let be while it is offered; once paid, put away
+    this.job.addEventListener('pointerdown', (e) => {
+      const t = (e.target as HTMLElement).closest('[data-a]') as HTMLElement | null;
+      e.preventDefault();
+      e.stopPropagation();
+      if (!t) return;
+      if (t.dataset.a === 'take' && this.jobQuest) {
+        this.d.sound('tick');
+        this.d.director.choose('accept:' + this.jobQuest);
+      } else if (t.dataset.a === 'leave') {
+        this.d.sound('close');
+        this.d.director.close();
+      } else if (t.dataset.a === 'ok') this.hideJob();
+    });
+    // a job handed in (a side tale or a bounty): what it paid, on its card (the main tale keeps the HUD's banner)
+    deps.bus.on('quest:done', (e) => {
+      if (e.quest.kind === 'side' || e.quest.kind === 'bounty') this.showJob(e.quest, true);
+    });
     (this.tk.querySelector('.tk-next') as HTMLElement).style.transform = 'rotate(180deg)';
 
     this.tk.addEventListener('pointerdown', (e) => {
@@ -308,6 +356,20 @@ export class Menus {
       } else this.next();
     });
     this.pn.addEventListener('pointerdown', (e) => {
+      const cv = (e.target as HTMLElement).closest('.mp canvas') as HTMLCanvasElement | null;
+      if (cv && this.d.pin) {
+        e.preventDefault();
+        e.stopPropagation();
+        const r = cv.getBoundingClientRect();
+        const x = ((e.clientX - r.left) / r.width) * 500 - 250, z = ((e.clientY - r.top) / r.height) * 500 - 250;
+        const old = this.d.pinAt?.();
+        // a tap on the pin takes it up; anywhere else moves it there
+        if (old && Math.hypot(old.x - x, old.z - z) < 9) this.d.pin(null);
+        else this.d.pin({ x, z });
+        this.d.sound('tick');
+        this.drawMap();
+        return;
+      }
       const t = (e.target as HTMLElement).closest('[data-a]') as HTMLElement | null;
       if (!t) {
         if (e.target === this.pn) this.close();
@@ -410,6 +472,47 @@ export class Menus {
     this.d.director.advance();
   }
 
+  /** A job's card: offered (what it asks and pays, to take or leave) or paid (what it paid). */
+  showJob(q: QuestDef, paid: boolean): void {
+    const L = this.d.logic;
+    const r = q.reward;
+    const kind = q.kind === 'bounty' ? 'Bounty' : q.kind === 'main' ? 'The tale' : 'A job';
+    const items = (r.items ?? []).map((i) => `<span>${(L.data.items[i.item] ? itemIcon(L.data.items[i.item]) : icon('bag'))}${esc(L.data.items[i.item]?.name ?? i.item)}</span>`).join('');
+    const giver = q.giver ? L.speaker(q.giver) : '';
+    this.jobQuest = q.id;
+    this.jobPaid = paid;
+    this.jobT = paid ? 6 : 0;
+    this.job.className = 'job on' + (paid ? ' paid' : '');
+    this.job.innerHTML = `<div class="job-k">${paid ? (q.kind === 'bounty' ? 'Bounty claimed' : 'Job done') : kind + (giver ? ' · ' + esc(giver) : '')}</div><h3>${esc(q.title)}</h3>${paid ? '' : `<p>${esc(q.summary)}</p>`}
+      <div class="job-rw"><span>${icon('star')}${r.xp}</span><span>${icon('coin')}${r.tenge}</span>${items}${paid ? '' : `<em>Level ${q.level}</em>`}</div>
+      <div class="job-b">${paid ? '<button class="btn alt" data-a="ok">Ride on</button>' : '<button class="btn" data-a="take">Take it</button><button class="btn alt" data-a="leave">Not now</button>'}</div>`;
+    if (paid) this.d.sound('buy');
+  }
+
+  private hideJob(): void {
+    if (!this.jobQuest) return;
+    this.jobQuest = '';
+    this.jobPaid = false;
+    this.job.className = 'job';
+  }
+
+  private syncJob(dt: number): void {
+    if (this.jobPaid) {
+      // the one who paid has his word first: the card waits under the talk, and is counted from when it ends
+      const talking = !!this.d.director.dialogue;
+      this.job.classList.toggle('on', !talking);
+      if (this.open !== '' || (!talking && (this.jobT -= dt) <= 0)) this.hideJob();
+      return;
+    }
+    // offered while a talk is at its answers and one of them is a job
+    const dv = this.d.director.dialogue;
+    const offer = dv && this.open === '' && this.typed >= this.tkLine.length ? dv.options.find((o) => o.kind === 'accept') : undefined;
+    const id = offer ? offer.id.slice(7) : '';
+    const q = id ? this.d.logic.data.quests[id] : undefined;
+    if (q && this.jobQuest !== id) this.showJob(q, false);
+    else if (!q && this.jobQuest) this.hideJob();
+  }
+
   private syncTalk(dt: number): void {
     const dv = this.d.director.dialogue;
     const tk = this.tk;
@@ -469,7 +572,7 @@ export class Menus {
     if (this.open === 'name' && which !== 'name') return;
     this.open = which;
     this.sel = '';
-    this.tab = which === 'shop' ? 'buy' : '';
+    this.tab = which === 'shop' ? 'buy' : which === 'quests' ? 'tales' : which === 'sheet' ? 'rider' : '';
     this.d.sound('open');
     this.render();
   }
@@ -515,7 +618,7 @@ export class Menus {
   }
 
   private cell(it: ItemDef, n: number, extra = ''): string {
-    return `<div class="it r-${it.rarity}${this.sel === it.id ? ' sel' : ''}" data-a="sel" data-v="${it.id}">${ic(it.icon)}${n > 1 ? `<span class="n">${n}</span>` : ''}${extra}</div>`;
+    return `<div class="it r-${it.rarity}${this.sel === it.id ? ' sel' : ''}" data-a="sel" data-v="${it.id}">${itemIcon(it)}${n > 1 ? `<span class="n">${n}</span>` : ''}${extra}</div>`;
   }
 
   private render(): void {
@@ -530,7 +633,7 @@ export class Menus {
       const list = L.list();
       const gear = SLOTS.map((s) => {
         const it = L.equipped(s);
-        return it ? `<div class="it has r-${it.rarity}${this.sel === it.id ? ' sel' : ''}" data-a="sel" data-v="${it.id}">${ic(it.icon)}</div>` : `<div class="it">${icon(SLOT_ICON[s])}</div>`;
+        return it ? `<div class="it has r-${it.rarity}${this.sel === it.id ? ' sel' : ''}" data-a="sel" data-v="${it.id}">${itemIcon(it)}</div>` : `<div class="it">${icon(SLOT_ICON[s])}</div>`;
       }).join('');
       const eq = new Set(SLOTS.map((s) => L.equipped(s)?.id));
       const cells = list
@@ -555,13 +658,13 @@ export class Menus {
           const left = L.stockLeft(npc?.id ?? '', it.id);
           if (left <= 0) continue;
           const price = L.price(it.id, 'buy');
-          rows += `<div class="it-row${this.sel === it.id ? ' sel' : ''}" data-a="sel" data-v="${it.id}"><div class="it r-${it.rarity}">${ic(it.icon)}</div><div class="nm"><b class="r-${it.rarity}">${esc(it.name)}</b><span>${statLine(it) || esc(it.desc)}</span></div><div class="pr${price > L.tenge ? ' no' : ''}">${icon('coin')}${price}</div></div>`;
+          rows += `<div class="it-row${this.sel === it.id ? ' sel' : ''}" data-a="sel" data-v="${it.id}"><div class="it r-${it.rarity}">${itemIcon(it)}</div><div class="nm"><b class="r-${it.rarity}">${esc(it.name)}</b><span>${statLine(it) || esc(it.desc)}</span></div><div class="pr${price > L.tenge ? ' no' : ''}">${icon('coin')}${price}</div></div>`;
         }
       } else {
         const eq = new Set(SLOTS.map((s) => L.equipped(s)?.id));
         for (const e of L.list()) {
           if (e.item.kind === 'quest' || (eq.has(e.item.id) && e.count <= 1)) continue;
-          rows += `<div class="it-row${this.sel === e.item.id ? ' sel' : ''}" data-a="sel" data-v="${e.item.id}"><div class="it r-${e.item.rarity}">${ic(e.item.icon)}${e.count > 1 ? `<span class="n">${e.count}</span>` : ''}</div><div class="nm"><b class="r-${e.item.rarity}">${esc(e.item.name)}</b><span>${statLine(e.item) || esc(e.item.desc)}</span></div><div class="pr">${icon('coin')}${L.price(e.item.id, 'sell')}</div></div>`;
+          rows += `<div class="it-row${this.sel === e.item.id ? ' sel' : ''}" data-a="sel" data-v="${e.item.id}"><div class="it r-${e.item.rarity}">${itemIcon(e.item)}${e.count > 1 ? `<span class="n">${e.count}</span>` : ''}</div><div class="nm"><b class="r-${e.item.rarity}">${esc(e.item.name)}</b><span>${statLine(e.item) || esc(e.item.desc)}</span></div><div class="pr">${icon('coin')}${L.price(e.item.id, 'sell')}</div></div>`;
         }
       }
       html = `${this.head(shop?.name ?? 'Trade', true)}<div class="pn-tabs"><button class="${this.tab === 'buy' ? 'on' : ''}" data-a="tab" data-v="buy">Buy</button><button class="${this.tab === 'sell' ? 'on' : ''}" data-a="tab" data-v="sell">Sell</button></div>
@@ -571,11 +674,21 @@ export class Menus {
       const rows = qs.map((q) => this.quest(q, 'board')).join('');
       html = `${this.head('Bounty Board')}<div class="pn-body">${rows || '<div class="pn-empty">Every hide on the board has been claimed. Come back tomorrow.</div>'}</div>`;
     } else if (this.open === 'quests') {
-      const act = L.active().slice().sort((a, b) => (L.data.quests[a.id].kind === 'main' ? -1 : 0) - (L.data.quests[b.id].kind === 'main' ? -1 : 0));
-      const rows = act.map((p) => this.quest(L.data.quests[p.id], 'log')).join('');
-      html = `${this.head('Journal')}<div class="pn-body">${rows || '<div class="pn-empty">No tasks. The steppe is wide: ride and listen.</div>'}</div>`;
+      const tabs = `<div class="pn-tabs"><button class="${this.tab === 'tales' ? 'on' : ''}" data-a="tab" data-v="tales">Tales</button><button class="${this.tab === 'lessons' ? 'on' : ''}" data-a="tab" data-v="lessons">Lessons</button></div>`;
+      if (this.tab === 'lessons') {
+        const known = LESSONS.filter((l) => L.hasFlag('verb:' + l.id));
+        const rows = known.map((l) => `<div class="ls${this.sel === l.id ? ' open' : ''}" data-a="lesson" data-v="${l.id}"><div class="ls-h">${icon(hasIcon(l.icon) ? l.icon : 'star')}<b>${esc(l.word)}</b></div>${this.sel === l.id ? `<div class="how"><p>${esc(l.what)}</p><dl><dt>Phone</dt><dd>${esc(l.touch)}</dd><dt>Keys</dt><dd>${esc(l.keys)}</dd><dt>Pad</dt><dd>${esc(l.pad)}</dd></dl></div>` : ''}</div>`).join('');
+        html = `${this.head('Journal')}${tabs}<div class="pn-body">${rows || '<div class="pn-empty">Nothing learned yet. Every verb you use is written here.</div>'}<div class="ls-n">${known.length} of ${LESSONS.length} learned</div></div>`;
+      } else {
+        const act = L.active().slice().sort((a, b) => (L.data.quests[a.id].kind === 'main' ? -1 : 0) - (L.data.quests[b.id].kind === 'main' ? -1 : 0));
+        const rows = act.map((p) => this.quest(L.data.quests[p.id], 'log')).join('');
+        html = `${this.head('Journal')}${tabs}<div class="pn-body">${rows || '<div class="pn-empty">No tasks. The steppe is wide: ride and listen.</div>'}</div>`;
+      }
+    } else if (this.open === 'sheet') {
+      const tabs = `<div class="pn-tabs"><button class="${this.tab === 'rider' ? 'on' : ''}" data-a="tab" data-v="rider">Rider</button><button class="${this.tab === 'horse' ? 'on' : ''}" data-a="tab" data-v="horse">Horse</button></div>`;
+      html = `${this.head(this.tab === 'horse' ? 'The horse' : 'The rider')}${tabs}<div class="pn-body">${this.tab === 'horse' ? this.horseSheet() : this.riderSheet()}</div>`;
     } else if (this.open === 'map') {
-      html = `${this.head('Nalati Grasslands')}<div class="mp-wrap"><div class="mp"><canvas></canvas></div>${this.zoneProgress()}</div><div class="mp-leg"><span><i style="background:#ffd766;border-radius:2px;transform:rotate(45deg)"></i>Quest</span><span><i style="background:#fff"></i>You</span><span><i style="background:#8af09a"></i>Camp &amp; people</span><span><i style="background:#ffb07a"></i>Dangers</span><span><i style="background:#9ad0ff"></i>Vistas</span></div>`;
+      html = `${this.head('Nalati Grasslands')}<div class="mp-note">${this.d.pinAt?.() ? 'Tap the pin to take it up, or elsewhere to move it' : 'Tap the map to set a pin'}</div><div class="mp-wrap"><div class="mp"><canvas></canvas></div>${this.zoneProgress()}</div><div class="mp-leg"><span><i style="background:#ffd766;border-radius:2px;transform:rotate(45deg)"></i>Quest</span><span><i style="background:#fff"></i>You</span><span><i style="background:#8af09a"></i>Camp &amp; people</span><span><i style="background:#ffb07a"></i>Dangers</span><span><i style="background:#9ad0ff"></i>Vistas</span></div>`;
     } else if (this.open === 'pause') {
       const s = this.d.input.settings;
       // a phone gets the thumbs' guide, never the key list (also before the first touch has landed)
@@ -597,13 +710,43 @@ export class Menus {
     this.dirty = false;
   }
 
+  private riderSheet(): string {
+    const L = this.d.logic;
+    const st = L.stats();
+    const me = this.d.rider?.() ?? { name: 'Rider of Aq Bulaq', title: 'Of the Kerey, from the river' };
+    const xp = L.xpToNext > 0 ? Math.min(1, L.xp / L.xpToNext) : 1;
+    const gear = SLOTS.slice(0, 6).map((s) => {
+      const it = L.equipped(s);
+      return `<div class="sh-g"><div class="it${it ? ' has r-' + it.rarity : ''}">${it ? itemIcon(it) : icon(SLOT_ICON[s])}</div><span>${esc(it ? it.name : SLOT_WORD[s])}</span></div>`;
+    }).join('');
+    return `<div class="sh-me"><b>${esc(me.name)}</b><i>${esc(me.title)}</i></div>
+      <div class="sh-lv"><span>Level <b>${L.level}</b></span><span class="sh-xp"><i style="width:${(xp * 100).toFixed(1)}%"></i></span><span>${L.xp} / ${L.xpToNext}</span></div>
+      <div class="sh-st"><span>Health<b>${st.maxHp}</b></span><span>Stamina<b>${st.maxStamina}</b></span><span>Attack<b>+${st.attack}</b></span><span>Armour<b>${Math.round(st.defense * 100)}%</b></span><span>Crit<b>${Math.round(st.crit * 100)}%</b></span><span>Tenge<b>${L.tenge}</b></span></div>
+      <div class="sh-gear">${gear}</div>`;
+  }
+
+  private horseSheet(): string {
+    const L = this.d.logic;
+    const h = this.d.horse?.();
+    if (!h) return '<div class="pn-empty sh-horse">No horse yet. Sarybai says there is one waiting for you.</div>';
+    const top = Math.max(...h.gaits.map((g) => g[1]), 1);
+    const tack = (['saddle', 'bridle', 'blanket'] as EquipSlot[]).map((s) => {
+      const it = L.equipped(s);
+      return `<div class="sh-g"><div class="it${it ? ' has r-' + it.rarity : ''}">${it ? itemIcon(it) : icon(SLOT_ICON[s])}</div><span>${esc(it ? it.name : SLOT_WORD[s])}</span></div>`;
+    }).join('');
+    return `<div class="sh-horse"><div class="sh-me"><b>${esc(h.name || 'Your horse')}</b><i>${esc(h.mood)}</i></div>
+      <div class="sh-lv"><span>Wind</span><span class="sh-xp"><i style="width:${((h.wind / Math.max(1, h.maxWind)) * 100).toFixed(1)}%"></i></span><span>${Math.round(h.wind)} / ${Math.round(h.maxWind)}</span></div>
+      <div class="sh-gaits">${h.gaits.map(([w, v]) => `<div><span>${esc(w)}</span><i><u style="width:${((v / top) * 100).toFixed(1)}%"></u></i><b>${(v * 3.6).toFixed(0)} km/h</b></div>`).join('')}</div>
+      <div class="sh-gear">${tack}</div></div>`;
+  }
+
   private quest(q: QuestDef, where: 'log' | 'board'): string {
     const L = this.d.logic;
     const r = q.reward;
     const kind = q.kind === 'main' ? 'Main Quest' : q.kind === 'bounty' ? 'Bounty' : q.kind === 'happening' ? 'Happening' : 'Side Quest';
     const tracked = L.tracked === q.id;
     const lines = where === 'log' ? L.objectiveLines(q.id).map((o) => `<div class="o${o.done ? ' done' : ''}">${esc(o.text)}${o.need > 1 ? `<em>${o.have}/${o.need}</em>` : ''}</div>`).join('') : '';
-    const items = (r.items ?? []).map((i) => `<span class="r-${L.data.items[i.item]?.rarity ?? 'common'}">${ic(L.data.items[i.item]?.icon ?? 'bag')}${esc(L.data.items[i.item]?.name ?? i.item)}</span>`).join('');
+    const items = (r.items ?? []).map((i) => `<span class="r-${L.data.items[i.item]?.rarity ?? 'common'}">${(L.data.items[i.item] ? itemIcon(L.data.items[i.item]) : icon('bag'))}${esc(L.data.items[i.item]?.name ?? i.item)}</span>`).join('');
     const btn = where === 'board' ? `<button class="btn" data-a="accept" data-v="${q.id}">Take it</button>` : tracked ? '<button class="btn alt off">Tracking</button>' : `<button class="btn alt" data-a="track" data-v="${q.id}">Track</button>`;
     return `<div class="q${tracked ? ' trk' : ''}"><div class="k">${kind} · Level ${q.level}</div><h3>${esc(q.title)}</h3><p>${esc(q.summary)}</p>${lines}<div class="rw"><span>${icon('star')}${r.xp}</span><span>${icon('coin')}${r.tenge}</span>${items}${btn}</div></div>`;
   }
@@ -624,7 +767,7 @@ export class Menus {
     } else if (mode === 'sell') {
       acts = `<button class="btn" data-a="sell" data-v="${it.id}">Sell · ${L.price(it.id, 'sell')}</button>`;
     }
-    return `<div class="dt"><div class="it r-${it.rarity}">${ic(it.icon)}</div><div class="tx"><b class="r-${it.rarity}">${esc(it.name)}</b><div class="st">${statLine(it, worn ? undefined : cur)}</div><p>${esc(it.desc)}</p></div><div class="act">${acts}</div></div>`;
+    return `<div class="dt"><div class="it r-${it.rarity}">${itemIcon(it)}</div><div class="tx"><b class="r-${it.rarity}">${esc(it.name)}</b><div class="st">${statLine(it, worn ? undefined : cur)}</div><p>${esc(it.desc)}</p></div><div class="act">${acts}</div></div>`;
   }
 
   private act(a: string, v: string, el: HTMLElement): void {
@@ -637,6 +780,10 @@ export class Menus {
       case 'sel':
         this.sel = v;
         D.sound('tick');
+        break;
+      case 'lesson':
+        this.sel = this.sel === v ? '' : v;
+        D.sound('page');
         break;
       case 'tab':
         this.tab = v;
@@ -758,6 +905,27 @@ export class Menus {
   private drawMap(): void {
     const cv = this.pn.querySelector('.mp canvas') as HTMLCanvasElement | null;
     if (!cv) return;
+    this.drawMapBody(cv);
+    const pin = this.d.pinAt?.();
+    if (pin) {
+      const ctx = cv.getContext('2d') as CanvasRenderingContext2D;
+      const k = cv.width / 500, u = Math.min(2, window.devicePixelRatio || 1);
+      const x = (pin.x + 250) * k, y = (pin.z + 250) * k;
+      ctx.save();
+      ctx.strokeStyle = 'rgba(16, 12, 8, 0.85)';
+      ctx.lineWidth = 3.2 * u;
+      ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y - 14 * u); ctx.stroke();
+      ctx.strokeStyle = '#e6c780';
+      ctx.lineWidth = 1.4 * u;
+      ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y - 14 * u); ctx.stroke();
+      ctx.fillStyle = '#e6c780';
+      ctx.beginPath(); ctx.moveTo(x, y - 22 * u); ctx.lineTo(x + 5 * u, y - 17 * u); ctx.lineTo(x, y - 12 * u); ctx.lineTo(x - 5 * u, y - 17 * u); ctx.closePath();
+      ctx.lineWidth = 1.4 * u; ctx.strokeStyle = 'rgba(16, 12, 8, 0.9)'; ctx.stroke(); ctx.fill();
+      ctx.restore();
+    }
+  }
+
+  private drawMapBody(cv: HTMLCanvasElement): void {
     const box = (cv.parentElement as HTMLElement).getBoundingClientRect();
     const size = Math.max(160, Math.floor(Math.min(box.width, box.height) - 20));
     const dpr = Math.min(2, window.devicePixelRatio || 1);
@@ -836,6 +1004,7 @@ export class Menus {
     if (D.board && this.open !== 'board') this.show('board');
     else if (!D.board && this.open === 'board') this.close();
     this.syncTalk(dt);
+    this.syncJob(dt);
     if (this.open === 'map') {
       this.mapT -= dt;
       if (this.mapT <= 0) {

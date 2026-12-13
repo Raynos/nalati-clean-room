@@ -89,6 +89,8 @@ export class ValleyRidersView {
   private pickEl: HTMLDivElement;
   private pickT = -1;
   private cam = new THREE.Vector3();
+  /** a rider's answer said aloud: his name and his line (the HUD's chat, order 4.7) */
+  onSay: ((who: string, text: string) => void) | null = null;
 
   constructor(engine: Engine, ground: (x: number, z: number) => number, ui: HTMLElement, open: OpenAt | null = null) {
     this.engine = engine;
@@ -273,6 +275,7 @@ export class ValleyRidersView {
       // his answer: the clip, and his eyes on the player
       if (ans && ans !== b.answered) {
         b.answered = ans;
+        if (ans.line) this.onSay?.(n.def.name, ans.line);
         const [clip, dur] = GESTURE_CLIP[ans.kind];
         b.act = clip;
         b.actT = 0;
