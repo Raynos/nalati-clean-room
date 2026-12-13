@@ -4781,3 +4781,75 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
   toast while it is down); dust and a sound as it rises; the
   hounds' bone look (enemies.ts holds another lane's hunks); the
   Guardian's second phase; built in code, not in Blender.
+- 2026-12-13 · load lane · The phone's draw sweep, pass 2
+  (f163337).
+  - A rider's slings are put into the mesh of the scabbard, quiver
+    or bow case they hang (one material): six draws, three now.
+    On the phone what he carries casts no shadow (under a texel).
+  - Props: a chunk under 400 triangles joins its largest
+    neighbour; the cloth is one mesh (3,500 triangles valley-wide);
+    the camp kit's areas are chunked too (the kings' mounds were
+    one 96k mesh drawn in scene and shadow from the drive).
+  - Flora's phone grid 2 across. The camp's butts one instanced
+    mesh a kind. The eagle's feet and wing tips cast no shadow on
+    the phone. The move down's horses past 18 m are the herd's
+    instanced body on the phone (a far pack horse bare); the move
+    up's two riders V1's figure past 25 m, as the raiders.
+  - Proxy phone, scratchpad load3/spots.sh, draws median/max and
+    triangles max, before (this morning's tree) and after:
+
+    | Spot                 | Before        | After         |
+    |----------------------|---------------|---------------|
+    | the drive            | 208/229 1.53M | 173/185 1.40M |
+    | (96,50)              | 180/185 1.29M | 152/160 1.24M |
+    | the river camp       | 208/216 1.17M | 178/185 1.23M |
+    | the ford             | 182/188 1.07M | 134/146 1.13M |
+    | the rim / the lake   | -             | 119 / 117     |
+    | the feast ring       | -             | 122/130 1.03M |
+    | the move up          | 209/231 1.33M | 175/179 1.28M |
+    | move down, climb     | 193/198 1.53M | 163/173 1.39M |
+    | move down, crossing  | 202/208 1.35M | 179/191 1.37M |
+
+    (After: run D, and the gate check's run on the final build for
+    the move up and the move down.)
+- 2026-12-13 · load lane · The phone's draw check (7d4b8b7).
+  - tools/gate/checks/phone-draws.mjs: one phone page, the story
+    stepped forward, ten places, the engine's counts every fourth
+    frame; fails at 200 draws or 1.5 M triangles in any frame.
+    Real clock, not ?media: the media kit's still world drew some
+    20 fewer than the game. ~3 min. On V1 it cannot step the story:
+    it is V1 red.
+- 2026-12-13 · load lane · The summer goes on, part 1 (8.7).
+  - The herd's pasture by the hour after khan:fallen (summer.ts):
+    the tarn at dawn and dusk, the Running Ground by day, its north
+    edge at night; the game sets the herd's home and range from it.
+  - The barrow's dead at 20: level-20 twins (`<id>_20`, `of` the
+    original, same loot, enemies.ts build), each barrow room's group
+    giving way to its twin on khan:fallen. A kill of a twin counts
+    for a quest asking for the original (logic.ts), so the Forty's
+    Tolagai can still be laid after the end.
+  - The board, the rivals and the calls already go on after the end
+    (tests/summer.test.ts finds them over three clock-days).
+  - Owed: the camp's moves between the road camp and the high
+    pasture with the player on point; the Storm Walker's call.
+- 2026-12-13 · graphics lane · The Snow Crag, pass 1 (8.6; 09e23a0
+  and 1779999).
+  - The tower: a wall of 40 by 52 quads drawn inside the climb's
+    solid round (src/world/snow-crag.ts): seven upright ribs that
+    wander as they rise, hollows up to half a metre deep and dark,
+    a bed joint each 2.1 m, one split up the south-east side. It
+    was six grey drums.
+  - A shelf of rock under each of the ten ledges below the rim,
+    its lip a hand's breadth out of the round, pale on top and
+    dark beneath, so the spiral of the climb reads from below.
+  - Frost in the hollows from half way up and a mantle of snow
+    hanging from the crown; the cap and the solid are unchanged,
+    and no random numbers are drawn, so no other prop moved.
+  - The snow lotus: a rosette of dark leaves, three rings of pale
+    green-cream bracts closing to a globe, dark flower heads in
+    its open top, frost round it (src/play/snow-view.ts).
+  - Board: docs/look/zone/snow-crag1/board.jpg.
+  - Not done: the tower does not lean back into the bluff; the
+    crown's mantle and the view from the crown were not shot; the
+    props' paint still reads it tan, not granite grey; built in
+    code, not in Blender.
