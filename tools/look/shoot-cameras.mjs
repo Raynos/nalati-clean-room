@@ -248,6 +248,12 @@ const ITEMS = `(() => {
       // and the frame waits for them: a sheep near the lens is not drawn while her body is on its way
       for (let i = 0; i < 100 && A.g.skyViews && A.g.skyViews.ewesReady === false; i++) await M.secs(0.1);
       hide(A, st.show);
+      // (stage.ground: the camera's heights are over the ground there, not over the sea)
+      if (st.ground && !t._grounded) {
+        t.pos = [t.pos[0], t.pos[1] + A.g.world.ground(t.pos[0], t.pos[2]), t.pos[2]];
+        t.at = [t.at[0], t.at[1] + A.g.world.ground(t.at[0], t.at[2]), t.at[2]];
+        t._grounded = true;
+      }
       M.cam({ pos: t.pos, at: t.at, fov: t.fov });
       // the first load in a new browser can keep a square lens on a wide canvas: size the frame again
       A.g.engine.resize();
@@ -361,7 +367,8 @@ async function main() {
       if (st === 'done') {
         // the frame says what it is: the lens the game drew with, against the camera file's
         const lens = await P.eval(`(() => { const c = window.__game.engine.camera, cv = window.__game.engine.renderer.domElement; return { fov: c.fov, aspect: c.aspect, pos: c.position.toArray(), w: cv.width, h: cv.height }; })()`);
-        const off = Math.hypot(...lens.pos.map((v, i) => v - take.pos[i]));
+        // (a staged camera whose heights are over the ground is held to its place on the map only)
+        const off = Math.hypot(...lens.pos.map((v, i) => (take.stage && take.stage.ground && i === 1 ? 0 : v - take.pos[i])));
         if (Math.abs(lens.fov - take.fov) > 0.05 || off > 0.01 || Math.abs(lens.aspect - w / h) > 0.01) st = `drawn with fov ${lens.fov.toFixed(2)}, aspect ${lens.aspect.toFixed(3)}, ${off.toFixed(3)} m off the camera (canvas ${lens.w}x${lens.h})`;
       }
       if (st !== 'done') console.error(`  ${t.name}: attempt ${attempt} ended '${st}' ${await P.eval('MEDIA.error').catch(() => '')}`);

@@ -150,8 +150,119 @@ function pickupGeometry(kind: string, variant: number): THREE.BufferGeometry {
       pa = a;
       pb = d;
     }
+  } else if (kind === 'wall' || kind === 'tune' || kind === 'wormwood' || kind === 'thyme' || kind === 'buckthorn' || kind === 'currant') {
+    foundGeometry(b, kind, variant, ico, box);
   }
   return b.build();
+}
+
+/**
+ * The finds of orders 5.9 and 5.12a, each as itself in the grass: a thing good enough for your yurt's wall (a copper
+ * pot, a horn cup, a bridle on a forked stick), a herder's stone with his flute and his cap left on it, and the four
+ * plants picked from the saddle (wormwood's grey tufts, thyme's purple cushions, buckthorn in orange berry, a
+ * currant in black). Built once a kind, about what the placements say: 0.6 m, 1.5 m, 1 m.
+ */
+function foundGeometry(b: MeshBuilder, kind: string, variant: number, ico: THREE.BufferGeometry, box: THREE.BufferGeometry): void {
+  let seed = 7 + kind.length * 31 + variant * 17;
+  const r = (): number => ((seed = (seed * 16807) % 2147483647) & 0xffff) / 0xffff;
+  if (kind === 'wall') {
+    // on a boulder that stands over the grass, so it is not lost in it
+    b.push().translate(0, 0.22, 0).rotate(0.04, 0.5, 0.03).scale(0.46, 0.3, 0.38).add(new THREE.IcosahedronGeometry(1, 1), col(0x8a847a)).pop();
+    b.push().translate(0.4, 0.1, 0.2).rotate(0, 1.1, 0).scale(0.22, 0.14, 0.18).add(ico, col(0x7a746a)).pop();
+    b.push().translate(0, 0.4, 0);
+    if (variant === 0) {
+      // a copper pot with two ears
+      const copper = col(0xc2702c);
+      b.push().translate(0, 0.3, 0).add(new THREE.CylinderGeometry(0.2, 0.15, 0.3, 10), copper, [0, 0.25]).pop();
+      b.push().translate(0, 0.45, 0).rotate(Math.PI / 2, 0, 0).add(new THREE.TorusGeometry(0.2, 0.022, 5, 12), col(0xd8924a), [0, 0.3]).pop();
+      b.push().translate(0, 0.44, 0).add(new THREE.CylinderGeometry(0.18, 0.18, 0.01, 10), col(0x2a1a12)).pop();
+      for (const s of [-1, 1]) b.push().translate(s * 0.215, 0.34, 0).rotate(0, 0, 0).add(new THREE.TorusGeometry(0.05, 0.012, 4, 8), col(0x3a3230)).pop();
+    } else if (variant === 1) {
+      // a horn cup, rimmed in silver, lying on its side
+      let px = -0.22, py = 0.2;
+      for (let i = 0; i < 5; i++) {
+        const t = i / 5, a = 0.2 + t * 0.9;
+        const nx = px + Math.cos(a) * 0.1, ny = py + Math.sin(a) * 0.1 * 0.6;
+        pole(b, px, py, 0, nx, ny, 0, 0.075 - t * 0.055, col(0xe9dcb8).lerp(col(0x4a3524), t * t), 7);
+        px = nx;
+        py = ny;
+      }
+      b.push().translate(-0.23, 0.2, 0).rotate(0, 0, Math.PI / 2 + 0.2).add(new THREE.CylinderGeometry(0.082, 0.082, 0.03, 9), col(0xd6d8dc), [0, 0.35]).pop();
+    } else {
+      // a bridle hung on a forked stick: red straps, brass rings
+      pole(b, 0, 0.1, 0, 0.03, 0.78, 0, 0.022, col(0x5a3d26), 5);
+      pole(b, 0.03, 0.62, 0, 0.16, 0.8, 0, 0.016, col(0x5a3d26), 5);
+      const red = col(0xa3271c);
+      b.push().translate(0.05, 0.56, 0.02).rotate(0, 0, 0.2).scale(1, 1.5, 1).add(new THREE.TorusGeometry(0.11, 0.014, 4, 12), red).pop();
+      b.push().translate(0.02, 0.5, 0.03).rotate(0, 0.9, 0.1).scale(1, 1.25, 1).add(new THREE.TorusGeometry(0.1, 0.012, 4, 12), red).pop();
+      pole(b, 0.05, 0.4, 0.03, 0.12, 0.16, 0.12, 0.01, red, 4);
+      pole(b, 0.0, 0.4, 0.03, -0.1, 0.14, 0.1, 0.01, red, 4);
+      for (const [x, y] of [[0.05, 0.4], [-0.01, 0.42]]) b.push().translate(x, y, 0.04).add(new THREE.TorusGeometry(0.028, 0.008, 4, 8), col(0xe0a83a), [0, 0.5]).pop();
+    }
+    b.pop();
+  } else if (kind === 'tune') {
+    // the herder's stone, his felt folded on it, his flute across the felt and his white cap beside it
+    b.push().translate(0, 0.26, 0).rotate(0.05, 0.4, 0.04).scale(0.5, 0.3, 0.42).add(new THREE.IcosahedronGeometry(1, 1), col(0x7d776d)).pop();
+    b.push().translate(-0.5, 0.1, 0.25).rotate(0, 1.3, 0).scale(0.26, 0.13, 0.2).add(ico, col(0x8a847a)).pop();
+    b.push().translate(0, 0.56, 0).rotate(0, 0.4, 0.03).scale(0.5, 0.05, 0.36).add(box, col(0xa3271c)).pop();
+    b.push().translate(0, 0.6, 0).rotate(0, 0.4, 0.03).scale(0.44, 0.03, 0.3).add(box, col(0xe2d5b2)).pop();
+    pole(b, -0.34, 0.64, 0.1, 0.36, 0.65, -0.14, 0.014, col(0xd9b46a), 6);
+    for (let i = 0; i < 4; i++) b.push().translate(0.02 + i * 0.07, 0.657, -0.007 - i * 0.024).scale(0.008, 0.004, 0.008).add(ico, col(0x2a1a12)).pop();
+    b.push().translate(0.2, 0.69, 0.14).add(new THREE.ConeGeometry(0.11, 0.17, 8), col(0xf2ecdc)).pop();
+    b.push().translate(0.2, 0.615, 0.14).add(new THREE.CylinderGeometry(0.15, 0.13, 0.035, 8), col(0x1c1a18)).pop();
+  } else if (kind === 'wormwood') {
+    // grey-green tufts: a clump of thin upright stems, each feathered, paler at the tip
+    for (let i = 0; i < 16; i++) {
+      const a = r() * 6.283, d = r() * 0.2, h = 0.3 + r() * 0.28;
+      const x = Math.cos(a) * d, z = Math.sin(a) * d, lx = Math.cos(a) * 0.3, lz = Math.sin(a) * 0.3;
+      pole(b, x, 0, z, x + lx * h * 0.6, h, z + lz * h * 0.6, 0.009, col(0x8e9a84), 4);
+      for (let j = 1; j <= 4; j++) {
+        const t = j / 4.5;
+        // (the leaves stand up along the stem, a feathered spike, not rungs)
+        for (let q = 0; q < 2; q++) {
+          b.push().translate(x + lx * h * 0.6 * t, h * t, z + lz * h * 0.6 * t).rotate(-1.0 - r() * 0.3, r() * 6.283, 0).translate(0, 0, 0.03).scale(0.016, 0.01, 0.05 * (1.2 - t * 0.5))
+            .add(ico, col(0x7f8f7a).lerp(col(0xb2bfa8), t), [0, 0.04]).pop();
+        }
+      }
+    }
+  } else if (kind === 'thyme') {
+    // purple cushions on dry ground: low green domes thick with flower, on a slab of pale rock that stands out of
+    // the grass
+    b.push().translate(0, 0.12, 0).rotate(0.03, 0.3, 0.02).scale(0.52, 0.2, 0.46).add(new THREE.IcosahedronGeometry(1, 1), col(0x9a948a)).pop();
+    for (const [x, z, s, y0] of [[0, 0, 1, 0.3], [0.3, 0.12, 0.7, 0.24], [-0.22, 0.24, 0.6, 0.25], [-0.12, -0.28, 0.55, 0.25]]) {
+      b.push().translate(x, y0, z).scale(0.24 * s, 0.11 * s, 0.22 * s).add(new THREE.IcosahedronGeometry(1, 1), col(0x56733f)).pop();
+      for (let i = 0; i < 26 * s; i++) {
+        const a = r() * 6.283, e = r() * 1.2;
+        b.push().translate(x + Math.cos(a) * Math.sin(e) * 0.235 * s, y0 + Math.cos(e) * 0.118 * s, z + Math.sin(a) * Math.sin(e) * 0.215 * s).scale(0.026, 0.02, 0.026)
+          .add(ico, col(r() < 0.3 ? 0xc79ae0 : 0x9a55c4), [0, 0.3]).pop();
+      }
+    }
+  } else {
+    // a bush about a metre high: buckthorn, thorny, narrow silver leaves and orange berries packed along the wood;
+    // a currant, broad green leaves and strings of black berries
+    const buck = kind === 'buckthorn';
+    const wood = col(buck ? 0x6b5f52 : 0x5a4030);
+    for (let i = 0; i < (buck ? 7 : 6); i++) {
+      const a = (i / (buck ? 7 : 6)) * 6.283 + r(), lean = 0.25 + r() * 0.35, h = (buck ? 0.85 : 0.65) + r() * 0.3;
+      const tx = Math.cos(a) * lean * h, tz = Math.sin(a) * lean * h;
+      pole(b, Math.cos(a) * 0.05, 0, Math.sin(a) * 0.05, tx, h, tz, 0.016, wood, 5);
+      for (let j = 2; j <= 9; j++) {
+        const t = j / 9.5;
+        const x = tx * t, y = h * t, z = tz * t, la = r() * 6.283;
+        if (buck) {
+          b.push().translate(x, y, z).rotate(0.5, la, 0).translate(0, 0, 0.07).scale(0.014, 0.008, 0.075).add(ico, col(0x8fa08a).lerp(col(0xb9c4b0), r()), [0, 0.05]).pop();
+          if (j > 3) for (let q = 0; q < 3; q++) b.push().translate(x + (r() - 0.5) * 0.06, y + (r() - 0.5) * 0.05, z + (r() - 0.5) * 0.06).scale(0.026, 0.026, 0.026).add(ico, col(r() < 0.5 ? 0xf2901c : 0xe6701a), [0, 0.45]).pop();
+        } else {
+          // (leaves every way about the wood, tilted each its own way, so the bush is a round mass and not shelves)
+          for (let q = 0; q < 4; q++) {
+            b.push().translate(x + (r() - 0.5) * 0.12, y + (r() - 0.5) * 0.1, z + (r() - 0.5) * 0.12).rotate(-0.5 + r() * 1.4, la + q * 1.57 + r(), (r() - 0.5) * 1.2).translate(0, 0, 0.07)
+              .scale(0.075, 0.012, 0.085).add(ico, col(0x356b33).lerp(col(0x62a04c), r())).pop();
+          }
+          if (j % 2 === 0) for (let q = 0; q < 5; q++) b.push().translate(x + Math.cos(la) * 0.13, y - 0.02 - q * 0.036, z + Math.sin(la) * 0.13).scale(0.027, 0.027, 0.027).add(ico, col(0x1a0f22), [0, 0.12]).pop();
+        }
+      }
+    }
+  }
 }
 
 interface FireLike {
@@ -217,7 +328,7 @@ export class WorldViews {
     for (const p of director.pickups) {
       let mesh: THREE.Mesh | null = null;
       if (p.kind !== 'lamb') {
-        const variant = p.kind === 'ribbon' ? n % 4 : 0;
+        const variant = p.kind === 'ribbon' ? n % 4 : p.kind === 'wall' ? n % 3 : 0;
         const key = p.kind + variant;
         let geo = geos.get(key);
         if (!geo) {
@@ -229,6 +340,9 @@ export class WorldViews {
         mesh.rotation.y = (n * 2.399) % (Math.PI * 2);
         if (p.kind === 'snow_lotus') mesh.scale.setScalar(1.5);
         if (p.kind === 'feather') mesh.scale.setScalar(1.25);
+        // (a find in a meadow stands over the grass, or it is not found: a tuft of wormwood is drawn as the clump)
+        const big = ({ wall: 1.2, tune: 1.2, wormwood: 2.2, thyme: 1.5, buckthorn: 1.3, currant: 1.5 } as Record<string, number>)[p.kind];
+        if (big) mesh.scale.setScalar(big);
         engine.castShadow(mesh);
         this.group.add(mesh);
       }

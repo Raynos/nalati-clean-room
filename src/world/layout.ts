@@ -19,6 +19,7 @@ import {
   smoothstep,
   vnoise,
 } from '../core/math.ts';
+import { HERDER_FIRES } from '../play/falling.ts';
 
 export const ZONE = 500;
 export const HALF = 250;
@@ -1096,6 +1097,11 @@ export class Zone {
     const ridgeD = onRidge ? RQ.d : 999;
     const ridgeHalf = onRidge ? RQ.half : 0;
     if (onRidge) pad = Math.max(pad, (1 - smoothstep(0.7, 2.4, ridgeD + (n2 - 0.5) * 1.8)) * 0.6);
+    // round each herders' fire the grass is trodden to earth, five paces out (order 5.12; the fires are props.ts)
+    for (const f of HERDER_FIRES) {
+      const fd = Math.abs(x - f.x) + Math.abs(z - f.z);
+      if (fd < 16) pad = Math.max(pad, (1 - smoothstep(3.4, 6.4, Math.hypot(x - f.x, z - f.z) + (n2 - 0.5) * 2.4)) * 0.85);
+    }
     // before the Grey Mother's den the grass is worn to earth by the pack's coming and going
     pad = Math.max(pad, (1 - smoothstep(5, 9.5, Math.hypot(x + 201, z - 104) + (n2 - 0.5) * 5)) * 0.85);
     // the goat track to Lotus Ledge: a thread of bare earth up the bluff, the one sign there is a way

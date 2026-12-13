@@ -15,6 +15,7 @@ import type { Engine } from '../core/engine.ts';
 import { MeshBuilder, col, paintMaterial } from '../gfx/materials.ts';
 import { CORRAL, DUNGEON_MOUND, FOLD, GREAT_MOUND, MOUNDS, STORM_TABLE, getPoi, type Zone } from './layout.ts';
 import { hash2 } from '../core/math.ts';
+import { HERDER_FIRES } from '../play/falling.ts';
 import { chunk } from './chunks.ts';
 
 /** The props' chunks, m square: a view draws the few it sees (a draw and a shadow's each), not all 307 m. */
@@ -269,6 +270,8 @@ export class Props {
     this.gates();
     this.area = 'fold';
     this.fold();
+    this.area = 'herders';
+    this.herderFires();
 
     // in chunks of PROP_CHUNK m, each culled on its own: one mesh of all of them was 65k triangles 307 m across,
     // drawn at every view (the load lane)
@@ -1187,6 +1190,74 @@ export class Props {
     k.box(r.x, ry + 0.45, r.z, 2.6, 0.5, 1.5, col(STONE_D), 0.3);
     k.box(r.x, ry + 0.15, r.z, 3.1, 0.3, 2.0, col(STONE), 0.3);
     this.boxCol(r.x, ry + 0.35, r.z, 1.3, 0.35, 0.75, 0.3);
+  }
+
+  /**
+   * The herders' fires (order 5.12; the eight places are src/play/falling.ts, where a fallen rider wakes): a ring of
+   * stones with a fire in it, a small pot on three sticks, a lean-to of felt on two forked poles with its back to the
+   * wind, and a log to sit on. Its smoke stands over it, to be seen from far off.
+   */
+  private herderFires(): void {
+    const k = this.k;
+    HERDER_FIRES.forEach((f, n) => {
+      const fy = this.y(f.x, f.z);
+      for (let i = 0; i < 8; i++) {
+        const a = (i / 8) * Math.PI * 2 + n;
+        k.stone(f.x + Math.sin(a) * 0.62, fy + 0.07, f.z + Math.cos(a) * 0.62, 0.2, 0.13, 0.16, k.tone(STONE_D, 0.15), a);
+      }
+      for (let i = 0; i < 4; i++) {
+        const a = (i / 4) * Math.PI * 2 + 0.4 + n;
+        k.beam(f.x + Math.sin(a) * 0.42, fy + 0.05, f.z + Math.cos(a) * 0.42, f.x - Math.sin(a) * 0.08, fy + 0.2, f.z - Math.cos(a) * 0.08, 0.05, col(0x2a1c14), 5);
+      }
+      k.b.push().translate(f.x, fy + 0.05, f.z).add(new THREE.CylinderGeometry(0.32, 0.4, 0.08, 8), (_p, _n, out, d) => {
+        out.setRGB(1.0, 0.36, 0.08);
+        d[1] = 0.8;
+      }).pop();
+      // the pot: three sticks tied at the top, the pot hung under them
+      for (let i = 0; i < 3; i++) {
+        const a = (i / 3) * Math.PI * 2 + 0.2 + n;
+        k.beam(f.x + Math.sin(a) * 0.7, fy, f.z + Math.cos(a) * 0.7, f.x, fy + 1.45, f.z, 0.028, col(WOOD_D), 5);
+      }
+      k.beam(f.x, fy + 1.42, f.z, f.x, fy + 0.78, f.z, 0.01, col(0x2a2622), 3);
+      k.b.push().translate(f.x, fy + 0.66, f.z).rotate(Math.PI, 0, 0).add(new THREE.SphereGeometry(0.22, 9, 5, 0, Math.PI * 2, 0, Math.PI / 2), col(0x26221f)).pop();
+      k.b.push().translate(f.x, fy + 0.66, f.z).rotate(Math.PI / 2, 0, 0).add(new THREE.TorusGeometry(0.22, 0.02, 4, 10), col(0x322c28)).pop();
+      // the lean-to, 3 m off, open to the fire: two forked poles, a ridge, a felt laid from it to the ground behind,
+      // weighted with stones
+      const yaw = n * 2.4 + 0.7;
+      const ox = Math.sin(yaw), oz = Math.cos(yaw);
+      const sx = Math.cos(yaw), sz = -Math.sin(yaw);
+      const lx = f.x + ox * 3.0, lz = f.z + oz * 3.0;
+      const at = (side: number, back: number): [number, number] => [lx + sx * side + ox * back, lz + sz * side + oz * back];
+      const [ax, az] = at(-1.3, 0), [bx, bz] = at(1.3, 0), [cx, cz] = at(-1.4, 1.9), [dx, dz] = at(1.4, 1.9);
+      const ay = this.y(ax, az), by = this.y(bx, bz), cy = this.y(cx, cz), dy = this.y(dx, dz);
+      k.beam(ax, ay - 0.1, az, ax, ay + 1.5, az, 0.045, col(WOOD_D), 5);
+      k.beam(bx, by - 0.1, bz, bx, by + 1.5, bz, 0.045, col(WOOD_D), 5);
+      k.beam(ax - sx * 0.2, ay + 1.46, az - sz * 0.2, bx + sx * 0.2, by + 1.46, bz + sz * 0.2, 0.035, col(WOOD), 5);
+      const felt = k.tone(0xcfc6b2, 0.06), feltIn = k.tone(0x8f8676, 0.05);
+      const b = k.b;
+      const nx = -ox * 0.62, ny = 0.78, nz = -oz * 0.62;
+      const v0 = b.vert(ax, ay + 1.47, az, -nx, ny, -nz, felt), v1 = b.vert(bx, by + 1.47, bz, -nx, ny, -nz, felt);
+      const v2 = b.vert(dx, dy + 0.03, dz, -nx, ny, -nz, felt), v3 = b.vert(cx, cy + 0.03, cz, -nx, ny, -nz, felt);
+      b.quad(v3, v2, v1, v0);
+      const w0 = b.vert(ax, ay + 1.45, az, nx, -ny, nz, feltIn), w1 = b.vert(bx, by + 1.45, bz, nx, -ny, nz, feltIn);
+      const w2 = b.vert(dx, dy + 0.01, dz, nx, -ny, nz, feltIn), w3 = b.vert(cx, cy + 0.01, cz, nx, -ny, nz, feltIn);
+      b.quad(w0, w1, w2, w3);
+      // (a red band along the ridge, so a herder's felt is not a grey stone from across a meadow)
+      const r0 = b.vert(ax, ay + 1.49, az, -nx, ny, -nz, col(RED)), r1 = b.vert(bx, by + 1.49, bz, -nx, ny, -nz, col(RED));
+      const [ex, ez] = at(1.32, 0.3), [gx, gz] = at(-1.32, 0.3);
+      const r2 = b.vert(ex, by + 1.27, ez, -nx, ny, -nz, col(RED)), r3 = b.vert(gx, ay + 1.27, gz, -nx, ny, -nz, col(RED));
+      b.quad(r3, r2, r1, r0);
+      k.stone(cx, cy + 0.06, cz, 0.2, 0.12, 0.16, k.tone(STONE, 0.12), yaw);
+      k.stone(dx, dy + 0.06, dz, 0.18, 0.11, 0.17, k.tone(STONE_D, 0.12), yaw + 1);
+      // a bedroll under it and a log by the fire
+      const [mx, mz] = at(0, 1.0);
+      k.beam(mx - sx * 0.7, this.y(mx, mz) + 0.12, mz - sz * 0.7, mx + sx * 0.7, this.y(mx, mz) + 0.12, mz + sz * 0.7, 0.13, k.tone(0x8a3a2a, 0.08), 7);
+      const [qx, qz] = [f.x - ox * 1.5, f.z - oz * 1.5];
+      k.beam(qx - sx * 0.7, fy + 0.15, qz - sz * 0.7, qx + sx * 0.7, fy + 0.15, qz + sz * 0.7, 0.15, k.tone(WOOD, 0.12), 7);
+      this.fires.push({ x: f.x, y: fy + 0.2, z: f.z, size: 0.8, kind: 'fire' });
+      this.smokes.push({ x: f.x, y: fy + 1.6, z: f.z });
+      this.cylCol(f.x, fy, f.z, 0.7, 0.5);
+    });
   }
 
   private landmarks(): void {
