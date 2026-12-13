@@ -1,6 +1,6 @@
 # Nalati V2: state
 
-Stage 0 shipped; stage 1 shipping; stage 2, the corner, begun. Read `docs/V2-BUILD.md` section 2 first.
+Stages 0 and 1 shipped (live 56de194); stage 2, the corner, under way. Read `docs/V2-BUILD.md` section 2 first.
 Each done order's command and last line is in its merge commit.
 
 ## Orders done
@@ -36,9 +36,10 @@ Each done order's command and last line is in its merge commit.
 
 ## In hand
 
-- 1.13 ship 1: waits on 2.1e (seed 3 meets V1's snag; draw order).
-- 2.1e A5 the snags: first priority.
-- 2.7 horse body: A (code) chosen on the tie rule; being finished.
+- 1.13 ship 1 live at 56de194: docs/reports/stage-1.md (sent).
+- 2.1e snags on main: scan 0 traps, quick swarm 5/5 no rescue.
+- 2.7 horse merged locally, unpushed: tests and scan need the body
+  loaded in node; core-fix lane on it, then 2.9's reconcile.
 - 0.6 hand: P provisional on the engine tie; Jake may switch to Q.
 - 2.12 screen: three layouts merged, reviewers choosing; 2.9 bodies.
 
@@ -49,7 +50,7 @@ Each done order's command and last line is in its merge commit.
 
 ## Blocked
 
-Ship 1, on 2.1e.
+Pushing main, until the horse merge's gate is green.
 
 ## Environment
 
