@@ -4005,3 +4005,22 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
   - Not done: the axe's own motion (V1's swing; notes-for-fable). The bot breaks the balbals with the sabre and
     the lance, as its gear picker chooses, not the axe. No single run played the whole chapter: the first stuck
     on a ewe it could not reach in the river camp (since fixed: it leaves a stray after 12 s).
+- 2026-12-13 · graphics lane · Tack on your horse and your own yurt,
+  pass 1 (5.11, 5.8; 87febcc).
+  - Tack is paint, not new meshes: the horse's baked tack is told apart
+    in the shader by its material (felt, leather, rein) and by where it
+    lies at rest (leather ahead of z 0.62 m is the bridle), and each
+    slot takes a look's colours. src/actors/tack-looks.ts holds the
+    thirteen looks. Cost: no triangles, no draws.
+  - The blanket's border is the pad's outer 4 cm by rest position; the
+    baked field lies wholly under the saddle and never showed.
+  - Your yurt is the camp kit's yurt, built when its place changes
+    (src/play/home-view.ts): a teal band edged gold, a blue door, a
+    hitching post. One draw and one shadow caster.
+  - tools/look/shoot-cameras.mjs: a camera's `stage` (wear, yurt,
+    show, ride) stages either for a board.
+  - Board: docs/look/zone/home1/board.jpg.
+  - Not done: the yurt's inside (bed, chest, rack, wall of trophies);
+    the struck yurt's roll behind the saddle; race ribbons; herd and
+    NPC horses still wear the baked tack; nothing of 5.11a (weapons,
+    coats, hats, charms as bodies).
