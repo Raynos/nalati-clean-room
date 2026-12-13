@@ -1691,3 +1691,18 @@ line once written. Approaches are named here before their first try.
   order is not touched. The save fixtures' load check expects the
   carry; `fixture.mjs play-all` plays a bot on from each fixture.
   V1 could not boot a save made during the naming; it now boots.
+- 2026-12-13 · 7.2 · Sliding helper bones for the blade, the elbow
+  and the stifle were built, fitted twice and left out. In a walk the
+  blade glides 0.23 m over the ribs, the elbow travels 0.54 m and the
+  stifle 0.40 m. Six helpers that hung from the trunk, never turned
+  and went half the joint's way changed nothing that can be measured:
+  over every edge of the hide the stretch at 99 in 100 was 0.50
+  without them and 0.49 and 0.51 with them, and edges over 0.25 went
+  from 9.6% to 10.2%. Two bones already share a vertex's travel, so a
+  bone half way adds no freedom. The number is held up by the travel
+  the gaits give those joints over the skin there is to spread it on.
+  The horse stays at 58 bones.
+- 2026-12-13 · 7.2 · tools/horse/deform.ts prints a line for the
+  whole hide (every edge of the coat, whatever bones carry it), so two
+  weightings can be set side by side; --worst lists a failing line's
+  worst edges and --dir checks bodies in another folder.
