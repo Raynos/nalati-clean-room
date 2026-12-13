@@ -3688,3 +3688,10 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
     at the road camp (47, 233).
   - All three spots are flat and dry.
   - tests/gathering.test.ts milks it at each site.
+- 2026-12-13 · graphics · Jake, with Fable at 69% of its week: "with the
+  remaining fable we want to go BREADTH first on all the graphics work".
+  The one Fable lane gives every graphics item one pass (faces on the
+  shared builder for everyone, ground cover, the opening's bodies, the
+  look of a blow, gear, tack and yurt, every placeholder in the specs,
+  cliffs, gaits, later ground) before any item gets a second; Opus
+  carries on from its handover when Fable runs out.
