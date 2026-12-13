@@ -1,5 +1,6 @@
 #!/bin/bash
-# The camp's built things: Blender makes them from tools/camp/blender/camp.py into public/camp/camp.bin.
+# The camp's built things: Blender makes them from tools/camp/blender/camp.py into public/camp/camp-near.bin and
+# camp-lite.bin (one a level: a phone fetches the lite alone).
 #   tools/camp/build.sh            (the game's file)
 #   tools/camp/build.sh --look     (and a still of them, tools/camp/build/camp.png)
 set -e

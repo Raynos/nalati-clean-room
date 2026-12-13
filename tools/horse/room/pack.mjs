@@ -4,6 +4,7 @@
 // reins; places-only bones; the marks in asset.extras.horse.
 //
 //   node tools/horse/room/pack.mjs
+import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -34,9 +35,22 @@ for (const lv of doc.levels) {
   console.log(`${FILES[lv.name]}: ${report[lv.name].triangles} triangles (body ${parts.body}, tack ${parts.tack}, reins ${parts.reins}), ${report[lv.name].vertices} vertices, ${report[lv.name].bonesWeighted} bones weighted, ${glb.length} bytes`);
 }
 writeFileSync(join(root, 'build/pack.json'), JSON.stringify(report, null, 1) + '\n');
+// the skin as the game fetches it: lossless WebP, half the PNG's bytes, and the phone's relief at 1024 (the load
+// budget, docs/FEEL.md: the title waits for these, and a 2048 map is 22 MB on the graphics side)
+const SKIN = [['horse-n.png', 'horse-n.webp', 0], ['horse-m.png', 'horse-m.webp', 0], ['horse-n.png', 'horse-n-1k.webp', 1024]];
+for (const [src, dst, size] of SKIN) {
+  const from = join(out, src);
+  if (!existsSync(from)) continue;
+  let png = from;
+  if (size) {
+    png = join(root, 'build', dst.replace('.webp', '.png'));
+    execFileSync('/opt/homebrew/bin/magick', [from, '-resize', `${size}x${size}`, '-define', 'png:color-type=6', png]);
+  }
+  execFileSync('/opt/homebrew/bin/cwebp', ['-quiet', '-lossless', '-exact', png, '-o', join(out, dst)]);
+}
 // what was made, by its bytes: the game's test holds public/horse/ to this (Blender does not run in a test)
 const made = {};
-for (const name of [...Object.values(FILES), 'horse-n.png', 'horse-m.png']) {
+for (const name of [...Object.values(FILES), 'horse-n.png', 'horse-m.png', ...SKIN.map((s) => s[1])]) {
   const path = join(out, name);
   if (existsSync(path)) made[name] = createHash('sha256').update(readFileSync(path)).digest('hex');
 }

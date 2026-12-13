@@ -40,7 +40,7 @@
 // Vertex colour is not a colour: r coat, g points, b white, a the kind.
 
 import * as THREE from 'three';
-import type { Engine } from '../core/engine.ts';
+import { pickQuality, type Engine } from '../core/engine.ts';
 import { GLSL_COMMON, GLSL_LIGHT, GLSL_SHADOW, globalUniforms } from '../gfx/globals.ts';
 import { makeRig, setGaitSource, type Gait, type GaitRig, type GaitSource } from './gait.ts';
 import { parseHorseGlb, type HorseGlb, type HorseMarks } from './horse-glb.ts';
@@ -1500,7 +1500,9 @@ function plainTexture(r: number, g: number, b: number, a: number): THREE.DataTex
 }
 
 /** The body's two textures, beside its files. */
-export const HORSE_SKIN_FILES = ['horse-n.png', 'horse-m.png'];
+export const HORSE_SKIN_FILES = ['horse-n.webp', 'horse-m.webp'];
+/** The phone's relief, at half the size (the load budget, docs/FEEL.md): 17 MB less on the graphics side. */
+export const HORSE_SKIN_PHONE_N = 'horse-n-1k.webp';
 
 /** Read the body's textures and give them to a body (every level shares them). */
 /**
@@ -1528,7 +1530,8 @@ function fetchHorseSkin(base: string): Promise<void> {
     t.needsUpdate = true;
     return t;
   });
-  return Promise.all(HORSE_SKIN_FILES.map(one)).then(([n, m]) => {
+  const files = pickQuality().tier === 'phone' ? [HORSE_SKIN_PHONE_N, HORSE_SKIN_FILES[1]] : HORSE_SKIN_FILES;
+  return Promise.all(files.map(one)).then(([n, m]) => {
     HORSE_SKIN.uSkinN.value = n;
     HORSE_SKIN.uSkinM.value = m;
   });

@@ -274,6 +274,9 @@ export class Props {
     cloth.frustumCulled = false;
     this.group.add(cloth);
     engine.castShadow(cloth);
+    // (built: the builders' arrays, some 40 MB of plain numbers, are let go; the load budget, docs/FEEL.md)
+    this.k.b.clear();
+    this.cloth.b.clear();
     if (this.camp) {
       const mat = campMaterial();
       for (const cb of this.camp.values()) {
@@ -320,7 +323,7 @@ export class Props {
       fn();
     } finally {
       this.k.b = b;
-      this.scratch.reset();
+      this.scratch.clear();
     }
   }
   /** Place a Blender piece in this area's mesh. */

@@ -28,7 +28,7 @@ import { fileURLToPath } from 'node:url';
 import * as THREE from 'three';
 import { GAIT_TABLE, Gait, type FootEvent, type GroundFn } from '../src/actors/gait.ts';
 import { G } from '../src/gfx/globals.ts';
-import { HORSE_FILES, HORSE_SKIN_FILES, HorseBody, REACH, horseRig, useHorseFiles, whiteMark } from '../src/actors/horse-body.ts';
+import { HORSE_FILES, HORSE_SKIN_FILES, HORSE_SKIN_PHONE_N, HorseBody, REACH, horseRig, useHorseFiles, whiteMark } from '../src/actors/horse-body.ts';
 import { HERD_PHASES, HorseHerd, TRACK, herdLook, horsePoseTable } from '../src/actors/horse-herd.ts';
 import { parseHorseGlb, type HorseGlb } from '../src/actors/horse-glb.ts';
 
@@ -48,7 +48,7 @@ const MADE = JSON.parse(text('tools/horse/room/files.json')) as Record<string, s
 const FILES_OF: Record<(typeof LEVELS)[number], string> = { near: 'horse.glb', mid: 'horse-mid.glb', far: 'horse-far.glb' };
 assert.deepEqual(LEVELS.map((l) => FILES_OF[l]), HORSE_FILES, 'the game loads the files the script writes, nearest first');
 const files: HorseGlb[] = [];
-for (const name of [...HORSE_FILES, ...HORSE_SKIN_FILES]) {
+for (const name of [...HORSE_FILES, ...HORSE_SKIN_FILES, HORSE_SKIN_PHONE_N]) {
   const path = join(root, 'public/horse', name);
   assert.ok(existsSync(path), `public/horse/${name} is there (tools/horse/room/build.sh)`);
   const bytes = readFileSync(path);

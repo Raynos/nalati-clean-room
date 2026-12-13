@@ -315,6 +315,19 @@ export class MeshBuilder {
   get count(): number {
     return this.pos.length / 3;
   }
+  /** Let go of everything built so far (its arrays are kept as plain numbers, 8 bytes each: drop them once built). */
+  clear(): this {
+    this.pos = [];
+    this.nor = [];
+    this.col = [];
+    this.dat = [];
+    this.idx = [];
+    this.skinIndex = [];
+    this.skinWeight = [];
+    this.rigs = [];
+    this.stack = [];
+    return this.reset();
+  }
   push(): this {
     this.stack.push(this.m.clone());
     return this;

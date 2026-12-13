@@ -10,6 +10,7 @@
 // screen's wool pattern) is to scale. The colours come from the placing, so each yurt keeps its own band and door.
 
 import * as THREE from 'three';
+import { pickQuality } from '../core/engine.ts';
 import { GLSL_COMMON, GLSL_LIGHT, GLSL_SHADOW, globalUniforms } from '../gfx/globals.ts';
 
 export const CAMP_PIECES = ['yurt', 'yurt-summer', 'post', 'rail', 'lash', 'stake', 'hurdle', 'arba', 'balbal', 'trough'] as const;
@@ -88,10 +89,14 @@ export function parseCamp(buf: ArrayBuffer): CampKit {
   return out;
 }
 
-/** Fetch the camp's pieces (public/camp/camp.bin) before the world is built. */
-export function loadCampKit(): Promise<CampKit | null> {
+/**
+ * Fetch the camp's pieces before the world is built: the level this tier draws (props.ts: lite on the phone, near
+ * elsewhere), public/camp/camp-<level>.bin. A phone does not fetch the near pieces it never draws (the load budget,
+ * docs/FEEL.md).
+ */
+export function loadCampKit(level: CampLevel = typeof location === 'undefined' || pickQuality().tier !== 'phone' ? 'near' : 'lite'): Promise<CampKit | null> {
   loading ??= Promise.resolve()
-    .then(() => fetch(`${import.meta.env?.BASE_URL ?? '/'}camp/camp.bin`))
+    .then(() => fetch(`${import.meta.env?.BASE_URL ?? '/'}camp/camp-${level}.bin`))
     .then(async (res) => (res.ok ? parseCamp(await res.arrayBuffer()) : null))
     .catch(() => null)
     .then((k) => (kit = k));
@@ -180,6 +185,13 @@ export class CampBuilder {
     g.setAttribute('aKit', new THREE.Float32BufferAttribute(this.kit, 3));
     g.setIndex(this.idx);
     g.computeBoundingSphere();
+    // (built once: its arrays are plain numbers, 8 bytes each, and are let go; the load budget, docs/FEEL.md)
+    this.pos = [];
+    this.nor = [];
+    this.uv = [];
+    this.col = [];
+    this.kit = [];
+    this.idx = [];
     return g;
   }
 }

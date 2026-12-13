@@ -14,6 +14,7 @@ import json
 import math
 import os
 import random
+import re
 import struct
 import sys
 
@@ -620,28 +621,34 @@ def export(name, m):
 
 
 def write(meshes):
-    header, blobs, off = [], [], 0
-    for name, lv, m in meshes:
-        n = len(m['pos'])
-        p = np.array(m['pos'], dtype='<f4').tobytes()
-        nr = np.array(m['nor'], dtype='<f4').tobytes()
-        uv = np.array(m['uv'], dtype='<f4').tobytes()
-        c = np.array(m['col'], dtype='u1').tobytes()
-        i = np.array(m['idx'], dtype='<u4').tobytes()
-        cpad = (4 - len(c) % 4) % 4
-        header.append(dict(name=name, level=lv, verts=n, tris=len(m['idx']) // 3, pos=off, nor=off + len(p), uv=off + len(p) + len(nr), col=off + len(p) + len(nr) + len(uv), idx=off + len(p) + len(nr) + len(uv) + len(c) + cpad))
-        blob = p + nr + uv + c + b'\0' * cpad + i
-        blobs.append(blob)
-        off += len(blob)
-    hj = json.dumps(dict(pieces=header)).encode()
-    hj += b' ' * ((4 - len(hj) % 4) % 4)
-    os.makedirs(os.path.dirname(os.path.abspath(OUT)), exist_ok=True)
-    with open(OUT, 'wb') as f:
-        f.write(struct.pack('<I', len(hj)))
-        f.write(hj)
-        for b in blobs:
-            f.write(b)
-    say('wrote', OUT, sum(len(b) for b in blobs) + len(hj) + 4, 'bytes')
+    # one file a level, camp-near.bin and camp-lite.bin beside OUT's name: a phone fetches the lite pieces alone (the
+    # load budget, docs/FEEL.md)
+    for level in ('near', 'lite'):
+        header, blobs, off = [], [], 0
+        for name, lv, m in meshes:
+            if lv != level:
+                continue
+            n = len(m['pos'])
+            p = np.array(m['pos'], dtype='<f4').tobytes()
+            nr = np.array(m['nor'], dtype='<f4').tobytes()
+            uv = np.array(m['uv'], dtype='<f4').tobytes()
+            c = np.array(m['col'], dtype='u1').tobytes()
+            i = np.array(m['idx'], dtype='<u4').tobytes()
+            cpad = (4 - len(c) % 4) % 4
+            header.append(dict(name=name, level=lv, verts=n, tris=len(m['idx']) // 3, pos=off, nor=off + len(p), uv=off + len(p) + len(nr), col=off + len(p) + len(nr) + len(uv), idx=off + len(p) + len(nr) + len(uv) + len(c) + cpad))
+            blob = p + nr + uv + c + b'\0' * cpad + i
+            blobs.append(blob)
+            off += len(blob)
+        hj = json.dumps(dict(pieces=header)).encode()
+        hj += b' ' * ((4 - len(hj) % 4) % 4)
+        path = re.sub(r'\.bin$', '', OUT) + '-' + level + '.bin'
+        os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
+        with open(path, 'wb') as f:
+            f.write(struct.pack('<I', len(hj)))
+            f.write(hj)
+            for b in blobs:
+                f.write(b)
+        say('wrote', path, sum(len(b) for b in blobs) + len(hj) + 4, 'bytes')
 
 
 PIECES = [

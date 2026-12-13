@@ -42,7 +42,7 @@ export const QUALITIES: Record<Quality['name'], Quality> = {
   // at once, the trees' richer and plainer builds swapped nearer, a smaller effects pool. The trees stand as
   // densely as on the high level (they are solid), so a phone rides the valley the stuck scan checks. Starting
   // values; tuned ones go in docs/FEEL.md.
-  phone: { name: 'phone', tier: 'phone', maxDpr: 1.5, msaa: 2, shadowSize: 1024, shadowRange: 42, bloomLevels: 3, grass: 0.55, grassRange: 100, herd: 120, trees: 1, herdDrawn: 120, lod: 0.7, fx: 1280 },
+  phone: { name: 'phone', tier: 'phone', maxDpr: 1.5, msaa: 0, shadowSize: 1024, shadowRange: 42, bloomLevels: 3, grass: 0.55, grassRange: 100, herd: 120, trees: 1, herdDrawn: 120, lod: 0.7, fx: 1280 },
   low: { name: 'low', tier: 'desktop', maxDpr: 1.25, msaa: 0, shadowSize: 1024, shadowRange: 38, bloomLevels: 3, grass: 0.45, grassRange: 90, herd: 90, trees: 0.7, herdDrawn: 150, lod: 1, fx: 2048 },
   medium: { name: 'medium', tier: 'desktop', maxDpr: 1.6, msaa: 2, shadowSize: 1536, shadowRange: 46, bloomLevels: 4, grass: 0.7, grassRange: 120, herd: 140, trees: 0.85, herdDrawn: 150, lod: 1, fx: 2048 },
   high: { name: 'high', tier: 'desktop', maxDpr: 2, msaa: 4, shadowSize: 2048, shadowRange: 56, bloomLevels: 5, grass: 1, grassRange: 150, herd: 200, trees: 1, herdDrawn: 150, lod: 1, fx: 2048 },
@@ -269,6 +269,7 @@ export class Engine {
         uFocus: { value: 0 },
         uPunch: { value: 0 },
         uTime: G.uTime,
+        uFxaa: { value: 0 },
       },
       vertexShader: FS_VERT,
       fragmentShader: /* glsl */ `
@@ -276,6 +277,29 @@ export class Engine {
         uniform sampler2D tScene; uniform sampler2D tBloom; uniform sampler2D uNoiseTex;
         uniform vec2 uRes; uniform float uExposure, uSat, uContrast, uVignette, uBloom, uSpeed, uGrey, uFocus, uPunch, uTime;
         uniform vec3 uFlash, uTint;
+        uniform float uFxaa;
+        // the phone's edges, smoothed after the picture instead of by sampling it (its scene target has no
+        // multisampling: 95 MB less on the graphics side, docs/FEEL.md): FXAA's plain form, nine taps
+        float fxLuma(vec3 c) { return dot(c / (1.0 + c), vec3(0.299, 0.587, 0.114)); }
+        vec3 fxaa(vec2 uv) {
+          vec2 px = 1.0 / vec2(textureSize(tScene, 0));
+          vec3 m = texture2D(tScene, uv).rgb;
+          float lNW = fxLuma(texture2D(tScene, uv + vec2(-1.0, -1.0) * px).rgb);
+          float lNE = fxLuma(texture2D(tScene, uv + vec2(1.0, -1.0) * px).rgb);
+          float lSW = fxLuma(texture2D(tScene, uv + vec2(-1.0, 1.0) * px).rgb);
+          float lSE = fxLuma(texture2D(tScene, uv + vec2(1.0, 1.0) * px).rgb);
+          float lM = fxLuma(m);
+          float lMin = min(lM, min(min(lNW, lNE), min(lSW, lSE)));
+          float lMax = max(lM, max(max(lNW, lNE), max(lSW, lSE)));
+          if (lMax - lMin < max(0.0312, lMax * 0.125)) return m;
+          vec2 dir = vec2(-((lNW + lNE) - (lSW + lSE)), (lNW + lSW) - (lNE + lSE));
+          float reduce = max((lNW + lNE + lSW + lSE) * 0.03125, 1.0 / 128.0);
+          dir = clamp(dir / (min(abs(dir.x), abs(dir.y)) + reduce), -8.0, 8.0) * px;
+          vec3 a = 0.5 * (texture2D(tScene, uv - dir / 6.0).rgb + texture2D(tScene, uv + dir / 6.0).rgb);
+          vec3 b = a * 0.5 + 0.25 * (texture2D(tScene, uv - dir * 0.5).rgb + texture2D(tScene, uv + dir * 0.5).rgb);
+          float lB = fxLuma(b);
+          return lB < lMin || lB > lMax ? a : b;
+        }
         vec3 tonemap(vec3 c) {
           // hue-preserving filmic shoulder: bright paint stays coloured, never chalky
           float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
@@ -301,7 +325,7 @@ export class Engine {
             }
             col *= 0.2;
           } else {
-            col = texture2D(tScene, uv).rgb;
+            col = uFxaa > 0.5 ? fxaa(uv) : texture2D(tScene, uv).rgb;
           }
           if (uPunch > 0.01) {
             vec2 o = cdir * uPunch * 0.012;
@@ -397,6 +421,8 @@ export class Engine {
       stencilBuffer: false,
     });
     this.sceneRT.texture.minFilter = THREE.LinearFilter;
+    // (a target without multisampling has its edges smoothed in the final pass: the phone's, docs/FEEL.md)
+    this.matFinal.uniforms.uFxaa.value = this.quality.msaa === 0 && this.quality.tier === 'phone' ? 1 : 0;
     this.sceneRT.texture.magFilter = THREE.LinearFilter;
     for (const rt of this.bloomRTs) rt.dispose();
     this.bloomRTs = [];
