@@ -21,6 +21,7 @@
 
 import * as THREE from 'three';
 import { GLSL_COMMON, GLSL_LIGHT, GLSL_SHADOW, globalUniforms } from '../gfx/globals.ts';
+import { unpacked } from '../core/packed.ts';
 
 export const TREE_KINDS = ['poplar', 'poplar-b', 'elm', 'spruce', 'spruce-b', 'spruce-c'] as const;
 export type TreeKind = (typeof TREE_KINDS)[number];
@@ -121,7 +122,7 @@ const dir = (): string => `${import.meta.env?.BASE_URL ?? '/'}flora/`;
 async function fetchTrees(name: string): Promise<ReturnType<typeof parseTrees>> {
   const res = await fetch(`${dir()}trees-${name}.bin`);
   if (!res.ok) throw new Error(`no trees-${name}.bin`);
-  return parseTrees(await res.arrayBuffer());
+  return parseTrees(await unpacked(res));
 }
 
 /** One of the trees' maps, decoded off the frame. Its top row is at v = 1, as the meshes' uv have it. */

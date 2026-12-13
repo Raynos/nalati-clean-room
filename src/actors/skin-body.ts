@@ -9,6 +9,7 @@ import { pickQuality, type Engine } from '../core/engine.ts';
 import { bodyMaterial, skinnedDepth, type BodyCoat } from './body-material.ts';
 import { FIGURE_KINDS, figureMaterial, type FigureKind, type FigureMaps } from './figure-material.ts';
 import { glbChunks, parseHorseGlb, type HorseGlb } from './horse-glb.ts';
+import { unpacked } from '../core/packed.ts';
 
 /** What rides in a body's file besides the mesh (tools/bodies: asset.extras.body). */
 export interface BodyExtras {
@@ -53,7 +54,7 @@ export function loadBodyFile(name: string): Promise<BodyFile> {
   if (!f) {
     f = fetch(`${import.meta.env.BASE_URL}bodies/${name}.glb`).then(async (res) => {
       if (!res.ok) throw new Error(`no body ${name} (${res.status})`);
-      const file = parseBody(await res.arrayBuffer());
+      const file = parseBody(await unpacked(res));
       const maps = file.extras.maps;
       if (maps) {
         // the maps are fetched and decoded off the frame; he is not shown until he has them all

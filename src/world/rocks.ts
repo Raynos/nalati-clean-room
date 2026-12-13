@@ -18,6 +18,7 @@ import { groundMaps } from './ground-paint.ts';
 import { type Zone, newSurface } from './layout.ts';
 import { hash2 } from '../core/math.ts';
 import { pickQuality } from '../core/engine.ts';
+import { unpacked } from '../core/packed.ts';
 
 /** (lite: a lighter far build, the phone's; only the cliffs' walls have one) */
 export type RockLevel = 'near' | 'mid' | 'far' | 'lite';
@@ -77,7 +78,7 @@ export function parseRocks(buf: ArrayBuffer, into?: RockKit): RockKit {
  */
 const get = (f: string): Promise<ArrayBuffer | null> =>
   fetch(`${import.meta.env?.BASE_URL ?? '/'}rocks/${f}`)
-    .then((res) => (res.ok ? res.arrayBuffer() : null))
+    .then((res) => (res.ok ? unpacked(res) : null))
     .catch(() => null);
 
 let cliffLoading: Promise<RockKit | null> | null = null;

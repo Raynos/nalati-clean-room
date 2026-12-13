@@ -46,6 +46,7 @@ import { makeRig, setGaitSource, type Gait, type GaitRig, type GaitSource } from
 import { parseHorseGlb, type HorseGlb, type HorseMarks } from './horse-glb.ts';
 import type { HumanAnimator } from './animator.ts';
 import type { Human, HumanLook } from './humanoid.ts';
+import { unpacked } from '../core/packed.ts';
 
 export interface HorseCoat {
   coat: THREE.ColorRepresentation;
@@ -1579,7 +1580,7 @@ export function loadHorseFiles(): Promise<HorseGlb[]> {
     ...HORSE_FILES.map(async (name) => {
       const res = await fetch(import.meta.env.BASE_URL + 'horse/' + name);
       if (!res.ok) throw new Error('no horse body ' + name + ' (' + res.status + ')');
-      return parseHorseGlb(await res.arrayBuffer());
+      return parseHorseGlb(await unpacked(res));
     }),
     loadGaitSources(),
     loadHorseSkin(import.meta.env.BASE_URL),

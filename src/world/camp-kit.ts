@@ -12,6 +12,7 @@
 import * as THREE from 'three';
 import { pickQuality } from '../core/engine.ts';
 import { GLSL_COMMON, GLSL_LIGHT, GLSL_SHADOW, globalUniforms } from '../gfx/globals.ts';
+import { unpacked } from '../core/packed.ts';
 
 export const CAMP_PIECES = ['yurt', 'yurt-summer', 'post', 'rail', 'lash', 'stake', 'hurdle', 'arba', 'balbal', 'trough'] as const;
 export type CampPiece = (typeof CAMP_PIECES)[number];
@@ -97,7 +98,7 @@ export function parseCamp(buf: ArrayBuffer): CampKit {
 export function loadCampKit(level: CampLevel = typeof location === 'undefined' || pickQuality().tier !== 'phone' ? 'near' : 'lite'): Promise<CampKit | null> {
   loading ??= Promise.resolve()
     .then(() => fetch(`${import.meta.env?.BASE_URL ?? '/'}camp/camp-${level}.bin`))
-    .then(async (res) => (res.ok ? parseCamp(await res.arrayBuffer()) : null))
+    .then(async (res) => (res.ok ? parseCamp(await unpacked(res)) : null))
     .catch(() => null)
     .then((k) => (kit = k));
   return loading;

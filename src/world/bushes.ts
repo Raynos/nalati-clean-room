@@ -16,6 +16,7 @@ import { GLSL_COMMON, GLSL_LIGHT, GLSL_SHADOW, globalUniforms } from '../gfx/glo
 import { hash2 } from '../core/math.ts';
 import type { Engine } from '../core/engine.ts';
 import { type Zone, newSurface } from './layout.ts';
+import { unpacked } from '../core/packed.ts';
 
 export const BUSH_PIECES = ['juniper', 'shrub', 'fern', 'herb'] as const;
 export type BushPiece = (typeof BUSH_PIECES)[number];
@@ -57,7 +58,7 @@ export function parseBushes(buf: ArrayBuffer): BushKit {
 export function loadBushKit(): Promise<BushKit | null> {
   loading ??= Promise.resolve()
     .then(() => fetch(`${import.meta.env?.BASE_URL ?? '/'}bushes/bushes.bin`))
-    .then(async (res) => (res.ok ? parseBushes(await res.arrayBuffer()) : null))
+    .then(async (res) => (res.ok ? parseBushes(await unpacked(res)) : null))
     .catch(() => null)
     .then((k) => (kit = k));
   return loading;
