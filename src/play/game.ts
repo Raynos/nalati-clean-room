@@ -1597,7 +1597,9 @@ export class Game {
     this.last = performance.now();
     const loop = (now: number): void => {
       frameLog.push(Math.max(0, now - this.last));
-      const dt = Math.min(0.05, (now - this.last) / 1000);
+      // a frame's stamp is when the browser began it, and the first after a long load can be older than the clock read
+      // in start(): a step back in time, which threw the rider 20 m up at the ford before the title had lifted
+      const dt = Math.min(0.05, Math.max(0, now - this.last) / 1000);
       this.last = now;
       if (this.paused) this.engine.render(0);
       else this.frame(dt);
