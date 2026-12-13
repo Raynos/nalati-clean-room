@@ -522,8 +522,10 @@ export function react(a: Actor, w: AiWorld, h: HitEvent): void {
   if (a.invulnerable || a.superArmor || a.def.tier === 'boss') return;
   const p = a.pose;
   if (p === 'block' && h.force < 0.7) return; // the shield / blade takes it (presentation reduces damage)
-  if (p === 'stagger' || p === 'down' || p === 'strike' || p === 'charge' || p === 'leap' || p === 'special' || p === 'howl') return;
   const strongOk = a.def.tier !== 'elite';
+  // a heavy cut breaks a small beast's bite already begun: the wolf's lunge goes down before its teeth meet, its snap mid-bite
+  const bite = (p === 'strike' || p === 'leap') && h.force >= FIGHT_BODY.heavy && strongOk && isSmall(a);
+  if (!bite && (p === 'stagger' || p === 'down' || p === 'strike' || p === 'charge' || p === 'leap' || p === 'special' || p === 'howl')) return;
   if (p === 'windup' || p === 'aim') {
     if (!(h.force >= 0.7 && strongOk)) return; // light hits never break a telegraphed move
   }

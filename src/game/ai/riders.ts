@@ -7,9 +7,10 @@ import type { P2 } from '../../core/math.ts';
 import { GHOST_PATHS } from '../../world/layout.ts';
 import {
   type Arch, MODE, P, at, begin, board, fill, idHash, isBusy, loco, pDist, pYaw, predict, ride, rideOn, rr, senses,
-  setPose, shootAtPlayer, strike, strikeAt, summonAdd, telegraph, poseDone,
+  setPose, shootAtPlayer, strike, strikeAt, summonAdd, telegraph, poseDone, dropToken, face, steer, stop,
 } from './common.ts';
-import type { Actor, AiWorld } from './types.ts';
+import type { Actor, AiWorld, HitEvent } from './types.ts';
+import { FIGHT_BODY } from '../fight-body.ts';
 
 const SUB_CIRCLE = 0;
 const SUB_SETUP = 1;
@@ -240,11 +241,84 @@ function riderInit(a: Actor, w: AiWorld): void {
   fill(m, 'dir', idHash(a, 1) < 0.5 ? -1 : 1);
   fill(m, 'ring', 10 + 6 * idHash(a, 2));
   fill(m, 'chit', 0);
+  fill(m, 'thrown', 0);
   fill(m, 'pang', idHash(a) * Math.PI * 2);
   fill(m, 'tx', a.x);
   fill(m, 'tz', a.z);
   fill(m, 'fadeT', w.time + 4);
-  a.mounted = true;
+  a.mounted = m.thrown !== 1;
+}
+
+/** How long a thrown rider lies before he is up on his feet, s, and how far the blow throws him, m/s. */
+export const THROWN = { downSecs: FIGHT_BODY.downSecs + 0.5, fling: 5 };
+
+/**
+ * A heavy blow throws a man in red from his horse (order 4; V2-BUILD 7.14 "can be unhorsed"): any blow of the
+ * fighting body's heavy force struck from the saddle (a pass at speed, the couched lance, a heavy cut), or met in his
+ * charge, unless he is a named elite or holds his seat on the anti-stun-lock armour. He lies a while where he fell,
+ * then fights on foot. True when he was thrown.
+ */
+export function throwOff(a: Actor, w: AiWorld, h: HitEvent): boolean {
+  if (!a.alive || !a.mounted || a.def.tier === 'elite' || a.def.tier === 'boss' || a.invulnerable || a.superArmor || a.hidden) return false;
+  // from the saddle (a pass, the lance), or met head on in his charge (a set spear); a man on foot does not cut a
+  // rider out of the saddle otherwise (Falcon's riposte staggers him and leaves him up)
+  if (h.force < FIGHT_BODY.heavy || !(w.player.mounted || a.pose === 'charge')) return false;
+  const m = a.mem;
+  a.mounted = false;
+  m.thrown = 1;
+  m.spd = 0;
+  dropToken(a);
+  const d = Math.hypot(a.x - h.fromX, a.z - h.fromZ) || 1;
+  m.kbx = ((a.x - h.fromX) / d) * THROWN.fling;
+  m.kbz = ((a.z - h.fromZ) / d) * THROWN.fling;
+  setPose(a, 'down', THROWN.downSecs, '');
+  w.cue(a, 'thrown', a.x, a.z);
+  return true;
+}
+
+/** A thrown rider on foot: he closes in at a run, winds up where it shows, and cuts with his sabre. */
+function footRaider(a: Actor, w: AiWorld): void {
+  const m = a.mem;
+  const d = pDist(a, w);
+  const py = pYaw(a, w);
+  switch (a.pose) {
+    case 'windup':
+      face(a, py, 7);
+      stop(a);
+      if (poseDone(a)) setPose(a, 'strike', 0.25, 'slash');
+      return;
+    case 'strike':
+      steer(a, w, a.faceYaw, a.poseT < 0.15 ? 2.5 : 0, false);
+      if (at(a, 0)) strike(a, w, 'slash', 2.5, 2.0, 0.9, 2);
+      if (poseDone(a)) {
+        setPose(a, 'recover', 0.8, 'slash');
+        m.nextAtk = w.time + cadence(a) * rr(w, 1.2, 2.4);
+      }
+      return;
+    case 'recover':
+      stop(a);
+      face(a, py, 3);
+      if (poseDone(a)) loco(a, 'walk');
+      return;
+    default:
+      if (isBusy(a.pose) && !poseDone(a)) {
+        stop(a);
+        return;
+      }
+  }
+  if (m.mode === MODE.idle) m.mode = MODE.combat;
+  if (d < 2.6 && w.time >= m.nextAtk) {
+    if (begin(a, w, 'windup', 0.5, 'slash')) return;
+    m.nextAtk = w.time + 0.4;
+  }
+  if (d > 2.2) {
+    steer(a, w, py, Math.min(a.def.speed * 0.55, 6.5));
+    loco(a, d > 5 ? 'run' : 'walk');
+  } else {
+    stop(a);
+    face(a, py);
+    loco(a, 'idle');
+  }
 }
 
 function engage(a: Actor, w: AiWorld, cue: string, attack: string, dur = 1.0): void {
@@ -261,8 +335,16 @@ export const raider: Arch = {
   boss: false,
   arena: 0,
   init: riderInit,
+  hit(a, w, h) {
+    throwOff(a, w, h);
+  },
   think(a, w, dt) {
     const m = a.mem;
+    // thrown from his horse, he fights on foot
+    if (m.thrown === 1) {
+      footRaider(a, w);
+      return;
+    }
     if (isBusy(a.pose) || a.attack !== '') {
       riderAction(a, w, dt, RAIDER);
       return;
