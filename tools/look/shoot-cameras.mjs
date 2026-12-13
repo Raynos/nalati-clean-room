@@ -246,6 +246,18 @@ const ITEMS = `(() => {
       if (st.coat) A.g.steed.setCoat(st.coat);
       // (stage.mark: what the eagle has found is held lit at [x, z], as seen from stage.markDist metres, 6.3)
       if (st.mark) A.g.goalMark.held = { x: st.mark[0], z: st.mark[1], dist: st.markDist || 60 };
+      // (stage.mares: the stolen mares held in their drive, 3.6: {x, z, yaw}, nine mares in a bunch going that way at
+      // a trot and the three raiders riding behind them. The chapter's own stepping is held off for the frame.)
+      if (st.mares) {
+        const m = A.g.mares, q = st.mares, fx = Math.sin(q.yaw), fz = Math.cos(q.yaw);
+        m.update = () => {};
+        m.horn = () => {};
+        m.beat = 'drive';
+        m.mares.forEach((a, i) => { const c = (i % 4) - 1.5, r = Math.floor(i / 4); a.x = q.x + fz * c * 2.6 - fx * r * 3.4 + ((i * 7) % 3) * 0.5; a.z = q.z - fx * c * 2.6 - fz * r * 3.4; a.yaw = q.yaw + ((i * 5) % 3 - 1) * 0.12; a.speed = 3.2; });
+        m.raiders.length = 0;
+        for (let i = 0; i < 3; i++) m.raiders.push({ x: q.x + fz * (i - 1) * 4.5 - fx * 13, z: q.z - fx * (i - 1) * 4.5 - fz * 13, yaw: q.yaw + (1 - i) * 0.1, speed: 3.2 });
+        await M.secs(st.maresWait || 3);
+      }
       // (the grazing flocks' bodies are asked for at the first take, not when the first sheep comes near the lens,
       // so a frame with a flock in it does not race their files: skyviews.ts)
       A.g.skyViews?.fetchEwes?.();
