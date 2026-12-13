@@ -46,6 +46,14 @@ const FOOT = { r: 0.32, h: 1.76 };
 const HOLD = { line: 0.15, slack: 0.4, reach: 0.3 };
 /** Under this speed, m/s, he is at a stand: the ease held is getting down, and the prompt offers it. */
 export const STAND_SPEED = 0.4;
+
+/** Climbing on marked ledges (V2-BUILD 6.1; src/play/climbing.ts): on foot, it has the body while he is on the wall. */
+export interface ClimbHook {
+  /** Each frame on foot, before his own move: true while the climb has the body (it places him itself). */
+  move(dt: number, input: Input, rig: CameraRig, live: boolean): boolean;
+  /** After the body's animation, while he climbs: the climbing pose over it. */
+  pose(): void;
+}
 /** The speed of the gait he has been eased back to: a stand, a walk, a trot, a canter. */
 const CAP_SPEED = [0, GAITS.walk, GAITS.trot, GAITS.canter];
 const RIDE = { r: 0.62, h: 2.5 };
@@ -208,6 +216,9 @@ export class Player {
   room = '';
   /** Movement lock for cutscenes and dialogue. */
   frozen = false;
+  /** The climb (set by the game), and whether it has him on the wall now. */
+  climb: ClimbHook | null = null;
+  climbing = false;
 
   // action state
   private act = '';
@@ -319,6 +330,14 @@ export class Player {
     if (g.melee) this.meleeClass = g.melee.cls;
     if (g.ranged) this.rangedClass = g.ranged.cls;
     this.human.hold(this.hand, true);
+  }
+
+  /** Off the wall (play/climbing.ts): he falls from where he hung, moving so. */
+  letGo(vx: number, vy: number, vz: number): void {
+    this.vel.set(vx, 0, vz);
+    this.vy = vy;
+    this.coyote = 0;
+    this.airTop = this.pos.y;
   }
 
   teleport(x: number, y: number, z: number, yaw = this.yaw): void {
@@ -574,7 +593,7 @@ export class Player {
     const first = this.hand === 'ranged';
 
     // ---- weapon swap: ranged in hand means first person
-    if (live && input.hit('swap') && this.canRanged && !this.act && (this.canFight || first)) {
+    if (live && input.hit('swap') && this.canRanged && !this.act && (this.canFight || first) && !this.climbing) {
       this.hand = first ? 'none' : 'ranged';
       this.human.hold(this.hand);
       this.draw = 0;
@@ -582,7 +601,7 @@ export class Player {
     }
 
     // ---- mount / dismount
-    if (live && input.hit('interact') && steed && this.canRide && !this.bronc) {
+    if (live && input.hit('interact') && steed && this.canRide && !this.bronc && !this.climbing) {
       if (this.mounted) {
         // (not while he swims: there is no ground to step down onto)
         if (Math.abs(steed.speed) < GAITS.canter && !this.swimming) this.dismount();
@@ -633,7 +652,7 @@ export class Player {
     this.concealed = this.inTallGrass && (this.crouching || this.speed < 0.3) && !this.mounted;
 
     // ---- attacks
-    const fight = live && this.canFight && this.rollT <= 0;
+    const fight = live && this.canFight && this.rollT <= 0 && !this.climbing;
     this.blocking = fight && !first && input.held('block') && !this.act && this.dashT <= 0;
     // a guard is raised with steel: the blade comes out if it was at the hip
     if (this.blocking && this.hand !== 'melee') {
@@ -690,7 +709,7 @@ export class Player {
 
     // ---- animation state
     // (swimming he is neither standing nor in the air: the animator gives him his stroke)
-    s.grounded = this.mounted || this.swimming ? true : this.body.grounded || this.coyote > 0;
+    s.grounded = this.mounted || this.swimming || this.climbing ? true : this.body.grounded || this.coyote > 0;
     s.swim = damp(s.swim, this.swimming && !this.mounted ? 1 : 0, 6, dt);
     s.vy = this.vy;
     s.crouch = damp(s.crouch, this.crouching && !this.mounted ? 1 : 0, 12, dt);
@@ -746,6 +765,7 @@ export class Player {
       s.lookYaw = 0;
     }
     this.anim.update(dt);
+    if (this.climbing) this.climb?.pose();
     if (Math.abs(this.twist) > 0.001) this.human.bones[BONE.spine].rotation.y += this.twist;
     this.human.root.updateMatrixWorld(true);
     // first person: the body near the eye is not drawn, the arms and bow are
@@ -913,6 +933,9 @@ export class Player {
   }
 
   private moveFoot(dt: number, input: Input, rig: CameraRig, mag: number, wx: number, wz: number, live: boolean, first: boolean): void {
+    // on the wall the climb has the body (play/climbing.ts)
+    this.climbing = !!this.climb && this.climb.move(dt, input, rig, live);
+    if (this.climbing) return;
     const body = this.body;
     const grounded = body.grounded;
     const acting = this.act !== '' && (this.swingInfo !== null || this.skilling);

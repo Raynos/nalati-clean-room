@@ -1313,7 +1313,8 @@ export class Props {
       block(0.1, 0, 4.9, 1.6, 1.15, 1.5, STONE, 0.5);
       block(2.9, 1.9, -0.1, 0.9, 0.6, 0.8, STONE_L, 0.4);
       block(-2.8, 2.4, 0.5, 0.8, 0.55, 0.9, STONE, 1.4);
-      this.cylCol(ex2, ey2 - 1, ez2, 2.7, 7.5);
+      // (down into the slope: on the glade side the ground falls 3 m below the middle, and the climb begins there)
+      this.cylCol(ex2, ey2 - 4, ez2, 2.7, 10.5);
       const ny = ey2 + 6.05;
       k.cyl(ex2, ny - 0.1, ez2, 1.0, 0.8, 0.34, col(STRAW), 9);
       for (let i = 0; i < 40; i++) {

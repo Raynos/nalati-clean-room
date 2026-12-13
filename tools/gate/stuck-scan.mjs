@@ -29,6 +29,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { DIRS, TRIAL, buildWorld, judge, makeRider, nearestThing } from './stuck-world.mjs';
+import { ledgeScan } from './stuck-ledges.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 
@@ -365,6 +366,10 @@ export async function scan({ src, out, workers, tier = 'high', log = () => {} })
     t.near = { what: nt.what, dist: nt.dist === null ? null : Math.round(nt.dist * 100) / 100 };
     delete t.trap;
   }
+  // the climbs (order 6.1): every hold on every marked ledge, and each top (stuck-ledges.mjs)
+  const ledges = await ledgeScan(w, src);
+  if (ledges) traps.push(...ledges.traps);
+  log(ledges ? `ledges: ${ledges.holds} holds on ${ledges.ledges} ledges (${ledges.byDrop} let go, ${ledges.byClimb} climbed out), ${ledges.tops.length} tops, ${ledges.traps.length} traps` : 'ledges: none in this tree');
   traps.sort((a, b) => a.mode.localeCompare(b.mode) || a.x - b.x || a.z - b.z);
   const pl = places(traps);
   const secs = (Date.now() - T0) / 1000;
@@ -378,6 +383,7 @@ export async function scan({ src, out, workers, tier = 'high', log = () => {} })
     selfTest: { ok: st.ok, line: st.line },
     reach,
     freedOnlyByJumping: byJump,
+    ledges: ledges ? { routes: ledges.routes, ledges: ledges.ledges, holds: ledges.holds, byDrop: ledges.byDrop, byClimb: ledges.byClimb, tops: ledges.tops } : null,
     traps,
     places: pl,
     seconds: Math.round(secs * 10) / 10,
@@ -385,7 +391,7 @@ export async function scan({ src, out, workers, tier = 'high', log = () => {} })
   mkdirSync(dirname(out), { recursive: true });
   writeFileSync(out, JSON.stringify(report, null, 1) + '\n');
   const rel = out.startsWith(process.cwd() + '/') ? out.slice(process.cwd().length + 1) : out;
-  report.line = `${traps.length} traps (foot ${count('foot')}, mounted ${count('mounted')}) in ${pl.length} places over ${reach.foot.reached} foot and ${reach.mounted.reached} mounted cells (${byJump.length} more leave only by jumping); ${st.ok ? 'self-test passed' : 'SELF-TEST FAILED'}; ${secs.toFixed(0)}s; ${rel}`;
+  report.line = `${traps.length} traps (foot ${count('foot')}, mounted ${count('mounted')}${ledges ? `, ledge ${count('ledge')}` : ''}) in ${pl.length} places over ${reach.foot.reached} foot and ${reach.mounted.reached} mounted cells (${byJump.length} more leave only by jumping)${ledges ? ` and ${ledges.holds} holds on ${ledges.ledges} ledges` : ''}; ${st.ok ? 'self-test passed' : 'SELF-TEST FAILED'}; ${secs.toFixed(0)}s; ${rel}`;
   return report;
 }
 

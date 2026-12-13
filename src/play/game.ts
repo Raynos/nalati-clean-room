@@ -81,6 +81,8 @@ import { Skills } from './skills.ts';
 import { Menus, type HorseSheet } from '../ui/menus.ts';
 import { paintMap } from '../ui/mappaint.ts';
 import { FOLD, HALF, POIS, braidDist, streamDist } from '../world/layout.ts';
+import { Climbing } from './climbing.ts';
+import { climbRoutes } from '../game/data/climbs.ts';
 
 const _f = new THREE.Vector3();
 const _aimAt = { x: 0, y: 0, z: 0 };
@@ -364,6 +366,11 @@ export class Game {
     // ---- the HUD
     const ui = document.getElementById('ui') as HTMLElement;
     this.hud = createHud(ui, input, this.bus);
+    // climbing on marked ledges (order 6.1): the climb has his body while he is on the wall
+    this.climbing = new Climbing(this.player, climbRoutes((x, z) => zone.heightAt(x, z)), {
+      setFlag: (f) => this.logic.setFlag(f), hasFlag: (f) => this.logic.hasFlag(f), banner: (t, s) => this.hud.banner(t, s, '', false),
+    }, physics, engine.scene);
+    this.player.climb = this.climbing;
     // a person's name over their head, tapped, is a gesture (V2-BUILD 7.16; order 5.1 gives the riders their answers)
     // held, the four gestures go round (order 5.1): the tag is the button while the finger is on it
     this.combat.floaters.onTagTap = (key) => {
@@ -1004,6 +1011,8 @@ export class Game {
   private readonly vistaCam = { pos: new THREE.Vector3(), look: new THREE.Vector3(), fov: 55, blend: 1 };
   /** the eagle as the guide (order 6.3): what she was sent for, and the view from her height over it */
   private readonly eagleGuide = new EagleGuide();
+  /** Climbing on marked ledges (order 6.1). */
+  readonly climbing: Climbing;
   private readonly eagleCam = { pos: new THREE.Vector3(), look: new THREE.Vector3(), fov: 50, blend: 1 };
   private pickT = 0;
   /** Frame a vista: the land it looks over, the rider at the foot of the frame. */
@@ -1103,9 +1112,15 @@ export class Game {
     // mid-race or mid-match nobody stops to talk: no prompts for people by the course
     const sporting = this.riding.race !== null || this.riding.kokpar !== null;
     const pr = sporting ? null : this.director.prompt;
+    // on the wall, or under a marked lip (order 6.1)
+    const climbWord = sporting ? '' : this.climbing.prompt();
     if (pr) {
       this.prompt.icon = pr.icon === 'hand' || pr.icon === 'pick' ? 'interact' : pr.icon === 'board' ? 'scroll' : pr.icon;
       this.prompt.text = pr.text;
+      hs.prompt = this.prompt;
+    } else if (climbWord) {
+      this.prompt.icon = 'jump';
+      this.prompt.text = climbWord;
       hs.prompt = this.prompt;
     } else if (this.riding.canLeap && !player.mounted) {
       this.prompt.icon = 'horse';
@@ -1813,8 +1828,10 @@ export class Game {
     // shy of the dark until chapter 7's first: on the chase after the mares he learns to run at night (order 6.5)
     player.nightShy = phase === 'night' && !learned(this.logic, 'night');
     player.update(dt, input, rig);
+    this.climbing.update(dt, rig);
     // ---- never stuck: buried, wedged, in a crease, out of or under the world (docs/SAVES.md); deep water is swum (7.17)
-    if (player.alive && !player.frozen && !player.bronc && !this.frozen && !this.fading && !director.dialogue && this.front.open === '' && dt > 0) {
+    // (on the wall he hangs still and off the ground: that is the climb, not a trap)
+    if (player.alive && !player.frozen && !player.bronc && !player.climbing && !this.frozen && !this.fading && !director.dialogue && this.front.open === '' && dt > 0) {
       const b = player.body;
       const r = this.unstuck.update(dt, {
         x: player.pos.x, y: player.pos.y, z: player.pos.z, vx: player.vel.x, vy: player.vel.y, vz: player.vel.z,
