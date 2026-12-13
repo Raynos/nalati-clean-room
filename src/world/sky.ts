@@ -28,17 +28,20 @@ const c = (hex: number, mul = 1): [number, number, number] => {
   return [col.r * mul, col.g * mul, col.b * mul];
 };
 
-// Hand-keyed palettes. Warm key, cool fill; shadows live in blue and violet.
+// Hand-keyed palettes. A warm key and a cool fill, judged against photographs of the Tian Shan in summer (never
+// against a painting): the sky's fill is a pale blue, the land's bounce from below is the meadow's olive, the haze is
+// a pale grey-blue that the sun warms, and a cloud's shade is blue-grey. Violet is in the dusk's sky only, never in
+// the shade of the land or the air over it.
 const KEYS: Key[] = [
   { h: 0, sun: c(0x8fb0ff, 0.42), ambSky: c(0x2c3f7a, 0.55), ambGround: c(0x1c2440, 0.5), fog: c(0x1b2a52), fogSun: c(0x3a4f8a), zenith: c(0x070b1e), horizon: c(0x1d2c56), cloudLit: c(0x5b6ea8), cloudShade: c(0x141a36), fogDensity: 0.0016, stars: 1, exposure: 1.25 },
   { h: 4.6, sun: c(0x8fb0ff, 0.4), ambSky: c(0x2f4380, 0.55), ambGround: c(0x1c2440, 0.5), fog: c(0x22315c), fogSun: c(0x44508a), zenith: c(0x080c22), horizon: c(0x24305c), cloudLit: c(0x5b6ea8), cloudShade: c(0x161c3a), fogDensity: 0.0017, stars: 1, exposure: 1.25 },
-  { h: 5.7, sun: c(0xff8a5c, 0.9), ambSky: c(0x5a5aa0, 0.75), ambGround: c(0x3a3050, 0.6), fog: c(0x8d7fb0), fogSun: c(0xffa070), zenith: c(0x2b3a78), horizon: c(0xf0a088), cloudLit: c(0xffb090), cloudShade: c(0x4a3f70), fogDensity: 0.0019, stars: 0.25, exposure: 1.1 },
-  { h: 6.6, sun: c(0xffb070, 2.3), ambSky: c(0x6f84d6, 0.9), ambGround: c(0x4a4466, 0.6), fog: c(0xa9b6e0), fogSun: c(0xffc890), zenith: c(0x2f62c4), horizon: c(0xf2c8b0), cloudLit: c(0xffe2c0), cloudShade: c(0x6c74b8), fogDensity: 0.0017, stars: 0, exposure: 1 },
-  { h: 7.4, sun: c(0xffcf98, 2.7), ambSky: c(0x6f9bea, 1.0), ambGround: c(0x55546e, 0.62), fog: c(0x9cc4f2), fogSun: c(0xffe0b8), zenith: c(0x1a5ad2), horizon: c(0xa4d0fa), cloudLit: c(0xfffaf2), cloudShade: c(0x7c90d0), fogDensity: 0.00125, stars: 0, exposure: 1 },
-  { h: 12, sun: c(0xfff0d6, 2.9), ambSky: c(0x74a4f0, 1.05), ambGround: c(0x5c5e72, 0.62), fog: c(0xaad0f6), fogSun: c(0xf4eede), zenith: c(0x1858d2), horizon: c(0xa2d2fc), cloudLit: c(0xffffff), cloudShade: c(0x8498d6), fogDensity: 0.0011, stars: 0, exposure: 1 },
-  { h: 16.5, sun: c(0xffe0b0, 2.8), ambSky: c(0x6f9bea, 1.0), ambGround: c(0x58566e, 0.62), fog: c(0xa8c8f0), fogSun: c(0xffe2b8), zenith: c(0x2060cc), horizon: c(0xb0d2f4), cloudLit: c(0xfff2dc), cloudShade: c(0x7c8ccc), fogDensity: 0.0012, stars: 0, exposure: 1 },
-  { h: 18.6, sun: c(0xffa860, 2.5), ambSky: c(0x6a78cc, 0.9), ambGround: c(0x4c4264, 0.6), fog: c(0xb0a8d8), fogSun: c(0xffb070), zenith: c(0x2f55b0), horizon: c(0xf8b888), cloudLit: c(0xffc890), cloudShade: c(0x6a5c9c), fogDensity: 0.0016, stars: 0, exposure: 1 },
-  { h: 19.7, sun: c(0xff6a3a, 1.5), ambSky: c(0x5a4fa0, 0.8), ambGround: c(0x3a2c50, 0.6), fog: c(0x8a6aa8), fogSun: c(0xff7a48), zenith: c(0x242f7c), horizon: c(0xf07a5a), cloudLit: c(0xff8a60), cloudShade: c(0x3e2f66), fogDensity: 0.002, stars: 0.15, exposure: 1.08 },
+  { h: 5.7, sun: c(0xff8a5c, 0.9), ambSky: c(0x5a62a4, 0.75), ambGround: c(0x383844, 0.6), fog: c(0x8a8cb0), fogSun: c(0xffa070), zenith: c(0x2b3a78), horizon: c(0xf0a088), cloudLit: c(0xffb090), cloudShade: c(0x4a4a72), fogDensity: 0.0019, stars: 0.25, exposure: 1.1 },
+  { h: 6.6, sun: c(0xffa868, 2.7), ambSky: c(0x6f88d4, 0.9), ambGround: c(0x4e4c50, 0.6), fog: c(0xaab6d0), fogSun: c(0xffc890, 1.3), zenith: c(0x2f62c4), horizon: c(0xf2c8b0), cloudLit: c(0xffe2c0), cloudShade: c(0x7e86a4), fogDensity: 0.0018, stars: 0, exposure: 1.12 },
+  { h: 7.4, sun: c(0xffcc92, 3.0), ambSky: c(0x7ea4e0, 1.0), ambGround: c(0x5c5e50, 0.62), fog: c(0xaec6e0), fogSun: c(0xffe0b8, 1.25), zenith: c(0x1e5cce), horizon: c(0xb4d2f0), cloudLit: c(0xfff6ea), cloudShade: c(0x8c98b0), fogDensity: 0.0014, stars: 0, exposure: 1.05 },
+  { h: 12, sun: c(0xfff2dc, 3.2), ambSky: c(0x82aae4, 0.98), ambGround: c(0x606450, 0.62), fog: c(0xb4cce2), fogSun: c(0xf4eede, 1.1), zenith: c(0x1c5cce), horizon: c(0xb8d6f2), cloudLit: c(0xffffff), cloudShade: c(0x96a2b6), fogDensity: 0.0011, stars: 0, exposure: 1 },
+  { h: 16.5, sun: c(0xffdca6, 3.2), ambSky: c(0x7ea2dc, 0.95), ambGround: c(0x605e4c, 0.62), fog: c(0xb2c6dc), fogSun: c(0xffe2b8, 1.25), zenith: c(0x2262c8), horizon: c(0xbcd4ec), cloudLit: c(0xfff2dc), cloudShade: c(0x8e98ae), fogDensity: 0.0013, stars: 0, exposure: 1.04 },
+  { h: 18.6, sun: c(0xffb468, 3.6), ambSky: c(0x6c8ad2, 0.95), ambGround: c(0x5a5240, 0.6), fog: c(0x9cb0d4), fogSun: c(0xffc080, 1.6), zenith: c(0x3a66b8), horizon: c(0xf6caa0), cloudLit: c(0xffd6a8), cloudShade: c(0x7c84a6), fogDensity: 0.0014, stars: 0, exposure: 1.18 },
+  { h: 19.7, sun: c(0xff6a3a, 1.9), ambSky: c(0x5c66a4, 0.8), ambGround: c(0x403a44, 0.6), fog: c(0x8a8aa6), fogSun: c(0xff8a58, 1.3), zenith: c(0x26347e), horizon: c(0xf08a62), cloudLit: c(0xff9468), cloudShade: c(0x4a4866), fogDensity: 0.002, stars: 0.15, exposure: 1.15 },
   { h: 20.6, sun: c(0x7f8fe0, 0.32), ambSky: c(0x3c468e, 0.7), ambGround: c(0x26244a, 0.55), fog: c(0x3a3a78), fogSun: c(0x7a4a78), zenith: c(0x0f1640), horizon: c(0x4a3a78), cloudLit: c(0x6a5a98), cloudShade: c(0x1c1c44), fogDensity: 0.002, stars: 0.6, exposure: 1.2 },
   { h: 21.6, sun: c(0x8fb0ff, 0.42), ambSky: c(0x2c3f7a, 0.55), ambGround: c(0x1c2440, 0.5), fog: c(0x1b2a52), fogSun: c(0x3a4f8a), zenith: c(0x070b1e), horizon: c(0x1d2c56), cloudLit: c(0x5b6ea8), cloudShade: c(0x141a36), fogDensity: 0.0016, stars: 1, exposure: 1.25 },
   { h: 24, sun: c(0x8fb0ff, 0.42), ambSky: c(0x2c3f7a, 0.55), ambGround: c(0x1c2440, 0.5), fog: c(0x1b2a52), fogSun: c(0x3a4f8a), zenith: c(0x070b1e), horizon: c(0x1d2c56), cloudLit: c(0x5b6ea8), cloudShade: c(0x141a36), fogDensity: 0.0016, stars: 1, exposure: 1.25 },
@@ -57,27 +60,70 @@ ${GLSL_COMMON}
 varying vec3 vDir;
 uniform vec3 uZenith, uHorizon, uCloudLit, uCloudShade, uSunPos, uMoonPos;
 uniform float uStars, uSunVis;
-float cloudDetail(vec2 p) {
-  vec2 uv = p * 0.00042 + uCloud.xy;
-  float e = texture2D(uCloudTex, uv * 6.3 - uCloud.xy * 1.7).b;
-  return e;
+
+// The clouds are masses with a lit side and a shaded one, in two kinds.
+//
+// The banks: cumulus standing on a flat base beyond the ranges, seen from the side, which is how the eye meets a
+// cloud in a valley. They are too far off to pass overhead, and the valley is small beside their distance, so they
+// are laid on the sky by bearing and height and only drift with the wind. A bank's outline is a height for each
+// bearing with the billows' field biting into it; its form is the same field lit from the sun's side, so every
+// billow has a bright shoulder and a shaded hollow.
+//
+// The deck: the cumulus over the valley, the ones whose shadows cross the ground (cloudField). They are seen from
+// underneath and drawn where the eye looks up; low in the sky they give way to the banks.
+
+// One row of banks. k: how many times the field repeats round the horizon (whole, so it joins). base: the height
+// its feet stand at. tall: how high its highest head reaches above that. seed: which line of the field it reads.
+// Returns x how lit (0 shade to 1 sunlit), y the height within the bank (0 its foot to 1 its head), z how much cloud.
+vec3 bankRow(vec3 dir, float k, float base, float tall, float seed, float cover) {
+  float y = (dir.y - base) / tall;
+  if (y < -0.25 || y > 1.25) return vec3(0.0);
+  float u = atan(dir.z, dir.x) / 6.2831853 + uCloud.x * 0.01 * k;
+  float x = u * k;
+  // the head's height at this bearing: long swells with clear sky between, and shoulders on each swell
+  float swell = textureLod(uCloudTex, vec2(x, seed), 0.0).a;
+  float lump = textureLod(uCloudTex, vec2(x * 3.0, seed + 0.37), 0.0).r;
+  float head = smoothstep(0.42 - cover * 0.3, 0.86 - cover * 0.3, swell + (lump - 0.5) * 0.3) * (0.6 + 0.5 * lump);
+  if (head < 0.02) return vec3(0.0);
+  // the billows, as wide as they are tall
+  vec2 q = vec2(x, dir.y * k * 0.19);
+  float b1 = textureLod(uCloudTex, q * 3.0 + vec2(0.0, seed), 0.0).g;
+  float b2 = textureLod(uCloudTex, q * 7.0 + vec2(seed, 0.3), 0.0).g;
+  float b3 = textureLod(uCloudTex, q * 17.0, 0.0).b;
+  float bil = (b1 - 0.5) * 0.3 + (b2 - 0.5) * 0.14 + (b3 - 0.5) * 0.05;
+  float inside = head * (1.0 + bil * 1.5) + bil * 0.25 - y;
+  float a = smoothstep(0.0, 0.07, inside) * smoothstep(-0.12, 0.03, y + bil * 0.3);
+  if (a < 0.004) return vec3(0.0);
+  // the same billows a little toward the sun: where the field falls away that way, this point faces the light
+  float side = dot(vec2(-dir.z, dir.x), uSunDir.xz) > 0.0 ? 1.0 : -1.0;
+  vec2 ql = q + vec2(side * 0.012, 0.014);
+  float l1 = textureLod(uCloudTex, ql * 3.0 + vec2(0.0, seed), 0.0).g;
+  float l2 = textureLod(uCloudTex, ql * 7.0 + vec2(seed, 0.3), 0.0).g;
+  float ht = saturate(y / max(head, 0.08));
+  float lit = 0.36 + ht * 0.34 + ((b1 - l1) * 1.5 + (b2 - l2) * 0.7) + smoothstep(0.3, 0.0, inside) * 0.2;
+  return vec3(saturate(lit), ht, a);
 }
 
 void main() {
   vec3 dir = normalize(vDir);
   float h = dir.y;
   float hh = max(h, 0.0);
-  // base gradient, painted in three bands
-  vec3 sky = mix(uHorizon, uZenith, pow(hh, 0.5));
+  // base gradient, painted in three bands. The middle of the sky is the zenith paled by the air, not the horizon and
+  // the zenith mixed: at dusk that mix of peach and deep blue is a mauve that no evening sky has, and it filled every
+  // gap between the clouds
+  float tz = pow(hh, 0.5);
+  vec3 mid = mix(uZenith, uFogColor, 0.55);
+  vec3 sky = mix(mix(uHorizon, mid, saturate(tz * 2.2)), uZenith, saturate(tz * 1.6 - 0.6));
   sky = mix(sky, uZenith * 0.8, smoothstep(0.5, 1.0, hh) * 0.5);
 
   float sd = dot(dir, uSunPos);
   float md = dot(dir, uMoonPos);
-  // sun bloom in the air
-  // near the sun the air itself lights up; far from it the blue stays clean
+  float sdk = saturate(sd);
+  // the sun in the air: a broad warm bloom round it that is widest when it is low, and a hot core
+  float low = 1.0 - smoothstep(0.1, 0.6, uSunPos.y);
   vec3 glowCol = mix(uHorizon, uFogSun, 0.6);
-  sky = mix(sky, glowCol, pow(saturate(sd), 14.0) * 0.45 * uSunVis);
-  sky += uFogSun * pow(saturate(sd), 90.0) * 0.6 * uSunVis;
+  sky = mix(sky, glowCol, (pow(sdk, 14.0) * 0.45 + pow(sdk, 4.0) * 0.22 * low) * uSunVis);
+  sky += uFogSun * (pow(sdk, 90.0) * 0.6 + pow(sdk, 420.0) * 1.4) * uSunVis;
 
   // stars
   if (uStars > 0.01 && h > 0.0) {
@@ -104,40 +150,60 @@ void main() {
   float disc = smoothstep(0.99965, 0.9998, sd);
   sky += uSunColor * disc * 7.0 * uSunVis;
 
-  // clouds on a deck above the valley
-  if (h > 0.004) {
-    float t = (420.0 - uCamPos.y) / max(h, 0.02);
+  // what a cloud's two sides are: the sunlit side takes the key's own warmth, the shade the sky's fill
+  vec3 cLit = uCloudLit * (1.0 + 0.55 * uSunVis);
+  vec3 cShade = uCloudShade;
+  vec3 slate = vec3(0.32, 0.34, 0.44);
+
+  // high cirrus: thin combed streaks far above the cumulus
+  if (h > 0.03) {
+    vec2 cu = (uCamPos.xz + dir.xz * (2400.0 / max(h, 0.05))) * 0.00007 + uCloud.xy * 0.4;
+    float ci = texture2D(uCloudTex, cu * vec2(1.0, 3.2)).b * texture2D(uCloudTex, cu * 0.37 + 0.2).a;
+    sky = mix(sky, cLit * 0.9, smoothstep(0.34, 0.66, ci) * 0.3 * smoothstep(0.03, 0.3, h) * (1.0 - uWeather.w));
+  }
+
+  // the banks, the farthest row first
+  for (int i = 0; i < 2; i++) {
+    vec3 fb = i == 0 ? bankRow(dir, 3.0, -0.03, 0.36, 0.61, uCloud.z + 0.14) : bankRow(dir, 5.0, 0.0, 0.2, 0.23, uCloud.z);
+    if (fb.z > 0.0) {
+      vec3 cc = mix(cShade * mix(0.8, 1.0, fb.y), cLit, smoothstep(0.22, 0.86, fb.x));
+      // toward the sun their thin edges burn
+      cc += uFogSun * pow(sdk, 6.0) * (1.0 - fb.z * 0.6) * 0.8 * uSunVis;
+      cc = mix(cc, cc * slate, uWeather.w);
+      // they are far: the air between pales them toward the horizon's own colour, most at their feet
+      float air = (i == 0 ? 0.34 : 0.2) + 0.45 * exp(-hh * 11.0);
+      cc = mix(cc, mix(uFogColor, uFogSun, pow(sdk, 5.0) * 0.6), air);
+      sky = mix(sky, cc, fb.z * 0.97);
+    }
+  }
+
+  // the deck over the valley, seen from underneath
+  float up = smoothstep(0.1, 0.32, h);
+  if (up > 0.0) {
+    float t = (420.0 - uCamPos.y) / h;
     vec2 p = uCamPos.xz + dir.xz * t;
-    float far = saturate(t / 9000.0);
     vec2 cuv = p * 0.00042 + uCloud.xy;
     float raw = texture2D(uCloudTex, cuv).r;
     float bil = texture2D(uCloudTex, cuv * 3.1 + vec2(0.31, 0.17) - uCloud.xy * 0.5).g;
-    float det = cloudDetail(p);
+    float det = texture2D(uCloudTex, cuv * 6.3 - uCloud.xy * 1.7).b;
     // billows bite into the edge so the silhouette is cauliflower, not fog
     float shape = raw + (bil - 0.5) * 0.2 + (det - 0.5) * 0.09;
-    float th = 1.0 - uCloud.z;
+    float th = cloudThreshold();
     float dens = smoothstep(th - 0.01, th + 0.07, shape);
     float core = smoothstep(th + 0.02, th + 0.3, shape);
     // light: the side facing the sun is thin and bright, the far side and the belly go to shade
     float toward = texture2D(uCloudTex, cuv + uSunDir.xz * 0.045).r;
     float lit = saturate(0.78 - core * 0.55 + (raw - toward) * 3.2 + (bil - 0.5) * 0.5);
     lit = smoothstep(0.2, 0.75, lit);
-    vec3 cc = mix(uCloudShade, uCloudLit, lit);
-    cc *= 1.0 + 0.5 * uSunVis * lit;
+    vec3 cc = mix(cShade, cLit, lit);
     // silver lining toward the sun
-    cc += uFogSun * pow(saturate(sd), 10.0) * (1.0 - dens * 0.6) * 0.9 * uSunVis;
-    // storm clouds are heavy slate
-    cc = mix(cc, cc * vec3(0.32, 0.34, 0.44), uWeather.w);
-    float fadeFar = 1.0 - smoothstep(0.35, 1.0, far);
-    // high cirrus: thin combed streaks far above the cumulus
-    vec2 cu = (uCamPos.xz + dir.xz * (2400.0 / max(h, 0.05))) * 0.00007 + uCloud.xy * 0.4;
-    float ci = texture2D(uCloudTex, cu * vec2(1.0, 3.2)).b * texture2D(uCloudTex, cu * 0.37 + 0.2).a;
-    sky = mix(sky, uCloudLit * (1.0 + 0.3 * uSunVis), smoothstep(0.3, 0.62, ci) * 0.42 * smoothstep(0.03, 0.3, h) * (1.0 - uWeather.w));
-    sky = mix(sky, cc, dens * fadeFar);
+    cc += uFogSun * pow(sdk, 10.0) * (1.0 - dens * 0.6) * 0.9 * uSunVis;
+    cc = mix(cc, cc * slate, uWeather.w);
+    sky = mix(sky, cc, dens * up);
   }
 
   // haze band welding sky to the far hills
-  vec3 fc = mix(uFogColor, uFogSun, pow(saturate(sd), 5.0) * 0.75);
+  vec3 fc = mix(uFogColor, uFogSun, pow(sdk, 5.0) * 0.75);
   float band = exp(-max(h, 0.0) * 9.0);
   sky = mix(sky, fc, band * 0.92);
   if (h < 0.0) sky = fc;

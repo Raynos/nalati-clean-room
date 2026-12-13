@@ -160,10 +160,14 @@ export class PostStack {
           void main() {
             // walk from this point to the sun: what open bright sky lies on the way is light scattered here
             vec2 to = (uSun.xy - vUv) * 0.86 / float(TAPS);
-            vec2 uv = vUv + to * ign(gl_FragCoord.xy);
+            float j = ign(gl_FragCoord.xy);
+            vec2 uv = vUv + to * j;
+            // each ray opens into a narrow fan as it goes: the sun is not a point, and a trunk's edge between the
+            // lens and the sun is a soft edge in the shaft, softer the farther it has run
+            vec2 across = vec2(-to.y, to.x);
             float sum = 0.0, fade = 1.0;
             for (int i = 0; i < TAPS; i++) {
-              vec2 q = clamp(uv, 0.001, 0.999);
+              vec2 q = clamp(uv + across * ((fract(j * 7.0 + float(i) * 0.618) - 0.5) * 0.11 * float(i)), 0.001, 0.999);
               float sky = step(0.99999, texture2D(tDepth, q).x);
               vec3 c = texture2D(tScene, q).rgb;
               // only the sky near the sun is a source: within about a third of the screen's height of it

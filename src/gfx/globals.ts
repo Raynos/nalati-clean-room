@@ -114,10 +114,14 @@ vec2 worldUv(vec2 xz) { return (xz - uWorld.x) * uWorld.y; }
 
 // Cloud coverage above a ground point: shared by the sky and by cloud shadows,
 // so the shadow you ride through belongs to a cloud you can look up at.
+// The bar the field must clear to be cloud. The weather's cover (uCloud.z, 0.4 on a clear day to 0.97 in a storm) is
+// turned so that a clear day is a third of the sky in separate masses with blue between, not half of it in streaks.
+float cloudThreshold() { return 1.0 - (0.12 + (uCloud.z - 0.3) * 0.95); }
 float cloudField(vec2 p) {
   vec2 uv = p * 0.00042 + uCloud.xy;
   float d = texture2D(uCloudTex, uv).r;
-  return smoothstep(1.0 - uCloud.z - 0.16, 1.0 - uCloud.z + 0.2, d);
+  float th = cloudThreshold();
+  return smoothstep(th - 0.04, th + 0.2, d);
 }
 float cloudShadow(vec3 wp) {
   // slide along the sun ray up to the cloud deck
@@ -163,7 +167,7 @@ vec3 applyHaze(vec3 col, vec3 wp) {
   // thin air scatters blue: over a short path the airlight is the fog's colour turned blue and darker, and it pales
   // to the fog's own colour as the path thickens, so each ridge is bluer than the one before it and only the last
   // is the horizon's colour (which is what the sky's own band is, sky.ts: the far land still welds to it)
-  vec3 fc = mix(uFogColor * mix(vec3(0.5, 0.7, 1.0), vec3(1.0), smoothstep(0.0, 0.85, ff)), uFogSun, sunAmt * 0.75);
+  vec3 fc = mix(uFogColor * mix(vec3(0.7, 0.84, 1.02), vec3(1.0), smoothstep(0.0, 0.8, ff)), uFogSun, sunAmt * 0.75);
   return mix(col, fc, ff);
 }
 `;
