@@ -1,9 +1,9 @@
 // Seamless loop beds. Live modulation (gusts, intensity) is done by the engine
 // with filter/gain automation; these buffers are the raw material.
 import type { LoopId } from '../audio.ts';
-import { am, bp, bq, brown, buf, dust, env, harm, hp, lin, loopify, lp, mix, mul, osc, pink, wander, white, xp, echo, ad } from './dsp.ts';
+import { am, bp, bq, brown, buf, dust, env, harm, hp, lin, loopify, lp, mix, mul, osc, pink, reverb, wander, white, xp, echo, ad } from './dsp.ts';
 import type { R } from './dsp.ts';
-import { bubbles, creak, debris, rumble, thump, burst, WOOD_RES } from './kit.ts';
+import { bubbles, creak, debris, rumble, thump, burst, voice, vowel, WOOD_RES, type Vowel } from './kit.ts';
 
 export interface LoopDef {
   len: number;
@@ -327,6 +327,51 @@ export const LOOPS = {
       }
       lp(out, sr, 8000);
       return loopify(out, sr, XF);
+    },
+  },
+  // the camp at its work (order 4.9b), heard from among the yurts: voices across the camp too far to make out, a
+  // churn's plunge, an axe on wood, a ewe. game.ts sets its level by the hour (opening-sound.ts CAMP_BY_HOUR)
+  camp_life: {
+    len: 16, bus: 'amb', filter: 'lowpass', q: 0.5, db: -9,
+    f: (v) => 1800 + 2400 * Math.min(1, v),
+    rate: () => 1,
+    r: (r) => {
+      const sr = r.sr;
+      const g = r.rng;
+      const L = 16 + XF;
+      const out = buf(r, L);
+      const vs: Vowel[] = ['a', 'e', 'o', 'u', 'i'];
+      // talk: phrases of three to nine syllables from four people, with the pauses of people working
+      for (let who = 0; who < 4; who++) {
+        const f = who < 2 ? g.r(105, 140) : g.r(190, 240);
+        let t = g.r(0, 3);
+        while (t < L - 2) {
+          const n = g.int(3, 9);
+          for (let k = 0; k < n && t < L - 1; k++) {
+            const d = g.r(0.08, 0.2);
+            const lift = k === n - 1 ? 0.85 : g.r(0.95, 1.12);
+            const y = voice(r, d, xp(0, f * lift, d, f * lift * g.r(0.9, 1.05)), vowel(g.pick(vs), g.r(0.95, 1.1)), {
+              jitter: 0.02, shimmer: 0.12, rough: 0.15, breath: 0.3, breathF: 1200, tilt: 1500,
+            });
+            env(y, sr, 0, 0, d * 0.25, 1, d * 0.7, 0.6, d, 0);
+            mix(out, y, sr, t, g.r(0.25, 0.5));
+            t += d + g.r(0.02, 0.09);
+          }
+          t += g.r(1.2, 4.5);
+        }
+      }
+      // the churn's plunger, a slow beat for a while
+      const c0 = g.r(1, 6);
+      for (let k = 0; k < 10; k++) mix(out, thump(r, g.r(180, 220), 90, 0.08, 1.4, 0.01), sr, c0 + k * 0.62, 0.35);
+      // an axe on a log, now and then
+      for (let k = 0; k < 3; k++) {
+        const t = g.r(0.5, L - 1);
+        mix(out, creak(r, 0.12, 2, WOOD_RES, 0.4), sr, t, 0.5);
+        mix(out, thump(r, 140, 70, 0.06, 2, 0.006), sr, t, 0.6);
+      }
+      // it is all across the camp, not at the ear
+      lp(out, sr, 3200);
+      return loopify(reverb(out, sr, { size: 0.7, wet: 0.3, tail: 1.2 }).slice(0, out.length), sr, XF);
     },
   },
   stampede: {

@@ -26,7 +26,7 @@ export type SfxId =
   | 'bow_draw' | 'bow_full' | 'bow_release' | 'arrow_flyby' | 'arrow_hit_flesh' | 'arrow_hit_wood' | 'arrow_hit_stone'
   | 'arrow_hit_ground' | 'javelin_throw' | 'javelin_hit' | 'headshot'
   | 'wolf_growl' | 'wolf_howl' | 'wolf_bite' | 'wolf_yelp' | 'leopard_snarl' | 'leopard_roar' | 'boar_squeal'
-  | 'boar_grunt' | 'sheep_bleat' | 'deer_bark' | 'marmot_whistle' | 'eagle_cry' | 'eagle_swoop' | 'eagle_strike'
+  | 'boar_grunt' | 'man_grunt' | 'man_hurt' | 'man_fall' | 'sheep_bleat' | 'deer_bark' | 'marmot_whistle' | 'eagle_cry' | 'eagle_swoop' | 'eagle_strike'
   | 'stone_wake' | 'stone_step' | 'stone_slam' | 'stone_crumble' | 'wight_moan' | 'wight_rattle' | 'ghost_wail'
   | 'ghost_gallop_far' | 'giant_step' | 'giant_roar' | 'giant_slam' | 'khan_laugh' | 'khan_roar' | 'gold_shatter'
   | 'mound_burst' | 'spirit_release'
@@ -39,7 +39,7 @@ export type SfxId =
 
 export type LoopId =
   | 'wind' | 'wind_high' | 'grass_rustle' | 'river' | 'stream' | 'waterfall' | 'rain' | 'storm_rumble' | 'fire'
-  | 'cave_drone' | 'crickets_night' | 'birds_day' | 'stampede' | 'gallop_wind' | 'bow_tension' | 'heartbeat_low';
+  | 'cave_drone' | 'crickets_night' | 'birds_day' | 'camp_life' | 'stampede' | 'gallop_wind' | 'bow_tension' | 'heartbeat_low';
 
 export type MusicState =
   | 'none' | 'title' | 'camp' | 'explore_day' | 'explore_dusk' | 'explore_night' | 'gallop' | 'combat' | 'boss'
@@ -70,7 +70,7 @@ export interface PlayOpts {
  */
 export const VOICE_IDS: ReadonlySet<string> = new Set<SfxId>([
   'neigh', 'snort', 'whinny_far', 'horse_rear', 'horse_gallop_breath', 'wolf_growl', 'wolf_howl', 'wolf_yelp',
-  'leopard_snarl', 'leopard_roar', 'boar_squeal', 'boar_grunt', 'sheep_bleat', 'deer_bark', 'marmot_whistle',
+  'leopard_snarl', 'leopard_roar', 'boar_squeal', 'boar_grunt', 'man_grunt', 'man_hurt', 'man_fall', 'sheep_bleat', 'deer_bark', 'marmot_whistle',
   'eagle_cry', 'wight_moan', 'ghost_wail', 'giant_roar', 'khan_laugh', 'khan_roar', 'crowd_cheer',
 ]);
 

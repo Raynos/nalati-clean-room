@@ -21,6 +21,7 @@ import { FairFirst } from './fair.ts';
 import { Guards } from './guards.ts';
 import { warn, type TwinSink } from './corner-sound.ts';
 import { ShotViews } from './shotviews.ts';
+import { VOICE, hitLayer, hitSound, strikeSound } from './opening-sound.ts';
 import { Encounters } from './encounters.ts';
 import { blockedAt, floorAt } from './dungeon-plan.ts';
 import type { ActorHit, EncounterHost, LiveTelegraph, PlayerHit, Projectile } from './encounter-types.ts';
@@ -57,19 +58,6 @@ export interface SkillBlow {
 }
 
 const _aim = { x: 0, y: 0, z: 0 };
-
-/** What an attack begun out of the picture sounds like, by kind (order 4.9: a blow from behind is heard first). */
-const HEARD_SFX: Partial<Record<string, SfxId>> = {
-  wolf: 'wolf_growl',
-  leopard: 'leopard_snarl',
-  boar: 'boar_grunt',
-  stone: 'stone_step',
-  giant: 'giant_step',
-  wight: 'wight_rattle',
-  wightArcher: 'wight_rattle',
-  ghostRider: 'ghost_wail',
-  raider: 'cloth',
-};
 
 const CUE_SFX: Record<string, SfxId> = {
   howl: 'wolf_howl', wake: 'stone_wake', petrify: 'stone_crumble', slam: 'stone_slam', stomp: 'giant_step', rise: 'wight_moan',
@@ -217,7 +205,8 @@ export class Combat implements EncounterHost {
     }
     for (const h of f.heard) {
       const a = h.a;
-      const sfx = HEARD_SFX[a.def.archetype] ?? 'cloth';
+      // what an attack begun out of the picture sounds like, by kind (order 4.9; opening-sound.ts)
+      const sfx = VOICE[a.def.archetype]?.heard ?? 'cloth';
       if (this.twins) warn(this.audio, this.twins, h.kind, sfx, a.x, a.y + 0.8, a.z, { vol: 1 });
       else this.audio.play(sfx, { x: a.x, y: a.y + 0.8, z: a.z, vol: 1 });
     }
@@ -707,23 +696,21 @@ export class Combat implements EncounterHost {
     this.fx.hit(mat, h.x, h.y, h.z, dx, dz, strength);
     this.floaters.number(String(Math.round(h.amount)), h.x, h.y + 0.35, h.z, h.headshot ? 'head' : h.crit ? 'crit' : 'hit');
     const at = { x: h.x, y: h.y, z: h.z, vol: 1 };
+    // the blow on this kind of body (opening-sound.ts): on a man's guard, steel on steel
+    const k = a.def.archetype;
+    this.audio.play(hitSound(mat, k, h.weaponClass, strength, h.blocked), at);
+    const layer = h.blocked ? null : hitLayer(k, h.weaponClass);
+    if (layer) this.audio.play(layer, { ...at, vol: 0.5 });
     if (ranged) {
-      this.audio.play(mat === 'stone' ? 'arrow_hit_stone' : h.weaponClass === 'javelin' ? 'javelin_hit' : 'arrow_hit_flesh', at);
       if (h.headshot) this.audio.play('headshot', { vol: 0.9 });
       // a distant hit still has to feel like one
       this.hitStop = Math.max(this.hitStop, h.headshot || h.killed ? 0.06 : 0.025);
       this.rig.shake(h.headshot ? 0.18 : 0.08);
-    } else {
-      const sfx: SfxId = mat === 'stone' ? 'hit_stone' : mat === 'bone' ? 'hit_bone' : mat === 'ghost' ? 'hit_ghost' : mat === 'armor' || mat === 'gold' ? 'hit_armor' : strength > 1.05 ? 'hit_flesh_heavy' : 'hit_flesh';
-      this.audio.play(sfx, at);
     }
     if (h.crit) this.audio.play('crit', { vol: 0.8 });
-    if (!h.killed && Math.random() < 0.5) {
-      const k = a.def.archetype;
-      if (k === 'wolf') this.audio.play('wolf_yelp', { ...at, vol: 0.7 });
-      else if (k === 'boar') this.audio.play('boar_squeal', { ...at, vol: 0.7 });
-      else if (k === 'leopard') this.audio.play('leopard_snarl', { ...at, vol: 0.7 });
-    }
+    // its cry, one blow in two (a guarded blow is not felt); its last is in onDeath
+    const hurt = VOICE[k]?.hurt;
+    if (hurt && !h.killed && !h.blocked && Math.random() < 0.5) this.audio.play(hurt, { ...at, vol: 0.7 });
     this.onMarker?.(h.killed ? 'kill' : h.headshot ? 'head' : h.crit ? 'crit' : 'hit');
   }
 
@@ -732,6 +719,8 @@ export class Combat implements EncounterHost {
     const big = a.def.tier === 'boss' || a.def.tier === 'elite';
     this.fx.death(mat, h.x, h.y, h.z, a.def.scale * (big ? 1.6 : 1));
     this.audio.play('kill', { vol: big ? 1 : 0.75 });
+    const last = VOICE[a.def.archetype]?.death;
+    if (last) this.audio.play(last, { x: a.x, y: a.y + 0.8, z: a.z, vol: 0.85, pitch: 0.92 });
     if (mat === 'stone') this.audio.play('stone_crumble', { x: a.x, y: a.y, z: a.z });
     this.hitStop = Math.max(this.hitStop, big ? 0.16 : 0.085);
     if (a.def.tier === 'boss') this.slowMo = 1.6;
@@ -804,23 +793,19 @@ export class Combat implements EncounterHost {
     const z = s.atZ ?? a.z + Math.cos(a.yaw) * s.range * 0.6;
     const y = this.world.zone.heightAt(x, z);
     const at = { x, y: y + 1, z, vol: 0.9 };
-    if (s.kind === 'bite') this.audio.play('wolf_bite', at);
-    else if (s.kind === 'claw') this.audio.play('leopard_snarl', at);
-    else if (s.kind === 'slash' || s.kind === 'thrust') {
-      this.audio.play(s.kind === 'thrust' ? 'swing_spear' : 'swing_heavy', at);
+    // its blow, by kind and body (opening-sound.ts)
+    const sfx = strikeSound(s.kind, k);
+    if (sfx) this.audio.play(sfx, at);
+    if (s.kind === 'slash' || s.kind === 'thrust') {
       const sc = this.views.top(a) / 1.95;
       if (s.kind === 'slash') this.fx.arc(a.x, a.y + 1.2 * sc, a.z, a.yaw, -0.3, s.range, Math.min(s.arc, 3), 1, k === 'ghostRider' ? 0x9ad8ff : k === 'khan' ? 0xffd070 : 0xffc8a8, 0.22);
     } else if (s.kind === 'slam' || s.kind === 'shockwave') {
       const r = s.radius ?? s.range;
-      this.audio.play(k === 'giant' ? 'giant_slam' : 'stone_slam', at);
       this.fx.shock(x, y, z, r, 1, 0.75, 0.45);
       this.fx.dust(x, y, z, 2 + r * 0.4, 0.55, 0.5, 0.42, r * 0.4);
       const d = Math.hypot(x - this.player.pos.x, z - this.player.pos.z);
       this.rig.shake(clamp(0.6 - d / 40, 0, 0.6));
-    } else if (s.kind === 'charge' || s.kind === 'trample') {
-      this.audio.play(k === 'boar' ? 'boar_grunt' : 'hoof_dirt', at);
-      this.fx.dust(x, y, z, 1.5);
-    } else if (s.kind === 'kick') this.audio.play('swing_light', at);
+    } else if (s.kind === 'charge' || s.kind === 'trample') this.fx.dust(x, y, z, 1.5);
     void landed;
   }
 

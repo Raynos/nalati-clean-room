@@ -45,6 +45,7 @@ import { Cast } from './cast.ts';
 import type { StagedJob } from './corner-job.ts';
 import type { StagedFlock } from './flock-job.ts';
 import { CornerSound, Hoofbeats, groundOf, warn, type Ground as HoofGround } from './corner-sound.ts';
+import { StorySound, campAir, campNear, footGround, footSound, swingSound } from './opening-sound.ts';
 import { Twins, type TwinKind } from '../ui/twins.ts';
 import { stanceFor } from '../game/data/stances.ts';
 import { waymark } from './waymark.ts';
@@ -98,6 +99,7 @@ export class Game {
   private phase: TimePhase = 'day';
   private deadT = 0;
   private enclosed = false;
+  private story!: StorySound;
   private fireT = 0;
   private readonly fireGain = [0, 0, 0, 0];
   private thicket = 0;
@@ -1343,13 +1345,8 @@ export class Game {
   private stepSound(mounted: boolean): SfxId {
     const p = this.player.pos;
     const s = this.world.surface(p.x, p.z);
-    if (this.world.props.deckAt(p.x, p.z) !== undefined) return mounted ? 'hoof_wood' : 'step_wood';
-    const wet = this.world.wade(p.x, p.z) > 0.05;
-    if (wet) return mounted ? 'hoof_water' : 'step_water';
-    if (s.snow > 0.5) return mounted ? 'hoof_grass' : 'step_snow';
-    if (s.rock > 0.5 || s.gravel > 0.5) return mounted ? 'hoof_stone' : 'step_stone';
-    if (s.road > 0.5) return mounted ? 'hoof_dirt' : 'step_dirt';
-    return mounted ? 'hoof_grass' : 'step_grass';
+    // a foot on each ground (opening-sound.ts)
+    return footSound(footGround({ deck: this.world.props.deckAt(p.x, p.z) !== undefined, wade: this.world.wade(p.x, p.z), snow: s.snow, gravel: s.gravel, rock: s.rock, road: s.road }), mounted);
   }
 
   /** The ground under a place as a hoof hears it: the bridge's boards, the ford's water, gravel, rock, road, grass. */
@@ -1367,6 +1364,8 @@ export class Game {
   private wireAudio(): void {
     const p = this.player;
     const a = this.audio;
+    // what the story tells the player is heard: a quest begun, a step, a quest done, a reward (opening-sound.ts)
+    this.story = new StorySound(this.bus, a);
     // each hoof is heard on the step the gait model puts it down, at that foot, on the ground under it (order 2.11)
     this.hoofbeats = new Hoofbeats(a, (x, z) => this.groundAt(x, z));
     this.steed.onFootfall = (e) => this.hoofbeats.footfall(e, this.steed.stride.lead, this.steed.stride.dir);
@@ -1413,7 +1412,7 @@ export class Game {
     // (its pitch from where it is, not a draw: the seeded stream of ?media, the replays and the swarm is left as it was)
     this.steed.onStroke = (x, y, z) => a.play('hoof_water', { x, y, z, vol: 0.55, pitch: 0.82 + 0.08 * Math.abs(Math.sin(x * 12.9898 + z * 78.233)) });
     p.onDodge = () => a.play('dodge');
-    p.onSwing = (cls, heavy) => a.play(cls === 'spear' ? 'swing_spear' : cls === 'axe' ? 'swing_axe' : heavy ? 'swing_heavy' : 'swing_light', { pitch: 0.95 + Math.random() * 0.1 });
+    p.onSwing = (cls, heavy) => a.play(swingSound(cls, heavy), { pitch: 0.95 + Math.random() * 0.1 });
     p.onDrawStart = () => a.play('bow_draw');
     // Combat hooked the arrow itself onto onShoot when it was built: keep it, and loose the arrow
     // before the kick (the kick first would lift every shot off the crosshair)
@@ -2005,8 +2004,14 @@ export class Game {
     }
     audio.loop('gallop_wind', player.mounted ? clamp(Math.abs(steed.speed) / GAITS.gallop, 0, 1) * 0.8 : 0);
     audio.loop('grass_rustle', below ? 0 : clamp(player.speed / 8, 0, 1) * (player.inTallGrass ? 0.9 : 0.25));
-    audio.loop('birds_day', !below && (phase === 'day' || phase === 'dawn') ? 0.4 : 0);
-    audio.loop('crickets_night', !below && (phase === 'night' || phase === 'dusk') ? 0.45 : 0);
+    // the steppe's birds and crickets, and the camp by the hour among its yurts (opening-sound.ts)
+    {
+      const air = campAir(phase, campNear(player.pos.x, player.pos.z));
+      audio.loop('camp_life', below ? 0 : air.camp_life);
+      audio.loop('birds_day', below ? 0 : air.birds_day);
+      audio.loop('crickets_night', below ? 0 : air.crickets_night);
+    }
+    this.story.update(rawDt);
     audio.loop('heartbeat_low', player.alive && player.hp < player.maxHp * 0.3 ? 0.7 : 0);
     const boss = combat.enc.boss;
     // the score follows the moment: the title, the win, a boss, a fight, the dark under the mounds, a storm

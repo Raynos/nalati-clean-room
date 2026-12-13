@@ -926,6 +926,61 @@ export const SFX = {
       return out;
     },
   },
+  // the man in red (order 4.9b): a grunt as he gathers for a blow, a cry when cut, a groan as he falls. Throat and
+  // breath only, no words: a man's pitch (100 to 150 Hz), the vowel shaped as the mouth opens
+  man_grunt: {
+    ...CREATURE, v: 4,
+    r: (r) => {
+      const sr = r.sr;
+      const g = r.rng;
+      const d = g.r(0.16, 0.24);
+      const f = g.r(105, 135);
+      const y = voice(r, d, xp(0, f * 1.1, d * 0.3, f * 1.2, d, f * 0.85), vowel('n', 1.05, 'a', 0, d * 0.6), {
+        rough: 0.55, jitter: 0.04, shimmer: 0.25, breath: 0.45, breathF: 1100, tilt: 1600,
+      });
+      env(y, sr, 0, 0, 0.012, 1, d * 0.55, 0.7, d, 0);
+      const out = buf(r, d + 0.15);
+      // the breath forced out through the teeth before the voice
+      mix(out, burst(r, 0.06, 'bp', 1400, 0.8, 0.02), sr, 0, 0.35);
+      mix(out, y, sr, 0.03, 1);
+      return drive(out, 1.8);
+    },
+  },
+  man_hurt: {
+    ...CREATURE, v: 4,
+    r: (r) => {
+      const sr = r.sr;
+      const g = r.rng;
+      const d = g.r(0.32, 0.45);
+      const f = g.r(150, 190);
+      const y = voice(r, d, xp(0, f * 1.35, d * 0.15, f * 1.5, d, f * 0.9), vowel('a', 1.1, 'o', d * 0.4, d), {
+        rough: 0.45, jitter: 0.05, shimmer: 0.3, breath: 0.4, breathF: 1500, tilt: 2200,
+      });
+      env(y, sr, 0, 0, 0.01, 1, d * 0.4, 0.75, d, 0);
+      const out = buf(r, d + 0.2);
+      mix(out, y, sr, 0, 1);
+      // the catch of breath after it
+      mix(out, burst(r, 0.1, 'bp', 1900, 0.9, 0.04), sr, d + 0.02, 0.25);
+      return drive(out, 2);
+    },
+  },
+  man_fall: {
+    ...CREATURE, v: 3,
+    r: (r) => {
+      const sr = r.sr;
+      const g = r.rng;
+      const d = g.r(0.8, 1.1);
+      const f = g.r(120, 145);
+      const y = voice(r, d, xp(0, f * 1.25, d * 0.2, f * 1.1, d, f * 0.62), vowel('a', 1.0, 'u', d * 0.25, d), {
+        rough: 0.6, jitter: 0.06, shimmer: 0.35, breath: 0.5, breathF: 900, tilt: 1300,
+      });
+      env(y, sr, 0, 0, 0.03, 1, d * 0.5, 0.6, d, 0);
+      const out = buf(r, d + 0.3);
+      mix(out, y, sr, 0, 1);
+      mix(out, burst(r, 0.25, 'lp', 700, 0.7, 0.08), sr, d, 0.3);
+      return drive(out, 1.6);
+    },
+  },
   boar_squeal: {
     ...CREATURE,
     r: (r) => {
