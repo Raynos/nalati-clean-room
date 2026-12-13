@@ -307,3 +307,26 @@ line once written. Approaches are named here before their first try.
   fire's log seat). Judged by the stuck scan, a ride at every snag
   place under the unstuck watch, 7.11's gap test, and a quick swarm
   with no rescue.
+- 2026-12-13 · 2.1e · What the snag fix decided (core-fix lane; the
+  numbers are in FEEL.md, "A5's fix"). The slide is the controller's
+  own, on foot and mounted, wherever the body stands; while it slides
+  on the ground nothing presses it down (V1's 3 m/s press jammed a
+  sliding body into the trunk below it). Held from below, it slips
+  sideways along the slope, then the other way; shut both ways, the
+  trunk parts, as trunks part for a wedged horse. No world change was
+  needed: the wedges "by the hoards' caches" are steep ground on the
+  hoards' route, no cache or prop, and the pocket at (-228, -158) is
+  ended by the slide, not by moving its spruce. The horse's capsule
+  stays his footing; his length is a chest and a croup ball, narrower
+  than his barrel (0.4 against 0.62 m), kept out of walls, rocks and
+  rails but not trunks (they part), bodies or ground. He looks ahead
+  for walls, rocks and rails only; he holds, without rearing, and a
+  narrow thing met square on he bears off round. Rises he cannot stand
+  on he refuses; a steep way down short of a brink he takes, sliding.
+  A horse asked on and going nowhere, though not holding, counts as
+  wedged whatever his step. He is mounted on the nearest ground his
+  body fits within 6 m, and called, woken and stood there too. The
+  bot is unchanged: nothing it does had to learn a new step.
+  `src/core/unstuck.ts` is untouched. One game commit holds the slide,
+  the look ahead and the long shape together, since they share the
+  mounted step in one file.

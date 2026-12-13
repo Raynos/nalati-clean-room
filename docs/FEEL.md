@@ -193,6 +193,92 @@ What the plan left to be confirmed:
 - Not scanned: the barrow below the mounds (its own floor and mask),
   and anything that moves (people, herds, enemies).
 
+## A5's fix: the slide, the look ahead and the long horse (order 2.1e)
+
+After the fix `node tools/gate/stuck-scan.mjs` printed: "0 traps
+(foot 0, mounted 0) in 0 places over 56618 foot and 55747 mounted
+cells (0 more leave only by jumping); self-test passed; 71s". Both
+of V1's places are gone: the horse at (-48, -202) rides out, and
+the spot at (-228, -158) is left by walking.
+
+A ride at each place a swarm run was rescued (19 places; the rider
+put 4, 8 and 14 m off on every open spot of 24 ways round, and the
+stick held at the place for 5 to 8 s under the unstuck watch: on
+foot, and mounted from rest, at a canter and at a gallop; some 4000
+rides): 77 rescues on main at c1168a1, all `wedged`; 0 after.
+`tests/mounted-body.test.ts` keeps a smaller ride at 17 of them.
+
+The numbers, all in `src/actors/player.ts`:
+
+| What                              | Value     | Name          |
+|-----------------------------------|-----------|---------------|
+| Ground slid on: normal y under    | 0.582     | `STEEP_Y`     |
+| Slide gathers, along the slope    | 14 m/s2   | `SLIDE.gain`  |
+| Slide's top speed                 | 9 m/s     | `SLIDE.top`   |
+| Slide lost on footing             | 36 m/s2   | `SLIDE.lose`  |
+| Held this long, it slips sideways | 0.1 s     | `SLIP.held`   |
+| A slip sideways lasts             | 0.35 s    | `SLIP.slip`   |
+| Shut both sides, trunks part for  | 0.6 s     | `SLIP.part`   |
+| Chest and croup from his middle   | 0.8 m     | `LONG.half`   |
+| Chest and croup, radius           | 0.4 m     | `LONG.r`      |
+| Chest and croup above his feet    | 1.0 m     | `LONG.up`     |
+| Nose ahead of the body's capsule  | 0.58 m    | `NOSE`        |
+| Width swept ahead, radius         | 0.64 m    | `LOOK.r`      |
+| The sweep above his feet          | 0.45 m    | `LOOK.up`     |
+| Pace lost holding (the brink's)   | 14 /s     | `LOOK.check`  |
+| Met squarer than this, he holds   | cos 0.94  | `LOOK.square` |
+| Room to turn along what he met    | 0.6 m     | `LOOK.round`  |
+| Or his width clear this far aside | 1.3 m     | `LOOK.aside`  |
+| He bears off by, of his step      | 0.5       | `LOOK.bear`   |
+| A rise felt for ahead of him      | 0.9 m     | `LOOK.rise`   |
+| His ends pushed off a wall at     | 5 m/s     | `LOOK.push`   |
+| Inside a trunk by this, they part | 0.03 m    | `IN_TRUNK`    |
+| Mounted where he fits, within     | 6 m       | `rideSpot`    |
+
+The slide's speed runs along the slope: its level part is the
+ground normal's y (never under 0.25) times it, so on ground just
+too steep to stand on (normal y 0.58) the top is 5.2 m/s over the
+ground, and less the steeper it is.
+He stops in the room he sees: the look reaches past his nose by his
+pace over 14 and one frame's step, so 1.5 m at a gallop (17.3 m/s)
+and 0.17 m at a walk (1.9 m/s).
+
+Measured in the tests: two standing stones 1 m across, 8 m ahead on
+a meadow. With 3 m between them he rides through at a walk, a canter
+and a gallop and never holds. With 1.2 m between them he holds
+before them at each pace, stopped, his body more than 0.2 m off the
+stones, and does not shoulder at them. A wall met square on at a
+canter is held 0.4 to 1.2 m off; met 40 degrees off its line he
+turns along it. Turned on the spot 0.1 m beside a wall, his chest
+and croup are never 0.25 m into it (0.46 m before `LOOK.push` was
+raised from 2.5 to 5). A post 0.16 m across, dead ahead or 0.12 or
+0.25 m off his line, he bears off round and passes, at a walk and at
+a gallop. Without `LOOK.aside` he stood before it for good: one of
+four of the gate's first-load rides (W held from the opening's
+saddle) stopped 23 m on, where a bridge's end post stands at
+(0, 202), and failed `first-load-return` ("W held 2 s moved 0 m").
+
+`pnpm swarm quick` on the branch at 0bf0ade (swarm
+`quick-0bf0ade-20261213-020534`) printed "swarm: 5/5 passed in
+24:19". No run was rescued (`rescues: []` in all five summaries):
+
+| Run       | Seed | Hour | Side | Result | Game s | Wall  | Deaths |
+|-----------|------|------|------|--------|--------|-------|--------|
+| r001-s1   |    1 |   11 | no   | pass   |   1595 |  5:12 |      3 |
+| r002-s2   |    2 |   16 | yes  | pass   |   4442 | 12:50 |      0 |
+| r003-s3   |    3 |   21 | no   | pass   |   1655 |  5:06 |      2 |
+| r004-s4   |    4 |    2 | yes  | pass   |   4796 | 14:01 |      0 |
+| r005-s5   |    5 |    7 | no   | pass   |   1502 |  4:39 |      1 |
+
+These are the first clean side runs: no side run on V1 ever ended
+without a rescue. The fix draws no random numbers, but it changes
+where the rider goes, so each seed's run is a new one and is judged
+by "no rescue anywhere", not against its old line. The bot still
+notes "horse wedged near ...: going on foot" where the horse will not
+go (four times each in seeds 2 and 4, once in seed 3; four or five
+in each side run on main before): its own patience, not the watch's
+rescue.
+
 ## V1's horse on the motion board (order 1.6)
 
 Untouched V1 (the control, REV c24e8d3), measured by
