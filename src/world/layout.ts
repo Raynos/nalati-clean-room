@@ -910,6 +910,8 @@ export interface SurfaceSample {
   hue: number;
 }
 
+const roadQ = { d: 0, s: 0 };
+
 export class Zone {
   readonly n = GRID_N;
   readonly heights = new Float32Array(GRID_N * GRID_N);
@@ -1042,6 +1044,16 @@ export class Zone {
 
   roadDistAt(x: number, z: number): number {
     return bilinear(this.roadDist, this.n, x, z);
+  }
+
+  /**
+   * The distance to the nearest road or path's centreline, m, its bridges included (roadDistAt leaves a bridge's
+   * span out, as the terrain is not cut there, so a tree could stand in the road at a bridge's end). 99 beyond reach.
+   */
+  roadLineDistAt(x: number, z: number): number {
+    let rd = 99;
+    for (const r of ROADS) if (r.field.query(x, z, roadQ) && roadQ.d < rd) rd = roadQ.d;
+    return rd;
   }
 
   /** True where standing water covers the ground. */

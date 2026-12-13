@@ -877,7 +877,7 @@ export class Flora {
         const jz = z + (hash2(ix, iz, 42) - 0.5) * step * 0.95;
         zone.surfaceAt(jx, jz, s);
         const r = hash2(ix, iz, 43);
-        if (s.forest > 0.35 && r < s.forest * 0.92 && zone.roadDistAt(jx, jz) > 5.5 && !nearPad(jx, jz, 3) && !nearLedgeTrack(jx, jz, 3) && skyRideDist(jx, jz) > 5.2 && zone.waterDepthAt(jx, jz) <= 0) {
+        if (s.forest > 0.35 && r < s.forest * 0.92 && zone.roadDistAt(jx, jz) > 5.5 && zone.roadLineDistAt(jx, jz) > 5.5 && !nearPad(jx, jz, 3) && !nearLedgeTrack(jx, jz, 3) && skyRideDist(jx, jz) > 5.2 && zone.waterDepthAt(jx, jz) <= 0) {
           const y = zone.heightAt(jx, jz);
           const big = fbm(jx * 0.03, jz * 0.03, 2, 44);
           // shorter and sparser toward the treeline
@@ -902,7 +902,7 @@ export class Flora {
         const wetOk = s.wet > 0.3 && s.gravel < 0.2 && hash2(ix, iz, 54) < s.wet * smoothstep(0.42, 0.62, grove) * 0.9;
         // the Shallows are named for them: a stand on every bar of shingle and all round the water
         const fordOk = Math.hypot((jx - SHALLOWS.x) / SHALLOWS.rx, (jz - SHALLOWS.z) / SHALLOWS.rz) < 1.42 && hash2(ix, iz, 54) < 0.54;
-        if ((wetOk || fordOk) && s.road < 0.1 && zone.heightAt(jx, jz) < 12 && zone.slopeAt(jx, jz) < 0.5 && !nearPad(jx, jz, 4) && zone.roadDistAt(jx, jz) > 10 && zone.waterDepthAt(jx, jz) <= 0 && marshAt(jx, jz) < 0.3 && !nearCorner(jx, jz, 3.5)) {
+        if ((wetOk || fordOk) && s.road < 0.1 && zone.heightAt(jx, jz) < 12 && zone.slopeAt(jx, jz) < 0.5 && !nearPad(jx, jz, 4) && zone.roadDistAt(jx, jz) > 10 && zone.roadLineDistAt(jx, jz) > 10 && zone.waterDepthAt(jx, jz) <= 0 && marshAt(jx, jz) < 0.3 && !nearCorner(jx, jz, 3.5)) {
           const y = zone.heightAt(jx, jz);
           const h = lerp(11, 20, hash2(ix, iz, 55));
           // one of the row by the drove road is a fir (the look loop's A1: the second tree from the left on the way
