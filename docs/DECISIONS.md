@@ -574,3 +574,15 @@ line once written. Approaches are named here before their first try.
   wolf-and-mare clip, by the same tools at the same distances, gaits
   and lengths. Marat, the sheep, the wolf and the rider on foot have
   no horse in them and are not reshot.
+- 2026-12-13 · 2.2 · The corner's ground. Approach, named before its
+  first try (build lane): the ford, its ramps and the fold are data
+  in `src/world/layout.ts` (`FORD`, `DROVE`, `FOLD`, `WOLF_GRASS`),
+  and the land is cut in the zone's bake after the roads are, on the
+  2 m grid every reader already shares (the mesh, the physics, the
+  water's depth, the scan, the sites sheet). The ramps are straight
+  grades between the land's own heights at their ends. The ford's bed
+  is raised under the two channels and the bars' edges are cut back
+  to the same grade, so the bars stay bars. The fold is hurdles in
+  `src/world/props.ts`, built last so no V1 prop's tone or place
+  moves. The tall grass is a patch in the surface the grass, the
+  player's hiding and the flora already read.
