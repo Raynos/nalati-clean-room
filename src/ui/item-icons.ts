@@ -1,4 +1,4 @@
-// An icon of its own for each of the hundred and two items (order 4.7).
+// An icon of its own for each of the hundred and six items (order 4.7; 5.12a's four herbs and berries).
 // Drawn in code, on the 24-unit grid of the hand-drawn family (icons.ts):
 // the family's line over a fill in the item's own colours (a weapon's metal,
 // wood and wrap from its gear look, src/actors/gear.ts; anything else from
@@ -53,6 +53,8 @@ const WORD: Record<string, number> = {
   claw: 0xe8e0c8, stolen: 0xd8dee8, arrowhead: 0xaab0b8, shard: 0x8a8e94, watcher: 0x6ab8a0, eye: 0x6ab8a0, pale: 0xe8e0d0, grave: 0xc8a040, bone: 0xe8e0c8, fulgurite: 0x6a7a9a,
   edelweiss: 0xf0f0e8, eagle: 0x6a4a2a, seal: 0x8a8e94, horn: 0xc8b080, heart: 0xc84040, key: 0xe8c060, grey: 0x9a9aa0, mother: 0x9a9aa0, kokzhal: 0x8a6a4a, ak: 0xd8dee8,
   bars: 0xd8dee8, captain: 0x8a3a2a, bek: 0xb8302a, guardian: 0xc8a040, khan: 0xe8c060, raider: 0x9a3a2a, smoke: 0x6a6a70, moss: 0x5a7a4a, faceless: 0x3a3a40, forty: 0x28303a,
+  // the healer's herbs and berries (order 5.12a): grey-green wormwood, purple thyme, orange buckthorn, near-black currant
+  wormwood: 0xa8b498, thyme: 0x9a6ab8, buckthorn: 0xe88a2a, currant: 0x3a2440,
 };
 
 /** the sign in the top corner: a word of the name, drawn small (on a 7-unit square at 16.5, 0.5) */

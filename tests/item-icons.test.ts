@@ -1,4 +1,4 @@
-// Order 4.7: an icon of its own for every one of the hundred and two items
+// Order 4.7: an icon of its own for every one of the hundred and six items (102, and 5.12a's four herbs and berries)
 // (src/ui/item-icons.ts). Each is drawn, and no two may be alike: not the same
 // markup, and not the same family in the same colours with the same sign.
 // The board of all of them: node tools/screen/icons.mjs <file.html>.
@@ -9,7 +9,7 @@ import { ITEMS } from '../src/game/data/items.ts';
 import { itemColours, itemIcon } from '../src/ui/item-icons.ts';
 
 const items = Object.values(ITEMS);
-assert.equal(items.length, 102, `the valley has ${items.length} items, not 102`);
+assert.equal(items.length, 106, `the valley has ${items.length} items, not 106`);
 
 const seen = new Map<string, string>();
 for (const it of items) {
