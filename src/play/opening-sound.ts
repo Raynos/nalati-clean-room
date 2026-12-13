@@ -46,10 +46,11 @@ export const VOICE: Partial<Record<Archetype, Voice>> = {
   // the second act's (order 6.9a): the leopard's yowl when cut and as it dies; a stone has no throat, it breaks
   leopard: { heard: 'leopard_snarl', hurt: 'leopard_yowl', death: 'leopard_yowl' },
   stone: { heard: 'stone_step', death: 'stone_crumble' },
-  giant: { heard: 'giant_step' },
+  // the third act's (order 7.9a): the Storm Walker goes down with the ground's blow; a rider of the Host comes apart
+  giant: { heard: 'giant_step', death: 'giant_slam' },
   wight: { heard: 'wight_rattle' },
   wightArcher: { heard: 'wight_rattle' },
-  ghostRider: { heard: 'ghost_wail' },
+  ghostRider: { heard: 'ghost_wail', death: 'spirit_release' },
 };
 
 /** The sound of a blow on a body. `cls` the weapon; `strength` the blow's weight (combat.ts, 0.5 to 1.6). */

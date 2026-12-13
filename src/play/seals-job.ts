@@ -7,11 +7,13 @@ import type { Actor } from '../game/ai/types.ts';
 import { MODE } from '../game/ai/common.ts';
 import { HOST } from '../game/ai/riders.ts';
 import { BESIDE, HostRidge } from './host-ridge.ts';
+import type { AudioEngine } from '../audio/audio.ts';
+import { ActSound } from './act-sound.ts';
 
 export interface SealsHost {
   logic: Logic;
   hud: { banner(kind: string, text: string, sub?: string, big?: boolean): void };
-  audio: { stinger(id: 'quest_start' | 'quest_done' | 'dusk' | 'dawn' | 'victory' | 'boss_intro'): void };
+  audio: Pick<AudioEngine, 'play' | 'stinger'>;
   sky: { phase: string };
   enc: { actors: readonly Actor[] };
 }
@@ -31,14 +33,20 @@ export class SealsJob {
   private readonly host: SealsHost;
   private readonly seen: Array<{ x: number; z: number; onLine: boolean }> = [];
   private turnAt: { x: number; z: number } | null = null;
+  /** the chapters' events and the Host's riding, heard (act-sound.ts; tests/seals-sound.test.ts) */
+  readonly sound: ActSound;
+  private readonly riding: Actor[] = [];
 
   constructor(host: SealsHost) {
     this.host = host;
+    // (its events are heard where the rider is, and the Host's gallop where its rider is: no ground is asked)
+    this.sound = new ActSound(host.audio, () => 0);
     this.ridge = new HostRidge(host.logic);
     this.ridge.onEvent = (e) => {
       const s = RIDGE_SAID[e];
       if (s) host.hud.banner(s[0], '', s[1], e === 'beside' || e === 'turn');
       if (e === 'turn') host.audio.stinger('boss_intro');
+      this.sound.job('ridge', e);
     };
   }
 
@@ -62,5 +70,10 @@ export class SealsJob {
       }
       this.turnAt = null;
     }
+    // the Host heard riding (order 7.9a): a far gallop of the dead from the nearest of its riders on their horses
+    const riding = this.riding;
+    riding.length = 0;
+    for (const a of this.host.enc.actors) if (a.alive && a.mounted && !a.hidden && a.def.archetype === 'ghostRider') riding.push(a);
+    this.sound.host(dt, riding, r.x, r.z);
   }
 }

@@ -52,7 +52,7 @@ import type { MoveSave } from '../game/move.ts';
 import { CornerSound, Hoofbeats, groundOf, warn, type Ground as HoofGround } from './corner-sound.ts';
 import { StorySound, footGround, footSound, swingSound } from './opening-sound.ts';
 import { RideSound, SignSound, VALLEY_BEDS, scoreTheme, signWhere, valleyAir, voiceAnswer } from './valley-sound.ts';
-import { ActSound, actTheme } from './act-sound.ts';
+import { ActSound, actTheme, herdThunder } from './act-sound.ts';
 import { Chat, answerLine, raceDone, type ChatWorld, type RaceDone } from './chat.ts';
 import { layWalks } from './people-days.ts';
 import { Twins, type TwinKind } from '../ui/twins.ts';
@@ -620,6 +620,8 @@ export class Game {
     }, [...WAKING_STONES, ...eagleMarks(PICKUPS)]);
     this.eagle.load(this.logic.getBlob('eagle'));
     this.weather = new Weather(this.logic, this.bus, {
+      // an aimed bolt's warning (order 7.9a): heard as its ring goes down on the ground, in the same frame
+      onBoltWarn: (x, z) => audio.play('bolt_warn', { x, y: ground(x, z) + 0.5, z, vol: 1 }),
       onBolt: (x, z) => {
         const d = Math.hypot(x - this.player.pos.x, z - this.player.pos.z);
         // he hears it, and close it startles him (until chapter 12's first)
@@ -704,6 +706,7 @@ export class Game {
       const s = said[e];
       if (s) this.hud.banner(s[0], '', s[1], e === 'knots' || e === 'host');
       if (e === 'host') audio.stinger('dusk');
+      this.actSound.job('feast', e);
     };
     // the gold's chapters (stage 8): their beats, said and staged (endgame-job.ts)
     this.endgame = new EndgameJob({ logic: this.logic, bus: this.bus, hud: this.hud, audio, sky: world.sky, enc: this.combat.enc, cast: () => this.cast, engine, ground: (x, z) => world.ground(x, z) });
@@ -2476,6 +2479,8 @@ export class Game {
       audio.loop('waterfall', fall * fall * 1.1);
     }
     audio.loop('gallop_wind', player.mounted ? clamp(Math.abs(steed.speed) / GAITS.gallop, 0, 1) * 0.8 : 0);
+    // sixty horses at a run (order 7.9a): the wild herd's hoof thunder, from as many as run near
+    audio.loop('herd_run', below ? 0 : herdThunder(this.riding.herd, player.pos.x, player.pos.z));
     audio.loop('grass_rustle', below ? 0 : clamp(player.speed / 8, 0, 1) * (player.inTallGrass ? 0.9 : 0.25));
     // the air of each place by the hour: the marsh, the meadow, the ridge, the camp at its work (valley-sound.ts)
     {

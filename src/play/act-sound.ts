@@ -4,6 +4,9 @@
 //
 //   the signs   chapters 5 to 8: the leopards; the stones waking; the men in red, mounted and thrown; the lance and
 //               the axe; the camp on the move, its camels, loads and riders' calls; the second act's score
+//   the seals   chapters 9 to 12: the feast, the Host on the ridge (its far gallop, its riders' cries and their
+//               last), Saule's verse, the storm's aimed bolt heard with its ring, sixty horses at a run (herd_run),
+//               the Storm Walker's fall; the third act's score
 //
 // What a chapter's job tells the game (its onEvent: mares.ts, move-up.ts, ...) is heard through JOB_SOUND; an
 // enemy's cue (ai/*.ts w.cue) through cueSound, which combat.ts plays; a body's voice through opening-sound.ts VOICE.
@@ -22,6 +25,8 @@ import type { UpEvent } from '../game/move-up.ts';
 export const ACTS: Partial<Record<ScoreTheme, readonly string[]>> = {
   // 5 The Lotus Ride, 6 Wings Over the Field, 7 Riders in Red, 8 When the Stones Wake
   signs: ['mq_courier', 'mq_eagle', 'ch7_mares', 'mq_stones'],
+  // 9 Feast of Four Roads, 10 The Host on the Ridge, 11 The Verse No One Sings, 12 Tengri's Table (order 7.9a)
+  seals: ['ch9_feast', 'mq_riders', 'ch11_verse', 'mq_storm'],
 };
 
 /**
@@ -103,6 +108,38 @@ export const JOB_SOUND: Record<string, Record<string, ActSoundDef>> = {
     arrived: { sfx: 'sheep_bleat', vol: 0.5 },
     done: { stinger: 'discover' },
   },
+  // ---- the seals (order 7.9a)
+  feast: {
+    // chapter 9, Feast of Four Roads (feast.ts): the knots tied and sent out by the four roads
+    knots: { sfx: 'ribbon_tie', vol: 1 },
+    yield: { sfx: 'crowd_cheer', vol: 0.9 },
+    match: { sfx: 'whistle', vol: 1 },
+    // the Host off the ridge and through the game (the game plays the dusk stinger with it)
+    host: { sfx: 'ghost_wail', vol: 1 },
+    bolt: { sfx: 'horse_rear', vol: 1 },
+    round: { sfx: 'snort', vol: 1 },
+    spent: { sfx: 'horse_gallop_breath', vol: 1 },
+  },
+  ridge: {
+    // chapter 10, The Host on the Ridge (host-ridge.ts, staged by seals-job.ts): the file of the dead going by
+    beside: { sfx: 'ghost_gallop_far', vol: 1 },
+    near: { sfx: 'snort', vol: 0.9 },
+    turn: { sfx: 'ghost_wail', vol: 1 },
+    fight: { sfx: 'ghost_wail', vol: 0.8 },
+  },
+  verse: {
+    // chapter 11, The Verse No One Sings (verse.ts): Saule at your side by night, the outriders, the gust at the
+    // fall, the verse read and sung
+    escort: { sfx: 'man_greet', vol: 0.8 },
+    setoff: { sfx: 'whinny_far', vol: 0.8 },
+    outriders: { sfx: 'ghost_wail', vol: 1 },
+    thrown: { sfx: 'man_fall', vol: 1 },
+    across: { sfx: 'splash', vol: 0.8 },
+    climb: { sfx: 'splash_big', vol: 0.6 },
+    parted: { sfx: 'splash', vol: 0.7 },
+    read: { sfx: 'pickup_rare', vol: 0.9 },
+    sung: { sfx: 'saule_verse', vol: 1 },
+  },
   // ---- the gold (stage 8; endgame-job.ts hands each job's events over). A beat's name is said as it begins;
   // 'done:<what>' as a beat is done. The stingers endgame-job.ts already plays with a banner are not doubled here.
   gold: {
@@ -182,6 +219,32 @@ export const COLUMN = {
   near: 120,
 };
 
+/**
+ * The third act's running sounds (order 7.9a): the Host heard riding, a far gallop of the dead from the nearest of
+ * its riders on their horses; and sixty horses at a run, the wild herd's hoof thunder (the `herd_run` loop), from as
+ * many as gallop or canter near the rider, full at sixty (as herd-run.ts RUN counts them).
+ */
+export const SEALS_RUN = {
+  /** seconds between the Host's far gallops, and how near (m) one of its riders is heard from */
+  gallop: 6,
+  near: 220,
+  /** a horse of the herd at this gait or more runs; within `herdNear` m (each way) of the rider; full at `full` */
+  gait: 2.5,
+  herdNear: 150,
+  full: 60,
+};
+
+/** The wild herd's hoof thunder at (x, z), 0..1 (the `herd_run` loop's level). Index 0 is the wild stallion. */
+export function herdThunder(h: { n: number; x: ArrayLike<number>; z: ArrayLike<number>; gait: ArrayLike<number>; active: ArrayLike<number> }, x: number, z: number): number {
+  let n = 0;
+  for (let i = 0; i < h.n; i++) {
+    if (!h.active[i] || h.gait[i] < SEALS_RUN.gait) continue;
+    if (Math.abs(h.x[i] - x) > SEALS_RUN.herdNear || Math.abs(h.z[i] - z) > SEALS_RUN.herdNear) continue;
+    n++;
+  }
+  return Math.min(1, n / SEALS_RUN.full);
+}
+
 /** The move as ColumnSound reads it (move-up.ts MoveUp). */
 export interface Column {
   done: boolean;
@@ -214,6 +277,29 @@ export class ActSound {
     }
     if (s.stinger) this.audio.stinger(s.stinger);
     this.log.push([job, name, s.stinger ?? s.sfx ?? '']);
+  }
+
+  private hostT = 1;
+
+  /** The Host riding, each frame: its riders on their horses (x, y, z); a far gallop now and then from the nearest. */
+  host(dt: number, riders: ReadonlyArray<{ x: number; y: number; z: number }>, lx: number, lz: number): void {
+    let best: { x: number; y: number; z: number } | null = null;
+    let bd = SEALS_RUN.near;
+    for (const r of riders) {
+      const d = Math.hypot(r.x - lx, r.z - lz);
+      if (d < bd) {
+        bd = d;
+        best = r;
+      }
+    }
+    if (!best) {
+      this.hostT = Math.min(this.hostT, 1);
+      return;
+    }
+    if ((this.hostT -= dt) > 0) return;
+    this.hostT += SEALS_RUN.gallop;
+    this.audio.play('ghost_gallop_far', { x: best.x, y: best.y + 1.4, z: best.z, vol: 1 });
+    this.log.push(['host', 'gallop', 'ghost_gallop_far']);
   }
 
   /** The moving camp, each frame (null when no move is on): its loads, its camels, its riders, at the nearest load. */
