@@ -16,8 +16,7 @@ Each done order's command and last line is in its merge commit.
 - 1.3 lens: FAILs "a talk under cover [A6]".
 - 1.4, 1.4b swarm: seeds repeat (seed 3 twice "pass, 1427.57 game s").
 - 1.5 noticing: "PASS ... 12 noticed". 1.6 turntable, motion: slide test "6 cm measures 6.00 cm".
-- 1.7 replay: play --times 3 "worst 0.000 m ... events the same: 186".
-- 1.8 fixtures: "PASS 42 of 42 door", "23 of 23 save" (1 V1 red).
+- 1.7 replay: "worst 0.000 m". 1.8 fixtures: "PASS 42 of 42 door", "23 of 23 save" (1 V1 red).
 - 1.10 listening: "listen: PASS all 150 heard over -60 dBFS".
 - 0.9 captures, reviews: 8 filed, controls passed; 0.9-FAULTS.md (232).
 - 1.9 clips: lead ran stones-wake, "PASS 1 of 1 clip on the control".
@@ -40,7 +39,8 @@ Each done order's command and last line is in its merge commit.
 - Provisional, Jake may switch: 0.6 hand P; 2.12 screen 2 Brass.
 - 2.2 ford, fold, wolf's grass on main: ford 0.28 m, sheep walks to
   the gate, scan 0 traps; gate (7), quick swarm 5/5 at 06db90f.
-- 2.3 the job (build lane, Fable).
+- 2.3 the job on main: 7.4's 4 tests, bot 12/12 from two approaches
+  with a breakaway back; 43/43 fixtures; quick swarm 5/5 at ee05dd6.
 
 ## Next
 
