@@ -4,10 +4,16 @@
 // sized, coloured and bent in the vertex shader from the shared zone maps, so
 // the meadow under your boots is the same meadow painted on the far hill:
 // same colour, same wind gust rolling through both.
+//
+// The grass pass (docs/REMASTER-ZONE.md, thing 2): the meadow is lit by the light that shades by the normal
+// (docs/look/LIGHT.md) as a soft, thin mass, dark down in the sward and light at the tips, each clump its own hue
+// between yellow-green and blue-green, a few blades gone to straw, tussocks of different heights; and its flowers
+// stand in drifts of one kind, each a head on a stalk. `?hand=plain` keeps the plain look's grass, for the bench.
 
 import * as THREE from 'three';
-import { GLSL_COMMON, GLSL_GROUND, GLSL_HEIGHT, globalUniforms } from '../gfx/globals.ts';
-import { HAND, HAND_GRASS_BLADE, HAND_GRASS_FRAG, HAND_GRASS_PARS, HAND_GRASS_SEED_FRAG, HAND_GRASS_SHAPE, HAND_GRASS_SHOW, HAND_GRASS_VERT, handGrass } from '../gfx/hand.ts';
+import { GLSL_COMMON, GLSL_GROUND, GLSL_HEIGHT, GLSL_LIGHT, globalUniforms } from '../gfx/globals.ts';
+import { FORD } from './layout.ts';
+import { HAND, PRESS_GLSL } from '../gfx/hand.ts';
 import { makeRng } from '../core/math.ts';
 import type { Quality } from '../core/engine.ts';
 import type { Zone } from './layout.ts';
@@ -34,6 +40,240 @@ const BLADE = /* glsl */ `
     p.xz += bend * hgt * curve;
     p.y += hgt * (t - 0.28 * blen * blen * curve);`;
 
+const on = (x: string): string => (HAND ? x : '');
+
+/** Before the vertex shader's main. */
+const G_PARS = on(/* glsl */ `
+uniform sampler2D uTreeShadeTex;
+${PRESS_GLSL}
+varying vec4 vLeaf;     // the normal the light sees (xyz); w: the blade's occlusion, or a flower's strip over its head
+`);
+
+/**
+ * Once a blade or a flower is known to show: flowers stand in drifts, where the tall grass is most of the flowers'
+ * places are stalks gone to seed, the grass comes out low over a verge, and the drove way to the ford is trodden bare.
+ */
+const G_SHOW = on(/* glsl */ `
+  float seedK = 0.0;
+  // a flower shows in a drift: a slow noise gathers them, thick in a drift's heart with a few strays between, where
+  // the flower map lets them grow and on any meadow besides
+  // (a drift is a cell of a coarse grid, its edge wandering: one kind of flower to a drift, a drift's heart thick)
+  vec2 dq = xz / 11.0 + (textureLod(uNoiseTex, xz * 0.021 + 0.3, 0.0).rg - 0.5) * 1.3;
+  vec2 dc = floor(dq);
+  float driftR = length(fract(dq) - 0.5 - (vec2(hash12(dc), hash12(dc + 7.1)) - 0.5) * 0.4);
+  float driftOn = step(0.3, hash12(dc + 3.3));
+  float driftK = driftOn * smoothstep(0.48, 0.14, driftR + (textureLod(uNoiseTex, xz * 0.19, 0.0).b - 0.5) * 0.2);
+  if (kind > 0.5) show = step(r1, (0.35 + flowerMask) * mix(0.025, 1.2, driftK)) * step(0.45, coverP);
+  // (one place in three of the flowers', so a few stalks stand over the fans)
+  if (kind > 0.5 && m2.r > 0.55 && fract(r1 * 31.7) < 0.35) {
+    seedK = 1.0;
+    show = step(r1 * 0.3 + 0.36, coverP);
+  }
+  // the grass comes out over a verge's lip: low blades stand where the cover is thinner, so the edge of a road is
+  // fans lying over the earth
+  if (kind < 0.5) show = step(r1 * 0.3 + 0.19, coverP);
+  show *= step(abs(xz.x), 306.0) * step(abs(xz.y), 306.0);
+  // the drove way to the ford is trodden bare down its middle, along a line that wanders (the ground paints the
+  // earth there). Nothing stands on it, and the fans beside it stand low
+  float droveLow = 1.0;
+  if (xz.y > ${FORD.south.toFixed(1)} && xz.y < 216.0 && abs(xz.x - (${(FORD.x - 0.45).toFixed(2)})) < 3.2) {
+    float droveK = smoothstep(216.0, 208.0, xz.y);
+    float droveD = abs(xz.x - (${(FORD.x - 0.45).toFixed(2)}) + (textureLod(uNoiseTex, xz * 0.031 + 0.4, 2.0).r - 0.5) * 2.2) - mix(0.12, 0.62, smoothstep(0.34, 0.66, textureLod(uNoiseTex, vec2(xz.y * 0.023, 0.37), 3.0).g)) * smoothstep(216.0, 208.0, xz.y);
+    show *= step(0.0, droveD + (r1 - 0.5) * 0.24);
+    droveLow = mix(1.0, mix(0.45, 1.0, smoothstep(0.0, 0.8, droveD)), droveK);
+  }
+`);
+
+/**
+ * Once the wind's lean is worked out and before the feet part it: a clump takes the wind as one, the sward stands in
+ * tussocks and drifts of different heights, and grass that was trodden lies the way the thing that trod it went.
+ */
+const G_SHAPE = on(/* glsl */ `
+  {
+    // the clump's own lean (r2 is the clump's number), each blade splayed a little from it, and the wind over both:
+    // a gust lays the whole clump over, so the front is a wave you can watch cross the grass
+    // (rnd is the way from the clump's heart to this blade's root, and outK how far out it stands)
+    vec2 cl = vec2(cos(r2 * 43.0), sin(r2 * 43.0));
+    float outK = fract(r1 * 9.7);
+    // (no blade splays against the wind: a fan opens across it and down it)
+    vec2 wdir = normalize(uWind.xy + vec2(1e-4));
+    vec2 splay = rnd * (0.12 + outK * 0.4) * mix(1.0, 0.62, tall);
+    splay -= wdir * min(0.0, dot(splay, wdir)) * 0.85;
+    bend = uWind.xy * min((0.7 + gust * 1.3) * level + flutter * 0.06 * level, 1.0) + cl * mix(0.18, 0.08, tall) + splay;
+    // its blades are not one height: the outer ones are long and lie over, the heart stands shorter (in tall grass
+    // the outer ones are low and arc out under the heart's)
+    hgt *= mix(0.68 + outK * 0.64, 1.16 - outK * 0.46, tall);
+    // at a verge the grass is low: it comes up to its height over the first of its cover
+    hgt *= mix(0.3, 1.0, smoothstep(0.3, 0.94, coverP));
+    // the sward stands in tussocks a pace or two across, each its own height, and in drifts a stone's throw across
+    // with hollows between, where what lies behind shows over the tips
+    hgt *= mix(0.55, 1.45, smoothstep(0.2, 0.8, texture2D(uNoiseTex, xz * 0.29 + 0.53).b));
+    hgt *= mix(0.5, 1.0, smoothstep(0.34, 0.54, texture2D(uNoiseTex, xz * 0.047 + 0.19).g));
+    // drawn wider with distance, so far off a clump is still one mark; near the lens a blade is a leaf's width
+    wid *= (1.0 + dist * 0.022) * mix(1.0, 0.62, tall) * mix(0.6, 1.0, smoothstep(0.6, 3.5, dist));
+    // most blades are fine, a few are broad leaves
+    float wk = fract(r1 * 5.7);
+    wid *= mix(0.65, 1.6, wk * wk * wk);
+    hgt *= droveLow;
+    vec3 pr = pressAt(xz);
+    hgt *= 1.0 - pr.z * 0.5;
+    bend = mix(bend, pr.xy * 1.5 + cl * 0.45, pr.z);
+  }
+`);
+
+/**
+ * A blade: narrow at the root, widest a third of the way up, drawn out to a point, bent over the way it leans in an
+ * arc, so a clump is a fan and not a row of spikes.
+ */
+const G_BLADE = /* glsl */ `
+    float taper = (0.03 + 0.97 * smoothstep(0.0, 0.3, t)) * (1.0 - pow(smoothstep(0.4, 1.0, t), 1.5));
+    p.xz += right * side * wid * taper;
+    // (a leaf leaves its root steeply and bows over at its top, and a fan's outer leaves bow lower than its heart's)
+    float outB = fract(r1 * 9.7);
+    p.xz += bend * hgt * pow(t, mix(1.7, 2.3, outB)) * (1.0 + 0.28 * outB);
+    p.y += hgt * (t - 0.5 * min(blen * blen, 1.5) * t * t - 0.2 * outB * t * t * t);`;
+
+/** After the blade's colours are set: the clump's colour, the light's normal, the sward's depth, flowers and seeds. */
+const G_VERT = on(/* glsl */ `
+  {
+    // past the shadow map's reach a blade is in a standing tree's shade or out of it, whole (flora.ts's far tier)
+    float shFar = smoothstep(uShadowParams.y, uShadowParams.z, length(root.xz - uCamPos.xz));
+    if (shFar > 0.0) vInfo.z *= 1.0 - shFar * step(0.4, textureLod(uTreeShadeTex, worldUv(root.xz), 1.0).r);
+  }
+  {
+    // the ground's own green, then each clump its own hue, from yellow-green to blue-green, and its own value; a few
+    // blades gone to straw, more in the tall grass and on the dry turf; the tip lighter and warmer than the root
+    float hj = fract(r2 * 7.31);
+    vec3 g = grassColor(xz, m2, m3, nn);
+    // (quieter than the ground's paint: the rich colour is the sun's on it, not its own)
+    g = mix(g, vec3(luma(g)), 0.18) * 0.86;
+    g *= mix(vec3(1.1, 1.02, 0.74), vec3(0.84, 0.98, 1.1), hj) * (0.7 + r2 * 0.42);
+    float dryP = 0.03 + 0.14 * tall + 0.1 * m3.b + 0.08 * (1.0 - coverP);
+    float dry = step(1.0 - dryP, fract(r1 * 17.3 + r2 * 3.7));
+    vec3 straw = mix(hex(146., 140., 80.), hex(192., 180., 112.), fract(r1 * 5.1));
+    vCol = mix(g, straw * 0.75, dry);
+    vTip = mix(g * vec3(1.3, 1.24, 0.92) + vec3(0.02, 0.02, 0.0), straw, max(dry, tall * 0.4 * fract(r1 * 3.3)));
+    vFl = vec3(0.0, 0.0, side * 0.45);
+    // the normal the light sees: the blade's own facing leant well over toward the ground's, so the meadow is lit as
+    // one soft mass and not as a field of tilted cards
+    vec3 fN = vec3(face.x, 0.0, face.y);
+    vLeaf.xyz = normalize(gN * 0.75 + fN * 0.4 - vec3(bend.x, 0.0, bend.y) * 0.15);
+    // down in the sward a blade is shut in by its neighbours: darker at the root, and darker where the grass is thick
+    vLeaf.w = mix(0.22 + 0.3 * (1.0 - coverP), 1.0, smoothstep(0.0, 0.85, t));
+    if (kind > 0.5 && seedK < 0.5) {
+      // a flower: a head on a stalk that stands a little over the grass round it and nods with the wind. Most of a
+      // drift is one kind (a slow noise picks it), with a stray of another here and there
+      float sp = fract(hash12(dc + 11.7) + step(0.9, fract(r1 * 23.1)) * 0.37 + step(driftK, 0.01) * fract(r1 * 7.9));
+      vec3 fc = hex(236., 190., 36.);                                // buttercup
+      fc = mix(fc, hex(128., 92., 196.), step(0.24, sp));          // cranesbill
+      fc = mix(fc, hex(236., 232., 222.), step(0.44, sp));         // a white aster
+      fc = mix(fc, hex(206., 54., 40.), step(0.62, sp));           // poppy
+      fc = mix(fc, hex(78., 116., 214.), step(0.72, sp));          // gentian blue
+      fc = mix(fc, hex(204., 108., 164.), step(0.86, sp));         // lousewort pink
+      float fH = hgt * 1.08 + 0.04;
+      float hw = (0.026 + r2 * 0.022) * mix(1.0, 1.5, step(0.62, sp) * step(sp, 0.72)) * (1.0 + dist * 0.028) * step(0.001, vis);
+      vec3 topP = root + vec3(bend.x, 0.0, bend.y) * fH * 0.4 + vec3(0.0, fH * (1.0 - 0.15 * min(blen * blen, 1.0)) + hw, 0.0);
+      p = mix(root, topP, aVert.y) + vec3(right.x, 0.0, right.y) * side * hw;
+      vWorld = p;
+      vFl = vec3(side, aVert.y, 1.0 + sp * 0.999);
+      vCol = fc * (0.85 + r2 * 0.3);
+      vTip = g * 0.8;
+      vLeaf.w = length(topP - root) / max(hw, 1e-4);
+    }
+    if (seedK > 0.5) {
+      // a stalk gone to seed: it stands a little over the blades and bows the way they lean; the four corners are its
+      // foot and its tip, and the fragment cuts the stalk and the head out of that strip
+      float sH = mix(0.42, 1.2, m2.r) * (1.02 + r2 * 0.3) * vis;
+      sH *= max(smoothstep(0.45, 1.5, length(xz - uCamPos.xz)), smoothstep(sH + 0.25, sH + 0.9, uCamPos.y - gy));
+      vec3 tipP = root + vec3(bend.x, 0.0, bend.y) * sH * 0.5 + vec3(0.0, sH * (1.0 - 0.2 * min(blen * blen, 1.0)), 0.0);
+      float hw = (0.027 + r2 * 0.018) * 5.4 * (1.0 + dist * 0.035) * step(0.001, vis);
+      p = mix(root, tipP, aVert.y) + vec3(right.x, 0.0, right.y) * side * hw;
+      vWorld = p;
+      vFl = vec3(side, aVert.y, 3.0 + r1);
+      vCol = g * vec3(1.1, 1.05, 0.8);
+      vTip = mix(hex(176., 164., 104.), hex(150., 128., 84.), step(0.5, fract(r1 * 3.7)));
+      vLeaf.w = mix(0.45, 1.0, aVert.y);
+    }
+  }
+`);
+
+/** The grass's fragment on the light: a blade, a flower on its stalk, or a stalk gone to seed. */
+const G_FRAG = /* glsl */ `
+${GLSL_COMMON}
+${GLSL_LIGHT}
+uniform highp sampler2DShadow uShadowMap;
+uniform vec4 uShadowParams;
+varying vec3 vCol;
+varying vec3 vTip;
+varying vec4 vInfo;     // t, lit, cloud, gust
+varying vec3 vShadowCoord;
+varying vec3 vWorld;
+varying vec3 vFl;       // a blade: (0, 0, across); a flower: (across, up, 1 + its kind); a seed stalk: (across, up, 3 + r)
+varying vec4 vLeaf;
+void main() {
+  float t = vInfo.x;
+  vec3 alb = mix(vCol, vTip, smoothstep(0.1, 1.0, t));
+  float ao = vLeaf.w;
+  float thin = 0.7;
+  float sheen = 0.2;
+  if (vFl.z > 2.5) {
+    // a stalk gone to seed: it bows over from its foot, and the head hangs from the bowed tip, stepped (spikelets)
+    float way = fract(vFl.z * 7.0) < 0.5 ? -1.0 : 1.0;
+    float x = vFl.x * way;
+    float y = vFl.y;
+    float nod = smoothstep(0.35, 1.0, y);
+    float sc = -0.75 + 0.2 * y + 0.6 * nod * nod;
+    bool stalk = y < 0.945 && abs(x - sc) * 5.4 < 0.13;
+    float u = (0.945 - y) / 0.15;
+    float dx = x - (0.01 + 0.44 * pow(saturate(u), 0.7));
+    float outer = 0.1 * (1.0 - 0.27 * floor(saturate(u) * 2.999)) * (1.0 - smoothstep(0.86, 1.0, u)) * smoothstep(-0.02, 0.1, u) + 0.02;
+    bool head = u > 0.0 && u < 1.0 && dx < outer && dx > -(0.04 + 0.05 * (1.0 - u));
+    if (!stalk && !head) discard;
+    alb = head ? vTip * (0.86 + 0.14 * step(0.05, dx)) : vCol;
+    sheen = head ? 0.5 : 0.2;
+  } else if (vFl.z > 0.5) {
+    // a flower: its head at the top of the strip, round in the world, its petals by its kind; its stalk below
+    float A = vLeaf.w;
+    float yc = 1.0 - 1.0 / A;
+    vec2 d = vec2(vFl.x, (vFl.y - yc) * A);
+    float r = length(d);
+    float sp = vFl.z - 1.0;
+    float petals = sp < 0.44 ? 5.0 : (sp < 0.62 ? 13.0 : (sp < 0.72 ? 4.0 : (sp < 0.86 ? 5.0 : 3.0)));
+    float a = atan(d.y, d.x) + sp * 40.0;
+    float rim = mix(0.5, 1.0, pow(abs(cos(a * petals * 0.5)), sp < 0.62 && sp >= 0.44 ? 0.6 : 2.0));
+    bool head = r < rim * 0.98;
+    bool stalk = vFl.y < yc && abs(vFl.x) < 0.14;
+    if (!head && !stalk) discard;
+    if (head) {
+      vec3 eye = sp >= 0.62 && sp < 0.72 ? vec3(0.05, 0.04, 0.03) : vec3(0.9, 0.62, 0.08);
+      alb = mix(eye, vCol * (0.78 + 0.3 * r), smoothstep(0.22, 0.32, r));
+      ao = 1.0;
+      thin = 0.5;
+    } else {
+      alb = vTip;
+      ao = mix(0.3, 1.0, vFl.y);
+    }
+  }
+  float sh = 1.0;
+  vec3 sp3 = vShadowCoord;
+  if (sp3.x > 0.0 && sp3.x < 1.0 && sp3.y > 0.0 && sp3.y < 1.0 && sp3.z < 1.0) {
+    float fade = smoothstep(uShadowParams.y, uShadowParams.z, length(vWorld.xz - uCamPos.xz));
+    sh = mix(texture(uShadowMap, vec3(sp3.xy, sp3.z - 0.0035)), 1.0, fade);
+  }
+  Surface s = surface(alb, normalize(vLeaf.xyz));
+  s.rough = 0.6;
+  s.wrap = 0.6;
+  s.thin = thin;
+  s.sheen = sheen;
+  s.ao = ao;
+  // the sun reaches down into the sward only part of the way: its neighbours shade a blade's foot
+  s.shadow = sh * vInfo.z * mix(0.5, 1.0, smoothstep(0.05, 0.8, t));
+  vec3 col = lightSurface(s, vWorld);
+  // a gust lays the blades over and their sides catch the sun: a band of light you watch travel across the valley
+  col += alb * uSunColor * (smoothstep(0.35, 0.9, vInfo.w) * t * t * 0.28 * lightKey(s) * windLevel(uWind.z));
+  gl_FragColor = vec4(applyHaze(col, vWorld), 1.0);
+}`;
+
 const VERT = /* glsl */ `
 ${GLSL_COMMON}
 ${GLSL_HEIGHT}
@@ -56,7 +296,7 @@ varying vec3 vWorld;
 varying vec3 vFl;       // flower head: the corner (-1..1) and 1 + a random turn; 0 on a blade
 
 mat2 rot(float a) { float c = cos(a), s = sin(a); return mat2(c, -s, s, c); }
-${HAND_GRASS_PARS}
+${G_PARS}
 void main() {
   vec2 xz = aTile.xy + aBlade.xy;
   float r1 = aBlade.z;
@@ -93,7 +333,7 @@ void main() {
   float patchN = texture2D(uNoiseTex, xz * 0.085).r * 0.6 + texture2D(uNoiseTex, xz * 0.27 + 0.37).g * 0.4;
   float coverP = cover + (patchN - 0.5) * 1.5 * (1.0 - abs(cover * 2.0 - 1.0));
   float show = kind > 0.5 ? step(r1 * 0.92 + 0.04, flowerMask) : step(r1 * 0.3 + 0.36, coverP);
-  show *= step(abs(xz.x), 306.0) * step(abs(xz.y), 306.0);${HAND_GRASS_SHOW}
+  show *= step(abs(xz.x), 306.0) * step(abs(xz.y), 306.0);${G_SHOW}
   vis *= show;
 
   // height by biome
@@ -120,7 +360,7 @@ void main() {
   float flutter = sin(uTime * (2.6 + r1 * 2.4) + r1 * 37.0 + xz.x * 0.7) * 0.5 + 0.5;
   float lean = (0.1 + gust * 0.62 + flutter * 0.09) * level + r2 * 0.12;
   vec2 bend = uWind.xy * lean + rnd * 0.12;
-${HAND_GRASS_SHAPE}
+${G_SHAPE}
   // things walking through push the grass aside and press it down
   float press = 0.0;
   for (int i = 0; i < 4; i++) {
@@ -149,7 +389,7 @@ ${HAND_GRASS_SHAPE}
     t = 1.0;
   } else {
     vFl = vec3(0.0);
-${HAND ? HAND_GRASS_BLADE : BLADE}
+${HAND ? G_BLADE : BLADE}
     // lay blades back along the slope a little so hillsides look combed
     p.xz += gN.xz * hgt * t * 0.35;
   }
@@ -180,7 +420,7 @@ ${HAND ? HAND_GRASS_BLADE : BLADE}
   vInfo = vec4(t, lit, cloudShadow(root), gust);
   vec4 sc = uShadowMatrix * vec4(root + vec3(0.0, hgt * 0.5, 0.0), 1.0);
   vShadowCoord = sc.xyz;
-  vWorld = p;${HAND_GRASS_VERT}
+  vWorld = p;${G_VERT}
   gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);
 }`;
 
@@ -196,7 +436,7 @@ varying vec3 vWorld;
 varying vec3 vFl;       // flower head: the corner (-1..1) and 1 + a random turn; 0 on a blade
 void main() {
   float t = vInfo.x;
-  vec3 alb = mix(vCol * 0.74, vTip, smoothstep(0.0, 1.0, t));${HAND_GRASS_SEED_FRAG}
+  vec3 alb = mix(vCol * 0.74, vTip, smoothstep(0.0, 1.0, t));
   if (vFl.z > 0.5 && vFl.z < 2.5) {
     // a flower, not a scrap of paper: five petals round an eye
     float fr = length(vFl.xy);
@@ -221,7 +461,7 @@ void main() {
   // gust sheen: the bright band you watch travel across the valley
   col += alb * uSunColor * vInfo.w * t * t * 0.42 * shadow * windLevel(uWind.z);
   col += alb * fireLight(vWorld, vec3(0.0, 1.0, 0.0), 1.0) * mix(0.35, 0.62, t);
-  col += alb * vec3(0.75, 0.82, 1.0) * uWeather.y * 2.0;${HAND_GRASS_FRAG}
+  col += alb * vec3(0.75, 0.82, 1.0) * uWeather.y * 2.0;
   gl_FragColor = vec4(applyHaze(col, vWorld), 1.0);
 }`;
 
@@ -325,6 +565,16 @@ interface Ring {
   span: number; // tiles each side
 }
 
+/**
+ * The rings under the light: fine blades thick inside 11 m, then a card a clump to 60 m (hand.ts's handGrass tells
+ * the ground so: past it the ground's own swaths). The flowers are thick enough that a drift is a
+ * drift. The phone takes the tier's share of each (Quality.grass).
+ */
+const GRASS_LODS: Lod[] = [
+  { tile: 4, density: 150, segs: 4, width: 0.012, fadeIn: [-2, -1], fadeOut: [7, 11], flowers: 7, clump: [8, 14], spread: 0.15 },
+  { tile: 10, span: 6, density: 22, segs: 2, width: 0.03, fadeIn: [6, 10.5], fadeOut: [44, 60], flowers: 2.2, clump: [5, 9], spread: 0.22 },
+];
+
 export class Grass {
   readonly group = new THREE.Group();
   private rings: Ring[] = [];
@@ -336,7 +586,9 @@ export class Grass {
   constructor(zone: Zone, q: Quality) {
     this.zone = zone;
     const R = q.grassRange;
-    const lods: Lod[] = handGrass()?.lods ?? [
+    // the rings under the light: blades inside 11 m, then one card a clump to the grass's range (hand.ts's handGrass
+    // gives it; past it the ground's own swaths); the flowers thick enough that a drift is a drift
+    const lods: Lod[] = (HAND ? GRASS_LODS : null) ?? [
       { tile: 8, density: 105, segs: 2, width: 0.0125, fadeIn: [-2, -1], fadeOut: [13, 22], flowers: 2.6 },
       { tile: 20, density: 17, segs: 1, width: 0.034, fadeIn: [10, 20], fadeOut: [42, 58], flowers: 1.1 },
       { tile: R / 3, density: 2.4, segs: 1, width: 0.12, fadeIn: [38, 58], fadeOut: [R * 0.72, R], flowers: 0 },
@@ -355,7 +607,7 @@ export class Grass {
           uWidth: { value: lod.width },
         },
         vertexShader: VERT,
-        fragmentShader: FRAG,
+        fragmentShader: HAND ? G_FRAG : FRAG,
         side: THREE.DoubleSide,
       });
       const mesh = new THREE.Mesh(geo, mat);

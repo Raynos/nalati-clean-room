@@ -14,6 +14,7 @@ import { Press } from './press.ts';
 import { HAND } from '../gfx/hand.ts';
 import { loadRockKit } from './rocks.ts';
 import { loadCampKit } from './camp-kit.ts';
+import { Bushes, loadBushKit } from './bushes.ts';
 
 export class World {
   readonly zone: Zone;
@@ -22,6 +23,7 @@ export class World {
   readonly water: WaterBuild;
   readonly flora: Flora;
   readonly props: Props;
+  readonly bushes: Bushes;
   readonly terrain: ReturnType<typeof buildTerrain>;
   private surf: SurfaceSample = newSurface();
   private pushN = 0;
@@ -42,6 +44,9 @@ export class World {
     engine.scene.add(this.flora.group);
     this.props = new Props(zone, engine);
     engine.scene.add(this.props.group);
+    // the bushes and the wood's floor, clear of the trunks (src/world/bushes.ts)
+    this.bushes = new Bushes(zone, engine, this.flora.placed);
+    engine.scene.add(this.bushes.group);
   }
 
   /** Hide everything above ground while the rider is in the barrow. */
@@ -53,6 +58,7 @@ export class World {
     this.water.group.visible = on;
     this.flora.group.visible = on;
     this.props.group.visible = on;
+    this.bushes.group.visible = on;
   }
 
   /** Height you can stand on: the terrain, or a deck above it (the bridge). */
@@ -73,6 +79,8 @@ export class World {
     const rocks = loadRockKit();
     // and the camp's built things (src/world/camp-kit.ts)
     const camp = loadCampKit();
+    // and the bushes (src/world/bushes.ts)
+    const bushes = loadBushKit();
     let i = 0;
     for (const _ of bakeMaps(zone)) {
       onProgress?.(Math.min(0.9, ++i * 0.1));
@@ -80,6 +88,7 @@ export class World {
     }
     await rocks;
     await camp;
+    await bushes;
     return new World(engine, zone);
   }
 
@@ -109,6 +118,7 @@ export class World {
     this.grass.update(cam);
     this.pressed?.update(dt, cam.position.x, cam.position.z);
     this.flora.update(cam.position);
+    this.bushes.update(cam);
     this.props.update(dt);
     for (let i = this.pushN; i < 4; i++) (G.uPushers.value[i] as THREE.Vector4).set(0, -9999, 0, 0.001);
     this.pushN = 0;
