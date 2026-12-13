@@ -4345,3 +4345,17 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
     one shared score.
   - Checks: seals-sound 7, signs 7, gold 3, opening 10; tsc 0; listen
     gate PASS, 186 heard, peak -1.8 dBFS. Gate owed.
+- 2026-12-13 · graphics lane · What your yurt holds, pass 1 (5.8a; a43eddc).
+  - The yurt has no inside to walk into, so what it holds stands
+    outside it: a red chest banded in brass left of the door (a felt
+    bundle on its lid past six kinds of thing), a rack right of the
+    door with each tack id of the rack hung in its look's colours, and
+    each trophy of the wall on the felt either side of the door (pelt,
+    tusks, standard, or a thing on a board), by the item's icon.
+  - src/play/home-view.ts `furnish`: one draw, no shadow, rebuilt when
+    the rack, wall, chest or place changes. Read from the save, so it
+    shows after a reload.
+  - Board: docs/look/zone/home2/board.jpg.
+  - Not done: a real inside; the struck yurt's roll behind the saddle;
+    the forms are plain and built in code, not in Blender; pitched in
+    tall grass the chest's foot is hidden; phone cost not measured.
