@@ -33,8 +33,8 @@ SKELETON = dict(
         dict(name='neck2', parent='neck1', head=[0, 0.785, 0.48]),
         dict(name='head', parent='neck2', head=[0, 0.85, 0.575]),
         dict(name='jaw', parent='head', head=[0, 0.800, 0.625]),
-        dict(name='ear_L', parent='head', head=[0.05, 0.925, 0.605]),
-        dict(name='ear_R', parent='head', head=[-0.05, 0.925, 0.605]),
+        dict(name='ear_L', parent='head', head=[0.05, 0.938, 0.605]),
+        dict(name='ear_R', parent='head', head=[-0.05, 0.938, 0.605]),
         dict(name='blade_L', parent='spine3', head=[0.06, 0.765, 0.25]),
         dict(name='blade_R', parent='spine3', head=[-0.06, 0.765, 0.25]),
         dict(name='tail1', parent='spine1', head=[0, 0.725, -0.335]),
@@ -61,7 +61,7 @@ SKELETON = dict(
         dict(name='foot_h_R', parent='cannon_h_R', head=[-0.090, 0.050, -0.300]),
     ],
     # a bone with no child ends here
-    tails=dict(tail4=[0, 0.255, -0.43], jaw=[0, 0.765, 0.85], head=[0, 0.80, 0.87], ear_L=[0.075, 1.04, 0.60], ear_R=[-0.075, 1.04, 0.60],
+    tails=dict(tail4=[0, 0.255, -0.43], jaw=[0, 0.765, 0.85], head=[0, 0.80, 0.87], ear_L=[0.075, 1.052, 0.60], ear_R=[-0.075, 1.052, 0.60],
                blade_L=[0.085, 0.60, 0.36], blade_R=[-0.085, 0.60, 0.36],
                foot_f_L=[0.085, 0.012, 0.36], foot_f_R=[-0.085, 0.012, 0.36], foot_h_L=[0.09, 0.012, -0.245], foot_h_R=[-0.09, 0.012, -0.245]),
     marks=dict(
@@ -87,12 +87,15 @@ HULL = [
     ((0.835, 0.432), (0.515, 0.468), 0.104, 0.48, 1.9, 2.0),
     ((0.875, 0.492), (0.590, 0.522), 0.096, 0.48, 1.9, 2.0),
     # the head
-    ((0.914, 0.556), (0.685, 0.582), 0.085, 0.55, 2.0, 2.0),     # 12: the back of the skull; the ear stands on the next span
-    ((0.926, 0.632), (0.720, 0.650), 0.089, 0.52, 2.3, 2.1),     # 13: the cheek bones at their widest
-    ((0.912, 0.700), (0.750, 0.700), 0.071, 0.56, 2.4, 2.4),     # 14: the eyes; the mouth's corner is under them
-    ((0.862, 0.752), (0.776, 0.746), 0.051, 0.50, 2.4, 3.4),     # 15: the stop: the muzzle begins
-    ((0.846, 0.806), (0.778, 0.804), 0.042, 0.48, 2.4, 3.4),
-    ((0.828, 0.856), (0.785, 0.854), 0.033, 0.45, 2.4, 3.0),     # the nose: a cap closes it
+    # A wolf's head is a wedge: deep and broad at the cheeks, the forehead falling to the stop before the eyes, and
+    # from there a muzzle half as deep that narrows all the way to the nose.
+    ((0.930, 0.556), (0.685, 0.582), 0.086, 0.55, 2.0, 2.0),     # 12: the back of the skull; the ear stands on the next span
+    ((0.953, 0.628), (0.720, 0.650), 0.092, 0.50, 2.3, 2.1),     # 13: the cheek bones at their widest
+    ((0.932, 0.694), (0.750, 0.700), 0.076, 0.56, 2.4, 2.4),     # 14: the forehead over the eyes; the mouth's corner is under them
+    ((0.904, 0.730), (0.765, 0.726), 0.064, 0.54, 2.4, 2.6),     # 15: the brow's front: the eyes look out from under it
+    ((0.858, 0.760), (0.776, 0.752), 0.047, 0.50, 2.3, 3.0),     # 16: the foot of the stop: the muzzle begins, and the eyes look forward past it
+    ((0.843, 0.808), (0.779, 0.806), 0.039, 0.50, 2.3, 3.0),
+    ((0.828, 0.856), (0.788, 0.848), 0.031, 0.50, 2.4, 2.6),     # the muzzle's end, its lip under and behind the nose: a cap closes it
 ]
 HIND_HOLE = (1, 3)
 FORE_HOLE = (7, 9)
@@ -161,17 +164,19 @@ HIND = _stout(HIND, 1.12, 1.24, 0.94)
 
 # ---------------------------------------------------------------- small parts
 # the ear: where it stands, how long, which way it leans; rings of (height up it, half width across, half depth fore and aft)
-EAR = dict(base=(0.056, 0.918, 0.598), length=0.106, lean=(0.20, 1.0, 0.0),
+EAR = dict(base=(0.056, 0.932, 0.598), length=0.106, lean=(0.20, 1.0, 0.0),
            rings=((0.010, 0.034, 0.022), (0.040, 0.029, 0.015), (0.072, 0.018, 0.009), (0.096, 0.007, 0.0045)))
-EYE = dict(at=(0.046, 0.880, 0.730), r=0.0120)
-NOSE = dict(at=(0.0, 0.810, 0.856), r=(0.021, 0.017, 0.014))
-# the lower jaw, a part of its own: stations of (z, top y, bottom y, half width) from inside the cheek to the chin
+EYE = dict(at=(0.040, 0.872, 0.740), r=0.0120)
+# the nose's leather stands off the muzzle's end, its top level with the bridge
+NOSE = dict(at=(0.0, 0.812, 0.863), r=(0.0200, 0.0165, 0.0170))
+# the lower jaw, a part of its own: stations of (z, top y, bottom y, half width) from inside the cheek to the chin.
+# It is narrower than the muzzle over it (the upper lips hang past it) and its chin stops short of the nose.
 JAW = [
-    (0.668, 0.776, 0.738, 0.034),
-    (0.705, 0.782, 0.738, 0.040),
-    (0.750, 0.788, 0.742, 0.041),
-    (0.806, 0.789, 0.752, 0.035),
-    (0.846, 0.793, 0.764, 0.026),
+    (0.668, 0.776, 0.742, 0.035),
+    (0.705, 0.781, 0.745, 0.038),
+    (0.752, 0.786, 0.753, 0.035),
+    (0.800, 0.788, 0.765, 0.027),
+    (0.836, 0.790, 0.775, 0.019),
 ]
 # the tail under its brush: (y, z) down its middle, and its radius there
 TAIL = [((0.722, -0.345), 0.030), ((0.672, -0.378), 0.040), ((0.585, -0.412), 0.048), ((0.480, -0.432), 0.049),

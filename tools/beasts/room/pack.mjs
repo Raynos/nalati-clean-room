@@ -46,8 +46,8 @@ const KIN = {
       y = c[1] + (y - c[1]) * (1 + 0.05 * head);
       z = c[2] + (z - c[2]) * (1 + 0.04 * head);
       // and the ears it has yet to grow into
-      const ear = sstep(0.945, 0.985, y) * sstep(0.50, 0.56, z);
-      const e = [Math.sign(x) * 0.05, 0.945, 0.60];
+      const ear = sstep(0.958, 0.998, y) * sstep(0.50, 0.56, z);
+      const e = [Math.sign(x) * 0.05, 0.958, 0.60];
       x = e[0] + (x - e[0]) * (1 + 0.16 * ear);
       y = e[1] + (y - e[1]) * (1 + 0.18 * ear);
       z = e[2] + (z - e[2]) * (1 + 0.16 * ear);

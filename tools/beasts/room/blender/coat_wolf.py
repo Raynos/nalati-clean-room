@@ -32,11 +32,11 @@ def coat(P, Nrm, part, have, kit):
     dark = np.where(hull & ~head, saddle, 0.0)
     # the nape, the crown between the ears, the forehead's grizzle
     dark = np.where(neck, 0.55 * sstep(0.70, 0.84, y) * (0.5 + streak), dark)
-    crown = sstep(0.865, 0.905, y) * sstep(0.70, 0.64, z) * (0.35 + 0.5 * streak)
+    crown = sstep(0.875, 0.915, y) * sstep(0.74, 0.66, z) * (0.35 + 0.5 * streak)
     dark = np.where(head, crown, dark)
     # the ears' rims and backs
-    ear = head & (y > 0.935)
-    dark = np.where(ear, 0.08 + 0.6 * sstep(0.990, 1.022, y), dark)
+    ear = head & (y > 0.958)
+    dark = np.where(ear, 0.08 + 0.6 * sstep(1.002, 1.034, y), dark)
     # a dark line down the front of the fore leg
     dark = np.where(leg & (z > 0.2), np.maximum(dark, 0.4 * sstep(0.35, 0.8, nz) * sstep(0.15, 0.22, y) * sstep(0.40, 0.30, y) * (0.5 + streak)), dark)
     # the tail: dark along its top, black at its tip
@@ -49,10 +49,14 @@ def coat(P, Nrm, part, have, kit):
     pale = np.where(hull & ~head, 0.75 * under * sstep(0.62, 0.50, y) + 0.5 * sstep(0.52, 0.42, y) * sstep(0.3, 0.42, z) + 0.40 * sstep(0.72, 0.52, y) * (1.1 - cloud), pale)
     pale = np.where(neck, 0.85 * sstep(0.74, 0.62, y), pale)
     # the face: cheeks and the muzzle's sides under the line of the eye, the brows
-    cheek = sstep(0.862, 0.835, y) * sstep(0.56, 0.60, z)
-    brow = 0.55 * np.clip(1 - np.linalg.norm((Pm - np.array((0.034, 0.898, 0.722))) / np.array((0.016, 0.012, 0.018)), axis=-1), 0, 1)
+    # (the muzzle is told by how far a place is under its own bridge: it slopes down to the nose)
+    bridge_y = np.interp(z, [s[0][1] for s in A.HULL[-5:]], [s[0][0] for s in A.HULL[-5:]])
+    under_bridge = bridge_y - y
+    muzzle = sstep(0.725, 0.765, z)
+    cheek = (1 - muzzle) * sstep(0.862, 0.835, y) * sstep(0.56, 0.60, z) + muzzle * sstep(0.012, 0.028, under_bridge)
+    brow = 0.55 * np.clip(1 - np.linalg.norm((Pm - np.array((0.034, 0.898, 0.730))) / np.array((0.016, 0.012, 0.018)), axis=-1), 0, 1)
     pale = np.where(head, np.maximum(0.9 * cheek, brow), pale)
-    pale = np.where(ear, 0.8 * (nz > 0.15) * sstep(1.0, 0.95, y), pale)
+    pale = np.where(ear, 0.5 * (nz > 0.15) * sstep(1.012, 0.962, y), pale)
     pale = np.where(jaw, 0.92, pale)
     # the inner sides of the legs, and the paws
     inner = sstep(0.1, -0.4, Nrm[..., 0] * np.sign(P[..., 0] + 1e-9))
@@ -64,9 +68,10 @@ def coat(P, Nrm, part, have, kit):
     warm = np.where(hull & ~head, 0.20 * sstep(0.70, 0.52, y) * (1 - under) * (0.6 + 0.8 * cloud), warm)
     warm = np.where(leg, 0.80 * (1 - inner) * (0.7 + 0.5 * cloud), warm)
     warm = np.where(neck, 0.35 * sstep(0.84, 0.72, y) * sstep(0.60, 0.70, y), warm)
-    bridge = sstep(0.835, 0.86, y) * sstep(0.70, 0.76, z) + 0.5 * sstep(0.85, 0.875, y) * sstep(0.60, 0.70, z) * sstep(0.905, 0.88, y)
-    warm = np.where(head, np.clip(bridge, 0, 0.8), warm)
-    warm = np.where(ear, 0.75 * (nz < 0.15) * sstep(1.0, 0.95, y), warm)
+    # ochre down the bridge of the nose from the stop, and on the forehead's sides
+    bridge = 0.85 * muzzle * sstep(0.026, 0.010, under_bridge) + 0.5 * sstep(0.85, 0.875, y) * sstep(0.60, 0.70, z) * sstep(0.915, 0.89, y) * (1 - muzzle)
+    warm = np.where(head, np.clip(bridge, 0, 0.85), warm)
+    warm = np.where(ear, np.where(nz < 0.15, 0.75, 0.3) * sstep(1.012, 0.962, y), warm)
     warm = np.where(tail, 0.25 * (1 - tip), warm)
 
     dark = np.clip(dark, 0, 1)
@@ -82,12 +87,12 @@ def coat(P, Nrm, part, have, kit):
     liner = np.clip(1 - np.linalg.norm((Pm - e) / np.array((0.020, 0.013, 0.022)), axis=-1), 0, 1) ** 0.6
     tear = np.clip(1 - np.linalg.norm((Pm - (e + np.array((0.012, 0.010, -0.030)))) / np.array((0.014, 0.008, 0.030)), axis=-1), 0, 1)
     n0 = np.array(A.NOSE['at'])
-    snout = sstep(0.040, 0.022, np.linalg.norm(Pm - n0, axis=-1))
+    snout = sstep(0.034, 0.024, np.linalg.norm(Pm - n0, axis=-1))
     lipline = np.interp(z, [s[0][1] for s in A.HULL[-4:]], [s[1][0] for s in A.HULL[-4:]])
-    lip = (head & (z > 0.705) & (y < lipline + 0.010)) * 1.0
+    lip = head * sstep(0.700, 0.715, z) * sstep(lipline + 0.011, lipline + 0.005, y)
     black = np.where(head, np.clip(np.maximum(np.maximum(liner, 0.7 * tear), np.maximum(snout, lip)), 0, 1), 0.0)
     jawtop = np.interp(z, [j[0] for j in A.JAW], [j[1] for j in A.JAW])
-    black = np.where(jaw, sstep(0.012, 0.004, jawtop - y), black)
+    black = np.where(jaw, sstep(0.008, 0.003, jawtop - y), black)
     dark = np.maximum(dark, black)
     pale = pale * (1 - black)
     warm = warm * (1 - black)

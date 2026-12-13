@@ -130,12 +130,14 @@ void main() {
   alb *= 0.3 + 1.4 * cm.a;
   // a lock: dark at its root, light at its tip, each strand and each lock its own; where the coat is dark its tips are black
   float strand = mix(1.0, lock.r, isFur);
-  alb *= mix(1.0, (0.5 + 0.7 * strand) * (0.9 + 0.2 * vColor.g), isFur);
-  alb = mix(alb, uPoints * 0.8, isFur * dark * smoothstep(0.5, 1.0, t) * 0.5);
+  // (a card's blue says how close its hair lies: close hair is even, and has no black tips of its own)
+  float sleek = vColor.b * isFur;
+  alb *= mix(1.0, mix(0.5 + 0.7 * strand, 0.84 + 0.24 * strand, sleek) * (0.9 + 0.2 * vColor.g), isFur);
+  alb = mix(alb, uPoints * 0.8, isFur * dark * smoothstep(0.5, 1.0, t) * 0.5 * (1.0 - 0.7 * sleek));
   // the grizzle: pale bands near the tips of the guard hairs, where the coat is neither black nor white
   alb = mix(alb, uWhite * (0.55 + 0.3 * strand), isFur * (1.0 - dark) * (1.0 - pale) * smoothstep(0.25, 0.8, t) * (1.0 - smoothstep(0.8, 1.0, t) * 0.5) * 0.3 * step(0.45, vColor.g));
-  // the hide under the locks is their roots: darker than what lies over it
-  alb *= mix(1.0, 0.72, isHide * (1.0 - uShort));
+  // the hide under long locks is their roots: darker than what lies over it (the hide's green says how deep it lies)
+  alb *= mix(1.0, 0.72, isHide * vColor.g * (1.0 - uShort));
   alb = mix(vColor.rgb, alb, soft);
 
   Surface s = surface(alb, N);
@@ -147,7 +149,7 @@ void main() {
   // him, not on his far side, where he is himself in the way (his own shadow is too coarse to say so)
   s.thin = isFur * t * 0.6 * (1.0 - smoothstep(0.1, 0.6, -dot(Ng, uSunDir)));
   // his own shade (where a leg meets the trunk, the jaw the throat), and the roots of a lock shut in by the locks round it
-  s.ao = mix(1.0, nm.a, 0.9 * soft) * mix(1.0, 0.66 + 0.34 * smoothstep(0.0, 0.6, t), isFur);
+  s.ao = mix(1.0, nm.a, 0.9 * soft) * mix(1.0, mix(0.66, 0.9, sleek) + mix(0.34, 0.1, sleek) * smoothstep(0.0, 0.6, t), isFur);
   s.shadow = cloudShadow(vWorld) * sunShadow(vWorld + Ng * 0.06, dot(Ng, uSunDir));
   vec3 col = lightSurface(s, vWorld);
   float key = lightKey(s);

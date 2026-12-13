@@ -266,6 +266,8 @@ def run(game, high, body, made, say):
     nx, ny, nz = N[..., 0] * 2 - 1 - gu * k, N[..., 1] * 2 - 1 - gv * k, N[..., 2] * 2 - 1
     ln = np.sqrt(nx * nx + ny * ny + nz * nz)
     shade = np.where(have, np.clip(0.3 + 0.7 * AO / max(1e-6, np.percentile(AO[have], 85)), 0, 1), 1.0)
+    # the lower jaw is baked shut under the upper lip, and is seen with the mouth open as well: half its shade
+    shade = np.where(part == 1, 0.5 + 0.5 * shade, shade)
     Nout = np.stack([nx / ln * 0.5 + 0.5, ny / ln * 0.5 + 0.5, nz / ln * 0.5 + 0.5, shade], axis=-1)
     Nout[~have, :3] = (0.5, 0.5, 1.0)
     tone = tone + 0.13 * g * lie

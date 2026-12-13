@@ -236,6 +236,10 @@ def nose(mk):
     verts = np.array(verts)
     # flat behind (it sits on the muzzle's end), the nostrils dented in at each side of its front
     verts[:, 2] = np.maximum(verts[:, 2], c[2] - r[2] * 0.5)
+    # a pad, not a ball: flat on top where it carries on the bridge, its face blunt and leaning back to the lip
+    verts[:, 1] = np.minimum(verts[:, 1], c[1] + r[1] * 0.78)
+    verts[:, 2] = np.minimum(verts[:, 2], c[2] + r[2] * (0.80 + 0.35 * (verts[:, 1] - c[1]) / r[1]).clip(0.5, 1.0))
+    verts[:, 0] *= 0.8 + 0.2 * ((verts[:, 1] - (c[1] - r[1])) / (2 * r[1])).clip(0, 1)
     for s in (1, -1):
         d = np.linalg.norm((verts - np.array((s * r[0] * 0.55, c[1] - r[1] * 0.1, c[2] + r[2] * 0.75))) / np.array((r[0] * 0.42, r[1] * 0.5, r[2] * 0.6)), axis=1)
         verts[:, 2] -= np.clip(1 - d, 0, 1) ** 2 * r[2] * 0.55
@@ -289,7 +293,7 @@ def jaw(mk):
         lower.append(cone((s * hwc * 0.66, topc - 0.004, zc - 0.006), (s * hwc * 0.70, topc + 0.016, zc - 0.002), 0.0042))
         zu = zc - 0.022
         xu = min(width(zu) * 0.62, hwc * 0.84)
-        upper.append(cone((s * xu, lip(zu) + 0.006, zu), (s * xu * 1.03, lip(zu) - 0.018, zu + 0.003), 0.0048))
+        upper.append(cone((s * xu, lip(zu) + 0.010, zu), (s * xu * 1.03, lip(zu) - 0.012, zu + 0.003), 0.0048))
         # cheek teeth: a run of small points each side, the largest near the corner of the mouth
         for k in range(5):
             t = k / 4
@@ -355,7 +359,7 @@ def tail(mk):
     faces += [(j + 1, j, root) for j in range(S)]
     verts = np.array(verts)
     W = rig.chain(['spine1', 'tail1', 'tail2', 'tail3', 'tail4'], verts, soft=0.3)
-    o = mk.obj('Tail', verts, faces, HIDE, W, uvs)
+    o = mk.obj('Tail', verts, faces, (1.0, 1.0, 0.0, 1.0), W, uvs)
     # the seam: the ring's first and last places are one place with two texture places
     bpy.context.view_layer.objects.active = o
     o.select_set(True)
@@ -388,9 +392,12 @@ def claws(mk):
 
 # ---------------------------------------------------------------- fur
 def fur_rule(p, n, sheet):
-    """What grows at a place of the hide: (length m, lift deg, how thick it grows 0..1.5, the way it lies) or None."""
+    """What grows at a place of the hide: (length m, lift deg, how thick it grows 0..1.5, the way it lies, how wide
+    a lock is for its length) or None. A summer coat: close and flat on the flanks, the back and the legs, a ruff
+    on the neck that runs out over the shoulders, hackles on the withers, breeches behind the thighs."""
     x, y, z = abs(p[0]), p[1], p[2]
     sx = 1.0 if p[0] >= 0 else -1.0
+    ss = rig.sstep
     back = np.array((0.0, -0.2 - 0.5 * abs(n[0]), -1.0))
     down = np.array((0.0, -1.0, -0.15))
     if sheet == 3:
@@ -399,37 +406,55 @@ def fur_rule(p, n, sheet):
         if y < 0.20:
             return None
         if y < 0.36:
-            # the forearm: only the feather down its back
-            return (0.024, 16, 0.8, down) if n[2] < -0.35 else None
-        return (0.034, 14, 1.0, down * 0.7 + back * 0.3)
+            # the forearm: only a short feather down its back
+            return (0.018, 10, 0.6, down, 0.9) if n[2] < -0.35 else None
+        if n[2] < -0.3:
+            return (0.030, 14, 0.9, down, 0.8)                           # behind the elbow
+        return (0.022, 7, 0.75, down * 0.7 + back * 0.3, 1.1)
     if sheet == 2:
         if y < 0.22:
             return None
         if y < 0.33:
-            return (0.024, 16, 0.7, down) if n[2] < -0.35 else None
+            return (0.018, 10, 0.5, down, 0.9) if n[2] < -0.35 else None
         if n[2] < -0.3:
-            return (0.058, 22, 1.2, down * 0.8 + back * 0.2)          # the breeches
-        return (0.036, 14, 1.0, down * 0.6 + back * 0.4)
+            return (0.046, 18, 1.1, down * 0.8 + back * 0.2, 0.66)       # the breeches
+        return (0.024, 7, 0.75, down * 0.6 + back * 0.4, 1.1)
     # the trunk, neck and head
     if z > 0.705:
         return None
     if z > 0.565:
         # the head: the cheek's ruff from under the ear to the jaw's corner
         if y < 0.868 and x > 0.030 and z < 0.69:
-            return (0.046, 26, 1.2, np.array((sx * 0.35, -0.55, -1.0)))
+            return (0.040, 20, 1.2, np.array((sx * 0.35, -0.55, -1.0)), 0.62)
         return None
     if z > 0.395:
-        long = 0.062 + 0.016 * rig.sstep(0.80, 0.62, y)               # the ruff, longest under the throat
-        return (float(long), 25, 1.3, np.array((0.0, -0.35 - 0.4 * abs(n[0]), -1.0)))
+        long = 0.060 + 0.018 * ss(0.80, 0.62, y)                         # the ruff, longest under the throat
+        return (float(long), 24, 1.3, np.array((0.0, -0.35 - 0.4 * abs(n[0]), -1.0)), 0.62)
     if n[1] < -0.45:
-        return (0.046, 30, 0.9, np.array((0.0, -0.1, -1.0)))          # the belly and the brisket
+        return (0.032, 22, 0.7, np.array((0.0, -0.1, -1.0)), 0.8)        # the belly and the brisket
     if z > 0.28 and n[2] > 0.25:
-        return (0.062, 22, 1.2, down)                                 # the breast
-    if y > 0.70 and z > 0.02:
-        return (0.056, 19, 1.25, back)                                # the hackles: the withers and the shoulders' top
-    if z < -0.24:
-        return (0.054, 20, 1.15, back * 0.6 + down * 0.4)             # the rump
-    return (0.043, 13, 1.0, back)                                     # the back and the sides
+        return (0.056, 22, 1.2, down, 0.62)                              # the breast
+    # the rest of him is one coat that changes by where it is: how much of the shoulder's ruff, of the hackles, of
+    # the back's guard hair and of the rump's is in it
+    ruff = ss(0.14, 0.32, z) * ss(0.42, 0.56, y)
+    hack = ss(0.69, 0.77, y) * ss(-0.02, 0.14, z)
+    top = ss(0.68, 0.77, y)
+    rump = ss(-0.20, -0.30, z)
+    long = max(ruff, hack)
+    L = max(0.026, 0.050 * ruff, 0.054 * hack, 0.034 * top, 0.036 * rump)
+    lift = 6 + 12 * long + 3 * top * (1 - long) + 5 * rump * (1 - long)
+    thick = 0.9 + 0.3 * long
+    wide = 1.15 - 0.5 * max(long, 0.5 * top, 0.6 * rump)
+    flow = back * (1 - 0.4 * rump) + down * (0.4 * rump + 0.5 * ruff * (1 - hack))
+    return (float(L), float(lift), float(thick), flow, float(wide))
+
+
+# a lock this long or longer is the full, shaggy lock; one half as long lies as close hair (a card's own mask says which)
+SHAGGY = 0.052
+
+
+def sleek_of(L):
+    return float(min(1.0, max(0.0, (SHAGGY - L) / (SHAGGY * 0.5))))
 
 
 def fur(mk, tail_obj, level='near'):
@@ -440,6 +465,7 @@ def fur(mk, tail_obj, level='near'):
     verts, uvs, roots, faces, masks, norms = [], [], [], [], [], []
 
     def card(p, n, flow, L, lift, uv_root, wide):
+        sleek = sleek_of(L)
         f = flow - n * (flow @ n)
         fl = np.linalg.norm(f)
         if fl < 1e-4:
@@ -473,11 +499,12 @@ def fur(mk, tail_obj, level='near'):
                 # v up as Blender has it: the root at the tile's top
                 uvs.append((u, 1 - (tv + 0.02 + 0.96 * t) / FUR_ROWS))
                 roots.append(uv_root)
-                masks.append((t, own, 0.0, 0.8))
+                masks.append((t, own, sleek, 0.8))
                 nn = n + d * 0.35 * t
                 norms.append(nn / np.linalg.norm(nn))
         faces.extend(grid_faces(rows, 2, at))
 
+    under = np.zeros(len(mk.body.data.vertices))
     for obj, surf, kind in ((mk.body, mk.surf, 'hide'), (tail_obj, Surf(tail_obj), 'tail')):
         me = obj.data
         sheet_of = None
@@ -496,11 +523,13 @@ def fur(mk, tail_obj, level='near'):
                 k = int(np.argmin([np.linalg.norm(pc - q) for q in pts]))
                 t = k / (len(pts) - 1)
                 along = pts[min(k + 1, len(pts) - 1)] - pts[max(k - 1, 0)]
-                rule = (0.060 + 0.035 * math.sin(math.pi * min(1.0, t * 1.25)), 26, 1.5, along / np.linalg.norm(along) + np.array((0.0, -0.3, 0.0)))
+                rule = (0.060 + 0.035 * math.sin(math.pi * min(1.0, t * 1.25)), 26, 1.5, along / np.linalg.norm(along) + np.array((0.0, -0.3, 0.0)), 0.62)
             if rule is None:
                 continue
-            L, lift, thick, flow = rule
-            wide = 0.62 * widen
+            L, lift, thick, flow, wide = rule
+            wide = wide * widen
+            if kind == 'hide':
+                under[list(poly.vertices)] = np.maximum(under[list(poly.vertices)], 1 - sleek_of(L))
             want = poly.area * cover * thick / (L * L * wide)
             count = int(want) + (1 if rng.random() < want - int(want) else 0)
             for _ in range(count):
@@ -511,6 +540,9 @@ def fur(mk, tail_obj, level='near'):
                     loc += v * float(wv)
                 loc2, nor, face, _ = surf.bvh.find_nearest(loc)
                 card(np.array(G(loc2)), np.array(G(nor)), np.array(flow, dtype=float), L, lift, surf.uv_at(face, loc2), wide)
+    if level == 'near':
+        # the hide says how deep it lies under its coat (its mask's green): the roots of long locks are in their shade
+        dump.set_mask(mk.body, np.stack([np.ones(len(under)), under, np.zeros(len(under)), np.ones(len(under))], axis=1))
     if not verts:
         return []
     verts = np.array(verts)
