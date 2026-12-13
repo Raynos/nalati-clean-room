@@ -109,5 +109,13 @@
       });
     },
     report,
+    /** let the game go on after a ride: the stick back to the player, and no freeze at each frame (tools/summer) */
+    end() {
+      on = false;
+      finished = null;
+      stopAt = -1;
+      done = null;
+      g().input.script = null;
+    },
   };
 })();
