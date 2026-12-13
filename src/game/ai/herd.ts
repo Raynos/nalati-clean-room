@@ -9,7 +9,7 @@
 
 import { TAU, angleDelta, clamp, makeRng, wrapAngle } from '../../core/math.ts';
 import { HALF, getPoi } from '../../world/layout.ts';
-import { HORSE_BODY, capsuleGap } from '../bodies.ts';
+import { HORSE_BODY, capsuleGap, closestSegs } from '../bodies.ts';
 
 // ------------------------------------------------------------ World seam
 
@@ -706,48 +706,86 @@ export class Herd {
     const X = this.x;
     const Z = this.z;
     const Y = this.yaw;
-    // (its own room: in a press more than 40 stand within reach, and the nearest must not be the ones cut off;
-    // the grid is the step's start, and the query tests where they stand now)
-    const nb = this.apartNb;
+    // (the grid is the step's start, and the pairs are found where they stand now)
     const reach = HORSE_BODY.r * 2 + HORSE_BODY.half * 2 + 0.2;
     const g = this.gapBuf;
     if (this.gradeHere.length < N) this.gradeHere = new Float32Array(N);
     this.gradeHere.fill(-1);
     // the pairs near enough to touch this step, found once (a pass moves a horse a few centimetres)
+    // (the grid's own query, in its order, with the pair's other half (j < i) passed over before its distance is read)
     let np = 0;
     let pairs = this.pairs;
+    const grid = this.grid, head = grid.head, next = grid.next, dim = grid.dim;
+    const qr = reach + 0.25, qr2 = qr * qr;
     for (let i = 0; i < N; i++) {
       if (this.active[i] === 0) continue;
-      const c = this.grid.query(X[i], Z[i], reach + 0.25, X, Z, nb, i);
-      for (let k = 0; k < c; k++) {
-        const j = nb[k];
-        if (j < i || this.active[j] === 0) continue; // each pair once (the grid gives both ways)
-        if (np * 2 + 2 > pairs.length) {
-          const more = new Int32Array(pairs.length * 2);
-          more.set(pairs);
-          pairs = this.pairs = more;
+      const xi = X[i], zi = Z[i];
+      const x0 = grid.ci(xi - qr), x1 = grid.ci(xi + qr), z0 = grid.ci(zi - qr), z1 = grid.ci(zi + qr);
+      for (let cz = z0; cz <= z1; cz++) {
+        for (let cx = x0; cx <= x1; cx++) {
+          for (let j = head[cz * dim + cx]; j >= 0; j = next[j]) {
+            if (j <= i || this.active[j] === 0) continue; // each pair once (the grid gives both ways)
+            const dx = X[j] - xi, dz = Z[j] - zi;
+            if (dx * dx + dz * dz > qr2) continue;
+            if (np * 2 + 2 > pairs.length) {
+              const more = new Int32Array(pairs.length * 2);
+              more.set(pairs);
+              pairs = this.pairs = more;
+            }
+            pairs[np * 2] = i;
+            pairs[np * 2 + 1] = j;
+            np++;
+          }
         }
-        pairs[np * 2] = i;
-        pairs[np * 2 + 1] = j;
-        np++;
       }
     }
     // in a press one push sets a horse into the next: a few passes, until one finds no two touching
     // (the rider first in each pass, so a horse he shoulders aside is then parted from the ones it lands on;
     // and last, so none is left in him). Two that only brush (under the slack) are left as they stand.
     // (with the rider in the press, twice the passes: the ones he shoulders aside land on the next)
+    // (a pair is looked at again only when one of the two moved since it was last looked at: one that stood
+    // apart stays apart, and one held by the ground on both sides stays held, so the rest of a pass is the
+    // same work done again; the passes end when none moved)
     let passes = APART_PASSES;
+    if (this.movedIn.length < N) this.movedIn = new Int32Array(N);
+    const movedIn = this.movedIn;
+    movedIn.fill(-9);
+    if (this.halfX.length < N) {
+      // (doubles: the same numbers capsuleGap made, so the herd moves exactly as it did)
+      this.halfX = new Float64Array(N);
+      this.halfZ = new Float64Array(N);
+    }
+    if (this.bodyS.length < N) {
+      this.bodyS = new Float64Array(N);
+      this.bodyFar = new Float64Array(N);
+    }
+    const HX = this.halfX, HZ = this.halfZ, S = this.bodyS, FAR = this.bodyFar;
+    for (let i = 0; i < N; i++) {
+      const s = this.role[i] === HORSE_ROLE.foal ? FOAL_BODY : 1;
+      const h = HORSE_BODY.half * s;
+      HX[i] = Math.sin(Y[i]) * h;
+      HZ[i] = Math.cos(Y[i]) * h;
+      S[i] = s;
+      FAR[i] = (HORSE_BODY.r + HORSE_BODY.half) * s;
+    }
     for (let pass = 0; pass < passes; pass++) {
+      this.pass = pass;
       let touching = this.offRider(w);
       if (pass === 0 && touching > 0) passes = APART_PASSES * 2;
       {
         for (let q = 0; q < np; q++) {
           const i = pairs[q * 2];
           const j = pairs[q * 2 + 1];
-          const si = this.role[i] === HORSE_ROLE.foal ? FOAL_BODY : 1;
-          const sj = this.role[j] === HORSE_ROLE.foal ? FOAL_BODY : 1;
-          const R2 = HORSE_BODY.r * (si + sj);
-          capsuleGap(X[i], Z[i], Y[i], HORSE_BODY.half * si, X[j], Z[j], Y[j], HORSE_BODY.half * sj, g);
+          if (pass > 0 && movedIn[i] < pass - 1 && movedIn[j] < pass - 1) continue;
+          // (centres further apart than both bodies' length and girth cannot touch; the headings' half-lengths are
+          // read once a step: a pass moves a horse, it never turns him)
+          const cx = X[j] - X[i], cz = Z[j] - Z[i], far = FAR[i] + FAR[j];
+          if (cx * cx + cz * cz >= far * far) continue;
+          const R2 = HORSE_BODY.r * (S[i] + S[j]);
+          const fi = HX[i], gi = HZ[i], fj = HX[j], gj = HZ[j];
+          const c = closestSegs(X[i] - fi, Z[i] - gi, X[i] + fi, Z[i] + gi, X[j] - fj, Z[j] - gj, X[j] + fj, Z[j] + gj, this.segBuf);
+          g[0] = c[2] - c[0];
+          g[1] = c[3] - c[1];
           const d2 = g[0] * g[0] + g[1] * g[1];
           if (d2 >= R2 * R2) continue;
           const d = Math.sqrt(d2);
@@ -830,6 +868,7 @@ export class Herd {
         if (best > d) {
           X[j] = bx;
           Z[j] = bz;
+          this.movedIn[j] = this.pass;
         }
       }
       if (rs - d > APART_SLACK) n++;
@@ -850,8 +889,20 @@ export class Herd {
     } else if (this.barred(w, this.x[i], this.z[i], x, z)) return false;
     this.x[i] = x;
     this.z[i] = z;
+    this.movedIn[i] = this.pass;
     return true;
   }
+
+  /** keepApart's pass under way, and the pass each horse last moved in (-9: not this step). */
+  private pass = 0;
+  private movedIn = new Int32Array(0);
+  /** Each horse's half-length along his heading this step (x, z), and closestSegs' room. */
+  private halfX = new Float64Array(0);
+  private halfZ = new Float64Array(0);
+  /** Each horse's body scale (a foal's is less), and his length and girth from his middle. */
+  private bodyS = new Float64Array(0);
+  private bodyFar = new Float64Array(0);
+  private readonly segBuf = [0, 0, 0, 0];
 
   /** Each horse's grade where it stood as keepApart began (-1: not read yet). */
   private gradeHere = new Float32Array(0);
