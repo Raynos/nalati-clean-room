@@ -4495,3 +4495,17 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
     is the liver chestnut tried first; it is black in the commit.
   - Not done: the four are one body and one face; the shoulder's bump
     and the stagger; the snatch's reach from the saddle.
+- 2026-12-13 · graphics lane · First-person arms and bow, pass 1 (4.5;
+  900acad).
+  - The view model already had a recurved horn bow that flexes, the
+    string, the arrow and both hands. Its sleeves were V1's blue with
+    gold cuffs; they are the rider's pale felt (0xe2d8c0) with a dark
+    red cuff (0x8e2a22), as his body wears.
+  - Held at full draw (over 0.97) past 1.5 s the bow trembles, up to
+    1.9 mm, growing over 1.2 s. No number reads it.
+  - Board: docs/look/zone/bow-arms1/board.jpg (stills: the tremble
+    does not show in them and was not filmed).
+  - Not done: the draw hand at the cheek is out of the frame at full
+    draw; the arrow's side for the thumb draw was not checked; the
+    javelin's arm; the bow in the saddle and the twist behind (7.10);
+    the still moment's look.
