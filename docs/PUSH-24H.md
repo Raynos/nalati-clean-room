@@ -63,3 +63,19 @@ Lanes:
 - Opus (load): the lost-context fix, the cliffs, 4.7a, then 9.
 - Opus (look, from the look loop's handover): 10, then 7, then 8.
 - Lead: 3 when 1, 2 and 4 land; the gate on main through the day.
+
+### The lanes again (Jake, 2026-12-13 ~12:40)
+
+"Max one fable subagent", at effort high or medium. "Route ALL
+graphics through that one fable lane ... opus gets to do everything
+else, backend, engine, game stuff, audio, music." So:
+
+- Fable (graphics): every look change. Queue: faces round 4 and the
+  people (6); the valley light and zone pass 2 (10); the horse's gaits
+  as seen; cliffs; the bodies of 4.6a, men and beasts (4); the look of
+  blows, gear on the body, tack and the yurt (5, 9). Opus lanes' specs
+  arrive in scratchpad notes-for-fable.md.
+- Opus (opening): 2, then the mechanics of 5.
+- Opus (loop): 8, the five calls, races, kokpar, the board.
+- Opus (sound and people): 7, then the chat and the people's days.
+- Opus (load): 4.7a, the systems of 9, photo mode; owns the budget.
