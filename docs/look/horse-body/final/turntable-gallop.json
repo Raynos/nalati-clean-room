@@ -1,0 +1,185 @@
+{
+ "body": "horse-body",
+ "variant": null,
+ "label": "the horse's body (order 2.7), tacked, in V1's bay, a rider seated",
+ "build": "head",
+ "rev": "7e9a68a",
+ "gait": "gallop",
+ "dists": [
+  2,
+  20,
+  80
+ ],
+ "secs": 4,
+ "fps": 30,
+ "view": [
+  874,
+  402,
+  2
+ ],
+ "fov": 50,
+ "eye": 1.6,
+ "hour": 10.5,
+ "weather": "clear",
+ "spot": {
+  "x": 160,
+  "z": 0,
+  "y": 2.4799230098724365,
+  "bearing": 0.17453292519943295,
+  "sunScore": 0.926,
+  "clearBearings": 3,
+  "half": 51.800000000000004
+ },
+ "sun": [
+  0.39794197700913303,
+  0.6649870797842746,
+  0.6320082014135936
+ ],
+ "made": [
+  {
+   "name": "turn-2m",
+   "kind": "turn",
+   "d": 2,
+   "gait": "stand",
+   "frames": 120,
+   "secs": 4,
+   "fps": 30,
+   "mp4": "turn-2m.mp4",
+   "jpg": "turn-2m.jpg",
+   "bytes": 2279365,
+   "crf": 22,
+   "width": 1748,
+   "lens": [
+    160.35,
+    4.08,
+    1.97
+   ]
+  },
+  {
+   "name": "pass-gallop-2m",
+   "kind": "walk",
+   "d": 2,
+   "gait": "gallop",
+   "frames": 120,
+   "secs": 4,
+   "fps": 30,
+   "mp4": "pass-gallop-2m.mp4",
+   "jpg": "pass-gallop-2m.jpg",
+   "bytes": 3361622,
+   "crf": 22,
+   "width": 1748,
+   "lens": [
+    160.35,
+    4.08,
+    1.97
+   ],
+   "path": [
+    [
+     108.99,
+     8.99
+    ],
+    [
+     189.15,
+     -5.14
+    ]
+   ]
+  },
+  {
+   "name": "turn-20m",
+   "kind": "turn",
+   "d": 20,
+   "gait": "stand",
+   "frames": 120,
+   "secs": 4,
+   "fps": 30,
+   "mp4": "turn-20m.mp4",
+   "jpg": "turn-20m.jpg",
+   "bytes": 2016809,
+   "crf": 22,
+   "width": 1748,
+   "lens": [
+    163.47,
+    6.54,
+    19.7
+   ]
+  },
+  {
+   "name": "pass-gallop-20m",
+   "kind": "walk",
+   "d": 20,
+   "gait": "gallop",
+   "frames": 120,
+   "secs": 4,
+   "fps": 30,
+   "mp4": "pass-gallop-20m.mp4",
+   "jpg": "pass-gallop-20m.jpg",
+   "bytes": 3071737,
+   "crf": 22,
+   "width": 1748,
+   "lens": [
+    163.47,
+    6.54,
+    19.7
+   ],
+   "path": [
+    [
+     108.99,
+     8.99
+    ],
+    [
+     189.15,
+     -5.14
+    ]
+   ]
+  },
+  {
+   "name": "turn-80m",
+   "kind": "turn",
+   "d": 80,
+   "gait": "stand",
+   "frames": 120,
+   "secs": 4,
+   "fps": 30,
+   "mp4": "turn-80m.mp4",
+   "jpg": "turn-80m.jpg",
+   "bytes": 1107803,
+   "crf": 22,
+   "width": 1748,
+   "lens": [
+    173.89,
+    23.87,
+    78.78
+   ]
+  },
+  {
+   "name": "pass-gallop-80m",
+   "kind": "walk",
+   "d": 80,
+   "gait": "gallop",
+   "frames": 120,
+   "secs": 4,
+   "fps": 30,
+   "mp4": "pass-gallop-80m.mp4",
+   "jpg": "pass-gallop-80m.jpg",
+   "bytes": 2212753,
+   "crf": 22,
+   "width": 1748,
+   "lens": [
+    173.89,
+    23.87,
+    78.78
+   ],
+   "path": [
+    [
+     108.99,
+     8.99
+    ],
+    [
+     189.15,
+     -5.14
+    ]
+   ]
+  }
+ ],
+ "date": "2026-12-13"
+}

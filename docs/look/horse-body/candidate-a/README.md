@@ -1,5 +1,14 @@
 # Candidate A of the horse's body (order 2.7)
 
+> Kept as the record of the choice (the second half of order 2.7).
+> A was chosen and, finished, is the game's horse: its boards are in
+> [`../final/`](../final/README.md).
+> Two things on this page are no longer so. The frames here are
+> stretched 2.17 times sideways: the stage drew them with the game
+> camera's aspect of 1 on a frame of 874 by 402, so he reads longer
+> and lower than the body is (fixed since; the final boards are
+> true). And the `?horse` flag is gone: the game has one horse.
+
 candidate A of the horse's body (order 2.7), in V1's bay, a rider seated, judged moving at 2 m, 20 m (V2-BUILD 7.2).
 Shot by `node tools/turntable/turntable.mjs --body horse-body --variant a --build head` on 2026-12-13,
 on our build (this checkout), REV bc6037f.
@@ -55,7 +64,7 @@ stance, and no bone lengthens. Both are shot in V1's bay coat with
 the same stand-in rider, on the same spot, by the same lens as V1's
 horse (`docs/look/turntable/v1-horse/`).
 
-To see it in the game: `?horse=a` (off by default).
+When this was shot the game wore it under `?horse=a` (off by default).
 
 ## Counts so far, against 7.2
 
