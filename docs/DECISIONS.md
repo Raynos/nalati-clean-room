@@ -3487,3 +3487,28 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
   - Proof: tests/side-quests.test.ts (4), with the lambs on the
     director's real finds and the real snatch, the Grey Mother's kill
     a stand-in. Also chat.test.ts (14) and logic.test.ts.
+- 2026-12-13 · 3.6 · The stolen mares, rough (0fa8d2b).
+  - It is a quest of its own, ch7_mares, of kind side with no giver.
+    It is not a link of the main chain: order 6.5 joins it, by 7.13.
+    It starts by its horn: at night, once mq_eagle is done.
+  - The name Bringer of the Mares and the yurt stay on mq_eagle
+    (home.ts YURT_BEAT) until 6.5 moves them to this chapter.
+  - The drive uses the one pressure field: the raiders are riders
+    behind the nine. A mare is turned 14 m behind their line or 34 m
+    from all of them, and the camp's riders take her.
+  - The Kings Road for the drive is x 168, short of the red camp
+    (180, -12, from 0.5's sites). The raiders trot at 2.6 m/s, so a
+    drive left alone reaches it in about 24 s.
+  - A failed drive starts again from its start (rule 6). The bot's
+    first try turned 3, its second 8.
+  - A save keeps the beat, not the drive. Loaded after the drive, all
+    nine non-tied mares count as kept, since nothing says which were
+    turned.
+  - Karabas is raider_bek, as V1 has him. At half his strength his
+    actor is despawned; there is no horse or whistle yet.
+  - The wolves fight the rider, not the tied mares.
+  - Drawn: V1's herd horse for the mares and the raiders' horses
+    only. The riders in red, the tents, the picket line and the plaque
+    are specified for the graphics lane.
+  - Proof: tests/mares.test.ts (3), with the fights as stand-ins, and
+    the horn and the drive seen in a built game.
