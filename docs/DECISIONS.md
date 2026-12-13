@@ -665,3 +665,73 @@ line once written. Approaches are named here before their first try.
   and drawn, so the job uses those. It is reached by a door fixture
   (`corner-job`) through `Game.startJob`, and by nothing else: with
   no fixture the game is main's.
+- 2026-12-13 · 2.3 · How 7.4 was read. "Grows by an eighth per m/s"
+  is the speed the source is coming on at (toward the animal), not
+  its ground speed: a rider going by adds nothing. The shoulder is a
+  say in her turning, not the way of the push: a source within 0.5
+  rad of dead behind turns her not at all, the say rises to full at
+  the shoulder, and she leans (0.9) to the heading of a source coming
+  on behind. Pushes straight away from the rider alone sent a driven
+  flock off his line (32 m in 90 s on the first tries). An animal
+  with no neighbour within 12 m is out of touch and stands. The first
+  to notice a wolf inside his reach breaks, and one beside her if she
+  is within 0.5 m of that distance; her alarm tells the rest within
+  40 m, who give ground without the fright. A wolf's scent is 10 m in
+  still air, so one lying 20 m off is unnoticed under any wind.
+- 2026-12-13 · 2.3 · Four things 7.4 does not ask for, added because
+  the job could not be done on the real ground without them (a
+  careful bot got 0 to 9 through in 480 s). The flock knows the way
+  home: a pressed ewe within 16 m of it leans along it (0.8) beside
+  what the rider turns her (`Field.way`, `WAY_HOME`; not set in 7.4's
+  four tests). A ewe takes water only at the ford, and neither takes
+  the bridge nor goes under its deck (one wedged under its north
+  end). The flock stands 20 s before the beat, to close up from the
+  cast's spots of 2.9, which are wider than a flock stands. The beat
+  starts on the road at (2, 228), 18 m from the flock: at (-2, 226)
+  the nearest ewe was inside the mare's nine metres.
+- 2026-12-13 · 2.3 · The lent mare's nose for wolf is 2.2 times a
+  horse's (`JOB.mareNose`). Test 4 of 7.4 pins a horse's nose for a
+  man, and test 3 a wolf's scent under 12.5 m; with those alone the
+  mare, behind the flock, heeded him 0.9 s after he showed. Now her
+  ears go to him 5 to 6 s before he shows from the south, and about
+  50 s before from the fold. It is still the one service: only her
+  senses differ.
+- 2026-12-13 · 2.3 · The drive passes at nine and goes on counting
+  to twelve. It fails at 480 s, or when more than three are lost (150
+  m from the gate); then the beat begins again as it was: the field,
+  the wolf, and the rider on the mare at the start. It is paid once,
+  and the pay is a banner only: no flag, no reward, nothing in the
+  save. Order 4.2 makes it chapter 1's step. The wolf takes no
+  sheep: he shows, looks four seconds and goes. A ewe that crosses
+  the gate still in her fright is counted panicked; nothing reads
+  that count yet.
+- 2026-12-13 · 2.3 · The mare is lent: while a job is on, the rider
+  can sit her, the HUD names no horse, and the prompt reads "Mount
+  Marat's mare". The job uses the game's own steed as her body, as
+  the cast of 2.9 does. Words written by the build lane and owed to
+  the words lane: the tracker's "Work", "Marat's flock", "Bring the
+  flock through the gate of the fold", "The flock is in the fold";
+  the banners "Work done", "The light is going", "The flock is
+  scattered", "Begin again".
+- 2026-12-13 · 2.3 · The bot's two approaches. `south`: from the
+  beat's start on the south bank. `fold`: over the bridge to the
+  fold's gate first, then back over the ford to come up behind the
+  flock. Its herding is `tools/job/herder.js`, the same file under
+  node (`tests/corner-job.test.ts`, a rider with no horse) and in the
+  browser (`tools/job/job.mjs`, the lent mare by the game's stick).
+  It leaves a stray that has not come 2 m nearer in 40 s. The same
+  seed gave the same result twice in the browser, with the mare's
+  heed a frame or two apart: the cast's bodies load by a dynamic
+  import, so the run is not frame-exact.
+- 2026-12-13 · 2.3 · Not done by this order: V1's own wildlife and
+  enemies near the corner are not cleared when the job begins; the
+  job has no sound; and the other 53 door fixtures were not verified
+  again one by one (the gate's checks ran).
+- 2026-12-13 · 2.3 · The clip `docs/look/job/drive.mp4` is four
+  cuts from one ride of 86 s (`node tools/job/job.mjs --clip`, south,
+  seed 2, build cfc2dbc): the flock in the ford, the one that breaks
+  away, her return, the gate. The camera is the game's own, held
+  behind the mare; the HUD is on, so the tracker's count is in the
+  picture. The wolf is not in it: he stands west of the frame when
+  she breaks. Seen in it and not mended here: a driven flock closes
+  into a rank abreast of the rider.

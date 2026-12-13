@@ -870,3 +870,71 @@ process's growth in ANGLE's Metal heap (133 MB), IOAccelerator (84
 MB), IOSurfaces (44 MB) and shared images (46 MB), against 37 MB of
 geometry, 29 programs and render targets under 60 MB. So
 `first-load-memory` stays red.
+
+## The pressure field and noticing (order 2.3)
+
+One field moves sheep and horses (`src/game/pressure.ts`, V2-BUILD
+7.4); one service says who has noticed whom (`src/game/notice.ts`,
+7.6). Both run under node. The tuned values, 2026-12-13:
+
+| Value                      | Sheep   | Mare, foal | Wild horse |
+|----------------------------|---------|------------|------------|
+| A noticed rider moves it, m | 9      | 14         | 30         |
+| Walk, m/s                  | 0.9     | 1.9        | 1.9        |
+| Trot, m/s                  | 2.4     | 4.4        | 4.4        |
+| Run, m/s                   | 6.0     | 8.6        | 14.8       |
+| Turns at, rad/s            | 2.6     | 2.0        | 2.0        |
+
+| The field (`FIELD`)                                  | Value   |
+|------------------------------------------------------|---------|
+| Reach grows per m/s the source comes on at           | 1/8     |
+| A wolf's reach; the storm's (times a rider's)        | 2.5; 4  |
+| Flock: no closer than; within; out of touch at, m    | 1.2; 6; 12 |
+| Panic: closing faster than, m/s, inside this share   | 7; 0.5  |
+| Panic lasts; settled after the pressure falls, s     | 5; 3    |
+| Behind her, a source turns her not at all within, rad | 0.5    |
+| She leans to the heading of a source coming on       | 0.9     |
+| She leans along a way she knows, when pressed        | 0.8     |
+| She goes as neighbours go above, m/s; at this share  | 0.7; 0.8 |
+| A push under this moves nothing; this much is a trot | 0.05; 0.5 |
+| Beside the first to break, within this of her distance, m | 0.5 |
+| Her alarm is heard, m                                | 40      |
+
+| Sign (`SIGNS`)  | Seen at, m | Tall, m | Scent, m | Noise         |
+|-----------------|------------|---------|----------|---------------|
+| A man on foot   | 60         | 1.7     | 25       | 4 m per m/s   |
+| A rider         | 90         | 2.4     | 30       | 4 + 3.5 per m/s |
+| A wolf          | 45         | 1.05    | 10       | 1.6 per m/s   |
+
+Hidden in cover as tall as he is, a thing is seen at a tenth of its
+distance. Scent is 1.6 times downwind and 0.6 upwind (the one wind).
+Night sight is 0.7. A grazing animal sees half as far. Noticing
+rises at 2.5 a second and falls at 0.25; once noticed, a thing is
+held to 1.25 times the distance. A horse hears 1.3 times as far as
+a sheep. The lent mare's nose for wolf is 2.2 times a horse's.
+
+The corner's job (`JOB` in `src/play/corner-job.ts`): the drive
+passes at 9 of 12 and fails at 480 s or with more than 3 lost; the
+wolf shows when a ewe is within 21 m or the rider within 12 m,
+stands 4 s (less if the rider comes within 8 m) and goes at 8.5
+m/s; a ewe that broke is back when she has been within 6 m of two
+of the flock for 1.5 s; a pressed ewe within 16 m of the way home
+makes for a place 6 m along it; off the ford she puts no foot in
+water deeper than 0.04 m.
+
+7.4's four tests, `node tests/pressure.test.ts`, ten seeds each:
+
+- a rider at a walk 6 m behind twelve sheep drives them 40 m in
+  22.2 s at the longest, the widest stray 4.2 m (the limit is 6 m);
+- the same rider at a gallop: the flock 27.5 to 57.8 m wide across
+  his line six seconds on (the floor is 15 m);
+- a wolf lying 20 m off is noticed by none and presses nothing;
+  standing, one broke in 7 runs and two in 3, and the rest gave
+  ground together, 6.2 m at most;
+- on foot, crouched in tall grass with the wind from the herd, a
+  wild horse moved at 14.8 to 15.0 m; standing in the open, at 29.6
+  to 29.8 m.
+
+7.6's test, `node tests/drive.test.ts`: a wolf walked at a flock
+alarmed it at 15.7 m or more with the wind from him, and at 6.1 m
+or less against it.
