@@ -120,19 +120,20 @@ try {
 
     // ---- the bow drawn
     const B = {};
-    for (const [k, canter, aim] of [['standing, the aim ahead', false, 0], ['at a canter, the aim ahead', true, 0], ['at a canter, the aim a quarter turn to his left', true, 1.57], ['at a canter, the aim behind him', true, 2.9]]) {
-      B[k] = await run(`RIDECAM.bow(${canter}, ${aim})`);
+    for (const [k, canter, aim, pitch] of [['standing, the aim ahead', false, 0, -0.02], ['standing, the aim at the ground before him', false, 0, -0.3], ['at a canter, the aim ahead', true, 0, -0.02],
+      ['at a canter, the aim a quarter turn to his left', true, 1.57, -0.02], ['at a canter, the aim behind him', true, 2.9, -0.02]]) {
+      B[k] = await run(`RIDECAM.bow(${canter}, ${aim}, ${pitch})`);
     }
     all.bow = B;
     for (const [k, r] of Object.entries(B)) {
       const seen = r.headX[0] > 0.02 && r.headX[1] < 0.98 && r.headY[0] > 0.02 && r.headY[1] < 0.98 && r.headAhead !== false;
       const horse = r.backY[0] > 0.3 && r.backY[1] < 0.99;
-      const shot = r.shot && r.shot.fromHead < 2.2 && r.shot.miss < 0.6;
+      const shot = r.shot && r.shot.fromHead < 2.2 && r.shot.miss < 0.15;
       const ok = r.hand === 'ranged' && r.draw[0] > 0.9 && r.fp[1] === 0 && r.whole.fp[1] === 0 && r.shoulder[0] > 0.99 && r.sBack[0] > 1.2 && r.sBack[1] < 4.5 && r.sRight[0] > 0.25 && r.sUp[0] > 0.2
         && seen && horse && !!shot && r.whole.bad === 0 && r.after.shoulder < 0.01 && r.after.bad === 0;
       line(ok, `the bow drawn ${k} (draw ${f2(r.draw[0])}): not first person (its blend ${f2(r.whole.fp[1])} throughout) but over his shoulder (${f2(r.shoulder[0])}): the lens ${f1(r.sBack[2])} m behind his head along the aim, ${f2(r.sRight[2])} m to its right and ${f2(r.sUp[2])} m above it; `
         + `his head is in the picture at (${f2(r.headX[2])}, ${f2(r.headY[2])}) and his horse's back at ${f2(r.backY[2])} down it; `
-        + (r.shot ? `the arrow left ${f1(r.shot.fromHead)} m from his head (${f1(r.shot.fromLens)} m from the lens) and its line passes ${f2(r.shot.miss)} m from the mark at 40 m; ` : 'NO arrow was loosed; ')
+        + (r.shot ? `the arrow left ${f1(r.shot.fromHead)} m from his head (${f1(r.shot.fromLens)} m from the lens) and its line passes ${f2(r.shot.miss)} m to the side of what the mark is on, ${f1(r.shot.far)} m off; ` : 'NO arrow was loosed; ')
         + `${r.whole.bad || r.after.bad ? 'the lens was inside ' + r.whole.inside.join(', ') : 'the lens inside nothing'}; put away, the riding camera again (${f2(r.after.shoulder)})`);
     }
 

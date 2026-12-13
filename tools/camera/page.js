@@ -209,8 +209,11 @@
       return r;
     },
 
-    /** the bow in hand in the saddle and drawn: standing, or at a canter with the aim `aim` radians to the left of his heading */
-    async bow(canter, aim) {
+    /**
+     * the bow in hand in the saddle and drawn: standing, or at a canter with the aim `aim` radians to the left of
+     * his heading, and `pitch` up (down at the ground when it is under 0)
+     */
+    async bow(canter, aim, pitch = -0.02) {
       put(canter ? 20 : 44, 0, Math.PI / 2);
       await frames(30);
       const G = g(), p = G.player, s = G.steed;
@@ -222,7 +225,7 @@
       if (canter) G.input.script = { moveX: 0, moveY: 1, hold: ['fire'] };
       else G.input.script = { hold: ['fire'] };
       const rows = [];
-      await frames(75, () => { G.rig.yaw = wrap(s.yaw + Math.PI + aim); rows.push(look()); });
+      await frames(75, () => { G.rig.yaw = wrap(s.yaw + Math.PI + aim); G.rig.pitch = pitch; rows.push(look()); });
       const drawn = rows.slice(-15);
       const r = fold(drawn);
       r.whole = fold(rows);
@@ -243,10 +246,13 @@
       if (shot) {
         const head = p.human.bones[5].matrixWorld.elements;
         const sp = Math.hypot(shot.vx, shot.vy, shot.vz);
-        // the mark at forty metres, and how far the arrow's first line passes from it (its drop left out)
-        const mx = from.x + dir.x * 40, my = from.y + dir.y * 40, mz = from.z + dir.z * 40;
+        // what the mark is on: the ground or a thing within forty metres down the lens's line, or else the point
+        // forty metres along it; and how far to the side the arrow's first line passes from it
+        const hit = G.physics.raycast(from.x, from.y, from.z, dir.x, dir.y, dir.z, 40, 1 | 2 | 16 | 64);
+        const far = hit ? hit.dist : 40;
+        const mx = from.x + dir.x * far, mz = from.z + dir.z * far;
         const t = ((mx - shot.x) * shot.vx + (mz - shot.z) * shot.vz) / (shot.vx * shot.vx + shot.vz * shot.vz);
-        r.shot = { fromHead: Math.hypot(shot.x - head[12], shot.y - head[13], shot.z - head[14]), fromLens: Math.hypot(shot.x - from.x, shot.y - from.y, shot.z - from.z), speed: sp, miss: Math.hypot(shot.x + shot.vx * t - mx, shot.z + shot.vz * t - mz) };
+        r.shot = { far, fromHead: Math.hypot(shot.x - head[12], shot.y - head[13], shot.z - head[14]), fromLens: Math.hypot(shot.x - from.x, shot.y - from.y, shot.z - from.z), speed: sp, miss: Math.hypot(shot.x + shot.vx * t - mx, shot.z + shot.vz * t - mz) };
       }
       await frames(20);
       await tap('swap');

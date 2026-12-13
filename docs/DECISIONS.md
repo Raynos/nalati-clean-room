@@ -863,3 +863,8 @@ line once written. Approaches are named here before their first try.
   behind him (his body's draw is V1's, made for first person: P5's
   orders); the wild herd does not open the camera; the camera does
   not look ahead down a slope or lift over a rise.
+- 2026-12-13 · 2.6 · From the saddle the shot is zeroed on what the
+  mark is on: the ground or a thing within forty metres down the
+  lens's line, else forty metres as V1 has it. The lens stands
+  half a metre to one side of him, so V1's fixed forty would have
+  put a near shot wide of the mark.

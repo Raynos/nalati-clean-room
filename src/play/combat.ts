@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import type { Engine } from '../core/engine.ts';
 import type { CameraRig } from '../core/camera.ts';
 import type { Input } from '../core/input.ts';
-import type { Physics } from '../core/physics.ts';
+import { GROUP, type Physics } from '../core/physics.ts';
 import { clamp, lerp } from '../core/math.ts';
 import type { World } from '../world/world.ts';
 import type { Player, MeleeSwing } from '../actors/player.ts';
@@ -99,9 +99,12 @@ export class Combat implements EncounterHost {
   private stormGlow = 0;
   private stormFork = 1;
 
+  private physics: Physics;
+
   constructor(engine: Engine, world: World, physics: Physics, player: Player, rig: CameraRig, audio: AudioEngine, logic: Logic, bus: Bus, input: Input, ui: HTMLElement) {
     this.engine = engine;
     this.world = world;
+    this.physics = physics;
     this.player = player;
     this.rig = rig;
     this.audio = audio;
@@ -358,6 +361,7 @@ export class Combat implements EncounterHost {
     const bow = cls === 'bow';
     const speed = o?.speed ?? (bow ? lerp(42, 80, power) : 36);
     const gravity = bow ? 7 : 11;
+    const over = this.rig.shoulder > 0.5;
     let ox = cam.position.x + dir.x * 0.55;
     let oy = cam.position.y + dir.y * 0.55 - 0.06;
     let oz = cam.position.z + dir.z * 0.55;
@@ -374,14 +378,19 @@ export class Combat implements EncounterHost {
       tz = _aim.z + target.vz * t * 0.85;
       ty = _aim.y + 0.5 * gravity * t * t;
     } else {
-      // zeroed at forty metres
-      const d = 40;
+      // zeroed at forty metres; over his shoulder the lens stands off to one side of him, so the shot is zeroed
+      // on what the mark is on when that is nearer
+      let d = 40;
+      if (over) {
+        const h = this.physics.raycast(ox, oy, oz, dir.x, dir.y, dir.z, d, GROUP.TERRAIN | GROUP.STATIC | GROUP.DUNGEON | GROUP.TRUNK);
+        if (h) d = Math.max(3, h.dist);
+      }
       const t = d / speed;
       tx = ox + dir.x * d;
       ty = oy + dir.y * d + 0.5 * gravity * t * t;
       tz = oz + dir.z * d;
     }
-    if (this.rig.shoulder > 0.5) {
+    if (over) {
       // the lens is over his shoulder, outside him: the shot leaves from his own eye for what the mark is on
       const eye = p.camera().eye;
       ox = eye.x + dir.x * 0.6;

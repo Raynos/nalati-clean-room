@@ -1038,6 +1038,7 @@ bow; the horse's middle is the middle of his trunk by his own bones:
 - the bow drawn: the lens 3.3 m behind his head, 0.55 m to its
   right, 0.6 m above; his head at (0.17, 0.65) of the picture, his
   horse's back at 0.92 down it; the arrow leaves within 1.5 m of
-  his head and its line passes 0.01 m from the mark at 40 m;
+  his head and its line passes 0.01 m to the side of what the mark
+  is on, at 40 m and on the ground 12 m off;
 - a wall 1.6 m behind his middle: the lens comes to 1.2 m behind
   him and stays 3.1 m over his feet (his head is 2.2 m up).
