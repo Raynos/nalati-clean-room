@@ -1119,7 +1119,9 @@ to 10 megabits a second. These are starting figures.
 - What the opening needs is under 25 MB. Each later act loads
   behind play, and no load holds the game for more than a quarter of
   a second.
-- Page memory stays under 600 MB.
+- Page memory stays under 1,200 MB (Jake, 2026-12-13: an iPhone 13
+  allows about 1.5 GB a tab and an iPhone 17 Pro about 2 GB; it was
+  600 MB).
 - A minute in the background returns to play, and a lost drawing
   context is rebuilt without a reload.
 

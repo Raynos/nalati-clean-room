@@ -744,3 +744,20 @@ line once written. Approaches are named here before their first try.
   started again on Opus. Fable keeps 2.5/2.6 and 2.10.
 - 2026-12-13 · 2.7 · Jake approves horse A ("Horse A approved"): the
   provisional choice is final, and B's maker stays only in history.
+- 2026-12-13 · 1.10a, 7.18 · Jake: the page memory cap is 1,200 MB,
+  not 600 MB ("iPhone 17 Pro allows up to 2 GB and iPhone 13 up to
+  1.5 GB"). The check's budget, its self-test and the book's line are
+  changed; the game measures about 1,000-1,045 MB, so the
+  first-load-memory line leaves expected-red.json. 2.1g's "owed order
+  on game data and sound" is no longer owed.
+- 2026-12-13 · 2.12 · Jake keeps 2 Brass ("Keep 2 brass"): final.
+  Layouts 1 and 3 and the `?layout` switch are deleted in the finishing
+  order now running.
+- 2026-12-13 · 0.6 · Jake: "Let's go with style P, put all the effort
+  into that." P is final. The look lane makes P the default and deletes
+  Q and the `?hand` switch; the look loop runs on P with no limit but
+  the book's clock.
+- 2026-12-13 · lanes · Jake: no worktrees unless for a specific
+  reason; helpers work on main together and commit only their own
+  files with `git commit -- <paths>`. The helper worktrees are merged
+  and removed; .control/ (V1's control) stays.

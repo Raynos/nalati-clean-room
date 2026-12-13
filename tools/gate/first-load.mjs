@@ -7,7 +7,7 @@
 //   first-load          the title inside 5 s, and riding inside 20 s
 //   first-load-bytes    the opening fetches under 25 MB, and no load holds the
 //                       game for more than 0.25 s once playing
-//   first-load-memory   page memory under 600 MB
+//   first-load-memory   page memory under 1,200 MB (Jake, 2026-12-13)
 //   first-load-return   a minute in the background returns to play, and a
 //                       lost drawing context is rebuilt without a reload
 //
@@ -88,7 +88,7 @@ import { createServer as netServer } from 'node:net';
 import { browserUrlAsync } from '../media/cdp.mjs';
 import { openGame, sessionName, VIEWS } from './probes/page.mjs';
 
-export const BUDGET = { title: 5000, riding: 20000, bytes: 25e6, stall: 250, memory: 600e6 };
+export const BUDGET = { title: 5000, riding: 20000, bytes: 25e6, stall: 250, memory: 1200e6 };
 const LINE = { latency: 40, down: 1.25e6, up: 1.25e6 };
 const BG_SECS = 60;
 const RIDE_SECS = 5;
@@ -711,7 +711,7 @@ export function judgeMemory(o) {
   if (!runs.length) return { ok: false, line: `not measured: ${o.error || 'no reading'}` };
   const top = runs.reduce((a, r) => (r.memory > a.memory ? r : a));
   const fig = `page memory ${mb(top.memory)} at ${top.memoryAt} (renderer ${mb(top.renderer)} + gpu ${mb(top.gpu)} over its blank ${mb(top.gpuBlank)}, ${top.memoryHow}; script heap ${mb(top.heap)})`;
-  return top.memory <= BUDGET.memory ? { ok: true, line: `${fig} (budget 600 MB)` } : { ok: false, line: `${fig}, over 600 MB` };
+  return top.memory <= BUDGET.memory ? { ok: true, line: `${fig} (budget ${BUDGET.memory / 1e6} MB)` } : { ok: false, line: `${fig}, over ${BUDGET.memory / 1e6} MB` };
 }
 
 /** figure 4: obs = { slow: { background: { ok, why, held }, context: { ok, why } }, error? } */
