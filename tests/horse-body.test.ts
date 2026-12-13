@@ -59,7 +59,7 @@ for (const lod of LEVELS) {
 {
   const game = text('src/play/game.ts'), steed = text('src/actors/steed.ts'), body = text('src/actors/horse-body.ts');
   assert.ok(/fetch\(import\.meta\.env\.BASE_URL \+ 'horse\/' \+ name\)/.test(body), 'the body is fetched from public/horse/');
-  assert.ok(/await Promise\.all\(\[World\.create\(engine\), Physics\.create\(\), loadHorseFiles\(\)\]\)/.test(game), 'the game reads the body as it starts');
+  assert.ok(/await Promise\.all\(\[World\.create\(engine(, onProgress)?\), Physics\.create\(\), loadHorseFiles\(\)\]\)/.test(game), 'the game reads the body as it starts');
   assert.ok(/this\.body = new HorseBody\(horseFiles\(\), engine, coat\);/.test(steed), 'the steed wears it');
   assert.ok(/engine\.scene\.add\(this\.steed\.body\.root\);/.test(game), 'and it is in the scene');
   for (const path of ['src/play/ridingviews.ts', 'src/play/actorviews.ts']) assert.ok(/new HorseHerd\(/.test(text(path)), `${path} draws its horses from it`);
