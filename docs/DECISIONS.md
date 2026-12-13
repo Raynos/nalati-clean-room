@@ -2079,3 +2079,51 @@ line once written. Approaches are named here before their first try.
     under long locks is darkened as their roots.
   - The zone board (docs/look/zone/beasts-pass1/) has no wolf in it: none
     of the twelve cameras holds one.
+
+- 2026-12-13 · people 8 · The people pass, breadth first: everyone the
+  zone shows wears a body built in Blender by script from the rider's
+  base. Marat, the far-bank rider, the thirteen people of the valley,
+  the raiders and the riders he races. The sheets are
+  docs/look/people/sheet-1..4.jpg.
+
+  Two fixes went into the shared face base first (the lead's order):
+  - Back-lit, the face was flat grey-blue. The figure material's
+    back-light rim is wider and brighter (exponent 1.6, gain 3.0, the
+    cast shadow held to a half at the rim), and skin's shade takes a
+    warm bounce of the sun's colour. Both are the material's own terms
+    after lightSurface.
+  - The skin was too smooth and even. The colour map has a hue mottle
+    (warm against sallow, two scales), fine strokes, blood blotches on
+    cheek, nose and chin, and pores on the brow, nose and cheeks. The
+    head's field has four more planes: the cheekbone's crest, the
+    hollow under it, the temple and the jaw's angle.
+
+  The light's edge field: the look lane took my sky-edge correction
+  into the light as `s.edge` (94bd0de). figure-material.ts now sets
+  `s.edge = 0.8` on skin, hair and the eye, and my own correction is
+  deleted. Hair's roughness floor, skin's bounce and the ear's red stay
+  the material's own terms.
+
+  Raiders and rivals: V1 made each from a look (humanoid.ts). Each is
+  still V1's figure and animator; a built body is fetched and follows
+  the figure joint for joint, and V1's mesh is hidden (figure.ts,
+  `dress`). If the file cannot be read, V1's figure stays.
+  - Raiders: three bodies for six looks. `raider` (fur hat) is brown,
+    and its cloth is painted again for red and wolfskin; `raider-hood`
+    (cowled) is black, and again for dust; `raider-helm` is the scarred
+    chief. Wired in src/play/actorviews.ts (RAIDER_BODY).
+  - Rivals: red wears the kokpar judge's body, gold the steward's,
+    black the cowled raider's; blue and white wear a new `racer`, white
+    by its second cloth map. Wired in src/play/ridingviews.ts
+    (RIVAL_BODY).
+  - Wights, ghost riders, the guardian and the khan stay V1's figures:
+    they are not built yet.
+
+  Under a scarf or a cowl no ears are built: they stood out through
+  the cloth. NPC bodies are fetched within 36 m of the lens and let go
+  past 190 m.
+
+  Not done: no body has its own animation beyond V1's joints; the
+  wolfskin raider has no pelt collar; the scarred raider's helmet is a
+  cap in iron's colour, not a helmet; the cowl does not cover the
+  mouth as V1's did.
