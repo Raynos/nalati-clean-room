@@ -232,7 +232,7 @@ const ITEMS = `(() => {
       // yurt stands, {x, z, yaw}, and stage.show keeps the rider and his horse in the frame)
       const st = t.stage || {};
       for (const id of st.wear || []) { A.g.logic.add(id); A.g.logic.equip(id); }
-      if (st.yurt) A.g.logic.setBlob('yurt', { raised: true, at: st.yurt, chest: {}, rack: [], wall: [] });
+      if (st.yurt) A.g.logic.setBlob('yurt', { raised: true, at: st.yurt, chest: {}, rack: [], wall: [], ...(st.home || {}) });
       // (stage.ride, a yaw: he sits his horse at the camera's rider place, facing that way)
       if (typeof st.ride === 'number') {
         // (a new save has no horse yet: the stage's rider has his)
