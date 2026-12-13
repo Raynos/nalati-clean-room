@@ -1622,3 +1622,17 @@ line once written. Approaches are named here before their first try.
   point ahead of him and slows for each corner, walking the tight
   parts. A rider in a thicket is come to at its edge. The gesture
   button beside his neck (or up, at a stand) is a pat.
+- 2026-12-13 · 7.2 · The rider's horse is a bay: coat 0x4d2614,
+  points 0x120d0b, white 0.9 (steed.ts), the coat he was built and
+  judged in against photographs of real bays. He came out near-black
+  in play because the steed's coat was still V1's brown-black,
+  0x2a1c16; the skin's textures were not the cause.
+- 2026-12-13 · 7.2 · The skin's baked tone is centred on its own
+  middle (0.416), so a horse's coat comes out the colour the game
+  gave it; before, it darkened every coat by a tenth.
+- 2026-12-13 · 7.2 · On horses the sky's edge on the shade side is
+  only on what the sky can see (none under the belly, half on an
+  upright flank) and is the coat's answer to the sky (0.05 + the
+  coat's colour, 0.2 at most). It was a fixed uAmbSky * 0.2, which
+  drew a blue line round a dark horse's belly, chest and legs. The
+  one body and the herd share the rule (HORSE_LIGHT_GLSL).
