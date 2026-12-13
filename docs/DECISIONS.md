@@ -1765,3 +1765,15 @@ line once written. Approaches are named here before their first try.
   the horse chapter's second step, the way back over the rim and the
   way down the road cost about the same, so the gate's 60° holds there
   by a narrow margin (47° worst).
+
+- 3.2, the flock (40923e8): the mare is kept with the flock
+  (Animal.herd). She has the flock in sight out to 45 m and makes for
+  its middle, as a foal does for her mother. A foal in a fright runs to
+  her mother. Herding the mare as her own animal at her 14 m reach
+  failed four times: a wolf's alarm scatters her farther than the ewes,
+  and a herder fetching a lone mare only pushes her on. The drive
+  passes at nine of the dozen plus the mare and foal (Drive.must). The
+  wolf lopes at 5.5 m/s, under the pace that scatters stock, and rushes
+  only the last 10 m. Not reached: the browser bot playing the
+  flock-job door fixture to the end. tools/job/job.mjs has no flock
+  support yet.
