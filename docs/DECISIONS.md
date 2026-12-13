@@ -2377,3 +2377,32 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
     public/bodies/pelt-f.webp, named by a body's `pelt.fur`.
   - Not done: a half-size relief and coat map for the phone. Each beast
     met costs about 19 MB on the graphics side at 1024.
+- 2026-12-13 · trees · What the trees' pass 1 settled as it was built
+  (src/world/trees.ts, tools/flora/; the approach is above):
+  - A tree's normal rounds its whole crown, not each card. So the light's
+    sky edge would blue all its shade: a leaf's edge is its own colour
+    (`Surface.edge` 1), and a bole's mostly (0.6).
+  - A leaf reads its cast shade from a place toward the sun, 0.13 of the
+    tree's height off (a spruce 0.1). The shadow map cannot tell a
+    crown's sunward leaves apart, and the lit half went black in blotches
+    without it. A crown's own shade is never shut: 0.22 of the sun still
+    comes down through the leaves (a spruce 0.3).
+  - A tree's far level is crossed cards that wear a picture of its own
+    near level, drawn by the script from the same limbs and cards. The
+    middle spruce wears that picture too, with a third of its boughs.
+  - The load budget (docs/FEEL.md). The title waits for the far level
+    and the colour maps only: 11 KB and, on a phone, 233 KB of maps at
+    half size. The middle level (206 KB) and then the near one (1.3 MB)
+    are fetched after it and stood in as they land. The normal maps
+    (1.2 MB) are fetched only by a tier that reads them, never by a
+    phone. Every leaf is one shader program and every bole another, the
+    spruce's differences in uniforms: the build has one program fewer
+    than before the trees.
+  - On the phone tier the near build is kept for four trees of a kind
+    and the middle spruce gives way to the far one at 43 m (62 m by the
+    tier's 0.7). Cut detail, not the thing.
+  - The old generator stays in flora.ts for where the files are not
+    there: the tests build the world without them.
+  - Not done in pass 1: a willow and a birch (the river's trees are all
+    poplars and the one elm); bark that reads less like a drawing; the
+    middle spruce's boughs, which show as fronds.
