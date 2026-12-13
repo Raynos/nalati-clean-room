@@ -12,6 +12,7 @@ import * as THREE from 'three';
 import { G, makeDepthMaterial } from '../gfx/globals.ts';
 import { makeCloudTexture, makeNoiseTexture } from '../gfx/textures.ts';
 import { HAND, makeDabTexture } from '../gfx/hand.ts';
+import { PostStack } from '../gfx/post.ts';
 import { makeStoneTexture } from '../world/ground-paint.ts';
 import { clamp, damp } from './math.ts';
 
@@ -34,6 +35,10 @@ export interface Quality {
   lod: number;
   /** Particles the hit, dust and spark effects can hold at once. */
   fx: number;
+  /** Taps round each point for the occlusion worked out from depth (src/gfx/post.ts); 0 leaves it out. */
+  ao: number;
+  /** Steps toward the sun for the light shafts (src/gfx/post.ts); 0 leaves them out. */
+  shafts: number;
 }
 
 export const QUALITIES: Record<Quality['name'], Quality> = {
@@ -42,11 +47,11 @@ export const QUALITIES: Record<Quality['name'], Quality> = {
   // at once, the trees' richer and plainer builds swapped nearer, a smaller effects pool. The trees stand as
   // densely as on the high level (they are solid), so a phone rides the valley the stuck scan checks. Starting
   // values; tuned ones go in docs/FEEL.md.
-  phone: { name: 'phone', tier: 'phone', maxDpr: 1.5, msaa: 0, shadowSize: 1024, shadowRange: 42, bloomLevels: 3, grass: 0.55, grassRange: 100, herd: 120, trees: 1, herdDrawn: 120, lod: 0.7, fx: 1280 },
-  low: { name: 'low', tier: 'desktop', maxDpr: 1.25, msaa: 0, shadowSize: 1024, shadowRange: 38, bloomLevels: 3, grass: 0.45, grassRange: 90, herd: 90, trees: 0.7, herdDrawn: 150, lod: 1, fx: 2048 },
-  medium: { name: 'medium', tier: 'desktop', maxDpr: 1.6, msaa: 2, shadowSize: 1536, shadowRange: 46, bloomLevels: 4, grass: 0.7, grassRange: 120, herd: 140, trees: 0.85, herdDrawn: 150, lod: 1, fx: 2048 },
-  high: { name: 'high', tier: 'desktop', maxDpr: 2, msaa: 4, shadowSize: 2048, shadowRange: 56, bloomLevels: 5, grass: 1, grassRange: 150, herd: 200, trees: 1, herdDrawn: 150, lod: 1, fx: 2048 },
-  ultra: { name: 'ultra', tier: 'desktop', maxDpr: 2, msaa: 4, shadowSize: 4096, shadowRange: 80, bloomLevels: 5, grass: 1.4, grassRange: 190, herd: 260, trees: 1, herdDrawn: 150, lod: 1, fx: 2048 },
+  phone: { name: 'phone', tier: 'phone', maxDpr: 1.5, msaa: 0, shadowSize: 1024, shadowRange: 42, bloomLevels: 3, grass: 0.55, grassRange: 100, herd: 120, trees: 1, herdDrawn: 120, lod: 0.7, fx: 1280, ao: 6, shafts: 12 },
+  low: { name: 'low', tier: 'desktop', maxDpr: 1.25, msaa: 0, shadowSize: 1024, shadowRange: 38, bloomLevels: 3, grass: 0.45, grassRange: 90, herd: 90, trees: 0.7, herdDrawn: 150, lod: 1, fx: 2048, ao: 6, shafts: 12 },
+  medium: { name: 'medium', tier: 'desktop', maxDpr: 1.6, msaa: 2, shadowSize: 1536, shadowRange: 46, bloomLevels: 4, grass: 0.7, grassRange: 120, herd: 140, trees: 0.85, herdDrawn: 150, lod: 1, fx: 2048, ao: 8, shafts: 16 },
+  high: { name: 'high', tier: 'desktop', maxDpr: 2, msaa: 4, shadowSize: 2048, shadowRange: 56, bloomLevels: 5, grass: 1, grassRange: 150, herd: 200, trees: 1, herdDrawn: 150, lod: 1, fx: 2048, ao: 12, shafts: 24 },
+  ultra: { name: 'ultra', tier: 'desktop', maxDpr: 2, msaa: 4, shadowSize: 4096, shadowRange: 80, bloomLevels: 5, grass: 1.4, grassRange: 190, herd: 260, trees: 1, herdDrawn: 150, lod: 1, fx: 2048, ao: 16, shafts: 32 },
 };
 
 export const IS_TOUCH = typeof window !== 'undefined' && ('ontouchstart' in window || navigator.maxTouchPoints > 0);
@@ -153,6 +158,10 @@ export class Engine {
   private matDown: THREE.ShaderMaterial;
   private matUp: THREE.ShaderMaterial;
   private matFinal: THREE.ShaderMaterial;
+  /** The passes worked out from the scene's depth (src/gfx/post.ts). `?post=old` draws the final pass as it was
+   *  before them, for a board beside the new: it goes when the new look passes. */
+  private oldPost = new URLSearchParams(location.search).get('post') === 'old';
+  private post: PostStack;
 
   /** Screen-space feel controls, animated by gameplay. */
   readonly fx = {
@@ -270,6 +279,10 @@ export class Engine {
         uPunch: { value: 0 },
         uTime: G.uTime,
         uFxaa: { value: 0 },
+        tAO: { value: null },
+        tShafts: { value: null },
+        uShaft: { value: new THREE.Color(0, 0, 0) },
+        uLook: { value: new THREE.Vector3(1, 0.9, 1.1) },
       },
       vertexShader: FS_VERT,
       fragmentShader: /* glsl */ `
@@ -278,6 +291,9 @@ export class Engine {
         uniform vec2 uRes; uniform float uExposure, uSat, uContrast, uVignette, uBloom, uSpeed, uGrey, uFocus, uPunch, uTime;
         uniform vec3 uFlash, uTint;
         uniform float uFxaa;
+        uniform sampler2D tAO; uniform sampler2D tShafts;
+        uniform vec3 uShaft;   // the shafts' colour and strength
+        uniform vec3 uLook;    // 1 the post stack's look (0 the old final pass), occlusion's strength, contrast about mid-grey
         // the phone's edges, smoothed after the picture instead of by sampling it (its scene target has no
         // multisampling: 95 MB less on the graphics side, docs/FEEL.md): FXAA's plain form, nine taps
         float fxLuma(vec3 c) { return dot(c / (1.0 + c), vec3(0.299, 0.587, 0.114)); }
@@ -332,16 +348,36 @@ export class Engine {
             col.r = texture2D(tScene, uv + o).r;
             col.b = texture2D(tScene, uv - o).b;
           }
+          if (uLook.x > 0.5) {
+            // what is shut in is darker. Shade takes all of it, a bright lit face a little over half
+            float lit = dot(col, vec3(0.2126, 0.7152, 0.0722));
+            col *= mix(1.0, texture2D(tAO, uv).r, uLook.y * (1.0 - 0.45 * smoothstep(0.5, 1.6, lit)));
+            // light scattered on its way from the sun, where open sky lies behind
+            col += texture2D(tShafts, uv).r * uShaft;
+          }
           vec3 bloom = texture2D(tBloom, uv).rgb;
           col += bloom * uBloom;
           col *= uExposure * uTint;
           col += uFlash;
+          if (uLook.x > 0.5) {
+            // contrast about mid-grey, in scene light: shade deeper, the lights left to the shoulder. Mid-grey stays
+            col *= pow(max(dot(col, vec3(0.2126, 0.7152, 0.0722)), 1e-4) / 0.18, uLook.z - 1.0);
+          }
           col = tonemap(col);
           col = pow(max(col, 0.0), vec3(1.0 / 2.2));
           // gouache grade: violet in the darks, warm cream in the lights
           float l = dot(col, vec3(0.299, 0.587, 0.114));
           col = mix(vec3(l), col, uSat);
-          col += vec3(0.012, 0.0, 0.03) * (1.0 - smoothstep(0.0, 0.45, l));
+          if (uLook.x > 0.5) {
+            // colour: richer where it is weak, held where it is already strong
+            float span = max(col.r, max(col.g, col.b)) - min(col.r, min(col.g, col.b));
+            col = mix(vec3(l), col, 1.0 + 0.12 * (1.0 - smoothstep(0.1, 0.55, span)));
+            // a cool fill in the shade, by a multiply (black stays black)
+            col *= mix(vec3(0.95, 0.985, 1.045), vec3(1.0), smoothstep(0.0, 0.42, l));
+          } else {
+            col += vec3(0.012, 0.0, 0.03) * (1.0 - smoothstep(0.0, 0.45, l));
+          }
+          // the warm key in the lights
           col *= mix(vec3(1.0), vec3(1.03, 1.0, 0.95), smoothstep(0.55, 1.0, l));
           col = (col - 0.5) * uContrast + 0.5;
           col = mix(col, vec3(l * 0.55), uGrey);
@@ -352,7 +388,8 @@ export class Engine {
           // paper tooth: fixed to the screen, like pigment sitting on rough board
           float tooth = texture2D(uNoiseTex, uv * uRes / 620.0).r - 0.5;
           float grain = texture2D(uNoiseTex, uv * uRes / 256.0 + fract(uTime * 7.31)).a - 0.5;
-          col += tooth * 0.014 + grain * 0.01;
+          // (the paper's tooth was the painting's: the post stack's look keeps a fine grain alone)
+          col += uLook.x > 0.5 ? vec3(grain * 0.007) : vec3(tooth * 0.014 + grain * 0.01);
           gl_FragColor = vec4(col, 1.0);
         }`,
       depthTest: false,
@@ -361,6 +398,9 @@ export class Engine {
     this.fsMesh = new THREE.Mesh(this.fsGeo, this.matFinal);
     this.fsMesh.frustumCulled = false;
     this.fsScene.add(this.fsMesh);
+
+    this.post = this.makePost();
+    (this.matFinal.uniforms.uLook.value as THREE.Vector3).x = this.oldPost ? 0 : 1;
 
     this.buildShadow();
     this.resize();
@@ -387,8 +427,15 @@ export class Engine {
     G.uDetail.value = this.quality.tier === 'phone' ? 0 : 1;
   }
 
+  /** The passes after the scene, at this level's tap counts. */
+  private makePost(): PostStack {
+    return this.oldPost ? new PostStack(0, 0) : new PostStack(this.quality.ao, this.quality.shafts);
+  }
+
   setQuality(q: Quality): void {
     this.quality = q;
+    this.post.dispose();
+    this.post = this.makePost();
     this.buildShadow();
     this.resize();
   }
@@ -413,13 +460,23 @@ export class Engine {
     const w = Math.max(2, Math.round(this.width * this.dpr * this.renderScale));
     const h = Math.max(2, Math.round(this.height * this.dpr * this.renderScale));
     this.sceneRT?.dispose();
+    // the scene's depth is a texture where a pass after the scene reads it (src/gfx/post.ts)
+    const needsDepth = !this.oldPost && (this.quality.ao > 0 || this.quality.shafts > 0);
+    const depth = needsDepth ? new THREE.DepthTexture(w, h) : null;
+    if (depth) {
+      depth.type = THREE.UnsignedIntType;
+      depth.minFilter = THREE.NearestFilter;
+      depth.magFilter = THREE.NearestFilter;
+    }
     this.sceneRT = new THREE.WebGLRenderTarget(w, h, {
       type: THREE.HalfFloatType,
       format: THREE.RGBAFormat,
       samples: this.quality.msaa,
       depthBuffer: true,
       stencilBuffer: false,
+      ...(depth ? { depthTexture: depth } : {}),
     });
+    this.post.resize(w, h);
     this.sceneRT.texture.minFilter = THREE.LinearFilter;
     // (a target without multisampling has its edges smoothed in the final pass: the phone's, docs/FEEL.md)
     this.matFinal.uniforms.uFxaa.value = this.quality.msaa === 0 && this.quality.tier === 'phone' ? 1 : 0;
@@ -549,6 +606,9 @@ export class Engine {
     this.drawCalls = r.info.render.calls;
     this.triangles = r.info.render.triangles;
 
+    // what is worked out from the scene's depth: occlusion and the sun's shafts
+    this.post.render((mat, target) => this.blit(mat, target), this.sceneRT, this.camera, G.uSunDir.value);
+
     // bloom: threshold + down, then tent-filtered up
     const levels = this.bloomRTs.length;
     let src: THREE.Texture = this.sceneRT.texture;
@@ -579,6 +639,9 @@ export class Engine {
     u.uGrey.value = this.fx.grey;
     u.uFocus.value = this.fx.focus;
     u.uPunch.value = this.fx.punch;
+    u.tAO.value = this.post.ao;
+    u.tShafts.value = this.post.shafts;
+    (u.uShaft.value as THREE.Color).copy(G.uSunColor.value).multiplyScalar(0.45 * this.post.shaftK);
     this.blit(this.matFinal, null);
 
     this.tuneResolution(dt);
