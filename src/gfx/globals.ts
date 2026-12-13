@@ -32,6 +32,8 @@ export const G = {
   uDabTex: { value: null as THREE.Texture | null },
   /** The river's stones (src/gfx/hand.ts makeStoneTexture). */
   uStoneTex: { value: null as THREE.Texture | null },
+  /** The standing trees' shadows on the ground past the shadow map's reach (flora.ts): r is 1 in shade. */
+  uTreeShadeTex: { value: null as THREE.Texture | null },
   /** The pressed grass (src/world/press.ts): r, g the way the thing that pressed it went, b how far it is pressed. */
   uPressTex: { value: null as THREE.Texture | null },
   /** xy the lens (the middle of the map's window, x and z), z one over the map's width in metres, w half the window. */
@@ -145,10 +147,17 @@ vec3 applyHaze(vec3 col, vec3 wp) {
   float d = length(v);
   float hAvg = (wp.y + uCamPos.y) * 0.5;
   float thick = exp(-max(hAvg - uFog.z, 0.0) * uFog.y);
-  float f = 1.0 - exp(-d * uFog.x * mix(0.3, 1.0, thick));
+  // the air near the eye is clear (the graphics bible, 3.2): the path counts for little over its first hundred
+  // metres and for nearly all of itself past a kilometre, so the meadow across the river keeps its own colour and
+  // the ranges still stand back
+  float f = 1.0 - exp(-(d * d / (d + 140.0)) * uFog.x * mix(0.3, 1.0, thick));
+  float ff = saturate(f) * uFog.w;
   float sunAmt = pow(saturate(dot(v / max(d, 1e-3), uSunDir)), 5.0);
-  vec3 fc = mix(uFogColor, uFogSun, sunAmt * 0.75);
-  return mix(col, fc, saturate(f) * uFog.w);
+  // thin air scatters blue: over a short path the airlight is the fog's colour turned blue and darker, and it pales
+  // to the fog's own colour as the path thickens, so each ridge is bluer than the one before it and only the last
+  // is the horizon's colour (which is what the sky's own band is, sky.ts: the far land still welds to it)
+  vec3 fc = mix(uFogColor * mix(vec3(0.5, 0.7, 1.0), vec3(1.0), smoothstep(0.0, 0.85, ff)), uFogSun, sunAmt * 0.75);
+  return mix(col, fc, ff);
 }
 `;
 

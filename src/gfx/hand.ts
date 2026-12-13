@@ -175,6 +175,7 @@ float hCast(float v) { return hAa(0.7 + hJit * 0.3, v); }
 // dabs of one distance are the fine dabs of the next and nothing moves at the line between them; inside it each
 // coarse dab takes its fine ones in at a distance of its own.
 uniform sampler2D uDabTex;
+uniform sampler2D uTreeShadeTex;
 vec4 hDabAt(vec2 p, vec2 dir, float w) {
   float L = log2(max(w, 0.002) * 48.0);
   float a = floor(L);
@@ -226,7 +227,8 @@ vec3 handPaintLight(Paint s, vec3 wp) {
   float lit = hLit(t, mix(0.565, 0.47, s.wrap)) * s.shadow * hLitK;
   vec3 amb = mix(uAmbGround, uAmbSky, 0.85) * mix(0.55, 1.0, s.ao);
   // the fill on leaves and grass greyed by half: violet light on green is black (HAND.md, the graphics bible 2.10)
-  amb = mix(amb, vec3(luma(amb)), 0.5 * step(0.3, s.wrap));
+  // (green things only: bark and timber keep the sky's own fill, so a trunk's shade side is cool beside its lit one)
+  amb = mix(amb, vec3(luma(amb)), 0.5 * step(0.3, s.wrap) * step(s.albedo.r, s.albedo.g));
   vec3 col = s.albedo * (amb + uSunColor * lit);
   col += s.albedo * fireLight(wp, s.N, s.wrap);
   col += s.albedo * vec3(0.75, 0.82, 1.0) * uWeather.y * 2.2;
@@ -454,7 +456,10 @@ void main() {
   Paint s;
   s.albedo = col;
   s.N = N;
-  s.shadow = hCast(sunShadow(c, dot(N, uSunDir))) * hSoft(cloudShadow(vWorld));
+  // past the shadow map's reach the standing trees' shadows come from the flora's mask (flora.ts): the far tier
+  float shFar = smoothstep(uShadowParams.y, uShadowParams.z, length(c.xz - uCamPos.xz));
+  float shSun = sunShadow(c, dot(N, uSunDir)) - shFar * texture2D(uTreeShadeTex, worldUv(c.xz)).r;
+  s.shadow = hCast(shSun) * hSoft(cloudShadow(vWorld));
   s.ao = ao;
   s.wrap = wrap;
   s.sheen = 0.0;
@@ -548,7 +553,9 @@ export const HAND_WATER = on(/* glsl */ `
     vec3 lightCol = uAmbSky * 0.85 + uSunColor * 0.5 * sh * saturate(uSunDir.y * 2.0 + 0.2);
     // the channel: jade, each dab its dark, its middle or its light
     float tone = step(0.7, da.r) - step(da.r, 0.26);
-    vec3 col = mix(uShallow, uDeep, 0.74) * (1.0 + tone * 0.06) * lightCol;
+    // (and the bed's depth: where the channel is deep the water is its deep colour, a darker thread down the reach)
+    float deepK = still > 0.5 ? HQ(0.62, depth + (da.g - 0.5) * 0.22) : 0.0;
+    vec3 col = mix(uShallow, uDeep, mix(0.66, 1.0, deepK)) * (1.0 - deepK * 0.14) * (1.0 + tone * 0.06) * lightCol;
     float alpha = 0.94;
     // the shallows: the bar's own colour, seen through. Where they end wanders with the bed and a little with the dab
     float wander = texture2D(uNoiseTex, xz * 0.11 + 0.7).b - 0.5;
@@ -683,7 +690,7 @@ export const HAND_QUAD_FRAG = HAND
 export const GRASS_QUIET = typeof location !== 'undefined' && new URLSearchParams(location.search).get('grass') === 'quiet';
 
 /** Before the grass vertex shader's main. */
-export const HAND_GRASS_PARS = on((GRASS_QUIET ? '#define GRASS_QUIET 1\n' : '') + PRESS_GLSL);
+export const HAND_GRASS_PARS = on((GRASS_QUIET ? '#define GRASS_QUIET 1\n' : '') + 'uniform sampler2D uTreeShadeTex;\n' + PRESS_GLSL);
 
 /**
  * In the grass vertex shader once the wind's lean is worked out and before the feet part it: a clump takes the wind
@@ -757,6 +764,11 @@ export const HAND_GRASS_SHOW = on(/* glsl */ `
 
 /** After the blade's colours are set in the grass vertex shader: colour by the clump and the swath, never the blade. */
 export const HAND_GRASS_VERT = on(/* glsl */ `
+  {
+    // past the shadow map's reach a blade is in a standing tree's shade or out of it, whole (flora.ts's far tier)
+    float shFar = smoothstep(uShadowParams.y, uShadowParams.z, length(root.xz - uCamPos.xz));
+    if (shFar > 0.0) vInfo.z *= 1.0 - shFar * step(0.4, texture2D(uTreeShadeTex, worldUv(root.xz)).r);
+  }
   {
     float hb = textureLod(uNoiseTex, xz * 0.013, 1.5).r;
     vec4 q2 = vec4(step(0.5, m2.r), m2.g, 0.6 * step(0.3, m2.b), step(0.5, m2.a));

@@ -957,5 +957,87 @@ export class Flora {
 
   update(cam: THREE.Vector3): void {
     for (const s of this.scatters) s.update(cam);
+    this.shade(G.uSunDir.value);
+  }
+
+  private shadeCtx: CanvasRenderingContext2D | null = null;
+  private shadeTex: THREE.CanvasTexture | null = null;
+  private shadeDir = new THREE.Vector3();
+
+  /**
+   * The far tier of the trees' shadows (the graphics bible, 2.1: shadows in tiers, drawn again only when needed).
+   * The one shadow map reaches 42 to 56 m from the lens; past it no tree cast anything, and a meadow of poplars
+   * stood in even light. Here every standing tree's shadow is drawn on the ground from where it stands, a crown's
+   * length and width laid away from the light, into one mask over the zone (0.6 m a texel). The ground and the grass
+   * read it where the map has faded (hand.ts). It is drawn again when the light has moved two degrees, which moves
+   * the tip of a 20 m tree's noon shadow by about one texel.
+   */
+  private shade(light: THREE.Vector3): void {
+    if (typeof document === 'undefined' || !G.uWorld) return;
+    const SIZE = 1024;
+    if (!this.shadeCtx) {
+      const cv = document.createElement('canvas');
+      cv.width = cv.height = SIZE;
+      this.shadeCtx = cv.getContext('2d');
+      if (!this.shadeCtx) return;
+      const tex = new THREE.CanvasTexture(cv);
+      tex.flipY = false;
+      tex.generateMipmaps = false;
+      tex.minFilter = tex.magFilter = THREE.LinearFilter;
+      tex.colorSpace = THREE.NoColorSpace;
+      this.shadeTex = tex;
+      G.uTreeShadeTex.value = tex;
+      this.shadeDir.set(0, 0, 0);
+    }
+    if (this.shadeDir.lengthSq() > 0 && this.shadeDir.dot(light) > 0.99939) return;
+    this.shadeDir.copy(light);
+    const ctx = this.shadeCtx;
+    const w = G.uWorld.value as THREE.Vector4;
+    const px = (v: number): number => (v - w.x) * w.y * SIZE;
+    const m = w.y * SIZE; // texels a metre
+    const lh = Math.hypot(light.x, light.z);
+    const dx = lh > 1e-4 ? -light.x / lh : 0;
+    const dz = lh > 1e-4 ? -light.z / lh : -1;
+    // metres of shadow to a metre of height, held to six: a longer one has left the mask's use
+    const k = Math.min(6, lh / Math.max(light.y, 0.05));
+    const ang = Math.atan2(dz, dx);
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.fillStyle = '#000';
+    ctx.fillRect(0, 0, SIZE, SIZE);
+    ctx.fillStyle = '#fff';
+    ctx.strokeStyle = '#fff';
+    for (const t of this.placed) {
+      if (t.kind === 'rock') continue;
+      const x = px(t.x);
+      const z = px(t.z);
+      if (t.kind === 'spruce') {
+        // a fir: its skirt's own footprint, and a point laid away from the light
+        const hw = t.h * 0.15 * m;
+        const len = t.h * k * m;
+        ctx.beginPath();
+        ctx.arc(x, z, hw, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(x - dz * hw, z + dx * hw);
+        ctx.lineTo(x + dx * len, z + dz * len);
+        ctx.lineTo(x + dz * hw, z - dx * hw);
+        ctx.fill();
+      } else {
+        // a poplar or the elm: the bole's line, then the crown's oval from where its leaves begin to its top
+        const elm = t.kind === 'elm';
+        const lo = (elm ? 0.3 : 0.28) * t.h * k * m;
+        const hi = t.h * k * m;
+        const hw = Math.max(1, (elm ? 0.5 : 0.085) * t.h * m);
+        ctx.lineWidth = Math.max(1, (elm ? 1.4 : 0.45) * m);
+        ctx.beginPath();
+        ctx.moveTo(x, z);
+        ctx.lineTo(x + dx * lo, z + dz * lo);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.ellipse(x + dx * (lo + hi) * 0.5, z + dz * (lo + hi) * 0.5, (hi - lo) * 0.5 + hw, hw, ang, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    if (this.shadeTex) this.shadeTex.needsUpdate = true;
   }
 }

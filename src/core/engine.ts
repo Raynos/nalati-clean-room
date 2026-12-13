@@ -205,6 +205,10 @@ export class Engine {
     G.uCloudTex.value = makeCloudTexture(256);
     if (HAND) G.uDabTex.value = makeDabTexture(256);
     if (HAND) G.uStoneTex.value = makeStoneTexture(256);
+    // (no tree's shade until the flora draws its mask: flora.ts)
+    const noShade = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1, THREE.RGBAFormat);
+    noShade.needsUpdate = true;
+    G.uTreeShadeTex.value = noShade;
 
     this.fsGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3));
     this.matDown = new THREE.ShaderMaterial({
