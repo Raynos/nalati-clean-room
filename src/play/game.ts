@@ -11,7 +11,7 @@ import { clamp, damp } from '../core/math.ts';
 import { WIND_UNIT } from '../core/wind.ts';
 import { World } from '../world/world.ts';
 import { getPoi } from '../world/layout.ts';
-import { Player } from '../actors/player.ts';
+import { Player, STAND_SPEED } from '../actors/player.ts';
 import { GAITS, Steed } from '../actors/steed.ts';
 import { placeTalkCam } from './talkcam.ts';
 import { loadHorseFiles } from '../actors/horse-body.ts';
@@ -145,6 +145,13 @@ export class Game {
   private viewLook = '';
   private hs = newHudState();
   private readonly foe = { name: '', level: 1, frac: 1, title: '' };
+  /** the enemy the rider has picked with "next enemy" (V2-BUILD 7.16), while it is still in the fight */
+  private focus: unknown = null;
+  private nextFoe = false;
+  /** which of the weapon's two moves is on the arc (the badge's tap; V1's two skills stand for the two stances) */
+  stance = 0;
+  /** the game time of the last whistle (a probe reads it: in the saddle a whistle is heard, and nothing else yet) */
+  whistled = -1;
   private hudT = 0;
   private poi = '';
   private zoneName = '';
@@ -267,6 +274,8 @@ export class Game {
     // ---- the HUD
     const ui = document.getElementById('ui') as HTMLElement;
     this.hud = createHud(ui, input, this.bus);
+    // a person's name over their head, tapped, is a gesture (V2-BUILD 7.16; order 5.1 gives the riders their answers)
+    this.combat.floaters.onTagTap = () => input.tap('gesture');
     this.twins = new Twins(ui);
     this.combat.onMarker = (k) => this.hud.mark(k);
     this.combat.onPlayerHurt = (amount, fx, fz) => {
@@ -773,6 +782,8 @@ export class Game {
     hs.inCombat = combat.inCombat;
     hs.gait = player.mounted ? steed.gait : 0;
     this.skills.fill(hs.skills);
+    if (!hs.skills[this.stance]) this.stance = 0;
+    hs.stance = this.stance;
     hs.hidden = this.params.has('nohud') || !!this.director.dialogue || this.fading || this.menus.open !== '' || this.front.open !== '' || this.fallenT > 0 || this.deadT > 0.7;
     // mid-race or mid-match nobody stops to talk: no prompts for people by the course
     const sporting = this.riding.race !== null || this.riding.kokpar !== null;
@@ -797,20 +808,29 @@ export class Game {
       this.prompt.icon = 'horse';
       this.prompt.text = lent ? "Mount Marat's mare" : 'Mount ' + (steed.name || 'your horse');
       hs.prompt = this.prompt;
+    } else if (player.mounted && !player.bronc && player.alive && !player.swimming && !sporting && Math.abs(steed.speed) < STAND_SPEED && !combat.inCombat) {
+      // in the saddle at a stand the prompt offers the getting down (7.16), as it offers the mount beside him
+      this.prompt.icon = 'horse';
+      this.prompt.text = 'Get down';
+      hs.prompt = this.prompt;
     } else hs.prompt = null;
     const boss = combat.enc.boss;
     hs.boss = boss ? { name: boss.def.name, title: boss.def.title ?? '', frac: boss.hp / boss.maxHp, phase: boss.phase, phases: boss.def.tier === 'boss' ? 3 : 1 } : null;
-    // who the fight is with: the nearest enemy that has turned on the rider (the quiet HUD names it; V1's does not read it)
-    let foe = null;
-    let foeD = 45 * 45;
+    // who the fight is with: the nearest enemy that has turned on the rider, or the one "next enemy" picked while it
+    // is still in the fight (Tab, RS, a flick of the looking thumb: 7.16); each press takes the next nearer-first
+    const near: Array<{ a: (typeof combat.enc.actors)[number]; d: number }> = [];
     for (const a of combat.enc.actors) {
       if (!a.alive || !a.aggro || a.hidden) continue;
       const d = (a.x - player.pos.x) ** 2 + (a.z - player.pos.z) ** 2;
-      if (d < foeD) {
-        foeD = d;
-        foe = a;
-      }
+      if (d < 45 * 45) near.push({ a, d });
     }
+    near.sort((p, q) => p.d - q.d);
+    let at = near.findIndex((n) => n.a === this.focus);
+    if (this.nextFoe && near.length) at = ((at < 0 ? 0 : at) + 1) % near.length;
+    this.nextFoe = false;
+    if (at < 0) this.focus = null;
+    else this.focus = near[at].a;
+    const foe = at >= 0 ? near[at].a : near.length ? near[0].a : null;
     if (foe) {
       const t = this.foe;
       t.name = foe.def.name;
@@ -1189,6 +1209,12 @@ export class Game {
     if (input.hit('bag')) menus.toggle('bag');
     if (input.hit('quests')) menus.toggle('quests');
     if (input.hit('map')) menus.toggle('map');
+    // the one button on a pad (View): the map, then the bag, then the song, then shut (V2-BUILD 7.16)
+    if (input.hit('menu')) {
+      const next = ({ '': 'map', map: 'bag', bag: 'quests' } as Record<string, 'map' | 'bag' | 'quests'>)[menus.open];
+      if (next) menus.toggle(next);
+      else menus.close();
+    }
     const held = menus.blocking || this.fading;
     if (held && !input.blocked && document.pointerLockElement) document.exitPointerLock();
     input.blocked = held || this.frozen || this.front.open !== '';
@@ -1210,12 +1236,25 @@ export class Game {
         input.pressed.delete('attack');
       }
     }
-    // at kokpar with the goat in reach the interact press is a pull: it never puts the rider down (the whistle key still does)
+    // at kokpar with the goat in reach the interact press is a pull: it never puts the rider down (the ease held at a stand still does)
     if (riding.saddleBound) input.pressed.delete('interact');
-    if (!held && input.hit('whistle') && player.canRide && (player.mounted || Math.hypot(steed.x - player.pos.x, steed.z - player.pos.z) < 3.6)) {
+    // on foot beside the horse the whistle swings you up, as V1's horse button did. In the saddle it is a whistle
+    // (V2-BUILD 7.16): getting down is the ease held at a stand, the prompt, or E
+    if (!held && input.hit('whistle') && player.canRide && !player.mounted && Math.hypot(steed.x - player.pos.x, steed.z - player.pos.z) < 3.6) {
       input.pressed.delete('whistle');
       input.pressed.add('interact');
     }
+    if (!held && input.hit('whistle') && player.mounted && player.alive) {
+      audio.play('whistle');
+      this.whistled = this.time;
+    }
+    // the badge's tap (Q, Y): the weapon's other move onto the arc; with one move, blade for bow as V1's Q did
+    if (!held && input.hit('stance') && player.alive) {
+      if (this.skills.slots()[1]) this.stance = 1 - this.stance;
+      else input.pressed.add('swap');
+    }
+    if (!held && input.hit('target')) this.nextFoe = true;
+    if (!held && input.hit('gesture') && !player.mounted && player.canAct) player.gesture('wave', 1.2);
 
     // ---- the turning day
     const phase = world.sky.phase;
@@ -1231,6 +1270,7 @@ export class Game {
       if (input.hit('whistle') && player.alive) {
         player.gesture('whistle', 0.9);
         audio.play('whistle');
+        this.whistled = this.time;
         this.calling = 12;
       }
       const d = Math.hypot(steed.x - player.pos.x, steed.z - player.pos.z);
@@ -1311,6 +1351,9 @@ export class Game {
     if (!held && input.hit('eagle') && player.alive) this.eagleOrder();
     // weapon skills
     if (!held && player.alive) {
+      // the weapon's move is the stance's on the arc (7.16); 1, RB and the arc's place press it
+      if (!this.skills.slots()[this.stance]) this.stance = 0;
+      if (input.hit('move')) this.skills.use(this.stance);
       if (input.hit('skill1')) this.skills.use(0);
       if (input.hit('skill2')) this.skills.use(1);
       if (input.hit('skill3')) this.skills.use(2);

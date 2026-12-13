@@ -443,7 +443,7 @@ function* dismount() {
   for (let k = 0; k < 60 * 8; k++) {
     if (!g.player.mounted) return;
     // by touch the horse button sends "interact", and a race post, the kokpar field or an NPC's prompt takes it
-    // first (the whistle key is turned into a dismount only after them): ride clear of them, then get down
+    // first: ride clear of them, then get down
     const off = g.riding.offer && !g.riding.busy ? g.riding.offer : null;
     const pr = g.director.prompt;
     if (T && (off || pr) && away < 15 && g.hud.horseBtn === 'interact') {
@@ -458,9 +458,11 @@ function* dismount() {
       yield;
       continue;
     }
-    if (Math.abs(g.steed.speed) > 7) {
+    // order 2.11a: in the saddle the whistle is a whistle; getting down is the ease held with him at a stand (7.16)
+    if (Math.abs(g.steed.speed) > 0.3) {
       C.my = 0;
-    } else if (k % 15 === 0) C.tap.add('whistle');
+      if (k % 15 === 0) C.tap.add('ease');
+    } else C.hold.add('ease');
     yield;
   }
   note('could not dismount');

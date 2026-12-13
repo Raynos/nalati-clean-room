@@ -13,17 +13,19 @@ import { IS_TOUCH } from '../core/engine.ts';
 
 /** What each thumb does, in place of the key list a phone has no use for. */
 const TOUCH_GUIDE = `<div class="thumbs">
-  <span class="wide">Left thumb moves: push it all the way to run. Drag anywhere else to look.</span>
+  <span class="wide">Left thumb moves: push it all the way to run. Drag anywhere else to look; flick it for the next enemy.</span>
   <span>${icon('sabre')}Strike. With the bow: hold to draw, drag to aim, let go to loose</span>
-  <span>${icon('swap')}Blade or bow</span>
-  <span>${icon('dodge')}Dodge</span>
+  <span>${icon('star')}The weapon's move</span>
+  <span>${icon('swap')}The badge: tap for the other move, hold for blade or bow</span>
+  <span>${icon('dodge')}Dodge; hold it to stay low (tall grass hides you)</span>
   <span>${icon('jump')}Jump</span>
   <span>${icon('shield')}Guard</span>
-  <span>${icon('flask')}Drink kumis</span>
-  <span>${icon('crouch')}Crouch: tall grass hides you</span>
-  <span>${icon('whistle')}Whistle your horse</span>
+  <span>${icon('sprint')}In the saddle, burst; ease brings him back a gait, and held at a stand gets you down</span>
+  <span>${icon('whistle')}Whistle: in the saddle, or from the prompt when he is out of reach</span>
+  <span>${icon('flask')}The flask by the badge when you are hurt: drink kumis</span>
   <span>${icon('eagle')}Send the eagle</span>
-  <span>${icon('interact')}Tap the gold prompt to talk, take or mount</span>
+  <span>${icon('interact')}Tap the gold prompt for what it names: talk, take, mount, get down</span>
+  <span>${icon('bag')}The top corner: tap for map, bag and song; hold it to pause</span>
 </div>`;
 
 export type Gfx = 'auto' | 'low' | 'medium' | 'high';
@@ -554,7 +556,7 @@ export class Menus {
         <div class="set"><label>Graphics</label><div class="seg">${([['auto', 'Auto'], ['low', 'Smooth'], ['medium', 'Balanced'], ['high', 'Rich']] as const).map(([g, n]) => `<button class="${this.gfx === g ? 'on' : ''}" data-a="gfx" data-v="${g}">${n}</button>`).join('')}</div></div>
         <div class="set-note">Trees and grass follow a new setting on the next start. Your place is kept: if a tree grows where you stood, you wake beside it.</div>
         <div class="pn-btns"><button class="btn" data-a="close">Ride on</button><button class="btn alt" data-a="save">Save now</button><button class="btn alt" data-a="unstuck">Unstuck</button><button class="btn red" data-a="wipe" data-v="0">Start a new journey</button></div>
-        ${thumbs ? TOUCH_GUIDE : ''}<div class="keys"${thumbs ? ' hidden' : ''}><kbd>WASD</kbd> move · <kbd>Shift</kbd> run · <kbd>Space</kbd> jump · <kbd>Ctrl</kbd> dodge · <kbd>LMB</kbd> strike / loose · <kbd>RMB</kbd> guard / aim · <kbd>Q</kbd> bow or blade · <kbd>E</kbd> use, mount · <kbd>R</kbd> whistle · <kbd>F</kbd> eagle · <kbd>H</kbd> drink · <kbd>1 2 3</kbd> skills · <kbd>I</kbd> bags · <kbd>J</kbd> journal · <kbd>M</kbd> map</div></div>`;
+        ${thumbs ? TOUCH_GUIDE : ''}<div class="keys"${thumbs ? ' hidden' : ''}><kbd>WASD</kbd> move · <kbd>Shift</kbd> run, burst · <kbd>Space</kbd> jump · <kbd>Ctrl</kbd> dodge, ease (hold at a stand: get down) · <kbd>C</kbd> stay low · <kbd>LMB</kbd> strike / loose · <kbd>RMB</kbd> guard / aim · <kbd>1</kbd> the weapon's move · <kbd>Q</kbd> the other move (hold: bow or blade) · <kbd>E</kbd> what the prompt names · <kbd>R</kbd> whistle · <kbd>F</kbd> eagle · <kbd>G</kbd> a gesture · <kbd>Tab</kbd> next enemy · <kbd>H</kbd> drink · <kbd>M</kbd> map · <kbd>B</kbd> bag · <kbd>J</kbd> song · <kbd>Esc</kbd> pause</div></div>`;
     }
     pn.innerHTML = `<div class="pn-sheet">${html}</div>`;
     const body = pn.querySelector('.pn-body') as HTMLElement | null;

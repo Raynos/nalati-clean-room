@@ -4,7 +4,7 @@
 
 import * as THREE from 'three';
 import type { Engine } from '../core/engine.ts';
-import type { Input } from '../core/input.ts';
+import { HOLD_S, type Input } from '../core/input.ts';
 import type { CameraRig, CameraTarget } from '../core/camera.ts';
 import { GROUP, type CharacterBody, type Physics } from '../core/physics.ts';
 import { clamp, damp, dampAngle, lerp, wrapAngle } from '../core/math.ts';
@@ -42,6 +42,8 @@ const FOOT = { r: 0.32, h: 1.76 };
  * Eased out of the gallop, the tilt the thumb lay at is a canter's from then on, and never less than `reach`.
  */
 const HOLD = { line: 0.15, slack: 0.4, reach: 0.3 };
+/** Under this speed, m/s, he is at a stand: the ease held is getting down, and the prompt offers it. */
+export const STAND_SPEED = 0.4;
 /** The speed of the gait he has been eased back to: a stand, a walk, a trot, a canter. */
 const CAP_SPEED = [0, GAITS.walk, GAITS.trot, GAITS.canter];
 const RIDE = { r: 0.62, h: 2.5 };
@@ -229,6 +231,10 @@ export class Player {
   /** Seconds the stick has given no line in the saddle, and whether this push to the rim has had its answer. */
   private slackT = 0;
   private rimUsed = false;
+  /** seconds the ease has been held with him at a stand (held HOLD_S, the rider gets down: V2-BUILD 7.16) */
+  private easeStandT = 0;
+  /** seconds the dodge has been held on foot (held HOLD_S, he stays low, or rises: 7.16) */
+  private dodgeHeldT = 0;
   private regenDelay = 0;
   private lunge = 0;
   private staminaWarn = 0;
@@ -529,6 +535,12 @@ export class Player {
         input.pressed.delete('interact');
       }
     }
+    // the ease held with him at a stand is getting down (7.16): once a press, and not while he swims
+    if (live && this.mounted && steed && !this.bronc && input.held('ease') && Math.abs(steed.speed) < STAND_SPEED) {
+      const was = this.easeStandT;
+      this.easeStandT += dt;
+      if (was < HOLD_S && this.easeStandT >= HOLD_S && !this.swimming) this.dismount();
+    } else if (!input.held('ease')) this.easeStandT = 0;
     this.ride = damp(this.ride, this.mounted ? 1 : 0, 9, dt);
 
     // ---- stamina
@@ -552,8 +564,13 @@ export class Player {
     }
     if (this.regenDelay < 0 && this.alive) this.hp = Math.min(this.maxHp, this.hp + dt * this.maxHp * 0.02);
 
-    // ---- crouch
+    // ---- crouch: its own key (C), or the dodge held (7.16: "Dodge; stay low", a tap and a hold)
     if (live && input.hit('crouch') && !this.mounted) this.crouching = !this.crouching;
+    if (live && !this.mounted && input.held('dodge')) {
+      const was = this.dodgeHeldT;
+      this.dodgeHeldT += dt;
+      if (was < HOLD_S && this.dodgeHeldT >= HOLD_S) this.crouching = !this.crouching;
+    } else this.dodgeHeldT = 0;
     this.inTallGrass = this.env.tall(this.pos.x, this.pos.z) > 0.45;
     this.wade = this.room ? 0 : this.env.water(this.pos.x, this.pos.z);
     this.setBand(bandOf(this.wade, this.mounted ? RIDE_WATER : FOOT_WATER, this.band === 'swim'));

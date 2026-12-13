@@ -32,6 +32,7 @@ const CSS = `
 .fl-tag { position: absolute; left: 0; top: 0; will-change: transform, opacity; width: 180px; margin-left: -90px; text-align: center; transition: opacity 0.25s;
   font: 600 12px/1.15 "Avenir Next", "Segoe UI", system-ui, sans-serif; color: #f6f0e2; text-shadow: 0 1px 2px #000, 0 0 4px rgba(0,0,0,0.75); }
 .fl-tag .nm { display: block; white-space: nowrap; letter-spacing: 0.02em; }
+.fl-tag.near .nm { pointer-events: auto; width: max-content; margin: 0 auto; padding: 6px 8px; touch-action: none; }
 .fl-tag .ti { display: block; white-space: nowrap; font-size: 10px; font-weight: 500; color: #e3c987; letter-spacing: 0.06em; }
 .fl-tag .mk { display: block; height: 30px; font: 800 30px/30px Georgia, "Times New Roman", serif; color: #ffd24a; -webkit-text-stroke: 4px rgba(40, 22, 4, 0.9); paint-order: stroke fill;
   text-shadow: 0 0 12px rgba(255, 190, 60, 0.75); animation: fl-bob 1.6s ease-in-out infinite; }
@@ -128,6 +129,8 @@ export class Floaters {
   private readonly tagY = new Float32Array(16);
   private w = 1;
   private h = 1;
+  /** A person's name over their head, tapped (V2-BUILD 7.16: a gesture). Their tag's key. */
+  onTagTap: ((key: string) => void) | null = null;
 
   constructor(parent: HTMLElement) {
     if (!document.getElementById('fl-css')) {
@@ -281,7 +284,13 @@ export class Floaters {
           const el = document.createElement('div');
           el.innerHTML = '<span class="mk"></span><span class="nm"></span><span class="ti"></span>';
           this.layer.appendChild(el);
-          t = { el, mk: el.children[0] as HTMLSpanElement, nm: el.children[1] as HTMLSpanElement, ti: el.children[2] as HTMLSpanElement, key: '', used: false, label: '', bare: false };
+          const tag: Tag = { el, mk: el.children[0] as HTMLSpanElement, nm: el.children[1] as HTMLSpanElement, ti: el.children[2] as HTMLSpanElement, key: '', used: false, label: '', bare: false };
+          tag.nm.addEventListener('pointerdown', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            if (tag.key) this.onTagTap?.(tag.key);
+          });
+          t = tag;
           this.tags.push(t);
         }
         t.key = info.key;
@@ -291,7 +300,7 @@ export class Floaters {
       const label = info.name + '|' + info.title + '|' + info.mark + '|' + (info.near ? 1 : 0);
       if (label !== t.label) {
         t.label = label;
-        t.el.className = 'fl-tag' + (info.item ? ' item' : '') + (t.bare ? ' bare' : '');
+        t.el.className = 'fl-tag' + (info.item ? ' item' : '') + (t.bare ? ' bare' : '') + (info.near && !info.item ? ' near' : '');
         t.mk.textContent = info.mark;
         t.mk.className = 'mk' + (info.mark === '?' ? ' turn' : info.mark === '…' ? ' wait' : '');
         t.mk.style.display = info.mark ? '' : 'none';
@@ -321,6 +330,9 @@ export class Floaters {
       if (!t.used && t.key !== '') {
         t.key = '';
         t.el.style.opacity = '0';
+        // a faded name takes no finger: it is not there to tap
+        t.el.classList.remove('near');
+        t.label = '';
       }
     }
   }

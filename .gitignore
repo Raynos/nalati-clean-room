@@ -20,3 +20,5 @@ tools/clips/out/
 tools/screen/out/
 # the horse-walk board's references (order 2.8), copied from nalati-side/refs by tools/horse/motion/board.mjs --refs: never committed
 docs/look/horse-walk/refs/
+# the hands tool's run reports (order 2.11a); the stills, clip and board are in docs/look/hands
+tools/hands/out/

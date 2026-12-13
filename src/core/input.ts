@@ -1,15 +1,33 @@
-// One input state for keyboard + mouse, touch and gamepad-less phones.
+// One input state for keyboard + mouse, touch and a pad (V2-BUILD 7.16, the
+// table of the hands; order 2.11a).
 //
 // Touch: a floating stick under the left thumb, look-drag under the right
 // thumb, and HUD buttons that call press()/release(). A finger that goes down
 // on a HUD button can keep dragging to aim (PUBG style): the button forwards
-// its pointer moves to drag().
+// its pointer moves to drag(). A quick flick of the looking thumb is the next
+// enemy.
+//
+// Keys: V1's, kept wherever V1 had the verb, and 7.16's where it had none
+// (G a gesture, Tab the next enemy). Q is a tap and a hold: a tap is the
+// stance, a hold the weapon wheel.
+//
+// A pad: the standard mapping, read every frame (readPad below).
 
 export type Btn =
   | 'attack' | 'fire' | 'aim' | 'jump' | 'dodge' | 'interact' | 'swap' | 'sprint' | 'crouch'
   | 'skill1' | 'skill2' | 'skill3' | 'whistle' | 'eagle' | 'potion' | 'map' | 'bag' | 'quests' | 'pause' | 'block'
   // in the saddle (order 2.5): the burst, and easing him back a gait
-  | 'burst' | 'ease';
+  | 'burst' | 'ease'
+  // order 2.11a: the weapon's move of the stance on the arc, the stance (the badge's tap), a gesture, the next enemy
+  | 'move' | 'stance' | 'gesture' | 'target'
+  // the one button, as a pad has it (View): map, then bag, then song, then shut
+  | 'menu';
+
+/** What a tap or a hold does: a button pressed once, or a thing done (the HUD's one button opens its list). */
+export type Act = Btn | (() => void);
+
+/** How long a press must last to be a hold (the badge, the ease at a stand, the dodge), seconds. */
+export const HOLD_S = 0.42;
 
 /**
  * A key presses one thing, or the thing it is on foot and the thing it is in the saddle (V2-BUILD 7.16): Shift is
@@ -18,21 +36,50 @@ export type Btn =
  */
 const KEYS: Record<string, Btn | Btn[]> = {
   Space: 'jump', ShiftLeft: ['sprint', 'burst'], ShiftRight: ['sprint', 'burst'], KeyC: 'crouch', ControlLeft: ['dodge', 'ease'], AltLeft: 'dodge', KeyV: 'dodge',
-  KeyE: 'interact', KeyQ: 'swap', KeyR: 'whistle', KeyF: 'eagle', KeyH: 'potion',
-  Digit1: 'skill1', Digit2: 'skill2', Digit3: 'skill3', KeyM: 'map', KeyI: 'bag', KeyB: 'bag', KeyJ: 'quests', KeyL: 'quests', Escape: 'pause', KeyP: 'pause',
+  KeyE: 'interact', KeyR: 'whistle', KeyF: 'eagle', KeyH: 'potion', KeyG: 'gesture', Tab: 'target',
+  // 1 is the weapon's move: the stance's on the arc (V1's first skill until the stance is changed); 2 and 3 stay V1's
+  Digit1: 'move', Digit2: 'skill2', Digit3: 'skill3', KeyM: 'map', KeyI: 'bag', KeyB: 'bag', KeyJ: 'quests', KeyL: 'quests', Escape: 'pause', KeyP: 'pause',
 };
+/** Keys that are a tap and a hold: a tap presses one thing as the key comes up, a hold the other once it has lasted HOLD_S. */
+const TAP_HOLD: Record<string, [Btn, Btn]> = { KeyQ: ['stance', 'swap'] };
+
+/** A flick of the looking thumb (the next enemy): down and up inside `ms`, `px` or more apart. */
+const FLICK = { ms: 250, px: 60 };
 
 /** Arrows and WASD: read every frame in update(), not through KEYS. */
 const MOVE_KEYS = ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'];
-/** Bound keys that never count as a keyboard taking over: a Bluetooth keyboard's lone modifier. */
-const MODIFIERS = new Set(['ShiftLeft', 'ShiftRight', 'ControlLeft', 'AltLeft']);
+/** Bound keys that never count as a keyboard taking over: a Bluetooth keyboard's lone modifier, and Tab (a keyboard cover's focus key). */
+const MODIFIERS = new Set(['ShiftLeft', 'ShiftRight', 'ControlLeft', 'AltLeft', 'Tab']);
 /**
  * Keys whose press means a keyboard is being played on, so prompts become key
  * names: the movement keys and every key the game binds except the modifiers.
  * Anything else (volume, media, a lone modifier, a key the game does not bind)
  * leaves the last device as it was. Appendix A item 14.
  */
-export const PLAY_KEYS: ReadonlySet<string> = new Set([...MOVE_KEYS, ...Object.keys(KEYS).filter((k) => !MODIFIERS.has(k))]);
+export const PLAY_KEYS: ReadonlySet<string> = new Set([...MOVE_KEYS, ...[...Object.keys(KEYS), ...Object.keys(TAP_HOLD)].filter((k) => !MODIFIERS.has(k))]);
+
+/**
+ * A pad, by the standard mapping's button numbers (V2-BUILD 7.16). A and B are two things each: the burst and
+ * the ease in the saddle, the jump and the dodge on foot. Y is a tap and a hold (the stance; the weapon wheel).
+ */
+const PAD: Array<[number, Btn[], Btn[]]> = [
+  [0, ['jump'], ['burst']], // A
+  [1, ['dodge'], ['ease']], // B
+  [2, ['interact'], ['interact']], // X: what the world asks
+  [5, ['move'], ['move']], // RB: the weapon's move
+  [6, ['aim', 'block'], ['aim', 'block']], // LT: guard, or draw
+  [7, ['attack', 'fire'], ['attack', 'fire']], // RT: strike
+  [8, ['menu'], ['menu']], // View: map, bag, song, one after the other
+  [9, ['pause'], ['pause']], // Menu
+  [11, ['target'], ['target']], // RS: the next enemy
+  [12, ['eagle'], ['eagle']], // Up
+  [13, ['whistle'], ['whistle']], // Down
+  [14, ['potion'], ['potion']], // Left: mend
+  [15, ['gesture'], ['gesture']], // Right
+];
+const PAD_Y = 3;
+/** the right stick's look, radians a second at full tilt (across, up and down) */
+const PAD_LOOK = [2.6, 1.6];
 
 export interface InputSettings {
   /** Mouse radians per pixel. */
@@ -72,15 +119,30 @@ export class Input {
   saddle = false;
   /** A pad was read this frame with its stick off centre or a button down. */
   pad = false;
+  /** The last thing played on was a pad (prompts name its buttons); a key, the mouse or a touch clears it. */
+  padLast = false;
+  /** The clock tap-and-hold is timed on, seconds (a test may set it). */
+  clock: () => number = () => (typeof performance !== 'undefined' ? performance.now() : Date.now()) / 1000;
 
   private keys = new Set<string>();
-  private padDown = new Map<number, Btn>();
+  private padDown = new Map<number, Btn[]>();
+  /**
+   * tap-and-hold sources held down now (a key's code, 'pad3', or a place on the HUD): when it went down, what its
+   * tap and its hold do (a button pressed once, or a thing done), and whether its hold has fired
+   */
+  private tapHold = new Map<string, { t: number; tap: Act; hold: Act; fired: boolean }>();
+  private padRim = false;
+  private padT = -1;
   private rim = false;
   private stickId = -1;
   private lookId = -1;
   private lastX = 0;
   private lastY = 0;
   private lastT = 0;
+  /** the looking thumb's touch: where and when it came down, to tell a flick */
+  private lookX0 = 0;
+  private lookY0 = 0;
+  private lookT0 = 0;
   private el: HTMLElement;
 
   constructor(el: HTMLElement) {
@@ -109,21 +171,53 @@ export class Input {
     const t = e.target as HTMLElement | null;
     if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA')) return;
     if (down && PLAY_KEYS.has(e.code)) this.touch = false;
+    if (down && (PLAY_KEYS.has(e.code) || MODIFIERS.has(e.code))) this.padLast = false;
     if (down) this.onGesture?.();
     if (down) this.keys.add(e.code);
     else this.keys.delete(e.code);
+    const th = TAP_HOLD[e.code];
+    if (th) {
+      if (down) this.holdDown(e.code, th[0], th[1]);
+      else this.holdUp(e.code);
+      return;
+    }
     const b = KEYS[e.code];
     if (b) {
       for (const one of typeof b === 'string' ? [b] : b) {
         if (down) this.press(one);
         else this.release(one);
       }
-      if (e.code === 'Space' || e.code === 'AltLeft') e.preventDefault();
+      if (e.code === 'Space' || e.code === 'AltLeft' || e.code === 'Tab') e.preventDefault();
     }
+  }
+
+  /**
+   * A tap-and-hold source goes down (a key, a pad's button, a place under the thumb): nothing is done yet. Held
+   * HOLD_S it is a hold, done at the start of that frame, before the game reads its buttons; let up before, a tap.
+   */
+  holdDown(src: string, tap: Act, hold: Act): void {
+    if (!this.tapHold.has(src)) this.tapHold.set(src, { t: this.clock(), tap, hold, fired: false });
+  }
+  /** it comes up: a tap, unless its hold has fired already (`cancel`: nothing) */
+  holdUp(src: string, cancel = false): void {
+    const h = this.tapHold.get(src);
+    if (!h) return;
+    this.tapHold.delete(src);
+    if (!h.fired && !cancel) this.act(h.tap);
+  }
+  private act(a: Act): void {
+    if (typeof a === 'function') a();
+    else this.tap(a);
+  }
+  /** one press, let go at once: it is hit() on the next frame the game reads */
+  tap(b: Btn): void {
+    this.press(b);
+    this.release(b);
   }
 
   private pdown(e: PointerEvent): void {
     this.onGesture?.();
+    this.padLast = false;
     if (e.pointerType === 'mouse') {
       this.touch = false;
       if (this.blocked) return;
@@ -151,9 +245,9 @@ export class Input {
       s.x = s.y = 0;
     } else if (this.lookId < 0) {
       this.lookId = e.pointerId;
-      this.lastX = e.clientX;
-      this.lastY = e.clientY;
-      this.lastT = e.timeStamp;
+      this.lastX = this.lookX0 = e.clientX;
+      this.lastY = this.lookY0 = e.clientY;
+      this.lastT = this.lookT0 = e.timeStamp;
     }
     try {
       this.el.setPointerCapture?.(e.pointerId);
@@ -204,6 +298,8 @@ export class Input {
       this.stick.x = this.stick.y = 0;
     } else if (e.pointerId === this.lookId) {
       this.lookId = -1;
+      // a flick: the looking thumb down and off again inside a quarter second, having swept 60 px or more
+      if (e.type === 'pointerup' && !this.blocked && e.timeStamp - this.lookT0 < FLICK.ms && Math.hypot(e.clientX - this.lookX0, e.clientY - this.lookY0) >= FLICK.px) this.tap('target');
     }
   }
 
@@ -218,7 +314,7 @@ export class Input {
   }
 
   press(b: Btn): void {
-    if (this.blocked && b !== 'pause' && b !== 'map' && b !== 'bag' && b !== 'quests') return;
+    if (this.blocked && b !== 'pause' && b !== 'map' && b !== 'bag' && b !== 'quests' && b !== 'menu') return;
     if (!this.down.has(b)) this.pressed.add(b);
     this.down.add(b);
   }
@@ -235,6 +331,7 @@ export class Input {
 
   private clear(): void {
     this.keys.clear();
+    this.tapHold.clear();
     for (const b of this.down) this.released.add(b);
     this.down.clear();
     this.stickId = this.lookId = -1;
@@ -272,6 +369,16 @@ export class Input {
       x = pad.x;
       y = pad.y;
     }
+    // a tap-and-hold source held this long is a hold
+    if (this.tapHold.size) {
+      const now = this.clock();
+      for (const h of this.tapHold.values()) {
+        if (!h.fired && now - h.t >= HOLD_S) {
+          h.fired = true;
+          this.act(h.hold);
+        }
+      }
+    }
     if (this.script) {
       x = this.script.moveX ?? x;
       y = this.script.moveY ?? y;
@@ -283,9 +390,10 @@ export class Input {
   }
 
   /**
-   * A pad, as far as order 2.5 needs one: the left stick gives the line (its full tilt is a canter), and A and B
-   * are the burst and the ease in the saddle, the jump and the dodge on foot (V2-BUILD 7.16). The rest of the
-   * pad's table is order 2.11a's. Returns the stick, or null with no pad.
+   * The first pad, by the standard mapping (V2-BUILD 7.16; the PAD table above). The left stick gives the line;
+   * in the saddle its full tilt is a canter (the burst asks for the gallop, order 2.5), on foot its edge is a run.
+   * The right stick looks. A button's verbs are taken as it goes down, so A pressed on foot stays the jump until
+   * it comes up. Returns the left stick, or null with no pad.
    */
   private readPad(): { x: number; y: number } | null {
     const nav = typeof navigator === 'undefined' ? null : (navigator as Navigator & { getGamepads?: () => (Gamepad | null)[] });
@@ -296,31 +404,66 @@ export class Input {
       /* no pads here */
     }
     this.pad = false;
+    const now = this.clock();
+    const dt = this.padT < 0 ? 0 : Math.min(0.1, Math.max(0, now - this.padT));
+    this.padT = now;
     if (!gp) {
-      for (const b of this.padDown.values()) this.release(b);
+      for (const bs of this.padDown.values()) for (const b of bs) this.release(b);
       this.padDown.clear();
+      if (this.padRim) this.release('sprint');
+      this.padRim = false;
+      this.tapHold.delete('pad' + PAD_Y);
       return null;
     }
-    for (const [i, foot, saddle] of [[0, 'jump', 'burst'], [1, 'dodge', 'ease']] as Array<[number, Btn, Btn]>) {
-      const on = !!gp.buttons[i]?.pressed;
+    const on = (i: number): boolean => {
+      const b = gp.buttons[i];
+      return !!b && (b.pressed || (b.value ?? 0) > 0.3);
+    };
+    for (const [i, foot, saddle] of PAD) {
+      const down = on(i);
       const was = this.padDown.get(i);
-      if (on) this.pad = true;
-      if (on && !was) {
-        const b = this.saddle ? saddle : foot;
-        this.padDown.set(i, b);
+      if (down) this.pad = true;
+      if (down && !was) {
+        const bs = this.saddle ? saddle : foot;
+        this.padDown.set(i, bs);
         this.onGesture?.();
-        this.press(b);
-      } else if (!on && was) {
+        for (const b of bs) this.press(b);
+      } else if (!down && was) {
         this.padDown.delete(i);
-        this.release(was);
+        for (const b of was) this.release(b);
       }
     }
+    const y = on(PAD_Y);
+    if (y) {
+      this.pad = true;
+      if (!this.tapHold.has('pad' + PAD_Y)) this.onGesture?.();
+      this.holdDown('pad' + PAD_Y, 'stance', 'swap');
+    } else this.holdUp('pad' + PAD_Y);
     const sx = gp.axes[0] ?? 0;
     const sy = -(gp.axes[1] ?? 0);
     const d = Math.hypot(sx, sy);
     // a dead zone, then straight to the edge
     const m = d < 0.18 ? 0 : Math.min(1, (d - 0.18) / 0.74);
     if (m > 0) this.pad = true;
+    // on foot the stick's edge is a run, as the thumb's rim is on a phone; in the saddle it is not the rim (order 2.5)
+    const rim = !this.saddle && d > 0.93;
+    if (rim && !this.padRim) this.press('sprint');
+    else if (!rim && this.padRim) this.release('sprint');
+    this.padRim = rim;
+    // the right stick looks
+    const lx = gp.axes[2] ?? 0;
+    const ly = gp.axes[3] ?? 0;
+    const ld = Math.hypot(lx, ly);
+    if (ld > 0.16 && !this.blocked) {
+      this.pad = true;
+      const k = (Math.min(1, (ld - 0.16) / 0.76) / ld) * dt * this.lookScale;
+      this.lookX += lx * k * PAD_LOOK[0];
+      this.lookY -= ly * k * PAD_LOOK[1] * (this.settings.invertY ? -1 : 1);
+    }
+    if (this.pad) {
+      this.padLast = true;
+      this.touch = false;
+    }
     return { x: d > 0 ? (sx / d) * m : 0, y: d > 0 ? (sy / d) * m : 0 };
   }
 

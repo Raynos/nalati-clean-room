@@ -65,6 +65,8 @@ export interface HudState {
   holding: boolean;
   /** Will the horse under the rider gallop: Marat's lent mare will not. */
   gallops: boolean;
+  /** Which of the weapon's two moves is on the arc (the badge's tap, order 2.11a): 0 or 1. */
+  stance: number;
 }
 
 /** What the game asks of a HUD: V1's (this file) and the quiet one (src/ui/screen/quiet.ts) both answer to it. */
@@ -86,7 +88,7 @@ export const newHudState = (): HudState => ({
   hp: 100, maxHp: 100, stamina: 100, maxStamina: 100, level: 1, xp: 0, mounted: false, steed: 1, horseName: '', firstPerson: false, draw: 0,
   hand: 'melee', meleeIcon: 'sabre', rangedIcon: 'bow', canMelee: true, canRanged: false, canRide: false, canEagle: false, horseAction: 'whistle', potions: 0,
   boss: null, quest: null, questRev: 0, clock: '', zone: '', prompt: null, x: 0, z: 0, camYaw: 0, bodyYaw: 0, markers: [], hidden: false,
-  skills: [null, null, null], inCombat: false, gait: 0, target: null, holding: false, gallops: true,
+  skills: [null, null, null], inCombat: false, gait: 0, target: null, holding: false, gallops: true, stance: 0,
 });
 
 

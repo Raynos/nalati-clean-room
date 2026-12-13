@@ -15,14 +15,24 @@
 // for; ease brings him back one gait. The burst's place is lit while he
 // holds the gallop, and dim on a horse that will not gallop.
 //
-// What V1's controller has no verb for yet (order 2.11a brings them) is bound
-// to the nearest thing V1 has, and said here:
-//   whistle  V1's whistle key: it calls him on foot, and in the saddle V1
-//            gets down on it
-//   badge    a tap changes which of the weapon's two moves is on the arc
-//            (V1's two skills stand for the two stances); held, it changes
-//            blade for bow (V1's swap stands for the weapon wheel)
-//   dodge    held, it is V1's crouch (stay low)
+// The hands (order 2.11a; V2-BUILD 7.16's table): every verb has one place,
+// and a phone's places press the same buttons as keys and a pad (src/core/
+// input.ts), so the game reads one verb however it came:
+//   the arc   strike (held and dragged, a drawn bow); the weapon's move;
+//             on foot guard, dodge (held: stay low), jump; in the saddle
+//             whistle, ease (held at a stand: get down), burst
+//   badge     a tap is the stance ('stance': which of V1's two skills is the
+//             weapon's move, until order 3.4's stances); held, the weapon
+//             wheel (V1's swap of blade for bow stands for it until 4.7)
+//   flask     by the badge, while he is hurt and has one: mend
+//   prompt    above the arc: what the world asks, named; on foot with the
+//             horse out of reach, the whistle
+//   her badge the eagle (order 6.3 casts her and marks)
+//   a name    tapped over a person's head, a gesture (order 5.1's riders)
+//   a flick   of the looking thumb, the next enemy (src/core/input.ts)
+//   the one button, top corner: a tap, map, bag and song; held, the pause
+// The holds that are the rider's own (the ease at a stand, the dodge) are
+// timed in his body (src/actors/player.ts), the same on all three.
 
 import type { Btn, Input } from '../../core/input.ts';
 import type { Bus } from '../../game/contract.ts';
@@ -70,7 +80,7 @@ const GEO: Record<'portrait' | 'landscape', Geo> = {
 const PLACES: { saddle: [Verb, Verb, Verb, Verb]; foot: [Verb, Verb, Verb, Verb] } = { saddle: ['move', 'whistle', 'ease', 'burst'], foot: ['move', 'dodge', 'guard', 'jump'] };
 
 const VERBS: Record<Verb, { word: string; icon: string; btns: Btn[] }> = {
-  move: { word: 'Move', icon: 'star', btns: ['skill1'] },
+  move: { word: 'Move', icon: 'star', btns: ['move'] },
   burst: { word: 'Burst', icon: 'sprint', btns: ['burst'] },
   ease: { word: 'Ease', icon: 'ease', btns: ['ease'] },
   whistle: { word: 'Whistle', icon: 'whistle', btns: ['whistle'] },
@@ -85,7 +95,8 @@ const STANCE: Record<string, string> = {
   horn: 'Uran', sk_fan: 'Fan', sk_pierce: "Eagle's", sk_darts: 'Hail', sk_thunder: "Tengri's",
 };
 const GAIT_WORDS = ['Stand', 'Walk', 'Trot', 'Canter', 'Gallop'];
-const HOLD_MS = 420;
+/** a key's place on a pad (V2-BUILD 7.16): Shift the burst and Space the jump are A; Ctrl the ease and the dodge are B */
+const PAD_NAMES: Record<string, string> = { LMB: 'RT', RMB: 'LT', '1': 'RB', Shift: 'A', Space: 'A', Ctrl: 'B', R: '&#9660;', Q: 'Y', H: '&#9664;', F: '&#9650;' };
 
 /** ease: the reins drawn back (two chevrons toward the rider), the burst's sign turned round */
 const EASE_ICON = '<svg class="ic" viewBox="0 0 24 24"><path d="M19 6.500l-5 5.500 5 5.500M12.500 6.500l-5 5.500 5 5.500"/></svg>';
@@ -129,8 +140,6 @@ export class QuietHud implements HudApi {
   private mapCv: HTMLCanvasElement;
   private mapCtx: CanvasRenderingContext2D;
   private mapT = 0;
-  /** which of the weapon's two moves is on the arc */
-  private stance = 0;
   private mode: 'saddle' | 'foot' | '' = '';
   private barMode = '';
   /** seconds the way's lines stay open after the tale changed */
@@ -141,7 +150,8 @@ export class QuietHud implements HudApi {
   private windT = 0;
   private promptBtn: Btn = 'interact';
   private popT = 0;
-  private state: HudState | null = null;
+  /** places bound so far: each with a hold is its own source of the input's */
+  private places = 0;
 
   constructor(parent: HTMLElement, input: Input, bus: Bus) {
     this.input = input;
@@ -213,12 +223,12 @@ export class QuietHud implements HudApi {
     for (let i = 0; i < 4; i++) {
       const k = mk('', 'star', '', 'move');
       this.keys.push(k);
-      this.bind(k.el, () => this.press(k), () => this.hold(k));
+      this.bind(k.el, () => this.press(k));
     }
     this.badge = mk('q-badge', 'sabre', '', 'strike');
     this.badge.lbl.remove();
     this.badge.el.insertAdjacentHTML('beforeend', '<span class="st"><i></i><i></i></span>');
-    this.bind(this.badge.el, () => [], () => this.tap('swap'), () => this.nextStance());
+    this.bind(this.badge.el, () => [], () => this.input.tap('swap'), () => this.input.tap('stance'));
     this.flask = mk('q-flask off', 'flask', '', 'strike');
     this.flask.lbl.remove();
     this.flask.el.insertAdjacentHTML('beforeend', '<span class="n"></span>');
@@ -230,7 +240,7 @@ export class QuietHud implements HudApi {
       e.preventDefault();
       e.stopPropagation();
       this.input.onGesture?.();
-      this.tap(this.promptBtn);
+      this.input.tap(this.promptBtn);
     });
 
     // ---- the one button: a tap opens map, bag and song; held, it is the pause
@@ -287,8 +297,8 @@ export class QuietHud implements HudApi {
     let ly = 0;
     let lt = 0;
     let held: Btn[] = [];
-    let timer = 0;
-    let fired = false;
+    // a place with a hold is a tap-and-hold source of the input's, timed as Q and Y are (src/core/input.ts)
+    const src = 'hud' + ++this.places;
     el.addEventListener('pointerdown', (e) => {
       e.preventDefault();
       e.stopPropagation();
@@ -307,14 +317,7 @@ export class QuietHud implements HudApi {
       this.input.onGesture?.();
       held = btns();
       for (const b of held) this.input.press(b);
-      fired = false;
-      if (onHold) {
-        timer = window.setTimeout(() => {
-          timer = 0;
-          fired = true;
-          onHold();
-        }, HOLD_MS);
-      }
+      if (onHold) this.input.holdDown(src, () => onTap?.(), onHold);
     });
     el.addEventListener('pointermove', (e) => {
       if (e.pointerId !== id) return;
@@ -329,38 +332,17 @@ export class QuietHud implements HudApi {
       el.classList.remove('on');
       for (const b of held) this.input.release(b);
       held = [];
-      if (timer) {
-        window.clearTimeout(timer);
-        timer = 0;
-      }
-      if (!fired && e.type === 'pointerup') onTap?.();
+      if (onHold) this.input.holdUp(src, e.type !== 'pointerup');
+      else if (e.type === 'pointerup') onTap?.();
     };
     el.addEventListener('pointerup', up);
     el.addEventListener('pointercancel', up);
     el.addEventListener('contextmenu', (e) => e.preventDefault());
   }
 
-  /** one press of a button, let go a moment later */
-  private tap(b: Btn): void {
-    this.input.press(b);
-    window.setTimeout(() => this.input.release(b), 60);
-  }
-
-  /** what a place on the arc presses as the thumb comes down */
+  /** what a place on the arc presses, and holds while the thumb stays down */
   private press(k: Key): Btn[] {
-    if (k.verb === 'move') return [this.stance === 1 ? 'skill2' : 'skill1'];
     return k.verb === 'strike' ? ['attack', 'fire'] : VERBS[k.verb].btns;
-  }
-
-  /** a place held: dodge held is staying low (V1's crouch) */
-  private hold(k: Key): void {
-    if (k.verb === 'dodge') this.tap('crouch');
-  }
-
-  private nextStance(): void {
-    const s = this.state;
-    if (s && s.skills[0] && s.skills[1]) this.stance = 1 - this.stance;
-    else if (s && s.canMelee && s.canRanged) this.tap('swap');
   }
 
   // ---------------------------------------------------------------- layout
@@ -508,7 +490,6 @@ export class QuietHud implements HudApi {
   }
 
   update(dt: number, s: HudState): void {
-    this.state = s;
     const root = this.root;
     const el = this.el;
     root.classList.toggle('hide', s.hidden);
@@ -636,18 +617,21 @@ export class QuietHud implements HudApi {
       pBtn = 'whistle';
     }
     this.promptBtn = pBtn;
-    if (this.put('prompt', p ? p.icon + p.text + desktop : '')) {
+    // its key on a desktop, or the pad's button when a pad is being played (Down for the whistle, X for the rest)
+    const pad = this.input.padLast;
+    if (this.put('prompt', p ? p.icon + p.text + desktop + pad : '')) {
       el.prompt.classList.toggle('on', !!p);
       if (p) {
-        (el.prompt.querySelector('.key') as HTMLElement).innerHTML = desktop ? `<span>${pBtn === 'whistle' ? 'R' : 'E'}</span>` : icon(p.icon);
+        (el.prompt.querySelector('.key') as HTMLElement).innerHTML = pad ? `<span>${pBtn === 'whistle' ? '&#9660;' : 'X'}</span>`
+          : desktop ? `<span>${pBtn === 'whistle' ? 'R' : 'E'}</span>` : icon(p.icon);
         (el.prompt.querySelector('.txt') as HTMLElement).textContent = p.text;
       }
     }
 
     // ---- what is in hand, and which move
     const mainIc = fp || s.hand === 'ranged' ? s.rangedIcon : s.meleeIcon;
-    if (!s.skills[this.stance]) this.stance = 0;
-    const sk = s.skills[this.stance];
+    const stance = s.skills[s.stance] ? s.stance : 0;
+    const sk = s.skills[stance];
     const flaskOn = s.potions > 0 && s.hp < s.maxHp * 0.995;
 
     if (!desktop) {
@@ -674,10 +658,10 @@ export class QuietHud implements HudApi {
       }
       this.keyLook(this.badge, mainIc, '');
       const two = !!(s.skills[0] && s.skills[1]);
-      if (this.put('st', (two ? 2 : 0) + this.stance)) {
+      if (this.put('st', (two ? 2 : 0) + stance)) {
         const st = this.badge.el.querySelector('.st') as HTMLElement;
         st.style.display = two ? '' : 'none';
-        st.querySelectorAll('i').forEach((e, i) => e.classList.toggle('on', i === this.stance));
+        st.querySelectorAll('i').forEach((e, i) => e.classList.toggle('on', i === stance));
       }
       if (this.put('flask', flaskOn)) this.flask.el.classList.toggle('off', !flaskOn);
       if (this.put('pot', s.potions)) (this.flask.el.querySelector('.n') as HTMLElement).textContent = String(s.potions);
@@ -735,19 +719,25 @@ export class QuietHud implements HudApi {
   /** A desktop's bar: what the hands have here, each with its key and its word. V1's keys (src/core/input.ts). */
   private bar(s: HudState, mode: string, mainIc: string, flaskOn: boolean): void {
     const fp = s.firstPerson;
-    const sig = [mode, mainIc, fp, s.skills[0]?.icon ?? '', s.skills[1]?.icon ?? '', s.canRide, s.canEagle, s.canMelee && s.canRanged, flaskOn, s.potions, s.hand].join('|');
+    const pad = this.input.padLast;
+    const sig = [mode, mainIc, fp, s.skills[0]?.icon ?? '', s.skills[1]?.icon ?? '', s.stance, s.canRide, s.canEagle, s.canMelee && s.canRanged, flaskOn, s.potions, s.hand, pad].join('|');
     if (this.barMode !== sig) {
       this.barMode = sig;
+      // with a pad in hand each place names its button (7.16's names; order 4.7a draws the pad's own glyphs)
+      const K = (key: string): string => (pad ? PAD_NAMES[key] ?? key : key);
       const slot = (key: string, ic: string, word: string, cls = '', n = ''): string =>
-        `<div class="slot ${cls}">${ico(ic)}<i class="cd"></i><kbd>${key}</kbd><em class="lbl">${word}</em>${n ? `<span class="n">${n}</span>` : ''}</div>`;
+        `<div class="slot ${cls}">${ico(ic)}<i class="cd"></i><kbd>${K(key)}</kbd><em class="lbl">${word}</em>${n ? `<span class="n">${n}</span>` : ''}</div>`;
       let h = slot('LMB', mainIc, s.hand === 'ranged' || fp ? 'Loose' : 'Strike', 'strike');
-      s.skills.forEach((k, i) => {
-        if (k) h += slot(String(i + 1), k.icon, STANCE[k.icon] ?? 'Move', 'sk' + i);
-      });
+      // 1 is the weapon's move, the stance's (7.16); Q puts the other one there
+      const st = s.skills[s.stance] ? s.stance : 0;
+      const k = s.skills[st];
+      if (k) h += slot('1', k.icon, STANCE[k.icon] ?? 'Move', 'sk' + st);
       if (mode === 'saddle') h += slot('Shift', 'sprint', 'Burst', 'gap') + slot('Ctrl', 'ease', 'Ease') + slot('R', 'whistle', 'Whistle');
       else h += slot('RMB', fp ? 'aim' : 'shield', fp ? 'Steady' : 'Guard', 'gap') + slot('Ctrl', 'dodge', 'Dodge') + slot('Space', 'jump', 'Jump');
       let more = '';
-      if (s.canMelee && s.canRanged) more += slot('Q', s.hand === 'ranged' ? s.meleeIcon : s.rangedIcon, 'Weapon', more ? '' : 'gap');
+      const other = s.skills[1 - st];
+      if (s.skills[0] && s.skills[1] && other) more += slot('Q', other.icon, 'Stance', more ? '' : 'gap');
+      else if (s.canMelee && s.canRanged) more += slot('Q', s.hand === 'ranged' ? s.meleeIcon : s.rangedIcon, 'Weapon', more ? '' : 'gap');
       if (flaskOn) more += slot('H', 'flask', 'Mend', more ? '' : 'gap', String(s.potions));
       if (s.canEagle) more += slot('F', 'eagle', 'Eagle', more ? '' : 'gap');
       this.el.bar.innerHTML = h + more;

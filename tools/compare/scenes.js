@@ -443,7 +443,9 @@ window.COMPARE_MORE = (() => {
         await M.until(() => Math.hypot(g.player.pos.x - dx, g.player.pos.z - dz) < 7, 300);
         A.stick(null);
         await M.secs(0.5);
+        // getting down: V1's whistle in the saddle; V2's is a whistle, and V2 gets down on the ease held at a stand (order 2.11a)
         await A.tap('whistle', M, 4);
+        if (g.player.mounted) await A.tap('ease', M, 40);
         await M.secs(1.6);
         A.face(dx, dz);
         A.stick({ moveY: 0.6 });
