@@ -1452,3 +1452,8 @@ line once written. Approaches are named here before their first try.
   end at the canter and the hind's late swing and pastern at the
   gallop. The gait clips are filmed westward from x 240, z 0 (the
   zone ends at x 250 to the east).
+- 2026-12-13 · push · Jake: finish V2 in 24 hours with 5 lanes;
+  stages overlap, one gate and one ship at the end; each order meets
+  its own Done-when only (no bake-offs, look loops capped, reviewers at
+  the final gate). Refocus on the ten items in docs/PUSH-24H.md; lanes
+  finish their current work gently first.
