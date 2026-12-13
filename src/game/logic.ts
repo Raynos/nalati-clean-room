@@ -16,8 +16,8 @@ import { SIDE_FATES, sideOffered } from './data/quests-side.ts';
 import { CHAIN_INSERTS, RETIRED_BOUNTIES, TABLE } from './data/quests-chapters.ts';
 import { SAVE_BACKUP_KEY, SAVE_FILE_MARK, SAVE_KEY, type SaveIds, sanitizeProgress } from './saves.ts';
 import {
-  type Buff, MAX_LEVEL, XP_TO_NEXT, computeDamageToEnemy, computeDamageToPlayer, deriveStats, gearScore, levelMult,
-  ridePay, weaponSlot, xpBonus, xpLevelFactor,
+  type Buff, MAX_LEVEL, XP_TO_NEXT, arrivalLevel, computeDamageToEnemy, computeDamageToPlayer, deriveStats, gearScore,
+  levelMult, ridePay, weaponSlot, xpBonus, xpLevelFactor,
 } from './progression.ts';
 
 export { LEGACY_SAVE_KEYS, SAVE_KEY } from './saves.ts';
@@ -28,6 +28,8 @@ export { LEGACY_SAVE_KEYS, SAVE_KEY } from './saves.ts';
  */
 export const SAVE_VERSION = 2;
 const AUTOSAVE_EVERY = 30;
+/** The flag of a save on the levels to 20 (order 8.8): one without it is carried over once by carryLevels. */
+export const LEVELS_20 = 'levels:20';
 
 // ------------------------------------------------------------ public shapes
 
@@ -345,7 +347,8 @@ function freshState(): SaveState {
     level: 1, xp: 0, tenge: 15,
     bag: { kumis: 2, baursak: 2 },
     gear: { coat: 'coat_felt', boots: 'boots_felt' },
-    buffs: [], quests: {}, completions: {}, tracked: null, flags: [],
+    // a game begun on the levels to 20 carries their mark, so its load never lifts it (carryLevels)
+    buffs: [], quests: {}, completions: {}, tracked: null, flags: [LEVELS_20],
     discovered: POIS.filter((p) => p.known).map((p) => p.id),
     pickups: [], pickupKinds: {}, medals: {}, best: {}, board: [], stock: {}, happenings: {}, kills: {}, blobs: {}, playTime: 0,
     day: 0, boardDay: -1, boardDone: [], kept: {}, keptUntil: {},
@@ -357,7 +360,7 @@ function freshState(): SaveState {
 export function createLogic(bus: Bus, world: WorldQuery, storage?: StorageLike, opts: LogicOptions = {}): Logic {
   const rand = opts.seed === undefined ? Math.random : makeRng(opts.seed);
   let S: SaveState = freshState();
-  let flags = new Set<string>();
+  let flags = new Set<string>(S.flags);
   let autosaveIn = AUTOSAVE_EVERY;
   /** The last hour the clock was given (NaN until the first). */
   let lastHour = Number.NaN;
@@ -383,10 +386,14 @@ export function createLogic(bus: Bus, world: WorldQuery, storage?: StorageLike, 
   const stats = (): DerivedStats => deriveStats(S.level, gearItems(), S.buffs);
   const toNext = (): number => (S.level >= MAX_LEVEL ? 0 : XP_TO_NEXT[S.level]);
 
-  /** Level of the main quest the story has reached (the first one not yet finished). */
+  /**
+   * The level the story means a rider to have as he takes up the chapter it has reached (the first one not yet
+   * finished): its own level for chapters 1 to 4, a level under it after (order 8.8; progression.ts arrivalLevel).
+   * With the story told there is nothing to pull toward: the Khan's own reward brings a rider to the top.
+   */
   const storyLevel = (): number => {
-    for (const id of DATA.mainOrder) if (!S.completions[id]) return QUESTS[id].level;
-    return MAX_LEVEL;
+    for (const [i, id] of DATA.mainOrder.entries()) if (!S.completions[id]) return arrivalLevel(i, QUESTS[id].level);
+    return S.level;
   };
 
   function addXp(amount: number): void {
@@ -1173,6 +1180,7 @@ export function createLogic(bus: Bus, world: WorldQuery, storage?: StorageLike, 
   function carryChain(): void {
     carrySteps();
     carryInserts();
+    carryLevels();
     retireBounties();
     const out = activeList().filter((p) => QUESTS[p.id].kind === 'main' && !reqsMet(QUESTS[p.id]));
     if (!out.length) return;
@@ -1221,6 +1229,22 @@ export function createLogic(bus: Bus, world: WorldQuery, storage?: StorageLike, 
     if (first && CHAIN_INSERTS.some((i) => i.quest === first) && !S.quests[first] && reqsMet(QUESTS[first])) accept(first, true);
   }
 
+  /**
+   * Order 8.8: the levels run to 20 and every chapter took its final level. A save from before keeps its level and its
+   * xp; if the chapter it has reached now means a rider to be higher, it is lifted to that level. It never loses one.
+   */
+  function carryLevels(): void {
+    if (flags.has(LEVELS_20)) return;
+    setFlag(LEVELS_20);
+    // a save that has told the whole story stands where a rider who told it now stands: at the top
+    const want = DATA.mainOrder.every((id) => S.completions[id]) ? MAX_LEVEL : storyLevel();
+    if (S.level < want) {
+      S.level = want;
+      S.xp = 0;
+    }
+    S.xp = S.level >= MAX_LEVEL ? 0 : Math.min(S.xp, XP_TO_NEXT[S.level] - 1);
+  }
+
   /** Order 6.5: a retired bounty (Karabas lives) leaves the board; a save that holds it is paid for it and has it closed. */
   function retireBounties(): void {
     S.board = S.board.filter((id) => !RETIRED_BOUNTIES.has(id));
@@ -1236,7 +1260,7 @@ export function createLogic(bus: Bus, world: WorldQuery, storage?: StorageLike, 
       storage?.removeItem(SAVE_BACKUP_KEY);
     }
     S = freshState();
-    flags = new Set();
+    flags = new Set(S.flags);
     busy.clear();
     capture = null;
     accept('mq_arrival');

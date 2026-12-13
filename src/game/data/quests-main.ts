@@ -24,10 +24,10 @@ export const MAIN_QUESTS: QuestDef[] = [
         ],
       },
     ],
-    reward: { xp: 60, tenge: 20, items: [{ item: 'sabre_iron' }, { item: 'kumis', count: 3 }] },
+    reward: { xp: 350, tenge: 20, items: [{ item: 'sabre_iron' }, { item: 'kumis', count: 3 }] },
   },
   {
-    id: 'mq_wolves', title: 'Grass Taller Than a Saddle', kind: 'main', level: 1, giver: 'elder', requires: ['mq_arrival'],
+    id: 'mq_wolves', title: 'Grass Taller Than a Saddle', kind: 'main', level: 2, giver: 'elder', requires: ['mq_arrival'],
     summary: 'Wolves are raiding the flock in broad daylight. Thin them in the tall grass west of camp.',
     intro: [
       { who: 'elder', text: 'The wolves come to the flock in daylight now. Wolves are bold when they are hungry, or when they are afraid.' },
@@ -45,7 +45,7 @@ export const MAIN_QUESTS: QuestDef[] = [
         ],
       },
     ],
-    reward: { xp: 160, tenge: 30 },
+    reward: { xp: 350, tenge: 30 },
   },
   {
     id: 'mq_horse', title: 'A Horse Is the Wind', kind: 'main', level: 3, giver: 'hunter', requires: ['mq_wolves'],
@@ -92,10 +92,10 @@ export const MAIN_QUESTS: QuestDef[] = [
         ],
       },
     ],
-    reward: { xp: 420, tenge: 50, items: [{ item: 'saddle_plain' }], unlock: ['unlock:horse'] },
+    reward: { xp: 800, tenge: 50, items: [{ item: 'saddle_plain' }], unlock: ['unlock:horse'] },
   },
   {
-    id: 'mq_bow', title: 'The Still Moment', kind: 'main', level: 3, giver: 'horsemaster', requires: ['mq_horse'],
+    id: 'mq_bow', title: 'The Still Moment', kind: 'main', level: 4, giver: 'horsemaster', requires: ['mq_horse'],
     summary: 'Erbol the hunter will teach you the horse bow: first the butts, then the meadow.',
     intro: [
       { who: 'horsemaster', text: 'Now ride him down to camp. Erbol wants you at the butts: a rider who cannot shoot is only a herder.' },
@@ -145,10 +145,10 @@ export const MAIN_QUESTS: QuestDef[] = [
         ],
       },
     ],
-    reward: { xp: 260, tenge: 40, items: [{ item: 'jav_reed' }] },
+    reward: { xp: 50, tenge: 40, items: [{ item: 'jav_reed' }] },
   },
   {
-    id: 'mq_courier', title: 'The Lotus Ride', kind: 'main', level: 4, giver: 'hunter', requires: ['mq_bow'],
+    id: 'mq_courier', title: 'The Lotus Ride', kind: 'main', level: 5, giver: 'hunter', requires: ['mq_bow'],
     summary: 'Carry the elder\'s word up Snow Lotus Valley to Old Bakyt the eagle hunter, as fast as your horse will run.',
     intro: [
       { who: 'hunter', text: 'Sarybai has been asking after you. Go to his yurt; he will have work for a rider. He always does.' },
@@ -186,10 +186,10 @@ export const MAIN_QUESTS: QuestDef[] = [
         ],
       },
     ],
-    reward: { xp: 650, tenge: 70, items: [{ item: 'spear_courier' }] },
+    reward: { xp: 2000, tenge: 70, items: [{ item: 'spear_courier' }] },
   },
   {
-    id: 'mq_eagle', title: 'Wings Over the Field', kind: 'main', level: 6, giver: 'eagle_hunter', requires: ['mq_courier'],
+    id: 'mq_eagle', title: 'Wings Over the Field', kind: 'main', level: 7, giver: 'eagle_hunter', requires: ['mq_courier'],
     summary: 'Win the trust of a golden eagle on the Leopard Crags, then scout the Field of Kings from the sky.',
     intro: [
       { who: 'eagle_hunter', text: 'You need eyes that see further than a horse can run. You need an eagle.' },
@@ -225,10 +225,10 @@ export const MAIN_QUESTS: QuestDef[] = [
         ],
       },
     ],
-    reward: { xp: 800, tenge: 90, items: [{ item: 'charm_owl' }, { item: 'kumis_old', count: 2 }], unlock: ['unlock:eagle'] },
+    reward: { xp: 1550, tenge: 90, items: [{ item: 'charm_owl' }, { item: 'kumis_old', count: 2 }], unlock: ['unlock:eagle'] },
   },
   {
-    id: 'mq_stones', title: 'When the Stones Wake', kind: 'main', level: 7, giver: 'elder', requires: ['ch7_mares'],
+    id: 'mq_stones', title: 'When the Stones Wake', kind: 'main', level: 10, giver: 'elder', requires: ['ch7_mares'],
     summary: 'At dusk the balbal stone warriors rise in the Field of Kings. Break them and their captain.',
     intro: [
       { who: 'elder', text: 'My grandfather set those stones straight after a flood. Now they stand up by themselves.' },
@@ -278,10 +278,10 @@ export const MAIN_QUESTS: QuestDef[] = [
         outro: [{ who: 'elder', text: 'Higher than the Field, and nearer the sky. Sleep. Tomorrow my knots go out by the four roads.' }],
       },
     ],
-    reward: { xp: 1500, tenge: 120, items: [{ item: 'seal_watchers' }, { item: 'kurt', count: 3 }] },
+    reward: { xp: 1350, tenge: 120, items: [{ item: 'seal_watchers' }, { item: 'kurt', count: 3 }] },
   },
   {
-    id: 'mq_riders', title: 'The Host on the Ridge', kind: 'main', level: 9, giver: 'elder', requires: ['ch9_feast'],
+    id: 'mq_riders', title: 'The Host on the Ridge', kind: 'main', level: 12, giver: 'elder', requires: ['ch9_feast'],
     summary: 'A ghost host rides the Ridge of Riders by night. Meet it from the saddle and take its standard-bearer\'s horn.',
     intro: [
       { who: 'elder', text: 'The children hear hooves at night, up on the Ridge of Riders, where no herd grazes.' },
@@ -319,10 +319,10 @@ export const MAIN_QUESTS: QuestDef[] = [
         ],
       },
     ],
-    reward: { xp: 2400, tenge: 160, items: [{ item: 'horn_host' }, { item: 'kumis_old', count: 3 }] },
+    reward: { xp: 1700, tenge: 160, items: [{ item: 'horn_host' }, { item: 'kumis_old', count: 3 }] },
   },
   {
-    id: 'mq_storm', title: 'Tengri\'s Table', kind: 'main', level: 11, giver: 'bard', requires: ['ch11_verse'],
+    id: 'mq_storm', title: 'Tengri\'s Table', kind: 'main', level: 15, giver: 'bard', requires: ['ch11_verse'],
     summary: 'A giant walks inside the storm on the Sky Meadow. Bring it down, and only from the saddle.',
     intro: [
       { who: 'bard', text: 'I will sing you the storm verse: "He walks in the rain, his spear is the lightning, his feet are the thunder."' },
@@ -383,10 +383,10 @@ export const MAIN_QUESTS: QuestDef[] = [
         ],
       },
     ],
-    reward: { xp: 3400, tenge: 220, items: [{ item: 'storm_heart' }, { item: 'draught', count: 2 }] },
+    reward: { xp: 300, tenge: 220, items: [{ item: 'storm_heart' }, { item: 'draught', count: 2 }] },
   },
   {
-    id: 'mq_barrow', title: 'The Barrow of the Forty', kind: 'main', level: 13, giver: 'elder', requires: ['ch14_meadow'],
+    id: 'mq_barrow', title: 'The Barrow of the Forty', kind: 'main', level: 18, giver: 'elder', requires: ['ch14_meadow'],
     summary: 'Open the Barrow of the Forty with the Seal of the Watchers and take the Golden Key from its guardian.',
     intro: [
       { who: 'elder', text: 'Take kumis, take a torch, and take your courage. Your eagle cannot follow you under the earth.' },
@@ -427,10 +427,10 @@ export const MAIN_QUESTS: QuestDef[] = [
         outro: [{ who: 'player', text: 'The Guardian kneels and its gold mask falls. Round its neck, on a thong, hangs a key shaped like a coiled leopard.' }],
       },
     ],
-    reward: { xp: 4400, tenge: 300, items: [{ item: 'golden_key' }, { item: 'draught', count: 2 }] },
+    reward: { xp: 6600, tenge: 300, items: [{ item: 'golden_key' }, { item: 'draught', count: 2 }] },
   },
   {
-    id: 'mq_khan', title: 'The Sleeper in Gold', kind: 'main', level: 15, giver: 'elder', requires: ['mq_barrow'],
+    id: 'mq_khan', title: 'The Sleeper in Gold', kind: 'main', level: 20, giver: 'elder', requires: ['mq_barrow'],
     summary: 'Open the gold door beneath the Golden Mound and end Altyn Khan, at a gallop, at sunrise.',
     intro: [
       { who: 'player', text: 'Beyond the vault, a door of beaten gold. Behind it something breathes, slow, like a sleeper about to turn over.' },

@@ -9,10 +9,10 @@ export const MARES_QUEST = 'ch7_mares';
 
 /**
  * Chapter 7, "Riders in Red" (V2-BUILD 10). Its level is chapter 6's or more and chapter 8's or less, so levels never
- * fall along the chain (V2-BUILD 6, "Levels"); order 8.8 sets the final 8.
+ * fall along the chain (V2-BUILD 6, "Levels"); order 8.8 set it at 8.
  */
 export const CHAPTER_7: QuestDef = {
-    id: MARES_QUEST, title: 'Riders in Red', kind: 'main', level: 7, requires: ['mq_eagle'],
+    id: MARES_QUEST, title: 'Riders in Red', kind: 'main', level: 8, requires: ['mq_eagle'],
     summary: 'Twelve of the camp\'s mares were driven off in the night, Marat\'s old mare among them.',
     // it has no giver: these are the journal's, and the horn is its own first beat
     intro: [{ who: 'shepherd', text: 'Twelve mares in the corral at dusk, and Ak Bie among them. I count them every night.' }],
@@ -55,7 +55,7 @@ export const CHAPTER_7: QuestDef = {
         ],
       },
     ],
-    reward: { xp: 1500, tenge: 100 },
+    reward: { xp: 5200, tenge: 100 },
 };
 
 /** Chapter 9's id (src/play/feast.ts). */
@@ -64,10 +64,10 @@ export const FEAST_QUEST = 'ch9_feast';
 /**
  * Chapter 9, "Feast of Four Roads" (order 7.1; V2-BUILD 10). It follows chapter 8 and the move up, at the high camp,
  * and has no giver. The household's words are the save's (feast.ts householdLines: how the flock came up), said as
- * the bout begins. Its level is between chapter 8's and chapter 10's; order 8.8 sets the final 11.
+ * the bout begins. Its level is between chapter 8's and chapter 10's; order 8.8 set it at 11.
  */
 export const CHAPTER_9: QuestDef = {
-  id: FEAST_QUEST, title: 'Feast of Four Roads', kind: 'main', level: 8, requires: ['mq_stones'],
+  id: FEAST_QUEST, title: 'Feast of Four Roads', kind: 'main', level: 11, requires: ['mq_stones'],
   summary: 'Sarybai sends his knots out by the four roads. The camps come in to the high camp to feast, to wrestle, and to decide.',
   intro: [
     { who: 'elder', text: 'Four knots, four riders, four roads. By tonight every camp in the valley will be at our fire.' },
@@ -118,7 +118,7 @@ export const CHAPTER_9: QuestDef = {
       ],
     },
   ],
-  reward: { xp: 1200, tenge: 130 },
+  reward: { xp: 3600, tenge: 130 },
 };
 
 /** Chapter 11's id (src/play/verse.ts). */
@@ -127,10 +127,10 @@ export const VERSE_QUEST = 'ch11_verse';
 /**
  * Chapter 11, "The Verse No One Sings" (order 7.3; V2-BUILD 10). It follows chapter 10 and has no giver: Saule's
  * intro is said as chapter 10 ends at her fire. V1's line that sends you to Tengri's Table is at its end now. Its
- * level is between chapter 10's and chapter 12's; order 8.8 sets the final 13.
+ * level is between chapter 10's and chapter 12's; order 8.8 set it at 13.
  */
 export const CHAPTER_11: QuestDef = {
-  id: VERSE_QUEST, title: 'The Verse No One Sings', kind: 'main', level: 10, requires: ['mq_riders'],
+  id: VERSE_QUEST, title: 'The Verse No One Sings', kind: 'main', level: 13, requires: ['mq_riders'],
   summary: 'The song of Altyn Khan has a last verse that nobody sings. It is cut in the rock behind the Veil of the Snow Maiden.',
   intro: [
     { who: 'bard', text: 'Nobody alive has the words of that verse. My teacher\'s teacher said they are cut in the rock behind the Veil of the Snow Maiden.' },
@@ -170,8 +170,8 @@ export const CHAPTER_11: QuestDef = {
       ],
     },
   ],
-  // (small: chapter 12 is still to be met at level 13, tests/logic.test.ts; order 8.8 sets the curve)
-  reward: { xp: 500, tenge: 80 },
+  // large: it carries a rider over the gap from 13 to chapter 12's 15, met at 14 (order 8.8; tests/levels.test.ts)
+  reward: { xp: 9000, tenge: 80 },
 };
 
 /** Chapter 13's id (src/play/gold.ts). */
@@ -181,10 +181,10 @@ export const GOLD_QUEST = 'ch13_gold';
  * Chapter 13, "What Was Taken" (order 8.1; V2-BUILD 10). It follows chapter 12 (the Storm Walker, the Heart) and has
  * no giver: Sarybai rides with you. The parley's words are the save's (src/play/gold.ts parleyLines: the mares that came
  * down with the camp, by name), so its step has no outro of its own. Its level is chapter 12's or more and chapter 15's
- * or less; order 8.8 sets the final 16.
+ * or less; order 8.8 set it at 16.
  */
 export const CHAPTER_13: QuestDef = {
-  id: GOLD_QUEST, title: 'What Was Taken', kind: 'main', level: 12, requires: ['mq_storm'],
+  id: GOLD_QUEST, title: 'What Was Taken', kind: 'main', level: 16, requires: ['mq_storm'],
   summary: 'The riders in red have the grave gold. Sarybai rides with you to buy it back, and it must go into the mound again.',
   intro: [
     { who: 'elder', text: 'The verse said it. The locks hold only while the Forty lie with their gold, and Karabas has their gold.' },
@@ -223,8 +223,8 @@ export const CHAPTER_13: QuestDef = {
       ],
     },
   ],
-  // xp kept low until order 8.8 lifts the cap to 20 (level 15 must come in the barrow or at the Khan until then)
-  reward: { xp: 1600, tenge: 240 },
+  // each chapter's xp is set so the next is met a level under its own (order 8.8; tests/levels.test.ts)
+  reward: { xp: 4000, tenge: 240 },
 };
 
 /** Chapter 14's id (src/play/meadow.ts; play/firsts.ts gives it his first, `herd`). */
@@ -232,10 +232,10 @@ export const MEADOW_QUEST = 'ch14_meadow';
 
 /**
  * Chapter 14, "The Empty Meadow" (order 8.2; V2-BUILD 10). It follows chapter 13 and has no giver: its first step
- * waits for the night, when a horn sounds from the Sky Meadow. Level 13 until order 8.8 sets the final 17.
+ * waits for the night, when a horn sounds from the Sky Meadow. Order 8.8 set its level at 17.
  */
 export const CHAPTER_14: QuestDef = {
-  id: MEADOW_QUEST, title: 'The Empty Meadow', kind: 'main', level: 13, requires: [GOLD_QUEST],
+  id: MEADOW_QUEST, title: 'The Empty Meadow', kind: 'main', level: 17, requires: [GOLD_QUEST],
   summary: 'The dead ride bone, and bone cannot go out under the sun. To leave at dawn the Forty need living horses.',
   intro: [
     { who: 'horsemaster', text: 'The dead cannot ride out under the sun on bone. They will want horses with blood in them.' },
@@ -269,7 +269,7 @@ export const CHAPTER_14: QuestDef = {
       ],
     },
   ],
-  reward: { xp: 1200, tenge: 260 },
+  reward: { xp: 6000, tenge: 260 },
 };
 
 /** Chapters put into the chain after saves were made past them: each follows `after`, and a save already past it is

@@ -13,28 +13,28 @@ const weapons: Record<string, Def> = {
     desc: 'A herder\'s blade, curved for the saddle. Honed so often the edge shines like a new moon.',
   },
   sabre_steppe: {
-    name: 'Steppe Kylysh', kind: 'weapon', rarity: 'fine', slot: 'melee', weaponClass: 'sabre', level: 4, damage: 19,
-    mountedBonus: 0.25, value: 90, icon: 'sabre', look: 'sabre_steel',
+    name: 'Steppe Kylysh', kind: 'weapon', rarity: 'fine', slot: 'melee', weaponClass: 'sabre', level: 5, damage: 22,
+    mountedBonus: 0.25, value: 105, icon: 'sabre', look: 'sabre_steel',
     desc: 'Good steel from the river towns, with a grip wrapped in red horsehide.',
   },
   sabre_damask: {
-    name: 'Damascened Sabre', kind: 'weapon', rarity: 'rare', slot: 'melee', weaponClass: 'sabre', level: 7, damage: 29,
-    mountedBonus: 0.25, bonus: { crit: 0.03 }, value: 260, icon: 'sabre', look: 'sabre_damask',
+    name: 'Damascened Sabre', kind: 'weapon', rarity: 'rare', slot: 'melee', weaponClass: 'sabre', level: 9, damage: 36,
+    mountedBonus: 0.25, bonus: { crit: 0.03 }, value: 320, icon: 'sabre', look: 'sabre_damask',
     desc: 'The blade ripples like water under wind. Traded south to north for nine good horses.',
   },
   sabre_moon: {
-    name: 'Crescent of the Batyr', kind: 'weapon', rarity: 'epic', slot: 'melee', weaponClass: 'sabre', level: 10, damage: 40,
-    mountedBonus: 0.3, bonus: { crit: 0.05 }, value: 600, icon: 'sabre', look: 'sabre_silver',
+    name: 'Crescent of the Batyr', kind: 'weapon', rarity: 'epic', slot: 'melee', weaponClass: 'sabre', level: 13, damage: 50,
+    mountedBonus: 0.3, bonus: { crit: 0.05 }, value: 750, icon: 'sabre', look: 'sabre_silver',
     desc: 'A hero\'s sabre, silver at the guard. Its last owner sang that it never missed at a gallop.',
   },
   sabre_barrow: {
-    name: 'Barrow-Blade', kind: 'weapon', rarity: 'rare', slot: 'melee', weaponClass: 'sabre', level: 13, damage: 48,
-    mountedBonus: 0.25, value: 520, icon: 'sabre', look: 'sabre_bronze',
+    name: 'Barrow-Blade', kind: 'weapon', rarity: 'rare', slot: 'melee', weaponClass: 'sabre', level: 17, damage: 61,
+    mountedBonus: 0.25, value: 660, icon: 'sabre', look: 'sabre_bronze',
     desc: 'Bronze that should have rotted long ago. It is cold to hold, and colder to be cut by.',
   },
   sabre_dawn: {
-    name: 'Tan Shyrak, Blade of Dawn', kind: 'weapon', rarity: 'legendary', slot: 'melee', weaponClass: 'sabre', level: 15, damage: 64,
-    mountedBonus: 0.35, bonus: { crit: 0.08, attack: 4 }, value: 2000, icon: 'sabre', look: 'sabre_dawn',
+    name: 'Tan Shyrak, Blade of Dawn', kind: 'weapon', rarity: 'legendary', slot: 'melee', weaponClass: 'sabre', level: 20, damage: 83,
+    mountedBonus: 0.35, bonus: { crit: 0.08, attack: 5 }, value: 2600, icon: 'sabre', look: 'sabre_dawn',
     desc: 'Kept wrapped in felt in the elder\'s chest for sixty summers, for the rider who would end the Sleeper.',
   },
 
@@ -45,23 +45,23 @@ const weapons: Record<string, Def> = {
     desc: 'A broad leaf of iron with a crossbar, so the beast cannot run up the shaft.',
   },
   spear_courier: {
-    name: 'Courier\'s Naiza', kind: 'weapon', rarity: 'fine', slot: 'melee', weaponClass: 'spear', level: 5, damage: 22,
-    mountedBonus: 1.0, value: 140, icon: 'spear', look: 'spear_ash',
+    name: 'Courier\'s Naiza', kind: 'weapon', rarity: 'fine', slot: 'melee', weaponClass: 'spear', level: 6, damage: 25,
+    mountedBonus: 1.0, value: 160, icon: 'spear', look: 'spear_ash',
     desc: 'On foot, a spear. At the gallop, a lance that can lift a raider clean out of his saddle.',
   },
   spear_red: {
-    name: 'Red-Tasseled Naiza', kind: 'weapon', rarity: 'rare', slot: 'melee', weaponClass: 'spear', level: 8, damage: 32,
-    mountedBonus: 1.1, value: 320, icon: 'spear', look: 'spear_red',
+    name: 'Red-Tasseled Naiza', kind: 'weapon', rarity: 'rare', slot: 'melee', weaponClass: 'spear', level: 9, damage: 35,
+    mountedBonus: 1.1, value: 350, icon: 'spear', look: 'spear_red',
     desc: 'The red horsetail under the blade is there so your friends can find you in the dust.',
   },
   spear_bek: {
-    name: 'Kara Bek\'s Pale Lance', kind: 'weapon', rarity: 'epic', slot: 'melee', weaponClass: 'spear', level: 11, damage: 43,
-    mountedBonus: 1.3, bonus: { horseSpeed: 0.03 }, value: 800, icon: 'spear', look: 'spear_ghost',
+    name: 'Kara Bek\'s Pale Lance', kind: 'weapon', rarity: 'epic', slot: 'melee', weaponClass: 'spear', level: 13, damage: 50,
+    mountedBonus: 1.3, bonus: { horseSpeed: 0.03 }, value: 925, icon: 'spear', look: 'spear_ghost',
     desc: 'It carried the standard of the dead host for a thousand nights. Moonlight gathers on the point.',
   },
   spear_forty: {
-    name: 'Lance of the Forty', kind: 'weapon', rarity: 'epic', slot: 'melee', weaponClass: 'spear', level: 14, damage: 54,
-    mountedBonus: 1.3, value: 950, icon: 'spear', look: 'spear_gold',
+    name: 'Lance of the Forty', kind: 'weapon', rarity: 'epic', slot: 'melee', weaponClass: 'spear', level: 19, damage: 71,
+    mountedBonus: 1.3, value: 1250, icon: 'spear', look: 'spear_gold',
     desc: 'Gold wire binds the socket. One of the Forty who rode into the grave with their khan.',
   },
 
@@ -72,23 +72,23 @@ const weapons: Record<string, Def> = {
     desc: 'For splitting poplar for the yurt lattice. It splits other things just as well.',
   },
   axe_bronze: {
-    name: 'Bronze Aybalta', kind: 'weapon', rarity: 'fine', slot: 'melee', weaponClass: 'axe', level: 5, damage: 27,
-    mountedBonus: 0.15, value: 130, icon: 'axe', look: 'axe_bronze',
+    name: 'Bronze Aybalta', kind: 'weapon', rarity: 'fine', slot: 'melee', weaponClass: 'axe', level: 6, damage: 31,
+    mountedBonus: 0.15, value: 150, icon: 'axe', look: 'axe_bronze',
     desc: 'A long-hafted battle axe with a hook on the back, for dragging riders down.',
   },
   axe_sagaris: {
-    name: 'Saka Sagaris', kind: 'weapon', rarity: 'rare', slot: 'melee', weaponClass: 'axe', level: 8, damage: 37,
-    mountedBonus: 0.2, value: 340, icon: 'axe', look: 'axe_saka',
+    name: 'Saka Sagaris', kind: 'weapon', rarity: 'rare', slot: 'melee', weaponClass: 'axe', level: 10, damage: 45,
+    mountedBonus: 0.2, value: 410, icon: 'axe', look: 'axe_saka',
     desc: 'A pick on one side, a blade on the other. The old riders carried these into every grave.',
   },
   axe_watcher: {
-    name: 'Axe of the Watchers', kind: 'weapon', rarity: 'epic', slot: 'melee', weaponClass: 'axe', level: 9, damage: 45,
-    mountedBonus: 0.2, bonus: { defense: 0.03 }, value: 700, icon: 'axe', look: 'axe_stone',
+    name: 'Axe of the Watchers', kind: 'weapon', rarity: 'epic', slot: 'melee', weaponClass: 'axe', level: 11, damage: 53,
+    mountedBonus: 0.2, bonus: { defense: 0.03 }, value: 825, icon: 'axe', look: 'axe_stone',
     desc: 'Carved from the same grey stone as its captain. It hums when the sun goes down.',
   },
   axe_kings: {
-    name: 'Axe of the Barrow Kings', kind: 'weapon', rarity: 'epic', slot: 'melee', weaponClass: 'axe', level: 13, damage: 58,
-    mountedBonus: 0.2, bonus: { attack: 3 }, value: 900, icon: 'axe', look: 'axe_gold',
+    name: 'Axe of the Barrow Kings', kind: 'weapon', rarity: 'epic', slot: 'melee', weaponClass: 'axe', level: 17, damage: 74,
+    mountedBonus: 0.2, bonus: { attack: 4 }, value: 1140, icon: 'axe', look: 'axe_gold',
     desc: 'Deer and griffins chase each other along the gilded haft, forever.',
   },
 
@@ -99,23 +99,23 @@ const weapons: Record<string, Def> = {
     desc: 'Short enough to swing over a horse\'s neck. Erbol says it pulls a little to the left.',
   },
   bow_sinew: {
-    name: 'Horn-and-Sinew Bow', kind: 'weapon', rarity: 'fine', slot: 'ranged', weaponClass: 'bow', level: 5, damage: 21,
-    mountedBonus: 0.2, value: 140, icon: 'bow', look: 'bow_sinew',
+    name: 'Horn-and-Sinew Bow', kind: 'weapon', rarity: 'fine', slot: 'ranged', weaponClass: 'bow', level: 6, damage: 24,
+    mountedBonus: 0.2, value: 160, icon: 'bow', look: 'bow_sinew',
     desc: 'Ibex horn, birch and sinew, glued with fish skin and patience. A winter\'s work.',
   },
   bow_birch: {
-    name: 'Birch-Bark Bow', kind: 'weapon', rarity: 'rare', slot: 'ranged', weaponClass: 'bow', level: 8, damage: 31,
-    mountedBonus: 0.2, value: 330, icon: 'bow', look: 'bow_birch',
+    name: 'Birch-Bark Bow', kind: 'weapon', rarity: 'rare', slot: 'ranged', weaponClass: 'bow', level: 10, damage: 37,
+    mountedBonus: 0.2, value: 395, icon: 'bow', look: 'bow_birch',
     desc: 'Wrapped in white bark against the rain. It sings when loosed, a high clean note.',
   },
   bow_eagle: {
-    name: 'Eagle-Feather Bow', kind: 'weapon', rarity: 'epic', slot: 'ranged', weaponClass: 'bow', level: 10, damage: 40,
-    mountedBonus: 0.25, bonus: { crit: 0.05 }, value: 650, icon: 'bow', look: 'bow_eagle',
+    name: 'Eagle-Feather Bow', kind: 'weapon', rarity: 'epic', slot: 'ranged', weaponClass: 'bow', level: 13, damage: 50,
+    mountedBonus: 0.25, bonus: { crit: 0.05 }, value: 815, icon: 'bow', look: 'bow_eagle',
     desc: 'Fletched and blessed by the berkutchi. Arrows from it fly as if they know the way.',
   },
   bow_forty: {
-    name: 'Bow of the Forty', kind: 'weapon', rarity: 'legendary', slot: 'ranged', weaponClass: 'bow', level: 14, damage: 55,
-    mountedBonus: 0.3, bonus: { crit: 0.06 }, value: 1600, icon: 'bow', look: 'bow_forty',
+    name: 'Bow of the Forty', kind: 'weapon', rarity: 'legendary', slot: 'ranged', weaponClass: 'bow', level: 19, damage: 72,
+    mountedBonus: 0.3, bonus: { crit: 0.06 }, value: 2100, icon: 'bow', look: 'bow_forty',
     desc: 'Taken from the Guardian of the Vault. Gold leaf on black horn; the string never slackens.',
   },
 
@@ -126,19 +126,26 @@ const weapons: Record<string, Def> = {
     desc: 'A quiver of light darts with fire-hardened points. Good for marmots and worse.',
   },
   jav_iron: {
-    name: 'Iron-Tipped Javelins', kind: 'weapon', rarity: 'fine', slot: 'ranged', weaponClass: 'javelin', level: 6, damage: 26,
-    mountedBonus: 0.25, value: 160, icon: 'javelin', look: 'jav_iron',
+    name: 'Iron-Tipped Javelins', kind: 'weapon', rarity: 'fine', slot: 'ranged', weaponClass: 'javelin', level: 7, damage: 29,
+    mountedBonus: 0.25, value: 180, icon: 'javelin', look: 'jav_iron',
     desc: 'Heavy at the head, thrown overhand from the saddle. They punch through felt armour.',
   },
   jav_ash: {
-    name: 'Ash Sulitsa', kind: 'weapon', rarity: 'rare', slot: 'ranged', weaponClass: 'javelin', level: 9, damage: 37,
-    mountedBonus: 0.25, value: 380, icon: 'javelin', look: 'jav_ash',
+    name: 'Ash Sulitsa', kind: 'weapon', rarity: 'rare', slot: 'ranged', weaponClass: 'javelin', level: 11, damage: 44,
+    mountedBonus: 0.25, value: 450, icon: 'javelin', look: 'jav_ash',
     desc: 'Three ash javelins in a leather case. The case is older than the aul.',
   },
   jav_thunder: {
-    name: 'Thunder-Tongue', kind: 'weapon', rarity: 'legendary', slot: 'ranged', weaponClass: 'javelin', level: 12, damage: 52,
-    mountedBonus: 0.3, bonus: { attack: 3 }, value: 1500, icon: 'javelin', look: 'jav_thunder',
+    name: 'Thunder-Tongue', kind: 'weapon', rarity: 'legendary', slot: 'ranged', weaponClass: 'javelin', level: 16, damage: 67,
+    mountedBonus: 0.3, bonus: { attack: 4 }, value: 1930, icon: 'javelin', look: 'jav_thunder',
     desc: 'Cut from the Storm Walker\'s spear-shaft. Where they land, the grass smells of rain.',
+  },
+  // the javelins' last step (order 8.8): Zhebe's, from the chasm (the look is Thunder-Tongue's until the graphics lane
+  // gives it its own)
+  jav_forty: {
+    name: 'Darts of the Forty', kind: 'weapon', rarity: 'legendary', slot: 'ranged', weaponClass: 'javelin', level: 19, damage: 76,
+    mountedBonus: 0.3, bonus: { crit: 0.05 }, value: 2100, icon: 'javelin', look: 'jav_thunder',
+    desc: 'Bronze heads on shafts of black birch, each with a gold band. They were thrown last a thousand years ago.',
   },
 };
 
@@ -149,24 +156,24 @@ const armour: Record<string, Def> = {
     value: 20, icon: 'coat', look: 'coat_white', desc: 'A long white felt coat. Keeps off wind, rain and the odd tooth.',
   },
   coat_quilted: {
-    name: 'Quilted Shapan', kind: 'armor', rarity: 'fine', slot: 'coat', level: 4, bonus: { hp: 25, defense: 0.06 },
-    value: 110, icon: 'coat', look: 'coat_blue', desc: 'Blue cotton quilted over wool, stitched with rams\' horns at the cuffs.',
+    name: 'Quilted Shapan', kind: 'armor', rarity: 'fine', slot: 'coat', level: 5, bonus: { hp: 30, defense: 0.06 },
+    value: 130, icon: 'coat', look: 'coat_blue', desc: 'Blue cotton quilted over wool, stitched with rams\' horns at the cuffs.',
   },
   coat_lamellar: {
-    name: 'Lamellar Coat', kind: 'armor', rarity: 'rare', slot: 'coat', level: 7, bonus: { hp: 45, defense: 0.1 },
-    value: 300, icon: 'coat', look: 'coat_brown', desc: 'Small plates of boiled leather laced in rows. It rattles like hail when you ride.',
+    name: 'Lamellar Coat', kind: 'armor', rarity: 'rare', slot: 'coat', level: 9, bonus: { hp: 55, defense: 0.1 },
+    value: 365, icon: 'coat', look: 'coat_brown', desc: 'Small plates of boiled leather laced in rows. It rattles like hail when you ride.',
   },
   coat_akbars: {
-    name: 'Mantle of Ak Bars', kind: 'armor', rarity: 'epic', slot: 'coat', level: 8, bonus: { hp: 60, defense: 0.12, crit: 0.03 },
-    value: 700, icon: 'coat', look: 'coat_snow', desc: 'The White Leopard\'s pelt over a riding coat. Wolves will not meet your eye.',
+    name: 'Mantle of Ak Bars', kind: 'armor', rarity: 'epic', slot: 'coat', level: 10, bonus: { hp: 75, defense: 0.12, crit: 0.03 },
+    value: 840, icon: 'coat', look: 'coat_snow', desc: 'The White Leopard\'s pelt over a riding coat. Wolves will not meet your eye.',
   },
   coat_scale: {
-    name: 'Bronze Scale Coat', kind: 'armor', rarity: 'epic', slot: 'coat', level: 12, bonus: { hp: 90, defense: 0.16 },
-    value: 850, icon: 'coat', look: 'coat_bronze', desc: 'Grave armour of the Forty, each scale stamped with a running deer.',
+    name: 'Bronze Scale Coat', kind: 'armor', rarity: 'epic', slot: 'coat', level: 16, bonus: { hp: 120, defense: 0.16 },
+    value: 1095, icon: 'coat', look: 'coat_bronze', desc: 'Grave armour of the Forty, each scale stamped with a running deer.',
   },
   coat_golden: {
-    name: 'Coat of a Thousand Plaques', kind: 'armor', rarity: 'legendary', slot: 'coat', level: 15,
-    bonus: { hp: 140, defense: 0.22, attack: 4 }, value: 2400, icon: 'coat', look: 'coat_gold',
+    name: 'Coat of a Thousand Plaques', kind: 'armor', rarity: 'legendary', slot: 'coat', level: 20,
+    bonus: { hp: 185, defense: 0.22, attack: 5 }, value: 3100, icon: 'coat', look: 'coat_gold',
     desc: 'The Sleeper\'s own coat, sewn with golden plaques. In the sun it is too bright to look at.',
   },
   // ---------------------------------------------------------------- hats
@@ -175,20 +182,25 @@ const armour: Record<string, Def> = {
     value: 15, icon: 'hat', look: 'hat_kalpak', desc: 'A tall felt hat with the brim turned up. Every herder owns one.',
   },
   hat_fox: {
-    name: 'Fox-Fur Tymak', kind: 'armor', rarity: 'fine', slot: 'hat', level: 5, bonus: { hp: 16, defense: 0.03 },
-    value: 120, icon: 'hat', look: 'hat_fox', desc: 'Ear flaps of red fox. Warm enough for a night on the ridge.',
+    name: 'Fox-Fur Tymak', kind: 'armor', rarity: 'fine', slot: 'hat', level: 6, bonus: { hp: 20, defense: 0.03 },
+    value: 135, icon: 'hat', look: 'hat_fox', desc: 'Ear flaps of red fox. Warm enough for a night on the ridge.',
   },
   hat_wolf: {
-    name: 'Grey Wolf Hood', kind: 'armor', rarity: 'rare', slot: 'hat', level: 6, bonus: { hp: 24, defense: 0.05, crit: 0.02 },
-    value: 260, icon: 'hat', look: 'hat_wolf', desc: 'The wearer smells like a wolf. The wolves are not fooled, but they hesitate.',
+    name: 'Grey Wolf Hood', kind: 'armor', rarity: 'rare', slot: 'hat', level: 7, bonus: { hp: 28, defense: 0.05, crit: 0.02 },
+    value: 295, icon: 'hat', look: 'hat_wolf', desc: 'The wearer smells like a wolf. The wolves are not fooled, but they hesitate.',
   },
   hat_iron: {
-    name: 'Pointed Iron Helm', kind: 'armor', rarity: 'rare', slot: 'hat', level: 10, bonus: { hp: 40, defense: 0.08 },
-    value: 420, icon: 'hat', look: 'hat_iron', desc: 'A tall riveted helm with a mail aventail that chimes at the trot.',
+    name: 'Pointed Iron Helm', kind: 'armor', rarity: 'rare', slot: 'hat', level: 13, bonus: { hp: 50, defense: 0.08 },
+    value: 525, icon: 'hat', look: 'hat_iron', desc: 'A tall riveted helm with a mail aventail that chimes at the trot.',
+  },
+  // the hats' step between the iron helm and the Golden Man's (order 8.8): Tolagai's (the iron helm's look for now)
+  hat_forty: {
+    name: 'Helm of the Forty', kind: 'armor', rarity: 'epic', slot: 'hat', level: 18, bonus: { hp: 70, defense: 0.09, crit: 0.03 },
+    value: 1150, icon: 'hat', look: 'hat_iron', desc: 'Bronze, gilded at the brow with a running deer. It sat on a skull for a thousand years.',
   },
   hat_golden: {
-    name: 'Diadem of the Golden Man', kind: 'armor', rarity: 'legendary', slot: 'hat', level: 15,
-    bonus: { hp: 70, defense: 0.1, crit: 0.05 }, value: 2200, icon: 'hat', look: 'hat_gold',
+    name: 'Diadem of the Golden Man', kind: 'armor', rarity: 'legendary', slot: 'hat', level: 20,
+    bonus: { hp: 90, defense: 0.1, crit: 0.05 }, value: 2850, icon: 'hat', look: 'hat_gold',
     desc: 'A tall cap of arrows and snow leopards beaten in gold. It is lighter than it should be.',
   },
   // ---------------------------------------------------------------- boots
@@ -197,17 +209,23 @@ const armour: Record<string, Def> = {
     value: 15, icon: 'boots', look: 'boots_felt', desc: 'Soft boots with felt stockings. Quiet in the grass.',
   },
   boots_riding: {
-    name: 'Riding Boots', kind: 'armor', rarity: 'fine', slot: 'boots', level: 5, bonus: { stamina: 15, defense: 0.02 },
-    value: 110, icon: 'boots', look: 'boots_red', desc: 'Red leather with a raised heel that bites the stirrup.',
+    name: 'Riding Boots', kind: 'armor', rarity: 'fine', slot: 'boots', level: 6, bonus: { stamina: 15, defense: 0.02 },
+    value: 125, icon: 'boots', look: 'boots_red', desc: 'Red leather with a raised heel that bites the stirrup.',
   },
   boots_ibex: {
-    name: 'Ibex-Hide Boots', kind: 'armor', rarity: 'rare', slot: 'boots', level: 8, bonus: { stamina: 25, defense: 0.04 },
-    value: 300, icon: 'boots', look: 'boots_ibex', desc: 'Made for the crags. Grips wet stone like a goat.',
+    name: 'Ibex-Hide Boots', kind: 'armor', rarity: 'rare', slot: 'boots', level: 10, bonus: { stamina: 25, defense: 0.04 },
+    value: 360, icon: 'boots', look: 'boots_ibex', desc: 'Made for the crags. Grips wet stone like a goat.',
   },
   boots_host: {
-    name: 'Boots of the Night Host', kind: 'armor', rarity: 'epic', slot: 'boots', level: 11,
-    bonus: { stamina: 35, defense: 0.06, horseStamina: 0.05 }, value: 750, icon: 'boots', look: 'boots_ghost',
+    name: 'Boots of the Night Host', kind: 'armor', rarity: 'epic', slot: 'boots', level: 14,
+    bonus: { stamina: 35, defense: 0.06, horseStamina: 0.05 }, value: 925, icon: 'boots', look: 'boots_ghost',
     desc: 'Black boots that leave frost in the stirrups. They never quite warm up.',
+  },
+  // the boots' last step (order 8.8): the Vanguard of the Host's (the night host's boots' look for now)
+  boots_forty: {
+    name: 'Grave-Rider\'s Boots', kind: 'armor', rarity: 'epic', slot: 'boots', level: 17,
+    bonus: { stamina: 45, defense: 0.07, horseStamina: 0.05 }, value: 1150, icon: 'boots', look: 'boots_ghost',
+    desc: 'Soft black leather, gold at the heel. Whoever wore them last rode out of a mound.',
   },
   // ---------------------------------------------------------------- charms
   charm_tumar: {
@@ -219,20 +237,20 @@ const armour: Record<string, Def> = {
     value: 240, icon: 'fang', look: 'charm_fang', desc: 'Hung on a red thread. The pack will remember who wears it.',
   },
   charm_owl: {
-    name: 'Owl-Feather Tumar', kind: 'armor', rarity: 'fine', slot: 'charm', level: 6, bonus: { crit: 0.05, hp: 10 },
-    value: 160, icon: 'feather', look: 'charm_owl', desc: 'Eagle-owl feathers ward off the evil eye. Old Bakyt swears by it.',
+    name: 'Owl-Feather Tumar', kind: 'armor', rarity: 'fine', slot: 'charm', level: 7, bonus: { crit: 0.05, hp: 10 },
+    value: 180, icon: 'feather', look: 'charm_owl', desc: 'Eagle-owl feathers ward off the evil eye. Old Bakyt swears by it.',
   },
   charm_kamshy: {
     name: 'Braided Kamshy', kind: 'armor', rarity: 'fine', slot: 'charm', level: 3, bonus: { horseSpeed: 0.04, stamina: 5 },
     value: 120, icon: 'charm', look: 'charm_whip', desc: 'A riding whip braided from eight strands. Kokpar riders never part with theirs.',
   },
   charm_storm: {
-    name: 'Stormglass Tumar', kind: 'armor', rarity: 'epic', slot: 'charm', level: 12, bonus: { attack: 8, hp: 30 },
-    value: 900, icon: 'stone', look: 'charm_storm', desc: 'Sand the lightning turned to glass. It crackles when clouds gather.',
+    name: 'Stormglass Tumar', kind: 'armor', rarity: 'epic', slot: 'charm', level: 16, bonus: { attack: 10, hp: 40 },
+    value: 1155, icon: 'stone', look: 'charm_storm', desc: 'Sand the lightning turned to glass. It crackles when clouds gather.',
   },
   charm_sun: {
-    name: 'Sun Disc of the Saka', kind: 'armor', rarity: 'epic', slot: 'charm', level: 13, bonus: { crit: 0.08, attack: 6 },
-    value: 1000, icon: 'gold', look: 'charm_sun', desc: 'A gold disc with a stag curled inside it. Warm, even underground.',
+    name: 'Sun Disc of the Saka', kind: 'armor', rarity: 'epic', slot: 'charm', level: 17, bonus: { crit: 0.08, attack: 8 },
+    value: 1265, icon: 'gold', look: 'charm_sun', desc: 'A gold disc with a stag curled inside it. Warm, even underground.',
   },
 };
 

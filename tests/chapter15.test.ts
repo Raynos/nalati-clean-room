@@ -80,7 +80,7 @@ test('a bot plays the barrow: the door, the pack, the grille and the stones, the
   for (const q of ['mq_arrival', 'mq_wolves', 'mq_horse', 'mq_bow', 'mq_courier', 'mq_eagle', 'mq_stones', 'mq_riders', 'mq_storm']) done[q] = 1;
   storage.setItem(SAVE_KEY, JSON.stringify({
     v: SAVE_VERSION, savedAt: 0, state: {
-      level: 13, completions: done, quests: { mq_barrow: { id: 'mq_barrow', step: 0, counts: [0], done: false } }, tracked: 'mq_barrow',
+      level: 17, completions: done, quests: { mq_barrow: { id: 'mq_barrow', step: 0, counts: [0], done: false } }, tracked: 'mq_barrow',
       bag: { seal_watchers: 1, horn_host: 1, kumis: 3 }, flags: ['unlock:horse', 'unlock:bow', 'unlock:eagle'],
     },
   }));
@@ -254,7 +254,7 @@ function fight(way: 'stances' | 'feet', seed: number): Fight {
     onCue: (_a: Actor, cue: string) => { if (cue === 'winded') winded++; },
   };
   const logic = createLogic(bus, { phase: () => 'day', playerPos: () => enc.player, isMounted: () => false }, new MemStorage(), { seed });
-  while (logic.level < 13) logic.addXp(logic.xpToNext);
+  while (logic.level < 17) logic.addXp(logic.xpToNext);
   // what he carries down by now: the Batyr's crescent and Kara Bek's lance; the stance is the weapon in his hand
   const ARMS: Record<string, string> = { sabre: 'sabre_moon', spear: 'spear_bek' };
   for (const id of Object.values(ARMS)) logic.add(id);
@@ -369,7 +369,7 @@ function fight(way: 'stances' | 'feet', seed: number): Fight {
       }
     }
     me.pos.y = floorAt(me.pos.x, me.pos.z, me.room);
-    Object.assign(enc.player, { x: me.pos.x, y: me.pos.y, z: me.pos.z, yaw: me.yaw, room: me.room, alive: true, level: 13, blocking: me.blocking });
+    Object.assign(enc.player, { x: me.pos.x, y: me.pos.y, z: me.pos.z, yaw: me.yaw, room: me.room, alive: true, level: 17, blocking: me.blocking });
     enc.update(DT, time, 'day');
     guards.update(time, me, pressed, enc);
   }

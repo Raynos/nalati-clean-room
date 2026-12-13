@@ -53,7 +53,8 @@ const sk = Object.values(skills);
 ok(sk.length === 10, 'ten skills');
 ok(new Set(sk.map((s) => s.move)).size === 10, 'every move used once');
 for (const c of ['sabre', 'spear', 'axe', 'bow', 'javelin']) ok(sk.filter((s) => s.weapon === c).length === 2, `two ${c} skills`);
-ok(Math.min(...sk.map((s) => s.unlockLevel)) === 2 && Math.max(...sk.map((s) => s.unlockLevel)) === 10, 'unlocks spread 2..10');
+// the levels to 20 (order 8.8): the last skill opens in the fourth band
+ok(Math.min(...sk.map((s) => s.unlockLevel)) === 2 && Math.max(...sk.map((s) => s.unlockLevel)) === 14, 'unlocks spread 2..14');
 for (const s of sk) ok(ICONS.has(s.icon), `skill ${s.id} icon`);
 
 // ------------------------------------------------------------ enemies
@@ -67,11 +68,12 @@ for (const [id, e] of Object.entries(enemies)) {
 const normalArchetypes = new Set(Object.values(enemies).filter((e) => e.tier === 'normal').map((e) => e.archetype));
 for (const a of normalArchetypes) ok(Object.values(enemies).some((e) => e.archetype === a && e.tier === 'rare'), `archetype ${a} needs a rare`);
 for (const id of ['grey_mother', 'ak_bars', 'stone_captain', 'ghost_bek']) ok(enemies[id]?.tier === 'elite', `elite ${id}`);
-ok(enemies.storm_walker.archetype === 'giant' && enemies.storm_walker.level >= 11 && enemies.storm_walker.level <= 12, 'storm walker');
-ok(enemies.tomb_guardian.archetype === 'guardian' && enemies.tomb_guardian.level >= 13, 'tomb guardian');
-ok(enemies.altyn_khan.archetype === 'khan' && enemies.altyn_khan.level === 15 && enemies.altyn_khan.tier === 'boss', 'altyn khan');
+// the levels to 20 (order 8.8): each boss at its chapter's level less one, the Khan at the top
+ok(enemies.storm_walker.archetype === 'giant' && enemies.storm_walker.level >= 15 && enemies.storm_walker.level <= 16, 'storm walker');
+ok(enemies.tomb_guardian.archetype === 'guardian' && enemies.tomb_guardian.level >= 17, 'tomb guardian');
+ok(enemies.altyn_khan.archetype === 'khan' && enemies.altyn_khan.level === 20 && enemies.altyn_khan.tier === 'boss', 'altyn khan');
 const band: Partial<Record<Archetype, [number, number]>> = {
-  wolf: [1, 4], boar: [3, 5], raider: [4, 7], leopard: [6, 8], stone: [7, 9], ghostRider: [9, 11], wight: [12, 14], wightArcher: [12, 14],
+  wolf: [1, 4], boar: [4, 6], raider: [5, 11], leopard: [7, 10], stone: [10, 12], ghostRider: [12, 15], wight: [16, 18], wightArcher: [16, 18],
 };
 for (const e of Object.values(enemies)) {
   const b = band[e.archetype];
@@ -202,7 +204,7 @@ MAIN.forEach((id, i) => {
   if (i > 0) ok(q.requires?.includes(MAIN[i - 1]), `${id} chains from ${MAIN[i - 1]}`);
   if (i > 0) ok(q.level >= quests[MAIN[i - 1]].level, `${id} level climbs`);
 });
-ok(quests.mq_arrival.level === 1 && quests.mq_khan.level === 15, 'main levels 1 -> 15');
+ok(quests.mq_arrival.level === 1 && quests.mq_khan.level === 20, 'main levels 1 -> 20');
 // the bow is the bow chapter's: Erbol hands it over at its first step, and nothing before it gives a bow
 ok(quests.mq_bow.steps[0].setOnDone?.includes('unlock:bow') && quests.mq_bow.steps[0].give?.some((g) => g.item === 'bow_recurve'), 'bow unlock in the bow chapter');
 for (const id of MAIN.slice(0, MAIN.indexOf('mq_bow'))) {

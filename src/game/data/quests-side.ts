@@ -137,7 +137,7 @@ export const SIDE_QUESTS: QuestDef[] = [
     reward: { xp: 900, tenge: 60, items: [{ item: 'jav_iron' }, { item: 'beshbarmak' }] },
   },
   {
-    id: 'sq_caches', title: 'The Raiders\' Hoards', kind: 'side', level: 5, giver: 'trader', requires: ['mq_horse'],
+    id: 'sq_caches', title: 'The Raiders\' Hoards', kind: 'side', level: 6, giver: 'trader', requires: ['mq_horse'],
     summary: 'Raiders have hidden twelve hoards of stolen goods in cairns and hollows all over the zone.',
     intro: [
       { who: 'trader', text: 'The raiders hide what they steal in cairns and hollows all over the valley. Twelve hoards, by my count.' },
@@ -153,7 +153,7 @@ export const SIDE_QUESTS: QuestDef[] = [
         ],
       },
     ],
-    reward: { xp: 1400, tenge: 150, items: [{ item: 'blanket_stitched' }] },
+    reward: { xp: 1850, tenge: 150, items: [{ item: 'blanket_stitched' }] },
   },
   {
     id: 'sq_lotus', title: 'Flower of the Snow', kind: 'side', level: 6, giver: 'healer', requires: ['mq_courier'],
@@ -245,7 +245,7 @@ export const SIDE_QUESTS: QuestDef[] = [
  */
 export const SIDE_STORIES: QuestDef[] = [
   {
-    id: 'sq_snow', title: 'The Leopard and the Snow', kind: 'side', level: 8, giver: 'healer', requires: ['mq_eagle'],
+    id: 'sq_snow', title: 'The Leopard and the Snow', kind: 'side', level: 10, giver: 'healer', requires: ['mq_eagle'],
     summary: 'The snow lotus grows at the snow line, on the crag behind Lotus Ledge, and Ak Bars hunts on the ledge.',
     intro: [
       { who: 'healer', text: 'The whole camp dreams the same dream: a gold man walking. The snow lotus is the cure.' },
@@ -267,7 +267,7 @@ export const SIDE_STORIES: QuestDef[] = [
         ],
       },
     ],
-    reward: { xp: 2200, tenge: 180, items: [{ item: 'draught', count: 3 }, { item: 'kumis_old', count: 3 }, { item: 'honey', count: 2 }] },
+    reward: { xp: 2900, tenge: 180, items: [{ item: 'draught', count: 3 }, { item: 'kumis_old', count: 3 }, { item: 'honey', count: 2 }] },
   },
 ];
 
@@ -334,28 +334,28 @@ export const BOUNTIES: QuestDef[] = [
     { type: 'kill', archetype: 'wolf', count: 8, text: 'Wolves slain' }, 'Slay eight wolves', 'wolf_meadows', 260, 40, { requires: ['mq_arrival'] }),
   bounty('b_kokzhal', 'Kokzhal the Blue-Maned', 4, 'A huge blue-grey wolf leads the young packs west of the Wishing Elm. Bring proof.',
     { type: 'kill', enemy: 'wolf_rare', count: 1 }, 'Hunt Kokzhal in the Wolf Meadows', 'wm_kokzhal', 320, 60, { requires: ['mq_wolves'] }),
-  bounty('b_kaban', 'Kaban-Ata', 5, 'A boar the size of a yak wallows in the Poplar Shallows. He has gored two horses.',
-    { type: 'kill', enemy: 'boar_rare', count: 1 }, 'Kill Kaban-Ata in the Poplar Shallows', 'poplar_kaban', 400, 70, { requires: ['mq_wolves'] }),
-  bounty('b_cull_raiders', 'Horse Thieves on the Roads', 5, 'Barymta raiders ride the roads by day. Unhorse six of them.',
-    { type: 'kill', archetype: 'raider', count: 6, text: 'Raiders unhorsed' }, 'Defeat six raiders on the roads', 'crossroads', 600, 80, { requires: ['mq_horse'] }),
-  bounty('b_shora', 'Shora the Scarred', 7, 'Shora waits by the Kings Road gate for lone travellers. He wears their earrings.',
-    { type: 'kill', enemy: 'raider_rare', count: 1 }, 'Defeat Shora near the Kings Road gate', 'gate_shora', 700, 110, { requires: ['mq_horse'] }),
+  bounty('b_kaban', 'Kaban-Ata', 6, 'A boar the size of a yak wallows in the Poplar Shallows. He has gored two horses.',
+    { type: 'kill', enemy: 'boar_rare', count: 1 }, 'Kill Kaban-Ata in the Poplar Shallows', 'poplar_kaban', 530, 70, { requires: ['mq_wolves'] }),
+  bounty('b_cull_raiders', 'Horse Thieves on the Roads', 6, 'Barymta raiders ride the roads by day. Unhorse six of them.',
+    { type: 'kill', archetype: 'raider', count: 6, text: 'Raiders unhorsed' }, 'Defeat six raiders on the roads', 'crossroads', 800, 80, { requires: ['mq_horse'] }),
+  bounty('b_shora', 'Shora the Scarred', 9, 'Shora waits by the Kings Road gate for lone travellers. He wears their earrings.',
+    { type: 'kill', enemy: 'raider_rare', count: 1 }, 'Defeat Shora near the Kings Road gate', 'gate_shora', 980, 110, { requires: ['mq_horse'] }),
   bounty('b_karabas', 'Karabas, Bek of the Stolen Herds', 7, 'The raider-bek has camped at the Wolf Road gate with half the stolen horses in the valley.',
     { type: 'kill', enemy: 'raider_bek', count: 1 }, 'Defeat Karabas at the Wolf Road gate', 'gate_west', 1100, 160, { requires: ['mq_courier'], repeatable: false }),
-  bounty('b_smoke', 'Smoke-on-the-Rocks', 8, 'A leopard so pale she vanishes into the mist on the crags. Hunters will not go up there.',
-    { type: 'kill', enemy: 'leopard_rare', count: 1 }, 'Hunt Smoke-on-the-Rocks on the crags', 'crag_smoke', 800, 120, { requires: ['mq_courier'] }),
-  bounty('b_cull_stones', 'Stones That Walk', 8, 'Each balbal that falls at dusk is one fewer at the camp\'s edge by midnight.',
-    { type: 'kill', archetype: 'stone', count: 6, text: 'Balbals broken' }, 'Break six balbal warriors at dusk or night', 'kurgan_field', 1000, 120, { requires: ['mq_eagle'] }),
-  bounty('b_mossbeard', 'Moss-Beard', 9, 'The oldest balbal in the field wakes only after dusk, and nothing grows where it walks.',
-    { type: 'kill', enemy: 'stone_rare', count: 1 }, 'Break Moss-Beard in the Field of Kings', 'field_mossbeard', 1000, 140, { requires: ['mq_eagle'] }),
-  bounty('b_faceless', 'The Rider Without a Face', 11, 'Herders have seen a rider on the far end of the ridge with nothing under his hood.',
-    { type: 'kill', enemy: 'ghost_rare', count: 1 }, 'Unhorse the Rider Without a Face at night', 'ridge_faceless', 1400, 180, { requires: ['mq_riders'] }),
-  bounty('b_kara_bek', 'The Standard Returns', 11, 'Kara Bek rides again on moonless nights. The horn must not sound twice.',
-    { type: 'kill', enemy: 'ghost_bek', count: 1 }, 'Defeat Kara Bek on the Ridge of Riders', 'ridge_bek', 1600, 200, { requires: ['mq_riders'] }),
-  bounty('b_tolagai', 'Tolagai of the Forty', 14, 'One of the Forty walks the ossuary still wearing his name in gold.',
-    { type: 'kill', enemy: 'wight_rare', count: 1 }, 'Lay Tolagai to rest in the ossuary', 'b_tolagai', 1800, 240, { requires: ['mq_storm'] }),
-  bounty('b_zhebe', 'Zhebe, Archer of the Forty', 14, 'Something in the chasm beneath the Golden Mound never misses.',
-    { type: 'kill', enemy: 'wight_archer_rare', count: 1 }, 'Lay Zhebe to rest at the chasm', 'b_zhebe', 1800, 240, { requires: ['mq_storm'] }),
+  bounty('b_smoke', 'Smoke-on-the-Rocks', 9, 'A leopard so pale she vanishes into the mist on the crags. Hunters will not go up there.',
+    { type: 'kill', enemy: 'leopard_rare', count: 1 }, 'Hunt Smoke-on-the-Rocks on the crags', 'crag_smoke', 930, 120, { requires: ['mq_courier'] }),
+  bounty('b_cull_stones', 'Stones That Walk', 10, 'Each balbal that falls at dusk is one fewer at the camp\'s edge by midnight.',
+    { type: 'kill', archetype: 'stone', count: 6, text: 'Balbals broken' }, 'Break six balbal warriors at dusk or night', 'kurgan_field', 1330, 120, { requires: ['mq_eagle'] }),
+  bounty('b_mossbeard', 'Moss-Beard', 12, 'The oldest balbal in the field wakes only after dusk, and nothing grows where it walks.',
+    { type: 'kill', enemy: 'stone_rare', count: 1 }, 'Break Moss-Beard in the Field of Kings', 'field_mossbeard', 1430, 140, { requires: ['mq_eagle'] }),
+  bounty('b_faceless', 'The Rider Without a Face', 14, 'Herders have seen a rider on the far end of the ridge with nothing under his hood.',
+    { type: 'kill', enemy: 'ghost_rare', count: 1 }, 'Unhorse the Rider Without a Face at night', 'ridge_faceless', 2020, 180, { requires: ['mq_riders'] }),
+  bounty('b_kara_bek', 'The Standard Returns', 13, 'Kara Bek rides again on moonless nights. The horn must not sound twice.',
+    { type: 'kill', enemy: 'ghost_bek', count: 1 }, 'Defeat Kara Bek on the Ridge of Riders', 'ridge_bek', 2130, 200, { requires: ['mq_riders'] }),
+  bounty('b_tolagai', 'Tolagai of the Forty', 18, 'One of the Forty walks the ossuary still wearing his name in gold.',
+    { type: 'kill', enemy: 'wight_rare', count: 1 }, 'Lay Tolagai to rest in the ossuary', 'b_tolagai', 2700, 240, { requires: ['mq_storm'] }),
+  bounty('b_zhebe', 'Zhebe, Archer of the Forty', 18, 'Something in the chasm beneath the Golden Mound never misses.',
+    { type: 'kill', enemy: 'wight_archer_rare', count: 1 }, 'Lay Zhebe to rest at the chasm', 'b_zhebe', 2700, 240, { requires: ['mq_storm'] }),
 ];
 
 // ------------------------------------------------------------ happenings
@@ -368,36 +368,36 @@ export const HAPPENING_QUESTS: QuestDef[] = [
     reward: { xp: 180, tenge: 30, items: [{ item: 'kurt', count: 2 }] },
   },
   {
-    id: 'hap_stampede', title: 'Stampede!', kind: 'happening', level: 5, requires: ['mq_horse'], repeatable: true,
+    id: 'hap_stampede', title: 'Stampede!', kind: 'happening', level: 6, requires: ['mq_horse'], repeatable: true,
     summary: 'Dust over the Running Ground: horse thieves have spooked the wild herd toward the escarpment.',
     steps: [{
       text: 'Ride at the herd\'s front on the brink\'s side and turn it',
       objectives: [{ type: 'flag', flag: 'call:hap_stampede:won', text: 'The herd turned' }],
       marker: 'herd_range',
     }],
-    reward: { xp: 420, tenge: 60, items: [{ item: 'honey' }] },
+    reward: { xp: 560, tenge: 60, items: [{ item: 'honey' }] },
   },
   {
-    id: 'hap_caravan', title: 'Ambush on the Kings Road', kind: 'happening', level: 6, requires: ['mq_horse'], repeatable: true,
+    id: 'hap_caravan', title: 'Ambush on the Kings Road', kind: 'happening', level: 7, requires: ['mq_horse'], repeatable: true,
     summary: 'Smoke on the Kings Road: raiders are waiting for a trader\'s camels. They walk only with a rider beside them.',
     steps: [{ text: 'Keep the camels moving, and meet the raiders before they reach them', objectives: [{ type: 'flag', flag: 'call:hap_caravan:won', text: 'The caravan through' }], marker: 'hap_caravan' }],
-    reward: { xp: 520, tenge: 90, items: [{ item: 'beshbarmak' }] },
+    reward: { xp: 650, tenge: 90, items: [{ item: 'beshbarmak' }] },
   },
   {
-    id: 'hap_storm_front', title: 'Storm Front', kind: 'happening', level: 8, requires: ['mq_horse'], repeatable: true,
+    id: 'hap_storm_front', title: 'Storm Front', kind: 'happening', level: 9, requires: ['mq_horse'], repeatable: true,
     summary: 'The Horse-Master\'s horn: a storm is rolling over the Sky Meadow, and the foals are out on the Running Ground.',
     steps: [{
       text: 'Ride near each foal so he follows, and lead them all to the Horse-Master\'s yurt',
       objectives: [{ type: 'flag', flag: 'call:hap_storm_front:won', text: 'The foals in' }],
       marker: 'herd_range',
     }],
-    reward: { xp: 600, tenge: 70, items: [{ item: 'kumis_old', count: 2 }] },
+    reward: { xp: 700, tenge: 70, items: [{ item: 'kumis_old', count: 2 }] },
   },
   {
-    id: 'hap_ghost_procession', title: 'The Procession of the Dead', kind: 'happening', level: 10, requires: ['mq_stones'], repeatable: true,
+    id: 'hap_ghost_procession', title: 'The Procession of the Dead', kind: 'happening', level: 13, requires: ['mq_stones'], repeatable: true,
     summary: 'Birds going up in the dark over the Rim: a silent column of ghost riders moves toward the mounds.',
     steps: [{ text: 'Shadow the host to the mounds, unseen: keep it in sight, never in its eyes', objectives: [{ type: 'flag', flag: 'call:hap_ghost_procession:won', text: 'The host followed' }], marker: 'great_mound' }],
-    reward: { xp: 900, tenge: 110, items: [{ item: 'draught' }] },
+    reward: { xp: 1350, tenge: 110, items: [{ item: 'draught' }] },
   },
 ];
 

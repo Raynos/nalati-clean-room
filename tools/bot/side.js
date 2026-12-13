@@ -34,14 +34,14 @@ const AGENDA = [
   ['b_kokzhal', 'bounty', 'mq_wolves', 5],
   ['sq_petroglyphs', 'quest', 'mq_horse', 5],
   ['courier_lotus', 'act', 'mq_courier', 1],
-  ['sq_caches', 'quest', 'mq_horse', 6],
+  ['sq_caches', 'quest', 'mq_horse', 7],
   ['race_dragon', 'act', 'mq_horse', 4],
   ['race_sky', 'act', 'mq_horse', 4],
   ['sq_vistas', 'quest', 'mq_eagle', 6],
   ['sq_feathers', 'quest', 'mq_eagle', 7],
   // V1's Flower of the Snow and The White Leopard, told as one climb (order 8.6)
-  ['sq_snow', 'quest', 'mq_eagle', 9],
-  ['b_faceless', 'bounty', 'mq_riders', 10],
+  ['sq_snow', 'quest', 'mq_eagle', 11],
+  ['b_faceless', 'bounty', 'mq_riders', 14],
   // chores a player does with the panels (only when asked for with --side-only: the touch slice)
   ['chore_shop', 'act', 'mq_horse', 1],
   ['chore_weapon', 'act', 'mq_horse', 1],

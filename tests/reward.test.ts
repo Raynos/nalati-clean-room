@@ -6,7 +6,7 @@
 import assert from 'node:assert/strict';
 import { Emitter } from '../src/core/events.ts';
 import type { GameEvents } from '../src/game/contract.ts';
-import { SAVE_KEY, SAVE_VERSION, createLogic } from '../src/game/logic.ts';
+import { LEVELS_20, SAVE_KEY, SAVE_VERSION, createLogic } from '../src/game/logic.ts';
 import { XP_TO_NEXT, levelTone, ridePay, xpForLevel } from '../src/game/progression.ts';
 import { HERDER_FIRES, fallCost, wakeAt } from '../src/play/falling.ts';
 import { campWake } from '../src/play/unstuck.ts';
@@ -28,13 +28,13 @@ class MemStorage {
 const MAIN = ['mq_arrival', 'mq_wolves', 'mq_horse', 'mq_bow', 'mq_courier', 'mq_eagle', 'mq_stones', 'mq_riders', 'mq_storm', 'mq_barrow', 'mq_khan'];
 
 test('a rider who only races and herds gains a level, at the start, the middle and the end of the levels', () => {
-  for (const level of [3, 8, 13]) {
+  for (const level of [3, 8, 13, 18]) {
     const bus = new Emitter<GameEvents>();
     const storage = new MemStorage();
     // the story done, so its pull adds nothing: what he earns is what the work pays
     const completions = Object.fromEntries(MAIN.map((q) => [q, 1]));
     const medals = { race_valley: 'gold', race_dragon: 'gold', race_sky: 'gold' };
-    storage.setItem(SAVE_KEY, JSON.stringify({ v: SAVE_VERSION, savedAt: 0, state: { level, xp: 0, flags: ['unlock:horse'], completions, medals } }));
+    storage.setItem(SAVE_KEY, JSON.stringify({ v: SAVE_VERSION, savedAt: 0, state: { level, xp: 0, flags: ['unlock:horse', LEVELS_20], completions, medals } }));
     const L = createLogic(bus, { phase: () => 'day', playerPos: () => ({ x: 0, y: 0, z: 0 }), isMounted: () => true }, storage, { seed: 3 });
     assert.ok(L.load());
     assert.equal(L.level, level);

@@ -43,10 +43,10 @@ export const JOBS: QuestDef[] = [
   job('job_kokpar', 'A Place on the Field', 4, 'mq_bow', 'The kokpar riders are a man short. Take his place on the field today.',
     { type: 'activity', activity: 'kokpar', medal: 'bronze', text: 'Play a match of kokpar' }, 'Play kokpar for the camp', 'kokpar_field', 180, 35),
   // once the stones have woken
-  job('job_shards', 'Shards for the Shaman', 7, 'mq_stones', 'The shaman burns balbal shards to keep the rest asleep. Three of them.',
-    { type: 'collect', item: 'stone_shard', count: 3, text: 'Balbal shards' }, 'Bring three balbal shards', 'kurgan_field', 380, 60),
-  job('job_arrowheads', 'Old Bronze', 7, 'mq_stones', 'A trader buys the mound robbers\' old arrowheads off whoever takes them back.',
-    { type: 'collect', item: 'arrowhead', count: 4, text: 'Bronze arrowheads' }, 'Bring four bronze arrowheads', 'great_mound', 340, 70),
+  job('job_shards', 'Shards for the Shaman', 10, 'mq_stones', 'The shaman burns balbal shards to keep the rest asleep. Three of them.',
+    { type: 'collect', item: 'stone_shard', count: 3, text: 'Balbal shards' }, 'Bring three balbal shards', 'kurgan_field', 610, 60),
+  job('job_arrowheads', 'Old Bronze', 10, 'mq_stones', 'A trader buys the mound robbers\' old arrowheads off whoever takes them back.',
+    { type: 'collect', item: 'arrowhead', count: 4, text: 'Bronze arrowheads' }, 'Bring four bronze arrowheads', 'great_mound', 540, 70),
 ];
 
 /** The everyday jobs' ids: put up at any level (bountyBoard). */

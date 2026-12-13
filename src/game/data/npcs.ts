@@ -25,6 +25,11 @@ const list: NpcDef[] = [
       { item: 'axe_bronze' }, { item: 'bow_sinew' }, { item: 'jav_iron' }, { item: 'coat_quilted' },
       { item: 'hat_fox' }, { item: 'boots_riding' }, { item: 'saddle_plain' }, { item: 'bridle_rope' },
       { item: 'blanket_felt' }, { item: 'bridle_studded', stock: 1 },
+      // the levels to 20 (order 8.8): the forge's next steps come out as the camp names you, for the bands they serve
+      { item: 'sabre_damask', stock: 1, flag: 'name:2' }, { item: 'coat_lamellar', flag: 'name:2' },
+      { item: 'boots_ibex', flag: 'name:2' }, { item: 'bow_birch', stock: 1, flag: 'name:2' },
+      { item: 'hat_iron', flag: 'name:3' }, { item: 'sabre_moon', stock: 1, flag: 'name:3' },
+      { item: 'coat_scale', stock: 1, flag: 'name:3' },
       // the smith's best, under the cloth until the camp calls you Storm-Rider (order 5.8)
       { item: 'saddle_silver', stock: 1, flag: 'name:3' },
     ],

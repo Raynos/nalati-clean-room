@@ -96,27 +96,27 @@ const specs: Record<string, Spec> = {
     loot: [{ item: 'trophy_grey_mother', chance: 1 }, { item: 'charm_fang', chance: 1 }, { item: 'wolf_pelt', chance: 1, min: 3, max: 4 }, { item: 'kumis_old', chance: 1, min: 2, max: 2 }],
   },
 
-  // ---------------------------------------------------------------- boars 3-5
+  // ---------------------------------------------------------------- boars 4-6
   boar: {
-    name: 'Reed Boar', archetype: 'boar', tier: 'normal', level: 3, look: 'brown',
+    name: 'Reed Boar', archetype: 'boar', tier: 'normal', level: 4, look: 'brown',
     loot: [{ item: 'boar_hide', chance: 0.5 }, { item: 'boar_tusk', chance: 0.45 }, kumis(0.08), { item: 'axe_wood', chance: 0.03 }],
   },
   boar_tusker: {
-    name: 'Old Tusker', archetype: 'boar', tier: 'normal', level: 5, look: 'black', scale: 1.12,
+    name: 'Old Tusker', archetype: 'boar', tier: 'normal', level: 6, look: 'black', scale: 1.12,
     loot: [{ item: 'boar_hide', chance: 0.55 }, { item: 'boar_tusk', chance: 0.6 }, kumis(0.1), { item: 'axe_bronze', chance: 0.03 }, { item: 'kurt', chance: 0.1 }],
   },
   boar_rare: {
-    name: 'Kaban-Ata, Father of the Marsh', archetype: 'boar', tier: 'rare', level: 5, look: 'moss',
+    name: 'Kaban-Ata, Father of the Marsh', archetype: 'boar', tier: 'rare', level: 6, look: 'moss',
     loot: [{ item: 'trophy_boar', chance: 1 }, { item: 'boar_hide', chance: 1, min: 2, max: 3 }, { item: 'axe_bronze', chance: 0.4 }, { item: 'kazy', chance: 0.6 }],
   },
 
-  // ---------------------------------------------------------------- raiders 4-7
+  // ---------------------------------------------------------------- raiders 5-9
   raider: {
-    name: 'Horse Thief', archetype: 'raider', tier: 'normal', level: 4, look: 'brown',
+    name: 'Horse Thief', archetype: 'raider', tier: 'normal', level: 5, look: 'brown',
     loot: [{ item: 'stolen_silver', chance: 0.45 }, { item: 'arrowhead', chance: 0.35 }, kumis(0.12), { item: 'bow_sinew', chance: 0.025 }, { item: 'coat_quilted', chance: 0.025 }],
   },
   raider_rider: {
-    name: 'Barymta Raider', archetype: 'raider', tier: 'normal', level: 5, look: 'red',
+    name: 'Barymta Raider', archetype: 'raider', tier: 'normal', level: 6, look: 'red',
     loot: [{ item: 'stolen_silver', chance: 0.5 }, { item: 'arrowhead', chance: 0.35 }, kumis(0.12), { item: 'sabre_steppe', chance: 0.03 }, { item: 'boots_riding', chance: 0.03 }, { item: 'kazy', chance: 0.06 }],
   },
   raider_outrider: {
@@ -124,122 +124,127 @@ const specs: Record<string, Spec> = {
     loot: [{ item: 'stolen_silver', chance: 0.55 }, { item: 'arrowhead', chance: 0.3 }, kumis(0.12), { item: 'jav_iron', chance: 0.03 }, { item: 'hat_fox', chance: 0.03 }],
   },
   raider_robber: {
-    name: 'Grave Robber', archetype: 'raider', tier: 'normal', level: 6, look: 'dust',
+    name: 'Grave Robber', archetype: 'raider', tier: 'normal', level: 7, look: 'dust',
     loot: [{ item: 'grave_gold', chance: 0.3 }, { item: 'arrowhead', chance: 0.5 }, kumis(0.1), { item: 'axe_sagaris', chance: 0.02 }],
   },
   raider_rare: {
-    name: 'Shora the Scarred', archetype: 'raider', tier: 'rare', level: 7, look: 'scar',
+    name: 'Shora the Scarred', archetype: 'raider', tier: 'rare', level: 9, look: 'scar',
     loot: [{ item: 'stolen_silver', chance: 1, min: 3, max: 5 }, { item: 'sabre_damask', chance: 0.35 }, { item: 'coat_lamellar', chance: 0.25 }, { item: 'kumis_old', chance: 0.6 }],
   },
   raider_bek: {
-    name: 'Karabas', title: 'Bek of the Stolen Herds', archetype: 'raider', tier: 'elite', level: 7, look: 'wolfskin',
+    name: 'Karabas', title: 'Bek of the Stolen Herds', archetype: 'raider', tier: 'elite', level: 9, look: 'wolfskin',
     // his brand is not dropped: he lives, and hands it over at the parley (chapter 13, order 6.5)
     loot: [{ item: 'spear_red', chance: 1 }, { item: 'stolen_silver', chance: 1, min: 4, max: 6 }, { item: 'beshbarmak', chance: 0.5 }],
   },
   // the feast's champion (chapter 9, order 7.1): a bout in the ring, on foot; he yields (feast.ts), so he drops nothing
   champion: {
-    name: 'Qaisar', title: 'Champion of the Naiman', archetype: 'raider', tier: 'elite', level: 7, look: 'brown',
+    name: 'Qaisar', title: 'Champion of the Naiman', archetype: 'raider', tier: 'elite', level: 11, look: 'brown',
     loot: [],
   },
 
-  // ---------------------------------------------------------------- leopards 6-8
+  // ---------------------------------------------------------------- leopards 7-10
   leopard: {
-    name: 'Crag Leopard', archetype: 'leopard', tier: 'normal', level: 6, look: 'smoke',
+    name: 'Crag Leopard', archetype: 'leopard', tier: 'normal', level: 7, look: 'smoke',
     loot: [{ item: 'leopard_claw', chance: 0.5 }, { item: 'leopard_pelt', chance: 0.25 }, { item: 'edelweiss', chance: 0.3 }, kumis(0.1), { item: 'boots_ibex', chance: 0.02 }],
   },
   leopard_snow: {
-    name: 'Snow Leopard', archetype: 'leopard', tier: 'normal', level: 7, look: 'white',
+    name: 'Snow Leopard', archetype: 'leopard', tier: 'normal', level: 8, look: 'white',
     loot: [{ item: 'leopard_claw', chance: 0.55 }, { item: 'leopard_pelt', chance: 0.35 }, kumis(0.1), { item: 'bow_birch', chance: 0.025 }, { item: 'honey', chance: 0.08 }],
   },
   leopard_rare: {
-    name: 'Smoke-on-the-Rocks', archetype: 'leopard', tier: 'rare', level: 8, look: 'ghost',
+    name: 'Smoke-on-the-Rocks', archetype: 'leopard', tier: 'rare', level: 9, look: 'ghost',
     loot: [{ item: 'trophy_smoke', chance: 1 }, { item: 'leopard_pelt', chance: 1, min: 2, max: 2 }, { item: 'boots_ibex', chance: 0.4 }, { item: 'kumis_old', chance: 0.6 }],
   },
   ak_bars: {
-    name: 'Ak Bars', title: 'The White Leopard', archetype: 'leopard', tier: 'elite', level: 8, look: 'snow',
+    name: 'Ak Bars', title: 'The White Leopard', archetype: 'leopard', tier: 'elite', level: 10, look: 'snow',
     loot: [{ item: 'trophy_ak_bars', chance: 1 }, { item: 'coat_akbars', chance: 1 }, { item: 'leopard_pelt', chance: 1, min: 2, max: 3 }, { item: 'draught', chance: 1 }],
   },
 
-  // ---------------------------------------------------------------- stone warriors 7-9
+  // ---------------------------------------------------------------- stone warriors 10-12
   stone: {
-    name: 'Balbal Warrior', archetype: 'stone', tier: 'normal', level: 7, look: 'grey',
+    name: 'Balbal Warrior', archetype: 'stone', tier: 'normal', level: 10, look: 'grey',
     loot: [{ item: 'stone_shard', chance: 0.6 }, { item: 'arrowhead', chance: 0.25 }, kumis(0.08), { item: 'axe_sagaris', chance: 0.025 }],
   },
   stone_spear: {
-    name: 'Balbal Spearman', archetype: 'stone', tier: 'normal', level: 8, look: 'lichen',
+    name: 'Balbal Spearman', archetype: 'stone', tier: 'normal', level: 11, look: 'lichen',
     loot: [{ item: 'stone_shard', chance: 0.65 }, { item: 'grave_gold', chance: 0.12 }, kumis(0.1), { item: 'spear_red', chance: 0.025 }, { item: 'coat_lamellar', chance: 0.025 }],
   },
   stone_rare: {
-    name: 'Moss-Beard', archetype: 'stone', tier: 'rare', level: 9, look: 'moss',
+    name: 'Moss-Beard', archetype: 'stone', tier: 'rare', level: 12, look: 'moss',
     loot: [{ item: 'trophy_moss', chance: 1 }, { item: 'watcher_eye', chance: 1 }, { item: 'stone_shard', chance: 1, min: 3, max: 4 }, { item: 'jav_ash', chance: 0.35 }],
   },
   stone_captain: {
-    name: 'Captain of the Watchers', title: 'First of the Balbals', archetype: 'stone', tier: 'elite', level: 7, look: 'ember',
+    name: 'Captain of the Watchers', title: 'First of the Balbals', archetype: 'stone', tier: 'elite', level: 10, look: 'ember',
     loot: [{ item: 'trophy_captain', chance: 1 }, { item: 'axe_watcher', chance: 1 }, { item: 'watcher_eye', chance: 1 }, { item: 'stone_shard', chance: 1, min: 3, max: 5 }],
   },
 
-  // ---------------------------------------------------------------- ghost riders 9-11
+  // ---------------------------------------------------------------- ghost riders 12-14
   ghost: {
-    name: 'Rider of the Host', archetype: 'ghostRider', tier: 'normal', level: 9, look: 'pale',
+    name: 'Rider of the Host', archetype: 'ghostRider', tier: 'normal', level: 12, look: 'pale',
     loot: [{ item: 'pale_hair', chance: 0.45 }, { item: 'grave_gold', chance: 0.2 }, kumis(0.1), { item: 'hat_iron', chance: 0.02 }],
   },
   ghost_lancer: {
-    name: 'Lancer of the Host', archetype: 'ghostRider', tier: 'normal', level: 10, look: 'frost',
+    name: 'Lancer of the Host', archetype: 'ghostRider', tier: 'normal', level: 13, look: 'frost',
     loot: [{ item: 'pale_hair', chance: 0.5 }, { item: 'grave_gold', chance: 0.25 }, kumis(0.12), { item: 'sabre_moon', chance: 0.02 }, { item: 'bow_eagle', chance: 0.015 }],
   },
   ghost_rare: {
-    name: 'The Rider Without a Face', archetype: 'ghostRider', tier: 'rare', level: 11, look: 'void',
+    name: 'The Rider Without a Face', archetype: 'ghostRider', tier: 'rare', level: 14, look: 'void',
     loot: [{ item: 'trophy_faceless', chance: 1 }, { item: 'pale_hair', chance: 1, min: 3, max: 4 }, { item: 'sabre_moon', chance: 0.35 }, { item: 'draught', chance: 0.6 }],
   },
+  // once the storm is broken the Host rides in its strength (order 8.8: ground for a rider of 14 to 17 who hunts)
+  ghost_vanguard: {
+    name: 'Vanguard of the Host', archetype: 'ghostRider', tier: 'normal', level: 15, look: 'black',
+    loot: [{ item: 'pale_hair', chance: 0.55 }, { item: 'grave_gold', chance: 0.3 }, { item: 'kumis_old', chance: 0.1 }, { item: 'boots_forty', chance: 0.02 }],
+  },
   ghost_bek: {
-    name: 'Kara Bek', title: 'Standard-Bearer of the Host', archetype: 'ghostRider', tier: 'elite', level: 10, look: 'black', hp: 2300,
+    name: 'Kara Bek', title: 'Standard-Bearer of the Host', archetype: 'ghostRider', tier: 'elite', level: 13, look: 'black', hp: 2300,
     loot: [{ item: 'trophy_bek', chance: 1 }, { item: 'spear_bek', chance: 1 }, { item: 'boots_host', chance: 1 }, { item: 'pale_hair', chance: 1, min: 3, max: 4 }],
   },
 
-  // ---------------------------------------------------------------- the barrow 12-14
+  // ---------------------------------------------------------------- the barrow 16-18 (a level under the rider who meets them, as V1's; the Guardian at the rider's 17, as V1's at his)
   wight: {
-    name: 'Barrow Wight', archetype: 'wight', tier: 'normal', level: 12, look: 'bone',
+    name: 'Barrow Wight', archetype: 'wight', tier: 'normal', level: 16, look: 'bone',
     loot: [{ item: 'bone_charm', chance: 0.5 }, { item: 'grave_gold', chance: 0.3 }, kumis(0.12), { item: 'sabre_barrow', chance: 0.03 }],
   },
   // the Forty's hounds (order 8.3): the hall's pack, buried with their riders; a wolf's mind, the dead's level
   grave_hound: {
-    name: 'Hound of the Forty', archetype: 'wolf', tier: 'normal', level: 12, look: 'grey',
+    name: 'Hound of the Forty', archetype: 'wolf', tier: 'normal', level: 16, look: 'grey',
     loot: [{ item: 'bone_charm', chance: 0.35 }, { item: 'wolf_fang', chance: 0.3 }],
   },
   wight_archer: {
-    name: 'Wight Archer', archetype: 'wightArcher', tier: 'normal', level: 12, look: 'bone',
+    name: 'Wight Archer', archetype: 'wightArcher', tier: 'normal', level: 16, look: 'bone',
     loot: [{ item: 'bone_charm', chance: 0.45 }, { item: 'arrowhead', chance: 0.6 }, kumis(0.12), { item: 'coat_scale', chance: 0.02 }],
   },
   wight_gilded: {
-    name: 'Gilded Wight', archetype: 'wight', tier: 'normal', level: 13, look: 'gold',
+    name: 'Gilded Wight', archetype: 'wight', tier: 'normal', level: 17, look: 'gold',
     loot: [{ item: 'grave_gold', chance: 0.55 }, { item: 'bone_charm', chance: 0.3 }, { item: 'kumis_old', chance: 0.1 }, { item: 'axe_kings', chance: 0.03 }],
   },
   wight_archer_gilded: {
-    name: 'Gilded Bowman', archetype: 'wightArcher', tier: 'normal', level: 13, look: 'gold',
+    name: 'Gilded Bowman', archetype: 'wightArcher', tier: 'normal', level: 17, look: 'gold',
     loot: [{ item: 'grave_gold', chance: 0.5 }, { item: 'arrowhead', chance: 0.5 }, { item: 'kumis_old', chance: 0.1 }, { item: 'charm_sun', chance: 0.02 }],
   },
   wight_rare: {
-    name: 'Tolagai, One of the Forty', archetype: 'wight', tier: 'rare', level: 14, look: 'crowned',
-    loot: [{ item: 'trophy_forty', chance: 1 }, { item: 'grave_gold', chance: 1, min: 3, max: 5 }, { item: 'spear_forty', chance: 0.4 }, { item: 'draught', chance: 0.6 }],
+    name: 'Tolagai, One of the Forty', archetype: 'wight', tier: 'rare', level: 18, look: 'crowned',
+    loot: [{ item: 'trophy_forty', chance: 1 }, { item: 'grave_gold', chance: 1, min: 3, max: 5 }, { item: 'spear_forty', chance: 0.4 }, { item: 'hat_forty', chance: 0.3 }, { item: 'draught', chance: 0.6 }],
   },
   wight_archer_rare: {
-    name: 'Zhebe, Archer of the Forty', archetype: 'wightArcher', tier: 'rare', level: 14, look: 'crowned',
-    loot: [{ item: 'trophy_forty', chance: 1 }, { item: 'grave_gold', chance: 1, min: 3, max: 5 }, { item: 'charm_sun', chance: 0.4 }, { item: 'draught', chance: 0.6 }],
+    name: 'Zhebe, Archer of the Forty', archetype: 'wightArcher', tier: 'rare', level: 18, look: 'crowned',
+    loot: [{ item: 'trophy_forty', chance: 1 }, { item: 'grave_gold', chance: 1, min: 3, max: 5 }, { item: 'charm_sun', chance: 0.4 }, { item: 'jav_forty', chance: 0.3 }, { item: 'draught', chance: 0.6 }],
   },
 
   // ---------------------------------------------------------------- bosses
   storm_walker: {
-    name: 'The Storm Walker', title: 'Who Walks Inside the Weather', archetype: 'giant', tier: 'boss', level: 12, look: 'storm',
+    name: 'The Storm Walker', title: 'Who Walks Inside the Weather', archetype: 'giant', tier: 'boss', level: 16, look: 'storm',
     hp: 7500, damage: 44, armor: 0.2,
     loot: [{ item: 'trophy_storm', chance: 1 }, { item: 'jav_thunder', chance: 1 }, { item: 'charm_storm', chance: 1 }, { item: 'fulgurite', chance: 1, min: 2, max: 3 }],
   },
   tomb_guardian: {
-    name: 'The Guardian of the Vault', title: 'Keeper of the Golden Key', archetype: 'guardian', tier: 'boss', level: 13, look: 'gilded',
+    name: 'The Guardian of the Vault', title: 'Keeper of the Golden Key', archetype: 'guardian', tier: 'boss', level: 17, look: 'gilded',
     hp: 7000, damage: 44, armor: 0.25,
     loot: [{ item: 'trophy_guardian', chance: 1 }, { item: 'bow_forty', chance: 1 }, { item: 'grave_gold', chance: 1, min: 4, max: 6 }, { item: 'draught', chance: 1, min: 2, max: 2 }],
   },
   altyn_khan: {
-    name: 'Altyn Khan', title: 'The Sleeper in Gold', archetype: 'khan', tier: 'boss', level: 15, look: 'gold',
+    name: 'Altyn Khan', title: 'The Sleeper in Gold', archetype: 'khan', tier: 'boss', level: 20, look: 'gold',
     hp: 13000, damage: 50, armor: 0.25,
     loot: [{ item: 'trophy_khan', chance: 1 }, { item: 'hat_golden', chance: 1 }, { item: 'coat_golden', chance: 1 }, { item: 'grave_gold', chance: 1, min: 6, max: 9 }],
   },

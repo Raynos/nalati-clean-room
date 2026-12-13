@@ -335,9 +335,9 @@ test('full playthrough: arrival to the Sleeper in Gold', () => {
   const L = r.logic;
   L.reset();
   const rows: Array<{ quest: string; level: number; xp: number; total: number; kills: number }> = [];
-  let hit15: string | undefined;
+  let hit20: string | undefined;
   r.bus.on('level:up', (e) => {
-    if (e.level === 15) hit15 = L.tracked;
+    if (e.level === 20) hit20 = L.tracked;
   });
   const done = (q: string): void => {
     expectDone(r, q);
@@ -659,21 +659,28 @@ test('full playthrough: arrival to the Sleeper in Gold', () => {
   // ---- verdict
   console.log('\n  quest              level  total xp  kills');
   for (const row of rows) console.log(`  ${row.quest.padEnd(18)} ${String(row.level).padStart(5)} ${String(row.total).padStart(9)} ${String(row.kills).padStart(6)}`);
-  console.log(`  level 15 reached during: ${hit15}\n`);
+  console.log(`  level 20 reached during: ${hit20}\n`);
 
   for (const q of DATA.mainOrder) expectDone(r, q);
   assert.ok(L.hasFlag('game:complete'));
   assert.equal(L.equipped('melee')?.id === 'sabre_dawn' || L.count('sabre_dawn') === 1, true, 'final legendary');
-  assert.equal(levelAtKhan, 15, 'level 15 for the final boss');
-  assert.ok(hit15 === 'mq_barrow' || hit15 === 'mq_khan', `level 15 should arrive late, not during ${hit15}`);
+  // the levels to 20 (order 8.8): this rider does side work too, so he meets each chapter at its level or one over
+  // (tests/levels.test.ts plays the story alone, a level under from chapter 5)
+  assert.ok(levelAtKhan >= 19, `level ${levelAtKhan} for the final boss`);
+  assert.ok(hit20 === 'mq_barrow' || hit20 === 'mq_khan', `level 20 should arrive late, not during ${hit20}`);
   const at = (q: string): number => rows.find((x) => x.quest === q)!.level;
-  assert.ok(at('mq_storm') <= 13, `not long before: level ${at('mq_storm')} after the storm`);
+  assert.ok(at('mq_storm') <= 17, `not long before: level ${at('mq_storm')} after the storm`);
+  for (const [i, id] of DATA.mainOrder.slice(0, -1).entries()) {
+    const row = rows.find((x) => x.quest === id);
+    const next = DATA.quests[DATA.mainOrder[i + 1]].level;
+    if (row) assert.ok(row.level <= next + 1, `after ${id} level ${row.level}: no more than one over ${next}`);
+  }
   assert.ok(r.kills <= 160, `kills ${r.kills}`);
   assert.ok(L.active().every((p) => DATA.quests[p.id].kind !== 'main'), 'no main quest left');
   // level rises steadily with the story
   const mains = rows.filter((x) => x.quest.startsWith('mq_'));
   for (let i = 1; i < mains.length; i++) assert.ok(mains[i].level >= mains[i - 1].level);
-  assert.ok(at('mq_eagle') >= 6 && at('mq_eagle') <= 8, `level after mq_eagle: ${at('mq_eagle')}`);
+  assert.ok(at('mq_eagle') >= 8 && at('mq_eagle') <= 9, `level after mq_eagle: ${at('mq_eagle')}`);
 });
 
 console.log(`\n${passed} tests passed`);

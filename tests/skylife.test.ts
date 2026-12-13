@@ -8,7 +8,7 @@ import { Emitter } from '../src/core/events.ts';
 import { CRITTER, CRITTER_STATE } from '../src/game/ai/critters.ts';
 import type { Actor } from '../src/game/ai/types.ts';
 import type { GameEvents, TimePhase } from '../src/game/contract.ts';
-import { type Logic, SAVE_KEY, SAVE_VERSION, type SaveState, createLogic } from '../src/game/logic.ts';
+import { LEVELS_20, type Logic, SAVE_KEY, SAVE_VERSION, type SaveState, createLogic } from '../src/game/logic.ts';
 import { DATA } from '../src/game/data/index.ts';
 import type { EncounterHost } from '../src/play/encounter-types.ts';
 import { Encounters } from '../src/play/encounters.ts';
@@ -61,7 +61,7 @@ function rig(quest: string, step: number, flags: string[], level: number, seed =
     quests[id] = { id, step: 0, counts: [], done: true };
   }
   if (quest) quests[quest] = { id: quest, step, counts: [0, 0, 0], done: false };
-  const state: Partial<SaveState> = { level, quests, completions, flags: ['unlock:bow', 'unlock:horse', ...flags], tracked: quest || null };
+  const state: Partial<SaveState> = { level, quests, completions, flags: ['unlock:bow', 'unlock:horse', LEVELS_20, ...flags], tracked: quest || null };
   storage.setItem(SAVE_KEY, JSON.stringify({ v: SAVE_VERSION, state }));
   r.bus = bus;
   r.logic = createLogic(bus, { phase: () => r.phase, playerPos: () => r.rider, isMounted: () => r.rider.mounted }, storage, { seed });

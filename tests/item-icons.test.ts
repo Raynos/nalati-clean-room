@@ -9,7 +9,8 @@ import { ITEMS } from '../src/game/data/items.ts';
 import { itemColours, itemIcon } from '../src/ui/item-icons.ts';
 
 const items = Object.values(ITEMS);
-assert.equal(items.length, 106, `the valley has ${items.length} items, not 106`);
+// 106, and order 8.8's three pieces of the last band (jav_forty, hat_forty, boots_forty)
+assert.equal(items.length, 109, `the valley has ${items.length} items, not 109`);
 
 const seen = new Map<string, string>();
 for (const it of items) {

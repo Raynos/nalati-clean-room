@@ -23,13 +23,13 @@ export const SPAWNS: SpawnGroup[] = [
   { id: 'den_mother_again', enemy: 'grey_mother', count: 1, poi: 'wolf_den', radius: 4, respawn: 1200, afterQuest: 'sq_grey_mother' },
   { id: 'pass_wolves', enemy: 'wolf_hunter', count: 2, poi: 'pass_shrine', radius: 14, respawn: 150 },
 
-  // ---------------------------------------------------------------- marsh and poplars (3-5)
+  // ---------------------------------------------------------------- marsh and poplars (4-6)
   { id: 'marsh_boars', enemy: 'boar', count: 3, poi: 'reed_marsh', radius: 16, respawn: 120, phases: LIGHT },
   { id: 'marsh_tuskers', enemy: 'boar_tusker', count: 2, x: 168, z: 188, radius: 10, respawn: 150, phases: LIGHT },
   { id: 'poplar_boars', enemy: 'boar', count: 2, poi: 'poplar_grove', radius: 14, respawn: 120, phases: LIGHT },
   { id: 'poplar_kaban', enemy: 'boar_rare', count: 1, x: -128, z: 182, radius: 8, respawn: 900 },
 
-  // ---------------------------------------------------------------- roads (4-7), by day
+  // ---------------------------------------------------------------- roads (5-9), by day
   { id: 'kings_raiders', enemy: 'raider', count: 2, x: 142, z: 4, radius: 16, respawn: 150, phases: DAY },
   { id: 'cross_raiders', enemy: 'raider_rider', count: 2, x: 18, z: -26, radius: 12, respawn: 150, phases: DAY },
   { id: 'wolfroad_raiders', enemy: 'raider_rider', count: 2, x: -150, z: 4, radius: 14, respawn: 150, phases: DAY },
@@ -39,7 +39,7 @@ export const SPAWNS: SpawnGroup[] = [
   { id: 'gate_shora', enemy: 'raider_rare', count: 1, x: 226, z: -12, radius: 10, respawn: 900, phases: DAY },
   // Karabas's camp at the Wolf Road gate and its guard are retired (order 6.5): he lives, and is met at the red camp
 
-  // ---------------------------------------------------------------- crags (6-8)
+  // ---------------------------------------------------------------- crags (7-10)
   // three on the shelf the trail climbs to and the snow leopard apart by the tarn: the eyrie's four are met as a pack and then a duel, not five at once
   // chapter 6 (order 6.3): on the eyrie's shelf the leopards come one at a time, the next a few seconds after the last
   // falls; once the chapter is done the three roam the shelf together again
@@ -50,9 +50,13 @@ export const SPAWNS: SpawnGroup[] = [
   { id: 'ledge_ak_bars', enemy: 'ak_bars', count: 1, poi: 'lotus_ledge', radius: 4, respawn: 1200 },
   { id: 'crag_smoke', enemy: 'leopard_rare', count: 1, x: -84, z: -220, radius: 8, respawn: 900 },
 
-  // ---------------------------------------------------------------- Field of Kings (7-9), dusk and night
-  { id: 'field_stones', enemy: 'stone', count: 4, x: 130, z: 50, radius: 18, respawn: 150, phases: DUSK_NIGHT },
-  { id: 'field_stones_e', enemy: 'stone', count: 2, x: 204, z: 64, radius: 12, respawn: 150, phases: DUSK_NIGHT },
+  // ---------------------------------------------------------------- Field of Kings (10-12; 17-18 late), dusk and night
+  // once the gold is back in the mound the dead walk the field by night in their place, and after the meadow the gilded
+  // dead at the mound (order 8.8: ground for a rider of 16 to 19 who hunts, inside the night's budget)
+  { id: 'field_stones', enemy: 'stone', count: 4, x: 130, z: 50, radius: 18, respawn: 150, phases: DUSK_NIGHT, unlessFlag: 'gold:lights' },
+  { id: 'field_dead', enemy: 'wight', count: 3, x: 130, z: 50, radius: 18, respawn: 150, phases: NIGHT, whenFlag: 'gold:lights' },
+  { id: 'field_stones_e', enemy: 'stone', count: 2, x: 204, z: 64, radius: 12, respawn: 150, phases: DUSK_NIGHT, unlessFlag: 'meadow:stays' },
+  { id: 'mound_gilded', enemy: 'wight_gilded', count: 2, poi: 'great_mound', radius: 16, respawn: 180, phases: NIGHT, whenFlag: 'meadow:stays' },
   { id: 'field_spears', enemy: 'stone_spear', count: 2, x: 216, z: 96, radius: 10, respawn: 150, phases: DUSK_NIGHT },
   // the Captain's guard stands on the way in, not in his circle: you break them first, then meet him alone
   { id: 'ring_guard', enemy: 'stone_spear', count: 2, x: 166, z: 138, radius: 5, respawn: 900, phases: DUSK_NIGHT },
@@ -60,19 +64,21 @@ export const SPAWNS: SpawnGroup[] = [
   { id: 'ring_captain', enemy: 'stone_captain', count: 1, poi: 'stone_ring', radius: 3, respawn: 1200, phases: DUSK_NIGHT, whenStep: 'mq_stones:3' },
   { id: 'field_mossbeard', enemy: 'stone_rare', count: 1, x: 132, z: 118, radius: 8, respawn: 1200, phases: DUSK_NIGHT },
 
-  // ---------------------------------------------------------------- ridges (9-11), night
+  // ---------------------------------------------------------------- ridges (12-15), night
   // the Host rides the ridge once the story reaches it: before that path 1 lies 28 m off the level 4 and 6 roads (A3)
   { id: 'ridge_host', enemy: 'ghost', count: 3, poi: 'riders_ridge', radius: 24, respawn: 150, phases: NIGHT, afterQuest: 'mq_stones' },
   { id: 'ridge_lancers', enemy: 'ghost_lancer', count: 3, x: -196, z: -80, radius: 18, respawn: 150, phases: NIGHT, afterQuest: 'mq_stones' },
   // the rim's riders come once the story reaches the Host: before that their path crosses the level 3 horse step (A3)
-  { id: 'rim_host', enemy: 'ghost', count: 2, x: 170, z: -100, radius: 16, respawn: 150, phases: NIGHT, afterQuest: 'mq_stones' },
+  { id: 'rim_host', enemy: 'ghost', count: 2, x: 170, z: -100, radius: 16, respawn: 150, phases: NIGHT, afterQuest: 'mq_stones', unlessFlag: 'storm:broken' },
+  // once the storm is broken the Host's vanguard rides the rim in their place (order 8.8: ground for 14 to 17)
+  { id: 'rim_vanguard', enemy: 'ghost_vanguard', count: 3, x: 170, z: -100, radius: 16, respawn: 150, phases: NIGHT, whenFlag: 'storm:broken' },
   // he rides only once the Host's horn is taken: three levels over the rider the elder sends up, he joined that fight uninvited and ended it
   { id: 'ridge_faceless', enemy: 'ghost_rare', count: 1, x: -214, z: -86, radius: 10, respawn: 1200, phases: NIGHT, afterQuest: 'mq_riders' },
   // like the Captain: he rides out when the story calls him (felled in the host fight at step 2 he did not count, and step 3 waited out his respawn or met him whole after a rest)
   { id: 'ridge_bek', enemy: 'ghost_bek', count: 1, x: -150, z: -62, radius: 6, respawn: 1200, phases: NIGHT, whenStep: 'mq_riders:4' },
   { id: 'ridge_bek_again', enemy: 'ghost_bek', count: 1, x: -150, z: -62, radius: 6, respawn: 1200, phases: NIGHT, whenStep: 'b_kara_bek:0' },
 
-  // ---------------------------------------------------------------- the Barrow of the Forty (12-14)
+  // ---------------------------------------------------------------- the Barrow of the Forty (17-19)
   { id: 'b_ante', enemy: 'wight', count: 3, poi: 'barrow_door', room: 'antechamber', radius: 6, respawn: 300 },
   // order 8.3: each room asks its own: the hall a pack of the Forty's hounds; the bows are on the chasm's far ledge
   { id: 'b_hall', enemy: 'grave_hound', count: 5, poi: 'barrow_door', room: 'hall_forty', radius: 8, respawn: 300 },

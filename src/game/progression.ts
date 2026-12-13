@@ -4,10 +4,16 @@
 import type { DerivedStats, EnemyDef, EquipSlot, HitInfo, ItemDef, WeaponClass } from './contract.ts';
 import { isRanged } from './contract.ts';
 
-export const MAX_LEVEL = 15;
+/** Levels run 1 to 20 in five bands of four (V2-PLAN 6, "Levels and reward"; order 8.8). */
+export const MAX_LEVEL = 20;
+/** The bands: 1-4, 5-8, 9-12, 13-16, 17-20. */
+export const BAND = 4;
 
-/** XP needed to go from level L to L+1 (index L; [0] unused, [15] = 0 at cap). */
-export const XP_TO_NEXT: number[] = [0, 300, 550, 850, 1200, 1600, 2000, 2400, 2800, 3200, 3600, 4000, 4400, 4800, 4800, 0];
+/**
+ * XP needed to go from level L to L+1 (index L; [0] unused, [20] = 0 at cap). V1's figures to 13, then 400 more a
+ * level: 4,800 from 13, then 5,200 ... 7,200 to reach 20 (order 8.8). The curve is not tuned; rewards are.
+ */
+export const XP_TO_NEXT: number[] = [0, 300, 550, 850, 1200, 1600, 2000, 2400, 2800, 3200, 3600, 4000, 4400, 4800, 5200, 5600, 6000, 6400, 6800, 7200, 0];
 
 /** Total XP from level 1 to reach `level`. */
 export function xpForLevel(level: number): number {
@@ -15,6 +21,16 @@ export function xpForLevel(level: number): number {
   for (let l = 1; l < level && l < MAX_LEVEL; l++) s += XP_TO_NEXT[l];
   return s;
 }
+
+/** The first chapters of the main chain a rider meets at their own level; each later one he meets a level under it. */
+export const AT_LEVEL_CHAPTERS = 4;
+
+/**
+ * The level the main story alone brings a rider to as he takes up the chapter at `index` in the main order (order 8.8):
+ * chapters 1 to 4 at their level, each later one a level under it. Side work makes up the rest.
+ */
+export const arrivalLevel = (index: number, chapterLevel: number): number =>
+  index < AT_LEVEL_CHAPTERS ? chapterLevel : Math.max(1, chapterLevel - 1);
 
 /**
  * How an enemy's level reads against the rider's (order 5.12; an MMO's con colours): grey is far below and worth
