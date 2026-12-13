@@ -7,6 +7,7 @@ import { createAudio, audioDebug, SFX_IDS, LOOP_IDS, MUSIC_STATE_IDS, STINGER_ID
 import type { SfxId, LoopId, MusicState, StingerId } from './audio.ts';
 import { GAIT_TABLE, footfall } from '../actors/gait.ts';
 import { GAIT_HOOF, HOOF_SOUND, type Ground } from '../play/corner-sound.ts';
+import { renderRide, soundCost } from './ride.ts';
 
 type Kind = 'sfx' | 'gait' | 'loop' | 'music' | 'stinger';
 
@@ -386,3 +387,6 @@ let report: Promise<ListenReport> | null = null;
   entries: () => entries.map((e) => ({ kind: e.kind, id: e.id })),
   report: () => report,
 };
+/** A logged ride's sound, rendered offline by the same engine (tools/sound/sound.mjs, order 2.11). */
+(window as unknown as { __renderRide: typeof renderRide }).__renderRide = renderRide;
+(window as unknown as { __soundCost: typeof soundCost }).__soundCost = soundCost;

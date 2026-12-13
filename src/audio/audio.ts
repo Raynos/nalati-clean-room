@@ -1027,6 +1027,8 @@ export function audioDebug(e: AudioEngine): {
   loops(): number;
   musicVoices(): number;
   assets(): { ready: number; pending: number; bytes: number; errors: number; worker: boolean };
+  /** every rendered buffer held now and the page memory it takes, bytes (32-bit float a sample a channel) */
+  sizes(): Array<[string, number]>;
   has(key: string): boolean;
   want(key: string, prio: number): void;
   /** a running loop's own output (its gain), null until it has started (listening page) */
@@ -1061,6 +1063,7 @@ export function audioDebug(e: AudioEngine): {
     loops: () => e.loops.size,
     musicVoices: () => e.music.voices.length,
     assets: () => ({ ready: e.assets.map.size, pending: e.assets.pending, bytes: e.assets.bytes, errors: e.assets.errors, worker: !!e.assets.worker }),
+    sizes: () => [...e.assets.map].map(([k, v]) => [k, v.bytes] as [string, number]),
     has: (k) => e.assets.has(k),
     want: (k, p) => e.assets.want(k, p),
     loopNode: (id) => e.loops.get(id)?.g ?? null,

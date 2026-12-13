@@ -4,6 +4,7 @@
 //   node tools/sound/sound.mjs [--approach fold] [--seed 2] [--dist <dir>] [--no-build]
 //       [--port 26451] [--session nalati-sound-2] [--secs 480]
 //   node tools/sound/sound.mjs --clip [--out docs/look/sound] [--keep]
+//   node tools/sound/sound.mjs --clip --reuse   (cut and hear again the last --keep run's ride)
 //
 // The game is built from this checkout into its own folder (never dist/) and
 // served. The seeded bot of tools/job (its herder and page.js) does the
@@ -25,10 +26,10 @@
 //
 // --clip also takes a picture every two frames of the clock (the frozen page,
 // 402 by 874), cuts about fifteen seconds from the ride (the bridge's boards,
-// the ford, the warnings, the gate), renders each cut's logged calls offline
+// the flock in the ford, the warnings, the gate), renders each cut's logged calls offline
 // by the game's own engine on the listening page (src/audio/ride.ts, with a
 // run-in of four seconds so the loops and the score are going), and joins
-// sound to pictures: <out>/corner.mp4 (H.264 and AAC, 30 fps), corner.jpg (a
+// sound to pictures, brought up as one to a peak of -3 dBFS: <out>/corner.mp4 (H.264 and AAC, 30 fps), corner.jpg (a
 // sheet), corner.json (what is heard when). It also measures the page memory
 // the corner's sounds take on a phone (every variant of each, at 48 kHz).
 import { execFileSync } from 'node:child_process';
@@ -139,13 +140,17 @@ const server = await serveDist(dist, Number(opt('port', 26451)));
 const sessions = new Set([session]);
 for (const sig of ['SIGINT', 'SIGTERM']) process.once(sig, async () => { for (const s of sessions) await closeSession(s); server.stop(); process.exit(130); });
 let code = 1;
+let page = null;
 try {
-  const page = await openJob(server.url, session);
   const out = resolve(opt('out', join(ROOT, 'docs/look/sound')));
   const frames = join(out, '.corner-frames');
   const name = (i) => join(frames, String(i).padStart(5, '0') + '.jpg');
-  let summary, r, n = 0;
-  try {
+  let summary, r, n = 0, errors, ride;
+  if (flag('reuse')) {
+    // the last --clip --keep run's ride, its pictures and its log, cut and heard again
+    ({ summary, r, n, errors, ride } = JSON.parse(readFileSync(join(frames, 'ride.json'), 'utf8')));
+  } else {
+    page = await openJob(server.url, session);
     const cam = { turn: 0, pitch: -0.3, zoom: 1.5 };
     await page.P.eval(`JOBBOT.begin(${JSON.stringify({ approach, seed, secs, cam })})`);
     await page.P.eval('SOUNDREC.start()');
@@ -166,7 +171,16 @@ try {
     }
     await page.P.eval('SOUNDREC.stop()');
     summary = await page.P.eval('SOUNDREC.summary()');
-    const { out: lines, firsts } = checks(summary, r, page.errors);
+    errors = page.errors.slice();
+    if (clip) {
+      ride = await page.P.eval('SOUNDREC.log()', 120000);
+      writeFileSync(join(frames, 'ride.json'), JSON.stringify({ summary, r, n, errors, ride }));
+    }
+    await page.close();
+    page = null;
+  }
+  {
+    const { out: lines, firsts } = checks(summary, r, errors);
     for (const [ok, t] of lines) say(`${ok ? 'pass' : 'FAIL'} ${t}`);
     const passed = lines.every(([ok]) => ok);
 
@@ -179,10 +193,10 @@ try {
       const firstHoof = (id, after = 0) => { const h = s.hooves.find((q) => q.id === id && q.k >= after); return h ? h.k / 60 : -1; };
       const want = [];
       const wood = firstHoof('hoof_wood');
-      if (wood >= 0) want.push({ label: 'over the bridge\'s boards', at: wood, before: 0.5, after: 2.3 });
-      const water = firstHoof('hoof_water', wood >= 0 ? wood * 60 + 120 : 0);
-      if (water >= 0) want.push({ label: 'into the ford behind the flock', at: water, before: 0.6, after: 2.2 });
-      for (const kind of ['mare', 'wolf', 'ewe']) if (firsts[kind] >= 0) want.push({ label: { mare: 'the mare blows at the wolf', wolf: 'the wolf growls as he stands', ewe: 'a ewe cries as she breaks away' }[kind], at: firsts[kind] / 60, before: 0.8, after: 1.8 });
+      if (wood >= 0) want.push({ label: 'over the bridge\'s boards', at: wood, before: 0.5, after: 2.6 });
+      // the flock wading the ford with him behind it: their splashes and his hooves in the water
+      if (r.marks.ford >= 0) want.push({ label: 'the flock wades the ford', at: r.marks.ford / 60, before: 1.6, after: 1.6 });
+      for (const kind of ['mare', 'wolf', 'ewe']) if (firsts[kind] >= 0) want.push({ label: { mare: 'the mare blows at the wolf', wolf: 'the wolf growls as he stands', ewe: 'a ewe cries as she breaks away' }[kind], at: firsts[kind] / 60, before: 1.0, after: 2.0 });
       want.sort((a, b) => a.at - b.at);
       // overlapping cuts are one
       const cuts = [];
@@ -202,7 +216,7 @@ try {
       sessions.add(lsess);
       const L = await connect(await browserUrlAsync(lsess));
       const sr = 48000;
-      const chans = [[], []];
+      const chans = [[], []]; // Int16Array parts, joined at the end
       const sizes = new Map();
       let peakDb = -120;
       let cost = [];
@@ -212,8 +226,7 @@ try {
         for (let i = 0; i < 100 && !(await L.eval('!!window.__renderRide', 5000)); i++) await sleep(100);
         for (const c of cuts) {
           const f1 = c.p1 * 2, f0 = Math.max(0, c.p0 * 2 - RUNIN * 60);
-          const log = await page.P.eval(`SOUNDREC.log(${f0}, ${f1})`, 60000);
-          writeFileSync(join(frames, 'log.json'), JSON.stringify(log));
+          const log = { fps: ride.fps, frames: ride.frames.slice(f0, f1) };
           const res = await L.eval(`window.__renderRide(${JSON.stringify(log)}, 0, ${log.frames.length}, ${sr})`, 600000);
           peakDb = Math.max(peakDb, res.peakDb);
           for (const [k, b] of res.sizes) sizes.set(k, b);
@@ -221,10 +234,10 @@ try {
           const fade = Math.round(0.012 * sr);
           for (const [ci, side] of [[0, 'left'], [1, 'right']]) {
             const a = pcm(res[side]);
-            const part = Array.from(a.subarray(Math.max(0, a.length - keep)));
-            while (part.length < keep) part.unshift(0);
+            const part = new Int16Array(keep);
+            part.set(a.subarray(Math.max(0, a.length - keep)), Math.max(0, keep - a.length));
             for (let i = 0; i < fade; i++) { part[i] = Math.round(part[i] * (i / fade)); part[keep - 1 - i] = Math.round(part[keep - 1 - i] * (i / fade)); }
-            chans[ci].push(...part);
+            chans[ci].push(part);
           }
           c.peakDb = +res.peakDb.toFixed(1);
         }
@@ -242,7 +255,14 @@ try {
       mkdirSync(pick, { recursive: true });
       list.forEach((p, i) => writeFileSync(join(pick, String(i).padStart(5, '0') + '.jpg'), readFileSync(name(p))));
       const audio = join(pick, 'sound.wav');
-      wav(audio, chans, sr);
+      const join16 = (parts) => { const o = new Int16Array(parts.reduce((a, q) => a + q.length, 0)); let i = 0; for (const q of parts) { o.set(q, i); i += q.length; } return o; };
+      // the clip is brought up to a peak of -3 dBFS, the one gain over all of it: the game's mix within is untouched
+      const joined = chans.map(join16);
+      let top = 1;
+      for (const c of joined) for (let i = 0; i < c.length; i++) top = Math.max(top, Math.abs(c[i]));
+      const gain = Math.min(10, (32767 * 10 ** (-3 / 20)) / top);
+      for (const c of joined) for (let i = 0; i < c.length; i++) c[i] = Math.round(c[i] * gain);
+      wav(audio, joined, sr);
       const file = join(out, 'corner.mp4');
       ffmpeg(['-framerate', String(FPS), '-i', join(pick, '%05d.jpg'), '-i', audio, '-vf', `scale=${W}:${Hh},format=yuv420p`, '-c:v', 'libx264', '-preset', 'medium', '-crf', '18', '-g', String(FPS), '-c:a', 'aac', '-b:a', '160k', '-shortest', '-movflags', '+faststart', file]);
       const sheet = cuts.flatMap((c) => [0.2, 0.7].map((t) => Math.min(n, c.p0 + Math.round((c.p1 - c.p0) * t))));
@@ -257,25 +277,24 @@ try {
       const t0 = (k) => +(k / 60).toFixed(2);
       let at = 0;
       writeFileSync(join(out, 'corner.json'), JSON.stringify({
-        made: 'node tools/sound/sound.mjs --clip', build: rev, approach, seed, fps: FPS, size: [W, Hh], sampleRate: sr, secs: +(list.length / FPS).toFixed(2), peakDb: +peakDb.toFixed(1),
+        made: 'node tools/sound/sound.mjs --clip', build: rev, approach, seed, fps: FPS, size: [W, Hh], sampleRate: sr, secs: +(list.length / FPS).toFixed(2), peakDb: +peakDb.toFixed(1), gainDb: +(20 * Math.log10(gain)).toFixed(1),
         cuts: cuts.map((c) => { const d = (c.p1 - c.p0) / FPS; const o = { label: c.label, clipFrom: +at.toFixed(2), clipTo: +(at + d).toFixed(2), rideFrom: +(c.p0 / FPS).toFixed(2), rideTo: +(c.p1 / FPS).toFixed(2), peakDb: c.peakDb }; at += d; return o; }),
         warnings: summary.warns.map((w) => ({ kind: w.kind, id: w.id, s: t0(w.k), seen: summary.shown.find((q) => q.kind === w.kind && q.k === w.k) ?? null })),
         maresEars: t0(summary.heed),
         checks: lines.map(([ok, t]) => (ok ? 'pass ' : 'FAIL ') + t),
         memory: { corner: mine, byId, engine: all },
-        result: { ...r, path: undefined }, pageErrors: page.errors.slice(0, 3),
+        result: { ...r, path: undefined }, pageErrors: errors.slice(0, 3),
       }, null, 1) + '\n');
       rmSync(pick, { recursive: true, force: true });
       if (!flag('keep')) rmSync(frames, { recursive: true, force: true });
-      say(`${passed ? 'PASS' : 'FAIL'} ${relative(ROOT, file)}: ${(list.length / FPS).toFixed(1)} s with sound in ${cuts.length} cuts (${cuts.map((c) => c.label).join(' | ')}) from a ride of ${r.secs.toFixed(0)} s, peak ${peakDb.toFixed(1)} dBFS, build ${rev}`);
+      say(`${passed ? 'PASS' : 'FAIL'} ${relative(ROOT, file)}: ${(list.length / FPS).toFixed(1)} s with sound in ${cuts.length} cuts (${cuts.map((c) => c.label).join(' | ')}) from a ride of ${r.secs.toFixed(0)} s, the game's peak ${peakDb.toFixed(1)} dBFS brought up ${(20 * Math.log10(gain)).toFixed(1)} dB, build ${rev}`);
       code = passed ? 0 : 1;
     }
-  } finally {
-    await page.close();
   }
 } catch (e) {
   say('FAIL ' + (e?.stack || e));
 } finally {
+  if (page) await page.close().catch(() => {});
   for (const s of sessions) await closeSession(s).catch(() => {});
   server.stop();
 }

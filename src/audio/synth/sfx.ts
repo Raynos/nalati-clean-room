@@ -373,7 +373,7 @@ export const SFX = {
   hoof_stone: { ...HOOF, r: (r, v) => hoof(r, 'stone', v) },
   hoof_water: { ...HOOF, r: (r, v) => hoof(r, 'water', v) },
   hoof_wood: { ...HOOF, r: (r, v) => hoof(r, 'wood', v) },
-  // the corner's gravel (order 2.11): four variants at the low rate, so the new ground costs 0.17 MB on a phone
+  // the corner's gravel (order 2.11): four variants at the low rate, so the new ground costs 0.08 MB on a phone
   hoof_gravel: { ...HOOF, v: 4, lo: true, r: (r, v) => hoof(r, 'gravel', v) },
   jump: {
     db: -11, sp: 0.06, v: 4, ref: 3, max: 40, prio: 1, cap: 2,

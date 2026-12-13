@@ -1,0 +1,182 @@
+{
+ "made": "node tools/sound/sound.mjs --clip",
+ "build": "40f3f2b",
+ "approach": "fold",
+ "seed": 2,
+ "fps": 30,
+ "size": [
+  402,
+  874
+ ],
+ "sampleRate": 48000,
+ "secs": 15,
+ "peakDb": -18.3,
+ "gainDb": 15.3,
+ "cuts": [
+  {
+   "label": "over the bridge's boards",
+   "clipFrom": 0,
+   "clipTo": 3.1,
+   "rideFrom": 5.53,
+   "rideTo": 8.63,
+   "peakDb": -19.4
+  },
+  {
+   "label": "the mare blows at the wolf",
+   "clipFrom": 3.1,
+   "clipTo": 6.1,
+   "rideFrom": 11.43,
+   "rideTo": 14.43,
+   "peakDb": -21
+  },
+  {
+   "label": "the flock wades the ford",
+   "clipFrom": 6.1,
+   "clipTo": 9.3,
+   "rideFrom": 55.5,
+   "rideTo": 58.7,
+   "peakDb": -19.9
+  },
+  {
+   "label": "the wolf growls as he stands; a ewe cries as she breaks away",
+   "clipFrom": 9.3,
+   "clipTo": 13.37,
+   "rideFrom": 62,
+   "rideTo": 66.07,
+   "peakDb": -18.3
+  },
+  {
+   "label": "through the gate",
+   "clipFrom": 13.37,
+   "clipTo": 15,
+   "rideFrom": 85.93,
+   "rideTo": 87.57,
+   "peakDb": -21.6
+  }
+ ],
+ "warnings": [
+  {
+   "kind": "mare",
+   "id": "snort",
+   "s": 12.43,
+   "seen": {
+    "k": 746,
+    "kind": "mare",
+    "on": true,
+    "x": 181,
+    "y": 505,
+    "opacity": 1,
+    "why": ""
+   }
+  },
+  {
+   "kind": "mare",
+   "id": "snort",
+   "s": 57.63,
+   "seen": {
+    "k": 3458,
+    "kind": "mare",
+    "on": true,
+    "x": 183,
+    "y": 521,
+    "opacity": 1,
+    "why": ""
+   }
+  },
+  {
+   "kind": "wolf",
+   "id": "wolf_growl",
+   "s": 62.98,
+   "seen": {
+    "k": 3779,
+    "kind": "wolf",
+    "on": true,
+    "x": 30,
+    "y": 158,
+    "opacity": 1,
+    "why": ""
+   }
+  },
+  {
+   "kind": "ewe",
+   "id": "sheep_bleat",
+   "s": 64.07,
+   "seen": {
+    "k": 3844,
+    "kind": "ewe",
+    "on": true,
+    "x": 131,
+    "y": 489,
+    "opacity": 1,
+    "why": ""
+   }
+  }
+ ],
+ "maresEars": 11.45,
+ "checks": [
+  "pass each hoof heard within one frame of its footfall, at that foot: 436 footfalls, 436 heard (0 unheard), 0 frames apart at worst; 0 hoof sounds of other horses",
+  "pass the grounds under his feet on this ride: road, grass, gravel, wood, water (walk on grass 90, trot on grass 82, walk on gravel 56, trot on gravel 45, walk on water 33, canter on gravel 28, trot on wood 24, canter on wood 23, trot on road 15, canter on grass 15, canter on water 15, walk on wood 6, trot on water 3, walk on road 1)",
+  "pass the score took 309 beats from his footfalls over 88 s (the dombra played by riding, the gallop's tune held to his first foot)",
+  "pass mare's warning (snort) sounded at 12.43 s, frame 746; its mark on screen in that frame at (181, 505)",
+  "pass wolf's warning (wolf_growl) sounded at 62.98 s, frame 3779; its mark on screen in that frame at (30, 158)",
+  "pass ewe's warning (sheep_bleat) sounded at 64.07 s, frame 3844; its mark on screen in that frame at (131, 489)",
+  "pass every warning sounded had its mark on screen in the same frame: 4 sounded, 4 seen",
+  "pass the mare's ears went to the wolf at frame 687, her mark came at frame 746 (0.98 s after)",
+  "pass the job: passed, 12 of 12 through the gate, 1 broke away; no page error"
+ ],
+ "memory": {
+  "corner": 1997800,
+  "byId": {
+   "hoof_grass": 177824,
+   "hoof_gravel": 78032,
+   "hoof_dirt": 185948,
+   "hoof_water": 345600,
+   "hoof_wood": 192952,
+   "snort": 211944,
+   "wolf_growl": 332984,
+   "sheep_bleat": 242116,
+   "step_water": 230400
+  },
+  "engine": 16642308
+ },
+ "result": {
+  "frames": 5272,
+  "finished": true,
+  "through": 12,
+  "calm": 11,
+  "panicked": 1,
+  "lost": 0,
+  "out": 0,
+  "state": "passed",
+  "why": "",
+  "secs": 88.39999999999553,
+  "passedAt": 87.43333333332919,
+  "broke": 1,
+  "back": 1,
+  "retries": 0,
+  "paid": 1,
+  "breaks": [
+   {
+    "id": 3,
+    "at": 64.6,
+    "back": 80.5,
+    "by": "flock"
+   }
+  ],
+  "marks": {
+   "heed": 688,
+   "show": 3781,
+   "ford": 3425,
+   "firstThrough": 5186
+  },
+  "opened": 3.5,
+  "mounted": true,
+  "lent": true,
+  "horseName": "",
+  "rider": {
+   "x": -4.9,
+   "z": 147.6
+  }
+ },
+ "pageErrors": []
+}
