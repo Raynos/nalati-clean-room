@@ -7,10 +7,17 @@
 
 export type Btn =
   | 'attack' | 'fire' | 'aim' | 'jump' | 'dodge' | 'interact' | 'swap' | 'sprint' | 'crouch'
-  | 'skill1' | 'skill2' | 'skill3' | 'whistle' | 'eagle' | 'potion' | 'map' | 'bag' | 'quests' | 'pause' | 'block';
+  | 'skill1' | 'skill2' | 'skill3' | 'whistle' | 'eagle' | 'potion' | 'map' | 'bag' | 'quests' | 'pause' | 'block'
+  // in the saddle (order 2.5): the burst, and easing him back a gait
+  | 'burst' | 'ease';
 
-const KEYS: Record<string, Btn> = {
-  Space: 'jump', ShiftLeft: 'sprint', ShiftRight: 'sprint', KeyC: 'crouch', ControlLeft: 'dodge', AltLeft: 'dodge', KeyV: 'dodge',
+/**
+ * A key presses one thing, or the thing it is on foot and the thing it is in the saddle (V2-BUILD 7.16): Shift is
+ * the run on foot and the burst in the saddle, Ctrl the dodge on foot and the ease in the saddle. The rider's
+ * body takes the one that is his now and never reads the other.
+ */
+const KEYS: Record<string, Btn | Btn[]> = {
+  Space: 'jump', ShiftLeft: ['sprint', 'burst'], ShiftRight: ['sprint', 'burst'], KeyC: 'crouch', ControlLeft: ['dodge', 'ease'], AltLeft: 'dodge', KeyV: 'dodge',
   KeyE: 'interact', KeyQ: 'swap', KeyR: 'whistle', KeyF: 'eagle', KeyH: 'potion',
   Digit1: 'skill1', Digit2: 'skill2', Digit3: 'skill3', KeyM: 'map', KeyI: 'bag', KeyB: 'bag', KeyJ: 'quests', KeyL: 'quests', Escape: 'pause', KeyP: 'pause',
 };
@@ -61,8 +68,13 @@ export class Input {
   onGesture: (() => void) | null = null;
   /** Test hook: forces movement and held buttons. */
   script: { moveX?: number; moveY?: number; hold?: Btn[] } | null = null;
+  /** The rider is in the saddle (the rider's body sets it): a pad's A and B are the burst and the ease there. */
+  saddle = false;
+  /** A pad was read this frame with its stick off centre or a button down. */
+  pad = false;
 
   private keys = new Set<string>();
+  private padDown = new Map<number, Btn>();
   private rim = false;
   private stickId = -1;
   private lookId = -1;
@@ -102,8 +114,10 @@ export class Input {
     else this.keys.delete(e.code);
     const b = KEYS[e.code];
     if (b) {
-      if (down) this.press(b);
-      else this.release(b);
+      for (const one of typeof b === 'string' ? [b] : b) {
+        if (down) this.press(one);
+        else this.release(one);
+      }
       if (e.code === 'Space' || e.code === 'AltLeft') e.preventDefault();
     }
   }
@@ -253,6 +267,11 @@ export class Input {
       this.release('sprint');
       this.rim = false;
     }
+    const pad = this.readPad();
+    if (pad && Math.hypot(pad.x, pad.y) > Math.hypot(x, y)) {
+      x = pad.x;
+      y = pad.y;
+    }
     if (this.script) {
       x = this.script.moveX ?? x;
       y = this.script.moveY ?? y;
@@ -261,6 +280,48 @@ export class Input {
     if (this.blocked) x = y = 0;
     this.moveX = x;
     this.moveY = y;
+  }
+
+  /**
+   * A pad, as far as order 2.5 needs one: the left stick gives the line (its full tilt is a canter), and A and B
+   * are the burst and the ease in the saddle, the jump and the dodge on foot (V2-BUILD 7.16). The rest of the
+   * pad's table is order 2.11a's. Returns the stick, or null with no pad.
+   */
+  private readPad(): { x: number; y: number } | null {
+    const nav = typeof navigator === 'undefined' ? null : (navigator as Navigator & { getGamepads?: () => (Gamepad | null)[] });
+    let gp: Gamepad | null = null;
+    try {
+      for (const g of nav?.getGamepads?.() ?? []) if (g && g.connected !== false && g.buttons.length >= 2) { gp = g; break; }
+    } catch {
+      /* no pads here */
+    }
+    this.pad = false;
+    if (!gp) {
+      for (const b of this.padDown.values()) this.release(b);
+      this.padDown.clear();
+      return null;
+    }
+    for (const [i, foot, saddle] of [[0, 'jump', 'burst'], [1, 'dodge', 'ease']] as Array<[number, Btn, Btn]>) {
+      const on = !!gp.buttons[i]?.pressed;
+      const was = this.padDown.get(i);
+      if (on) this.pad = true;
+      if (on && !was) {
+        const b = this.saddle ? saddle : foot;
+        this.padDown.set(i, b);
+        this.onGesture?.();
+        this.press(b);
+      } else if (!on && was) {
+        this.padDown.delete(i);
+        this.release(was);
+      }
+    }
+    const sx = gp.axes[0] ?? 0;
+    const sy = -(gp.axes[1] ?? 0);
+    const d = Math.hypot(sx, sy);
+    // a dead zone, then straight to the edge
+    const m = d < 0.18 ? 0 : Math.min(1, (d - 0.18) / 0.74);
+    if (m > 0) this.pad = true;
+    return { x: d > 0 ? (sx / d) * m : 0, y: d > 0 ? (sy / d) * m : 0 };
   }
 
   /** Call at the end of the frame. */

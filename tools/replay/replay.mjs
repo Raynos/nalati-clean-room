@@ -114,8 +114,8 @@ async function openPage(base, session, view, opts, extra = '') {
 
 // ------------------------------------------------------------ device input
 
-const VK = { KeyW: 87, KeyA: 65, KeyS: 83, KeyD: 68, KeyE: 69, KeyQ: 81, KeyR: 82, KeyF: 70, KeyC: 67, Space: 32, ShiftLeft: 16, Escape: 27 };
-const KEYNAME = { Space: ' ', ShiftLeft: 'Shift', Escape: 'Escape' };
+const VK = { KeyW: 87, KeyA: 65, KeyS: 83, KeyD: 68, KeyE: 69, KeyQ: 81, KeyR: 82, KeyF: 70, KeyC: 67, Space: 32, ShiftLeft: 16, ControlLeft: 17, Escape: 27 };
+const KEYNAME = { Space: ' ', ShiftLeft: 'Shift', ControlLeft: 'Control', Escape: 'Escape' };
 /** one script action, put in as the browser gets it from a device */
 async function device(P, a) {
   if (a.key) {

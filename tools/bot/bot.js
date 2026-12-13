@@ -108,6 +108,9 @@ const tapRelease = new Set();
 let T = null; // the thumbs (--touch)
 function applyCtl() {
   const input = g.input;
+  // order 2.5: he holds the gallop until he is eased. The bot asks for it by holding sprint (the stick's rim), as
+  // it did on V1; when it stops asking, it eases him back to a canter, as a rider does
+  if (g.player.mounted && g.steed.holding && !C.hold.has('sprint')) C.tap.add('ease');
   if (T) {
     T.probeFrame();
     // a menu, a conversation or a card holds the game: every finger comes off the play area

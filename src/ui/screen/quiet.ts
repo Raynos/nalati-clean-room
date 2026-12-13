@@ -11,10 +11,13 @@
 // the same HudState as V1's HUD (src/ui/hud.ts) and answers to the same
 // HudApi, so the game does not know which one is up.
 //
+// Burst and ease are the rider's own verbs (order 2.5, src/actors/player.ts):
+// burst asks for the gallop, and at the gallop is the surge his wind pays
+// for; ease brings him back one gait. The burst's place is lit while he
+// holds the gallop, and dim on a horse that will not gallop.
+//
 // What V1's controller has no verb for yet (order 2.11a brings them) is bound
 // to the nearest thing V1 has, and said here:
-//   burst    holds V1's sprint (the gallop) until ease lets it go
-//   ease     lets the gallop go: he comes back to a canter
 //   whistle  V1's whistle key: it calls him on foot, and in the saddle V1
 //            gets down on it
 //   badge    a tap changes which of the weapon's two moves is on the arc
@@ -108,8 +111,8 @@ const PLACES: Record<1 | 2 | 3, { saddle: [Verb, Verb, Verb, Verb]; foot: [Verb,
 
 const VERBS: Record<Verb, { word: string; icon: string; btns: Btn[] }> = {
   move: { word: 'Move', icon: 'star', btns: ['skill1'] },
-  burst: { word: 'Burst', icon: 'sprint', btns: [] },
-  ease: { word: 'Ease', icon: 'ease', btns: [] },
+  burst: { word: 'Burst', icon: 'sprint', btns: ['burst'] },
+  ease: { word: 'Ease', icon: 'ease', btns: ['ease'] },
   whistle: { word: 'Whistle', icon: 'whistle', btns: ['whistle'] },
   guard: { word: 'Guard', icon: 'shield', btns: ['aim', 'block'] },
   dodge: { word: 'Dodge', icon: 'dodge', btns: ['dodge'] },
@@ -169,8 +172,6 @@ export class QuietHud implements HudApi {
   private mapT = 0;
   /** which of the weapon's two moves is on the arc */
   private stance = 0;
-  /** the gallop is held by the burst until ease lets it go */
-  private gallop = false;
   private mode: 'saddle' | 'foot' | '' = '';
   private barMode = '';
   /** seconds the way's lines stay open after the tale changed */
@@ -390,15 +391,6 @@ export class QuietHud implements HudApi {
 
   /** what a place on the arc presses as the thumb comes down */
   private press(k: Key): Btn[] {
-    if (k.verb === 'burst') {
-      this.gallop = true;
-      return ['sprint'];
-    }
-    if (k.verb === 'ease') {
-      this.gallop = false;
-      this.input.release('sprint');
-      return [];
-    }
     if (k.verb === 'move') return [this.stance === 1 ? 'skill2' : 'skill1'];
     return k.verb === 'strike' ? ['attack', 'fire'] : VERBS[k.verb].btns;
   }
@@ -684,11 +676,6 @@ export class QuietHud implements HudApi {
     if (!s.skills[this.stance]) this.stance = 0;
     const sk = s.skills[this.stance];
     const flaskOn = s.potions > 0 && s.hp < s.maxHp * 0.995;
-    if (this.gallop && !s.mounted) {
-      this.gallop = false;
-      this.input.release('sprint');
-    }
-    if (this.gallop && !this.input.held('sprint')) this.input.press('sprint');
 
     if (!desktop) {
       if (this.mode !== mode) {
@@ -707,9 +694,9 @@ export class QuietHud implements HudApi {
         } else {
           const v = VERBS[k.verb as Verb];
           this.keyLook(k, k.verb === 'guard' && fp ? 'aim' : v.icon, k.verb === 'guard' && fp ? 'Steady' : v.word);
-          k.el.classList.remove('dim');
+          k.el.classList.toggle('dim', k.verb === 'burst' && !s.gallops);
           if (this.put('cd' + k.verb, 0)) k.cd.style.setProperty('--cd', '0deg');
-          k.el.classList.toggle('held', k.verb === 'burst' && this.gallop);
+          k.el.classList.toggle('held', k.verb === 'burst' && s.holding);
         }
       }
       this.keyLook(this.badge, mainIc, '');
@@ -784,7 +771,7 @@ export class QuietHud implements HudApi {
       s.skills.forEach((k, i) => {
         if (k) h += slot(String(i + 1), k.icon, STANCE[k.icon] ?? 'Move', 'sk' + i);
       });
-      if (mode === 'saddle') h += slot('Shift', 'sprint', 'Burst', 'gap') + slot('R', 'whistle', 'Whistle');
+      if (mode === 'saddle') h += slot('Shift', 'sprint', 'Burst', 'gap') + slot('Ctrl', 'ease', 'Ease') + slot('R', 'whistle', 'Whistle');
       else h += slot('RMB', fp ? 'aim' : 'shield', fp ? 'Steady' : 'Guard', 'gap') + slot('Ctrl', 'dodge', 'Dodge') + slot('Space', 'jump', 'Jump');
       let more = '';
       if (s.canMelee && s.canRanged) more += slot('Q', s.hand === 'ranged' ? s.meleeIcon : s.rangedIcon, 'Weapon', more ? '' : 'gap');

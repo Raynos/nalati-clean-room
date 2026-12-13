@@ -21,7 +21,7 @@ const engine = { quality: QUALITIES.high, castShadow() {}, scene: { add() {}, re
 const DT = 1 / 60;
 const input: any = { moveX: 0, moveY: 0, blocked: false, pressed: new Set<string>(), down: new Set<string>(),
   hit(b: string) { return this.pressed.has(b); }, held(b: string) { return this.down.has(b); } };
-const rig: any = { yaw: 0, bodyYaw: 0, fp: 0, pitch: -0.1, wantAim: false, wantFirst: false,
+const rig: any = { yaw: 0, bodyYaw: 0, view: 0, fp: 0, pitch: -0.1, wantAim: false, wantFirst: false,
   aimDir(v: any) { v.x = 0; v.y = 0; v.z = -1; return v; }, forward(v: any) { v.x = 0; v.y = 0; v.z = -1; return v; } };
 
 // the steed wears the body of public/horse/ (order 2.7), read here as the game reads it at its start
@@ -54,6 +54,10 @@ function put(mode: 'mounted' | 'foot', x: number, z: number, dx: number, dz: num
   player.alive = true;
   player.frozen = false;
   Object.assign(steed, { x, y, z, yaw, speed, yawRate: 0, air: 0, vy: 0, rearT: 0, stamina: steed.maxStamina, winded: false });
+  // the reins taken up afresh: no gait held over from the ride before (order 2.5)
+  steed.slack();
+  P.slackT = 0;
+  P.rimUsed = false;
   un = new Unstuck({ ground: (r) => (r ? W.room(r) : W.surface), terrain: (px, pz) => W.physics.terrainHeightAt(px, pz),
     home: () => { const h = campWake(); return { x: h.x, y: W.ground(h.x, h.z), z: h.z, room: '' }; } });
   input.moveX = dx;

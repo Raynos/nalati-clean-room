@@ -938,3 +938,107 @@ water deeper than 0.04 m.
 7.6's test, `node tests/drive.test.ts`: a wolf walked at a flock
 alarmed it at 15.7 m or more with the wind from him, and at 6.1 m
 or less against it.
+
+## Line and gait (order 2.5)
+
+The thumb gives the line; the gait is asked for and he holds it
+(`src/actors/player.ts` moveMounted, `src/actors/steed.ts`). These
+are starting values, 2026-12-13, not yet tuned against play: the
+reviewers settle them at gate 1. Speeds and the turning circle are
+V1's, unchanged.
+
+| Value                                              | Now   | V1       |
+|----------------------------------------------------|-------|----------|
+| The rim that asks for the gallop, of the stick     | 0.93  | 0.93     |
+| A line is being given above this tilt (`HOLD.line`) | 0.15 | none     |
+| A lifted thumb loses nothing for, s (`HOLD.slack`) | 0.4   | none     |
+| Eased from the gallop, the least tilt that is a    | 0.3   | none     |
+| canter's (`HOLD.reach`)                            |       |          |
+| The gallop costs, wind a second                    | 0     | 7        |
+| A burst costs, of a wind of 100 (`BURST.cost`)     | 34    | none     |
+| A burst lasts, s (`BURST.secs`)                    | 1.6   | none     |
+| A burst lifts his top speed by (`BURST.over`)      | 1.2   | none     |
+| He gathers in a burst at, m/s2 (`BURST.gather`)    | 11    | 3.2      |
+| He settles back to the gallop at, m/s2             | 3     | 9.5      |
+| His wind waits after a burst, s (`BURST.wait`)     | 1.5   | none     |
+| His wind comes back at, a second: going; standing  | 7; 14 | 7; 14    |
+
+Measured in the running game by `node tools/replay/line-gait.mjs`,
+which plays four rides of device input (tools/replay/rides/) and
+reads every frame; the phone view, proxy, the first horse (speed 1,
+wind 106):
+
+- from a stand, the thumb to the rim: the gallop, 14.8 m/s, in
+  3.1 s, as V1's;
+- held thirty seconds with the thumb at 0.55 of the stick, steering
+  3.6 times round a meadow: 14.8 m/s on every frame, wind 106.0 on
+  every frame;
+- a burst at the gallop: 34.0 of his wind, 17.8 m/s at its peak
+  (17.76 is the top), surging 1.6 s; his wind begins to come back
+  3.1 s after the burst is asked, and the 34 is back 4.9 s after
+  that at a gallop;
+- eased with W held: gallop 14.8, canter 8.6, trot 4.4, walk 1.9,
+  stand 0.0 m/s, one gait an ease;
+- the lent mare with the thumb at the rim and the burst asked
+  twice: 8.60 m/s at her fastest.
+
+## The riding camera (order 2.6)
+
+The camera rides with him (`src/core/camera.ts`, `RIDE`). Starting
+values, 2026-12-13, not yet tuned against play: the reviewers settle
+them at gate 1. `tall` is a phone held upright, `wide` any other
+screen. Wide values are set by eye from four pictures and are not
+measured by the probe.
+
+| Value                                        | Tall     | Wide     |
+|----------------------------------------------|----------|----------|
+| The boom at a walk; at the gallop, m         | 5.3; 8.4 | 5.2; 7.8 |
+| The lens at a walk; at the gallop, degrees   | 66; 77   | 50; 61   |
+| His middle sits this far down the picture    | 0.73     | 0.73     |
+| The lens settles to this pitch, rad          | -0.02    | -0.08    |
+| To his right (to his left in a right turn), m | 0.42    | 0.8      |
+| Over the shoulder: back; right; up, m        | 3.4;     | 3.2;     |
+|                                              | 0.55;    | 0.75;    |
+|                                              | 0.55     | 0.3      |
+| Its lens at rest; steadied, degrees          | 70; 58   | 54; 48   |
+
+| Value                                             | Now  | V1    |
+|---------------------------------------------------|------|-------|
+| The boom and lens follow his speed at, 1/s        | 2.2  | none  |
+| Look thumb at rest before the ride takes it, s    | 0.9  | 0.9   |
+| The picture is taken up at, 1/s (`RIDE.take`)     | 1.1  | none  |
+| The frame drifts behind his heading at, 1/s       | 1.5  | 1.5   |
+| The picture leads his heading by, s of his turn   | 0.55 | none  |
+| The most it leads, rad (`RIDE.leadMax`)           | 0.45 | none  |
+| The horse's middle over his feet, m (`RIDE.mid`)  | 1.0  | none  |
+| Near him the lens keeps above, m (`RIDE.over`)    | 3.1  | none  |
+| A herd opens the boom by at most, of itself       | 0.6  | none  |
+| A herd tips the lens down by at most, rad         | 0.11 | none  |
+
+V1's mounted camera was one boom of 7.8 m (tall) at every gait, the
+lens 66 to 77 degrees, pitch -0.12, the picture the frame.
+
+Measured in the running game by `node tools/camera/ride.mjs`, on a
+phone held upright (402 by 874), the first horse and a rider with a
+bow; the horse's middle is the middle of his trunk by his own bones:
+
+- his middle is 0.72 to 0.74 of the way down the picture on every
+  frame watched at a walk, a trot, a canter, the gallop and in a
+  burst (the lower third begins at 0.67); the lens looks level at
+  0.48 to 0.49 of the way down;
+- the lens behind him and over his feet: walk 5.3 m and 2.7 m; trot
+  5.9 and 2.9; canter 6.9 and 3.4; gallop 8.4 and 4.3; burst 8.9
+  and 4.6;
+- in a steady turn of 0.52 rad/s the lens is 2.0 to 2.3 m outside
+  his line at a canter and 2.5 to 2.8 m at the gallop, the picture
+  16 degrees into the turn; at a walk turning 0.9 rad/s, 1.9 to
+  2.2 m and 18 to 20 degrees;
+- in that canter turn the picture is 36 degrees ahead of the frame
+  the stick is read in;
+- the bow drawn: the lens 3.3 m behind his head, 0.55 m to its
+  right, 0.6 m above; his head at (0.17, 0.65) of the picture, his
+  horse's back at 0.92 down it; the arrow leaves within 1.5 m of
+  his head and its line passes 0.01 m to the side of what the mark
+  is on, at 40 m and on the ground 12 m off;
+- a wall 1.6 m behind his middle: the lens comes to 1.2 m behind
+  him and stays 3.1 m over his feet (his head is 2.2 m up).

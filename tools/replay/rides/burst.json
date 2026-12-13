@@ -1,0 +1,688 @@
+{
+ "name": "burst",
+ "query": "q=medium&shots",
+ "view": "p",
+ "recorded": "2026-12-13T07:37:46.035Z",
+ "setup": "(function setup() {\n  const g = window.__game;\n  const L = g.logic;\n  for (let i = 0; i < 200 && L.questState('mq_horse') !== 'done'; i++) L.debugStep();\n  if (!L.hasFlag('unlock:horse')) throw new Error('the horse never unlocked');\n  g.steed.name = 'Aqboz';\n  L.setBlob('horse.name', 'Aqboz');\n  const d = g.director;\n  d.queue.length = 0;\n  if (d.session || d.dialogue) d.close();\n  d.queue.length = 0;\n  g.menus.close();\n  g.combat.enc.clear();\n  // and none is brought back: a blow in passing is no part of this ride\n  g.combat.enc.scan = () => {};\n  const x = 100;\n  const z = 0;\n  const yaw = Math.PI / 2; // facing east (+x)\n  const p = g.player;\n  const s = g.steed;\n  if (p.mounted) p.dismount();\n  const y = g.world.ground(x, z);\n  p.teleport(x, y + 0.1, z, yaw);\n  p.yaw = yaw;\n  p.vel.set(0, 0, 0);\n  g.rig.yaw = yaw + Math.PI;\n  s.x = x;\n  s.z = z;\n  s.y = y;\n  s.yaw = yaw;\n  s.speed = 0;\n  s.visible = true;\n  p.mount();\n})();",
+ "frames": 600,
+ "input": [
+  {
+   "f": 31,
+   "type": "keydown",
+   "ts": 2827.5,
+   "code": "KeyW",
+   "key": "w",
+   "repeat": false
+  },
+  {
+   "f": 91,
+   "type": "keydown",
+   "ts": 5012.4,
+   "code": "ShiftLeft",
+   "key": "Shift",
+   "repeat": false
+  },
+  {
+   "f": 95,
+   "type": "keyup",
+   "ts": 5147.4,
+   "code": "ShiftLeft",
+   "key": "Shift",
+   "repeat": false
+  },
+  {
+   "f": 271,
+   "type": "pointerdown",
+   "ts": 11166.2,
+   "x": 188,
+   "y": 810,
+   "button": 0,
+   "buttons": 1,
+   "id": 2,
+   "kind": "touch",
+   "primary": true,
+   "mx": 0,
+   "my": 0
+  },
+  {
+   "f": 276,
+   "type": "pointerup",
+   "ts": 11926.8,
+   "x": 188,
+   "y": 810,
+   "button": 0,
+   "buttons": 0,
+   "id": 2,
+   "kind": "touch",
+   "primary": true,
+   "mx": 0,
+   "my": 0
+  },
+  {
+   "f": 276,
+   "type": "click",
+   "ts": 11926.8,
+   "x": 188,
+   "y": 810,
+   "button": 0,
+   "buttons": 0,
+   "id": 2,
+   "kind": "touch",
+   "primary": false,
+   "mx": 0,
+   "my": 0
+  },
+  {
+   "f": 471,
+   "type": "keyup",
+   "ts": 18567.4,
+   "code": "KeyW",
+   "key": "w",
+   "repeat": false
+  }
+ ],
+ "events": [
+  {
+   "f": 54,
+   "e": "step",
+   "d": {
+    "mounted": true
+   }
+  },
+  {
+   "f": 66,
+   "e": "step",
+   "d": {
+    "mounted": true
+   }
+  },
+  {
+   "f": 87,
+   "e": "step",
+   "d": {
+    "mounted": true
+   }
+  },
+  {
+   "f": 107,
+   "e": "step",
+   "d": {
+    "mounted": true
+   }
+  },
+  {
+   "f": 122,
+   "e": "step",
+   "d": {
+    "mounted": true
+   }
+  },
+  {
+   "f": 132,
+   "e": "step",
+   "d": {
+    "mounted": true
+   }
+  },
+  {
+   "f": 141,
+   "e": "step",
+   "d": {
+    "mounted": true
+   }
+  },
+  {
+   "f": 150,
+   "e": "poi:enter",
+   "d": {
+    "poi": "kurgan_field"
+   }
+  },
+  {
+   "f": 150,
+   "e": "discover",
+   "d": {
+    "poi": "kurgan_field"
+   }
+  },
+  {
+   "f": 150,
+   "e": "xp:gain",
+   "d": {
+    "amount": 38,
+    "total": 718,
+    "toNext": 850
+   }
+  },
+  {
+   "f": 155,
+   "e": "step",
+   "d": {
+    "mounted": true
+   }
+  },
+  {
+   "f": 163,
+   "e": "step",
+   "d": {
+    "mounted": true
+   }
+  },
+  {
+   "f": 171,
+   "e": "step",
+   "d": {
+    "mounted": true
+   }
+  },
+  {
+   "f": 184,
+   "e": "step",
+   "d": {
+    "mounted": true
+   }
+  },
+  {
+   "f": 186,
+   "e": "step",
+   "d": {
+    "mounted": true
+   }
+  },
+  {
+   "f": 192,
+   "e": "step",
+   "d": {
+    "mounted": true
+   }
+  },
+  {
+   "f": 196,
+   "e": "step",
+   "d": {
+    "mounted": true
+   }
+  },
+  {
+   "f": 211,
+   "e": "step",
+   "d": {
+    "mounted": true
+   }
+  },
+  {
+   "f": 213,
+   "e": "step",
+   "d": {
+    "mounted": true
+   }
+  },
+  {
+   "f": 219,
+   "e": "step",
+   "d": {
+    "mounted": true
+   }
+  },
+  {
+   "f": 222,
+   "e": "step",
+   "d": {
+    "mounted": true
+   }
+  },
+  {
+   "f": 237,
+   "e": "step",
+   "d": {
+    "mounted": true
+   }
+  },
+  {
+   "f": 239,
+   "e": "step",
+   "d": {
+    "mounted": true
+   }
+  },
+  {
+   "f": 245,
+   "e": "step",
+   "d": {
+    "mounted": true
+   }
+  },
+  {
+   "f": 248,
+   "e": "step",
+   "d": {
+    "mounted": true
+   }
+  },
+  {
+   "f": 263,
+   "e": "step",
+   "d": {
+    "mounted": true
+   }
+  },
+  {
+   "f": 265,
+   "e": "step",
+   "d": {
+    "mounted": true
+   }
+  },
+  {
+   "f": 271,
+   "e": "step",
+   "d": {
+    "mounted": true
+   }
+  },
+  {
+   "f": 274,
+   "e": "step",
+   "d": {
+    "mounted": true
+   }
+  },
+  {
+   "f": 289,
+   "e": "step",
+   "d": {
+    "mounted": true
+   }
+  },
+  {
+   "f": 291,
+   "e": "step",
+   "d": {
+    "mounted": true
+   }
+  },
+  {
+   "f": 297,
+   "e": "step",
+   "d": {
+    "mounted": true
+   }
+  },
+  {
+   "f": 300,
+   "e": "step",
+   "d": {
+    "mounted": true
+   }
+  },
+  {
+   "f": 315,
+   "e": "step",
+   "d": {
+    "mounted": true
+   }
+  },
+  {
+   "f": 317,
+   "e": "step",
+   "d": {
+    "mounted": true
+   }
+  },
+  {
+   "f": 323,
+   "e": "step",
+   "d": {
+    "mounted": true
+   }
+  },
+  {
+   "f": 326,
+   "e": "step",
+   "d": {
+    "mounted": true
+   }
+  },
+  {
+   "f": 341,
+   "e": "step",
+   "d": {
+    "mounted": true
+   }
+  },
+  {
+   "f": 343,
+   "e": "step",
+   "d": {
+    "mounted": true
+   }
+  },
+  {
+   "f": 349,
+   "e": "step",
+   "d": {
+    "mounted": true
+   }
+  },
+  {
+   "f": 352,
+   "e": "step",
+   "d": {
+    "mounted": true
+   }
+  },
+  {
+   "f": 367,
+   "e": "step",
+   "d": {
+    "mounted": true
+   }
+  },
+  {
+   "f": 369,
+   "e": "step",
+   "d": {
+    "mounted": true
+   }
+  },
+  {
+   "f": 375,
+   "e": "step",
+   "d": {
+    "mounted": true
+   }
+  },
+  {
+   "f": 378,
+   "e": "step",
+   "d": {
+    "mounted": true
+   }
+  },
+  {
+   "f": 392,
+   "e": "step",
+   "d": {
+    "mounted": true
+   }
+  },
+  {
+   "f": 395,
+   "e": "step",
+   "d": {
+    "mounted": true
+   }
+  },
+  {
+   "f": 401,
+   "e": "step",
+   "d": {
+    "mounted": true
+   }
+  },
+  {
+   "f": 404,
+   "e": "step",
+   "d": {
+    "mounted": true
+   }
+  },
+  {
+   "f": 418,
+   "e": "step",
+   "d": {
+    "mounted": true
+   }
+  },
+  {
+   "f": 421,
+   "e": "step",
+   "d": {
+    "mounted": true
+   }
+  },
+  {
+   "f": 427,
+   "e": "step",
+   "d": {
+    "mounted": true
+   }
+  },
+  {
+   "f": 430,
+   "e": "step",
+   "d": {
+    "mounted": true
+   }
+  },
+  {
+   "f": 444,
+   "e": "step",
+   "d": {
+    "mounted": true
+   }
+  },
+  {
+   "f": 447,
+   "e": "step",
+   "d": {
+    "mounted": true
+   }
+  },
+  {
+   "f": 453,
+   "e": "step",
+   "d": {
+    "mounted": true
+   }
+  },
+  {
+   "f": 456,
+   "e": "step",
+   "d": {
+    "mounted": true
+   }
+  },
+  {
+   "f": 470,
+   "e": "step",
+   "d": {
+    "mounted": true
+   }
+  },
+  {
+   "f": 473,
+   "e": "step",
+   "d": {
+    "mounted": true
+   }
+  },
+  {
+   "f": 479,
+   "e": "step",
+   "d": {
+    "mounted": true
+   }
+  },
+  {
+   "f": 482,
+   "e": "step",
+   "d": {
+    "mounted": true
+   }
+  },
+  {
+   "f": 496,
+   "e": "step",
+   "d": {
+    "mounted": true
+   }
+  },
+  {
+   "f": 499,
+   "e": "step",
+   "d": {
+    "mounted": true
+   }
+  },
+  {
+   "f": 505,
+   "e": "step",
+   "d": {
+    "mounted": true
+   }
+  },
+  {
+   "f": 508,
+   "e": "step",
+   "d": {
+    "mounted": true
+   }
+  },
+  {
+   "f": 525,
+   "e": "step",
+   "d": {
+    "mounted": true
+   }
+  },
+  {
+   "f": 534,
+   "e": "step",
+   "d": {
+    "mounted": true
+   }
+  },
+  {
+   "f": 543,
+   "e": "step",
+   "d": {
+    "mounted": true
+   }
+  },
+  {
+   "f": 560,
+   "e": "step",
+   "d": {
+    "mounted": true
+   }
+  },
+  {
+   "f": 574,
+   "e": "step",
+   "d": {
+    "mounted": true
+   }
+  },
+  {
+   "f": 583,
+   "e": "step",
+   "d": {
+    "mounted": true
+   }
+  },
+  {
+   "f": 599,
+   "e": "step",
+   "d": {
+    "mounted": true
+   }
+  }
+ ],
+ "track": [
+  {
+   "f": 60,
+   "s": 1,
+   "x": 100.81,
+   "y": 2.156,
+   "z": 0,
+   "mounted": true,
+   "draws": 37763
+  },
+  {
+   "f": 120,
+   "s": 2,
+   "x": 106.64,
+   "y": 2.06,
+   "z": -0.003,
+   "mounted": true,
+   "draws": 37850
+  },
+  {
+   "f": 180,
+   "s": 3,
+   "x": 117.138,
+   "y": 2.204,
+   "z": -0.005,
+   "mounted": true,
+   "draws": 37940
+  },
+  {
+   "f": 240,
+   "s": 4,
+   "x": 131.193,
+   "y": 2.357,
+   "z": -0.006,
+   "mounted": true,
+   "draws": 38034
+  },
+  {
+   "f": 300,
+   "s": 5,
+   "x": 147.098,
+   "y": 2.484,
+   "z": -0.004,
+   "mounted": true,
+   "draws": 38156
+  },
+  {
+   "f": 360,
+   "s": 6,
+   "x": 164.857,
+   "y": 2.5,
+   "z": -0.003,
+   "mounted": true,
+   "draws": 38228
+  },
+  {
+   "f": 420,
+   "s": 7,
+   "x": 181.38,
+   "y": 2.449,
+   "z": -0.003,
+   "mounted": true,
+   "draws": 38275
+  },
+  {
+   "f": 480,
+   "s": 8,
+   "x": 196.189,
+   "y": 2.373,
+   "z": -0.003,
+   "mounted": true,
+   "draws": 38297
+  },
+  {
+   "f": 540,
+   "s": 9,
+   "x": 208.136,
+   "y": 2.241,
+   "z": -0.003,
+   "mounted": true,
+   "draws": 38304
+  },
+  {
+   "f": 600,
+   "s": 10,
+   "x": 211.048,
+   "y": 2.211,
+   "z": -0.003,
+   "mounted": true,
+   "draws": 38317
+  }
+ ],
+ "errors": [],
+ "pageErrors": [],
+ "control": false,
+ "script": "tools/replay/scripts/burst.mjs"
+}

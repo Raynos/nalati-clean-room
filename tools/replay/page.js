@@ -7,7 +7,8 @@
 //   setup  (optional) the ride's setup: page source run once, through
 //          window.__game, when the game is ready and before its first frame
 //          (a ride on horseback unlocks and mounts the horse here). The ride
-//          file keeps it, so playback starts from the same state.
+//          file keeps it, so playback starts from the same state. It may be
+//          async: the first frame waits for it.
 // Machines that ride along (tools/notice/page.js) push functions onto
 // window.__replayStart; each is called with the game after the setup and
 // before the first frame.
@@ -169,15 +170,21 @@
     const g = window.__game;
     if (!g || !g.hud || !g.hud.mapImage || document.readyState !== 'complete') return;
     clearInterval(wait);
+    // a setup may be async (the corner's job is begun through a dynamic import): the first frame waits for it
+    let ready = null;
     if (O.setup) {
-      try { new Function(O.setup)(); } catch (err) { R.errors.push('setup: ' + String(err)); }
+      try { ready = new Function('return ' + O.setup)(); } catch (err) { R.errors.push('setup: ' + String(err)); }
     }
-    for (const f of window.__replayStart || []) {
-      try { f(g); } catch (err) { R.errors.push('start hook: ' + String(err)); }
-    }
-    hookGame(g);
-    R.started = true;
-    if (O.mode === 'play') H.fast = O.fast !== false;
-    H.thaw();
+    const start = () => {
+      for (const f of window.__replayStart || []) {
+        try { f(g); } catch (err) { R.errors.push('start hook: ' + String(err)); }
+      }
+      hookGame(g);
+      R.started = true;
+      if (O.mode === 'play') H.fast = O.fast !== false;
+      H.thaw();
+    };
+    if (ready && typeof ready.then === 'function') ready.then(start, (err) => { R.errors.push('setup: ' + String(err)); start(); });
+    else start();
   }, 20);
 })();

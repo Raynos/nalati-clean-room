@@ -63,6 +63,10 @@ export interface HudState {
   gait: number;
   /** Who the fight is with: the nearest enemy that has turned on the rider. */
   target: { name: string; level: number; frac: number; title: string } | null;
+  /** He holds the gallop (order 2.5): kept with the thumb relaxed until he is eased. */
+  holding: boolean;
+  /** Will the horse under the rider gallop: Marat's lent mare will not. */
+  gallops: boolean;
 }
 
 /** What the game asks of a HUD: V1's (this file) and the quiet one (src/ui/screen/quiet.ts) both answer to it. */
@@ -84,7 +88,7 @@ export const newHudState = (): HudState => ({
   hp: 100, maxHp: 100, stamina: 100, maxStamina: 100, level: 1, xp: 0, mounted: false, steed: 1, horseName: '', firstPerson: false, draw: 0,
   hand: 'melee', meleeIcon: 'sabre', rangedIcon: 'bow', canMelee: true, canRanged: false, canRide: false, canEagle: false, horseAction: 'whistle', potions: 0,
   boss: null, quest: null, questRev: 0, clock: '', zone: '', prompt: null, x: 0, z: 0, camYaw: 0, bodyYaw: 0, markers: [], hidden: false,
-  skills: [null, null, null], inCombat: false, gait: 0, target: null,
+  skills: [null, null, null], inCombat: false, gait: 0, target: null, holding: false, gallops: true,
 });
 
 /** right, bottom, size (CSS px) for each pad button, per phone layout. */
@@ -93,12 +97,12 @@ const PAD: Record<'portrait' | 'landscape', Record<string, PadSpot>> = {
   portrait: {
     main: [14, 46, 82], dodge: [122, 46, 56], skill1: [100, 121, 52], jump: [30, 155, 56],
     potion: [192, 96, 48], skill3: [171, 150, 48], skill2: [132, 193, 48], swap: [58, 226, 50],
-    horse: [12, 292, 48], eagle: [12, 348, 44], aim: [76, 292, 48],
+    horse: [12, 292, 48], eagle: [12, 348, 44], aim: [76, 292, 48], burst: [190, 40, 48],
   },
   landscape: {
     main: [18, 24, 82], dodge: [126, 22, 56], skill1: [104, 98, 52], jump: [34, 132, 56],
     potion: [196, 70, 46], skill3: [175, 126, 46], skill2: [136, 170, 46], swap: [62, 204, 48],
-    horse: [16, 268, 46], eagle: [128, 236, 44], aim: [190, 190, 46],
+    horse: [16, 268, 46], eagle: [128, 236, 44], aim: [190, 190, 46], burst: [194, 16, 46],
   },
 };
 /** left, bottom, size for the buttons under the left thumb. */
@@ -240,7 +244,10 @@ export class Hud implements HudApi {
     };
     const padR = this.el.pad;
     mk(padR, 'main', 'sabre', ['attack', 'fire'], 'main');
-    mk(padR, 'dodge', 'dodge', ['dodge']);
+    // the dodge on foot; in the saddle the same place is the ease (order 2.5). The body takes the one that is his now
+    mk(padR, 'dodge', 'dodge', ['dodge', 'ease']);
+    // in the saddle only: the burst
+    mk(padR, 'burst', 'sprint', ['burst']);
     mk(padR, 'jump', 'jump', ['jump']);
     mk(padR, 'skill1', 'star', ['skill1']);
     mk(padR, 'skill2', 'star', ['skill2']);
@@ -554,7 +561,10 @@ export class Hud implements HudApi {
       this.show(P.aim, true);
       this.show(P.fire2, fp);
       this.show(P.crouch, !s.mounted && !fp);
-      this.show(P.dodge, !s.mounted);
+      this.padIcon(P.dodge, s.mounted ? 'ease' : 'dodge');
+      this.show(P.dodge, true);
+      this.show(P.burst, s.mounted);
+      P.burst.el.classList.toggle('dim', !s.gallops);
       this.show(P.potion, s.potions > 0);
       if (this.put('pot', s.potions)) {
         P.potion.n.style.display = '';

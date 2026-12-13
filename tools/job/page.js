@@ -22,6 +22,8 @@
   };
   let herd = null, on = false, f0 = 0, stopAt = -1, done = null, cam = null, last = null, limit = 0, finished = null;
   const marks = { heed: -1, show: -1, ford: -1, firstThrough: -1 };
+  /** the most the flock has opened the riding camera's boom, m (src/core/camera.ts, order 2.6) */
+  let opened = 0;
   const path = [];
 
   const sheepNow = () => {
@@ -38,9 +40,13 @@
     // the camera behind her and a little above, as a thumb holds it; turned slowly, so the picture is steady
     const back = wrap(s.yaw + Math.PI + cam.turn);
     G.rig.yaw = wrap(G.rig.yaw + Math.max(-1.6 / 60, Math.min(1.6 / 60, wrap(back - G.rig.yaw))));
-    G.rig.pitch = cam.pitch;
-    G.rig.zoom = cam.zoom;
+    // (cam.own: the pitch and the boom are left to the game's own riding camera)
+    if (!cam.own) {
+      G.rig.pitch = cam.pitch;
+      G.rig.zoom = cam.zoom;
+    }
     G.rig.trauma = 0;
+    opened = Math.max(opened, G.rig.open || 0);
     let t = 0, mx = 0, my = 0;
     if (d > 0.3 && cmd.speed > 0.02) {
       const top = 8.6 * (s.speedMul || 1);
@@ -90,13 +96,13 @@
     return {
       frames: H.frame - f0, finished: finished !== null, ...res,
       breaks: J.broke.map((b) => ({ id: b.id, at: +b.at.toFixed(1), back: +b.back.toFixed(1), by: b.by })),
-      marks: { ...marks }, mounted: G.player.mounted, lent: !G.logic.hasFlag('unlock:horse'), horseName: G.hud && G.hud.state ? G.hud.state.horseName : undefined,
+      marks: { ...marks }, opened: +opened.toFixed(1), mounted: G.player.mounted, lent: !G.logic.hasFlag('unlock:horse'), horseName: G.hud && G.hud.state ? G.hud.state.horseName : undefined,
       rider: { x: +G.player.pos.x.toFixed(1), z: +G.player.pos.z.toFixed(1) }, path,
     };
   }
 
   window.JOBBOT = {
-    /** begin on the frozen first frame of the fixture: { approach, seed, keep, secs, cam: { turn, pitch, zoom }, hud } */
+    /** begin on the frozen first frame of the fixture: { approach, seed, keep, secs, cam: { turn, pitch, zoom, own }, hud } */
     begin(o) {
       const G = g(), J = G.job.job, W = G.world;
       const geo = {

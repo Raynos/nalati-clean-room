@@ -261,7 +261,7 @@ export class Game {
       const p = this.player.pos;
       // bearing of the blow, clockwise from where the camera looks
       const bearing = Math.atan2(fx - p.x, -(fz - p.z));
-      this.hud.hurt(amount / this.player.maxHp, bearing + this.rig.yaw);
+      this.hud.hurt(amount / this.player.maxHp, bearing + this.rig.view);
     };
     for (const ev of ['quest:started', 'quest:progress', 'quest:step', 'quest:done', 'quest:removed'] as const) this.bus.on(ev, () => (this.hudT = 0));
     setTimeout(() => (this.hud.mapImage = paintMap(zone, 384)), 50);
@@ -689,6 +689,8 @@ export class Game {
     player.canRanged = this.dev || (!!ranged && logic.hasFlag('unlock:bow'));
     // on the job the mare is Marat's, lent: he can sit her and owns no horse
     player.canRide = this.dev || logic.hasFlag('unlock:horse') || this.job !== null;
+    // and she will not gallop (order 2.5)
+    steed.gallops = !(this.job !== null && !logic.hasFlag('unlock:horse'));
     steed.visible = player.canRide;
     player.setGear({
       melee: { cls: melee?.weaponClass ?? 'sabre', look: melee?.look ?? 'sabre_iron' },
@@ -724,7 +726,11 @@ export class Game {
     hs.steed = steed.stamina / steed.maxStamina;
     const lent = this.job !== null && !logic.hasFlag('unlock:horse');
     hs.horseName = player.canRide && !lent ? steed.name : '';
-    hs.firstPerson = rig.fp > 0.5;
+    steed.gallops = !lent;
+    hs.holding = player.mounted && steed.holding;
+    hs.gallops = steed.gallops;
+    // the aiming view: first person on foot, over his shoulder in the saddle
+    hs.firstPerson = rig.fp > 0.5 || rig.shoulder > 0.5;
     hs.draw = player.draw;
     hs.hand = player.hand;
     hs.canRanged = player.canRanged;
@@ -734,7 +740,7 @@ export class Game {
     hs.horseAction = player.mounted ? 'dismount' : hd < 3.6 ? 'mount' : 'whistle';
     hs.x = player.pos.x;
     hs.z = player.pos.z;
-    hs.camYaw = rig.yaw;
+    hs.camYaw = rig.view;
     hs.bodyYaw = player.yaw;
     hs.inCombat = combat.inCombat;
     hs.gait = player.mounted ? steed.gait : 0;
@@ -1051,6 +1057,8 @@ export class Game {
       if (mounted && strength > 0.9) this.rig.shake(0.035);
     };
     p.onJump = () => a.play('jump', { vol: 0.7 });
+    // the burst: the lens opens with the surge
+    p.onBurst = () => this.rig.punchFov(4);
     p.groundAt = (x, z) => this.world.zone.heightAt(x, z);
     p.onBrink = () => a.play('horse_rear', { vol: 0.8 });
     p.onBalk = () => {
@@ -1506,6 +1514,24 @@ export class Game {
     // The pressed grass does not exist yet. When it does it reads the horse's footfalls, not his middle: set
     // steed.onFootfall (each foot down or up, with its place), or read steed.stride.events after steed.update.
 
+    // the flock of a job, ahead of him in the saddle, opens the riding camera to its shape
+    const herd = player.camera().herd;
+    herd.r = 0;
+    if (this.job && player.mounted) {
+      const flock = this.job.job.flock().flock;
+      if (flock.length >= 3) {
+        let hx = 0;
+        let hz = 0;
+        for (const a of flock) {
+          hx += a.x;
+          hz += a.z;
+        }
+        herd.x = hx / flock.length;
+        herd.z = hz / flock.length;
+        for (const a of flock) herd.r = Math.max(herd.r, Math.hypot(a.x - herd.x, a.z - herd.z));
+        herd.r += 1;
+      }
+    }
     rig.update(rawDt, input, player.camera(), physics);
     this.view.update(rawDt, engine.camera, {
       show: rig.fp, cls: player.rangedClass === 'javelin' ? 'javelin' : 'bow', draw: player.draw, aim: rig.aim, lookX: input.lookX, lookY: input.lookY,

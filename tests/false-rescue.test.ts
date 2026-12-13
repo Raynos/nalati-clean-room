@@ -15,7 +15,7 @@ const engine = { quality: QUALITIES.high, castShadow() {}, scene: { add() {}, re
 const DT = 1 / 60;
 const input: any = { moveX: 0, moveY: 0, blocked: false, pressed: new Set<string>(), down: new Set<string>(),
   hit(b: string) { return this.pressed.has(b); }, held(b: string) { return this.down.has(b); } };
-const rig: any = { yaw: 0, bodyYaw: 0, fp: 0, pitch: 0, wantAim: false, wantFirst: false,
+const rig: any = { yaw: 0, bodyYaw: 0, view: 0, fp: 0, pitch: 0, wantAim: false, wantFirst: false,
   aimDir(v: any) { v.x = 0; v.y = 0; v.z = -1; return v; }, forward(v: any) { v.x = 0; v.y = 0; v.z = -1; return v; } };
 
 let player: Player, un: Unstuck;
