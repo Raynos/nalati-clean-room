@@ -771,15 +771,43 @@ export class Props {
     const railPost = (x: number, y: number, z: number): void => {
       const hx = Math.round(x * 10);
       const hz = Math.round(z * 10);
-      const h1 = hash2(hx, hz, 91);
-      const r = 0.104 + h1 * 0.014;
-      const tone = 0.92 + hash2(hx, hz, 92) * 0.16;
-      const g = new THREE.CylinderGeometry(r * 0.78, r, 1.52, 6, 1, true).toNonIndexed();
-      g.computeVertexNormals();
-      k.b.push().translate(x, y - 0.2 + 0.76, z).rotate(0, yaw, 0).add(g, (_lp, ln, out) => {
-        out.copy(col(WOOD_D, tone * (0.84 + 0.32 * hash2(Math.round(ln.x * 4) + hx, Math.round(ln.z * 4) + hz, 93))));
-      }).pop();
-      k.b.push().translate(x, y + 1.322, z).rotate((h1 - 0.5) * 0.3, yaw, 0.08).add(new THREE.CylinderGeometry(r * 0.775, r * 0.78, 0.02, 6), col(WOOD_L)).pop();
+      const hh = (n: number): number => hash2(hx + n * 3, hz - n * 5, 91 + n);
+      const r = 0.112 + hh(0) * 0.014;
+      const tone = 0.92 + hh(1) * 0.16;
+      // (round-hewn, not sawn square: eight faces of unequal width, some cut deeper than others, narrowing a
+      // little to the top, and the top sawn on a slant)
+      const N = 8;
+      const ang: number[] = [];
+      const rad: number[] = [];
+      for (let i = 0; i < N; i++) {
+        ang.push(((i + (hh(i + 2) - 0.5) * 0.6) / N) * Math.PI * 2);
+        rad.push(r * (0.9 + hh(i + 12) * 0.2));
+      }
+      const tx = (hh(22) - 0.5) * 1.1;
+      const tz = (hh(23) - 0.5) * 1.1;
+      const H = 1.5;
+      const K = 0.8;
+      const topY = (i: number): number => H + (Math.cos(ang[i]) * tx + Math.sin(ang[i]) * tz) * rad[i] * K;
+      k.b.push().translate(x, y - 0.2, z).rotate(0, yaw, 0);
+      const cap = col(WOOD_L);
+      const cn = new THREE.Vector3(-tx, 1, -tz).normalize();
+      const centre = k.b.vert(0, H, 0, cn.x, cn.y, cn.z, cap);
+      for (let i = 0; i < N; i++) {
+        const j = (i + 1) % N;
+        const am = (ang[i] + ang[j] + (j === 0 ? Math.PI * 2 : 0)) / 2;
+        const c = col(WOOD_D, tone * (0.8 + 0.4 * hh(i + 30)));
+        const ca = Math.cos(am);
+        const sa = Math.sin(am);
+        const v0 = k.b.vert(Math.cos(ang[i]) * rad[i], 0, Math.sin(ang[i]) * rad[i], ca, 0.12, sa, c);
+        const v1 = k.b.vert(Math.cos(ang[j]) * rad[j], 0, Math.sin(ang[j]) * rad[j], ca, 0.12, sa, c);
+        const u0 = k.b.vert(Math.cos(ang[i]) * rad[i] * K, topY(i), Math.sin(ang[i]) * rad[i] * K, ca, 0.12, sa, c);
+        const u1 = k.b.vert(Math.cos(ang[j]) * rad[j] * K, topY(j), Math.sin(ang[j]) * rad[j] * K, ca, 0.12, sa, c);
+        k.b.quad(v0, u0, u1, v1);
+        const t0 = k.b.vert(Math.cos(ang[i]) * rad[i] * K, topY(i), Math.sin(ang[i]) * rad[i] * K, cn.x, cn.y, cn.z, cap);
+        const t1 = k.b.vert(Math.cos(ang[j]) * rad[j] * K, topY(j), Math.sin(ang[j]) * rad[j] * K, cn.x, cn.y, cn.z, cap);
+        k.b.tri(centre, t1, t0);
+      }
+      k.b.pop();
     };
     const seg = 12;
     for (let s = -1; s <= 1; s += 2) {
@@ -826,13 +854,15 @@ export class Props {
     // a few stones stand proud of the bar below the bridge's upstream rail, half buried, each a top and a side
     k.aside(() => {
       for (let i = 0; i < 8; i++) {
-        const sx = -6.0 - hash2(i, 3, 95) * 3.6;
-        const sz = 174.9 + hash2(i, 7, 96) * 4.0;
+        // (the first is the big one, set on the bar's crest under the rail; each stands out of the gravel far
+        // enough to show a broad top and a pitched side, with clear gravel between it and the next)
+        const sx = i === 0 ? -6.4 : -6.9 - hash2(i, 3, 95) * 2.9;
+        const sz = i === 0 ? 175.8 : 174.7 + hash2(i, 7, 96) * 4.2;
+        if (i > 0 && Math.hypot(sx + 6.4, sz - 175.8) < 0.9) continue;
         const gy = this.y(sx, sz);
         if (gy < -7.42) continue;
-        // (the first is the big one; each stands out of the gravel far enough to show a top and a pitched side)
-        const sr = i === 0 ? 0.3 : 0.13 + hash2(i, 11, 97) * 0.13;
-        k.stone(sx, gy + sr * 0.12, sz, sr * (1 + hash2(i, 13, 98) * 0.35), sr * 0.66, sr * 0.86, k.tone(hash2(i, 19, 94) < 0.3 ? STONE_D : STONE_L, 0.08), hash2(i, 17, 99) * 6.28, 0.2 + hash2(i, 23, 90) * 0.22);
+        const sr = i === 0 ? 0.31 : 0.16 + hash2(i, 11, 97) * 0.1;
+        k.stone(sx, gy + sr * 0.24, sz, sr * (1 + hash2(i, 13, 98) * 0.35), sr * 0.7, sr * 0.86, k.tone(hash2(i, 19, 94) < 0.3 ? STONE_D : STONE_L, 0.08), hash2(i, 17, 99) * 6.28, 0.24 + hash2(i, 23, 90) * 0.2);
       }
     });
     this.flagLine(posts[0][0], posts[0][1], posts[0][2], posts[2][0], posts[2][1], posts[2][2], 1.5, 34);

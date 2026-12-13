@@ -216,6 +216,11 @@ export function buildWater(zone: Zone): WaterBuild {
     wide[i] = Math.max(wide[i], 1 + 0.85 * k);
     if (i + 1 < n) wide[i + 1] = Math.max(wide[i + 1], 1 + 0.5 * k);
   }
+  // the ribbon's rows: one a point of the stream, and three more between two points where the bed drops (below
+  // the Veil), so a cascade is a curve and not a hinge
+  interface Row { x: number; z: number; y: number; dx: number; dz: number; w: number; along: number; join: boolean; fall: boolean }
+  const rows: Row[] = [];
+  const drops = (i: number): boolean => i > foot + 1 && i >= 0 && i + 1 < n && pts[i + 1].z <= 150 && ys[i] - ys[i + 1] > 0.5;
   for (let i = 0; i < n; i++) {
     const p = pts[i];
     if (p.z > 150) break; // meets the river
@@ -227,14 +232,34 @@ export function buildWater(zone: Zone): WaterBuild {
     dx /= l;
     dz /= l;
     if (i > 0) along += Math.hypot(p.x - pts[i - 1].x, p.z - pts[i - 1].z);
-    const w = 1.5 * wide[i];
-    pos.push(p.x - dz * w, yd[i], p.z + dx * w, p.x + dz * w, yd[i], p.z - dx * w);
-    flow.push(dx, along, dz, dx, along, dz);
-    across.push(-w, w);
-    if (i > 0) {
+    // over the rock step the water leaves the bed: the fall sheet below carries it, not the ribbon
+    rows.push({ x: p.x, z: p.z, y: yd[i], dx, dz, w: 1.5 * wide[i], along, join: i > 0 && (i <= lip || i > foot), fall: drops(i) || drops(i - 1) });
+    if (drops(i) || drops(i - 1) || drops(i + 1)) {
+      const q = pts[i + 1];
+      if (i + 1 >= n || q.z > 150) continue;
+      const sl = Math.hypot(q.x - p.x, q.z - p.z) || 1;
+      for (let j = 1; j < 4; j++) {
+        const u = j / 4;
+        rows.push({ x: p.x + (q.x - p.x) * u, z: p.z + (q.z - p.z) * u, y: yd[i] + (yd[i + 1] - yd[i]) * u, dx: (q.x - p.x) / sl, dz: (q.z - p.z) / sl, w: 1.5 * (wide[i] + (wide[i + 1] - wide[i]) * u), along: along + sl * u, join: true, fall: true });
+      }
+    }
+  }
+  // down a cascade the sheet lies over the highest ground under it, never under a shoulder of the bank beside the
+  // bed, so it is one sheet from the brow to the foot; and it rounds the brow (water never runs uphill)
+  for (const r of rows) {
+    if (!r.fall) continue;
+    let g = -1e9;
+    for (const u of [-0.85, -0.42, 0, 0.42, 0.85]) g = Math.max(g, zone.heightAt(r.x - r.dz * r.w * u, r.z + r.dx * r.w * u));
+    r.y = Math.min(Math.max(r.y, g + 0.2), r.y + 0.9);
+  }
+  for (let k = rows.length - 2; k > 0; k--) if (rows[k].fall && rows[k].join && rows[k + 1].join) rows[k].y = Math.max(rows[k].y, rows[k + 1].y + 0.002);
+  for (const r of rows) {
+    pos.push(r.x - r.dz * r.w, r.y, r.z + r.dx * r.w, r.x + r.dz * r.w, r.y, r.z - r.dx * r.w);
+    flow.push(r.dx, r.along, r.dz, r.dx, r.along, r.dz);
+    across.push(-r.w, r.w);
+    if (r.join) {
       const k = (count - 1) * 2;
-      // over the rock step the water leaves the bed: the fall sheet below carries it, not the ribbon
-      if (i <= lip || i > foot) idx.push(k, k + 1, k + 2, k + 1, k + 3, k + 2);
+      idx.push(k, k + 1, k + 2, k + 1, k + 3, k + 2);
     }
     count++;
   }

@@ -98,7 +98,8 @@ function spruceGeo(tiers: number, sides: number, seed: number, detail = false): 
       const point = s % 2 === 0;
       // bough tips reach out and hang; the notches between them tuck in and up
       const rr = r * (point ? 0.86 + rng() * 0.5 : 0.5 + rng() * 0.16);
-      const y = y0 - (point ? rr * (0.3 + rng() * 0.45) * lerp(0.6, 1, Math.min(1, f * 3)) : -r * 0.12);
+      // (the lowest tier's boughs spread more than they hang: the shaft stands bare under them)
+      const y = y0 - (point ? rr * (0.3 + rng() * 0.45) * (t === 0 ? 0.2 : lerp(0.6, 1, Math.min(1, f * 3))) : -r * 0.12);
       const c = point ? cTip : mid;
       if (detail && point) {
         tips.push([a, rr, y]);
@@ -112,7 +113,8 @@ function spruceGeo(tiers: number, sides: number, seed: number, detail = false): 
     // the dark heart of the tier, and a bough out to every point
     for (let s = 1; s < n2; s += 2) b.tri(apex, ring[(s + 2) % n2], ring[s]);
     const wK = Math.sin(Math.PI / sides) * 1.05;
-    for (const [a, rr, y] of tips) bough(a, rr, rr * wK, lerp(y0, yTop, 0.3 + dr() * 0.25), y, dark, mid, cTip);
+    // (and they are narrow and leave the trunk low, so none of them is a flap hung down the front of it)
+    for (const [a, rr, y] of tips) bough(a, rr, rr * wK * (t === 0 ? 0.6 : 1), lerp(y0, yTop, t === 0 ? 0.08 + dr() * 0.14 : 0.3 + dr() * 0.25), y, dark, mid, cTip);
     // lesser boughs between this tier and the next
     if (t < tiers - 1) {
       const fm = (t + 0.5) / (tiers - 1);
@@ -226,14 +228,17 @@ function trunk(b: MeshBuilder, r: number, h: number, sides: number, bark: THREE.
 function bole(b: MeshBuilder, pts: Array<[number, number, number, number]>, sides: number, bark: THREE.Color): void {
   // broad bark faces: each side of the bole is a flat face of its own tone from the root to the fork, so the
   // turn of the light down a trunk is an edge between two faces and a trunk in shade still has a side
+  // (the edge between two faces wanders from ring to ring, so a face widens round a bend and narrows again)
+  const edge = (i: number, k: number): number => (((i % sides) + (k > 0 ? (hash2(i % sides, k * 13 + sides, 78) - 0.5) * 0.66 : 0)) / sides) * Math.PI * 2 + (i >= sides ? Math.PI * 2 : 0);
   for (let i = 0; i < sides; i++) {
-    const a0 = (i / sides) * Math.PI * 2;
-    const a1 = ((i + 1) / sides) * Math.PI * 2;
-    const am = (a0 + a1) / 2;
-    const face = 0.86 + 0.24 * hash2(i, sides, 77);
+    const am = ((i + 0.5) / sides) * Math.PI * 2;
+    // (a face is never its neighbour's tone, so a trunk in shade still shows the faces it turns to the eye)
+    const face = (i % 2 === 0 ? 0.8 : 1.02) + 0.16 * hash2(i, sides, 77);
     let p0 = -1;
     let p1 = -1;
     pts.forEach(([x, y, z, r], k) => {
+      const a0 = edge(i, k);
+      const a1 = edge(i + 1, k);
       const c = bark.clone().multiplyScalar(lerp(1, 0.8, k / (pts.length - 1)) * face);
       const sw = Math.max(0, y) * y;
       const v0 = b.vert(x + Math.cos(a0) * r, y, z + Math.sin(a0) * r, Math.cos(am), 0.15, Math.sin(am), c, sw);
@@ -264,33 +269,38 @@ function poplarGeo(detail: number, seed: number): THREE.BufferGeometry {
   const jx = Math.cos(jogA) * 0.012;
   const jz = Math.sin(jogA) * 0.012;
   const forkY = 0.2 + lr() * 0.04;
-  bole(b, [[0, -0.012, 0, 0.027], [0, 0.012, 0, 0.018], [0, 0.05, 0, 0.0148], [jx, 0.14, jz, 0.0128], [jx * 0.4, forkY, jz * 0.4, 0.0112]], sides, bark);
+  bole(b, [[0, -0.012, 0, 0.027], [0, 0.012, 0, 0.018], [0, 0.05, 0, 0.0148], [jx * 0.62, 0.096, jz * 0.62, 0.0137], [jx, 0.14, jz, 0.0128], [jx * 0.4, forkY, jz * 0.4, 0.0112]], sides, bark);
   /** Where the bole's heart is at a height. */
   const heart = (y: number): [number, number] => {
     const k = y < 0.14 ? Math.max(0, (y - 0.05) / 0.09) : lerp(1, 0.4, Math.min(1, (y - 0.14) / (forkY - 0.14)));
     return [jx * k, jz * k];
   };
-  const per = detail > 1 ? 176 : detail > 0 ? 40 : 12;
-  const size = detail > 1 ? 0.018 : detail > 0 ? 0.046 : 0.1;
+  const per = detail > 1 ? 230 : detail > 0 ? 60 : 12;
+  const size = detail > 1 ? 0.0148 : detail > 0 ? 0.037 : 0.1;
   const n = 4 + Math.floor(lr() * 2);
   const a0 = lr() * 6.28;
+  // (the two lowest bunches hang on either side of the fork and clear of the wood, the heavier one the lower, so
+  // the fork, the boughs and the sky beside them show between the two; the rest overlap one another up the leader,
+  // each taller than it is wide, and the top one is the narrowest)
+  const m = n - 2;
   for (let i = 0; i <= n; i++) {
     const top = i === n;
-    const f = i / (n - 1);
-    const a = a0 + i * 2.4 + (lr() - 0.5) * 0.5;
-    const out = top ? 0.008 : lerp(0.058, 0.026, f) * (0.8 + lr() * 0.4);
+    const low = i < 2;
+    const g = m > 1 ? (i - 2) / (m - 1) : 0.5;
+    const a = a0 + (i === 1 ? Math.PI : i * 2.4) + (lr() - 0.5) * 0.5;
+    const out = top ? 0.008 : low ? (i === 0 ? 0.07 : 0.074) * (0.9 + lr() * 0.2) : lerp(0.04, 0.02, g) * (0.8 + lr() * 0.4);
     const x = Math.cos(a) * out;
     const z = Math.sin(a) * out;
-    const y = top ? 0.82 : lerp(0.37, 0.68, f) + (lr() - 0.5) * 0.03;
-    const r = top ? 0.047 * (0.92 + lr() * 0.16) : lerp(0.066, 0.052, f) * (0.78 + lr() * 0.44);
-    const ry = top ? 0.172 : r * lerp(1.3, 1.6, f);
+    const y = top ? 0.82 : low ? (i === 0 ? 0.34 : 0.312) + (lr() - 0.5) * 0.02 : lerp(0.45, 0.67, g) + (lr() - 0.5) * 0.02;
+    const r = top ? 0.042 * (0.92 + lr() * 0.16) : low ? (i === 0 ? 0.048 : 0.058) * (0.9 + lr() * 0.2) : lerp(0.066, 0.05, g) * (0.82 + lr() * 0.36);
+    const ry = top ? 0.18 : low ? r * 1.32 : Math.max(r * 1.75, (0.22 / Math.max(1, m - 1)) * 0.62);
     // its bough leaves the bole under it and turns up into the leaf; the top lobe and the highest of the others
     // stand on the fork's two leaders
     // (the lowest lobe's bough is the fork's other arm, a limb of some weight, seen under the crown; the rest
     // leave the leader higher up, inside the leaf)
-    const yb = top || i === 0 || i === n - 1 ? forkY : Math.max(forkY, y - ry * 1.25);
+    const yb = top || low || i === n - 1 ? forkY : Math.max(forkY, y - ry * 1.25);
     const [hx, hz] = heart(yb);
-    const w = top ? 0.0102 : i === 0 ? 0.0088 : i === n - 1 ? 0.0074 : 0.0056;
+    const w = top ? 0.0102 : i === 0 ? 0.0088 : i === 1 ? 0.0072 : i === n - 1 ? 0.0074 : 0.0056;
     const mx = lerp(hx, x, 0.62);
     const mz = lerp(hz, z, 0.62);
     const my = lerp(yb, y, top ? 0.4 : 0.5);
@@ -300,11 +310,12 @@ function poplarGeo(detail: number, seed: number): THREE.BufferGeometry {
     // not through one
     const core = new THREE.IcosahedronGeometry(1, detail > 1 ? 1 : 0);
     b.push().translate(x, y - ry * 0.04, z).scale(r * 0.56, ry * 0.64, r * 0.56).add(core, (lp, _ln, out, d) => {
-      out.copy(dark).multiplyScalar(0.82);
+      out.copy(dark).multiplyScalar(0.94);
       const wy = y - ry * 0.04 + lp.y * ry * 0.64;
       d[0] = wy * wy;
     }).pop();
-    dabCrown(b, rng, x, y, z, r, ry, Math.round(per * (top ? 1.7 : 1)), size, dark, light, 1.0, 0.34);
+    // (the top lobe's leaves are small and lie close: it is a point, not a hat of loose cards)
+    dabCrown(b, rng, x, y, z, r, ry, Math.round(per * (top ? 2.0 : low ? 1.15 : 1)), size * (top ? 0.8 : 1), dark, light, 1.0, top ? 0.2 : 0.34);
   }
   return b.build();
 }
@@ -868,7 +879,7 @@ export class Flora {
           const r = hash2(ix, iz, 83);
           const f = farForest(jx, jz, y) * thin;
           if (f >= 0.45 && r < f * 0.94) {
-            const h = lerp(15, 27, hash2(ix, iz, 84)) * big;
+            const h = lerp(12, 20, hash2(ix, iz, 84)) * big;
             far[sec].push({ x: jx, y: y - 1.4 * big, z: jz, rot: hash2(ix, iz, 85) * 6.28, sx: h * (1 + hash2(ix, iz, 86) * 0.45), sy: h, tilt: (hash2(ix, iz, 87) - 0.5) * 0.08 });
             continue;
           }
@@ -882,7 +893,7 @@ export class Flora {
     };
     const fstep = 9 / Math.sqrt(q.trees);
     ring(lim + 5, 760, 759, fstep, 1);
-    ring(760, 1400, 1150, fstep * 2, 1.5);
+    ring(760, 1400, 1150, fstep * 2, 1.3);
 
     // ---- the Wishing Elm stands alone in the Wolf Meadows, where its ribbons are tied
     const lt = getPoi('lone_tree');
