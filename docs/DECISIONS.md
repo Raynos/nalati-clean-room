@@ -1111,3 +1111,37 @@ line once written. Approaches are named here before their first try.
   to be a smooth animation without leg or muscle or bone deformation."
   Walk 1 (route C) is final. Deformation polish comes first, measured
   (stretch, joint volume, vertex jerk per region), before the other gaits.
+- 2026-12-13 · faces · How the head is built (tools/bodies/head.mjs),
+  for the rider, Marat and the far-bank rider:
+  - The skin is sampled by rays, not level slices: rows look out from
+    the skull's middle over the crown, lean down the face, and turn
+    under the jaw, so the chin, the nose's underside and the crown get
+    rows of their own. The mouth's row is bent onto the parting and cut
+    there: its upper edge goes with the head, its lower with the jaw.
+  - The eye's opening is not carved. The grid's skin is sunk behind the
+    ball there, and a ring of skin on the shut-lid field lies over it;
+    its inner edge is the lash line. A lid shuts by turning that ring
+    about the line through both eyes.
+  - An eye's corners are told in millimetres from its middle and stop
+    where the skin leaves the ball. Told as angles, Marat's inner
+    corners landed on his nose and drew a line across the bridge.
+  - Scalp hair and brow edges are painted as skin kind in hair's colour.
+    Kinds are not blended inside a triangle: skin (0.7) to hair (0.5)
+    would pass through horn (0.6) in the shader's bands.
+  - The scalp under the hair is cut out, to keep a body under 14,000
+    triangles (13,169 to 13,377 now).
+  - The old `face` numbers in LOOKS are gone; a face is a row of FACES
+    in head.mjs. The single `brow` bone is now `browL` and `browR`, and
+    `lidLow`, `cornerL`, `cornerR` are new. V1's eighteen are untouched.
+- 2026-12-13 · faces · The face boards (tools/bodies/faces.mjs,
+  docs/look/faces/) use the talk camera's lens, 30 degrees, for every
+  shot, on the turntable's stage. The talk shot is staged from the talk
+  camera's own numbers; it is not a conversation, because the game has
+  none with the rider or the far-bank rider.
+- 2026-12-13 · faces · A person has a mood (calm, warm, stern, worried)
+  and lids that can be held shut, through the cast (`mood`, `shut`).
+  Nothing in play sets them yet.
+- 2026-12-13 · faces · Not done: the valley's thirteen named people
+  still wear V1's heads and bodies (src/play/people.ts). The three
+  faces do not yet stand beside the references; each note in
+  docs/look/faces/ lists what is still wrong.
