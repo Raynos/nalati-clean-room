@@ -18,10 +18,11 @@ export interface Pickup {
 /** Which quest wants which kind (caches are open to everyone: they hold loot). */
 export const PICKUP_QUEST: Record<string, string | undefined> = {
   lamb: 'sq_lambs',
-  ribbon: 'sq_ribbons',
-  petroglyph: 'sq_petroglyphs',
+  // V1's quests for these are folded into the finds (5.4a, quests-side.ts SIDE_FATES): open to everyone
+  ribbon: undefined,
+  petroglyph: undefined,
   snow_lotus: 'sq_lotus',
-  feather: 'sq_feathers',
+  feather: undefined,
   cache: undefined,
 };
 

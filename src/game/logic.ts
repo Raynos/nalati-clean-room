@@ -11,6 +11,7 @@ import { POIS } from '../world/layout.ts';
 import { DATA, type GameData } from './data/index.ts';
 import { stackOf } from './data/items.ts';
 import { MEDAL_RANK } from './data/activities.ts';
+import { SIDE_FATES, sideOffered } from './data/quests-side.ts';
 import { SAVE_BACKUP_KEY, SAVE_FILE_MARK, SAVE_KEY, type SaveIds, sanitizeProgress } from './saves.ts';
 import {
   type Buff, MAX_LEVEL, XP_TO_NEXT, computeDamageToEnemy, computeDamageToPlayer, deriveStats, gearScore, levelMult,
@@ -683,6 +684,12 @@ export function createLogic(bus: Bus, world: WorldQuery, storage?: StorageLike, 
     // collected goods are handed over at turn-in
     for (const st of q.steps) for (const o of st.objectives) if (o.type === 'collect') remove(o.item, Math.min(o.count, count(o.item)));
     delete S.happenings[q.id];
+    // a kept side quest leaves its result in the valley for a day (5.4a): the chat talks of it, and it holds calls
+    const fate = SIDE_FATES[q.id];
+    if (fate?.keeps) {
+      S.kept[`side:${q.id}`] = fate.keeps;
+      S.keptUntil[`side:${q.id}`] = hoursNow() + 24;
+    }
     grantReward(q.reward);
     bus.emit('quest:done', { quest: q });
     if (q.kind === 'bounty') {
@@ -794,6 +801,8 @@ export function createLogic(bus: Bus, world: WorldQuery, storage?: StorageLike, 
     return q.steps[p.step].objectives.map((o, i) => {
       const n = need(o);
       const have = Math.min(n, p.counts[i] ?? 0);
+      // a kept side quest's lambs are not a count to fill (5.4a): the line is done or not, and the giver says the rest
+      if (o.type === 'pickup' && o.untold) return { text: o.text ?? defaultText(o), have: have >= n ? 1 : 0, need: 1, done: have >= n };
       return { text: o.text ?? defaultText(o), have, need: n, done: have >= n };
     });
   }
@@ -827,6 +836,11 @@ export function createLogic(bus: Bus, world: WorldQuery, storage?: StorageLike, 
     if (Object.keys(S.happenings).length) return false;
     if (h.phases && !h.phases.includes(world.phase())) return false;
     if (questState(h.quest) !== 'available') return false;
+    // a kept side quest's result holds a call while it is kept: the Grey Mother dead, the wolves leave the flock (5.4a)
+    for (const [sid, f] of Object.entries(SIDE_FATES)) {
+      const key = `side:${sid}`;
+      if (f.holds?.includes(h.quest) && key in S.kept && (S.keptUntil[key] ?? -1) >= hoursNow()) return false;
+    }
     S.happenings[h.quest] = h.seconds;
     if (!accept(h.quest)) {
       delete S.happenings[h.quest];
@@ -889,6 +903,8 @@ export function createLogic(bus: Bus, world: WorldQuery, storage?: StorageLike, 
     const out: TalkOption[] = [];
     for (const q of Object.values(QUESTS)) {
       if (q.giver !== npcId || q.kind === 'main' || q.kind === 'happening') continue;
+      // a V1 side quest folded into the board, a race, kokpar or the finds is no longer offered (5.4a)
+      if (q.kind === 'side' && !sideOffered(q.id)) continue;
       if (questState(q.id) === 'available' && q.level <= S.level + 3) out.push({ id: `accept:${q.id}`, label: q.title, kind: 'accept' });
     }
     for (const aid of ACTIVITY_HOSTS[npcId] ?? []) {

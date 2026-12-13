@@ -352,8 +352,9 @@ test('full playthrough: arrival to the Sleeper in Gold', () => {
   done('mq_arrival');
   assert.equal(L.equipped('melee')?.id, 'sabre_iron');
   acceptFrom(r, 'shepherd', 'sq_lambs');
-  acceptFrom(r, 'healer', 'sq_pelts');
-  acceptFrom(r, 'child_aruzhan', 'sq_ribbons');
+  // pelts, ribbons, the race, kokpar, the tusks and the high places are no longer side quests (5.4a): the board's
+  // jobs, the finds, the activities
+  for (const q of ['sq_pelts', 'sq_ribbons']) assert.ok(!talk(r, DATA.quests[q].giver!).options.some((o) => o.id === `accept:${q}`), `${q} folded away`);
 
   // 2. Wolves in the tall grass
   assert.equal(L.marker(), 'q_wolves');
@@ -406,9 +407,9 @@ test('full playthrough: arrival to the Sleeper in Gold', () => {
   talk(r, 'shepherd');
   done('sq_lambs');
   const pelts = L.count('wolf_pelt');
-  talk(r, 'healer');
-  done('sq_pelts');
-  assert.equal(L.count('wolf_pelt'), pelts - 5, 'pelts handed over at turn-in');
+  assert.ok(L.accept('job_pelts'));
+  done('job_pelts');
+  assert.equal(L.count('wolf_pelt'), pelts - 3, 'pelts handed over to the board\'s job');
   talk(r, 'hunter');
   done('mq_bow');
   // a happening at the flock
@@ -429,19 +430,14 @@ test('full playthrough: arrival to the Sleeper in Gold', () => {
   done('mq_courier');
   // side: first race, kokpar, the smith's tusks, the Grey Mother, ribbons
   enter(r, 'race_valley');
-  acceptFrom(r, 'race_steward', 'sq_race');
   activity(r, 'race_valley', 66, 'bronze');
-  done('sq_race');
   enter(r, 'kokpar_field');
-  acceptFrom(r, 'kokpar_master', 'sq_kokpar');
   activity(r, 'kokpar', 3, 'bronze');
-  done('sq_kokpar');
-  acceptFrom(r, 'smith', 'sq_tusks');
+  assert.ok(L.accept('job_tusks'));
   enter(r, 'reed_marsh');
   for (let i = 0; i < 8 && L.count('boar_tusk') < 4; i++) killGroup(r, i % 2 ? 'marsh_tuskers' : 'marsh_boars', 1);
   if (L.count('boar_tusk') < 4) L.add('boar_tusk', 4 - L.count('boar_tusk'));
-  talk(r, 'smith');
-  done('sq_tusks');
+  done('job_tusks');
   const mothers = DATA.spawns.filter((g) => g.enemy === 'grey_mother');
   assert.ok(!mothers.some((g) => L.spawnActive(g)), 'no Grey Mother before her quest: a wolf cull cannot take her from it');
   acceptFrom(r, 'shepherd', 'sq_grey_mother');
@@ -459,7 +455,6 @@ test('full playthrough: arrival to the Sleeper in Gold', () => {
   done('b_kaban');
   pickup(r, 'ribbon', 6);
   r.bus.emit('world:interact', { target: 'ribbon_pole' });
-  done('sq_ribbons');
   killGroup(r, 'wolfroad_raiders', 2, { mounted: true });
 
   // 6. Wings over the Field
@@ -543,7 +538,6 @@ test('full playthrough: arrival to the Sleeper in Gold', () => {
 
   // 9. Tengri's Table, plus the vistas and the White Leopard on the way
   phase(r, 'day');
-  acceptFrom(r, 'eagle_hunter', 'sq_vistas');
   acceptFrom(r, 'eagle_hunter', 'sq_ak_bars');
   enter(r, 'glacier_lake');
   enter(r, 'lotus_ledge');
@@ -567,8 +561,6 @@ test('full playthrough: arrival to the Sleeper in Gold', () => {
   talk(r, 'elder');
   done('mq_storm');
   enter(r, 'eagle_hut');
-  talk(r, 'eagle_hunter');
-  done('sq_vistas');
 
   // 10. The Barrow of the Forty
   enter(r, 'barrow_door');

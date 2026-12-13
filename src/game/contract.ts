@@ -149,7 +149,7 @@ export type Objective =
   | { type: 'kill'; enemy?: string; archetype?: Archetype; tier?: Tier; group?: string; count: number; mounted?: boolean; weaponClass?: WeaponClass; text?: string }
   | { type: 'reach'; poi: string; text?: string; mounted?: boolean }
   | { type: 'collect'; item: string; count: number; text?: string }
-  | { type: 'pickup'; kind: string; count: number; text?: string } // world pickups: 'snow_lotus', 'petroglyph', 'ribbon', 'lamb', 'feather', 'cache'
+  | { type: 'pickup'; kind: string; count: number; text?: string; untold?: boolean } // world pickups: 'snow_lotus', 'petroglyph', 'ribbon', 'lamb', 'feather', 'cache'; untold: the screen keeps no count (5.4a)
   | { type: 'interact'; target: string; text?: string } // presentation-defined interactables
   | { type: 'tame'; text?: string }
   | { type: 'name_horse'; text?: string }

@@ -1359,6 +1359,7 @@ export class Game {
       hour: 0, day: 0, phase: 'day', player: { x: 0, z: 0 }, herd: null, storm: this.weather.cell, call: null,
       kept: (key) => this.logic.kept(key), race: null,
       nearWater: (x, z) => braidDist(x, z) < 30 || streamDist(x, z) < 12,
+      lambs: () => this.director.pickups.filter((p) => p.kind === 'lamb' && p.shown),
     });
     const sky = this.world.sky;
     w.hour = sky.hour;

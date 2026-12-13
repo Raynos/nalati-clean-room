@@ -30,6 +30,9 @@ export const JOBS: QuestDef[] = [
     { type: 'reach', poi: 'herd_range', mounted: true, text: 'The herd counted' }, 'Ride the Running Ground', 'herd_range', 160, 25),
   job('job_boar_hides', 'Hides for Shields', 4, 'mq_horse', 'Two boar hides from the shallows, scraped or not. The smith will scrape them.',
     { type: 'collect', item: 'boar_hide', count: 2, text: 'Boar hides' }, 'Bring two boar hides', 'poplar_grove', 200, 40),
+  // V1's side quest Tusks for the Smith, folded into the pool (5.4a)
+  job('job_tusks', 'Tusks for Handles', 4, 'mq_horse', 'Boar tusk makes the best knife handles. The smith pays for two, yellow or not.',
+    { type: 'collect', item: 'boar_tusk', count: 2, text: 'Boar tusks' }, 'Bring two boar tusks', 'reed_marsh', 220, 45),
   job('job_race_valley', 'Ride for the Camp', 3, 'mq_horse', 'The camp wants to see a rider of its own on the Valley Sprint today. Any medal.',
     { type: 'activity', activity: 'race_valley', medal: 'bronze', text: 'Ride the Valley Sprint' }, 'Ride the Valley Sprint', 'race_valley', 150, 30),
   job('job_silver', 'Earrings Back', 5, 'mq_horse', 'Raiders took a bride\'s silver on the Kings Road. Bring back three pieces of it.',

@@ -11,7 +11,8 @@ export const SIDE_QUESTS: QuestDef[] = [
       { who: 'shepherd', text: 'Pick them up and carry them back. Gently. They will kick, and they will not thank you.' },
     ],
     steps: [
-      { text: 'Find the five lost lambs in the valley', objectives: [{ type: 'pickup', kind: 'lamb', count: 5, text: 'Lambs found' }] },
+      // no count on the screen (5.4a): the horse hears them, the snatch takes them up, and the riders say where one bleats
+      { text: 'Find the lost lambs bleating in the grass', objectives: [{ type: 'pickup', kind: 'lamb', count: 5, text: 'Lambs bleating in the grass', untold: true }] },
       {
         text: 'Bring the lambs back to Marat at the corral', objectives: [{ type: 'talk', npc: 'shepherd' }], marker: 'corral',
         outro: [{ who: 'shepherd', text: 'One, two... five. And not a tooth mark on them. Come to my yurt for supper any night you like.' }],
@@ -234,6 +235,51 @@ export const SIDE_QUESTS: QuestDef[] = [
     reward: { xp: 1300, tenge: 120, items: [{ item: 'honey', count: 2 }] },
   },
 ];
+
+// ------------------------------------------------------------ what became of each (order 5.4a)
+
+/**
+ * V1's thirteen side quests on V2's systems (V2-BUILD 5.4a; the inventory's lines; DECISIONS 0.4a's herder's test:
+ * each becomes valley work a rider already does, with no count to fill).
+ * - kept: told as it was, its count off the screen; done, the valley keeps its result for a day (`side:<id>`, logic
+ *   keep), the chat talks of it, and `holds` keeps those calls from going up while it is kept
+ * - board / race / kokpar / find / gathering: no longer offered; `ref` is what took its place (a job of jobs.ts, an
+ *   activity, a kind of find in placements.ts, taken by anyone, not counted for a quest)
+ * - later: offered as V1 had it until the order in `ref` builds what takes its place
+ */
+export interface SideFate {
+  fate: 'kept' | 'board' | 'race' | 'kokpar' | 'find' | 'gathering' | 'later';
+  /** what took its place, in words */
+  into: string;
+  /** its id: a job, an activity, a kind of find, or the order still to build it */
+  ref: string;
+  /** kept: what the valley keeps for a day when it is done */
+  keeps?: string;
+  /** kept: the calls (happening quest ids) that do not go up while that is kept */
+  holds?: string[];
+}
+
+export const SIDE_FATES: Record<string, SideFate> = {
+  sq_lambs: { fate: 'kept', into: 'kept with its story: the lambs are heard and snatched from the saddle, and the riders say where one bleats', ref: 'sq_lambs', keeps: 'home' },
+  sq_pelts: { fate: 'board', into: 'the board\'s job Pelts for the Smith', ref: 'job_pelts' },
+  sq_ribbons: { fate: 'find', into: 'wish-ribbons, finds anyone may take, from the saddle too (5.9)', ref: 'ribbon' },
+  sq_tusks: { fate: 'board', into: 'the board\'s job Tusks for Handles', ref: 'job_tusks' },
+  sq_grey_mother: { fate: 'kept', into: 'kept with its story: with her dead the pack scatters, and the wolves do not come at the flock for a day', ref: 'sq_grey_mother', keeps: 'dead', holds: ['hap_wolf_raid'] },
+  sq_race: { fate: 'race', into: 'the Valley Sprint, its rivals and your ghost (5.5)', ref: 'race_valley' },
+  sq_kokpar: { fate: 'kokpar', into: 'kokpar\'s two matches and its ranks (5.6)', ref: 'kokpar' },
+  sq_petroglyphs: { fate: 'find', into: 'the petroglyphs, lines of the old song, finds anyone may read (5.9)', ref: 'petroglyph' },
+  sq_caches: { fate: 'later', into: 'The Forty: each hoard put back in its mound', ref: '8.5' },
+  sq_lotus: { fate: 'later', into: 'The Leopard and the Snow: one climb to the snow line', ref: '8.6' },
+  sq_vistas: { fate: 'find', into: 'the five high places, views anyone may stand in (5.9)', ref: 'vista' },
+  sq_feathers: { fate: 'gathering', into: 'eagle feathers, picked from the saddle by anyone (5.9; 5.12a)', ref: 'feather' },
+  sq_ak_bars: { fate: 'later', into: 'The Leopard and the Snow: one climb to the snow line', ref: '8.6' },
+};
+
+/** Whether a giver still offers a side quest: kept ones, and those whose order is still to come. */
+export const sideOffered = (id: string): boolean => {
+  const f = SIDE_FATES[id];
+  return !f || f.fate === 'kept' || f.fate === 'later';
+};
 
 // ------------------------------------------------------------ bounty board
 

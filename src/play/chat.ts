@@ -58,6 +58,8 @@ export interface ChatWorld {
   race: RaceDone | null;
   /** water by this place (the river, the stream, the watering) */
   nearWater(x: number, z: number): boolean;
+  /** Marat's lost lambs still out in the grass (5.4a; the director's lamb finds shown: none unless his quest wants them) */
+  lambs?(): ReadonlyArray<{ x: number; z: number }>;
 }
 
 export interface ChatLine {
@@ -146,6 +148,34 @@ function keptCall(w: ChatWorld): { id: string; text: string } | null {
   return null;
 }
 
+/** The lost lamb nearest a rider, and the named place it bleats near (5.4a), or null. */
+function lambOut(w: ChatWorld, who: RiderNow): { place: string } | null {
+  let best: { x: number; z: number } | null = null;
+  let bd = Infinity;
+  for (const l of w.lambs?.() ?? []) {
+    const d = dist(l, who);
+    if (d < bd) {
+      bd = d;
+      best = l;
+    }
+  }
+  const at = best && placeNear(best.x, best.z);
+  return at ? { place: at.name } : null;
+}
+
+/** What a kept side quest left behind (logic.kept `side:<id>`, quests-side.ts SIDE_FATES), in the riders' words. */
+export const SIDE_KEPT: Record<string, Record<string, string>> = {
+  sq_lambs: { home: 'Marat has all his lambs in, and not a tooth mark on them.' },
+  sq_grey_mother: { dead: 'The Grey Mother is dead. Her pack is squabbling in the west and lets the flock be.' },
+};
+function keptSide(w: ChatWorld): string | null {
+  for (const [id, words] of Object.entries(SIDE_KEPT)) {
+    const k = w.kept(`side:${id}`);
+    if (k && words[k]) return words[k];
+  }
+  return null;
+}
+
 const raceHour = (who: RiderNow): number | null => (who.def.race === null ? null : DAY.race[who.def.race]);
 const HOUR_WORD: Record<number, string> = { 11: 'eleven', 15: 'three' };
 
@@ -189,6 +219,16 @@ export const CHAT_LINES: ChatLine[] = [
     id: 'call-kept',
     when: (w) => !!keptCall(w),
     say: (w) => keptCall(w)!.text,
+  },
+  {
+    id: 'lamb-out',
+    when: (w, who) => !!lambOut(w, who),
+    say: (w, who) => `One of Marat's lambs is bleating out near ${lambOut(w, who)!.place}.`,
+  },
+  {
+    id: 'side-kept',
+    when: (w) => !!keptSide(w),
+    say: (w) => keptSide(w)!,
   },
   {
     id: 'herd',

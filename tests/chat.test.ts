@@ -15,7 +15,7 @@ import { readFileSync } from 'node:fs';
 import { GESTURES, RIDERS } from '../src/game/data/riders.ts';
 import {
   ANSWER_CLAIM, CALL_IDS, CALL_KEPT, CALL_UP, CHAT_AGAIN, CHAT_GAP, CHAT_GAP_URGENT, CHAT_LINES, CHAT_REACH, Chat, HERD_NEAR, PLAIN_ANSWER,
-  STORM_SEEN, answerLine, compass, lineFor, placeNear, raceDone, type ChatWorld,
+  SIDE_KEPT, STORM_SEEN, answerLine, compass, lineFor, placeNear, raceDone, type ChatWorld,
 } from '../src/play/chat.ts';
 import { Calls, SIGN_RANGE } from '../src/play/calls.ts';
 import type { RiderNow } from '../src/play/valley-riders.ts';
@@ -163,8 +163,30 @@ test('the hour: dawn, dusk away from the fire, and the fire', () => {
   assert.ok(!LINE.dawn.when(quiet(), rider('ermek')) && !LINE.dusk.when(quiet(), rider('ermek')));
 });
 
+test('a lost lamb is talked of by the place it bleats near, only while one is out; a kept side quest, for its day', () => {
+  const who = rider('serik', { x: 60, z: 110 });
+  const corral = POIS.find((p) => p.id === 'corral')!;
+  const lamb = quiet({ lambs: () => [{ x: corral.x + 3, z: corral.z }] });
+  assert.equal(said(lamb, who)?.id, 'lamb-out');
+  assert.ok(/^One of Marat's lambs is bleating out near .+\.$/.test(said(lamb, who)!.text));
+  assert.ok(!LINE['lamb-out'].when(quiet({ lambs: () => [] }), who), 'none out');
+  assert.ok(!LINE['lamb-out'].when(quiet(), who), 'no lambs handed in');
+  // a lamb far from any named place: nobody can say where
+  assert.ok(!LINE['lamb-out'].when(quiet({ lambs: () => [{ x: 5000, z: 5000 }] }), who));
+  const lines: string[] = [said(lamb, who)!.text];
+  for (const [id, words] of Object.entries(SIDE_KEPT)) {
+    for (const [value, text] of Object.entries(words)) {
+      assert.deepEqual(said(quiet({}, { [`side:${id}`]: value }), who), { id: 'side-kept', text });
+      assert.ok(!LINE['side-kept'].when(quiet({}, { [`side:${id}`]: 'something else' }), who));
+      lines.push(text);
+    }
+  }
+  assert.ok(!LINE['side-kept'].when(quiet(), who));
+  return lines.join(' / ');
+});
+
 test('every line has its test above', () => {
-  const tested = ['call-up', 'storm-here', 'storm-coming', 'race-beaten', 'race-won', 'call-kept', 'herd', 'my-race', 'dawn', 'dusk', 'fire'];
+  const tested = ['call-up', 'storm-here', 'storm-coming', 'race-beaten', 'race-won', 'call-kept', 'lamb-out', 'side-kept', 'herd', 'my-race', 'dawn', 'dusk', 'fire'];
   assert.deepEqual(CHAT_LINES.map((l) => l.id).sort(), [...tested].sort());
   return `${CHAT_LINES.length} lines`;
 });
