@@ -57,13 +57,22 @@ export function makeDabTexture(size = 256): THREE.DataTexture {
       }
     return [ra, rb, Math.min(1, (f2 - f1) * 3.2)];
   };
+  // smooth noise that repeats with the tile: what bends a dab's sides
+  const wob = (u: number, v: number, period: number, seed: number): number => {
+    const x = u * period, y = v * period;
+    const xi = Math.floor(x), yi = Math.floor(y);
+    const fx = x - xi, fy = y - yi;
+    const sx = fx * fx * (3 - 2 * fx), sy = fy * fy * (3 - 2 * fy);
+    const h = (a: number, b: number): number => dabHash(((a % period) + period) % period, ((b % period) + period) % period, seed);
+    return (h(xi, yi) * (1 - sx) + h(xi + 1, yi) * sx) * (1 - sy) + (h(xi, yi + 1) * (1 - sx) + h(xi + 1, yi + 1) * sx) * sy;
+  };
   for (let j = 0; j < size; j++)
     for (let i = 0; i < size; i++) {
       // a dab's sides wander: the place is bent a little before the cells are looked up
       const u0 = (i + 0.5) / size;
       const v0 = (j + 0.5) / size;
-      const bu = Math.sin(v0 * Math.PI * 2 * 5 + Math.sin(u0 * Math.PI * 2 * 3) * 1.3) * 0.006;
-      const bv = Math.sin(u0 * Math.PI * 2 * 7 + Math.sin(v0 * Math.PI * 2 * 4) * 1.7) * 0.005;
+      const bu = (wob(u0, v0, 6, 21) - 0.5) * 0.05 + (wob(u0, v0, 19, 22) - 0.5) * 0.014;
+      const bv = (wob(u0, v0, 9, 23) - 0.5) * 0.022 + (wob(u0, v0, 27, 24) - 0.5) * 0.008;
       const [ra, rb, edge] = cellAt(u0 + bu, v0 + bv, DAB_U, DAB_V, 3);
       const [rc] = cellAt(u0 + bv, v0 + bu, DAB_R, DAB_R, 11);
       const o = (j * size + i) * 4;
@@ -81,7 +90,7 @@ export function makeDabTexture(size = 256): THREE.DataTexture {
   t.needsUpdate = true;
   return t;
 }
-const DAB_U = 11;
+const DAB_U = 8;
 const DAB_V = 24;
 const DAB_R = 18;
 
@@ -116,7 +125,7 @@ vec4 hDabAt(vec2 p, vec2 dir, float w) {
   vec2 oB = fract(vec2((a + 1.0) * 0.37, (a + 1.0) * 0.71));
   vec4 A = textureGrad(uDabTex, q / tile + oA, gx / tile, gy / tile);
   vec4 B = textureGrad(uDabTex, q / (tile * 2.0) + oB, gx / (tile * 2.0), gy / (tile * 2.0));
-  return f > 0.2 + 0.6 * fract(B.r * 5.3 + B.g * 3.1) ? B : A;
+  return f > 0.2 + 0.6 * B.g ? B : A;
 }
 `;
 
@@ -190,9 +199,23 @@ void main() {
   gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.0);
 }`;
 
+/** The pressed grass, as the grass's vertex shader and the ground's fragment read it. */
+const PRESS_GLSL = /* glsl */ `
+uniform sampler2D uPressTex;
+uniform vec4 uPress;
+// xy: the way the thing that pressed the grass here was going; z: how far it is pressed, 0..1
+vec3 pressAt(vec2 xz) {
+  vec4 pr = texture2D(uPressTex, xz * uPress.z);
+  vec2 off = abs(xz - uPress.xy);
+  float k = pr.b * (1.0 - smoothstep(uPress.w - 4.0, uPress.w, max(off.x, off.y)));
+  return vec3(pr.rg * 2.0 - 1.0, k * k * (3.0 - 2.0 * k));
+}
+`;
+
 /** The ground's colours as flat shapes: V1's own palette (src/world/terrain.ts), none of its dressing finer than the mark. */
 const GROUND = /* glsl */ `
 uniform float uGrassRange;
+${PRESS_GLSL}
 vec3 handGround(vec2 xz, float y, vec3 N, float dist, float rnd, out float wrap, out float ao, out float grassK) {
   // a seam between two grounds wanders a stroke wide: each dab reads the maps a little to its own side
   vec2 uv = worldUv(xz + (hDab.rg - 0.5) * hDabW * 1.1);
@@ -209,8 +232,9 @@ vec3 handGround(vec2 xz, float y, vec3 N, float dist, float rnd, out float wrap,
   // two greens a swath
   vec3 grass = grassColor(xz, q2, q3, mix(0.22, 0.78, HQ(0.5, nBlotch + (rnd - 0.5) * 0.1)));
   float far = smoothstep(uGrassRange * 0.6, uGrassRange, dist);
-  // under the blades the hollow; past them the canopy itself
-  vec3 col = grass * mix(0.74, 1.0, far);
+  // under the blades the hollow; past them the canopy itself. Where the grass was trodden it lies flat and shows
+  // its side to the sky: a road of the lit value behind a flock
+  vec3 col = grass * mix(vec3(0.42, 0.56, 0.6), vec3(1.0), max(far, pressAt(xz).z * 0.8));
   // flowers in drifts: flat patches
   float fl = HQ(0.56, m2.g * 0.62 + hN(xz, 0.05).g * 0.5) * step(0.08, m2.g);
   vec3 flCol = mix(hex(250., 208., 62.), hex(168., 104., 214.), step(0.5, m3.g));
@@ -242,12 +266,12 @@ vec3 handGround(vec2 xz, float y, vec3 N, float dist, float rnd, out float wrap,
     // laid in strokes: each dab is the mass's dark, its middle or its light, and never far from it. Bare ground
     // carries more of it than grass, which has its blades; snow carries none
     float tone = step(0.7, hDab.r) - step(hDab.r, 0.26);
-    col *= 1.0 + tone * mix(0.055, 0.1, bare) * (1.0 - snowW);
-    // river stones: rounder dabs, a few of them dark and damp
+    col *= 1.0 + tone * mix(0.055, 0.085, bare) * (1.0 - snowW);
+    // a second, rounder dab laid over the first, so no dab's whole outline is ever seen; on the river's stones it
+    // is the stones themselves, a few of them dark and damp
     float peb = hDab.a;
-    col *= 1.0 + (step(0.62, peb) * 0.07 - step(peb, 0.2) * 0.12) * gravW * (1.0 - snowW);
-    // a thread of the underpaint between two dabs
-    col *= 1.0 - (1.0 - smoothstep(0.0, 0.3, hDab.b)) * 0.07 * mix(0.5, 1.0, bare);
+    col *= 1.0 + (step(0.6, peb) - step(peb, 0.24)) * mix(0.03, 0.05, bare) * (1.0 - snowW);
+    col *= 1.0 - step(peb, 0.1) * 0.12 * gravW * (1.0 - snowW);
   }
   col *= 1.0 - uWeather.x * 0.3 * bare;
   wrap = mix(0.55, 0.12, max(rockW, max(dirtW * 0.7, gravW * 0.6)));
@@ -415,6 +439,29 @@ export const HAND_QUAD_FRAG = HAND
 
 // ---------------------------------------------------------------- grass (grass.ts)
 
+/** Before the grass vertex shader's main. */
+export const HAND_GRASS_PARS = on(PRESS_GLSL);
+
+/**
+ * In the grass vertex shader once the wind's lean is worked out and before the feet part it: a clump takes the wind
+ * as one, and grass that was trodden lies the way the thing that trod it went.
+ */
+export const HAND_GRASS_SHAPE = on(/* glsl */ `
+  {
+    // the clump's own lean (r2 is the clump's number), each blade splayed a little from it, and the wind over both:
+    // a gust lays the whole clump over, so the front is a wave you can watch cross the grass
+    vec2 cl = vec2(cos(r2 * 43.0), sin(r2 * 43.0));
+    bend = uWind.xy * ((0.3 + gust * 1.1) * level + flutter * 0.06 * level) + cl * 0.2 + rnd * (0.2 + r1 * 0.22);
+    // its blades are not one height
+    hgt *= 0.72 + fract(r1 * 9.7) * 0.5;
+    // drawn wider than life, and wider with distance: far off a clump is one mark
+    wid *= 1.0 + dist * 0.022;
+    vec3 pr = pressAt(xz);
+    hgt *= 1.0 - pr.z * 0.5;
+    bend = mix(bend, pr.xy * 1.5 + cl * 0.45, pr.z);
+  }
+`);
+
 /** After the blade's colours are set in the grass vertex shader: colour by the clump and the swath, never the blade. */
 export const HAND_GRASS_VERT = on(/* glsl */ `
   {
@@ -422,11 +469,13 @@ export const HAND_GRASS_VERT = on(/* glsl */ `
     vec4 q2 = vec4(step(0.5, m2.r), m2.g, 0.6 * step(0.3, m2.b), step(0.5, m2.a));
     vec4 q3 = vec4(step(0.5, m3.r), step(0.55, m3.g), step(0.5, m3.b), m3.a);
     vec3 hbase = grassColor(xz, q2, q3, mix(0.22, 0.78, step(0.5, hb)));
-    // a clump shares its colour (r2 is the clump's own number under a hand)
-    hbase *= 0.93 + r2 * 0.14;
+    // a clump shares its colour (r2 is the clump's own number)
+    hbase *= 0.8 + r2 * 0.36;
     if (kind < 0.5) {
       vCol = hbase;
-      vTip = mix(hbase * 1.34 + vec3(0.02, 0.025, 0.0), hex(226., 208., 120.), q2.r * 0.3);
+      vTip = mix(hbase * vec3(1.62, 1.5, 1.1) + vec3(0.03, 0.035, 0.0), hex(226., 208., 120.), q2.r * 0.3);
+      // where the hollow ends and where the crest begins, up the blade: the clump's own, so no line runs through a swath
+      vFl = vec3(0.2 + fract(r2 * 7.3) * 0.22, 0.56 + fract(r2 * 3.7) * 0.26, 0.0);
     }
     // the sun on the blade is lit or it is not
     lit = step(0.52 + (r2 - 0.5) * 0.08, ndl);
@@ -435,12 +484,12 @@ export const HAND_GRASS_VERT = on(/* glsl */ `
   }
 `);
 
-/** The grass fragment's colour under a hand: three flat values up the blade. */
+/** The grass fragment's colour: three flat values up the blade. */
 export const HAND_GRASS_FRAG = on(/* glsl */ `
   {
     // hollow at the root, grass on the blade, light on the crest; a gust is a band of the light value
-    float crest = mix(0.84, 0.46, vInfo.w);
-    vec3 halb = t < 0.24 ? vCol * 0.62 : (t < crest ? vCol : vTip);
+    float crest = vFl.y - 0.34 * vInfo.w;
+    vec3 halb = t < vFl.x ? vCol * vec3(0.4, 0.54, 0.58) : (t < crest ? vCol : vTip);
     if (vFl.z > 0.5) halb = alb;
     float hsh = step(0.5, sh) * vInfo.z;
     vec3 hamb = mix(uAmbGround, uAmbSky, 0.85);
@@ -463,6 +512,8 @@ export interface HandLod {
   clump: [number, number];
   /** half the clump's width at the root, metres (the ring's own rule without it) */
   spread?: number;
+  /** tiles each side of the lens (3 without it) */
+  span?: number;
 }
 
 /**
@@ -474,8 +525,8 @@ export function handGrass(): { lods: HandLod[]; range: number } | null {
   return {
     range: 60,
     lods: [
-      { tile: 4, density: 46, segs: 2, width: 0.02, fadeIn: [-2, -1], fadeOut: [4, 6], flowers: 2.2, clump: [3, 5] },
-      { tile: 20, density: 10, segs: 1, width: 0.055, fadeIn: [3.5, 6], fadeOut: [48, 60], flowers: 0.5, clump: [3, 4], spread: 0.1 },
+      { tile: 4, density: 90, segs: 3, width: 0.017, fadeIn: [-2, -1], fadeOut: [7, 11], flowers: 2.2, clump: [6, 10], spread: 0.13 },
+      { tile: 10, span: 6, density: 14, segs: 2, width: 0.036, fadeIn: [6, 10.5], fadeOut: [44, 60], flowers: 0.5, clump: [4, 7], spread: 0.2 },
     ],
   };
 }

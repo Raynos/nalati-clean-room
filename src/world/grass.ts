@@ -7,7 +7,7 @@
 
 import * as THREE from 'three';
 import { GLSL_COMMON, GLSL_GROUND, GLSL_HEIGHT, globalUniforms } from '../gfx/globals.ts';
-import { HAND_GRASS_FRAG, HAND_GRASS_VERT, handGrass } from '../gfx/hand.ts';
+import { HAND_GRASS_FRAG, HAND_GRASS_PARS, HAND_GRASS_SHAPE, HAND_GRASS_VERT, handGrass } from '../gfx/hand.ts';
 import { makeRng } from '../core/math.ts';
 import type { Quality } from '../core/engine.ts';
 import type { Zone } from './layout.ts';
@@ -23,6 +23,8 @@ interface Lod {
   /** Under a hand (src/gfx/hand.ts): blades to a clump, least and most, and the clump shares one random number. */
   clump?: [number, number];
   spread?: number;
+  /** tiles each side of the lens (3 without it) */
+  span?: number;
 }
 
 const VERT = /* glsl */ `
@@ -47,7 +49,7 @@ varying vec3 vWorld;
 varying vec3 vFl;       // flower head: the corner (-1..1) and 1 + a random turn; 0 on a blade
 
 mat2 rot(float a) { float c = cos(a), s = sin(a); return mat2(c, -s, s, c); }
-
+${HAND_GRASS_PARS}
 void main() {
   vec2 xz = aTile.xy + aBlade.xy;
   float r1 = aBlade.z;
@@ -111,7 +113,7 @@ void main() {
   float flutter = sin(uTime * (2.6 + r1 * 2.4) + r1 * 37.0 + xz.x * 0.7) * 0.5 + 0.5;
   float lean = (0.1 + gust * 0.62 + flutter * 0.09) * level + r2 * 0.12;
   vec2 bend = uWind.xy * lean + rnd * 0.12;
-
+${HAND_GRASS_SHAPE}
   // things walking through push the grass aside and press it down
   float press = 0.0;
   for (int i = 0; i < 4; i++) {
@@ -323,7 +325,7 @@ export class Grass {
     ];
     lods.forEach((lod, i) => {
       const geo = buildTileGeometry(lod, q.grass, 100 + i);
-      const span = 3;
+      const span = lod.span ?? 3;
       const count = (span * 2 + 1) * (span * 2 + 1);
       const attr = new THREE.InstancedBufferAttribute(new Float32Array(count * 3), 3);
       attr.setUsage(THREE.DynamicDrawUsage);
