@@ -109,7 +109,7 @@ void main() {
     float ey = sy / (sy > 0.0 ? uEyeOpen.z : uEyeOpen.w);
     float d = length(vec2(ex * 0.9, ey));
     float near = step(abs(sy), 0.02) * step(0.045, hp.z);
-    socket = mix(1.0, mix(1.0, 0.3, smoothstep(0.3, 1.05, d)) * mix(1.0, 0.62, smoothstep(-0.2, 0.95, ey)), near);
+    socket = mix(1.0, mix(1.0, 0.3, smoothstep(0.3, 1.05, d)) * mix(1.0, 0.5, smoothstep(-0.3, 0.9, ey)), near);
   }
 #endif
 
@@ -160,9 +160,15 @@ void main() {
   vec3 Np = normalize(mix(N, vec3(N.x * 0.5, abs(N.y) * 0.6 + 0.55, N.z * 0.5), soft * 0.8));
   float ndl = dot(Np, uSunDir);
   float lit = smoothstep(-0.2, 0.44, ndl) * shadow;
+  // the lids keep the sun off the ball's edges too
+  lit *= mix(1.0, socket, 0.85);
   float up = Np.y * 0.5 + 0.5;
   vec3 amb = mix(uAmbGround, uAmbSky, up) * mix(0.6, 1.0, smoothstep(-0.9, 0.15, Np.y));
   amb += uSunColor * 0.06 * (1.0 - up) * shadow;
+#if FIG_KIND == SKIN
+  // what faces down on him is lit by his own coat and the ground in the sun, not by the sky: warm, not blue
+  amb = mix(amb, amb * 0.5 + uSunColor * vec3(0.055, 0.04, 0.03) * cloudShadow(vWorld), smoothstep(0.3, -0.4, Np.y) * 0.9);
+#endif
   amb *= ao * socket;
   vec3 col = alb * (amb + uSunColor * lit * mix(1.0, ao, 0.5));
   float join = smoothstep(-0.25, 0.1, ndl) * (1.0 - smoothstep(0.1, 0.5, ndl));
@@ -174,7 +180,8 @@ void main() {
   float sheen = mix(0.3, 0.12, soft);
   // (cards and fur shells have no edge of their own to catch a rim)
   col += alb * uSunColor * rim * sheen * (0.25 + back) * shadow * ao * (1.0 - isHair);
-  col += uAmbSky * rim * 0.2 * (1.0 - lit) * ao * socket * (1.0 - isHair);
+  // (on skin the edge found in shade is his own warm, not the sky's blue: the line under a jaw)
+  col += mix(uAmbSky, alb * uSunColor * 0.5, isSkin) * rim * 0.2 * (1.0 - lit) * ao * socket * (1.0 - isHair);
   float gloss = 0.05 + isEye * 0.3 + isSkin * 0.02 - soft * 0.05 + (1.0 - rough) * mix(0.42, 0.06, isSkin) * (1.0 - isEye) * smoothstep(0.9, 0.6, rough) + uWeather.x * 0.3;
   vec3 H = normalize(V + uSunDir);
   float sp = pow(saturate(dot(N, H)), mix(24.0, 180.0, gloss));

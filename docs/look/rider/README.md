@@ -8,7 +8,7 @@ the first port; the room keeps improving him and ports again.
 
 ![the rider in the game](board.jpg)
 
-The board, top to bottom: on foot at 2.6 m (turned on the spot, and two moments
+The board (after the face pass below), top to bottom: on foot at 2.6 m (turned on the spot, and two moments
 of a walk); in the saddle of the lent mare at 3.6 m (standing and walking); the
 talk camera's shot of him; his head at 0.8 m through the talk camera's lens.
 All shot in the game on the turntable's stage (10:30, clear sky), from a build
@@ -48,14 +48,31 @@ game must know in `asset.extras.body`, and the maps as WebP.
 `node tools/bodies/make.mjs` with no names leaves him be; naming `rider`
 writes the old body built in code over him.
 
+## The face pass (2026-12-13, one pass)
+
+![his moods](moods.jpg)
+
+- The mouth: the lower lip rolls out over a shelf with the chin's pad under
+  the groove, the upper lip has its middle, the corners sit in a pit, and
+  the upper lip has its groove and ridges.
+- The lids are thicker and keep the sun as well as the sky off the ball's
+  edges, so the eye sits in its socket front-on.
+- A fold runs from the nose's wing toward the mouth's corner, a trough under
+  the eye, and the two sides of his face differ a little (a brow, the lean
+  of the nose, a corner of the mouth, the jaw).
+- Skin that faces down takes warm light from his coat and the ground in
+  place of the sky's fill, and the edge found in shade on skin is his own
+  warm: the blue under the jaw is gone.
+- Under the jaw the floor of the mouth runs back to the throat, so the jaw
+  to the neck is a turn. A shadow still lies under the jaw in front light.
+- Smile and speech are still by bones (the game's reader has no shape keys).
+
 ## Known gaps (2026-12-13)
 
-- The room's own verdict on round 6: closer, not yet beside the references
-  at 2 m. Front-on the face is too smooth, the shade under the jaw goes
-  blue in the game's sky fill, and the coat's folds are slight.
-- Following the player (`Cast.person(..., { follow })`) he walks and swings
-  as the player does, and was looked at so. Not looked at: a weapon in his
-  fist (the fresh save has none; the game hangs it from the followed
-  figure's own hand joint, which is where his hand is).
+- He is the everyday player (`src/main.ts` asks the cast to wear him), with
+  his sabre, bow and quiver on him. A bought coat still does not change
+  him: the coat check stays an expected red.
+- Front-on in flat light the face is still smooth; lids shut show a dark
+  band of lash roots; the nostrils read heavy.
 - One level of detail is ported. The room has a 13,772 and a 6,135 triangle
   level for anyone else who wears his build.
