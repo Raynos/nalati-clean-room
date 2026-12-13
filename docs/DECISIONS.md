@@ -1952,3 +1952,72 @@ line once written. Approaches are named here before their first try.
   - The ford's own stones and a plunge pool's churn under the fall
     (the fall's sheet is unchanged in shape).
   - Moving the mirror's march to the ground's water-distance map.
+- 2026-12-13 · people 7 · The rider's face pass (docs/REMASTER-ZONE.md,
+  item 7), on the road Jake named: real proportions, painted finish,
+  strong light. The board is docs/look/rider/face.jpg: 1 m through the
+  talk camera's lens, the sun at his side and behind him, 3 m on the
+  phone's frame, and the Pine Hollow hunter's face beside his.
+
+  Taken from Pine Hollow (docs/LOOK.md 7.1 to 7.12, src/chars/head.ts
+  and material.ts; the same owner, a sibling room). Techniques and
+  measured values only, no code and no mesh:
+  - skin brought toward its own rose-grey, so the warmth comes from the
+    light and not from the paint (Pine Hollow 34 %; here 30 %);
+  - shade in skin is red, never grey: its painted shadows' colour, here
+    the tint the baked occlusion takes in the shader;
+  - painted nostrils, a dark lash line at the lid's edge, lips that end
+    at the corners, cheeks and nose ruddier, the forehead paler;
+  - the eye: whites held well under white, a dark iris, a small hard
+    glint toward the sun, the lid's shade on the top of the ball;
+  - its measured proportions as a check on the sculpt: eyes one eye
+    width apart, the eye's half width and lid heights, the mouth's
+    place and width.
+  The room's own sculpt is kept (a numpy field under a quad cage); Pine
+  Hollow's per-vertex region masks became texture paint in the bake.
+
+  The figure material (src/actors/figure-material.ts) is on the one
+  light (src/gfx/light.ts): it fills a Surface from its maps and calls
+  lightSurface. Skin 0.35 wrap and 0.1 sheen, cloth 0.2 and 0.1, hair
+  0.3 and 0.15, roughness and occlusion from the maps. After the light
+  come a person's own terms: red in skin's occlusion, the red join at
+  the edge of the key (a band of lightKey), the sun through an ear
+  (red; the light's own thin term is a leaf's yellow, so skin leaves
+  `thin` at 0), a wide rim against the sun, a strand's highlight, and
+  the cornea's glint scaled by lightKey. moonRim stays.
+
+  Three things the figure does against the light's defaults, each in a
+  comment there, for the look lane to take into the light or refuse:
+  - skin, hair and the eye turn 80 % of the light's sky edge into an
+    edge of their own colour. On a face the sky edge is a blue line
+    under the nose, at the mouth's corners and along the jaw, and it
+    turns a black braid violet;
+  - hair's roughness is held at 0.72 or more, or black hair mirrors the
+    sky;
+  - skin takes a warm bounce of its own on what faces down (his coat
+    and chest in the sun), or the nose's underside is the dark smudge
+    Jake named.
+
+  The shut lid: one bone turns the lid, and the skin from its edge up
+  into the fold under the brow is drawn out over the ball. That skin
+  carried the fold's baked shade and down-turned normal, so a shut eye
+  was a dark lens. The bake now marks that skin (a half in the map's
+  thin channel) and the shader, told how far the lid is down (`uLid`,
+  from figure.ts), lets go of the baked shade and takes the normal of
+  the ball beneath. The lining under the lid's edge is painted dark,
+  and is the lash line of the open eye.
+
+  At play distance the eye is darkened (the cornea's reflections fade
+  out between 1.4 and 3 m, the ball goes to 60 %), because an eye a few
+  pixels wide must read as the dark of its iris and lashes.
+
+  Marat, the far-bank rider and the valley's people come onto the one
+  light when their mapped bodies land (the people pass): every mapped
+  body is drawn by this material. The bodies built in code keep the
+  body material until then.
+
+  The coat check: a bought coat is on the rider's body (the cloth's
+  colour map painted for that coat, SkinBody.wear), and the check reads
+  the map's file as well as vertex colours. It passes on a build of
+  c9b7ca8; tools/gate/expected-red.json still lists it (the lead's
+  file). A fresh save starts in the white felt coat, so the everyday
+  rider is white until he buys the blue.
