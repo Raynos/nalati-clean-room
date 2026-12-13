@@ -5,7 +5,7 @@
 // Each has a body of their own, built in Blender by script (public/bodies/,
 // docs/look/people/README.md): it is fetched when you come within 36 m, wears
 // the V1 figure joint for joint (so the habits, the turn to you and the talk
-// are the game's own), and is let go again past 190 m. Until it is read, and
+// are the game's own), and is let go again past 70 m. Until it is read, and
 // if it cannot be, V1's figure is drawn.
 
 import * as THREE from 'three';
@@ -45,7 +45,10 @@ export const BODY_OF: Record<string, string> = {
   eagle_hunter: 'berkutchi',
 };
 const FETCH_WITHIN = 36;
-const LET_GO_PAST = 190;
+const LET_GO_PAST = 70;
+// (a body's maps are about 26 MB on the card: at most this many are held at once, fewer on a phone. docs/FEEL.md,
+// the load budget)
+const MOST_HELD = 5, MOST_HELD_PHONE = 3;
 const _look = { x: 0, y: 0, z: 0 };
 
 const HABITS: Record<string, LoopPose> = { smith: 'hammer', bard: 'sit', healer: 'stir', child: 'idle', elder: 'idle', steward: 'guard', kokpar: 'guard' };
@@ -147,6 +150,9 @@ export class People {
     const talking = this.director.dialogue?.npc ?? null;
     for (const t of this.tags) this.tagPool.push(t);
     this.tags.length = 0;
+    let held = 0;
+    for (const p of this.list) if (p.body || p.asked) held++;
+    const most = this.engine.quality.tier === 'phone' ? MOST_HELD_PHONE : MOST_HELD;
     for (const p of this.list) {
       const dc = Math.hypot(p.x - cam.x, p.z - cam.z);
       const show = dc < 150;
@@ -157,7 +163,7 @@ export class People {
       }
       const wears = BODY_OF[p.id];
       if (wears) {
-        if (!p.asked && !this.fetching && dc < FETCH_WITHIN) void this.dress(p, wears);
+        if (!p.asked && !this.fetching && held < most && dc < FETCH_WITHIN) void this.dress(p, wears);
         else if (p.body && dc > LET_GO_PAST) void this.undress(p, wears);
       }
       if (!show) continue;

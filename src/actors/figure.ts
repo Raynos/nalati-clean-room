@@ -264,6 +264,12 @@ export class Figure extends SkinBody {
     for (const m of this.materials) if (m.uniforms.uGlow) (m.uniforms.uGlow.value as THREE.Color).set(hex).multiplyScalar(1.6);
   }
 
+  /** A spirit's body: his skin, hair and eyes take this colour, by their own light and dark (the cloth has its own map). */
+  spirit(hex: number): void {
+    const c = _col.set(hex);
+    for (const m of this.materials) if (m.uniforms.uSpirit) (m.uniforms.uSpirit.value as THREE.Vector4).set(c.r, c.g, c.b, 0.85);
+  }
+
   /** He was moved as one piece (a turntable, a cut): no stride is owed for it. */
   warp(): void {
     this.lastX = NaN;
@@ -547,6 +553,7 @@ export class Figure extends SkinBody {
   }
 }
 const _eul = new THREE.Euler();
+const _col = new THREE.Color();
 const _m = new THREE.Matrix4();
 
 /** A person of order 2.9 by name: public/bodies/<name>.glb. */
@@ -557,15 +564,16 @@ export async function loadFigure(name: string, engine: Engine | null, coat?: Bod
 /**
  * Put a built body on a V1 figure the game already moves (a raider, a rival rider): its file is fetched, the body
  * is added to `parent` and follows him joint for joint, and his own mesh is hidden. `look`: the cloth it wears, if
- * its file has a map for it (SkinBody.wear). `glow`: the fire in his eyes, for the dead. `alive` is asked once the file is read: false, and no body is made
+ * its file has a map for it (SkinBody.wear). `glow`: the fire in his eyes, for the dead. `spirit`: the colour of a ghost's skin. `alive` is asked once the file is read: false, and no body is made
  * (he left the game meanwhile). Answers the body, or null if there is none: V1's figure stays. Whoever asked poses
  * it every frame after the figure's own animator, and disposes it with him.
  */
-export async function dress(human: Human, name: string, engine: Engine | null, parent: THREE.Object3D, o: { seed?: number; look?: string; glow?: number; alive?: () => boolean } = {}): Promise<Figure | null> {
+export async function dress(human: Human, name: string, engine: Engine | null, parent: THREE.Object3D, o: { seed?: number; look?: string; glow?: number; spirit?: number; alive?: () => boolean } = {}): Promise<Figure | null> {
   try {
     const body = await loadFigure(name, engine, undefined, o.seed ?? 0);
     if (o.look) await body.wear(o.look).catch(() => false);
     if (o.glow !== undefined) body.glow(o.glow);
+    if (o.spirit !== undefined) body.spirit(o.spirit);
     if (o.alive && !o.alive()) {
       body.dispose();
       return null;

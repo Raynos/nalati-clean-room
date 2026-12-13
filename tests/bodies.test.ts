@@ -131,7 +131,7 @@ const person = (name: string): BodyFile => {
 // fights (src/play/actorviews.ts, BUILT_BODY): each has a body, and it can be walked
 {
   const said: string[] = [];
-  for (const name of [...new Set([...Object.values(BODY_OF), 'racer', 'raider', 'raider-hood', 'raider-helm', 'wight', 'ghost', 'guardian', 'khan'])].sort()) {
+  for (const name of [...new Set([...Object.values(BODY_OF), 'racer', 'raider', 'raider-hood', 'raider-helm', 'wight', 'khan'])].sort()) {
     const file = person(name);
     const body = new Figure(file, null);
     let z = 0;

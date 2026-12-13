@@ -55,6 +55,8 @@ uniform vec4 uTint;
 uniform float uOpacity;
 // (the fire in the eyes of the dead: the eye gives it off by itself)
 uniform vec3 uGlow;
+// (a rider of the host: his skin, hair and eye are a spirit's colour, rgb, by a: one body's maps serve the dead and the host)
+uniform vec4 uSpirit;
 // the head's own space at rest (for the eye in its socket), the eye (x, y, z, radius) and its opening
 // (toward the nose, toward the temple, up, down), metres
 uniform mat4 uHeadInv;
@@ -114,6 +116,8 @@ void main() {
 
   // the eye sits in its socket: the lids keep the sky off its edges, the upper lid most
   float socket = 1.0;
+  // (the tear along the lower lid's edge: a thin line of light, seen from near)
+  float wetLine = 0.0;
 #if FIG_KIND == EYE || FIG_KIND == WET
   {
     vec3 hp = (uHeadInv * vec4(vWorld, 1.0)).xyz;
@@ -125,6 +129,11 @@ void main() {
     float near = step(abs(sy), 0.02) * step(0.045, hp.z);
     // (a soft shade: the white must still read as white from across a yard)
     socket = mix(1.0, mix(1.0, 0.5, smoothstep(0.5, 1.1, d)) * mix(1.0, 0.68, smoothstep(-0.2, 0.95, ey)), near);
+    // from near, the upper lid's own shadow lies on the ball: its thickness stands off the eye, and the iris goes
+    // back under it (a painted eye has none)
+    float close = 1.0 - smoothstep(1.4, 3.0, length(uCamPos - vWorld));
+    socket *= mix(1.0, mix(1.0, 0.42, smoothstep(0.3, 0.92, ey)) * mix(1.0, 0.72, smoothstep(0.55, 1.0, abs(ex))), near * close);
+    wetLine = smoothstep(-1.1, -0.96, ey) * (1.0 - smoothstep(-0.96, -0.8, ey)) * (1.0 - smoothstep(0.7, 1.0, abs(ex))) * near * close;
   }
 #endif
 
@@ -148,6 +157,7 @@ void main() {
     col += uAmbSky * fres * smoothstep(-0.1, 0.7, R.y) * 0.4;
     // (from across the camp the shell is smaller than a pixel, and what it throws back would wash the whole eye
     // pale: there the eye is the dark of its iris and lashes)
+    col += (uAmbSky * 0.55 + uSunColor * 0.3 * shadow) * wetLine * (0.4 + 0.6 * smoothstep(-0.2, 0.6, R.y));
     col *= socket * (1.0 - uTint.w) * (1.0 - 0.85 * smoothstep(1.4, 3.0, length(uCamPos - vWorld)));
     gl_FragColor = vec4(col, 1.0);
     return;
@@ -251,6 +261,9 @@ void main() {
   // (and at play distance an eye is a few pixels: it reads as the dark of the iris and the lashes, not as a white)
   col *= mix(1.0, 0.6, smoothstep(1.4, 3.0, length(uCamPos - vWorld)));
 #endif
+#if FIG_KIND != CLOTH
+  col = mix(col, uSpirit.rgb * (dot(col, vec3(0.3, 0.59, 0.11)) * 1.7 + 0.05), uSpirit.a);
+#endif
   col += moonRim(alb, N, vWorld) * (1.0 - isHair * 0.7);
 #if FIG_KIND == EYE
   col += uGlow;
@@ -273,6 +286,7 @@ export function figureMaterial(kind: FigureKind, maps: FigureMaps | null, hole =
       uTint: { value: new THREE.Vector4(1, 1, 1, 0) },
       uOpacity: { value: 1 },
       uGlow: { value: new THREE.Color(0, 0, 0) },
+      uSpirit: { value: new THREE.Vector4(1, 1, 1, 0) },
       uHeadInv: { value: new THREE.Matrix4() },
       uEye: { value: new THREE.Vector4(0.032, 1.695, 0.0665, 0.0127) },
       uEyeOpen: { value: new THREE.Vector4(0.0176, 0.014, 0.0056, 0.0054) },

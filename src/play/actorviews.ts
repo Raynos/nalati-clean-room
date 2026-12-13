@@ -74,8 +74,9 @@ const BUILT_BODY: Record<string, [file: string, cloth?: string]> = {
   raider_brown: ['raider'], raider_red: ['raider', 'raider_red'], raider_wolfskin: ['raider', 'raider_wolfskin'],
   raider_black: ['raider-hood'], raider_dust: ['raider-hood', 'raider_dust'], raider_scar: ['raider-helm'],
   wight_bone: ['wight'], wight_gold: ['wight', 'wight_gold'], wight_crowned: ['wight', 'wight_crowned'],
-  ghost_pale: ['ghost'], ghost_frost: ['ghost', 'ghost_frost'], ghost_void: ['ghost', 'ghost_void'], ghost_black: ['ghost', 'ghost_black'],
-  guardian_gilded: ['guardian'], khan_gold: ['khan'],
+  // (the host and the Guardian are the wight's body in their own cloth: one set of maps for the dead. docs/FEEL.md, the load budget)
+  ghost_pale: ['wight', 'ghost_pale'], ghost_frost: ['wight', 'ghost_frost'], ghost_void: ['wight', 'ghost_void'], ghost_black: ['wight', 'ghost_black'],
+  guardian_gilded: ['wight', 'guardian_gilded'], khan_gold: ['khan'],
 };
 
 function gearFor(a: Actor): HumanGear {
@@ -285,7 +286,7 @@ export class ActorViews {
   /** Fetch a fighter's built body and put it on his figure (he may be gone by the time it is read). The fire in the eyes of the dead is his look's. */
   private async dress(v: View, h: Human, file: string, cloth?: string): Promise<void> {
     const { dress } = await import('../actors/figure.ts');
-    v.figure = await dress(h, file, this.engine, this.group, { seed: v.seed, look: cloth, glow: h.look.eyes, alive: () => this.views.get(v.a.id) === v });
+    v.figure = await dress(h, file, this.engine, this.group, { seed: v.seed, look: cloth, glow: h.look.eyes, spirit: h.look.ghost ? h.look.skin : undefined, alive: () => this.views.get(v.a.id) === v });
   }
 
   private freeFrom(pool: { views: View[] }, v: View, coatOf: (o: View) => void): void {

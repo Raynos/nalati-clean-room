@@ -12,7 +12,7 @@ import { HORSE_COATS, newAnim, type QuadAnim } from '../actors/quadruped.ts';
 import { horseRig } from '../actors/horse-body.ts';
 import { HorseHerd } from '../actors/horse-herd.ts';
 import { Human } from '../actors/humanoid.ts';
-import { dress, type Figure } from '../actors/figure.ts';
+import type { Figure } from '../actors/figure.ts';
 import { HumanAnimator } from '../actors/animator.ts';
 import type { Riding } from './riding.ts';
 import type { FinishResult, RivalView } from './riding-types.ts';
@@ -253,7 +253,8 @@ export class RidingViews {
       this.rivals[i] = body;
       this.group.add(human.root);
       const built = RIVAL_BODY[r.look], mine = body;
-      if (built) void dress(human, built[0], this.engine, this.group, { seed: i, look: built[1], alive: () => this.rivals[i] === mine }).then((f) => (mine.figure = f));
+      // (the figure's code and its shaders are fetched when a rival first needs them: they are not on the title's path)
+      if (built) void import('../actors/figure.ts').then(({ dress }) => dress(human, built[0], this.engine, this.group, { seed: i, look: built[1], alive: () => this.rivals[i] === mine })).then((f) => (mine.figure = f));
       this.rivalHorses.setCoat(i, HORSE_COATS[RIVAL_COAT[r.look] ?? 0], 0.2 + i * 0.17);
     }
     const an = body.horse;
