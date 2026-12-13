@@ -1172,16 +1172,13 @@ export function loadHorseFiles(): Promise<HorseGlb[]> {
 }
 
 /**
- * The bake-off's walks (order 2.8): `?walk=1` or `?walk=2` strides every horse's walk by one of the two candidate
- * walks in public/horse/ (made by tools/horse/motion/); without it the walk is V1's motion, as before. The names do
- * not say which route made which.
+ * The walk (order 2.8): the free motion library's stride (route C, chosen; tools/horse/motion/), fitted to the gait
+ * table and written to public/horse/walk.json. Every horse walks by it.
  */
-export const WALK_SOURCES = ['1', '2'];
+export const WALK_FILE = 'horse/walk.json';
 async function loadWalkSource(): Promise<void> {
-  const which = typeof location === 'undefined' ? null : new URLSearchParams(location.search).get('walk');
-  if (!which || !WALK_SOURCES.includes(which)) return;
-  const res = await fetch(import.meta.env.BASE_URL + 'horse/walk-' + which + '.json');
-  if (!res.ok) throw new Error('no walk ' + which + ' (' + res.status + ')');
+  const res = await fetch(import.meta.env.BASE_URL + WALK_FILE);
+  if (!res.ok) throw new Error('no walk (' + res.status + ')');
   setGaitSource(1, (await res.json()) as GaitSource);
 }
 /** Hand the game the body's levels, already read (a test reads them from disk). */

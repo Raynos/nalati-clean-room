@@ -141,7 +141,7 @@ const r4 = (a) => a.map((v) => +v.toFixed(4));
 export function walkFile(c) {
   const { trunk, swing, facts } = fit(c);
   const text = JSON.stringify({
-    about: 'A candidate walk for the bake-off (order 2.8), as the gait model takes it (src/actors/gait.ts, GaitSource). Made by tools/horse/motion/make.mjs; see docs/look/horse-walk/README.md.',
+    about: "The walk (order 2.8: the free motion library's stride, fitted to the gait table), as the gait model takes it (src/actors/gait.ts, GaitSource). Made by tools/horse/motion/make.mjs.",
     bounce: r4(trunk.bounce), pitch: r4(trunk.pitch), flex: r4(trunk.flex), nod: r4(trunk.nod),
     swing: swing.map((w) => ({ h: r4(w.h), p: r4(w.p), th: r4(w.th), fold: r4(w.fold) })),
   }, null, 1) + '\n';

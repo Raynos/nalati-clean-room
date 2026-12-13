@@ -1,10 +1,10 @@
-// The bake-off's walks (docs/V2-BUILD.md order 2.8): the candidate walks in
-// public/horse/walk-*.json, each made from a source by a script in
-// tools/horse/motion/ and worn by every horse when the page is opened with
-// ?walk=1 or ?walk=2. This test fails when:
-//   - a candidate is not what its script makes today from the numbers kept in
+// The horse's walk (docs/V2-BUILD.md order 2.8): public/horse/walk.json, the
+// free motion library's stride (route C, chosen at the bake-off) fitted to
+// the gait table by tools/horse/motion/, which every horse walks by. This
+// test fails when:
+//   - the walk is not what its script makes today from the numbers kept in
 //     the repo (7.12: motion clips to the gait model's pose tables, by a
-//     script that can be run again), or the game does not offer it;
+//     script that can be run again), or the game does not load it;
 //   - 7.1's check fails on the body with that walk: ten strides on the flat
 //     and on a 15 degree slope, up and down: footfall order and duty within
 //     0.03 of the table, no leg short of its footfall planted or in its
@@ -21,7 +21,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as THREE from 'three';
 import { GAIT_TABLE, Gait, curveAt, setGaitSource, type FootEvent, type GaitSource, type GroundFn } from '../src/actors/gait.ts';
-import { HORSE_FILES, HorseBody, REACH, WALK_SOURCES } from '../src/actors/horse-body.ts';
+import { HORSE_FILES, HorseBody, REACH, WALK_FILE } from '../src/actors/horse-body.ts';
 import { parseHorseGlb, type HorseGlb } from '../src/actors/horse-glb.ts';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -37,12 +37,12 @@ const files: HorseGlb[] = HORSE_FILES.map((name) => {
 // ---------------------------------------------------------------- the files came through the scripts, and the game offers them
 {
   const body = readFileSync(join(root, 'src/actors/horse-body.ts'), 'utf8');
-  assert.ok(/fetch\(import\.meta\.env\.BASE_URL \+ 'horse\/walk-' \+ which \+ '\.json'\)/.test(body), 'the game fetches a candidate walk from public/horse/');
+  assert.equal(WALK_FILE, 'horse/walk.json');
+  assert.ok(/fetch\(import\.meta\.env\.BASE_URL \+ WALK_FILE\)/.test(body), 'the game fetches the walk from public/horse/');
   assert.ok(/setGaitSource\(1, /.test(body), 'and strides the walk by it');
-  assert.deepEqual(WALK_SOURCES, ['1', '2'], 'two candidates, named by number only');
   const made = execFileSync('node', [join(root, 'tools/horse/motion/make.mjs'), '--check'], { cwd: root, encoding: 'utf8' });
-  assert.ok(/^make: same/m.test(made), 'each candidate is what tools/horse/motion/make.mjs makes today, from the numbers in the repo: ' + made.trim());
-  console.log('ok   public/horse/walk-1.json and walk-2.json are what tools/horse/motion/make.mjs makes today; ?walk=1|2 wears them');
+  assert.ok(/^make: same/m.test(made), 'the walk is what tools/horse/motion/make.mjs makes today, from the numbers in the repo: ' + made.trim());
+  console.log('ok   public/horse/walk.json is what tools/horse/motion/make.mjs makes today, and every horse walks by it');
 }
 
 // ---------------------------------------------------------------- 7.1's check, on the body, with each walk
@@ -55,19 +55,19 @@ const grounds: Array<{ name: string; ground: GroundFn; pitch: number }> = [
 ];
 const row = GAIT_TABLE[0];
 const part = [0, 0, 0];
-for (const which of WALK_SOURCES) {
-  const path = join(root, 'public/horse/walk-' + which + '.json');
-  assert.ok(existsSync(path), `public/horse/walk-${which}.json is there`);
+{
+  const path = join(root, 'public', WALK_FILE);
+  assert.ok(existsSync(path), `public/${WALK_FILE} is there`);
   const src = JSON.parse(readFileSync(path, 'utf8')) as GaitSource;
-  assert.equal(src.swing.length, 4, `walk ${which}: a swing for each foot`);
+  assert.equal(src.swing.length, 4, `the walk: a swing for each foot`);
   setGaitSource(1, src);
   const body = new HorseBody(files, null);
   setGaitSource(1, null);
-  assert.equal(body.rig.src[1], src, `walk ${which}: the body's rig strides the walk by it`);
-  assert.equal(body.rig.src[2], null, `walk ${which}: the other gaits are as they were`);
+  assert.equal(body.rig.src[1], src, `the walk: the body's rig strides the walk by it`);
+  assert.equal(body.rig.src[2], null, `the walk: the other gaits are as they were`);
   new THREE.Scene().add(body.root);
   for (const gr of grounds) {
-    const label = `walk ${which}, ${gr.name}`;
+    const label = `walk, ${gr.name}`;
     const g = new Gait(body.rig);
     const downs: FootEvent[][] = [[], [], [], []], ups: FootEvent[][] = [[], [], [], []];
     const set: ({ kind: number; p: number[] } | null)[] = [null, null, null, null];
@@ -132,4 +132,4 @@ for (const which of WALK_SOURCES) {
   }
 }
 assert.equal(curveAt([0, 1], 0.5), 0.5, 'a curve is read between its points');
-console.log('ok   7.1\'s check passes on the body with each candidate walk');
+console.log('ok   7.1\'s check passes on the body with the walk');
