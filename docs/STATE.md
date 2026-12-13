@@ -33,14 +33,16 @@ Each done order's command and last line is in its merge commit.
   memory 1021 MB over 600 is red (first-load-memory).
 - 2.4 gait model: `node tests/gait.test.ts` all ok, feet held 0.20 cm.
 - 2.1a A13, 2.1b A14, 2.1d A6, 2.1f A16, 2.1g A17 (tier; memory stays
-  red): gate "pass: 26 checks, red exactly as expected-red.json (9)".
+  red); 2.12 A12 loading: gate "pass: 26 checks, red exactly as
+  expected-red.json (8)".
 
 ## In hand
 
 - 1.13 ship 1: waits on 2.1e (seed 3 meets V1's snag; draw order).
 - 2.1e A5 the snags: first priority.
 - 2.7 horse body: A (code) chosen on the tie rule; being finished.
-- 2.12 screen, three layouts; 2.9 people and animals; P/Q hand slice.
+- 0.6 hand: P provisional on the engine tie; Jake may switch to Q.
+- 2.12 screen: three layouts merged, reviewers choosing; 2.9 bodies.
 
 ## Next
 
