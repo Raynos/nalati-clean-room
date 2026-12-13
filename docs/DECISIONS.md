@@ -4542,3 +4542,20 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
     and any sign of the wind or of a stone singing; water pouring at
     the Veil; the niche and the cache that open; colliders; built in
     code, not in Blender.
+- 2026-12-13 · graphics lane · The move up, pass 1 (6.6; 7ec6af9).
+  - The flock: a fat-tailed ewe (pale lumpy wool, dark face and legs)
+    drawn 14 times as one instanced mesh, nodding as she walks. Not
+    the flocks' built sheep (their drawer in skyviews.ts is tied to
+    the wild critters).
+  - The loads: a pack horse of the herd's body under each, saddled,
+    with the load at his seat: felts rolled either side, the folded
+    lattice across the top, roped. Camels wait on 5.13a.
+  - The two riders: mounted on a bay and a grey, the racer's built
+    body in teal and in rust. Each horse's way and pace are read from
+    how it moved, since MoveUp gives only places.
+  - Cost while the move runs: four draws more (sheep, loads, two
+    herds) and two riders of about 13.8k triangles. Not measured on
+    the phone.
+  - Board: docs/look/zone/move-up1/board.jpg, at the start only.
+  - Not done: seen on the road and climbing; a lost ewe; the dusk
+    light that grows as you climb; the sheep's legs do not step.
