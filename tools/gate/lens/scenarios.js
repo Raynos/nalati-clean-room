@@ -27,6 +27,19 @@ window.LENS_SCENARIOS = (() => {
     return best;
   };
 
+  /** photo mode's lens driven by its script: round and round, down to the ground and up, in close and out, the point walked */
+  const photoSweep = async (g, M) => {
+    const legs = [
+      { yaw: 2.2, dist: -6 }, { yaw: 2.2, pitch: -0.6 }, { yaw: -2.2, pitch: 1.2, dist: 6 }, { yaw: 1.6, dist: -8, pitch: -0.5 },
+      { mz: 3, yaw: 0.8 }, { mx: 3, yaw: -1.2, dist: 4 }, { mz: -3, mx: -3, dist: -6 }, { yaw: 3, pitch: -0.8 },
+    ];
+    for (const l of legs) {
+      g.photo.script = l;
+      await M.secs(1.5);
+    }
+    g.photo.script = null;
+  };
+
   return [
     {
       id: 'lens/ride', name: 'a clear ride', expect: 'clean', hour: 10.5,
@@ -196,6 +209,47 @@ window.LENS_SCENARIOS = (() => {
         await M.secs(2.5);
         window.__lensNote = { elder: [p.x, p.z], yurt: [y.x, y.z, y.r], rider: [x, z], talk: !!g.director.dialogue };
         A.quiet();
+      },
+    },
+    {
+      id: 'lens/photo-gallop', name: 'photo mode opened at a gallop (order 4.7b)', expect: 'clean', hour: 10.5,
+      // the Wolf Road at a gallop; photo mode from the pause screen, the lens swept round him and his horse, low and
+      // high, near and far, and the point walked off the road and back
+      async setup(M, A) {
+        const g = A.g;
+        A.progress('mq_stones');
+        A.clear();
+        A.ride(-30, -2, -Math.PI / 2);
+        await M.secs(1);
+        A.stick({ moveY: 1, hold: ['sprint'] });
+        await M.secs(4);
+        watch();
+        g.menus.show('pause');
+        g.menus.show('photo');
+        await photoSweep(g, M);
+        g.menus.close();
+        A.stick(null);
+        await M.secs(1);
+      },
+    },
+    {
+      id: 'lens/photo-fight', name: 'photo mode opened in a fight (order 4.7b)', expect: 'clean', hour: 10.5,
+      // on foot on the Wolf Meadows with three wolves on him; photo mode, the same sweep among them
+      async setup(M, A) {
+        const g = A.g;
+        A.progress('mq_stones');
+        A.clear();
+        A.place(-120, 70, 0);
+        await M.secs(1);
+        for (const [dx, dz] of [[4, 3], [-3, 4], [1, -4]]) A.spawn('wolf', -120 + dx, 70 + dz);
+        await M.secs(2.5);
+        watch();
+        g.menus.show('pause');
+        g.menus.show('photo');
+        await photoSweep(g, M);
+        window.__lensNote = { foes: g.combat.enc.actors.filter((a) => a.alive).length, photo: g.photo.active };
+        g.menus.close();
+        await M.secs(1);
       },
     },
   ];

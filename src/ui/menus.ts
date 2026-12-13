@@ -36,7 +36,7 @@ const TOUCH_GUIDE = `<div class="thumbs">
 </div>`;
 
 export type { Gfx } from './settings.ts';
-export type Panel = '' | 'bag' | 'quests' | 'map' | 'pause' | 'shop' | 'board' | 'name' | 'sheet' | 'yurt';
+export type Panel = '' | 'bag' | 'quests' | 'map' | 'pause' | 'shop' | 'board' | 'name' | 'sheet' | 'yurt' | 'photo';
 
 /** The horse as the sheet shows him (order 4.7). */
 export interface HorseSheet {
@@ -65,6 +65,8 @@ export interface MenuDeps {
   sound(id: 'open' | 'close' | 'tick' | 'buy' | 'equip' | 'deny' | 'page'): void;
   setVolume(v: number): void;
   volume(): number;
+  /** Photo mode (order 4.7b): the lens let go and taken back, the hour, and the frame as a picture. */
+  photo?: { enter(): void; exit(): void; hour(h?: number): number; snap(): Promise<Blob | null> };
   /** Sleep in your yurt until the sky reaches a phase (order 5.8; the game's rest, faded). */
   rest?(phase: TimePhase): void;
   /** Where the struck yurt would be pitched now, or why not (order 5.8). */
@@ -396,6 +398,13 @@ export class Menus {
     });
     this.pn.addEventListener('input', (e) => {
       const t = e.target as HTMLInputElement;
+      if (t.dataset.s === 'hour') {
+        this.d.photo?.hour(Number(t.value));
+        const l = this.pn.querySelector('.ph-h');
+        const h = Number(t.value), hh = Math.floor(h) % 24, mm = Math.floor((h - Math.floor(h)) * 60);
+        if (l) l.textContent = `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
+        return;
+      }
       const k = t.dataset.s as keyof Prefs | undefined;
       if (k && typeof this.prefs[k] === 'number') {
         (this.prefs as unknown as Record<string, number>)[k] = Number(t.value);
@@ -634,6 +643,16 @@ export class Menus {
 
   show(which: Panel): void {
     if (this.open === 'name' && which !== 'name') return;
+    // photo mode left for another panel gives the lens back first; and it is entered only from the pause screen
+    if (this.open === 'photo' && which !== 'photo') {
+      this.d.photo?.exit();
+      this.pn.classList.remove('photo');
+    }
+    if (which === 'photo') {
+      this.act('photo', '', this.pn);
+      this.render();
+      return;
+    }
     this.open = which;
     this.sel = '';
     this.tab = which === 'shop' ? 'buy' : which === 'quests' ? 'tales' : which === 'sheet' ? 'rider' : '';
@@ -659,6 +678,10 @@ export class Menus {
     if (this.open === 'name') return;
     if (this.open === 'shop') this.d.director.closeShop();
     if (this.open === 'board') this.d.director.closeBoard();
+    if (this.open === 'photo') {
+      this.d.photo?.exit();
+      this.pn.classList.remove('photo');
+    }
     if (this.open) this.d.sound('close');
     this.open = '';
     this.pn.classList.remove('on');
@@ -712,6 +735,18 @@ export class Menus {
         <div class="stats"><span>Level<b>${L.level}</b></span><span>Health<b>${st.maxHp}</b></span><span>Stamina<b>${st.maxStamina}</b></span><span>Attack<b>+${st.attack}</b></span><span>Armour<b>${Math.round(st.defense * 100)}%</b></span><span>Crit<b>${Math.round(st.crit * 100)}%</b></span></div>
         ${cells ? `<div class="it-grid">${cells}</div>` : '<div class="pn-empty">Nothing but dust and a few crumbs.</div>'}
         ${this.carried()}</div><div class="pn-foot">${this.detail('bag')}</div>`;
+    } else if (this.open === 'photo') {
+      const h = this.d.photo?.hour() ?? 12;
+      const hh = Math.floor(h), mm = Math.floor((h - hh) * 60);
+      html = this.photoBar
+        ? `<div class="ph-bar"><input type="range" min="0" max="24" step="0.05" value="${h.toFixed(2)}" data-s="hour" data-a="noop" aria-label="The hour"><span class="ph-h">${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}</span>`
+          + `<button class="btn" data-a="snap">Save the picture</button><button class="btn alt" data-a="phide">Hide this</button><button class="btn alt" data-a="close">Back</button></div>`
+          + `<div class="ph-help">${this.d.input.touch || IS_TOUCH ? 'One finger turns the view, two pinch and walk it' : 'Drag to turn, the wheel to come nearer, WASD to walk the view, Q and E to lower and raise it'}${this.photoNote ? ' · ' + esc(this.photoNote) : ''}</div>`
+        : `<button class="ph-show" data-a="pshow" aria-label="Show the photo bar"></button>`;
+      pn.classList.add('photo');
+      pn.innerHTML = `<div class="ph">${html}</div>`;
+      this.dirty = false;
+      return;
     } else if (this.open === 'yurt') {
       html = `${this.head('Your Yurt')}<div class="pn-body">${this.yurtBody()}</div>`;
     } else if (this.open === 'shop') {
@@ -792,7 +827,7 @@ export class Menus {
           + (thumbs ? TOUCH_GUIDE : `<div class="keys"><kbd>WASD</kbd> move · <kbd>Shift</kbd> run, burst · <kbd>Space</kbd> jump · <kbd>Ctrl</kbd> dodge, ease (hold at a stand: get down) · <kbd>C</kbd> stay low · <kbd>LMB</kbd> strike / loose · <kbd>RMB</kbd> guard / aim · <kbd>1</kbd> the weapon's move · <kbd>Q</kbd> the other move (hold: bow or blade) · <kbd>E</kbd> what the prompt names · <kbd>R</kbd> whistle · <kbd>F</kbd> eagle · <kbd>G</kbd> a gesture · <kbd>Tab</kbd> next enemy · <kbd>H</kbd> drink · <kbd>M</kbd> map · <kbd>B</kbd> bag · <kbd>J</kbd> song · <kbd>Esc</kbd> pause, as they begin (the Keys page changes them)</div>`);
       }
       html = `${this.head('Rest a Moment')}${tabs}<div class="pn-body">${body}
-        <div class="pn-btns"><button class="btn" data-a="close">Ride on</button><button class="btn alt" data-a="save">Save now</button><button class="btn alt" data-a="unstuck">Unstuck</button><button class="btn red" data-a="wipe" data-v="0">Start a new journey</button></div></div>`;
+        <div class="pn-btns"><button class="btn" data-a="close">Ride on</button><button class="btn alt" data-a="save">Save now</button><button class="btn alt" data-a="unstuck">Unstuck</button>${this.d.photo ? '<button class="btn alt" data-a="photo">Photo mode</button>' : ''}<button class="btn red" data-a="wipe" data-v="0">Start a new journey</button></div></div>`;
     }
     pn.innerHTML = `<div class="pn-sheet">${html}</div>`;
     const body = pn.querySelector('.pn-body') as HTMLElement | null;
@@ -870,6 +905,9 @@ export class Menus {
   }
   /** what the last pitch or strike said */
   private yurtNote = '';
+  /** photo mode's bar shown (false: the screen is the picture alone, a corner tap brings it back) */
+  private photoBar = true;
+  private photoNote = '';
 
   /** Your yurt (order 5.8): the bed, the chest, the rack, the wall, and striking it. */
   private yurtBody(): string {
@@ -897,6 +935,46 @@ export class Menus {
     const L = this.d.logic;
     const D = this.d;
     switch (a) {
+      case 'photo':
+        if (!D.photo) break;
+        this.photoBar = true;
+        this.photoNote = '';
+        this.open = 'photo';
+        D.photo.enter();
+        D.sound('page');
+        break;
+      case 'phide':
+        this.photoBar = false;
+        break;
+      case 'pshow':
+        this.photoBar = true;
+        break;
+      case 'snap': {
+        const ph = D.photo;
+        if (!ph) break;
+        // the bar is lifted for the frame, so the picture is the world alone
+        this.pn.style.visibility = 'hidden';
+        void ph.snap().then((blob) => {
+          this.pn.style.visibility = '';
+          if (!blob) {
+            this.photoNote = 'The picture could not be taken';
+            D.sound('deny');
+          } else {
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(blob);
+            const t = new Date();
+            link.download = `nalati-${t.toISOString().slice(0, 10)}-${String(t.getHours()).padStart(2, '0')}${String(t.getMinutes()).padStart(2, '0')}${String(t.getSeconds()).padStart(2, '0')}.png`;
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+            setTimeout(() => URL.revokeObjectURL(link.href), 4000);
+            this.photoNote = 'Saved: ' + link.download;
+            D.sound('equip');
+          }
+          this.dirty = true;
+        });
+        break;
+      }
       case 'sleep':
         this.close();
         D.rest?.(v as TimePhase);

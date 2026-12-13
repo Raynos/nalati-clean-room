@@ -214,4 +214,13 @@ export const PANEL_CSS = `
 .mn .yt { margin: 4px 0 14px; }
 .mn .yt h4 { margin: 10px 0 6px; font: 600 11px/1 var(--f-ui); letter-spacing: 0.22em; text-transform: uppercase; color: var(--brass); }
 .mn .yt .it-row .btn { margin-left: auto; flex: none; padding: 8px 12px; }
+/* photo mode (order 4.7b): the screen is the picture; a thin bar at the foot, and nothing else takes a finger */
+.mn .pn.photo { background: none; backdrop-filter: none; -webkit-backdrop-filter: none; pointer-events: none; align-items: flex-end; }
+.mn .pn.photo .ph { pointer-events: none; width: 100%; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 0 calc(var(--sr) + 10px) calc(var(--sb) + 12px) calc(var(--sl) + 10px); }
+.mn .ph-bar { pointer-events: auto; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; padding: 8px 12px; background: rgba(8, 10, 24, 0.62); border: 1px solid rgba(230, 199, 128, 0.35); }
+.mn .ph-bar input[type="range"] { width: min(260px, 50vw); }
+.mn .ph-bar .ph-h { min-width: 44px; font: 700 12px/1 var(--f-num); color: var(--cream); }
+.mn .ph-bar .btn { width: auto; padding: 9px 14px; margin: 0; }
+.mn .ph-help { pointer-events: none; font: 500 11px/1.3 var(--f-ui); color: rgba(248, 241, 223, 0.75); text-shadow: 0 1px 2px rgba(0, 0, 0, 0.7); text-align: center; }
+.mn .ph-show { pointer-events: auto; position: fixed; right: calc(var(--sr) + 10px); bottom: calc(var(--sb) + 10px); width: 34px; height: 34px; opacity: 0.25; background: rgba(8, 10, 24, 0.5); border: 1px solid rgba(230, 199, 128, 0.5); transform: rotate(45deg); }
 `;

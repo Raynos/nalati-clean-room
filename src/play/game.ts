@@ -34,6 +34,7 @@ import { type Rescue, Unstuck, campWake, leaveRide } from './unstuck.ts';
 import { SETTINGS_KEY, clearOwnSaves, nukeLegacySaves, readWhere } from '../game/saves.ts';
 import { YURT_BEAT, atYurt, giveName, pitchWhy, raiseYurt, settleNames } from '../game/home.ts';
 import { WATER_Y } from '../world/layout.ts';
+import { PhotoMode, type Ball } from './photo.ts';
 import { People } from './people.ts';
 import { GESTURE_CLIP, ValleyRidersView } from './valley-riders-view.ts';
 import { MapPin } from './map-pin.ts';
@@ -190,6 +191,8 @@ export class Game {
   private surfShadow = new THREE.Vector4();
   private surfCloud = 0;
   readonly menus: Menus;
+  /** photo mode (order 4.7b): a free lens over a world held still */
+  readonly photo: PhotoMode;
   private fadeEl: HTMLDivElement;
   private fading = false;
   private volume = 1;
@@ -246,6 +249,7 @@ export class Game {
     this.rig = new CameraRig(engine.camera);
     // the lens keeps over the water as it keeps over the ground: a swimmer's camera never goes under (V2-BUILD 7.17)
     this.rig.groundAt = (x, z) => world.ground(x, z) + world.wade(x, z);
+    this.photo = new PhotoMode(engine.renderer.domElement);
 
     // colliders: the ground, trunks and boulders, props, the butts, the edge walls, and the barrow under the mounds
     addSolids(physics, { zone, placed: world.flora.placed, props: world.props.colliders, ground: (x, z) => world.ground(x, z) });
@@ -676,6 +680,23 @@ export class Game {
       volume: () => this.volume,
       setVolumes: (v) => audio.setVolumes(v),
       rest: (phase) => this.restUntil(phase),
+      photo: {
+        enter: () => {
+          const p = this.player.pos;
+          this.photo.enter(this.engine.camera, { x: p.x, y: p.y + (this.player.mounted ? 2.2 : 1.55), z: p.z }, this.world.sky.hour);
+        },
+        exit: () => (this.world.sky.hour = this.photo.exit()),
+        hour: (h) => {
+          if (h !== undefined) this.world.sky.hour = ((h % 24) + 24) % 24;
+          return this.world.sky.hour;
+        },
+        // the frame drawn and read in the same task, before the browser clears it
+        snap: () => {
+          const c = this.engine.renderer.domElement;
+          this.engine.render(0);
+          return new Promise<Blob | null>((ok) => c.toBlob(ok, 'image/png'));
+        },
+      },
       // the yurt pitched where the rider stands, the door toward the way he faces (order 5.8)
       pitchHere: () => {
         const p = this.player;
@@ -1296,6 +1317,25 @@ export class Game {
     logic.setBlob('director', this.director.save());
   }
 
+  /** The bodies photo mode's lens keeps out of (order 4.7b): the rider, his horse and every foe, as balls. */
+  private photoBodies(): Ball[] {
+    const out: Ball[] = [];
+    const p = this.player.pos;
+    out.push({ x: p.x, y: p.y + 0.9, z: p.z, r: 0.6 }, { x: p.x, y: p.y + 1.6, z: p.z, r: 0.45 });
+    const s = this.steed;
+    // (his head is at one end or the other as his yaw is read: both ends are kept)
+    if (this.player.canRide) {
+      const fx = Math.sin(s.yaw), fz = Math.cos(s.yaw);
+      for (const [f, up, r] of [[-1.9, 2.0, 0.6], [-1.5, 1.8, 0.75], [-0.9, 1.35, 0.85], [0, 1.3, 0.9], [0.9, 1.35, 0.85], [1.5, 1.8, 0.75], [1.9, 2.0, 0.6]] as const) out.push({ x: s.x + fx * f, y: s.y + up, z: s.z + fz * f, r });
+    }
+    for (const a of this.combat.enc.actors) {
+      if (!a.alive) continue;
+      const k = a.def.scale || 1;
+      out.push({ x: a.x, y: a.y + 0.8 * k, z: a.z, r: 1.3 * k }, { x: a.x, y: a.y + 1.7 * k, z: a.z, r: 0.7 * k });
+    }
+    return out;
+  }
+
   /** Sit by the fire until the sky reaches `phase`. */
   private restUntil(phase: TimePhase): void {
     if (this.fading) return;
@@ -1598,6 +1638,11 @@ export class Game {
     if (held && !input.blocked && document.pointerLockElement) document.exitPointerLock();
     input.blocked = held || this.frozen || this.front.open !== '';
     if (menus.open && menus.open !== 'shop' && menus.open !== 'board' && menus.open !== 'name') {
+      if (menus.open === 'photo') {
+        this.photo.update(rawDt, engine.camera, physics, (x, z) => world.ground(x, z), this.photoBodies());
+        // the world held still, but its sky at the hour chosen and its near things drawn round the lens
+        world.update(0, engine.camera, engine);
+      }
       menus.update(rawDt);
       this.fillHud(rawDt);
       engine.render(0);
