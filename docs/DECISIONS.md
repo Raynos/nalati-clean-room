@@ -5030,3 +5030,21 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
     unplaced middle near a horse froze. Not in ship 1 (56de194 is
     before 00ba803). Fixed: the grid starts empty; mid-tame loads
     at its place, mq_horse:2 L3. tests/ai-herd.test.ts holds it.
+- 2026-12-13 · graphics lane · A rider of the Host laid as he is
+  thrown comes apart in the air (d409645). The story lane's note:
+  his horse vanished at the blow and he lay like any dead man.
+  - He goes over backward and is gone in 0.7 s, before he is
+    half way down; a pale light goes out and mist rises 1.5 m
+    (fx.laid). His horse runs on and thins out of the world
+    over 2 s (HorseHerd.setShare, the screen-pattern dissolve
+    the herd's levels already use). Nothing lands: no thud.
+  - View only. tools/clips/host.mjs still passes both rides
+    (thrown, laid, counted 1).
+  - Staged for the board by a new blow kind 'lay' in the camera
+    tool, which lays him without a hit: the board shows no hit
+    flash or death burst, which the game adds.
+  - Checks: chapters 9, 10, 11 and 13 to 16, ai, director, data
+    pass; tsc clean. No mesh or draw added. Gate owed.
+  - Board: docs/look/zone/host-fall/board.jpg.
+  - Still wrong: his sabre stays bright for half a second as he
+    fades; not shot by day or on the phone's tier.
