@@ -1,23 +1,32 @@
-// Chapters built rough ahead of their place in the chain (V2-BUILD stage 3). Each is a quest of its own, started by
-// its own beat and not by a giver, and is not yet a link of the main chain: the order that builds it in full joins it
-// (chapter 7, Riders in Red: order 6.5, by 7.13).
+// The chapters new to V2 that are links of the main chain, each put in after the chapter it follows (V2-BUILD 7.13).
+// Chapter 7, Riders in Red, was built rough in order 3.6 and joined the chain in order 6.5, between chapter 6 (the
+// eagle) and chapter 8 (the stones). It has no giver: its first step waits for nightfall, when the horn sounds.
 
 import type { QuestDef } from '../contract.ts';
 
-/** The rough chapter 7's id (order 3.6, src/play/mares.ts). */
+/** Chapter 7's id (src/play/mares.ts). */
 export const MARES_QUEST = 'ch7_mares';
 
-export const CHAPTERS_ROUGH: QuestDef[] = [
-  {
-    // V2-BUILD 10, chapter 7, "Riders in Red", rough (order 3.6): its beats on V1's ground with V1's bodies
-    id: MARES_QUEST, title: 'Riders in Red', kind: 'side', level: 8, requires: ['mq_eagle'],
+/**
+ * Chapter 7, "Riders in Red" (V2-BUILD 10). Its level is chapter 6's or more and chapter 8's or less, so levels never
+ * fall along the chain (V2-BUILD 6, "Levels"); order 8.8 sets the final 8.
+ */
+export const CHAPTER_7: QuestDef = {
+    id: MARES_QUEST, title: 'Riders in Red', kind: 'main', level: 7, requires: ['mq_eagle'],
     summary: 'Twelve of the camp\'s mares were driven off in the night, Marat\'s old mare among them.',
-    intro: [
-      { who: 'shepherd', text: 'The horn! The mares are gone, twelve of them. Riders in red, driving them east along the floor.' },
-      { who: 'shepherd', text: 'Ak Bie is with them. She was my father\'s. Ride, and turn back all you can.' },
-    ],
+    // it has no giver: these are the journal's, and the horn is its own first beat
+    intro: [{ who: 'shepherd', text: 'Twelve mares in the corral at dusk, and Ak Bie among them. I count them every night.' }],
     steps: [
-      { text: 'Chase the drive east along the valley floor', objectives: [{ type: 'flag', flag: 'mares:caught', text: 'Up with the drive' }] },
+      {
+        // it begins as chapter 6 ends, and waits for the dark: the horn is its first beat
+        text: 'Night at the camp', objectives: [{ type: 'flag', flag: 'mares:horn', text: 'Wait for nightfall' }], marker: 'campfire',
+        outro: [
+          { who: 'shepherd', text: 'The horn! The mares are gone, twelve of them. Riders in red, driving them east along the floor.' },
+          { who: 'shepherd', text: 'Ak Bie is with them. She was my father\'s. Ride, and turn back all you can.' },
+        ],
+      },
+      // his first: he runs at night (src/play/firsts.ts)
+      { text: 'Chase the drive east along the valley floor', objectives: [{ type: 'flag', flag: 'mares:caught', text: 'Up with the drive' }], setOnDone: ['first:night'] },
       {
         text: 'Cut the driven mares out and turn them west, before the Kings Road',
         objectives: [{ type: 'flag', flag: 'mares:turned', text: 'Six or more turned' }],
@@ -47,5 +56,16 @@ export const CHAPTERS_ROUGH: QuestDef[] = [
       },
     ],
     reward: { xp: 1500, tenge: 100 },
+};
+
+/** Chapters put into the chain after saves were made past them: each follows `after`, and a save already past it is
+ * given it done, with what a clean run sets (V2-BUILD 7.13: all twelve mares home). */
+export const CHAIN_INSERTS: ReadonlyArray<{ quest: string; after: string; clean: string[] }> = [
+  {
+    quest: MARES_QUEST, after: 'mq_eagle',
+    clean: ['mares:horn', 'mares:caught', 'first:night', 'mares:turned', 'mares:camp', 'mares:loose', 'mares:karabas', 'mares:plaque', 'mares:home'],
   },
 ];
+
+/** Bounties retired from the board (order 6.5: Karabas lives). A save that holds one is paid for it and has it closed. */
+export const RETIRED_BOUNTIES: ReadonlySet<string> = new Set(['b_karabas']);

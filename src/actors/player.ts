@@ -297,6 +297,8 @@ export class Player {
    * in water deeper than `water` m, or on ground steeper than `grade` over the run, he picks his way at a walk.
    */
   green: { water: number; grade: number } | null = null;
+  /** Shy of the dark (order 6.5): until chapter 7's first, at night he will not be asked past a canter. */
+  nightShy = false;
   /** The ground's rise over the run he last covered in the saddle (+ up), and where that run began. */
   grade = 0;
   private gradeAt = { x: 0, y: 0, z: 0 };
@@ -1089,6 +1091,7 @@ export class Player {
     }
     const green = this.green;
     if (green && !swim && (this.wade > green.water || Math.abs(this.grade) > green.grade)) top = Math.min(top, GAITS.walk);
+    if (this.nightShy && !swim) top = Math.min(top, GAITS.canter);
     const d = steed.drive(dt, throttle, want, top, _m, surge ? BURST.gather : 0, steed.holding && steed.windWait > 0 ? BURST.settle : 0);
     // he jumps what is asked of him, and by himself what is under a metre and lined up for him (V2-BUILD 7.2)
     if (live && !swim && (input.hit('jump') || this.jumpAhead(d)) && steed.jump()) this.onJump?.();

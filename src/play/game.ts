@@ -1810,6 +1810,8 @@ export class Game {
     }
     // green at water and the steep path until chapter 5's first (order 6.2, firsts.ts)
     player.green = learned(this.logic, 'water') ? null : GREEN;
+    // shy of the dark until chapter 7's first: on the chase after the mares he learns to run at night (order 6.5)
+    player.nightShy = phase === 'night' && !learned(this.logic, 'night');
     player.update(dt, input, rig);
     // ---- never stuck: buried, wedged, in a crease, out of or under the world (docs/SAVES.md); deep water is swum (7.17)
     if (player.alive && !player.frozen && !player.bronc && !this.frozen && !this.fading && !director.dialogue && this.front.open === '' && dt > 0) {
@@ -1876,7 +1878,7 @@ export class Game {
     this.happenings.update(dt, phase, sr);
     this.calls.update(dt, sr);
     // the stolen mares (order 3.6): Karabas is up while his group is; at half his strength he is gone
-    if (this.mares.beat === 'idle') this.mares.horn(phase === 'night');
+    if (this.mares.beat === 'idle' || this.mares.beat === 'night') this.mares.horn(phase === 'night');
     const kb = this.mares.beat === 'karabas' ? combat.enc.actors.find((a) => a.alive && a.group === 'mares_karabas') : undefined;
     this.mares.update(dt, sr, { act: this.maresAct, karabas: kb ? kb.hp / kb.maxHp : null });
     this.maresAct = false;

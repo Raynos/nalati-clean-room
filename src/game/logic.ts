@@ -13,6 +13,7 @@ import { stackOf } from './data/items.ts';
 import { MEDAL_RANK } from './data/activities.ts';
 import { GATHER, HEALER, MILKING } from './data/gathering.ts';
 import { SIDE_FATES, sideOffered } from './data/quests-side.ts';
+import { CHAIN_INSERTS, RETIRED_BOUNTIES } from './data/quests-chapters.ts';
 import { SAVE_BACKUP_KEY, SAVE_FILE_MARK, SAVE_KEY, type SaveIds, sanitizeProgress } from './saves.ts';
 import {
   type Buff, MAX_LEVEL, XP_TO_NEXT, computeDamageToEnemy, computeDamageToPlayer, deriveStats, gearScore, levelMult,
@@ -871,7 +872,7 @@ export function createLogic(bus: Bus, world: WorldQuery, storage?: StorageLike, 
     pruneBoard();
     while (S.board.length < 3) {
       const cands = Object.values(QUESTS).filter(
-        (q) => q.kind === 'bounty' && q.id !== exclude && !S.board.includes(q.id) && !S.boardDone.includes(q.id) &&
+        (q) => q.kind === 'bounty' && q.id !== exclude && !RETIRED_BOUNTIES.has(q.id) && !S.board.includes(q.id) && !S.boardDone.includes(q.id) &&
           questState(q.id) === 'available' && onLevel(q),
       );
       if (!cands.length) break;
@@ -1150,6 +1151,8 @@ export function createLogic(bus: Bus, world: WorldQuery, storage?: StorageLike, 
    */
   function carryChain(): void {
     carrySteps();
+    carryInserts();
+    retireBounties();
     const out = activeList().filter((p) => QUESTS[p.id].kind === 'main' && !reqsMet(QUESTS[p.id]));
     if (!out.length) return;
     for (const p of out) delete S.quests[p.id];
@@ -1175,6 +1178,34 @@ export function createLogic(bus: Bus, world: WorldQuery, storage?: StorageLike, 
       }
       if (S.completions[id] && !flags.has(add.flag)) for (const f of add.past) setFlag(f);
       if (p || S.completions[id]) setFlag(add.flag);
+    }
+  }
+
+  /**
+   * V2-BUILD 7.13: a chapter put into the chain later is marked done for a save that is already past it (one that has
+   * finished or holds a chapter after it), with what a clean run of it sets: all twelve mares home. Its rewards are not
+   * given: the save has gone on without them.
+   */
+  function carryInserts(): void {
+    for (const ins of CHAIN_INSERTS) {
+      if (S.completions[ins.quest]) continue;
+      const later = DATA.mainOrder.slice(DATA.mainOrder.indexOf(ins.quest) + 1);
+      if (!later.some((id) => S.completions[id] || (S.quests[id] && !S.quests[id].done))) continue;
+      S.completions[ins.quest] = 1;
+      S.quests[ins.quest] = { id: ins.quest, step: QUESTS[ins.quest].steps.length - 1, counts: [], done: true };
+      for (const f of ins.clean) setFlag(f);
+    }
+    // an inserted chapter has no giver: a save whose next chapter it is takes it up (it waits on its first step)
+    const first = DATA.mainOrder.find((id) => !S.completions[id]);
+    if (first && CHAIN_INSERTS.some((i) => i.quest === first) && !S.quests[first] && reqsMet(QUESTS[first])) accept(first, true);
+  }
+
+  /** Order 6.5: a retired bounty (Karabas lives) leaves the board; a save that holds it is paid for it and has it closed. */
+  function retireBounties(): void {
+    S.board = S.board.filter((id) => !RETIRED_BOUNTIES.has(id));
+    for (const id of RETIRED_BOUNTIES) {
+      const p = S.quests[id];
+      if (p && !p.done) finishQuest(p);
     }
   }
 

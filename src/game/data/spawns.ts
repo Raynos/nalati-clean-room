@@ -36,8 +36,7 @@ export const SPAWNS: SpawnGroup[] = [
   { id: 'mound_robbers', enemy: 'raider_robber', count: 2, poi: 'great_mound', radius: 20, respawn: 180, phases: DAY },
   { id: 'plateau_thieves', enemy: 'raider_outrider', count: 2, x: 220, z: -150, radius: 14, respawn: 180, phases: DAY },
   { id: 'gate_shora', enemy: 'raider_rare', count: 1, x: 226, z: -12, radius: 10, respawn: 900, phases: DAY },
-  { id: 'karabas_camp', enemy: 'raider_bek', count: 1, poi: 'gate_west', radius: 6, respawn: 1200, phases: DAY },
-  { id: 'karabas_guard', enemy: 'raider_outrider', count: 1, poi: 'gate_west', radius: 12, respawn: 180, phases: DAY },
+  // Karabas's camp at the Wolf Road gate and its guard are retired (order 6.5): he lives, and is met at the red camp
 
   // ---------------------------------------------------------------- crags (6-8)
   // three on the shelf the trail climbs to and the snow leopard apart by the tarn: the eyrie's four are met as a pack and then a duel, not five at once
@@ -96,8 +95,8 @@ export const SPAWNS: SpawnGroup[] = [
   { id: 'hap_caravan', enemy: 'raider', count: 4, x: 118, z: 2, radius: 12, respawn: 0, whenStep: 'hap_caravan:0' },
   // the Procession of the Dead is shadowed, not fought (order 5.4): its column is the call's own (src/play/calls.ts)
 
-  // ---------------------------------------------------------------- the stolen mares, rough (order 3.6, src/play/mares.ts)
+  // ---------------------------------------------------------------- the stolen mares, chapter 7 (src/play/mares.ts)
   // wolves that trailed the drive come for the tied mares; Karabas on foot at his camp (the red camp, 180, -12)
-  { id: 'mares_wolves', enemy: 'wolf', count: 3, x: 196, z: -6, radius: 6, respawn: 0, whenStep: 'ch7_mares:3' },
-  { id: 'mares_karabas', enemy: 'raider_bek', count: 1, x: 180, z: -14, radius: 2, respawn: 0, whenStep: 'ch7_mares:4' },
+  { id: 'mares_wolves', enemy: 'wolf', count: 3, x: 196, z: -6, radius: 6, respawn: 0, whenStep: 'ch7_mares:4' },
+  { id: 'mares_karabas', enemy: 'raider_bek', count: 1, x: 180, z: -14, radius: 2, respawn: 0, whenStep: 'ch7_mares:5' },
 ];

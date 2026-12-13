@@ -521,8 +521,9 @@ const MEDIA_SHOTS = [
   CB('rare-faceless', 'Rare: The Rider Without a Face', { hour: 22.5, at: [-204, -80], foe: [-214, -86], ride: true, enemies: [['ghost_rare', 0, 0]], wait: 1.8, track: true, cam: { yaw: 0.3, pitch: -0.06, zoom: 1.3, p: { yaw: -0.2 }, l: { yaw: 0.15 }, d: { yaw: 0.05 } } },
     ['The Rider Without a Face, a void-dark ghost on a pale horse, charging on the ridge at night.', 'Ridge of Riders (-214, -86), at night, after the Host\'s quest.', 'The ghost riders\' rare (ridge_faceless in src/game/data/spawns.ts).']),
   // ---- elites
-  CB('elite-karabas', 'Elite: Karabas, Bek of the Stolen Herds', { at: [-232, 2], foe: [-244, 0], ride: true, enemies: [['raider_bek', 0, 0], ['raider_outrider', 3, 3]], wait: 1.6, cam: { yaw: 0.4, pitch: -0.06, zoom: 1.3 } },
-    ['Karabas in his wolfskin, the raiders\' bek, with an outrider at the west gate.', 'The Wolf Road gate (-244, 0), by day.', 'The raiders\' elite (karabas_camp in src/game/data/spawns.ts).']),
+  // order 6.5: he lives, and his camp at the Wolf Road gate is retired; he is shot at the red camp, on foot by his tent
+  CB('elite-karabas', 'Elite: Karabas, Bek of the Stolen Herds', { hour: 22, at: [170, -6], foe: [180, -14], enemies: [['raider_bek', 0, 0]], wait: 1.6, cam: { yaw: 0.4, pitch: -0.06, zoom: 1.3 } },
+    ['Karabas in his wolfskin, the raiders\' bek, on foot at the red camp by night.', 'The red camp (180, -12), chapter 7 "Riders in Red".', 'The raiders\' elite, met in chapter 7 (mares_karabas in src/game/data/spawns.ts).']),
   CB('elite-ak-bars', 'Elite: Ak Bars, the White Leopard', { at: [-204, -144], foe: [-212, -150], enemies: [['ak_bars', 0, 0]], wait: 1.4, cam: { yaw: 0.4, pitch: -0.08, zoom: 1.2 } },
     ['Ak Bars, the white snow leopard, crouched to spring on Lotus Ledge.', 'Lotus Ledge (-212, -150), high in the west crags; the side quest "The White Leopard".', 'The leopards\' elite (ledge_ak_bars in src/game/data/spawns.ts; sq_ak_bars).']),
   CB('elite-captain', 'Elite: the Captain of the Watchers', { hour: 19.8, at: [182, 128], foe: [190, 138], enemies: [['stone_captain', 0, 0]], wait: 1.8, cam: { yaw: 0.4, pitch: -0.04, zoom: 1.3 } },

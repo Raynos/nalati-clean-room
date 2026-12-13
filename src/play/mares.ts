@@ -83,8 +83,9 @@ export const MARES_TUNE = {
 export type MareState = 'driven' | 'turned' | 'kept' | 'tied' | 'loose' | 'home';
 export interface MareNow { id: string; name: string; x: number; z: number; yaw: number; speed: number; state: MareState }
 export interface RaiderNow { x: number; z: number; yaw: number; speed: number }
-export type MaresBeat = 'idle' | 'chase' | 'drive' | 'follow' | 'picket' | 'karabas' | 'tent' | 'home' | 'done';
-const BEATS: MaresBeat[] = ['chase', 'drive', 'follow', 'picket', 'karabas', 'tent', 'home'];
+export type MaresBeat = 'idle' | 'night' | 'chase' | 'drive' | 'follow' | 'picket' | 'karabas' | 'tent' | 'home' | 'done';
+/** The beat of each step of the chapter: the first waits for the dark (order 6.5: it begins as chapter 6 ends). */
+const BEATS: MaresBeat[] = ['night', 'chase', 'drive', 'follow', 'picket', 'karabas', 'tent', 'home'];
 
 export interface MaresRider { x: number; z: number; speed: number; mounted: boolean }
 export interface MaresInput {
@@ -126,8 +127,13 @@ export class Mares {
 
   /** The horn: at night, once chapter 6 is done and the chapter is not, the mares are gone. True if it sounded. */
   horn(night: boolean): boolean {
-    if (!night || this.logic.questState(MARES_QUEST) !== 'available') return false;
-    if (!this.logic.accept(MARES_QUEST)) return false;
+    this.sync();
+    if (!night) return false;
+    // the chapter is taken up as chapter 6 ends (it is a link of the chain), and waits on its first step for the dark
+    if (this.logic.questState(MARES_QUEST) === 'available' && !this.logic.accept(MARES_QUEST)) return false;
+    const p = this.logic.progress(MARES_QUEST);
+    if (!p || p.done || p.step !== 0) return false;
+    this.logic.setFlag('mares:horn');
     this.onEvent?.('horn');
     this.sync();
     return true;
@@ -136,7 +142,7 @@ export class Mares {
   /** Step the chapter. */
   update(dt: number, r: MaresRider, input: MaresInput = {}): void {
     this.sync();
-    if (this.beat === 'idle' || this.beat === 'done' || !(dt > 0)) return;
+    if (this.beat === 'idle' || this.beat === 'night' || this.beat === 'done' || !(dt > 0)) return;
     switch (this.beat) {
       case 'chase':
         this.drive(dt);

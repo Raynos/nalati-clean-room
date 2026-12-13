@@ -227,7 +227,7 @@ export const MAIN_QUESTS: QuestDef[] = [
     reward: { xp: 800, tenge: 90, items: [{ item: 'charm_owl' }, { item: 'kumis_old', count: 2 }], unlock: ['unlock:eagle'] },
   },
   {
-    id: 'mq_stones', title: 'When the Stones Wake', kind: 'main', level: 7, giver: 'elder', requires: ['mq_eagle'],
+    id: 'mq_stones', title: 'When the Stones Wake', kind: 'main', level: 7, giver: 'elder', requires: ['ch7_mares'],
     summary: 'At dusk the balbal stone warriors rise in the Field of Kings. Break them and their captain.',
     intro: [
       { who: 'elder', text: 'My grandfather set those stones straight after a flood. Now they stand up by themselves.' },

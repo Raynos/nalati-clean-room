@@ -191,8 +191,9 @@ for (let changed = true; changed; ) {
 }
 for (const id of Object.keys(quests)) ok(reachable.has(id), `quest ${id} unreachable`);
 
-// V2 4.1: the horse comes before the bow (the horse follows the wolves, the bow the horse, the courier the bow)
-const MAIN = ['mq_arrival', 'mq_wolves', 'mq_horse', 'mq_bow', 'mq_courier', 'mq_eagle', 'mq_stones', 'mq_riders', 'mq_storm', 'mq_barrow', 'mq_khan'];
+// V2 4.1: the horse comes before the bow (the horse follows the wolves, the bow the horse, the courier the bow);
+// chapter 7, Riders in Red, between the eagle and the stones (order 6.5)
+const MAIN = ['mq_arrival', 'mq_wolves', 'mq_horse', 'mq_bow', 'mq_courier', 'mq_eagle', 'ch7_mares', 'mq_stones', 'mq_riders', 'mq_storm', 'mq_barrow', 'mq_khan'];
 ok(JSON.stringify(DATA.mainOrder) === JSON.stringify(MAIN), 'main order');
 MAIN.forEach((id, i) => {
   const q = quests[id];

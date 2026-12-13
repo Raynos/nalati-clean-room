@@ -495,7 +495,14 @@ test('full playthrough: arrival to the Sleeper in Gold', () => {
     L.abandon(raiders);
   }
 
-  // 7. When the stones wake
+  // 7. Riders in Red (order 6.5): it waits for the night, then each beat by its flag (tests/mares.test.ts plays them)
+  assert.equal(L.questState('ch7_mares'), 'active', 'chapter 7 is taken up as chapter 6 ends');
+  for (const f of ['horn', 'caught', 'turned', 'camp']) L.setFlag('mares:' + f);
+  killGroup(r, 'mares_wolves', 3);
+  for (const f of ['loose', 'karabas', 'plaque', 'home']) L.setFlag('mares:' + f);
+  assert.equal(L.questState('ch7_mares'), 'done');
+
+  // 8. When the stones wake
   enter(r, 'campfire');
   phase(r, 'dusk');
   enter(r, 'kurgan_field');

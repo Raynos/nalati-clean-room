@@ -27,7 +27,7 @@ export class MaresView {
   }
 
   update(dt: number, m: Mares): void {
-    const on = m.beat !== 'idle' && m.beat !== 'done';
+    const on = m.beat !== 'idle' && m.beat !== 'night' && m.beat !== 'done';
     this.group.visible = on;
     if (!on) return;
     if (!this.coated) {

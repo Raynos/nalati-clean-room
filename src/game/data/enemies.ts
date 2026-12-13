@@ -133,7 +133,8 @@ const specs: Record<string, Spec> = {
   },
   raider_bek: {
     name: 'Karabas', title: 'Bek of the Stolen Herds', archetype: 'raider', tier: 'elite', level: 7, look: 'wolfskin',
-    loot: [{ item: 'trophy_raider_bek', chance: 1 }, { item: 'spear_red', chance: 1 }, { item: 'stolen_silver', chance: 1, min: 4, max: 6 }, { item: 'beshbarmak', chance: 0.5 }],
+    // his brand is not dropped: he lives, and hands it over at the parley (chapter 13, order 6.5)
+    loot: [{ item: 'spear_red', chance: 1 }, { item: 'stolen_silver', chance: 1, min: 4, max: 6 }, { item: 'beshbarmak', chance: 0.5 }],
   },
 
   // ---------------------------------------------------------------- leopards 6-8

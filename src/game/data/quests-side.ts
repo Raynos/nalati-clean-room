@@ -305,7 +305,7 @@ export const BOUNTIES: QuestDef[] = [
   bounty('b_shora', 'Shora the Scarred', 7, 'Shora waits by the Kings Road gate for lone travellers. He wears their earrings.',
     { type: 'kill', enemy: 'raider_rare', count: 1 }, 'Defeat Shora near the Kings Road gate', 'gate_shora', 700, 110, { requires: ['mq_horse'] }),
   bounty('b_karabas', 'Karabas, Bek of the Stolen Herds', 7, 'The raider-bek has camped at the Wolf Road gate with half the stolen horses in the valley.',
-    { type: 'kill', enemy: 'raider_bek', count: 1 }, 'Defeat Karabas at the Wolf Road gate', 'karabas_camp', 1100, 160, { requires: ['mq_courier'], repeatable: false }),
+    { type: 'kill', enemy: 'raider_bek', count: 1 }, 'Defeat Karabas at the Wolf Road gate', 'gate_west', 1100, 160, { requires: ['mq_courier'], repeatable: false }),
   bounty('b_smoke', 'Smoke-on-the-Rocks', 8, 'A leopard so pale she vanishes into the mist on the crags. Hunters will not go up there.',
     { type: 'kill', enemy: 'leopard_rare', count: 1 }, 'Hunt Smoke-on-the-Rocks on the crags', 'crag_smoke', 800, 120, { requires: ['mq_courier'] }),
   bounty('b_cull_stones', 'Stones That Walk', 8, 'Each balbal that falls at dusk is one fewer at the camp\'s edge by midnight.',
