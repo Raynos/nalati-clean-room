@@ -248,7 +248,18 @@ void main() {
     col += alb * uSunColor * vec3(0.11, 0.074, 0.054) * ((1.0 - key) * cloudShadow(vWorld) * mix(0.55, 1.0, s.ao) * (0.6 + 0.4 * saturate(-Np.y + 0.3)));
     // the red at the edge of the light, where the key is going round him (under a half of what it was)
     float join = smoothstep(0.0, 0.22, key) * (1.0 - smoothstep(0.22, 0.6, key));
-    col += alb * uSunColor * vec3(0.16, 0.045, 0.02) * join;
+    col += alb * uSunColor * vec3(0.3, 0.07, 0.03) * join;
+    // skin scatters the light that goes into it: its shade is its own blood's colour, not the sky's grey-blue
+    // (face round 5: the shade side of every face was violet mud)
+    col += alb * lightFill(s) * vec3(0.18, 0.02, -0.1);
+    // and the oil on it: a second, tighter highlight over the skin's own soft one (the brow, the nose's ridge, the
+    // cheekbone and the lower lip catch the sun)
+    {
+      float a2 = 0.075;
+      float nh = saturate(dot(Np, H));
+      float d2 = nh * nh * (a2 * a2 - 1.0) + 1.0;
+      col += uSunColor * (min(a2 * a2 / (12.566 * d2 * d2), 8.0) * 0.018 * saturate(ndl) * s.shadow * s.ao * saturate(1.6 - 2.0 * rough) * uLightK.w);
+    }
     // the sun through an ear is red (the light's own way through a thin thing is a leaf's yellow)
     col += alb * uSunColor * vec3(0.5, 0.1, 0.05) * (thin * saturate(-ndl) * 0.2 * cloudShadow(vWorld));
   }
