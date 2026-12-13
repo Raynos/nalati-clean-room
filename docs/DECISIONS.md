@@ -4981,3 +4981,16 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
   - Still wrong: the body is a living wolf's (no ribs, no torn
     hide); a blow on a hound still throws a living beast's
     blood, not bone dust.
+- 2026-12-13, the 9.1/9.2 rehearsal (chain lane; 1400ef0, c18be42,
+  0007d98, 70fe292, 799bc28): the browser bot plays the main story
+  from a new game to the credits.
+  - Chapter 7: cutting a mare loose and searching the tent now show
+    their prompt (on a phone the prompt is the only interact button);
+    the mares led home keep 2.4 m apart (they closed on one spot).
+  - The bot had no plan for chapters 7, 13 and 14 and still played
+    chapter 15's pre-8.3 steps; it now plays each job's beat, the
+    ossuary by solveStones, and reads the end card and credits.
+  - run.mjs keeps the game's saves at a run's end; --load carries a
+    later run on from them (no debugStep), as the chain did.
+  - Karabas (raider_bek) comes mounted in chapter 7 although mares.ts
+    says on foot; the bot meets him in the saddle. Left for the lead.
