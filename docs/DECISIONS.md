@@ -994,3 +994,41 @@ line once written. Approaches are named here before their first try.
   and reported. Until it runs, the lane's commits are checked by the
   tests, the type check of its own files, a build and a shoot with no
   page error, and say so.
+- 2026-12-13 · 2.11 · The corner's sound, done by approach A (no
+  second approach was needed). Each hoof is played from its own
+  footfall (`tests/corner-sound.test.ts` 6 of 6; in the running game,
+  `node tools/sound/sound.mjs`, the job by the fold over the bridge,
+  seed 2: 425 footfalls, each heard on its own frame at that foot, on
+  grass, gravel, road, the boards and the ford; 9 of 9 checks). The
+  dombra is the ridden horse's in the day's, dusk's, night's and the
+  camp's music only; the gallop's own tune is pulled to his first foot
+  instead, and a fight, a boss, the storm, the barrow, the title and
+  the win keep theirs. The mare blows 1 s after her ears go to the
+  wolf (0.98 s measured), and not again for 20 s; the wolf growls as
+  he stands; a breakaway ewe cries. A warning outranks every voice and
+  is never the one stolen. The listening check hears all 171 sounds.
+- 2026-12-13 · 2.11 · The clip with sound is made, not recorded: a
+  recorder outside the game logs every call on the audio engine frame
+  by frame, and the listening page renders each cut's log on an
+  OfflineAudioContext with the game's own engine, four seconds of run-in
+  first (`src/audio/ride.ts`). The clip is brought up as one by 15.3 dB
+  to a -3 dBFS peak: the game's mix peaks near -18 dBFS in the corner,
+  and in it the wind and the river lie as a steady bed a few dB under
+  the hooves. Left as is for gate 1's reviewers to judge by ear;
+  `docs/look/sound/corner.mp4`.
+- 2026-12-13 · 2.11 · Memory, measured, not estimated: the corner's own
+  sounds (five grounds' hooves, snort, growl, bleat, the flock's
+  wading) take 2.00 MB on a phone with every variant rendered at
+  48 kHz; the new gravel 0.08 MB (0.17 MB was written before it was
+  measured). The dombra's part adds no buffer. The engine held
+  16.6 MB in all over the clip's cuts, inside its 64 MB budget.
+- 2026-12-13 · 2.11 · `pnpm gate` gave no verdict on this lane's work.
+  The first run (before 33bdf91 reached it) lost its preview port
+  26186 to another gate, and every browser check failed to connect;
+  the second waited behind gate pid 77031, which is held by the
+  self-test deadlock the 2.10 lane reported
+  (`tools/gate/self-test.mjs:57`, `tools/gate/gate.mjs:89`). It was
+  stopped. Checked instead: the listening check (171 of 171), the
+  browser test, the type check of this lane's files, and 30 of 31
+  tests (the one failing, `tests/horse-walks.test.ts`, is another
+  lane's untracked work).
