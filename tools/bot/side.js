@@ -30,11 +30,13 @@ const AGENDA = [
   ['sq_race', 'quest', 'mq_horse', 4],
   ['sq_kokpar', 'quest', 'mq_horse', 4],
   ['race_valley', 'act', 'mq_horse', 4],
-  ['sq_grey_mother', 'quest', 'mq_wolves', 5],
-  ['b_kokzhal', 'bounty', 'mq_wolves', 5],
-  ['sq_petroglyphs', 'quest', 'mq_horse', 5],
+  // (a level under the quests' own: side XP pays a tenth past half-way into the chapter's level, c464d0e, so these
+  // levels come later, and waiting for them the bot met chapters 5 and 6 a level under)
+  ['sq_grey_mother', 'quest', 'mq_wolves', 4],
+  ['b_kokzhal', 'bounty', 'mq_wolves', 4],
+  ['sq_petroglyphs', 'quest', 'mq_horse', 4],
   ['courier_lotus', 'act', 'mq_courier', 1],
-  ['sq_caches', 'quest', 'mq_horse', 7],
+  ['sq_caches', 'quest', 'mq_horse', 6],
   ['race_dragon', 'act', 'mq_horse', 4],
   ['race_sky', 'act', 'mq_horse', 4],
   ['sq_vistas', 'quest', 'mq_eagle', 6],
