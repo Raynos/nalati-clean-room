@@ -2594,3 +2594,31 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
     size is now part of checking a tree.
   - Not done: a near spruce is still tier on tier of one curtain; the
     spruce's point is a feathered bough, not a leader.
+
+- 2026-12-13 · post · The look lane's approach to the post stack (zone
+  thing 2 of its list; docs/REMASTER-ZONE.md).
+  - The scene target gets a depth texture, and everything after the
+    scene reads it. New passes live in src/gfx/post.ts; the engine keeps
+    its bloom chain and its final pass.
+  - Occlusion from depth at half size (a few taps round each point, then
+    a blur that stops at depth edges), multiplied into the scene before
+    bloom, fading out with distance so it never darkens haze.
+  - Light shafts at quarter size: the bright sky round the sun, smeared
+    away from the sun's place on the screen, added in the sun's colour.
+    Off when the sun is behind the lens or down.
+  - The tone curve keeps the game's shoulder and its mid-grey, and adds
+    contrast about mid-grey in scene light. The grade loses the violet
+    lifted into the darks and the paper tooth: both were the painting.
+    Shade is cooled by a multiply, never a lift.
+  - Each level sets its tap counts. The phone has every pass at fewer
+    taps. Cost against the load budget is two small targets and three
+    programs, to be measured.
+  - `?post=old` draws the old final pass, for boards beside the new.
+    It goes when the new look passes.
+  - P's brush is not a screen pass. `?hand=plain` is V1's ground and
+    grass, not the new ground without dabs: the dabs live in the ground,
+    grass and terrain materials of other lanes. So this lane cannot
+    delete the brush by a switch. It builds the stack; the lead has the
+    list of hooks.
+  - Depth of field comes after this, on its own strength setting, off
+    in ordinary play.
