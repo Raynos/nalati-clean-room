@@ -5,8 +5,9 @@
 //
 // The rider is the game's own Player, updated each frame by Player.update with a held stick, as the
 // game does it: the same KinematicCharacterController, capsules, speeds, gravity, steps and slopes,
-// and mounted, the same Steed.drive, brink sense, wedge-and-thread through trees. The horse's body is
-// the rider's capsule enlarged, as V1 has it (src/core/physics.ts, src/actors/player.ts).
+// and mounted, the same Steed.drive, brink sense, look ahead, slide and wedge-and-thread through trees.
+// The horse's body is the rider's capsule enlarged, as V1 has it, with the chest and croup order 2.1e
+// gave it (src/core/physics.ts, src/actors/player.ts).
 
 import { pathToFileURL } from 'node:url';
 import { join } from 'node:path';

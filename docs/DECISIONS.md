@@ -322,3 +322,42 @@ line once written. Approaches are named here before their first try.
   one fault each); P wins on cost to draw and is provisional until
   Jake picks. Both reviewers named P's flat vector-fill ground: the
   look loop (2.10) takes it as P's first gap.
+- 2026-12-13 · 2.1e · The snags are fixed in the controller, not in the
+  watch and not in the bot (core-fix lane; the approach, named before
+  its first try). Every wedge in the swarm is one fault: on ground
+  steeper than the controller stands on, the push up is refused, the
+  way down is refused by the horse's own brink sense, and nothing
+  slides, so a held stick goes nowhere with no footing. So: ground too
+  steep to stand on slides the body down it, on foot and mounted (7.17
+  asks it; 2.2a adds the roll and the cost); the stick cannot push up
+  it and no enemy's body holds a sliding rider. The horse looks ahead,
+  by his length, for a rise he cannot stand on and a gap under his
+  width, and holds as he does at a brink. A trunk never holds a horse
+  already inside it. The horse is mounted only where his body fits (the
+  burial at (36,1,98) is the death respawn standing him in the camp
+  fire's log seat). Judged by the stuck scan, a ride at every snag
+  place under the unstuck watch, 7.11's gap test, and a quick swarm
+  with no rescue.
+- 2026-12-13 · 2.1e · What the snag fix decided (core-fix lane; the
+  numbers are in FEEL.md, "A5's fix"). The slide is the controller's
+  own, on foot and mounted, wherever the body stands; while it slides
+  on the ground nothing presses it down (V1's 3 m/s press jammed a
+  sliding body into the trunk below it). Held from below, it slips
+  sideways along the slope, then the other way; shut both ways, the
+  trunk parts, as trunks part for a wedged horse. No world change was
+  needed: the wedges "by the hoards' caches" are steep ground on the
+  hoards' route, no cache or prop, and the pocket at (-228, -158) is
+  ended by the slide, not by moving its spruce. The horse's capsule
+  stays his footing; his length is a chest and a croup ball, narrower
+  than his barrel (0.4 against 0.62 m), kept out of walls, rocks and
+  rails but not trunks (they part), bodies or ground. He looks ahead
+  for walls, rocks and rails only; he holds, without rearing, and a
+  narrow thing met square on he bears off round. Rises he cannot stand
+  on he refuses; a steep way down short of a brink he takes, sliding.
+  A horse asked on and going nowhere, though not holding, counts as
+  wedged whatever his step. He is mounted on the nearest ground his
+  body fits within 6 m, and called, woken and stood there too. The
+  bot is unchanged: nothing it does had to learn a new step.
+  `src/core/unstuck.ts` is untouched. One game commit holds the slide,
+  the look ahead and the long shape together, since they share the
+  mounted step in one file.

@@ -97,34 +97,9 @@
       "line": "5 enemy groups 4+ levels over their chapter beside its route in 3 of 11 chapters: mq_horse (L3): rim_host ghost L9 0 m off at (127,-106); mq_courier (L4): ridge_host ghost L9 28 m off at (-49,-52), ridge_lancers ghost_lancer L10 28 m off at (-49,-52), rim_host ghost L9 2 m off at (114,-110); mq_eagle (L6): ridge_lancers ghost_lancer L10 28 m off at (-48,-51)"
     },
     {
-      "check": "stuck-scan",
-      "item": "A5",
-      "line": "1 traps (foot 0, mounted 1) in 1 places over 56618 foot and 55747 mounted cells (1 more leave only by jumping); self-test passed; 69s; tools/gate/out/stuck-scan-control.json"
-    },
-    {
       "check": "tracker",
       "item": "A4",
       "line": "the tracker points more than 60 degrees off the way to go at 1 of 11 bends of the Coiling Dragon: mq_horse:1 at (88,-108) 83 deg"
-    },
-    {
-      "check": "swarm:1",
-      "item": "A5",
-      "line": "rescue: 1 rescues, first wedged at -101,45,-211 (433 s)"
-    },
-    {
-      "check": "swarm:2",
-      "item": "A5",
-      "line": "rescue: 19 rescues, first wedged at 156,30,-80 (1483.3 s)"
-    },
-    {
-      "check": "swarm:4",
-      "item": "A5",
-      "line": "rescue: 14 rescues, first wedged at 154,33,-81 (1487.7 s)"
-    },
-    {
-      "check": "swarm:5",
-      "item": "A5",
-      "line": "rescue: 1 rescues, first buried at 36,1,99 (743.7 s); 5 deaths"
     },
     {
       "check": "first-load-memory",
