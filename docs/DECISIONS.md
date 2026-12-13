@@ -3695,3 +3695,20 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
   look of a blow, gear, tack and yurt, every placeholder in the specs,
   cliffs, gaits, later ground) before any item gets a second; Opus
   carries on from its handover when Fable runs out.
+- 2026-12-13, order 6.5 (chapter 7 joins the chain): ch7_mares is a main chapter between mq_eagle and
+  mq_stones (CHAIN_INSERTS in quests-chapters.ts).
+  - No giver: it is taken up as chapter 6 ends and waits on a new first step for the night, when the horn sets
+    mares:horn. Its level is 7, so levels never fall before mq_stones; order 8.8 sets the final 8.
+  - His first: the chase sets first:night. Until then the horse goes no faster than a canter at night
+    (player.nightShy).
+  - Karabas lives:
+    - b_karabas is retired from the board; a save that holds it is paid and has it closed on load.
+    - karabas_camp and karabas_guard are removed.
+    - His brand no longer drops.
+    - The media shot moves to the red camp.
+  - 7.13 saves: a save already past chapter 7 gets it done with a clean run's flags (all twelve mares home) and
+    no rewards; a save at chapter 7's door takes it up.
+  - Not done:
+    - The words session for his lines (with chapter 13's) is not run; the lines stay 3.6's.
+    - The brand's handover waits for chapter 13.
+    - The red camp's tents and the opened mound at (176, 22) are specced for Fable.
