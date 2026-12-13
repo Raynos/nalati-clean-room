@@ -5118,3 +5118,34 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
     on foot (riders.ts PRESS: in to 2.6 m and the sabre, no long
     pass, no leash). The door took 305 s with the fight 120 m
     off; now about 40 s at the door.
+- 2026-12-13 · pacing lane · Side work pays in step with the
+  story (8.8; c464d0e).
+  - While a chapter is in hand, side work's xp is paid in full
+    until the rider is half way into the chapter's level, and
+    a tenth past it (progression.ts sideCap, sidePay). Chosen
+    over gating jobs behind chapters: one rule covers every
+    kind of side work, repeats and old saves, with no new save
+    state. The story is set to carry a rider from each
+    chapter's level to the next's, so the cap lands him at the
+    next one at its level or one over.
+  - Side work: non-main rewards, medals and ride pay (not the
+    Lotus Ride in chapter 5), discovery, pickups, kills a side
+    job asks for, and rares, elites and bosses the story does
+    not ask for. The story's fights and plain hunting pay
+    whole; with the story told nothing is cut. Coin, gear and
+    unlocks are paid whole: they are the other half of reward.
+  - The board, journal and job card show what a job pays now.
+  - Node rider doing every job as soon as open (repeatables
+    each chapter): before, chapter 4 at 12.3 and 20 by
+    chapter 10; after, every chapter at its level or one over
+    (worst +1.38). The story alone is unchanged.
+  - Swarm, side yes (quick-c464d0e-20261213-223509): seed 1
+    took up chapters 1 to 12 each at its exact level (before:
+    chapter 4 at 9, 5 at 9, 6 at 10, 7 at 12). Seed 2 took up
+    chapters 5 and 6 a level under (4, 6), then 7 at 8; its
+    browser crashed at 3084 s.
+  - Not done: seed 2's shortfall is the bot's side agenda
+    (tools/bot/side.js AGENDA waits for levels 5 to 7 that
+    side work now brings more slowly, so little is taken while
+    chapter 5 is in hand). The quiet screen's "Quest Complete"
+    banner for a call still shows the full xp.
