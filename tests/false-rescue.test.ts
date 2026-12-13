@@ -60,6 +60,8 @@ for (const act of ['dodge', 'attack'] as const) {
           if (frame()) rescues++;
         }
         assert.equal(rescues, 0, 'rescues');
+        // pushed off the slope, a drop of over 3 m ends in a roll (order 2.2a); he walks away once it is over
+        for (let i = 0; i < 90 && player.rolling; i++) { if (frame()) rescues++; }
         const p1 = player.pos.clone();
         for (let i = 0; i < 60; i++) { input.moveX = -dx; input.moveY = dz; if (frame()) rescues++; }
         assert.equal(rescues, 0, 'rescues walking away');
