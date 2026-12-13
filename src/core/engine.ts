@@ -360,6 +360,7 @@ export class Engine {
     // the ground reads the far tier of the trees' shadows on the high tiers only: on the phone's frame that read
     // was the dearest thing in the hand's ground (docs/DECISIONS.md, the hand's cost)
     G.uFarShade.value = this.quality.name === 'high' || this.quality.name === 'ultra' ? 1 : 0;
+    G.uDetail.value = this.quality.tier === 'phone' ? 0 : 1;
   }
 
   setQuality(q: Quality): void {

@@ -9,6 +9,7 @@
 import * as THREE from 'three';
 import { WIND_GLSL } from '../core/wind.ts';
 import { HAND_FRAG, HAND_LIGHT_CALL, HAND_LIGHT_FN } from './hand.ts';
+import { LIGHT_GLSL } from './light.ts';
 
 export const G = {
   uTime: { value: 0 },
@@ -16,6 +17,10 @@ export const G = {
   uSunColor: { value: new THREE.Color(1.9, 1.55, 1.1) },
   uAmbSky: { value: new THREE.Color(0.42, 0.52, 0.85) },
   uAmbGround: { value: new THREE.Color(0.3, 0.32, 0.36) },
+  /** The light's look dials (src/gfx/light.ts): x the fill's gain, y the bounce's, z the rim's, w the highlight's. */
+  uLightK: { value: new THREE.Vector4(1, 1, 1, 1) },
+  /** 0 on the phone tier, 1 on the desktop's (engine.ts): a material cuts its dearest detail by it (light.ts). */
+  uDetail: { value: 1 },
   uFogColor: { value: new THREE.Color(0.62, 0.76, 0.92) },
   uFogSun: { value: new THREE.Color(1.0, 0.86, 0.66) },
   /** x density, y height falloff, z base height, w max opacity */
@@ -187,9 +192,11 @@ float sunShadow(vec3 wp, float ndl) {
 }
 `;
 
-// The gouache light model. Wide soft terminator pushed around by brush noise,
-// warm key, cool violet fill, no grey anywhere.
+// The light every material shares (src/gfx/light.ts: a `Surface` and `lightSurface`), with the hand's helpers before
+// it and the older `Paint` interface after it. Fragment shaders only.
 export const GLSL_LIGHT = /* glsl */ `${HAND_FRAG}
+${LIGHT_GLSL}
+// The older interface, for materials not yet moved to Surface: the same light through fewer terms.
 struct Paint {
   vec3 albedo;
   vec3 N;
@@ -207,34 +214,13 @@ vec3 moonRim(vec3 albedo, vec3 N, vec3 wp) {
   return (albedo * 0.7 + 0.1) * vec3(0.4, 0.54, 0.95) * (rim * 0.6 + up * 0.07) * uWeather.z;
 }${HAND_LIGHT_FN}
 vec3 paintLight(Paint s, vec3 wp) {${HAND_LIGHT_CALL}
-  vec3 V = normalize(uCamPos - wp);
-  float brush = texture2D(uNoiseTex, wp.xz * 0.037 + wp.y * 0.021).g - 0.5;
-  float ndl = dot(s.N, uSunDir);
-  float t = ndl * 0.5 + 0.5;
-  float lo = mix(0.47, 0.18, s.wrap);
-  float hi = mix(0.66, 0.92, s.wrap);
-  float lit = smoothstep(lo, hi, t + brush * 0.16);
-  lit *= s.shadow;
-  float up = s.N.y * 0.5 + 0.5;
-  vec3 amb = mix(uAmbGround, uAmbSky, up) * mix(0.55, 1.0, s.ao);
-  // bounce: warm light kicked back up into the shadow side near the ground
-  amb += uSunColor * 0.06 * (1.0 - up) * s.shadow;
-  vec3 col = s.albedo * (amb + uSunColor * lit);
-  // sheen: sun-side rim, the back-lit glow on grass, fur and felt
-  float rim = pow(1.0 - saturate(dot(s.N, V)), 3.0);
-  float back = saturate(dot(-V, uSunDir) * 0.5 + 0.5);
-  col += s.albedo * uSunColor * rim * s.sheen * (0.25 + back) * s.shadow;
-  // cool sky rim on the shadow side keeps silhouettes readable
-  col += uAmbSky * rim * 0.22 * (1.0 - lit) * s.ao;
-  if (s.gloss > 0.0) {
-    vec3 H = normalize(V + uSunDir);
-    float sp = pow(saturate(dot(s.N, H)), mix(24.0, 180.0, s.gloss));
-    col += uSunColor * sp * s.gloss * 1.4 * s.shadow;
-  }
-  col += s.albedo * fireLight(wp, s.N, s.wrap);
-  // lightning: a flat, cold, shadowless flash
-  col += s.albedo * vec3(0.75, 0.82, 1.0) * uWeather.y * 2.2 * (0.4 + 0.6 * up);
-  return col;
+  Surface q = surface(s.albedo, s.N);
+  q.rough = mix(0.9, 0.3, saturate(s.gloss));
+  q.wrap = s.wrap;
+  q.sheen = s.sheen;
+  q.ao = mix(0.55, 1.0, s.ao);   // (the older occlusion was this soft)
+  q.shadow = s.shadow;
+  return lightSurface(q, wp);
 }
 `;
 

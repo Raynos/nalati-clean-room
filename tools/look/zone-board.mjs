@@ -15,6 +15,7 @@
 //                     phone/ folder). They are not committed.
 //   --against <name>  also lay each camera beside the same camera of that board: pairs-*.jpg, that board on the left
 //   --rev <commit>    the build's commit, for a build that does not say its own (one built outside the repository)
+//   --out <dir>       write the sheets there and not into docs/look/zone/<name>/: a trial that is not filed
 //   --sheets-only     lay the sheets out again from the frames already there (no build, no browser)
 //   --pin             measure the ground under each view in the build, write the cameras into the camera file, stop
 //
@@ -50,16 +51,17 @@ const SESSION = opt('session', 'nalati-zone-' + process.pid);
 const FRAMES0 = opt('frames', '');
 const AGAINST = opt('against', '');
 const REV0 = opt('rev', '');
+const OUT0 = opt('out', '');
 const SHEETS_ONLY = flag('sheets-only');
 const PIN = flag('pin');
 const NAME = args[0] || '';
 if ((!NAME && !PIN) || args.length > 1 || (NAME && !/^[a-z0-9][a-z0-9-]*$/.test(NAME))) {
-  console.error('usage: node tools/look/zone-board.mjs <name> [--url <build> | --dist <dir>] [--port <n>] [--session <name>] [--frames <dir>] [--against <name>] [--rev <commit>] [--sheets-only]\n       node tools/look/zone-board.mjs --pin (--url <build> | --dist <dir>)\n  <name>: lower case letters, digits and dashes (before, trees-pass1)');
+  console.error('usage: node tools/look/zone-board.mjs <name> [--url <build> | --dist <dir>] [--port <n>] [--session <name>] [--frames <dir>] [--against <name>] [--rev <commit>] [--out <dir>] [--sheets-only]\n       node tools/look/zone-board.mjs --pin (--url <build> | --dist <dir>)\n  <name>: lower case letters, digits and dashes (before, trees-pass1)');
   process.exit(2);
 }
 const SPEC = JSON.parse(readFileSync(CAMS, 'utf8'));
 const FRAMES = resolve(FRAMES0 || join(tmpdir(), 'nalati-zone-board', NAME || 'pin'));
-const OUT = join(ROOT, 'docs/look/zone', NAME);
+const OUT = OUT0 ? resolve(OUT0) : join(ROOT, 'docs/look/zone', NAME);
 const HOURS = [['noon', SPEC.hours.noon], ['evening', SPEC.hours.evening]];
 const VIEWS = [['desktop', 'd', ''], ['phone', 'p', 'phone']];
 // a tile's size and how many stand in a row, by view
