@@ -19,6 +19,8 @@ const MARE_COATS = [0, 1, 2, 8, 0, 1, 8, 2, 0, 1, 2, 8];
 const GREY = 6;
 /** The raiders' horses are dark; the men on them wear the red camp's red (the body public/bodies/raider, its red cloth). */
 const RAIDER_COATS = [3, 2, 3];
+/** On the phone a raider wears his built body only inside this, m (the load lane's budget sweep, 2026-12-13). */
+const BUILT_NEAR = 25;
 
 interface Rider { human: Human; anim: HumanAnimator; figure: Figure | null }
 
@@ -33,10 +35,12 @@ export class MaresView {
   private readonly engine: Engine;
   private readonly riders: Rider[] = [];
   private coated = false;
+  private readonly phone: boolean;
 
   constructor(engine: Engine, heightAt: (x: number, z: number) => number) {
     this.heightAt = heightAt;
     this.engine = engine;
+    this.phone = engine.quality.tier === 'phone';
     this.herd = new HorseHerd(12, engine);
     this.ridden = new HorseHerd(3, engine, { tack: true });
     this.group.add(this.herd.mesh, this.ridden.mesh);
@@ -98,7 +102,14 @@ export class MaresView {
       s.speed = 0;
       s.lean = 0;
       b.anim.update(dt);
-      b.figure?.pose({ dt });
+      // the phone's budget: past BUILT_NEAR m he is V1's figure, not his built body (some 14k triangles a man)
+      const cam = this.engine.camera.position;
+      const built = !this.phone || Math.hypot(r.x - cam.x, r.z - cam.z) < BUILT_NEAR;
+      if (b.figure) {
+        b.figure.root.visible = built;
+        h.mesh.visible = !built;
+        if (built) b.figure.pose({ dt });
+      }
     }
     for (let i = nr; i < this.riders.length; i++) if (this.riders[i]) this.riders[i].human.root.visible = false;
     this.ridden.count = nr;
