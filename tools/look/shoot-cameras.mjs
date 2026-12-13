@@ -34,7 +34,10 @@
 // back at the anchor's eye.
 //
 // Frames: <out>/<id>-<hhmm>.<ext> at the desktop frame, and
-// <out>/<id>-<hhmm>-p.<ext> at the phone frame for cameras marked phone.
+// <out>/<id>-<hhmm>-p.<ext> at the phone frame for cameras marked phone, drawn
+// on the phone's tier: the file's `queryPhone` (else tier=phone&shots), where
+// the desktop frames load its `query`. Each frame's line names the tier it
+// was drawn on, and a frame on another tier than its query names is retaken.
 // Each take is a fresh load in the media kit's ?media mode (tools/media:
 // fixed 60 Hz clock, seeded random, fresh save), staged by the kit's runner
 // and the room's adapter: the clock frozen at the hour, clear weather,
@@ -379,10 +382,14 @@ function sheet(out) {
 let server, P, opened = false, ping;
 const errors = [];
 
+// (a phone frame is drawn on the phone's tier, the camera file's queryPhone: the desktop's query at the phone's size
+// drew and cost what the desktop's high tier does, not what a phone does)
+const query = (view) => (view === 'p' ? SPEC.queryPhone || 'tier=phone&shots' : SPEC.query || 'q=high&shots');
+
 async function open(base, view) {
   const [w, h, dpr] = SPEC.frame[view];
   await P.viewport(w, h, dpr);
-  const q = ['media', SPEC.query || 'q=high&shots'].join('&');
+  const q = ['media', query(view)].join('&');
   await P.open(base + (base.includes('?') ? '&' : '?') + q);
 }
 
@@ -448,17 +455,21 @@ async function main() {
     const take = { name: t.name, hour: t.h, weather: SPEC.weather || 'clear', anchor: [a.x, a.z], pos: t.c.pos, at: t.c.at, fov: t.c.fov[t.view], rider: t.c.rider, spawn: t.c.spawn, blow: t.c.blow, stage: t.c.stage };
     const before = errors.length;
     const [w, h] = SPEC.frame[t.view];
-    let st = '';
+    let st = '', tier = '';
     for (let attempt = 1; attempt <= 2 && st !== 'done'; attempt++) {
       await open(base, t.view);
       await P.eval('window.__LOOK_TAKES = ' + JSON.stringify([take]) + ';\n' + KIT + '\n' + ITEMS);
       st = await P.eval(`MEDIA.start(${JSON.stringify(t.name)}, ${JSON.stringify(t.view)}, { same: false, fast: true, real: 3 }), MEDIA.done`, 300000).catch((e) => String(e).slice(0, 160));
       if (st === 'done') {
         // the frame says what it is: the lens the game drew with, against the camera file's
-        const lens = await P.eval(`(() => { const c = window.__game.engine.camera, cv = window.__game.engine.renderer.domElement; return { fov: c.fov, aspect: c.aspect, pos: c.position.toArray(), w: cv.width, h: cv.height }; })()`);
+        const lens = await P.eval(`(() => { const c = window.__game.engine.camera, cv = window.__game.engine.renderer.domElement; return { fov: c.fov, aspect: c.aspect, pos: c.position.toArray(), w: cv.width, h: cv.height, tier: window.__game.engine.quality.tier }; })()`);
         // (a staged camera whose heights are over the ground is held to its place on the map only)
         const off = Math.hypot(...lens.pos.map((v, i) => (take.stage && take.stage.ground && i === 1 ? 0 : v - take.pos[i])));
         if (Math.abs(lens.fov - take.fov) > 0.05 || off > 0.01 || Math.abs(lens.aspect - w / h) > 0.01) st = `drawn with fov ${lens.fov.toFixed(2)}, aspect ${lens.aspect.toFixed(3)}, ${off.toFixed(3)} m off the camera (canvas ${lens.w}x${lens.h})`;
+        // (and on the tier its query names)
+        const want = /(^|&)tier=phone(&|$)/.test(query(t.view)) ? 'phone' : /(^|&)(tier=desktop|q=)/.test(query(t.view)) ? 'desktop' : '';
+        if (want && lens.tier !== want) st = `drawn on the ${lens.tier} tier, not the ${want} tier its query ${query(t.view)} names`;
+        tier = lens.tier;
       }
       if (st !== 'done') console.error(`  ${t.name}: attempt ${attempt} ended '${st}' ${await P.eval('MEDIA.error').catch(() => '')}`);
     }
@@ -469,10 +480,10 @@ async function main() {
     files.push(file);
     const kb = Math.round(statSync(file).size / 1024);
     const err = errors.length > before ? `  page error: ${errors[before]}` : '';
-    console.log(`${t.name}  ${t.view}  ${kb} KB  ${((Date.now() - ts) / 1000).toFixed(1)} s${err}`);
+    console.log(`${t.name}  ${t.view}  ${tier} tier  ${kb} KB  ${((Date.now() - ts) / 1000).toFixed(1)} s${err}`);
     if (COST) {
       const c = await P.eval(COST_PAGE);
-      costs.push({ name: t.name, view: t.view, ...c });
+      costs.push({ name: t.name, view: t.view, tier, ...c });
       const k = (n) => (n / 1000).toFixed(0) + 'k';
       console.log(`  cost: ${c.calls} draws, ${k(c.tris)} triangles; the flora ${c.calls - c.bare.calls} draws, ${k(c.tris - c.bare.tris)} triangles; its largest in view: ${c.top.slice(0, 8).map((m) => `${m.n} x ${m.per} = ${k(m.tris)}`).join(', ')}`);
     }
