@@ -3,7 +3,7 @@
 
 import * as THREE from 'three';
 import { Engine, QUALITIES, pickQuality } from '../core/engine.ts';
-import { Input } from '../core/input.ts';
+import { HOLD_S, Input } from '../core/input.ts';
 import { frameLog } from '../core/frame-log.ts';
 import { CameraRig } from '../core/camera.ts';
 import { GROUP, Physics } from '../core/physics.ts';
@@ -33,6 +33,8 @@ import { HorseSense, senseGround } from './horse-sense.ts';
 import { type Rescue, Unstuck, campWake, leaveRide } from './unstuck.ts';
 import { SETTINGS_KEY, clearOwnSaves, nukeLegacySaves, readWhere } from '../game/saves.ts';
 import { People } from './people.ts';
+import { GESTURE_CLIP, ValleyRidersView } from './valley-riders-view.ts';
+import type { GestureKind } from '../game/data/riders.ts';
 import { Cast } from './cast.ts';
 import type { StagedJob } from './corner-job.ts';
 import type { StagedFlock } from './flock-job.ts';
@@ -115,6 +117,11 @@ export class Game {
   readonly view: ViewModel;
   readonly director: Director;
   readonly people: People;
+  /** the ten riders who share the valley (order 5.1) */
+  readonly riders: ValleyRidersView;
+  /** the gesture button held this long (-1 up), and the rider whose name was tapped for it */
+  private gestureT = -1;
+  private gestureTo: string | undefined;
   /** The new bodies of order 2.9 (the people, the sheep, the wolf). Empty until one is asked for. */
   readonly cast: Cast;
   readonly barrow: Barrow;
@@ -290,7 +297,18 @@ export class Game {
     const ui = document.getElementById('ui') as HTMLElement;
     this.hud = createHud(ui, input, this.bus);
     // a person's name over their head, tapped, is a gesture (V2-BUILD 7.16; order 5.1 gives the riders their answers)
-    this.combat.floaters.onTagTap = () => input.tap('gesture');
+    // held, the four gestures go round (order 5.1): the tag is the button while the finger is on it
+    this.combat.floaters.onTagTap = (key) => {
+      this.gestureTo = ValleyRidersView.tagged(key);
+      input.press('gesture');
+      const up = (): void => {
+        input.release('gesture');
+        window.removeEventListener('pointerup', up);
+        window.removeEventListener('pointercancel', up);
+      };
+      window.addEventListener('pointerup', up);
+      window.addEventListener('pointercancel', up);
+    };
     this.twins = new Twins(ui);
     // a blow begun out of the picture is heard first, and its twin put up (order 4.9)
     this.combat.twins = this.twins;
@@ -503,6 +521,11 @@ export class Game {
     });
     this.happenings = new Happenings(this.logic, {
       onHappening: (def) => {
+        // the call is seen and heard across the valley: the nearest of the ten takes the flank you leave (order 5.1)
+        const at = Happenings.place(def);
+        if (at) {
+          this.riders.call(def.quest, at.x, at.z, () => this.logic.happeningLeft(def.quest) !== undefined);
+        }
         const q = this.logic.data.quests[def.quest];
         this.hud.banner('Happening', q?.title ?? '', q?.summary ?? '', true);
         audio.stinger('discover');
@@ -547,9 +570,15 @@ export class Game {
     if (this.director.goldOpen()) this.barrow.setGoldOpen(true, true);
     this.people = new People(engine, this.logic, this.director);
     engine.scene.add(this.people.group);
+    this.riders = new ValleyRidersView(engine, (x, z) => world.ground(x, z), ui, (x, z) => Math.abs(x) > 248 || Math.abs(z) > 248 || openAt(this.surface, x, z).why === 'open');
+    engine.scene.add(this.riders.group);
     this.cast = new Cast(engine, (x, z) => world.ground(x, z));
     // order 2.9: the corner's people and animals as bodies, only when asked for (?cast=corner)
-    if (this.params.get('cast') === 'corner') void this.cast.stageCorner(this).catch((e) => console.warn('no corner cast', e));
+    if (this.params.get('cast') === 'corner') {
+      void this.cast.stageCorner(this).catch((e) => console.warn('no corner cast', e));
+      // the corner's far-bank rider is Erzhan, one of the ten: the cast draws him there
+      this.riders.hidden.add('erzhan');
+    }
     this.menus = new Menus(ui, {
       logic: this.logic,
       bus: this.bus,
@@ -1145,6 +1174,26 @@ export class Game {
     }, 600);
   }
 
+  /**
+   * The player makes a gesture (order 5.1), and the rider it is to answers. A greeting with no rider named, beside
+   * the horse's neck on foot or up at a stand, is a pat (order 2.8a).
+   */
+  private makeGesture(kind: GestureKind): void {
+    const player = this.player, steed = this.steed;
+    if (kind === 'greet' && !this.gestureTo) {
+      const nx = steed.x + Math.sin(steed.yaw) * 0.9, nz = steed.z + Math.cos(steed.yaw) * 0.9;
+      const near = player.canRide && !player.bronc && (player.mounted ? Math.abs(steed.speed) < STAND_SPEED : Math.hypot(player.pos.x - nx, player.pos.z - nz) < 2.4);
+      if (near && !this.riders.gesture(kind, player.pos.x, player.pos.z, player.yaw, undefined, true)) {
+        player.gesture('pat', 1.6);
+        this.horseSense.mind.pat(player.pos.x, player.pos.z);
+        return;
+      }
+    }
+    const [clip, dur] = GESTURE_CLIP[kind];
+    player.gesture(clip, dur);
+    this.riders.gesture(kind, player.pos.x, player.pos.z, player.yaw, this.gestureTo);
+  }
+
   private applyUse(eff: { heal: number }): void {
     const { player } = this;
     if (eff.heal > 0) {
@@ -1348,14 +1397,18 @@ export class Game {
       else input.pressed.add('swap');
     }
     if (!held && input.hit('target')) this.nextFoe = true;
-    if (!held && input.hit('gesture') && player.canAct) {
-      // beside his neck on foot, or up at a stand, the gesture is a pat (order 2.8a); else a wave
-      const nx = steed.x + Math.sin(steed.yaw) * 0.9, nz = steed.z + Math.cos(steed.yaw) * 0.9;
-      const near = player.canRide && !player.bronc && (player.mounted ? Math.abs(steed.speed) < STAND_SPEED : Math.hypot(player.pos.x - nx, player.pos.z - nz) < 2.4);
-      if (near) {
-        player.gesture('pat', 1.6);
-        this.horseSense.mind.pat(player.pos.x, player.pos.z);
-      } else if (!player.mounted) player.gesture('wave', 1.2);
+    // a gesture (V2-BUILD 7.16; order 5.1): tapped, a greeting; held, the four go round and the one lit is made
+    if (!held && input.hit('gesture') && player.canAct) this.gestureT = 0;
+    if (this.gestureT >= 0) {
+      if (!held && input.held('gesture')) {
+        this.gestureT += rawDt;
+        if (this.gestureT > HOLD_S) this.riders.holding(rawDt);
+      } else {
+        const long = this.gestureT > HOLD_S, kind = this.riders.letGo();
+        this.gestureT = -1;
+        if (player.canAct) this.makeGesture(long ? kind : 'greet');
+        this.gestureTo = undefined;
+      }
     }
 
     // ---- the turning day
@@ -1529,6 +1582,7 @@ export class Game {
       rig.cine = null;
     }
     this.people.update(dt, player.pos.x, player.pos.y, player.pos.z, engine.camera.position);
+    this.riders.update(dt, world.sky.hour, player.pos.x, player.pos.y, player.pos.z, engine.camera.position);
     if (this.job) this.updateJob(dt);
     if (this.flock) this.updateFlock(dt);
     this.cornerSound?.update(dt);
@@ -1769,7 +1823,7 @@ export class Game {
       fl.cornerBottom = lay === 'portrait' ? 300 : 0;
     }
     // in talk the panel names the speaker: no name plates or quest marks from across the camp over its words
-    this.combat.floaters.setTags(this.director.dialogue ? NO_TAGS : this.people.tags, engine.camera);
+    this.combat.floaters.setTags(this.director.dialogue ? NO_TAGS : this.riders.tagsWith(this.people.tags), engine.camera);
     menus.update(rawDt);
     this.fillHud(rawDt);
 

@@ -139,6 +139,28 @@ const CLIPS: Record<string, Clip> = {
     [0.75, { aR: [-155, 0, -10], fR: [-50] }],
     [1, { aR: [0, 0, -8], fR: [-25] }],
   ]),
+  // order 5.1, the gestures a rider makes and answers: thanks (a hand to the heart and a bow of the head), a point
+  // (the arm level ahead), the raised whip (the arm straight up, shaken)
+  thank: clip([
+    [0, { aR: [0, 0, -8], fR: [-25], hd: [0], sp: [0] }],
+    [0.3, { aR: [-48, 42, -4], fR: [-118], hd: [16], sp: [7] }],
+    [0.72, { aR: [-46, 40, -4], fR: [-116], hd: [12], sp: [5] }],
+    [1, { aR: [0, 0, -8], fR: [-25], hd: [0], sp: [0] }],
+  ]),
+  point: clip([
+    [0, { aR: [0, 0, -8], fR: [-25], hd: [0] }],
+    [0.25, { aR: [-88, -6, -6], fR: [-4], hd: [-3] }],
+    [0.8, { aR: [-86, -6, -6], fR: [-4], hd: [-3] }],
+    [1, { aR: [0, 0, -8], fR: [-25], hd: [0] }],
+  ]),
+  whip: clip([
+    [0, { aR: [0, 0, -8], fR: [-25], ch: [0] }],
+    [0.22, { aR: [-168, 0, -14], fR: [-22], ch: [-6] }],
+    [0.42, { aR: [-178, 0, -6], fR: [-6], ch: [-8] }],
+    [0.6, { aR: [-166, 0, -14], fR: [-20], ch: [-8] }],
+    [0.78, { aR: [-176, 0, -8], fR: [-8], ch: [-6] }],
+    [1, { aR: [0, 0, -8], fR: [-25], ch: [0] }],
+  ]),
   pick: clip([
     [0, { sp: [20], mv: [0, -0.1, 0], tL: [-30], sL: [40], tR: [-10], sR: [30], aR: [-40], fR: [-20] }],
     [0.45, { sp: [58], mv: [0, -0.36, 0.04], tL: [-78], sL: [100], tR: [-34], sR: [86], aR: [-74], fR: [-8] }],
