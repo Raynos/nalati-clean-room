@@ -46,7 +46,7 @@ import type { StagedJob } from './corner-job.ts';
 import type { StagedFlock } from './flock-job.ts';
 import { CornerSound, Hoofbeats, groundOf, warn, type Ground as HoofGround } from './corner-sound.ts';
 import { StorySound, footGround, footSound, swingSound } from './opening-sound.ts';
-import { VALLEY_BEDS, valleyAir } from './valley-sound.ts';
+import { RideSound, SignSound, VALLEY_BEDS, scoreTheme, valleyAir, voiceAnswer } from './valley-sound.ts';
 import { Twins, type TwinKind } from '../ui/twins.ts';
 import { stanceFor } from '../game/data/stances.ts';
 import { waymark } from './waymark.ts';
@@ -110,6 +110,8 @@ export class Game {
   private deadT = 0;
   private enclosed = false;
   private story!: StorySound;
+  /** the sign of the call that is up, heard from three hundred metres (order 5.13b) */
+  private signSound!: SignSound;
   private fireT = 0;
   private readonly fireGain = [0, 0, 0, 0];
   private thicket = 0;
@@ -392,6 +394,8 @@ export class Game {
     if (this.director.barrowOpen()) world.props.setBarrowOpen(true, true);
 
     // ---- horses: the wild herd, the stallion, races, the courier ride, kokpar
+    // the races' and kokpar's sounds, by the host's own names (valley-sound.ts)
+    const rideSound = new RideSound(audio, (x, z) => world.ground(x, z));
     this.riding = new Riding(this.logic, this.bus, {
       heightAt: (x, z) => world.ground(x, z),
       blocked: (x, z) => this.combat.blocked(x, z, ''),
@@ -469,27 +473,24 @@ export class Game {
         else if (name === 'whinny') audio.play('whinny_far', { x, y: world.ground(x, z), z });
         else if (name === 'snort') audio.play('snort', { x, y: world.ground(x, z), z });
       },
-      onCountdown: (_id, n) => {
-        audio.play(n > 0 ? 'ui_tab' : 'whistle');
-      },
+      onCountdown: (id, n) => rideSound.onCountdown(id, n),
       onCheckpoint: () => {
-        audio.play('quest_tick');
+        rideSound.onCheckpoint();
         this.rig.punchFov(2.5);
       },
-      onMissed: () => {
-        audio.play('ui_error');
-      },
+      onMissed: () => rideSound.onMissed(),
       onFinish: (r) => {
         const def = this.logic.data.activities[r.activity];
         this.rideViews.finish(r, def?.name ?? 'Finish', r.activity === 'kokpar');
-        audio.stinger(r.medal === 'none' ? 'quest_done' : 'medal');
+        rideSound.onFinish(r);
       },
       onAbort: (_id, reason) => {
+        rideSound.onAbort();
         if (reason === 'time') this.hud.banner('Out of time', 'Time ran out', 'No medal this run. Ride back to the post to try again.');
         else this.hud.banner('Abandoned', reason === 'off-route' ? 'You left the course' : reason === 'dismounted' ? 'You left the saddle' : 'The ride is over', '');
       },
-      onCue: (name) => {
-        audio.play(name === 'goal' ? 'quest_tick' : name === 'whistle' || name === 'end' ? 'whistle' : name === 'lost' ? 'ui_error' : 'cloth');
+      onCue: (name, x, z) => {
+        rideSound.onCue(name, x, z);
         if (name === 'goal') this.rig.shake(0.3);
       },
     }, this.run.n ? { herdSize: this.run.n + 1 } : {});
@@ -552,12 +553,12 @@ export class Game {
       },
     });
     this.bus.on('quest:done', (e) => this.calls.noteDone(e.quest.id));
+    this.signSound = new SignSound(audio, ground);
     this.happenings = new Happenings(this.logic, {
       onHappening: (def) => {
         // its sign goes up, seen or heard from three hundred metres (order 5.4); a horn is heard over the land
         this.calls.start(def.quest, this.time);
-        const sign = this.calls.sign;
-        if (sign && sign.kind === 'horn') audio.play('horn_start', { x: sign.x, y: world.ground(sign.x, sign.z) + 2, z: sign.z, vol: 1 });
+        // its sound (the horn, the herd's thunder, the caravan's shout, the crows) is SignSound's, from this frame
         // the call is seen and heard across the valley: the nearest of the ten takes the flank you leave (order 5.1)
         const at = Happenings.place(def);
         if (at) {
@@ -1264,7 +1265,9 @@ export class Game {
     }
     const [clip, dur] = GESTURE_CLIP[kind];
     player.gesture(clip, dur);
-    this.riders.gesture(kind, player.pos.x, player.pos.z, player.yaw, this.gestureTo);
+    // the rider who answers is heard as well as read (valley-sound.ts GESTURE_VOICE)
+    const who = this.riders.gesture(kind, player.pos.x, player.pos.z, player.yaw, this.gestureTo);
+    if (who) voiceAnswer(this.audio, kind, who.x, this.world.ground(who.x, who.z), who.z);
   }
 
   /** the weapon wheel: what is on it, which is lit, how long it has been lit (-1: put away), a slice tapped */
@@ -2038,6 +2041,8 @@ export class Game {
       const air = valleyAir(phase, player.pos.x, player.pos.z, world.ground(player.pos.x, player.pos.z));
       for (const bed of VALLEY_BEDS) audio.loop(bed, below ? 0 : air[bed]);
     }
+    // the sign of the call that is up, heard from three hundred metres (not under the mounds)
+    this.signSound.update(rawDt, below ? null : this.calls.sign, this.calls.on, player.pos.x, player.pos.z);
     this.story.update(rawDt);
     audio.loop('heartbeat_low', player.alive && player.hp < player.maxHp * 0.3 ? 0.7 : 0);
     const boss = combat.enc.boss;
@@ -2055,6 +2060,8 @@ export class Game {
         : atCamp ? 'camp'
         : phase === 'night' ? 'explore_night' : phase === 'dusk' ? 'explore_dusk' : 'explore_day',
       combat.inCombat ? clamp(1 - combat.calm / 8, 0.3, 1) : this.weather.storm > 0.5 ? this.weather.storm : rush,
+      // the act's score: the first act's until its four chapters are done, then the open valley's
+      scoreTheme((id) => this.logic.questState(id)),
     );
     // the gallop tune takes its beat from the horse's footfalls
     audio.setStride(player.mounted ? steed.strideRate : 0);

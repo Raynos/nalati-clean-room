@@ -125,6 +125,113 @@ const M_CRY: Motif[] = [
   [[4, 8], [5, 4], [4, 4]],
 ];
 
+// ---------------------------------------------------------------- the score of each act
+
+/**
+ * The score of an act (V2-PLAN 1: "every sound, with a score for each act"; orders 4.9b and 5.13b). The hour's states
+ * and the moment's (a fight, the storm, the dark under the mounds) are the same in every act; an act gives the day's
+ * tune its phrases and its motto, the gallop its cry, and the ridden horse's feet the tune they pick out of the
+ * dombra (MusicDirector.hoofbeat), so the act is heard most when you ride.
+ *
+ *   rider    the first act, "The rider" (chapters 1 to 4): the dombra leads, quick and close to the ground, on a motto
+ *            that rises a fourth and a fifth like a call to a horse, and the feet play that motto
+ *   valley   the open valley (stage 5), once the first act is done: the flute leads, long notes and wide leaps, a
+ *            phrase in three left silent so the steppe's own air is heard between, and the feet walk down the scale
+ *
+ * The later acts (the signs, the seals, the gold) add theirs in their stages.
+ */
+export type ScoreTheme = 'rider' | 'valley';
+
+export interface Theme {
+  /** the act's motto: the day's phrases open on it, one in two */
+  motto: Motif;
+  /** the day's phrases (explore_day), degrees of its scale */
+  day: Motif[];
+  /** the share of the day's phrases the flute leads; the dombra has the rest */
+  flute: number;
+  /** a day's phrase left silent, the share (the music thins to the steppe's air) */
+  rest: number;
+  /** the day's phrase lengths, bars */
+  bars: number[];
+  /** the gallop's kobyz cry, over the strum */
+  cry: Motif[];
+  /** the tune the ridden horse's feet pick out: a degree for each beat of a stride, four strides to a phrase */
+  kui: ReadonlyArray<readonly number[]>;
+}
+
+export const THEMES: Record<ScoreTheme, Theme> = {
+  rider: {
+    motto: [[0, 1], [2, 1], [3, 2], [5, 4]],
+    day: [
+      [[3, 1], [2, 1], [3, 2], [5, 2], [3, 2]],
+      [[5, 2], [4, 1], [3, 1], [2, 4]],
+      [[0, 1], [2, 1], [3, 1], [2, 1], [3, 4]],
+      [[2, 2], [3, 2], [5, 2], [6, 2]],
+      [[5, 1], [3, 1], [2, 2], [0, 4]],
+    ],
+    flute: 0.25,
+    rest: 0,
+    bars: [4, 4, 6],
+    cry: [
+      [[4, 6], [5, 2], [7, 8]],
+      [[7, 4], [8, 4], [7, 4], [5, 4]],
+      [[5, 8], [4, 4], [2, 4]],
+    ],
+    kui: [
+      [0, 2, 3, 5],
+      [5, 3, 2, 3],
+      [0, 2, 3, 5],
+      [3, 2, 0, -1],
+    ],
+  },
+  valley: {
+    motto: [[7, 4], [5, 2], [4, 2]],
+    day: [
+      ...M_AIRY,
+      [[0, 4], [4, 4]],
+      [[5, 6], [null, 2]],
+      [[2, 2], [7, 6]],
+    ],
+    flute: 0.7,
+    rest: 0.33,
+    bars: [6, 8],
+    cry: M_CRY,
+    kui: [
+      [4, 2, 1, 0],
+      [2, 1, 0, -1],
+      [0, 1, 2, 4],
+      [2, 1, 0, 0],
+    ],
+  },
+};
+
+/**
+ * A phrase of an act: with a motto, one in two opens on it whole. Its notes are folded by octaves into `lo` to `hi`
+ * (degrees of a scale of `n` notes), the range the state has rendered, so a transposed or inverted motif is never a
+ * silent note.
+ */
+export function themePhrase(
+  rng: Rng, motifs: readonly Motif[], motto: Motif | null, bars: number, stepsPerBar: number, cadence: number[], lo: number, hi: number, n: number,
+): PhraseNote[] {
+  const notes = phrase(rng, motifs, bars, stepsPerBar, cadence);
+  if (motto && rng.chance(0.5)) {
+    let s = 0;
+    const head: PhraseNote[] = [];
+    for (const [d, len] of motto) {
+      if (d !== null) head.push({ step: s, d, len });
+      s += len;
+    }
+    const rest = notes.filter((x) => x.step >= s);
+    notes.length = 0;
+    notes.push(...head, ...rest);
+  }
+  for (const x of notes) {
+    while (x.d < lo) x.d += n;
+    while (x.d > hi) x.d -= n;
+  }
+  return notes;
+}
+
 // ---------------------------------------------------------------- sections
 
 interface StateDef {
@@ -310,9 +417,13 @@ const DEFS: Record<Exclude<MusicState, 'none'>, StateDef> = {
       const k = i % spb;
       if (k === 0 && bar % 2 === 0) strum(s, t, 57, 50, 0.55);
       if (k === 4 && bar % 2 === 1 && s.rng.chance(0.5)) strum(s, t, 57, 50, 0.35, false);
+      // the act's day (THEMES): its phrases, its motto, its lead, and the phrases it leaves silent
       s.melody(i, t, s.stepDur(), () => {
-        const flute = s.rng.chance(0.45);
-        return { notes: phrase(s.rng, M_AIRY, 4, spb, [0, 4, 2]), inst: flute ? 'flute' : 'dombra', bars: s.rng.pick([4, 4, 6, 8]) };
+        const th = THEMES[s.dir.theme];
+        const flute = s.rng.chance(th.flute);
+        const bars = s.rng.pick(th.bars);
+        const notes = s.rng.chance(th.rest) ? [] : themePhrase(s.rng, th.day, th.motto, 4, spb, [0, 4, 2], 0, 9, 5);
+        return { notes, inst: flute ? 'flute' : 'dombra', bars };
       }, 0.75);
       if (I > 0.5) {
         if (k === 0) s.n('fdrum', 0, t, 0.35 * I);
@@ -405,7 +516,7 @@ const DEFS: Record<Exclude<MusicState, 'none'>, StateDef> = {
       }
       if (I > 0.7 && k === 0 && bar % 2 === 0) s.n('dauyl', bar % 4 === 0 ? 0 : 1, t, 0.7);
       if (I > 0.45) {
-        s.melody(i, t, s.stepDur(), () => ({ notes: phrase(s.rng, M_CRY, 4, 12, [4, 7]), inst: 'kobyz', bars: 8 }), 0.7);
+        s.melody(i, t, s.stepDur(), () => ({ notes: themePhrase(s.rng, THEMES[s.dir.theme].cry, null, 4, 12, [4, 7], 2, 9, 7), inst: 'kobyz', bars: 8 }), 0.7);
       }
     },
   },
@@ -557,16 +668,6 @@ const RIDE_HOLD = 1.6;
 /** the open strings, D3 and A3: every state has them warm (the title's and the day's keys) */
 const OPEN_LO = 50;
 const OPEN_HI = 57;
-/**
- * The tune his feet pick out, a degree of the state's own scale for each beat after the first: four strides make a
- * phrase. The walk plays the stride's first beat only, the trot two, the canter three, the gallop four.
- */
-const RIDE_KUI: ReadonlyArray<readonly number[]> = [
-  [0, 2, 4, 2],
-  [1, 2, 4, 5],
-  [4, 2, 1, 0],
-  [2, 1, 0, -1],
-];
 /** a beat's weight at each gait: walk, trot, canter, gallop (beat 0 is the stride's first foot) */
 const RIDE_VEL: ReadonlyArray<readonly number[]> = [
   [0.42, 0, 0.26, 0],
@@ -602,6 +703,8 @@ export class MusicDirector {
   rideStride = 0;
   /** the dombra notes each footfall played: [context time, midi, gait, beat] (the last 64, for tests and tools) */
   readonly rideLog: Array<[number, number, number, number]> = [];
+  /** The act whose score plays (THEMES): the game sets it from the chapters done (valley-sound.ts scoreTheme). */
+  theme: ScoreTheme = 'rider';
   voices: MVoice[] = [];
   seed = (Math.random() * 1e9) | 0;
   maxVoices = 26;
@@ -656,7 +759,10 @@ export class MusicDirector {
       this.rideLog.push([at, midi, gait, beat]);
       if (this.rideLog.length > 64) this.rideLog.shift();
     };
-    const row = RIDE_KUI[this.rideStride % RIDE_KUI.length];
+    // the tune his feet pick out is the act's (Theme.kui): four strides make a phrase. The walk plays the stride's
+    // first beat only, the trot two, the canter three, the gallop four
+    const kui = THEMES[this.theme].kui;
+    const row = kui[this.rideStride % kui.length];
     if (beat === 0) {
       play(OPEN_LO, vel * 0.8, now);
       // from the canter up the first beat is a strum: the low string, then the tune's note over it
@@ -670,6 +776,11 @@ export class MusicDirector {
   /** The ridden horse's strides a second, from his footfalls; 0 when no horse is ridden. */
   setStride(rate: number): void {
     this.targetStrideRate = Number.isFinite(rate) && rate > 0 ? rate : 0;
+  }
+
+  /** The act whose score plays: its day and its cry are heard from the next phrase, its feet from the next stride. */
+  setTheme(theme: ScoreTheme): void {
+    if (theme in THEMES) this.theme = theme;
   }
 
   setState(state: MusicState, intensity?: number): void {
@@ -844,3 +955,13 @@ export const MUSIC_STATES: MusicState[] = ['none', 'title', 'camp', 'explore_day
 /** Every playable state, from the composers themselves (the listening page lists these). */
 export const MUSIC_STATE_IDS = Object.keys(DEFS) as Exclude<MusicState, 'none'>[];
 export const STINGER_IDS = Object.keys(STINGERS) as StingerId[];
+/** The note buffers a state renders before it plays (tests read these: an act's notes are all among them). */
+export function stateKeys(state: Exclude<MusicState, 'none'>): string[] {
+  return DEFS[state].keys();
+}
+/** A state's root and scale, for tests. */
+export function stateScale(state: Exclude<MusicState, 'none'>): { root: number; scale: readonly number[] } {
+  return { root: DEFS[state].root, scale: DEFS[state].scale };
+}
+/** A degree of a scale as midi (tests read notes as the composers do). */
+export { deg as scaleDegree };

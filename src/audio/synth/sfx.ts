@@ -981,6 +981,91 @@ export const SFX = {
       return drive(out, 1.6);
     },
   },
+  // a man's shout across the steppe (order 5.13b), the caravan's call for help: "hey-yaa", a short rising first
+  // syllable and a long open second that falls away, raised to a shout's pitch (200 to 260 Hz), with the land's echo.
+  // No words. It carries as far as the horn
+  man_call: {
+    ...CREATURE, db: -4, v: 3, ref: 30, max: 650, prio: 2,
+    r: (r) => {
+      const sr = r.sr;
+      const g = r.rng;
+      const f = g.r(200, 250);
+      const a = g.r(0.18, 0.24);
+      const b = g.r(0.85, 1.1);
+      const out = buf(r, a + b + 1.6);
+      const one = voice(r, a, xp(0, f * 0.85, a, f * 1.08), vowel('e', 1.1, 'a', 0, a), {
+        rough: 0.3, jitter: 0.025, shimmer: 0.15, breath: 0.3, breathF: 1400, tilt: 2600,
+      });
+      env(one, sr, 0, 0, 0.02, 1, a * 0.8, 0.8, a, 0.3);
+      const two = voice(r, b, xp(0, f * 1.12, b * 0.25, f * 1.18, b, f * 0.78), vowel('a', 1.12, 'o', b * 0.6, b), {
+        rough: 0.25, jitter: 0.03, shimmer: 0.2, breath: 0.3, breathF: 1400, tilt: 2600,
+      });
+      env(two, sr, 0, 0, 0.03, 1, b * 0.65, 0.75, b, 0);
+      mix(out, one, sr, 0, 0.8);
+      mix(out, two, sr, a * 0.92, 1);
+      drive(out, 1.5);
+      return reverb(echo(out, sr, 0.55, 0.3, 1500, 1.2, 0.35), sr, { size: 0.9, wet: 0.22, tail: 1 });
+    },
+  },
+  // the birds over the dead (order 5.13b): a flock of crows that rose as the host passed, a dozen harsh caws over two
+  // and a half seconds and the clatter of their wings
+  crow_flock: {
+    ...CREATURE, db: -5, v: 3, ref: 30, max: 650, prio: 2,
+    r: (r) => {
+      const sr = r.sr;
+      const g = r.rng;
+      const dur = 2.8;
+      const out = buf(r, dur + 0.6);
+      const n = 10 + Math.floor(g.r(0, 5));
+      for (let k = 0; k < n; k++) {
+        const at = g.r(0, dur - 0.4);
+        const d = g.r(0.16, 0.28);
+        const f = g.r(330, 470);
+        const c = voice(r, d, xp(0, f * 1.12, d, f * 0.82), vowel('a', g.r(1.4, 1.7)), {
+          rough: 0.9, jitter: 0.06, shimmer: 0.45, breath: 0.6, breathF: 1800, tilt: 3200,
+        });
+        env(c, sr, 0, 0, 0.012, 1, d * 0.6, 0.6, d, 0);
+        drive(c, 2.4);
+        // the far ones darker and softer
+        const far = g.r(0, 1);
+        if (far > 0.5) lp(c, sr, 2200);
+        mix(out, c, sr, at, g.r(0.35, 1) * (far > 0.5 ? 0.55 : 1));
+        // a caw comes in twos and threes
+        if (g.chance(0.5)) mix(out, c, sr, at + d + g.r(0.05, 0.12), g.r(0.3, 0.7));
+      }
+      // their wings, beating as they lift
+      for (let t = 0; t < 1.6; t += g.r(0.07, 0.11)) {
+        mix(out, burst(r, 0.05, 'bp', g.r(500, 900), 0.8, 0.008, 'pink'), sr, t, g.r(0.1, 0.25) * (1 - t / 1.6));
+      }
+      return reverb(out, sr, { size: 0.8, wet: 0.2, tail: 0.6 });
+    },
+  },
+  // a rider's answer to a gesture (order 5.13b): a voice, not a word (people keep text, V2-BUILD "Generated voice").
+  // A warm "hey-o" (0), a short "hey" (1), a closed-mouth "mm-hm" (2): a man's speaking pitch, 110 to 150 Hz
+  man_greet: {
+    ...CREATURE, db: -7, v: 3, ref: 6, max: 120, prio: 2,
+    r: (r, v) => {
+      const sr = r.sr;
+      const g = r.rng;
+      const f = g.r(112, 148);
+      const out = buf(r, 1);
+      const o = { rough: 0.2, jitter: 0.02, shimmer: 0.12, breath: 0.3, breathF: 1200, tilt: 2000 };
+      if (v === 2) {
+        const a = voice(r, 0.18, xp(0, f, 0.18, f * 0.95), vowel('n'), o);
+        env(a, sr, 0, 0, 0.03, 1, 0.14, 0.8, 0.18, 0);
+        const b = voice(r, 0.3, xp(0, f * 1.18, 0.3, f * 0.92), vowel('n', 1, 'u', 0.1, 0.3), o);
+        env(b, sr, 0, 0, 0.03, 1, 0.2, 0.7, 0.3, 0);
+        mix(out, a, sr, 0, 0.9);
+        mix(out, b, sr, 0.24, 1);
+      } else {
+        const d = v === 0 ? g.r(0.45, 0.55) : g.r(0.22, 0.28);
+        const y = voice(r, d, xp(0, f * 1.05, d * 0.3, f * 1.25, d, f * 0.95), v === 0 ? vowel('e', 1.05, 'o', d * 0.45, d) : vowel('e', 1.05, 'i', d * 0.5, d), o);
+        env(y, sr, 0, 0, 0.02, 1, d * 0.6, 0.75, d, 0);
+        mix(out, y, sr, 0, 1);
+      }
+      return reverb(out, sr, { size: 0.4, wet: 0.12, tail: 0.3 });
+    },
+  },
   boar_squeal: {
     ...CREATURE,
     r: (r) => {

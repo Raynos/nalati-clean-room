@@ -13,7 +13,7 @@ import type { SfxDef } from './synth/sfx.ts';
 import { SFX } from './synth/sfx.ts';
 import type { LoopDef } from './synth/loops.ts';
 import { LOOPS } from './synth/loops.ts';
-import { MusicDirector, MUSIC_STATES, MUSIC_STATE_IDS, STINGER_IDS } from './music.ts';
+import { MusicDirector, MUSIC_STATES, MUSIC_STATE_IDS, STINGER_IDS, type ScoreTheme } from './music.ts';
 
 export type SfxId =
   | 'step_grass' | 'step_dirt' | 'step_stone' | 'step_water' | 'step_snow' | 'step_wood'
@@ -26,7 +26,7 @@ export type SfxId =
   | 'bow_draw' | 'bow_full' | 'bow_release' | 'arrow_flyby' | 'arrow_hit_flesh' | 'arrow_hit_wood' | 'arrow_hit_stone'
   | 'arrow_hit_ground' | 'javelin_throw' | 'javelin_hit' | 'headshot'
   | 'wolf_growl' | 'wolf_howl' | 'wolf_bite' | 'wolf_yelp' | 'leopard_snarl' | 'leopard_roar' | 'boar_squeal'
-  | 'boar_grunt' | 'man_grunt' | 'man_hurt' | 'man_fall' | 'sheep_bleat' | 'deer_bark' | 'marmot_whistle' | 'eagle_cry' | 'eagle_swoop' | 'eagle_strike'
+  | 'boar_grunt' | 'man_grunt' | 'man_hurt' | 'man_fall' | 'man_call' | 'man_greet' | 'crow_flock' | 'sheep_bleat' | 'deer_bark' | 'marmot_whistle' | 'eagle_cry' | 'eagle_swoop' | 'eagle_strike'
   | 'stone_wake' | 'stone_step' | 'stone_slam' | 'stone_crumble' | 'wight_moan' | 'wight_rattle' | 'ghost_wail'
   | 'ghost_gallop_far' | 'giant_step' | 'giant_roar' | 'giant_slam' | 'khan_laugh' | 'khan_roar' | 'gold_shatter'
   | 'mound_burst' | 'spirit_release'
@@ -70,7 +70,7 @@ export interface PlayOpts {
  */
 export const VOICE_IDS: ReadonlySet<string> = new Set<SfxId>([
   'neigh', 'snort', 'whinny_far', 'horse_rear', 'horse_gallop_breath', 'wolf_growl', 'wolf_howl', 'wolf_yelp',
-  'leopard_snarl', 'leopard_roar', 'boar_squeal', 'boar_grunt', 'man_grunt', 'man_hurt', 'man_fall', 'sheep_bleat', 'deer_bark', 'marmot_whistle',
+  'leopard_snarl', 'leopard_roar', 'boar_squeal', 'boar_grunt', 'man_grunt', 'man_hurt', 'man_fall', 'man_call', 'man_greet', 'crow_flock', 'sheep_bleat', 'deer_bark', 'marmot_whistle',
   'eagle_cry', 'wight_moan', 'ghost_wail', 'giant_roar', 'khan_laugh', 'khan_roar', 'crowd_cheer',
 ]);
 
@@ -83,8 +83,8 @@ export interface AudioEngine {
   play(id: SfxId, opts?: PlayOpts): void;
   /** continuous layers: call every frame or on change; smooths; vol 0 fades out and releases */
   loop(id: LoopId, vol: number, pitch?: number): void;
-  /** cross-fades; intensity 0..1 adds layers/drive */
-  setMusic(state: MusicState, intensity?: number): void;
+  /** cross-fades; intensity 0..1 adds layers/drive; `theme` the act whose score plays (music.ts THEMES) */
+  setMusic(state: MusicState, intensity?: number, theme?: ScoreTheme): void;
   /** the ridden horse's strides a second, from his footfalls (0: no horse): the gallop tune takes its beat from it */
   setStride(rate: number): void;
   /**
@@ -105,6 +105,20 @@ export interface AudioEngine {
 export const SFX_IDS = Object.keys(SFX) as SfxId[];
 export const LOOP_IDS = Object.keys(LOOPS) as LoopId[];
 export { MUSIC_STATES, MUSIC_STATE_IDS, STINGER_IDS };
+
+/**
+ * A one-shot's level at a distance, 0 to 1, before its own dB (SfxDef.db): full within its `ref`, then falling with the
+ * distance, and faded out over the last two fifths to nothing at its `max`. The engine plays by this; tests read it to
+ * say how far a sound carries (a call's sign, heard from three hundred metres: valley-sound.ts).
+ */
+export function falloff(def: Pick<SfxDef, 'ref' | 'max'>, d: number): number {
+  const ref = def.ref ?? 5;
+  const max = def.max ?? 120;
+  if (d >= max) return 0;
+  let gain = d <= ref ? 1 : ref / (ref + (d - ref) * 0.9);
+  if (d > max * 0.6) gain *= (max - d) / (max * 0.4);
+  return gain;
+}
 
 // ---------------------------------------------------------------- tuning
 
@@ -571,11 +585,9 @@ class Engine implements AudioEngine {
     const dy = y - L.y;
     const dz = z - L.z;
     const d = Math.hypot(dx, dy, dz);
-    const ref = def.ref ?? 5;
     const max = def.max ?? 120;
     if (d >= max) return { gain: 0, pan: 0, lp: 20000, delay: 0, far: true };
-    let gain = d <= ref ? 1 : ref / (ref + (d - ref) * 0.9);
-    if (d > max * 0.6) gain *= (max - d) / (max * 0.4);
+    const gain = falloff(def, d);
     const h = Math.hypot(dx, dz);
     let pan = 0;
     let front = 1;
@@ -865,8 +877,9 @@ class Engine implements AudioEngine {
 
   // ------------------------------------------------------------ music & mix
 
-  setMusic(state: MusicState, intensity?: number): void {
+  setMusic(state: MusicState, intensity?: number, theme?: ScoreTheme): void {
     try {
+      if (theme) this.music.setTheme(theme);
       if (state !== this.music.state) this.prewarmFor(state);
       this.music.setState(state, intensity);
     } catch {
