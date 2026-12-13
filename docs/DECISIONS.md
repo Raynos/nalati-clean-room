@@ -1318,3 +1318,40 @@ line once written. Approaches are named here before their first try.
   the build, unused by the comparison; it goes with the other when
   the lead's reviewers have answered. The pair is filed blind in
   `docs/look/gates/2.10-quiet/`; the key is outside the repository.
+- 2026-12-13 · 2.2a · Deep water floats the one capsule. Over the
+  chest (1.3 m, the same for rider and horse) the player's own Rapier
+  capsule floats with its feet 1.3 m under the surface, the snap off;
+  he swims at 1.25 m/s on foot and 1.9 m/s mounted, and leaves the
+  swim 0.08 m shallower than he entered it. There is no second body
+  and no rescue: V1's water rescue (unstuck's `water` hold) is gone,
+  and the stuck watch skips its crease, wedge and falling reads while
+  he swims. The river is never more than 1.24 m deep, so only the
+  Lake of the Sleeping Sky is swum.
+- 2026-12-13 · 2.2a · Wading keeps V1's own line: half speed at
+  0.8 m on foot, 0.62 of it at 0.9 m mounted. A new curve tried first
+  moved first-minute.json 9.24 m off its ride, and V1's line already
+  slows him more at the chest than at the knee, as 7.17 asks. In the
+  chest band he cannot block, strike, loose or dodge, and the bow is
+  put away; only a swimmer cannot jump. He cannot dismount while
+  swimming.
+- 2026-12-13 · 2.2a · Falls are measured from his highest point since
+  he last stood. Over 3 m he rolls (0.75 s, carried on at 3.2 m/s) and
+  loses 15% of his health at 3 m to 65% at 8 m; over 8 m he takes the
+  game's own death flow ("You fell", he wakes by the fire). Water over
+  his knee takes the whole fall.
+- 2026-12-13 · 2.2a · The horse's swim is data, for the remastered
+  horse (2.8's winner) to replace: `SWIM_STROKE` in
+  src/actors/swim.ts holds the four legs' offsets, their reach, lift
+  and fold over a stroke, and the trunk's bounce, pitch and flex.
+  `paddle()` lays it over the gait model's own step (feet free, as in
+  the air), read off the gait's phase, so no clock of its own is
+  kept. Each half-stroke plays the ford's `hoof_water` (order 2.11)
+  at 0.55. The riding camera is kept as it is over water.
+- 2026-12-13 · 2.2a · The burst and ease replays were re-recorded,
+  not for deep water: their scripts touched V1's HUD places, which
+  the Brass screen moved (b8d8354, 5ea53bd), so since then the burst
+  and the first ease were never pressed. They now touch the Brass
+  Burst (351, 672) and Ease (351, 726) keys, and line-gait passes
+  both. river-road.json was already 1.54 m off at 9d10e5e, its own
+  recording's commit, and is recorded again. All six rides play at
+  0.000 m, and `replay` leaves the expected reds.
