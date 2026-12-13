@@ -12,7 +12,7 @@
 // logic.debugStep() so one run surveys the whole chain.
 
 import { POIS } from '/src/world/layout.ts';
-import { NPC_SPOTS, BUTTS, BUTT_Y, SHOOTING_LINE, CAMPFIRE, LANE, LANE_MARKS } from '/src/play/placements.ts';
+import { NPC_SPOTS, BUTTS, BUTT_Y, SHOOTING_LINE, CAMPFIRE, CAMPFIRE as CAMP_FIRE, LANE, LANE_MARKS } from '/src/play/placements.ts';
 import { CHASM, GOLD_DOOR, BARROW_DOOR } from '/src/play/dungeon-plan.ts';
 import { gearScore } from '/src/game/progression.ts';
 import { WAKING_STONES } from '/src/play/skylife.ts';
@@ -1642,6 +1642,8 @@ function* restUntil(phase) {
   B.doing = 'rest until ' + phase;
   const ok = (ph) => (phase === 'dusk' ? ph === 'dusk' || ph === 'night' : ph === phase);
   for (let attempt = 0; attempt < 5 && !ok(g.world.sky.phase); attempt++) {
+    // the camp's fire is where the camp is: after the move down (chapter 12) it burns at the road camp
+    const CAMPFIRE = npcSpot('campfire') ?? CAMP_FIRE;
     yield* travelTo(CAMPFIRE.x + 2.2, CAMPFIRE.z + 1.2, { tol: 1.0, foot: true });
     if (g.player.mounted) yield* dismount();
     let ok2 = false;
