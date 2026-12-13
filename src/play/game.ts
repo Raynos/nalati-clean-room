@@ -61,6 +61,8 @@ import { VISTA_LOOK, VISTA_SHOT, vistaShot, vistaSide } from './vista.ts';
 import { RidingViews } from './ridingviews.ts';
 import { Birds, EAGLE, Eagle, Happenings, Weather, Wildlife } from './skylife.ts';
 import { Calls, SIGN_RANGE } from './calls.ts';
+import { Mares } from './mares.ts';
+import { MaresView } from './mares-view.ts';
 import { wakeAt } from './falling.ts';
 import { SkyViews } from './skyviews.ts';
 import { WorldViews } from './worldviews.ts';
@@ -167,6 +169,10 @@ export class Game {
   readonly happenings: Happenings;
   /** The five calls (order 5.4): each one's sign, its ask, and the result the valley keeps for a day. */
   readonly calls: Calls;
+  /** The stolen mares, rough (order 3.6): chapter 7's beats, and V1's horses standing in for its bodies. */
+  readonly mares: Mares;
+  private readonly maresView: MaresView;
+  private maresAct = false;
   readonly wildlife: Wildlife;
   readonly birds: Birds;
   readonly skyViews: SkyViews;
@@ -580,6 +586,25 @@ export class Game {
       },
     });
     this.bus.on('quest:done', (e) => this.calls.noteDone(e.quest.id));
+    // the stolen mares, rough (order 3.6): the horn at night once chapter 6 is done, and each beat said as it comes
+    this.mares = new Mares(this.logic, { cover: () => 0, scent: () => 1, light: () => (this.world.sky.phase === 'night' ? 0.7 : 1) });
+    this.mares.onEvent = (e) => {
+      const said: Record<string, [string, string]> = {
+        horn: ['Riders in Red', 'A horn at the camp: twelve mares are gone east, Ak Bie among them'],
+        caught: ['The drive', 'Cut the mares out and turn them west, before the Kings Road'],
+        again: ['The drive', 'Too few turned: they are driven on. Again, from the start'],
+        turned: ['The drive', 'The camp\'s riders have the ones you turned. Follow the rest'],
+        camp: ['The red camp', 'Get down. Wolves are at the picket line'],
+        loose: ['The picket line', 'Every mare cut loose'],
+        karabas: ['Karabas', 'He whistles up his horse and is gone'],
+        home: ['Riders in Red', 'All twelve are home'],
+      };
+      const s = said[e];
+      if (s) this.hud.banner(s[0], '', s[1], e === 'horn' || e === 'home');
+      if (e === 'horn') audio.stinger('dusk');
+    };
+    this.maresView = new MaresView(engine, (x, z) => world.ground(x, z));
+    engine.scene.add(this.maresView.group);
     // your name and your yurt (order 5.8): a chapter's end may give a name, and the mares home raise the yurt
     this.bus.on('quest:done', (e) => {
       const n = giveName(this.logic, e.quest.id);
@@ -1661,6 +1686,10 @@ export class Game {
     } else if (!held && input.hit('interact') && this.yurtPrompt && player.alive) {
       menus.show('yurt');
       input.pressed.delete('interact');
+    } else if (!held && input.hit('interact') && player.alive && this.mares.actHere({ x: player.pos.x, z: player.pos.z, speed: 0, mounted: player.mounted })) {
+      // the stolen mares (order 3.6): cut a tied mare loose, search Karabas's tent
+      this.maresAct = true;
+      input.pressed.delete('interact');
     } else if (!held && player.alive && (input.hit('interact') || input.hit('attack')) && (riding.canLeap || riding.kokpar?.canGrab || (riding.offer && !riding.busy && input.hit('interact')))) {
       if (riding.interact()) {
         input.pressed.delete('interact');
@@ -1823,6 +1852,12 @@ export class Game {
     this.eagle.update(dt, sr, combat.enc.actors);
     this.happenings.update(dt, phase, sr);
     this.calls.update(dt, sr);
+    // the stolen mares (order 3.6): Karabas is up while his group is; at half his strength he is gone
+    if (this.mares.beat === 'idle') this.mares.horn(phase === 'night');
+    const kb = this.mares.beat === 'karabas' ? combat.enc.actors.find((a) => a.alive && a.group === 'mares_karabas') : undefined;
+    this.mares.update(dt, sr, { act: this.maresAct, karabas: kb ? kb.hp / kb.maxHp : null });
+    this.maresAct = false;
+    if (kb && this.mares.karabasGone) kb.mem.despawn = 1;
     this.wildlife.update(dt, this.time, sr, combat.enc.actors);
     this.birds.update(dt, this.time, sr);
     let nw = 0;
@@ -1842,6 +1877,7 @@ export class Game {
       if (lamb) director.snatch(lamb.id);
     }
     this.rideViews.update(rawDt, player.pos.x, player.pos.z);
+    this.maresView.update(rawDt, this.mares);
     if (this.run.n && this.run.dust) this.runDust(rawDt);
     if (player.room) player.room = roomAt(player.pos.x, player.pos.y, player.pos.z) ?? player.room;
     this.dp.x = player.pos.x;

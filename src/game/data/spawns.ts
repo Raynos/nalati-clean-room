@@ -92,4 +92,9 @@ export const SPAWNS: SpawnGroup[] = [
   { id: 'hap_stampede', enemy: 'raider_rider', count: 3, poi: 'herd_range', radius: 24, respawn: 0, whenStep: 'hap_stampede:0' },
   { id: 'hap_caravan', enemy: 'raider', count: 4, x: 118, z: 2, radius: 12, respawn: 0, whenStep: 'hap_caravan:0' },
   // the Procession of the Dead is shadowed, not fought (order 5.4): its column is the call's own (src/play/calls.ts)
+
+  // ---------------------------------------------------------------- the stolen mares, rough (order 3.6, src/play/mares.ts)
+  // wolves that trailed the drive come for the tied mares; Karabas on foot at his camp (the red camp, 180, -12)
+  { id: 'mares_wolves', enemy: 'wolf', count: 3, x: 196, z: -6, radius: 6, respawn: 0, whenStep: 'ch7_mares:3' },
+  { id: 'mares_karabas', enemy: 'raider_bek', count: 1, x: 180, z: -14, radius: 2, respawn: 0, whenStep: 'ch7_mares:4' },
 ];
