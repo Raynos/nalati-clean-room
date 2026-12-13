@@ -16,6 +16,25 @@ export function xpForLevel(level: number): number {
   return s;
 }
 
+/**
+ * How an enemy's level reads against the rider's (order 5.12; an MMO's con colours): grey is far below and worth
+ * little, green a little below, even within a level, orange two or three above, red four and more above.
+ */
+export type LevelTone = 'grey' | 'green' | 'even' | 'orange' | 'red';
+export function levelTone(enemyLevel: number, playerLevel: number): LevelTone {
+  const d = enemyLevel - playerLevel;
+  return d <= -5 ? 'grey' : d <= -2 ? 'green' : d <= 1 ? 'even' : d <= 3 ? 'orange' : 'red';
+}
+
+/**
+ * What a ride to a medal pays, every time (order 5.12): a twelfth of the level in hand at gold, less at silver and
+ * bronze. Twelve gold rides are a level at any level; the calls' herding pays besides.
+ */
+export const RIDE_PAY = { gold: 1 / 12, silver: 0.8 / 12, bronze: 0.6 / 12 } as const;
+export function ridePay(level: number, medal: 'gold' | 'silver' | 'bronze'): number {
+  return Math.round((XP_TO_NEXT[Math.min(level, MAX_LEVEL)] ?? 0) * RIDE_PAY[medal]);
+}
+
 /** Fraction of an enemy's XP granted, by how far it is above/below the player. */
 export function xpLevelFactor(enemyLevel: number, playerLevel: number): number {
   const d = enemyLevel - playerLevel;

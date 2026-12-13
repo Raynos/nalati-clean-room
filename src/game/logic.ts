@@ -14,7 +14,7 @@ import { MEDAL_RANK } from './data/activities.ts';
 import { SAVE_BACKUP_KEY, SAVE_FILE_MARK, SAVE_KEY, type SaveIds, sanitizeProgress } from './saves.ts';
 import {
   type Buff, MAX_LEVEL, XP_TO_NEXT, computeDamageToEnemy, computeDamageToPlayer, deriveStats, gearScore, levelMult,
-  weaponSlot, xpBonus, xpLevelFactor,
+  ridePay, weaponSlot, xpBonus, xpLevelFactor,
 } from './progression.ts';
 
 export { LEGACY_SAVE_KEYS, SAVE_KEY } from './saves.ts';
@@ -1250,6 +1250,9 @@ export function createLogic(bus: Bus, world: WorldQuery, storage?: StorageLike, 
       toast(`${a.name}: ${a.kind === 'kokpar' ? DATA.kokparRanks[tier] : `${tier} medal`}!`, 'good');
     }
     if (got > prev) S.medals[a.id] = ev.medal;
+    // the valley's other work pays (order 5.12): every ride to a medal pays a share of the level in hand, so a rider
+    // who only races and herds still climbs; the medal's own reward above is paid once, this every time
+    if (got > 0) addXp(ridePay(S.level, ev.medal as Exclude<Medal, 'none'>));
     progressWhere((o) => o.type === 'activity' && o.activity === a.id && (!o.medal || MEDAL_RANK[ev.medal] >= MEDAL_RANK[o.medal]));
     autosave();
   }));

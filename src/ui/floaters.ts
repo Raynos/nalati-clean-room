@@ -23,6 +23,10 @@ const CSS = `
 .fl-plate .lv { color: #e8c874; margin-right: 4px; font-weight: 700; }
 .fl-plate.bare .nm { display: none; }
 .fl-tag.bare .nm, .fl-tag.bare .ti { display: none; }
+.fl-plate.tone-grey .nm, .fl-plate.tone-grey .lv { color: #a39d93; }
+.fl-plate.tone-green .nm, .fl-plate.tone-green .lv { color: #8fd17a; }
+.fl-plate.tone-orange .nm, .fl-plate.tone-orange .lv { color: #f0a040; }
+.fl-plate.tone-red .nm, .fl-plate.tone-red .lv { color: #f0604a; }
 .fl-plate.rare .nm { color: #7fc4ff; }
 .fl-plate.elite .nm { color: #ffb44a; }
 .fl-plate .bar { height: 5px; border-radius: 3px; background: rgba(10, 8, 12, 0.72); box-shadow: 0 0 0 1px rgba(0,0,0,0.6), 0 0 0 2px rgba(255,255,255,0.14); overflow: hidden; position: relative; }
@@ -80,6 +84,8 @@ export interface PlateInfo {
   name: string;
   level: number;
   tier: 'normal' | 'rare' | 'elite' | 'boss';
+  /** its level against the rider's: the name's colour (order 5.12; progression.ts levelTone) */
+  tone?: 'grey' | 'green' | 'even' | 'orange' | 'red';
   frac: number;
   x: number;
   y: number;
@@ -217,10 +223,10 @@ export class Floaters {
         p.lag.style.transition = '';
       }
       p.used = true;
-      const label = info.level + '|' + info.name + '|' + info.tier;
+      const label = info.level + '|' + info.name + '|' + info.tier + '|' + (info.tone ?? 'even');
       if (label !== p.label) {
         p.label = label;
-        p.el.className = 'fl-plate ' + info.tier + (p.bare ? ' bare' : '');
+        p.el.className = 'fl-plate ' + info.tier + ' tone-' + (info.tone ?? 'even') + (p.bare ? ' bare' : '');
         p.nm.innerHTML = `<span class="lv">${info.level}</span>${info.name}`;
       }
       if (info.frac !== p.frac) {

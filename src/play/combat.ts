@@ -4,6 +4,7 @@
 
 import * as THREE from 'three';
 import type { Engine } from '../core/engine.ts';
+import { levelTone } from '../game/progression.ts';
 import type { CameraRig } from '../core/camera.ts';
 import type { Input } from '../core/input.ts';
 import { GROUP, type Physics } from '../core/physics.ts';
@@ -360,6 +361,7 @@ export class Combat implements EncounterHost {
       pl.name = a.def.name;
       pl.level = a.def.level;
       pl.tier = a.def.tier;
+      pl.tone = levelTone(a.def.level, this.logic.level);
       pl.frac = a.hp / a.maxHp;
       pl.x = a.x;
       pl.y = a.y + this.views.top(a);

@@ -61,6 +61,7 @@ import { VISTA_LOOK, VISTA_SHOT, vistaShot, vistaSide } from './vista.ts';
 import { RidingViews } from './ridingviews.ts';
 import { Birds, EAGLE, Eagle, Happenings, Weather, Wildlife } from './skylife.ts';
 import { Calls, SIGN_RANGE } from './calls.ts';
+import { wakeAt } from './falling.ts';
 import { SkyViews } from './skyviews.ts';
 import { WorldViews } from './worldviews.ts';
 import { Herons } from './herons.ts';
@@ -2049,7 +2050,11 @@ export class Game {
         // fallen before the Guardian or the Sleeper: wake at the door of the stair down to the vault, not out under the sky
         const vault = player.room === 'guardian_vault' || player.room === 'gold_chamber';
         const near = (p: { x: number; z: number }): number => Math.hypot(p.x - player.pos.x, p.z - player.pos.z);
-        const home = deep ? SURFACE_OUT : near(camp) < near(road) + 60 ? campWake() : road;
+        // on the surface he wakes at the nearest fire, the camp's or a herders', his horse beside him (order 5.12)
+        const wake = this.logic.completions('mq_arrival') > 0
+          ? wakeAt(player.pos.x, player.pos.z, campWake(), road, true)
+          : near(camp) < near(road) + 60 ? { ...campWake(), name: 'the fire' } : { x: road.x, z: road.z, name: 'the road in' };
+        const home = deep ? SURFACE_OUT : wake;
         combat.enc.clear();
         if (vault) {
           player.room = VAULT_LANDING.room;
@@ -2082,7 +2087,7 @@ export class Game {
           if (pots < 3) this.logic.add('kumis', 3 - pots);
         }
         if (vault) this.hud.banner('You fell', 'The door of the vault', 'He waits below. Draw breath, and go down again.', true);
-        else this.hud.banner('You fell', deep ? 'The barrow lets you go' : 'You wake by the fire', 'The steppe gives back what it takes. Ride on.', true);
+        else this.hud.banner('You fell', deep ? 'The barrow lets you go' : wake.name === 'the road in' ? 'You wake on the road in' : 'You wake by ' + wake.name, 'The steppe gives back what it takes. Ride on.', true);
         this.deadT = 0;
         engine.fx.grey = 0;
         engine.fx.flash.setRGB(0.6, 0.6, 0.6);
