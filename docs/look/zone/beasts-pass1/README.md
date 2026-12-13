@@ -1,10 +1,10 @@
 # Zone board: beasts-pass1
 
-Build f786165, shot 2026-12-13 by `node tools/look/zone-board.mjs beasts-pass1`.
-Twelve fixed cameras (docs/look/cameras/zone.json) at noon (1300) and in
+Build 24ab76f, shot 2026-12-13 by `node tools/look/zone-board.mjs beasts-pass1`.
+13 fixed cameras (docs/look/cameras/zone.json) at noon (1300) and in
 the evening (1830): on a desktop (the high level, 2560 x 1440) and on
 a phone (the phone tier, 402 x 874 at 2). Clear weather; the rider and the
-HUD are hidden.
+HUD are hidden. A camera with a beast in it has that beast placed for it.
 
 - [desktop-noon.jpg](desktop-noon.jpg)
 - [pairs-desktop-noon.jpg](pairs-desktop-noon.jpg)
@@ -15,8 +15,8 @@ HUD are hidden.
 - [phone-evening.jpg](phone-evening.jpg)
 - [pairs-phone-evening.jpg](pairs-phone-evening.jpg)
 
-A desktop sheet is 4 across and 3 down, a phone sheet 6 across and 2 down,
-left to right and then down, in this order:
+A desktop sheet is 4 across and 4 down, a phone sheet 6 across and
+3 down, left to right and then down, in this order:
 
 | #  | Camera            | Where                      | Looks                  |
 |----|-------------------|----------------------------|------------------------|
@@ -32,5 +32,7 @@ left to right and then down, in this order:
 | 10 | 10-far-vista      | West of the Golden Mound   | west to camp and peaks |
 | 11 | 11-yurts          | Among the camp's yurts     | north to two of them   |
 | 12 | 12-river-reach    | The south ramp at the ford | north over the river   |
+| 13 | 13-wolf           | The Wolf Meadows' road     | a wolf at 6 m          |
 
-In a pairs sheet the left of each pair is `water-pass1` and the right is this board.
+In a pairs sheet the left of each pair is `water-pass1` and the right is
+this board.
