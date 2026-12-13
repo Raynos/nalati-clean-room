@@ -188,6 +188,8 @@ const ITEMS = `(() => {
       // (the grazing flocks' bodies are asked for at the first take, not when the first sheep comes near the lens,
       // so a frame with a flock in it does not race their files: skyviews.ts)
       A.g.skyViews?.fetchEwes?.();
+      // and the frame waits for them: a sheep near the lens is not drawn while her body is on its way
+      for (let i = 0; i < 100 && A.g.skyViews && A.g.skyViews.ewesReady === false; i++) await M.secs(0.1);
       hide(A);
       M.cam({ pos: t.pos, at: t.at, fov: t.fov });
       // the first load in a new browser can keep a square lens on a wide canvas: size the frame again

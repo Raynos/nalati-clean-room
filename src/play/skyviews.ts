@@ -221,10 +221,12 @@ export const SHEEP: QuadSpec = KINDS[0].spec;
 /**
  * The grazing flocks' sheep near the lens wear the flock's own body (beast-body.ts: the fleece, the lopped ears, her
  * own gaits and grazing). A sheep that comes inside `take` m of the lens is given one of `cap` bodies and keeps it
- * until she is `leave` m off; past that, and when every body is taken, she is V1's block in the same fleece. The
- * phone has fewer bodies and nearer (and draws them at the middle level: beast-body.ts).
+ * until she is `leave` m off; past that she is V1's block in the same fleece. Inside `take` a block is never drawn
+ * (seen near, V1's block is a smooth lump a quarter again her size): while the body's files are on their way,
+ * and when every body is on a nearer sheep, she is not drawn. The desktop's cap is the camp's flock of 18, so the
+ * fold is whole; the phone has fewer bodies and nearer (and draws them at the middle level: beast-body.ts).
  */
-const EWES = { desktop: { cap: 14, take: 70, leave: 80 }, phone: { cap: 5, take: 32, leave: 40 } };
+const EWES = { desktop: { cap: 18, take: 70, leave: 80 }, phone: { cap: 5, take: 32, leave: 40 } };
 const FLEECES = Object.values(SHEEP_COATS);
 /** the same fleeces on V1's block */
 const FLEECE_BLOCKS: CoatLook[] = FLEECES.map((f) => ({ coat: f.coat, points: f.points, white: 0 }));
@@ -470,6 +472,11 @@ export class SkyViews {
    * Fetch the grazing sheep's body (public/bodies/sheep.glb, its levels and maps), once. update() asks when the first
    * sheep comes near after the rider has moved off; the boards ask at once.
    */
+  /** the grazing sheep's body has come (a board waits for it before it shoots) */
+  get ewesReady(): boolean {
+    return !!this.eweFiles;
+  }
+
   fetchEwes(): void {
     if (this.eweAsked) return;
     this.eweAsked = true;
@@ -480,8 +487,9 @@ export class SkyViews {
     }
   }
 
-  /** The body a wild sheep wears this frame, if she has or may take one; null and she is drawn as V1's block. */
-  private ewe(i: number, d: number): BeastBody | null {
+  /** The body a wild sheep wears this frame, if she has or may take one; null and she is drawn as V1's block; false
+   * and she is not drawn (inside the bodies' range with every body on a nearer sheep). */
+  private ewe(i: number, d: number): BeastBody | null | false {
     const R = EWES[this.engine.quality.tier];
     let b = this.eweOf[i];
     if (b >= 0 && d > R.leave) {
@@ -492,17 +500,14 @@ export class SkyViews {
     }
     if (b < 0) {
       if (d > R.take) return null;
-      if (!this.eweFiles) {
-        if (this.away) this.fetchEwes();
-        return null;
-      }
+      if (!this.eweFiles) return false;
       b = this.eweOwner.indexOf(-1);
       if (b < 0 && this.ewes.length >= R.cap) {
-        // every body is taken: the nearest sheep have them, so one well further off than she is gives hers up
-        // (and is a block from the next frame)
+        // every body is taken: the nearest sheep have them, so one further off than she is gives hers up (and is
+        // not drawn from the next frame); a metre's grace keeps two sheep at one distance from trading every frame
         let far = 0;
         for (let k = 1; k < this.ewes.length; k++) if (this.eweDist[k] > this.eweDist[far]) far = k;
-        if (this.eweDist[far] < d + 4) return null;
+        if (this.eweDist[far] < d + 1) return false;
         this.eweOf[this.eweOwner[far]] = -1;
         b = far;
         this.ewes[b].setCoat(sheepCoat(fleeceSeed(i)));
@@ -528,7 +533,12 @@ export class SkyViews {
   update(dt: number, cam: THREE.Vector3, rx: number, ry: number, rz: number, ryaw: number, underground: boolean, fp = 0): void {
     this.time += dt;
     if (!this.home) this.home = { x: rx, z: rz };
-    else if (!this.away && Math.hypot(rx - this.home.x, rz - this.home.z) > 1) this.away = true;
+    else if (!this.away && Math.hypot(rx - this.home.x, rz - this.home.z) > 1) {
+      // the rider has moved off (the title is behind him): the grazing sheep's body is asked for now, not when the
+      // first sheep is near, so a flock he rides up to is in its bodies and not missing while they come
+      this.away = true;
+      this.fetchEwes();
+    }
     this.group.visible = !underground;
     if (underground) return;
 
@@ -582,6 +592,7 @@ export class SkyViews {
       const z = C.z[i];
       if (Math.abs(x - cam.x) > 170 || Math.abs(z - cam.z) > 170) continue;
       const body = kind === 0 ? this.ewe(i, Math.hypot(x - cam.x, z - cam.z)) : null;
+      if (body === false) continue;
       if (!body && counts[kind] >= K.cap) continue;
       const k = body ? -1 : counts[kind]++;
       const sp = C.speed[i];
