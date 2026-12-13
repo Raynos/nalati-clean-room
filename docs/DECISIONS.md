@@ -1106,3 +1106,8 @@ line once written. Approaches are named here before their first try.
   and the library carries every gait, where film needs a traced plate
   per gait. The run-off is dropped (the same two routes again). Fixes:
   a level croup, more fold in the swing. Jake can overrule.
+- 2026-12-13 · 2.8 · Jake: "walk 1 is fine but ... the way the legs
+  move and the muscles pop and bounce around it needs a lot of polish
+  to be a smooth animation without leg or muscle or bone deformation."
+  Walk 1 (route C) is final. Deformation polish comes first, measured
+  (stretch, joint volume, vertex jerk per region), before the other gaits.
