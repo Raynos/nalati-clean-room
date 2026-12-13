@@ -68,6 +68,7 @@ import { RidingViews } from './ridingviews.ts';
 import { HomeView } from './home-view.ts';
 import { Birds, EAGLE, Eagle, Happenings, WAKING_STONES, Weather, Wildlife } from './skylife.ts';
 import { Calls, SIGN_RANGE } from './calls.ts';
+import { HerdRun, RUN } from './herd-run.ts';
 import { Mares } from './mares.ts';
 import { FEAST, Feast } from './feast.ts';
 import { GREEN, learned } from './firsts.ts';
@@ -201,6 +202,8 @@ export class Game {
   readonly happenings: Happenings;
   /** The five calls (order 5.4): each one's sign, its ask, and the result the valley keeps for a day. */
   readonly calls: Calls;
+  /** The run (order 7.4): the wild herd at its size on the Stampede call's front, its camera, dust and thunder. */
+  readonly herdRun: HerdRun;
   /** Saule's song (order 5.10): the journal's verses and lines. */
   readonly song: Song;
   /** The stolen mares, rough (order 3.6): chapter 7's beats, and V1's horses standing in for its bodies. */
@@ -587,8 +590,10 @@ export class Game {
         rideSound.onCue(name, x, z);
         if (name === 'goal') this.rig.shake(0.3);
       },
-    }, this.run.n ? { herdSize: this.run.n + 1 } : {});
-    this.rideViews = new RidingViews(engine, this.riding, (x, z) => world.ground(x, z), ui, this.run.n ? { drawAll: true, near: this.run.near } : {});
+    }, { herdSize: (this.run.n || RUN.size) + 1 });
+    // the run's size (order 7.4): the wild herd is 160, every one drawn
+    this.rideViews = new RidingViews(engine, this.riding, (x, z) => world.ground(x, z), ui, { drawAll: true, near: this.run.near });
+    this.herdRun = new HerdRun(this.riding.herd);
     engine.scene.add(this.rideViews.group);
     this.homeView = new HomeView(engine, this.logic, this.steed.body, (x, z) => world.ground(x, z));
     engine.scene.add(this.homeView.group);
@@ -1102,19 +1107,13 @@ export class Game {
     }
   }
 
-  /** The load test's probe (?run): each horse of the wild herd at a canter or faster, within 150 m, kicks up dust
-   * from the one effects pool three times a second (a stand-in for 7.8's one dust system for the herd). */
+  /** The run (order 7.4, src/play/herd-run.ts): the Stampede call's front runs the wild herd, and each of its horses
+   * at a canter or faster within 150 m kicks up dust from the one effects pool three times a second (a stand-in for
+   * 7.8's one dust system for the herd; ?rundust=0 is section 6's first cut). */
+  private readonly puff = (x: number, z: number): void => this.combat.fx.dust(x, this.world.ground(x, z) + 0.1, z, 0.5, 0.6, 0.53, 0.42, 0.8);
   private runDust(dt: number): void {
-    const h = this.riding.herd, p = this.player.pos, fx = this.combat.fx;
-    this.run.t += dt;
-    if (this.run.t < 1 / 3) return;
-    this.run.t = 0;
-    for (let i = 1; i < h.n; i++) {
-      if (!h.active[i] || h.gait[i] < 2.5) continue;
-      const x = h.x[i], z = h.z[i];
-      if (Math.abs(x - p.x) > 150 || Math.abs(z - p.z) > 150) continue;
-      fx.dust(x, this.world.ground(x, z) + 0.1, z, 0.5, 0.6, 0.53, 0.42, 0.8);
-    }
+    const on = this.calls.on;
+    this.herdRun.update(dt, this.player.pos, on && on.kind === 'stampede' ? on.front : null, this.run.dust ? this.puff : null);
   }
 
   /** A vista's framed view in hand (order 4.4): which, how long in, and where the rider stood. */
@@ -2112,7 +2111,7 @@ export class Game {
       this.hud.banner('The Circle of the Watchers', '', 'He will not go in among the Watchers. Get down and go in on foot', false);
     }
     if (!onFoot) this.circleSaid = false;
-    if (this.run.n && this.run.dust) this.runDust(rawDt);
+    this.runDust(rawDt);
     if (player.room) player.room = roomAt(player.pos.x, player.pos.y, player.pos.z) ?? player.room;
     this.dp.x = player.pos.x;
     this.dp.y = player.pos.y;
@@ -2417,8 +2416,9 @@ export class Game {
         herd.r += 1;
       }
     }
-    // the load test's probe (?run): the wild herd opens the riding camera as a job's flock does
-    if (this.run.n && player.mounted && !this.job) {
+    // the wild herd at a run near him opens the riding camera to its shape (order 7.4); under the load test's
+    // probe (?run) the whole herd does, running or not
+    if (player.mounted && !this.job && !this.herdRun.frame(herd) && this.run.n) {
       const h = this.riding.herd;
       herd.x = h.cx;
       herd.z = h.cz;

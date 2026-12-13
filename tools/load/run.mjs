@@ -25,6 +25,7 @@
 //     [--secs 600] [--warm 60] [--session nalati-sound-1] [--cut dust,near=12]
 //     (the page is opened at agent-browser's 60 fps, not its 30 default)
 //     [--out <dir>] [--label <name>] [--shots] [--cpu <times slowed>]
+//     [--storm] (7.4: the game's own storm forced over the rider for the whole run)
 //
 // Prints one line of figures and writes <out>/<label>.json. Ships nothing: it
 // runs a build served from outside (a vite preview of a scratch build).
@@ -188,7 +189,7 @@ async function main() {
     say('placed: ' + JSON.stringify(at));
     if (!at.mounted) throw new Error('the rider is not mounted');
     await page.P.eval(readFileSync(join(HERE, 'page.js'), 'utf8') + '\n;0');
-    await page.P.eval(`LOAD.begin({ secs: ${SECS} })`);
+    await page.P.eval(`LOAD.begin({ secs: ${SECS}, storm: ${flag('storm')} })`);
     const mem = [];
     const readMem = async (at) => { const m = await sock.memory(); const r = { at, renderer: m.renderer, gpu: m.gpu, grew: Math.max(0, m.gpu - gpuBlank) }; r.page = r.renderer + r.grew; mem.push(r); say(`memory at ${at} s: ${mb(r.page)} MB (renderer ${mb(r.renderer)} + gpu grew ${mb(r.grew)})`); };
     const memAt = [WARM, Math.round(SECS / 2), SECS - 5];

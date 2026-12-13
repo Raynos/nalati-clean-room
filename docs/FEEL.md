@@ -1334,3 +1334,32 @@ the zone board's cameras):
 **Headroom now:** 10-130 MB under the 1,200 MB cap, and the title has
 0.2-0.7 s in hand. The rules above still hold. Anything new on the
 title's path is fetched after it.
+
+## The run with the storm (order 7.4)
+
+**Proxy only, device unverified.** 3.1's first figure, taken again
+with the run in the game: the wild herd is 160 everywhere, every one
+drawn (src/play/herd-run.ts). The Stampede call's front runs it, the
+camera opens on it, and the stand-in dust is on. The storm is forced
+over the rider for all ten minutes (`run.mjs --storm`). The machine
+is 3.1's: `tools/load/run.mjs --n 160 --view phone --secs 600
+--storm`, on a scratch build of main. Load average 10-16, shared.
+
+| Phone, 160, storm | Fewest a s | Draws max | Tris max | MB   |
+|-------------------|------------|-----------|----------|------|
+| before the budget | 44         | 200       | 2.14 M   | 1037 |
+| herd budget 550k  | 33         | 198       | 1.57 M   | 1040 |
+| herd budget 420k  | 48         | 199       | 1.35 M   | 1054 |
+
+The median second held 60 frames in every run. No second was under
+30. The median frame drew 0.85-0.91 M triangles and 102-108 draws.
+The herd cost 1.5-1.7 ms of a 12.4-12.8 ms main-thread frame. The
+herd was at a run in 82-92% of the counted seconds. No page error.
+
+**7.8's check passes with the storm, at 160.** No cut of section 6 was
+needed for frames. The phone's 1.5 M triangles were passed only in
+the seconds when the herd was nearest. So the herd now has a budget
+of its own on the phone tier (HorseHerd.budget, 420k triangles with
+its shadows): over it, the level edges come in by a quarter for the
+next frame, and the farther horses drop a level sooner. Well under
+it, the edges go back out by 1% a frame. Desktop has no herd budget.

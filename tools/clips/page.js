@@ -49,6 +49,11 @@
     steer(o) { steer = o.steer; },
     /** the herd spooked from a place: the game's own stampede (riding.ts), as a storm or a wolf spooks it */
     stampede(o) { g().riding.stampede(o.x, o.z, o.strength ?? 1); },
+    /** a happening goes up on camera (as the fixtures' own step: the game's startHappening, then its host's call) */
+    happening(o) {
+      const L = g().logic;
+      if (L.startHappening(o.id)) g().happenings.host.onHappening?.(L.data.happenings[o.id], o.id);
+    },
   };
 
   const old = H.post;

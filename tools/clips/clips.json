@@ -55,6 +55,18 @@
     {"at": 0, "do": "stick", "stick": {"moveY": 1, "hold": ["sprint"]}},
     {"at": 0.5, "do": "tap", "button": "attack", "every": 0.5, "until": 9.5}
    ]
+  },
+  {
+   "id": "run",
+   "title": "The run: the wild herd on the Stampede call's front (order 7.4)",
+   "fixture": "hap-stampede",
+   "setup": [],
+   "event": {"event": "herd", "match": {"name": "stampede"}},
+   "drive": [
+    {"at": 0, "do": "steer", "steer": {"dir": [36, -78]}},
+    {"at": 0, "do": "stick", "stick": {"moveY": 1, "hold": ["sprint"]}},
+    {"at": 0.5, "do": "happening", "id": "hap_stampede"}
+   ]
   }
  ]
 }

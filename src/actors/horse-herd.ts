@@ -52,7 +52,7 @@ const NEAR_PHONE = 7, MID_PHONE = 26;
  * 2.1 M with the scene). Over it, the edges come in for the next frame and the farther horses go down a level
  * sooner; well under it they go back out to the phone's own.
  */
-const TRIS_PHONE = 550_000;
+const TRIS_PHONE = 420_000;
 /** A horse's reach from his place for the view test, m (his body, a little over), and the most his shadow adds. */
 const BODY_R = 2.2, SHADOW_R = 9;
 const FADE_SECS = 0.25;
@@ -593,7 +593,7 @@ export class HorseHerd {
     let tris = 0;
     this.levels.forEach((L, k) => (tris += (used[k] + (this.shadows ? this.casting[k] : 0)) * L.triangles));
     this.triangles = tris;
-    if (tris > this.budget) this.squeeze = Math.max(0.15, this.squeeze * 0.85);
+    if (tris > this.budget) this.squeeze = Math.max(0.15, this.squeeze * 0.75);
     else if (tris < this.budget * 0.7) this.squeeze = Math.min(1, this.squeeze * 1.01);
     this.levels.forEach((L, k) => {
       L.mesh.count = used[k];

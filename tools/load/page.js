@@ -23,9 +23,15 @@
   const secs = [];
   const log = [];
   let spooks = 0, rescues = 0, remounts = 0, downT = 0, lastAt = null, mode = 'press';
+  /** 7.4: the storm held over the rider for the whole run (the game's own forced storm, renewed every 20 s) */
+  let storm = false, stormT = 0;
 
   function brain(dt) {
     const G = g(), p = G.player, s = G.steed, h = G.riding.herd;
+    if (storm && (stormT -= dt) <= 0) {
+      stormT = 20;
+      G.weather.force('storm', { x: p.pos.x, z: p.pos.z, r: 160 }, 40);
+    }
     // thrown or fallen off: up again after two seconds where he stands (the game's own placeRider), counted
     if (!p.mounted) {
       downT += dt;
@@ -129,6 +135,8 @@
       wrapAll();
       t0 = performance.now(); last = 0; secT = 0;
       endAt = (o.secs ?? 600) * 1000;
+      storm = !!o.storm;
+      stormT = 0;
       on = true;
       return true;
     },
