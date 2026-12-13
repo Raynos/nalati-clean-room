@@ -38,8 +38,8 @@ short form is here.
 
 ## In hand
 
-- 1.13 ship 1: HELD. Quick swarm 0/5 (seed 3 newly wedged); core-fix
-  lane bisecting. A6 (2.1d, done) waits to merge.
+- 1.13 ship 1: waits on 2.1e (seed 3 meets V1's snag; draw order).
+- 2.1e A5 the snags: first priority.
 - 2.7 horse body, two candidates (horse lane).
 
 ## Next
@@ -49,7 +49,7 @@ short form is here.
 
 ## Blocked
 
-src/ merges, until seed 3's wedge is understood (DECISIONS).
+Ship 1, on 2.1e.
 
 ## Environment
 

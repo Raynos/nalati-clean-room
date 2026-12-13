@@ -279,3 +279,15 @@ line once written. Approaches are named here before their first try.
   draw (10,212 against 12,384 triangles). Watch items: the mane's flat
   saw-toothed strips; the near hind thigh swallowing the hock in swing.
   Jake may overrule from the choices page until A is finished.
+- 2026-12-13 · 1.13 · Seed 3's new wedge is draw order only (core-fix
+  lane): the gait model's pose textures draw 16 random numbers at load
+  (three.js ids), so the seeded stream shifts and the run meets V1's
+  own snag at (104,37,-96), a slope steeper than the rider can stand on
+  with a ghost pinning him; movement code and the bot are unchanged
+  and a replay of the same input matches V1 bit for bit. Every fresh
+  stream tried on V1 ends in a rescue: seed 3's pass was one stream's
+  luck. The hold on src/ merges lifts. Per section 5 the fault is
+  fixed on main ahead of other work: order 2.1e (A5, the snags) runs
+  now, first, and ship 1 runs again after it. Risk filed: any change
+  that draws differently reshuffles every seed, so swarm lines will
+  move until the snags are gone.
