@@ -4157,3 +4157,17 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
     V1's two. His summons now spread in pairs, 4 m further back for each.
   - Not a journal quest: the banner says how many still ride as each goes back. The trader's hoards quest
     (sq_caches) is unchanged.
+- 2026-12-13 · graphics lane · Face round 6, the nose only (715fa88;
+  the rider room 799fd0c). Jake on round 5: "better and worse. The nose
+  looks really bad and blocky".
+  - The nose's wedge of planes is gone: a narrow round ridge on a fatter
+    slope that runs out into the cheek, joined to the face over 10.5 mm;
+    a tip wider than high; wings 1.7 mm further in; a soft warm shade
+    under the tip. Round 5's jaw, cheeks, skin and brows are unchanged.
+  - Board: docs/look/people/nose-round6.jpg. Faces are left here: Jake
+    said "that's enough face rounds".
+- 2026-12-13 · graphics lane · Finds, fixes after the lead's look: the
+  lean-to's two ends are closed with felt (side-on it was the sheet's
+  edge and read as a bare frame), the horn cup lies on its boulder's
+  crown, the tune's felt lies into a flat-crowned stone with its ends
+  hanging. Board redone: docs/look/zone/finds1/board.jpg.
