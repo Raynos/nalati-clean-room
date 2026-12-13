@@ -15,32 +15,35 @@ window.HERDSHOT = {
   },
   turn: {},
   /**
-   * The lens `dist` m from the middle of the `count` horses nearest the rider and `eye` m over the ground. It stands
-   * where the ground is highest of twelve places round them (so it looks down the slope at them, not into it) with
-   * no horse within 3 m of it or of its line to the rider; the place is chosen once a picture (`key`) and kept.
+   * The lens `dist` m from the middle of the `count` horses nearest the rider and `eye` m over the ground. Of
+   * twenty-four places round them it stands where the nearest horse is furthest from it (up to 3.5 m: past that the
+   * higher ground wins, so it looks down the slope at them, not into it), with no horse within 3 m of its line to
+   * the rider; the place is chosen once a picture (`key`) and kept, until `again` asks for it to be chosen anew
+   * (the herd walks: a place clear when the clock started may have a horse's face in it a minute on).
    */
-  aim(key, count, dist, eye, fov) {
+  aim(key, count, dist, eye, fov, again) {
     const G = window.__game, p = G.player.pos;
     const all = this.near(p.x, p.z), near = all.slice(0, count);
     if (!near.length) return null;
     let cx = 0, cz = 0;
     for (const h of near) { cx += h.x; cz += h.z; }
     cx /= near.length; cz /= near.length;
+    if (again) delete this.turn[key];
     if (this.turn[key] === undefined) {
       let best = -1e9;
-      for (let k = 0; k < 12; k++) {
-        const t = (k / 12) * Math.PI * 2, x = cx + Math.sin(t) * dist, z = cz + Math.cos(t) * dist;
+      for (let k = 0; k < 24; k++) {
+        const t = (k / 24) * Math.PI * 2, x = cx + Math.sin(t) * dist, z = cz + Math.cos(t) * dist;
         let clear = 1e9;
         for (const h of all) clear = Math.min(clear, Math.hypot(h.x - x, h.z - z));
         clear = Math.min(clear, Math.hypot(p.x - x, p.z - z));
-        // a horse between the lens and the rider is opened up by the game (horseHole): not from here
+        // a horse between the lens and the rider hides him: not from here
         let between = 1e9;
         const sx = p.x - x, sz = p.z - z, sl = sx * sx + sz * sz || 1;
         for (const h of all) {
           const u = Math.max(0, Math.min(1, ((h.x - x) * sx + (h.z - z) * sz) / sl));
           between = Math.min(between, Math.hypot(h.x - x - sx * u, h.z - z - sz * u));
         }
-        const score = G.world.ground(x, z) - (clear < 3 ? 100 : 0) - (between < 3 ? 50 : 0);
+        const score = G.world.ground(x, z) + Math.min(clear, 3.5) * 30 - (between < 3 ? 50 : 0);
         if (score > best) { best = score; this.turn[key] = t; }
       }
     }

@@ -1384,16 +1384,15 @@ vec3 horseLight(vec3 alb, vec4 mask, vec3 N, vec3 world) {
   col += moonRim(alb, N, world);
   return col;
 }
-// as V1's beasts: one between the lens and the rider opens up, and one the lens is pressed against dissolves
+// A horse dissolves only where the lens is pressed against him: from 1.5 m of it, and gone inside half a metre.
+// (V1 also opened a window through any beast between the lens and the rider. In a herd that cut a hole 2 to 3 m
+// wide through horses 9 m off, so a horse keeps his body, and one that stands before the rider hides him.)
 float horseHole(vec3 world) {
-  vec3 cf = uFocus.xyz - uCamPos;
-  float fl = length(cf);
-  vec3 cd = cf / max(fl, 0.001);
-  vec3 rel = world - uCamPos;
-  float along = dot(rel, cd);
-  float off = length(rel - cd * along);
-  float hole = uFocus.w * (1.0 - smoothstep(0.7, 1.5 + along * 0.1, off)) * step(0.0, along) * (1.0 - smoothstep(fl - 2.6, fl - 1.7, along));
-  return max(hole, uNearFade * (1.0 - smoothstep(0.5, 1.6, length(rel))));
+  return uNearFade * (1.0 - smoothstep(0.5, 1.5, length(world - uCamPos)));
+}
+// The dissolve's grain: interleaved gradient noise, a fine even scatter with no ruled rows in it.
+float horseGrain() {
+  return fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
 }
 // a level's share of the screen while one level gives way to the next: fade.x its share, fade.y 1 when it is the one going
 bool horseFaded(vec2 fade) {
@@ -1446,7 +1445,7 @@ ${HORSE_LIGHT_GLSL}
 ${HORSE_SKIN_GLSL}
 void main() {
   if (horseFaded(uFade)) discard;
-  if (horseHole(vWorld) > fract(dot(gl_FragCoord.xy, vec2(0.7548777, 0.5698403)))) discard;
+  if (horseHole(vWorld) > horseGrain()) discard;
   vec4 skin = texture2D(uSkinM, vUv);
   float kind = vColor.a;
   float isHair = step(0.7, kind) * step(kind, 0.9);

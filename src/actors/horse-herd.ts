@@ -220,7 +220,7 @@ ${HORSE_LIGHT_GLSL}
 ${HORSE_SKIN_GLSL}
 void main() {
   if (horseFaded(vFade)) discard;
-  if (horseHole(vWorld) > fract(dot(gl_FragCoord.xy, vec2(0.7548777, 0.5698403)))) discard;
+  if (horseHole(vWorld) > horseGrain()) discard;
   // the skin's tone, shade and the hair's cut-out, as the one body has them (horse-body.ts); a herd goes
   // without the relief and the sheen: one more read of a texture a horse, not three and a shadow
   vec4 skin = texture2D(uSkinM, vUv);

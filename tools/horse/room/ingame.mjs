@@ -7,6 +7,8 @@
 //        [--port 26521] [--session nalati-horse-room-3] [--gaits walk,trot,canter] [--left]
 //        [--hour 12] [--coat 7a4526,15100d,0.45]
 //   node tools/horse/room/ingame.mjs --dist <built game> --herd [--out docs/look/horse/herd.jpg]
+//   node tools/horse/room/ingame.mjs --dist <built game> --herd --against --out <file>   (the lens 0.9 m and 2.6 m
+//       from a herd horse's middle: what the lens is pressed against dissolves, and nothing further off does)
 //
 // --herd: two pictures of the wild herd in play instead (the herd's own drawing: horse-herd.ts): the rider is put
 // down beside it, and the lens is set 5 m from the horse nearest him, then 22 m from the middle of the fourteen nearest.
@@ -62,14 +64,15 @@ try {
       const label = (text) => page.P.eval(`(() => { let d = document.getElementById('horse-board-label'); if (!d) { d = document.createElement('div'); d.id = 'horse-board-label'; d.style.cssText = 'position:fixed;left:14px;top:10px;font:600 20px system-ui;color:#fff;text-shadow:0 1px 3px #000;z-index:999'; document.body.appendChild(d); } d.style.opacity = '1'; d.textContent = ${JSON.stringify(text)}; })();0`);
       if (HERD) {
         // beside the herd: 16 m south of the horse nearest the herd's middle, standing; then the clock runs so the
-        // nearest horses are given bodies, and the lens is set on them (near, then further off); the clock runs most
-        // of a second more before each picture, so no horse is caught changing level under the moved lens
+        // nearest horses are given bodies, and the lens is set on them (near, then further off) where no horse
+        // stands against it; the clock runs most of a second more before each picture, so no horse is caught
+        // changing level under the moved lens
         const at = await page.ev('HERDSHOT.say()', 60000);
         const mid = await page.ev(`HERDSHOT.near(${at.cx}, ${at.cz})[0]`, 60000);
         await page.ev(`WALKCLIP.start('side', ${JSON.stringify({ ...shot('walk', 0), x: mid.x, z: mid.z + 16, yaw: Math.PI, tilt: 0, lead: 90 })})`, 180000);
         await page.ev('(window.__game.steed.wild = false, 0)', 60000);
-        for (const [count, dist, eye, fov, name] of [[1, 5, 1.5, 38, 'near'], [14, 22, 3.2, 36, 'far']]) {
-          const seen = await page.ev(`(WALKCLIP.aim = () => HERDSHOT.aim('${name}', ${count}, ${dist}, ${eye}, ${fov}), WALKCLIP.aim(), WALKCLIP.step(50).then(() => HERDSHOT.aim('${name}', ${count}, ${dist}, ${eye}, ${fov})))`, 60000);
+        for (const [count, dist, eye, fov, name] of args.includes('--against') ? [[1, 0.9, 1.3, 60, 'against the lens'], [1, 2.6, 1.3, 60, 'a length off']] : [[1, 5, 1.5, 38, 'near'], [14, 22, 3.2, 36, 'far']]) {
+          const seen = await page.ev(`(WALKCLIP.aim = () => HERDSHOT.aim('${name}', ${count}, ${dist}, ${eye}, ${fov}), WALKCLIP.aim(), WALKCLIP.step(40).then(() => (HERDSHOT.aim('${name}', ${count}, ${dist}, ${eye}, ${fov}, true), WALKCLIP.step(10))).then(() => HERDSHOT.aim('${name}', ${count}, ${dist}, ${eye}, ${fov})))`, 60000);
           await label(`the wild herd, ${name}: ${at.n} horses in the world, the nearest ${seen.near.slice(0, 3).join(', ')} m from the rider`);
           writeFileSync(join(frames, String(k++).padStart(3, '0') + '.jpg'), await page.P.shot(W, H, 1, 93));
         }
