@@ -31,6 +31,7 @@ gl_FragColor = vec4(applyHaze(col, vWorld), 1.0);
 | `sheen`  | 0     | Fuzz that catches the sun at a grazing angle         |
 | `ao`     | 1     | 1 open to 0 shut in: the surface's own occlusion     |
 | `shadow` | 1     | 1 in the sun to 0 in cast or cloud shadow            |
+| `edge`   | 0     | Shade-side edge: 0 the sky's colour to 1 its own     |
 
 Always start from `surface()`. A field added later then breaks nothing.
 
@@ -66,6 +67,19 @@ sky in smooth things; firelight; lightning.
 
 A lane with a term of its own (skin's red at the edge of the light, an
 eye's glint) adds it after `lightSurface`, scaled by `lightKey(s)`.
+
+Three such terms are a body's own and stay in its material, not here:
+
+- A person's own bounce. The light's bounce is the sunlit meadow's. What
+  faces down on a rider is lit by his coat and chest; skin adds that itself.
+- Sun through skin. `thin` is a leaf's: its through-colour is yellow-green.
+  An ear's red is skin's own term, with `thin` left at 0.
+- A strand highlight on hair. Hair passes `rough` of 0.72 or more, so the
+  sky is not mirrored in it, and adds its strand highlight after the light.
+
+The edge on the shade side is the sky's colour. On skin and dark hair that
+is a blue line under the nose and a violet braid: set `edge` near 0.8 there
+and the edge is the surface's own colour, as bright, on the same dial.
 
 ## What the light does itself
 

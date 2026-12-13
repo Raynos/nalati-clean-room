@@ -29,11 +29,12 @@ struct Surface {
   float sheen;    // 0 .. 1: fuzz that catches the sun at a grazing angle (fur, felt, seed heads)
   float ao;       // 1 open .. 0 shut in: the surface's own occlusion (baked, mapped, or by height in a mass)
   float shadow;   // 1 in the sun .. 0 in cast shadow (sunShadow * cloudShadow)
+  float edge;     // 0 .. 1: the shade side's edge is the sky's colour (0) or the surface's own (1: skin, dark hair)
 };
 
 /** A surface with every term at its plain value: matte, hard, opaque, open, in the sun. Set what differs. */
 Surface surface(vec3 albedo, vec3 N) {
-  return Surface(albedo, N, 0.85, 0.0, 0.0, 0.0, 1.0, 1.0);
+  return Surface(albedo, N, 0.85, 0.0, 0.0, 0.0, 1.0, 1.0, 0.0);
 }
 
 /** The key's share on a surface, 0..1: Lambert, wrapped round by s.wrap, cut by cast shadow. Before the sun's colour. */
@@ -81,8 +82,10 @@ vec3 lightSurface(Surface s, vec3 wp) {
   // sheen: fuzz on the edge catches the sun, most when the eye looks toward it
   float against = saturate(dot(-V, uSunDir) * 0.5 + 0.5);
   col += alb * uSunColor * (fres * s.sheen * (0.25 + against) * s.shadow);
-  // an edge of sky on the shade side, so a dark form keeps its outline
-  col += uAmbSky * (fres * 0.2 * (1.0 - key) * s.ao * uLightK.z);
+  // an edge of sky on the shade side, so a dark form keeps its outline. On a face that edge is a blue line under
+  // the nose and along the jaw, and it turns black hair violet: there the edge is in the surface's own colour, as
+  // bright as the sky's (s.edge)
+  col += mix(uAmbSky, alb * (luma(uAmbSky) * 1.5), s.edge) * (fres * 0.2 * (1.0 - key) * s.ao * uLightK.z);
 
   // the sun's highlight (GGX, a dielectric), and the sky in what is smooth
   float a = max(rough * rough, 0.03);
