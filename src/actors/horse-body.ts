@@ -247,7 +247,28 @@ export interface HorsePose {
   speed?: number;
   /** a clock of the horse's own, s: given, the ears, jaw and breath are that clock's and keep nothing from the last pose */
   clock?: number;
+  /** what he does standing, over the stride's pose (order 2.8a; play/horse-mind.ts says it) */
+  idle?: HorseIdle;
 }
+
+/** Off the gait, as data (order 2.8a): each 0..1 (rest -1..1), each over the stride's pose. */
+export interface HorseIdle {
+  /** a hind leg rested on its toe, his hip dropped on that side: under 0 the left, over 0 the right */
+  rest?: number;
+  /** his weight shifting under him as he stands */
+  shift?: number;
+  /** his tail swished at the flies */
+  swish?: number;
+  /** drinking (with his head down): his jaw still, his ears turned out, a draw of the water now and then */
+  drink?: number;
+  /** patted: his ears turned back to the hand, his neck let go */
+  pat?: number;
+  /** startled: his head up, his weight back onto his hocks, his tail clamped */
+  shy?: number;
+}
+
+/** The idle's numbers: the hip's drop to a rested leg (rad), the rested hoof's tip (rad) and how far it comes forward (m); the weight's sway (m, rad); the tail's swish (rad); the shy's crouch (m) and tuck (rad). */
+const IDLE = { hip: 0.075, tip: 0.55, toeFwd: 0.07, sway: 0.012, roll: 0.012, swish: 0.55, crouch: 0.07, tuck: 0.05 };
 
 /**
  * The tack as tools/horse/code/build.mjs hangs it, for a rider's boots and hands. A stirrup's mark is the middle of
@@ -555,6 +576,15 @@ export class HorseBody {
     B[S[4]].rotation.x = T.flex * 0.25;
     this.trunkHind = T.pitch + rearA + T.flex * 0.9;
     this.trunkFore = T.pitch + rearA - T.flex * 0.45;
+    // off the gait: a rested hind leg drops its hip; a fright sets him back on his hocks
+    const I = o.idle;
+    const restI = I?.rest ?? 0, shyI = I?.shy ?? 0;
+    B[S[0]].rotation.z = -restI * IDLE.hip;
+    if (shyI > 0) {
+      root.position.y -= IDLE.crouch * shyI;
+      root.position.z -= IDLE.crouch * 0.6 * shyI;
+      root.quaternion.multiply(_q.setFromAxisAngle(X, -IDLE.tuck * shyI));
+    }
 
     // ---- neck and head: V1's carriage and nod, shared out along the neck; the head keeps its own angle to the ground
     const carry = (o.head ?? 0.35) - 0.35;
@@ -573,7 +603,10 @@ export class HorseBody {
     const own = o.clock !== undefined;
     this.sway += (Math.sin(g.ridePhase * Math.PI * 2) * 0.1 * Math.min(1, g.number) - this.sway) * (own ? 1 : Math.min(1, o.dt * 6));
     const tl = [0.5, 0.3, 0.15, 0.05, 0, 0];
-    for (let i = 0; i < 6; i++) B[this.tail[i]].rotation.set(lift * tl[i], this.sway * (0.4 + i * 0.25), 0, 'YXZ');
+    const swishI = I?.swish ?? 0, tc = o.clock ?? this.clock;
+    // at the flies the tail goes to one flank and the other, the tip last; startled it is clamped down
+    const fly = swishI * IDLE.swish * Math.sin(tc * 3.1) * Math.max(0, Math.sin(tc * 0.9));
+    for (let i = 0; i < 6; i++) B[this.tail[i]].rotation.set(lift * tl[i] + shyI * (i === 0 ? 0.25 : 0), this.sway * (0.4 + i * 0.25) + fly * (0.25 + i * 0.12) * Math.cos(tc * 3.1 - i * 0.5) / (1 + i * 0.1), 0, 'YXZ');
 
     // ---- the small bones: ears, jaw and ribs
     if (!own) this.clock += o.dt;
@@ -584,11 +617,23 @@ export class HorseBody {
       // an ear turns to a sound now and then, lies back at a gallop and when he rears, and droops a little grazing
       const flick = Math.max(0, Math.sin(t * IDLE_TURN * (1 + e) + e * 2.1) - 0.9) * 6;
       const side = e === 0 ? 1 : -1;
-      B[this.iEars[e]].rotation.set(0.5 * gal + 0.35 * Math.max(rear, 0) - 0.12 * carry + 0.1 * graze, side * (0.35 * flick - 0.25 * gal), side * (0.12 * graze + 0.1 * flick), 'YXZ');
+      const drinkI = I?.drink ?? 0, patI = I?.pat ?? 0;
+      B[this.iEars[e]].rotation.set(
+        0.5 * gal + 0.35 * Math.max(rear, 0) - 0.12 * carry + 0.1 * graze + 0.25 * patI + 0.1 * drinkI,
+        side * (0.35 * flick - 0.25 * gal + 0.35 * drinkI - 0.6 * patI),
+        side * (0.12 * graze + 0.1 * flick + 0.15 * patI), 'YXZ');
+    }
+    // his weight shifting as he stands: a slow sway across and back, never in step with the breath
+    const shiftI = I?.shift ?? 0;
+    if (shiftI > 0) {
+      root.position.x += shiftI * IDLE.sway * Math.sin(t * 0.37 + 0.6);
+      root.position.z += shiftI * IDLE.sway * 0.5 * Math.sin(t * 0.23);
+      root.quaternion.premultiply(_q.setFromAxisAngle(Z, shiftI * IDLE.roll * Math.sin(t * 0.37 + 0.6) - restI * 0.01));
     }
     if (!own) this.heedTo(o);
     // the jaw works as he grazes, and hangs a little open in a gallop's breath
-    B[this.iJaw].rotation.x = graze * (0.07 + 0.06 * Math.sin(t * IDLE_TURN * 7)) + gal * 0.035 * (0.5 + 0.5 * Math.sin(g.ridePhase * Math.PI * 2));
+    const drinkJ = I?.drink ?? 0;
+    B[this.iJaw].rotation.x = graze * (1 - drinkJ) * (0.07 + 0.06 * Math.sin(t * IDLE_TURN * 7)) + drinkJ * 0.025 * Math.max(0, Math.sin(t * 2.4)) + gal * 0.035 * (0.5 + 0.5 * Math.sin(g.ridePhase * Math.PI * 2));
     // the ribs: a slow breath standing, one breath a stride at a canter and a gallop
     const strideBreath = sstep(2.2, 3, g.number);
     if (own) this.breath = t * IDLE_TURN * 2;
@@ -609,10 +654,13 @@ export class HorseBody {
       // the sole's place in the frame the leg hangs in at rest: back through the trunk bone it hangs from
       const pr = this.rest[L.parent];
       _m.copy(B[L.parent].matrixWorld).multiply(_q0.makeTranslation(-pr.x, -pr.y, -pr.z)).invert();
-      _v.set(F.ax, F.ay, F.az).applyMatrix4(_m);
+      // a rested hind leg: its hoof tipped onto the toe, a little ahead of where it stood
+      const restW = L.hind && F.down && !F.free && restI !== 0 && restI > 0 === (f === 3) ? Math.abs(restI) : 0;
+      const tip = restW * IDLE.tip, fwd = restW * IDLE.toeFwd;
+      _v.set(F.ax + Math.sin(o.yaw) * fwd, F.ay + Math.abs(L.toe - L.S) * Math.sin(tip), F.az + Math.cos(o.yaw) * fwd).applyMatrix4(_m);
       const lifted = F.down ? 0 : Math.max(0, F.h);
       // the hoof's turn: flat to the ground it stands on, or the swing's own; a lifted hind hoof hangs toe down
-      let th = (F.down ? F.slope - o.pitch : F.th) - (L.hind ? this.trunkHind : this.trunkFore);
+      let th = (F.down ? F.slope - o.pitch : F.th) - (L.hind ? this.trunkHind : this.trunkFore) - tip;
       // (a gait from a source gives the hoof's own turn and the knee's or hock's fold, and the hoof is not hung more)
       const fold0 = F.down ? NaN : F.fold;
       if (L.hind && !F.down && !Number.isFinite(fold0)) th -= Math.min(REACH.droopMax, REACH.droop * lifted);
