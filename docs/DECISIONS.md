@@ -291,3 +291,23 @@ line once written. Approaches are named here before their first try.
   now, first, and ship 1 runs again after it. Risk filed: any change
   that draws differently reshuffles every seed, so swarm lines will
   move until the snags are gone.
+- 2026-12-13 · 2.12 · The screen is put up as three whole designs,
+  each one idea carried across the HUD, the things under the thumb,
+  the title and the loading screen, in the game's own UI code
+  (src/ui/screen) behind `?layout=1|2|3`; with no `?layout` the game
+  keeps V1's HUD and title until one is chosen. 1 Felt: stitched felt
+  patches in the corners, a fan of medallions round the strike. 2
+  Brass: no plates, hairlines and type, the buttons on the two edges
+  with their words beside them. 3 Tack: one leather strap swung from
+  the corner with horn toggles, the way on a tag at the foot, the sky
+  empty. The styling is the screens' own (three skins in css.ts, one
+  painted still drawn in code in still.ts) and takes nothing from
+  either hand candidate, so the hand can be re-chosen under it. The
+  loading screen is in index.html at first paint and is dressed by
+  the layout, so A12 passes with any layout and with none. The quiet
+  rule is one test (tools/screen): on an open ride two readouts, and
+  nothing the screens draw in the middle third of the long side. The
+  controller is not this order's (2.11a): burst, ease, the saddle
+  whistle and the stance are bound to V1's nearest verbs in the HUD
+  alone. Risk filed: the three are candidates, and the two not chosen
+  are to be deleted with the switch when the choice is made.
