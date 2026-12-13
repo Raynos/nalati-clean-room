@@ -689,6 +689,8 @@ export class Game {
     player.canRanged = this.dev || (!!ranged && logic.hasFlag('unlock:bow'));
     // on the job the mare is Marat's, lent: he can sit her and owns no horse
     player.canRide = this.dev || logic.hasFlag('unlock:horse') || this.job !== null;
+    // and she will not gallop (order 2.5)
+    steed.gallops = !(this.job !== null && !logic.hasFlag('unlock:horse'));
     steed.visible = player.canRide;
     player.setGear({
       melee: { cls: melee?.weaponClass ?? 'sabre', look: melee?.look ?? 'sabre_iron' },
@@ -724,6 +726,9 @@ export class Game {
     hs.steed = steed.stamina / steed.maxStamina;
     const lent = this.job !== null && !logic.hasFlag('unlock:horse');
     hs.horseName = player.canRide && !lent ? steed.name : '';
+    steed.gallops = !lent;
+    hs.holding = player.mounted && steed.holding;
+    hs.gallops = steed.gallops;
     hs.firstPerson = rig.fp > 0.5;
     hs.draw = player.draw;
     hs.hand = player.hand;

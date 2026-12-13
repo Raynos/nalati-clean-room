@@ -17,6 +17,8 @@ const MIN_TAP = 44; // Apple's smallest comfortable target, CSS px
 const PAD_OF = {
   attack: 'main', fire: 'main', aim: 'aim', block: 'aim', jump: 'jump', dodge: 'dodge', potion: 'potion', swap: 'swap',
   eagle: 'eagle', skill1: 'skill1', skill2: 'skill2', skill3: 'skill3', crouch: 'crouch', whistle: 'horse',
+  // in the saddle (order 2.5): the dodge's place is the ease, and the burst has its own
+  ease: 'dodge', burst: 'burst',
 };
 const ID = { stick: 11, look: 12, padBase: 20, tapBase: 60 };
 
