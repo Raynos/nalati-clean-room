@@ -2764,3 +2764,23 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
   - Strength 35 percent within 1.5 m, all of it from 8 m. Gain 4.
   - The numbers in the entry above (bias 0.02 m, strength by reach)
     are out of date where they differ.
+- 2026-12-13 · The board's dry-stone walls and the load budget's sweep
+  (e6178cf, 38e346b, d13e3d9, dd58e3d; docs/FEEL.md "The sweep").
+  - A cliff wall stands only where the steep band through it rises
+    18 m or more (src/world/cliffs.ts steepBand). The Veil's is 23-25
+    m; the banks on the meadows' and the camp's hills are 10-15 m, and
+    they read as stacked blocks. Walls went from 1,373 to 966.
+  - Outcrops are broken and half buried: a third of each run missing,
+    every block sunk 0.4 m and 25-45% of its height, leant 5-14°.
+  - The phone's far cliff wall is its own 56-triangle build.
+  - The physics' WebAssembly ships as physics/rapier.wasm, not as
+    base64 inside the game's script (a build plugin in
+    vite.config.ts; the dev server keeps the inline copy). The host
+    must serve .wasm; on a wrong type it still loads, only slower.
+  - The cliffs, scree and tuft are cliffs.bin, fetched after the
+    title; rocks.bin holds only what the world waits for.
+  - The horse's mask map is lossy WebP at 92 with exact alpha.
+  - On the phone a body's normal and ORM maps are half size, and every
+    body map's decoded picture is closed after upload. If a context is
+    lost, a body's maps do not come back on the phone.
+  - Figures are proxy; 7.4 takes them on a device.
