@@ -3242,3 +3242,9 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
   - Not done: clouds that lie in the hollows, moss, the far ground's
     detail, the ranges' facets, noon's flat sheets overhead. A real
     phone's frame is not measured.
+- 2026-12-13 · look · Jake on five before/after mockups: "Any of the five
+  is good what do you think is most possible to achieve". Claude: day is
+  look 4 (bright alpine noon), evening look 3 (golden hour); both sit on
+  the light model's own day and evening and light pass 1 is most of the
+  way. The shared work is trees, ground cover and moss; look 2's shafts
+  in the woods if usage allows. Mockups judge light and mood, not finish.
