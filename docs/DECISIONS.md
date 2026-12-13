@@ -4892,3 +4892,28 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
     is 0.4 m (now 0.33; the commit says 0.26, an earlier pass).
   - Saves from before wake at the camp fire (the stamp changed).
     Gate owed.
+- 2026-12-13 · graphics lane · The cliffs' walls on the rock's
+  joints (c9e4d25). The lead's note: at the bluff behind the Snow
+  Crag walls stood at odd angles to each other and whole blocks
+  jutted. Each wall took its bearing, its lean and its beds' dip
+  from the metre of ground under its middle.
+  - A wall now stands near plumb (0.05 rad back, 0.14 on ground
+    under 63 degrees) on one of twelve bearings 30 degrees apart,
+    read from the ground over its own 8 m, and as its nearest
+    neighbour stands where it nearly can. Beds dip as one slow
+    fold over the land, whatever dip the wall's kind was built
+    with. So tops are level benches and faces are parallel.
+  - On ground that lies back, a wall is set into the hill until
+    its top's back is in the ground: its upper part is a step.
+    No wall's end hangs over a drop, none stands over the brink
+    above it, none stands out through the Veil's falling water
+    (9 did).
+  - Measured: 620 of 957 walls face exactly as their nearest
+    neighbour (80 of 953 before); mean lean 0.11 rad (0.36).
+    tests/cliffs.test.ts holds both, 7 pass. Meshes unchanged.
+  - Phone, the zone's 17 cameras: worst 160 draws, 1,237k
+    triangles (unchanged). Gate owed.
+  - Board: docs/look/zone/cliffs-pass5/board.jpg.
+  - Still wrong: a strip of the bare ground sheet shows beside
+    the Veil's water where walls went back; the nearest walls
+    are large plain faces; no talus on the benches.
