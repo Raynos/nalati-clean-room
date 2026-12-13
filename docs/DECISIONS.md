@@ -2622,3 +2622,38 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
     list of hooks.
   - Depth of field comes after this, on its own strength setting, off
     in ordinary play.
+
+- 2026-12-13 · post · The post stack's first pass as built (ebc77d7,
+  412bcb5, b8b6f61; the pictures docs/look/zone/post-pass1).
+  - Occlusion reaches 0.7 m, is strongest within 15 m and is gone by
+    110 m. Its strength in the final pass is 0.9; a bright lit face
+    keeps a little over half of itself. Its bias grows with distance
+    (0.02 m plus 0.012 of the distance), which is what ends it far off.
+    Its reach on the screen is held under a sixth of it; the sum is
+    weighed by the reach as held, and there is none within 0.3 m of
+    the lens. Weighed by the full reach, a rock a pace off went dark
+    in bands: the first board showed it.
+  - Shafts: only sky within about a third of the screen's height of the
+    sun is a source, and the sky's own brightness is the measure, so a
+    cloud over the sun dims them. Strength 0.45 of the sun's colour.
+  - Contrast about mid-grey is 1.1. Colour is raised 12 percent only
+    where it is weak. The shade's cool fill is a multiply of
+    (0.95, 0.985, 1.045) at black, none by 0.42.
+  - Taps: phone and low 6 and 12, medium 8 and 16, high 12 and 24, ultra
+    16 and 32.
+  - Depth of field is engine.fx.dof and engine.fx.dofFocus. Soft from
+    twice the distance held sharp, and nearer than half of it. Its soft
+    copy is made by the bloom's downsample and only while it is on.
+    Nothing in the game sets it yet.
+  - Haze was not changed. The shared haze (globals.ts, applyHaze) is
+    already thicker low down, bluer over a short path and warm toward
+    the sun.
+  - Not measured: a real phone's frame, and page memory. By the budget's
+    arithmetic the phone pays three programs and three small targets,
+    about 12 to 15 MB.
+  - The brush's hooks, for the lanes that own them: hand.ts's chunks are
+    read by materials.ts (HAND_LAND, HAND_PAINT_*, HAND_HAZE_AT),
+    grass.ts, terrain.ts, ground-paint.ts, quadruped.ts, horse-body.ts,
+    body-material.ts and skyviews.ts; engine.ts makes the dab and stone
+    textures; world.ts makes the press. `?hand=plain` is V1's ground,
+    so the brush cannot go by that switch.
