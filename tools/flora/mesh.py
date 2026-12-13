@@ -471,7 +471,8 @@ def build_spruce(kind, seed):
         az += rng.uniform(0.3, 0.9)
         for k in range(n):
             a = az + k / n * 6.283 + rng.normal(0, 0.14)
-            boughs.append((crown_axis(trunk, y + rng.uniform(-0.22, 0.22) * (1.0 - f)), a, reach(f) * rng.uniform(0.85, 1.12), f))
+            # (a real spruce is ragged: boughs of unequal reach, a whorl's boughs not all at one height)
+            boughs.append((crown_axis(trunk, y + rng.uniform(-0.42, 0.42) * (1.0 - 0.7 * f)), a, reach(f) * rng.uniform(0.72, 1.14), f))
 
     def bough_path(foot, a, ln, f, segs):
         """A bough's spine: it leaves the trunk a little upward near the top and level lower down, hangs under its
@@ -538,12 +539,14 @@ def build_spruce(kind, seed):
 
     # the far view of this tree: what tiles.far_spruce draws
     win_w, win_h = SPRUCE_WIN
-    far = dict(box=(-win_w / 2, -0.2, win_w / 2, win_h - 0.2), boughs=[], trunk=([(q[0], q[1]) for q in trunk.pts if q[1] < H * 0.6], float(trunk.rad[0]), float(trunk.rad[0]) * 0.55),
-               core=(lo + 0.3, H * 0.93, reach(0.0) * 0.5), tip=(H * 0.8, H * 1.0, max(0.7, P['crown_r'] * 0.3)))
+    far = dict(box=(-win_w / 2, -0.2, win_w / 2, win_h - 0.2), boughs=[], trunk=([(q[0], q[1]) for q in trunk.pts[:max(2, int(np.searchsorted(trunk.pts[:, 1], lo + 0.8)) + 1)]], float(trunk.rad[0]), float(trunk.rad[0]) * 0.8),
+               core=(lo + 0.3, H * 0.93, reach(0.0) * 0.5), tip=(H * 0.8, H * 1.0, 1.7 * reach(float(np.clip((H * 0.8 - lo) / (H * 0.985 - lo), 0, 1)) ** (1 / 0.92))))
+    # (the near tree's leader is slimmer: it has its own short boughs under it)
+    tip_near = (H * 0.87, H * 1.0, max(0.45, P['crown_r'] * 0.2))
 
     def tip(mesh, count):
         """The leader, clothed: a spruce ends in a point of needles, not a pole with rungs."""
-        t0, t1, tw = far['tip']
+        t0, t1, tw = tip_near
         o = crown_axis(trunk, t0)
         up = np.array([0.0, 1.0, 0.0])
         for k in range(count):
@@ -553,7 +556,9 @@ def build_spruce(kind, seed):
                  lambda p: unit(unit(p - crown_axis(trunk, p[1] - 0.6) + np.array([1e-4, 0.0, 0.0])) * 0.7 + up * 0.6), rows=2, flip=k % 2 == 1)
 
     def far_cards(mesh, count, turn):
-        """The tree's own side view on `count` upright cards crossed through the trunk."""
+        """The tree's own side view on `count` upright cards crossed through the trunk. The picture is of the
+        tree stood straight (tiles.far_spruce); the cards lean as the trunk does, so the crown's point is where
+        the near tree's is."""
         x0, y0, x1, y1 = far['box']
         for k in range(count):
             a = k * np.pi / count + turn
@@ -567,7 +572,9 @@ def build_spruce(kind, seed):
                 t = r / rows
                 for c in range(2):
                     e = c - 0.5
-                    p = side * (win_w * e) + np.array([0.0, y0 + (y1 - y0) * t, 0.0])
+                    yy = y0 + (y1 - y0) * t
+                    lean = crown_axis(trunk, float(np.clip(yy, 0.0, H)))
+                    p = side * (win_w * e) + np.array([lean[0], yy, lean[2]])
                     Pv.append(p)
                     Nv.append(unit(side * (e * 1.5) + np.array([0.0, 0.6, 0.0])))
                     UVv.append((u0 + (u1 - u0) * c, v0 + (v1 - v0) * t))
@@ -613,11 +620,14 @@ def build_spruce(kind, seed):
                 u = 0.5 + (abs(((s * 4.0) % 2.0) - 1.0) - 0.5) * 0.3
                 return (fu0 + (fu1 - fu0) * u, fv0 + (fv1 - fv0) * (y - y_lo) / (y_hi - y_lo))
             tube(leafm, core, 8 if level == 0 else 6, 1, white * 0.62, white * 0.75, bend, sway0, 1.0, 1, None, False, lambda p: 0.45, uv_of=core_uv)
-            tip(leafm, 3 if level == 0 else 2)
+            if level == 0:
+                tip(leafm, 3)
             pick = boughs if level == 0 else [b for i, b in enumerate(boughs) if i % 3 == 0]
             if level == 1:
-                # the middle tree's body is its far view on two cards; a third of its boughs stand out of that
-                far_cards(leafm, 2, 1.1)
+                # the middle tree's body is its far view on three cards (two are thin from the diagonal, and its
+                # boughs then stand out of it like rungs); a third of its boughs stand out of that, and its
+                # leader is the picture's
+                far_cards(leafm, 3, 1.1)
             for (foot, a, ln, f) in pick:
                 tile = f'bough{rng.integers(3)}'
                 # the upper boughs carry more of the year's growth: a little lighter
@@ -633,15 +643,22 @@ def build_spruce(kind, seed):
                         curtain(leafm, pts[2] - side * width * 0.4, pts[2] + side * width * 0.4, drop * 0.9, tint, f, out, 1.0, phase)
                     far['boughs'].append((foot.copy(), a, ln, f, width, float(np.mean(tint))))
                 else:
-                    # fewer boughs, each bigger and with one curtain: the same mass
-                    width = max(0.8, ln * 1.45)
-                    pts, side, out = strip(leafm, foot, a, ln * 1.08, f, 2, width, tile, tint, phase, roof=False)
+                    # fewer boughs, each two curtains of branchlets crossed: one along its outer part, one across
+                    # it. (No bough's top here: from the side a flat one is a paddle and a hanging one a great
+                    # leaf. The tops are in the picture.)
                     if ln > 0.9:
-                        curtain(leafm, pts[1] - side * width * 0.3, pts[1] + side * width * 0.3, drop_of(ln) * 1.15, tint, f, out, 1.0, phase)
+                        pts, out = bough_path(foot, a, ln, f, 2)
+                        side = np.array([-np.sin(a), 0.0, np.cos(a)])
+                        drop = drop_of(ln) * 1.15
+                        wide = max(0.7, ln * 1.1)
+                        curtain(leafm, pts[1] - out * ln * 0.2, pts[2], drop, tint, f, out, 1.0, phase)
+                        mid = (pts[1] + pts[2]) / 2
+                        curtain(leafm, mid - side * wide * 0.5, mid + side * wide * 0.5, drop * 0.9, tint, f, out, 1.0, phase)
         else:
-            far_cards(leafm, 2, 0.4)
+            far_cards(leafm, 3, 0.4)
         builds.append({'wood': wood, 'leaf': leafm})
     far['path'] = bough_path
+    far['axis'] = lambda y: float(crown_axis(trunk, y)[0])
     far['drop'] = drop_of
     info = dict(kind=kind, height=H, crown_radius=P['crown_r'], crown_from=P['crown_from'], crown_top=1.0, trunk_radius=P['trunk_r'], atlas='conifer', bark='spruce')
     return builds, info, far

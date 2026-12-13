@@ -254,18 +254,26 @@ def far_spruce(w, h, far, boughs, hangs, seed):
     x0, y0, x1, y1 = far['box']
     s = h / (y1 - y0)
 
+    # The picture is of the tree stood straight: its trunk's lean is taken out, height by height. The cards that
+    # wear it cross on a plumb line, and a leaning crown's point would show once for each card.
+    ax = far['axis']
+
     def at(x, y):
-        return ((x - x0) * s, (y1 - y) * s)
+        return ((x - ax(y) - x0) * s, (y1 - y) * s)
     tpts, r0, r1 = far['trunk']
     twig(cv, np.array([at(*q) for q in tpts], np.float32), max(r0 * s, 1.0), max(r1 * s, 0.6), 0.0, hexlin('#54402f'))
     # the core: the needles nearest the trunk, dark
     c_lo, c_hi, c_r = far['core']
-    twig(cv, np.array([at(0.0, c_lo), at(0.0, (c_lo + c_hi) / 2), at(0.0, c_hi)], np.float32), c_r * s, 1.0, -c_r * s * SS, hexlin(NEEDLE['deep']) * 0.6)
+    twig(cv, np.array([at(ax(y), y) for y in (c_lo, (c_lo + c_hi) / 2, c_hi)], np.float32), c_r * s, 1.0, -c_r * s * SS, hexlin(NEEDLE['deep']) * 0.6)
     hb, hn = hangs
     # the leader, clothed (mesh.py's tip)
     t0, t1, tw = far['tip']
     b, n = boughs[0]
-    stamp(cv, b, n, *at(0.0, (t0 + t1) / 2), (t1 - t0) * s, 0.0, 4.0, tint=0.95, wide=tw / (t1 - t0))
+    twig(cv, np.array([at(ax(y), y) for y in (t0 - 1.5, (t0 + t1) / 2, t1 * 0.995)], np.float32), max(0.05 * s, 1.5), 0.8, 2.0, hexlin(NEEDLE['deep']) * 0.8)
+    # the crown's point: one bough stood on end, as wide where it is widest as the crown is there, so the spire
+    # runs out in a point of needles (the short boughs up there, drawn one by one, are beads on a stick)
+    ll = (t1 - t0) / 0.55
+    stamp(cv, b, n, *at(ax(t1 - ll / 2), t1 - ll / 2), ll * s, 0.0, 4.0, tint=0.84, wide=tw / ll)
     for (foot, a, ln, f, width, tint) in far['boughs']:
         pts, _ = far['path'](foot, a, ln, f, 4)
         tip, mid = pts[-1], pts[2]
@@ -280,6 +288,8 @@ def far_spruce(w, h, far, boughs, hangs, seed):
         shade = tint * (1.0 if mid[2] >= 0 else 0.68) * (0.78 + 0.22 * f) * rng.uniform(0.9, 1.08)
         cx, cy = (foot[0] + tip[0]) / 2, (foot[1] + tip[1]) / 2
         b, n = boughs[rng.integers(len(boughs))]
+        if f > 0.84:
+            continue
         stamp(cv, b, n, *at(cx, cy), ln * s, ang, depth, tint=shade, flip=rng.random() < 0.5, wide=(width / ln) * max(0.42, facing), tall=max(0.45, seen / ln))
         if ln > 0.7:
             drop = far['drop'](ln)
