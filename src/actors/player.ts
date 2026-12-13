@@ -870,7 +870,7 @@ export class Player {
     // wading slows him, more with the water at his chest; swimming he goes at half a walk (V2-BUILD 7.17)
     const swim = this.swimming;
     if (swim) top = SWIM.foot;
-    else top *= wadeShare(this.wade, FOOT_WATER, false);
+    else top *= wadeShare(this.wade, false);
     const l = Math.hypot(wx, wz) || 1;
     let tx = (wx / l) * top * Math.min(1, mag * 1.6);
     let tz = (wz / l) * top * Math.min(1, mag * 1.6);
@@ -915,7 +915,7 @@ export class Player {
     // jump and gravity
     this.coyote = grounded ? 0.12 : this.coyote - dt;
     this.jumped = false;
-    if (live && input.hit('jump') && this.coyote > 0 && this.dashT <= 0 && !acting && this.canFight && this.rollT <= 0) {
+    if (live && input.hit('jump') && this.coyote > 0 && this.dashT <= 0 && !acting && !this.swimming && this.rollT <= 0) {
       this.vy = 7.2;
       this.jumped = true;
       this.coyote = 0;
@@ -1010,9 +1010,9 @@ export class Player {
       throttle = Math.min(throttle, 1);
       steed.holding = false;
       steed.burstT = 0;
-    } else top *= wadeShare(this.wade, RIDE_WATER, true);
+    } else top *= wadeShare(this.wade, true);
     const d = steed.drive(dt, throttle, want, top, _m, surge ? BURST.gather : 0, steed.holding && steed.windWait > 0 ? BURST.settle : 0);
-    if (live && input.hit('jump') && this.canFight && steed.jump()) this.onJump?.();
+    if (live && input.hit('jump') && !swim && steed.jump()) this.onJump?.();
     if (!swim) {
       this.vy -= 22 * dt;
       if (this.body.grounded && this.vy < 0) this.vy = -3;

@@ -30,14 +30,14 @@ export const FOOT_WATER: WaterBody = { knee: 0.5, chest: 1.3 };
 export const RIDE_WATER: WaterBody = { knee: 0.5, chest: 1.3 };
 
 /**
- * The speeds. Wading, the top speed is cut to `knee` of itself by water at the knee and to `chest` by water at the
- * chest. Swimming, it is `foot` m/s on foot (half the rider's walk, 2.5 m/s) and `ride` m/s mounted (the horse's
- * walk). A body that swims stops swimming only once the water is `out` m under its chest (so it does not flicker
- * between the two at the edge).
+ * The speeds. Wading is V1's (player.ts before 7.17): the top speed falls straight from all of it on dry ground to
+ * `wade.foot` of it at `wade.footAt` m on foot, and to `wade.ride` at `wade.rideAt` m mounted, so water at the knee
+ * slows him and water at the chest slows him more. Swimming, it is `foot` m/s on foot (half the rider's walk,
+ * 2.5 m/s) and `ride` m/s mounted (the horse's walk). A body that swims stops swimming only once the water is `out`
+ * m under its chest (so it does not flicker between the two at the edge).
  */
 export const SWIM = {
-  knee: { foot: 0.72, ride: 0.78 },
-  chest: { foot: 0.42, ride: 0.48 },
+  wade: { foot: 0.5, footAt: 0.8, ride: 0.62, rideAt: 0.9 },
   foot: 1.25,
   ride: 1.9,
   out: 0.08,
@@ -59,13 +59,11 @@ export function bandOf(depth: number, w: WaterBody, swimming: boolean): Band {
   return 'dry';
 }
 
-/** The share of its top speed a wading body keeps (1 dry; swimming has its own speed). */
-export function wadeShare(depth: number, w: WaterBody, mounted: boolean): number {
-  if (depth <= 0.05) return 1;
-  const k = mounted ? SWIM.knee.ride : SWIM.knee.foot;
-  const c = mounted ? SWIM.chest.ride : SWIM.chest.foot;
-  if (depth <= w.knee) return 1 + (k - 1) * ((depth - 0.05) / (w.knee - 0.05));
-  return k + (c - k) * Math.min(1, (depth - w.knee) / (w.chest - w.knee));
+/** The share of its top speed a wading body keeps (1 dry; swimming has its own speed): V1's own line. */
+export function wadeShare(depth: number, mounted: boolean): number {
+  const W = SWIM.wade;
+  const t = Math.min(1, Math.max(0, depth / (mounted ? W.rideAt : W.footAt)));
+  return 1 + ((mounted ? W.ride : W.foot) - 1) * t;
 }
 
 /** Can a body in this band fight (swing, shoot, block, dodge)? Not with the water at its chest. */
