@@ -28,6 +28,8 @@ export const G = {
   /** 0..1: the rider is in among trees, so low boughs near the camera part (see PRUNE in materials). */
   uPrune: { value: 0 },
   uNoiseTex: { value: null as THREE.Texture | null },
+  /** The brush's dabs (src/gfx/hand.ts makeDabTexture). */
+  uDabTex: { value: null as THREE.Texture | null },
   uCloudTex: { value: null as THREE.Texture | null },
   /** xy scroll offset, z coverage 0..1, w shadow strength */
   uCloud: { value: new THREE.Vector4(0, 0, 0.5, 0.5) },

@@ -1,79 +1,94 @@
-// The hand, in the engine: a slice of each of the two pages order 0.6 chose between, behind `?hand=p` and `?hand=q`
-// (docs/look/hand/candidate-2.md is P, candidate-1.md is Q; docs/look/hand-slice/README.md says what each flag draws
-// and what it leaves out). Without the flag every string here is empty and every shader is the text it was, so the
-// game looks as it did (the graphics bible, 1.8b: new look terms in one module, spliced in, empty when off).
-//
-// P: one brush (nothing in the land finer than its distance over 150), three values (a lit shape, a shade shape, the
-//    step between them jittered at each vertex), haze in steps (a tree takes the air at its foot), and a far body cut
-//    to one shape.
-// Q: a stroke everywhere: one flat colour, a hundredth of its distance wide and four times as long, lying the way the
-//    thing goes (the wind on grass, the fall line on a slope, the bedding on rock, the hang of the twig on a crown),
-//    with fewer values as it goes away.
+// The hand: the game's look (docs/look/hand/HAND.md; Jake chose it on 2026-12-13, and the other candidate and the
+// switch between them are gone). One brush (nothing in the land finer than its distance over 150), three values (a
+// lit shape, a shade shape, the step between them moved by the dab it falls on), haze in steps (a tree takes the air
+// at its foot), and a far body cut to few shapes.
 //
 // Nothing here is a screen pass: every mark is worked out from the fragment's own place in the world, so it rides
 // with the thing it is on.
+//
+// `?hand=plain` draws the game as it was before the hand, for one purpose: tools/look/hand-bench.mjs measures the
+// hand's frame against it. Nothing else may lean on it, and it goes when that measure does.
 
-function read(): 'p' | 'q' | null {
-  if (typeof location === 'undefined') return null;
-  const h = new URLSearchParams(location.search).get('hand');
-  return h === 'p' || h === 'q' ? h : null;
+import * as THREE from 'three';
+
+function read(): 'p' | null {
+  if (typeof location === 'undefined') return 'p';
+  return new URLSearchParams(location.search).get('hand') === 'plain' ? null : 'p';
 }
 
-export const HAND: 'p' | 'q' | null = read();
-const P = HAND === 'p';
+/** 'p': the hand (the game's look). null: the plain look, for the bench alone. */
+export const HAND: 'p' | null = read();
 const on = (s: string): string => (HAND ? s : '');
+
+// ---------------------------------------------------------------- P's dabs (a texture made in code)
+
+function dabHash(x: number, y: number, seed: number): number {
+  let h = (x * 374761393 + y * 668265263 + seed * 1274126177) | 0;
+  h = Math.imul(h ^ (h >>> 13), 1274126177);
+  h ^= h >>> 16;
+  return (h >>> 0) / 4294967296;
+}
+
+/**
+ * P's brush, as a tile of dabs: flat cells with wandering sides, so a mass can be laid in strokes without a line in
+ * it. r and g: a long dab's two own numbers (the same over the whole dab); b: 0 at the dab's edge to 1 inside it;
+ * a: the number of a rounder dab (a pebble, a leaf) in a second layout. The ground reads it at a size set by the
+ * distance (hDabAt), so a dab is a stroke on the screen wherever it lies; the texture's own mips take it to the
+ * mass's mean where the ground runs edge-on to the eye, so nothing in it crawls.
+ */
+export function makeDabTexture(size = 256): THREE.DataTexture {
+  const d = new Uint8Array(size * size * 4);
+  // long dabs: DAB_U by DAB_V cells to the tile (a cell 2.2 times as long as wide); round ones DAB_R each way
+  const cellAt = (u: number, v: number, nu: number, nv: number, seed: number): [number, number, number] => {
+    const px = u * nu;
+    const py = v * nv;
+    const xi = Math.floor(px);
+    const yi = Math.floor(py);
+    let f1 = 9, f2 = 9, ra = 0, rb = 0;
+    for (let j = -1; j <= 1; j++)
+      for (let i = -1; i <= 1; i++) {
+        const gx = (((xi + i) % nu) + nu) % nu;
+        const gy = (((yi + j) % nv) + nv) % nv;
+        const cx = xi + i + 0.15 + 0.7 * dabHash(gx, gy, seed);
+        const cy = yi + j + 0.15 + 0.7 * dabHash(gx, gy, seed + 51);
+        const dd = Math.hypot(cx - px, cy - py);
+        if (dd < f1) { f2 = f1; f1 = dd; ra = dabHash(gx, gy, seed + 7); rb = dabHash(gx, gy, seed + 19); }
+        else if (dd < f2) f2 = dd;
+      }
+    return [ra, rb, Math.min(1, (f2 - f1) * 3.2)];
+  };
+  for (let j = 0; j < size; j++)
+    for (let i = 0; i < size; i++) {
+      // a dab's sides wander: the place is bent a little before the cells are looked up
+      const u0 = (i + 0.5) / size;
+      const v0 = (j + 0.5) / size;
+      const bu = Math.sin(v0 * Math.PI * 2 * 5 + Math.sin(u0 * Math.PI * 2 * 3) * 1.3) * 0.006;
+      const bv = Math.sin(u0 * Math.PI * 2 * 7 + Math.sin(v0 * Math.PI * 2 * 4) * 1.7) * 0.005;
+      const [ra, rb, edge] = cellAt(u0 + bu, v0 + bv, DAB_U, DAB_V, 3);
+      const [rc] = cellAt(u0 + bv, v0 + bu, DAB_R, DAB_R, 11);
+      const o = (j * size + i) * 4;
+      d[o] = ra * 255;
+      d[o + 1] = rb * 255;
+      d[o + 2] = edge * 255;
+      d[o + 3] = rc * 255;
+    }
+  const t = new THREE.DataTexture(d, size, size, THREE.RGBAFormat, THREE.UnsignedByteType);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.magFilter = THREE.LinearFilter;
+  t.minFilter = THREE.LinearMipmapLinearFilter;
+  t.generateMipmaps = true;
+  t.anisotropy = 8;
+  t.needsUpdate = true;
+  return t;
+}
+const DAB_U = 11;
+const DAB_V = 24;
+const DAB_R = 18;
 
 /** How the land's materials are told apart (materials.ts PaintOpts.hand). */
 export type HandKind = 'leaf' | 'rock' | 'belt';
 
 // ---------------------------------------------------------------- fragment helpers (first in GLSL_LIGHT)
-
-const Q_STROKES = /* glsl */ `
-#define HQ(thr, v) step(thr, v)
-const float H_ASPECT = 4.0;
-const vec2 H_WIND = vec2(0.8, 0.6);
-// One stroke of a directed tiling fixed to the world. p: the fragment's place in the surface's own plane (metres);
-// dir: the stroke's long axis; w: its width. Rows slide past each other like bricks laid by eye. Returns the stroke's
-// centre in the same plane (xy) and its own random number (z).
-vec3 hCell(vec2 p, vec2 dir, float w) {
-  vec2 side = vec2(-dir.y, dir.x);
-  vec2 q = vec2(dot(p, dir) / (w * H_ASPECT), dot(p, side) / w);
-  // laid by a hand: a stroke's sides wander and its ends are cut on the slant, one way or the other
-  vec2 wob = textureLod(uNoiseTex, p / (w * 29.0), 0.0).rg - 0.5;
-  q.y += wob.x * 1.1;
-  float row = floor(q.y);
-  float hr = hash12(vec2(row, w * 91.7));
-  float off = hr * 5.0;
-  float c = floor(q.x + off + (fract(q.y) - 0.5) * (hr > 0.5 ? 0.45 : -0.45) + wob.y * 0.25);
-  vec2 ctr = vec2((c + 0.5 - off) * w * H_ASPECT, (row + 0.5) * w);
-  return vec3(dir * ctr.x + side * ctr.y, hash12(vec2(c, row) * 1.37 + w * 13.1));
-}
-// The stroke this fragment belongs to. wp: the fragment in the world; tu, tv: the world's step for a metre along the
-// plane's two axes. A stroke is a hundredth of its distance wide. Sizes double; where two sizes meet, each coarse
-// stroke takes its fine ones in at a distance of its own, whole (it joins its neighbour: nothing fades).
-void hStroke(vec2 p, vec2 dir, vec3 wp, vec3 tu, vec3 tv, out vec3 ctr, out float rnd, out float w) {
-  float a = floor(log2(max(length(wp - uCamPos), 0.7)));
-  float wB = 0.01 * exp2(a + 1.0);
-  vec3 sB = hCell(p, dir, wB);
-  vec3 cB = wp + tu * (sB.x - p.x) + tv * (sB.y - p.y);
-  float fB = log2(max(length(cB - uCamPos), 0.7)) - a;
-  if (fB > 0.15 + 0.7 * fract(sB.z * 7.31 + 0.13)) { ctr = cB; rnd = sB.z; w = wB; return; }
-  vec3 sA = hCell(p, dir, wB * 0.5);
-  ctr = wp + tu * (sA.x - p.x) + tv * (sA.y - p.y);
-  rnd = sA.z;
-  w = wB * 0.5;
-}
-// Three values near (light, half-tone, shadow), two by 140 m: the half-tone's band closes with distance. The turn
-// is narrow (a tenth of a form), so ground the sun rakes is one value, not a field of strokes changing sides.
-float hLit(float t, float thr) {
-  float v = t - hJit * 0.03;
-  float bw = 0.022 * (1.0 - smoothstep(60.0, 140.0, hDist));
-  return v < thr - bw ? 0.0 : (v < thr + bw ? 0.5 : 1.0);
-}
-// weather on a stroke: whole steps, each stroke on one side or the other
-float hSoft(float v) { return floor(v * 3.0 + 0.5 + hJit * 0.6) / 3.0; }
-float hCast(float v) { return step(0.7 + hJit * 0.12, v); }
-`;
 
 const P_STEPS = /* glsl */ `
 #define HQ(thr, v) hAa(thr, v)
@@ -81,18 +96,40 @@ const P_STEPS = /* glsl */ `
 float hLit(float t, float thr) { return hAa(thr, t - hJit * 0.09); }
 // weather is the one soft edge; a cast shadow is cut clean
 float hSoft(float v) { return v; }
-// (cut at 0.7 lit, not half: light through a crown is leaf dabs, and half would lose them)
-float hCast(float v) { return hAa(0.7, v); }
+// (cut at 0.7 lit, not half: light through a crown is leaf dabs, and half would lose them; on the ground the cut
+// moves with the dab it falls on, so a shadow's edge is laid in strokes and is not a ruled line)
+float hCast(float v) { return hAa(0.7 + hJit * 0.3, v); }
+// The dab under a place on a surface (makeDabTexture). p: the place in the surface's plane, metres; dir: the way the
+// dab's long side lies; w: a stroke's width here. Sizes double. Each size is laid at its own offset, so the coarse
+// dabs of one distance are the fine dabs of the next and nothing moves at the line between them; inside it each
+// coarse dab takes its fine ones in at a distance of its own.
+uniform sampler2D uDabTex;
+vec4 hDabAt(vec2 p, vec2 dir, float w) {
+  float L = log2(max(w, 0.002) * 48.0);
+  float a = floor(L);
+  float f = L - a;
+  float tile = exp2(a) * 0.5;
+  vec2 q = vec2(dot(p, dir), dot(p, vec2(-dir.y, dir.x)));
+  vec2 gx = dFdx(q);
+  vec2 gy = dFdy(q);
+  vec2 oA = fract(vec2(a * 0.37, a * 0.71));
+  vec2 oB = fract(vec2((a + 1.0) * 0.37, (a + 1.0) * 0.71));
+  vec4 A = textureGrad(uDabTex, q / tile + oA, gx / tile, gy / tile);
+  vec4 B = textureGrad(uDabTex, q / (tile * 2.0) + oB, gx / (tile * 2.0), gy / (tile * 2.0));
+  return f > 0.2 + 0.6 * fract(B.r * 5.3 + B.g * 3.1) ? B : A;
+}
 `;
 
 /** Fragment only (it uses derivatives): goes first in GLSL_LIGHT. */
 export const HAND_FRAG = on(/* glsl */ `
-#define HAND_${P ? 'P' : 'Q'} 1
-float hJit = 0.0;        // the jitter on this fragment's light step, -0.5..0.5 (P: its vertices'; Q: its stroke's)
+float hJit = 0.0;        // the jitter on this fragment's light step, -0.5..0.5 (its vertices' and its dab's)
 float hDist = 0.0;       // metres from the lens
-float hW = 0.1;          // the mark's width here, metres (P: the finest mark, distance / 150; Q: the stroke's width)
+float hW = 0.1;          // the finest mark's width here, metres (distance / 150)
 float hLitK = 1.0;       // 0: a far stand of trees is one dark belt
-vec3 hHaze = vec3(0.0);  // where the air is read: the stroke's centre, or a tree's foot
+vec3 hHaze = vec3(0.0);  // where the air is read: the fragment, or a tree's foot
+vec4 hDab = vec4(0.5, 0.5, 1.0, 0.5);  // the dab this fragment lies in (hDabAt)
+float hDabW = 0.1;       // a stroke's width here, metres
+const vec2 H_COMB = vec2(0.8, 0.6);     // the way the ground's dabs lie, along the prevailing wind
 float hAa(float thr, float v) { float w = max(fwidth(v), 1e-5) * 0.75; return smoothstep(thr - w, thr + w, v); }
 // paint noise no finer than the mark: read at the level whose texel is the mark's width
 vec4 hNu(vec2 uv, float k) { return textureLod(uNoiseTex, uv, max(log2(hW * k * 256.0), 0.0)); }
@@ -104,7 +141,7 @@ vec3 hHazeAt(vec3 wp) {
   return wp;
 #endif
 }
-${P ? P_STEPS : Q_STROKES}
+${P_STEPS}
 `);
 
 /** After the Paint struct, before paintLight: the land's light under a hand. */
@@ -117,10 +154,8 @@ vec3 handPaintLight(Paint s, vec3 wp) {
   // (V1's turn is centred near 0.56; soft things, grass and leaves, turn later, as its wrap did)
   float lit = hLit(t, mix(0.565, 0.47, s.wrap)) * s.shadow * hLitK;
   vec3 amb = mix(uAmbGround, uAmbSky, 0.85) * mix(0.55, 1.0, s.ao);
-#ifdef HAND_P
-  // the fill on leaves and grass greyed by half: violet light on green is black (candidate-2, the graphics bible 2.10)
+  // the fill on leaves and grass greyed by half: violet light on green is black (HAND.md, the graphics bible 2.10)
   amb = mix(amb, vec3(luma(amb)), 0.5 * step(0.3, s.wrap));
-#endif
   vec3 col = s.albedo * (amb + uSunColor * lit);
   col += s.albedo * fireLight(wp, s.N, s.wrap);
   col += s.albedo * vec3(0.75, 0.82, 1.0) * uWeather.y * 2.2;
@@ -159,7 +194,8 @@ void main() {
 const GROUND = /* glsl */ `
 uniform float uGrassRange;
 vec3 handGround(vec2 xz, float y, vec3 N, float dist, float rnd, out float wrap, out float ao, out float grassK) {
-  vec2 uv = worldUv(xz);
+  // a seam between two grounds wanders a stroke wide: each dab reads the maps a little to its own side
+  vec2 uv = worldUv(xz + (hDab.rg - 0.5) * hDabW * 1.1);
   float ml = max(log2(hW / 1.5), 0.0);
   vec4 m1 = textureLod(uMask1, uv, ml);
   vec4 m2 = textureLod(uMask2, uv, ml);
@@ -194,55 +230,31 @@ vec3 handGround(vec2 xz, float y, vec3 N, float dist, float rnd, out float wrap,
   col = mix(col, grav, gravW);
   // rock: beds, each one tone
   float rockW = max(HQ(0.5, m1.b + e * 0.4), HQ(0.0, 0.52 - N.y + e * 0.14));
-#ifdef HAND_P
   float bed = floor(y * 0.8 + nBlotch * 2.6);
   float tone = mix(0.5, fract(sin(bed * 12.9898) * 43758.5453), step(hW, 0.6));
-#else
-  float tone = rnd;
-#endif
   // (a bed differs from the bed beside it by less than the rock differs from the grass)
   vec3 rock = mix(hex(92., 92., 112.), hex(152., 148., 148.), 0.22 + floor(tone * 2.999) * 0.28);
   col = mix(col, rock, rockW);
   float snowW = HQ(0.47, m1.a + e * 0.3) * HQ(0.52, N.y);
   col = mix(col, hex(244., 247., 255.), snowW);
   float bare = max(dirtW, max(gravW, rockW)) * (1.0 - snowW);
+  {
+    // laid in strokes: each dab is the mass's dark, its middle or its light, and never far from it. Bare ground
+    // carries more of it than grass, which has its blades; snow carries none
+    float tone = step(0.7, hDab.r) - step(hDab.r, 0.26);
+    col *= 1.0 + tone * mix(0.055, 0.1, bare) * (1.0 - snowW);
+    // river stones: rounder dabs, a few of them dark and damp
+    float peb = hDab.a;
+    col *= 1.0 + (step(0.62, peb) * 0.07 - step(peb, 0.2) * 0.12) * gravW * (1.0 - snowW);
+    // a thread of the underpaint between two dabs
+    col *= 1.0 - (1.0 - smoothstep(0.0, 0.3, hDab.b)) * 0.07 * mix(0.5, 1.0, bare);
+  }
   col *= 1.0 - uWeather.x * 0.3 * bare;
   wrap = mix(0.55, 0.12, max(rockW, max(dirtW * 0.7, gravW * 0.6)));
   wrap = mix(wrap, 0.35, snowW);
   ao = 1.0 - q2.b * 0.75;
   return col;
 }
-`;
-
-/** Q: the plane a stroke lies in on open ground and on a rock face, and the way it points. */
-const Q_GROUND_STROKE = /* glsl */ `
-  float slope = length(N.xz);
-  vec2 fall = slope > 1e-4 ? N.xz / slope : vec2(1.0, 0.0);
-  // the fall line, in sixteenths of a turn, so a whole slope is combed one way
-  float ang = floor(atan(fall.y, fall.x) / 0.3927 + 0.5) * 0.3927;
-  vec2 fq = vec2(cos(ang), sin(ang));
-  vec2 p; vec2 dir; vec3 tu; vec3 tv;
-  if (N.y < 0.8) {
-    // too steep to comb from above: the stroke lies in the face's own plane. Rock takes the bedding, level across
-    // the face; a grass slope takes the fall line
-    vec2 cq = vec2(-fq.y, fq.x);
-    p = vec2(dot(vWorld.xz, cq), vWorld.y);
-    dir = N.y < 0.6 ? vec2(1.0, 0.0) : vec2(0.0, 1.0);
-    tu = vec3(cq.x, 0.0, cq.y);
-    float k = N.y / max(slope, 0.2);
-    tv = vec3(-fq.x * k, 1.0, -fq.y * k);
-  } else {
-    // open ground: the wind combs the flat, the fall line combs a slope
-    p = vWorld.xz;
-    dir = slope < H_FLAT ? H_WIND : fq;
-    tu = vec3(1.0, -N.x / max(N.y, 0.3), 0.0);
-    tv = vec3(0.0, -N.z / max(N.y, 0.3), 1.0);
-  }
-  vec3 c; float rnd;
-  hStroke(p, dir, vWorld, tu, tv, c, rnd, hW);
-  hDist = length(c - uCamPos);
-  hJit = rnd - 0.5;
-  hHaze = c;
 `;
 
 export function handTerrainFrag(common: string, shadow: string, light: string, ground: string): string {
@@ -258,20 +270,20 @@ varying vec3 vNormal;
 varying float vJit;
 uniform vec4 uHoleA;
 uniform vec4 uHoleB;
-#define H_FLAT 0.14
 void main() {
   if (abs(vWorld.x - uHoleA.x) < uHoleA.z && abs(vWorld.z - uHoleA.y) < uHoleA.w) discard;
   if (length(vWorld.xz - uHoleB.xy) < uHoleB.z) discard;
   vec3 N = normalize(vNormal);
-${P ? /* glsl */ `
   // one brush: nothing finer than the distance over 150
   hDist = length(vWorld - uCamPos);
   hW = hDist / 150.0;
-  hJit = vJit;
   hHaze = vWorld;
   vec3 c = vWorld;
-  float rnd = 0.5;
-` : Q_GROUND_STROKE}
+  // a stroke is a fortieth of its distance on the screen, so it is wider on ground that runs edge-on to the eye
+  hDabW = hDist / 40.0 / sqrt(max(abs(dot(N, (uCamPos - vWorld) / max(hDist, 0.01))), 0.06));
+  hDab = hDabAt(vWorld.xz, H_COMB, hDabW);
+  hJit = vJit * 0.4 + (hDab.g - 0.5) * 0.9;
+  float rnd = hDab.r;
   float wrap; float ao; float grassK;
   vec3 col = handGround(c.xz, c.y, N, hDist, rnd, wrap, ao, grassK);
   // a gust is a band of the lit value crossing the swath; the far ground runs the same band
@@ -298,16 +310,13 @@ ${light}
 varying vec3 vWorld;
 varying vec3 vNormal;
 varying float vForest;
-#define H_FLAT 0.1
 void main() {
   vec3 N = normalize(vNormal);
-${P ? /* glsl */ `
   hDist = length(vWorld - uCamPos);
   hW = hDist / 150.0;
   hHaze = vWorld;
   vec3 c = vWorld;
   float rnd = 0.5;
-` : Q_GROUND_STROKE}
   vec2 xz = c.xz;
   float y = c.y;
   float j = rnd - 0.5;
@@ -322,11 +331,7 @@ ${P ? /* glsl */ `
   float forest = HQ(0.36, vForest + (rag - 0.5) * 0.4 + j * 0.2);
   vec3 col = mix(grass, hex(30., 64., 50.), forest);
   float rockW = max(HQ(0.0, 0.59 - N.y + (nMid - 0.5) * 0.16), HQ(0.0, y - 330. - (nBig - 0.5) * 120.));
-#ifdef HAND_P
   float tone = HQ(0.5, hN(xz + y * 1.3, 0.003).r);
-#else
-  float tone = step(0.5, rnd);
-#endif
   col = mix(col, mix(hex(104., 98., 128.), hex(162., 150., 150.), 0.25 + tone * 0.5), rockW);
   float snowLine = 372. + (nBig - 0.5) * 110.;
   float snowW = HQ(0.0, y - snowLine + j * 30.) * HQ(0.4, N.y);
@@ -365,9 +370,7 @@ export const HAND_PAINT_VERT = on(/* glsl */ `
 export const HAND_PAINT_FRAG_PARS = HAND_PAINT_VERT_PARS;
 
 /** Before paintLight in the paint fragment: `sh` is the cast and cloud shadow, `s` the Paint. */
-export const HAND_PAINT_FRAG = on(
-  P
-    ? /* glsl */ `
+export const HAND_PAINT_FRAG = on(/* glsl */ `
 #ifdef HAND_LAND
         {
           hDist = length(vWorld - uCamPos);
@@ -391,39 +394,10 @@ export const HAND_PAINT_FRAG = on(
           s.gloss = 0.0;
         }
 #endif
-`
-    : /* glsl */ `
-#ifdef HAND_LAND
-        {
-          vec3 rel = vWorld - vHOrigin;
-#ifdef HAND_ROCK
-          // rock: the bedding, level
-          vec2 hp = vec2(rel.x * 0.8 + rel.z * 0.6, vWorld.y);
-          vec2 hdir = vec2(1.0, 0.0);
-          vec3 htu = vec3(0.8, 0.0, 0.6);
-#else
-          // a crown and its trunk: the hang of the twig, a little off plumb, wrapped round the tree
-          float hr = max(vHSize * 0.09, 0.4);
-          vec2 hp = vec2(atan(rel.z, rel.x) * hr, vWorld.y);
-          vec2 hdir = vec2(0.176, -0.984);
-          vec3 htu = normalize(vec3(-rel.z, 0.0, rel.x) + 1e-5);
-#endif
-          vec3 hc; float hrnd;
-          hStroke(hp, hdir, vWorld, htu, vec3(0.0, 1.0, 0.0), hc, hrnd, hW);
-          hDist = length(hc - uCamPos);
-          hJit = hrnd - 0.5;
-          hHaze = hc;
-          // a stroke differs from the strokes beside it by less than the form differs from what is behind it
-          s.albedo *= 1.0 + (fract(hrnd * 13.7) - 0.5) * 0.16;
-          float hcl = cloudShadow(vWorld);
-          s.shadow = hCast(sh / max(hcl, 0.02)) * hSoft(hcl);
-        }
-#endif
-`,
-);
+`);
 
-/** P, in the beasts' fragment before paintLight: a far body is its coat in one value and its tack as the accent. */
-export const HAND_QUAD_FRAG = P
+/** In the beasts' fragment before paintLight: a far body is its coat in one value and its tack as the accent. */
+export const HAND_QUAD_FRAG = HAND
   ? /* glsl */ `
   // a body under three strokes across (three fortieths of its distance; 50 px on the phone) is one cut shape with
   // one accent and no interior. A horse is about two hip heights long.
@@ -465,12 +439,12 @@ export const HAND_GRASS_VERT = on(/* glsl */ `
 export const HAND_GRASS_FRAG = on(/* glsl */ `
   {
     // hollow at the root, grass on the blade, light on the crest; a gust is a band of the light value
-    float crest = ${P ? 'mix(0.84, 0.46, vInfo.w)' : 'mix(0.72, 0.3, vInfo.w)'};
+    float crest = mix(0.84, 0.46, vInfo.w);
     vec3 halb = t < 0.24 ? vCol * 0.62 : (t < crest ? vCol : vTip);
     if (vFl.z > 0.5) halb = alb;
-    float hsh = step(0.5, sh) * ${P ? 'vInfo.z' : 'floor(vInfo.z * 3.0 + 0.5) / 3.0'};
+    float hsh = step(0.5, sh) * vInfo.z;
     vec3 hamb = mix(uAmbGround, uAmbSky, 0.85);
-    ${P ? 'hamb = mix(hamb, vec3(luma(hamb)), 0.5);' : ''}
+    hamb = mix(hamb, vec3(luma(hamb)), 0.5);
     col = halb * (hamb + uSunColor * vInfo.y * hsh);
     col += halb * fireLight(vWorld, vec3(0.0, 1.0, 0.0), 1.0) * 0.5;
     col += halb * vec3(0.75, 0.82, 1.0) * uWeather.y * 2.0;
@@ -492,46 +466,16 @@ export interface HandLod {
 }
 
 /**
- * The grass rings under a hand, and how far the ground counts as under blades.
- * P: blades inside 5 m, drawn wider than life; then one card a clump to 60 m (three broad teeth on one root); beyond,
- *    the ground's own swaths.
- * Q: clumps of five to nine blades 2.5 cm wide; clumps of three broad blades from 12 m; blades stop at 40 m.
+ * The grass rings, and how far the ground counts as under blades: blades inside 5 m, drawn wider than life; then one
+ * card a clump to 60 m; beyond, the ground's own swaths. Null on the plain look, which keeps its own rings.
  */
 export function handGrass(): { lods: HandLod[]; range: number } | null {
-  if (HAND === 'p') {
-    return {
-      range: 60,
-      lods: [
-        { tile: 4, density: 46, segs: 2, width: 0.02, fadeIn: [-2, -1], fadeOut: [4, 6], flowers: 2.2, clump: [3, 5] },
-        { tile: 20, density: 10, segs: 1, width: 0.055, fadeIn: [3.5, 6], fadeOut: [48, 60], flowers: 0.5, clump: [3, 4], spread: 0.1 },
-      ],
-    };
-  }
-  if (HAND === 'q') {
-    return {
-      range: 40,
-      lods: [
-        { tile: 8, density: 56, segs: 2, width: 0.0125, fadeIn: [-2, -1], fadeOut: [9, 13], flowers: 2.4, clump: [5, 9] },
-        { tile: 20, density: 8, segs: 1, width: 0.05, fadeIn: [8, 13], fadeOut: [32, 40], flowers: 1.0, clump: [3, 3] },
-      ],
-    };
-  }
-  return null;
+  if (!HAND) return null;
+  return {
+    range: 60,
+    lods: [
+      { tile: 4, density: 46, segs: 2, width: 0.02, fadeIn: [-2, -1], fadeOut: [4, 6], flowers: 2.2, clump: [3, 5] },
+      { tile: 20, density: 10, segs: 1, width: 0.055, fadeIn: [3.5, 6], fadeOut: [48, 60], flowers: 0.5, clump: [3, 4], spread: 0.1 },
+    ],
+  };
 }
-
-// ---------------------------------------------------------------- sky (sky.ts)
-
-/** Q: a cloud is two values with a hard edge (an edge is hard or it is gone). After the cloud's light is worked out. */
-export const HAND_SKY_CLOUD =
-  HAND === 'q'
-    ? /* glsl */ `
-    dens = hAa(th + 0.03, shape);
-    lit = step(0.5, lit);
-`
-    : '';
-export const HAND_SKY_PARS =
-  HAND === 'q'
-    ? /* glsl */ `
-float hAa(float thr, float v) { float w = max(fwidth(v), 1e-5) * 0.75; return smoothstep(thr - w, thr + w, v); }
-`
-    : '';

@@ -39,7 +39,7 @@ export interface PaintOpts {
   receiveShadow?: boolean;
   /** A body made of weather (the Storm Walker): thunderhead flesh, lightning in its veins, legs of rain. */
   storm?: boolean;
-  /** Part of the land (a crown, a rock, a far stand): under ?hand it is painted by that hand (src/gfx/hand.ts). */
+  /** Part of the land (a crown, a rock, a far stand): it is painted by the hand (src/gfx/hand.ts). */
   hand?: HandKind;
   extraUniforms?: Record<string, THREE.IUniform>;
 }
@@ -59,7 +59,6 @@ export function paintMaterial(o: PaintOpts = {}): THREE.ShaderMaterial {
   if (o.storm) defines.STORM = 1;
   if (HAND && o.hand) {
     defines.HAND_LAND = 1;
-    if (o.hand === 'rock') defines.HAND_ROCK = 1;
     if (o.hand === 'belt') defines.HAND_BELT = 1;
   }
   const mat = new THREE.ShaderMaterial({
