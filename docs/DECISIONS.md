@@ -4407,3 +4407,37 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
   - Board: docs/look/zone/lane-marks1/board.jpg.
   - Not done: the pennant does not move in the wind; at 45 m the
     mark is still small on the screen; built in code, not in Blender.
+- 2026-12-13 · endgame lane · The sound and score of the gold, order 8.9a
+  (f541935). Chapters 13 to 16 meet 4.9b's bar.
+  - The fire tune (music.ts FIRE_TUNE): sixteen notes, four a bar, two
+    quick and two held. Saule plays it at the fire, in the camp score
+    every act, one phrase in two on the dombra.
+  - ScoreTheme 'gold' on ACTS.gold (ch13_gold, ch14_meadow, mq_barrow,
+    mq_khan). Its motto, its cry and its feet are the fire tune.
+  - The last chase: from the last ride's start to the Khan broken
+    (sunrise.ts chase, ford, again, bay), the game holds the gallop
+    score at full, before the boss score. Under 'gold' the strum plays
+    the fire tune in order, untransposed. The test hears it whole 13
+    times in 40 s, and never in the seals' gallop.
+  - The chase is in the gallop's Dorian and the camp is in Mixolydian.
+    The two share a contour, with the third a half step apart.
+  - VOICE rows:
+    - wight and wightArcher: rattle, rattle, moan
+    - guardian: snort, spirit_release
+    - khan: khan_roar for his warning and his last
+    The game already adds gold_shatter and the victory stinger as the
+    Khan falls.
+  - The barrow's air:
+    - Doors play door_stone instead of stone_slam.
+    - The Khan's eruption plays mound_burst instead of giant_slam.
+    - PuzzleRoom tells the game when a part is worked and when a puzzle
+      is solved. The ossuary plays stone_step for a stone set down, and
+      lever plus door_stone when solved. The other three puzzles play
+      quest_tick when solved.
+  - The sunrise: unload adds the dawn stinger to the camp's cheer.
+  - Not done: the camp's own M_CAMP phrases step outside the camp's
+    rendered range (flute 57 and 60; dombra 79 and 83). That predates
+    this order; the gold test checks the fire tune's notes only.
+  - Checks: gold-sound 7, seals 7, signs 7, opening 10, valley 9,
+    corner 6, puzzles 8, gait-clock ok; tsc 0 on HEAD plus these;
+    listen PASS, 186 heard, peak -1.5 dBFS. Gate owed.
