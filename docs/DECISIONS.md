@@ -489,3 +489,7 @@ line once written. Approaches are named here before their first try.
   stay in `quadruped.ts`, drawn by nothing in the game:
   `tests/gait.test.ts` strides V1's rig, and wolves, boars and
   leopards share the file.
+- 2026-12-13 · 2.12 · The screen is 2 Brass, provisional: Codex 1>2>3,
+  Opus 2>1>3, tied on faults; Brass costs least to draw. Finishing it
+  starts with its named fault (whose health is whose in a fight), and
+  deletes layouts 1 and 3 with the switch once Jake has had his say.
