@@ -3313,3 +3313,59 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
     - An enemy rider is not yet thrown. Only the player is, and his
       fall is still the riders' own roll in riders.ts.
     - A heavy cut does not break a wolf's bite already begun.
+- 2026-12-13 · 5.3 · The people's days are src/play/people-days.ts.
+  Each of the thirteen has legs from 4 to 4 by the sky's hour, plus
+  a storm place. personAt(id, hour, storm) depends on those alone, so
+  a person keeps no time of their own.
+  - The camp's day:
+    - asleep in their yurt (the five camp yurts of props.ts, the
+      Elder's and the healer's);
+    - a chore at first light (the pole, the corral, the butts, the
+      hearth);
+    - their post from 7 (V1's NPC_SPOTS, so the story finds them
+      there);
+    - the midday meal and the evening meal on the fire's outer ring
+      (5.4 m; the riders hold the inner 3.3 m);
+    - the evening at the fire, and to bed between 20.5 (the children)
+      and 23 (Saule).
+  - The far ones:
+    - the Kokpar Master walks out to his field and back to the fire;
+    - the Steward comes in to eat;
+    - the Horse-Master and the Berkutchi keep their own doors.
+  - In a storm (the cell within its radius + 30 m of their post):
+    - Marat, Timur and Erbol hold the corral;
+    - the smith and the trader cover their goods;
+    - the healer waits at her door;
+    - the Elder, Saule and Aruzhan go under felt;
+    - the Horse-Master watches his herd.
+  - The walks are A* on a half-metre grid over open ground, with half
+    a metre of room each side, then pulled straight. They are laid in
+    the game 2 ms a frame. A walk off the day (to the storm, or after a
+    rest moves the clock) hurries at 2.1 m/s; further than 60 m, the
+    person is put there.
+  - The story comes first. Anyone with a mark, or the giver of a
+    chapter that can be taken up, keeps to their post, awake. Someone
+    spoken to stops where they are. Someone inside is not drawn, but
+    their talk spot stays at their door: spoken to there, they come
+    out. This keeps every quest and shop open at any hour.
+  - The director's talk spots are moved with them. director.ts is
+    untouched.
+  - Proof: tests/people-days.test.ts (8 tests, the real world). It
+    checks:
+    - each of the thirteen at 2, 10 and 20 and in a storm at four
+      hours;
+    - the same hour gives the same place;
+    - no one moves further than a walk in any minute of the day;
+    - every place and every walk is open ground;
+    - each seat at the fire is held by one person only, and the seats
+      are clear of Saule and of the inner ring.
+    In the browser, a build of HEAD with the clock set to 12.5 and to
+    2.5 had them walking to the fire and to their yurts, with no
+    errors.
+  - Not done:
+    - Sitting, eating, sleeping and carrying use the four loops there
+      are (sit, stir, hammer, guard). New motion is 5.3a, the look
+      lane's.
+    - No sound for the people at their work.
+    - Their walks do not step round each other or the riders.
+    - 7.9's board and save parts are not part of this order.
