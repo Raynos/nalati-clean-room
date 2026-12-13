@@ -1242,6 +1242,17 @@ export class Props {
       const w0 = b.vert(ax, ay + 1.45, az, nx, -ny, nz, feltIn), w1 = b.vert(bx, by + 1.45, bz, nx, -ny, nz, feltIn);
       const w2 = b.vert(dx, dy + 0.01, dz, nx, -ny, nz, feltIn), w3 = b.vert(cx, cy + 0.01, cz, nx, -ny, nz, feltIn);
       b.quad(w0, w1, w2, w3);
+      // its two ends are closed with felt, from the pole down to the back corner: seen from the side it is a tent's
+      // end, not the sheet's edge
+      for (const [px, py, pz, gx, gy, gz, sd] of [[ax, ay, az, cx, cy, cz, -1], [bx, by, bz, dx, dy, dz, 1]]) {
+        for (const out of [1, -1]) {
+          const c = out > 0 ? felt : feltIn;
+          const e0 = b.vert(px, py + 1.47, pz, sx * sd * out, 0.15, sz * sd * out, c), e1 = b.vert(px, py, pz, sx * sd * out, 0.15, sz * sd * out, c);
+          const e2 = b.vert(gx, gy + 0.02, gz, sx * sd * out, 0.15, sz * sd * out, c);
+          if (sd * out > 0) b.tri(e0, e2, e1);
+          else b.tri(e0, e1, e2);
+        }
+      }
       // (a red band along the ridge, so a herder's felt is not a grey stone from across a meadow)
       const r0 = b.vert(ax, ay + 1.49, az, -nx, ny, -nz, col(RED)), r1 = b.vert(bx, by + 1.49, bz, -nx, ny, -nz, col(RED));
       const [ex, ez] = at(1.32, 0.3), [gx, gz] = at(-1.32, 0.3);

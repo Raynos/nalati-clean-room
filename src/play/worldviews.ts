@@ -169,7 +169,7 @@ function foundGeometry(b: MeshBuilder, kind: string, variant: number, ico: THREE
     // on a boulder that stands over the grass, so it is not lost in it
     b.push().translate(0, 0.22, 0).rotate(0.04, 0.5, 0.03).scale(0.46, 0.3, 0.38).add(new THREE.IcosahedronGeometry(1, 1), col(0x8a847a)).pop();
     b.push().translate(0.4, 0.1, 0.2).rotate(0, 1.1, 0).scale(0.22, 0.14, 0.18).add(ico, col(0x7a746a)).pop();
-    b.push().translate(0, 0.4, 0);
+    b.push().translate(0, 0.36, 0);
     if (variant === 0) {
       // a copper pot with two ears
       const copper = col(0xc2702c);
@@ -179,15 +179,17 @@ function foundGeometry(b: MeshBuilder, kind: string, variant: number, ico: THREE
       for (const s of [-1, 1]) b.push().translate(s * 0.215, 0.34, 0).rotate(0, 0, 0).add(new THREE.TorusGeometry(0.05, 0.012, 4, 8), col(0x3a3230)).pop();
     } else if (variant === 1) {
       // a horn cup, rimmed in silver, lying on its side
-      let px = -0.22, py = 0.2;
+      // (it lies along the boulder's top, its curve flat on the stone: the boulder's crown is 0.52 m up)
+      let px = -0.24, py = 0.175, pz = -0.06;
       for (let i = 0; i < 5; i++) {
-        const t = i / 5, a = 0.2 + t * 0.9;
-        const nx = px + Math.cos(a) * 0.1, ny = py + Math.sin(a) * 0.1 * 0.6;
-        pole(b, px, py, 0, nx, ny, 0, 0.075 - t * 0.055, col(0xe9dcb8).lerp(col(0x4a3524), t * t), 7);
+        const t = i / 5, a = 0.15 + t * 0.9;
+        const nx = px + Math.cos(a) * 0.1, ny = py - 0.011, nz = pz + Math.sin(a) * 0.1 * 0.7;
+        pole(b, px, py, pz, nx, ny, nz, 0.075 - t * 0.055, col(0xe9dcb8).lerp(col(0x4a3524), t * t), 7);
         px = nx;
         py = ny;
+        pz = nz;
       }
-      b.push().translate(-0.23, 0.2, 0).rotate(0, 0, Math.PI / 2 + 0.2).add(new THREE.CylinderGeometry(0.082, 0.082, 0.03, 9), col(0xd6d8dc), [0, 0.35]).pop();
+      b.push().translate(-0.245, 0.175, -0.06).rotate(0, 0, Math.PI / 2).add(new THREE.CylinderGeometry(0.082, 0.082, 0.03, 9), col(0xd6d8dc), [0, 0.35]).pop();
     } else {
       // a bridle hung on a forked stick: red straps, brass rings
       pole(b, 0, 0.1, 0, 0.03, 0.78, 0, 0.022, col(0x5a3d26), 5);
@@ -202,14 +204,19 @@ function foundGeometry(b: MeshBuilder, kind: string, variant: number, ico: THREE
     b.pop();
   } else if (kind === 'tune') {
     // the herder's stone, his felt folded on it, his flute across the felt and his white cap beside it
-    b.push().translate(0, 0.26, 0).rotate(0.05, 0.4, 0.04).scale(0.5, 0.3, 0.42).add(new THREE.IcosahedronGeometry(1, 1), col(0x7d776d)).pop();
-    b.push().translate(-0.5, 0.1, 0.25).rotate(0, 1.3, 0).scale(0.26, 0.13, 0.2).add(ico, col(0x8a847a)).pop();
-    b.push().translate(0, 0.56, 0).rotate(0, 0.4, 0.03).scale(0.5, 0.05, 0.36).add(box, col(0xa3271c)).pop();
-    b.push().translate(0, 0.6, 0).rotate(0, 0.4, 0.03).scale(0.44, 0.03, 0.3).add(box, col(0xe2d5b2)).pop();
-    pole(b, -0.34, 0.64, 0.1, 0.36, 0.65, -0.14, 0.014, col(0xd9b46a), 6);
-    for (let i = 0; i < 4; i++) b.push().translate(0.02 + i * 0.07, 0.657, -0.007 - i * 0.024).scale(0.008, 0.004, 0.008).add(ico, col(0x2a1a12)).pop();
-    b.push().translate(0.2, 0.69, 0.14).add(new THREE.ConeGeometry(0.11, 0.17, 8), col(0xf2ecdc)).pop();
-    b.push().translate(0.2, 0.615, 0.14).add(new THREE.CylinderGeometry(0.15, 0.13, 0.035, 8), col(0x1c1a18)).pop();
+    // (a broad stone with a flat crown, 0.5 m up; the felt lies into it and hangs over its edge, it is not a box set
+    // on a ball)
+    b.push().translate(0, 0.2, 0).rotate(0.03, 0.4, 0.02).scale(0.62, 0.3, 0.52).add(new THREE.IcosahedronGeometry(1, 2), col(0x7d776d)).pop();
+    b.push().translate(-0.6, 0.1, 0.3).rotate(0, 1.3, 0).scale(0.26, 0.13, 0.2).add(ico, col(0x8a847a)).pop();
+    b.push().translate(0, 0.478, 0).rotate(0, 0.4, 0).scale(0.46, 0.035, 0.34).add(box, col(0xa3271c)).pop();
+    b.push().translate(0, 0.498, 0).rotate(0, 0.4, 0).scale(0.4, 0.02, 0.28).add(box, col(0xe2d5b2)).pop();
+    // (the felt's ends hang down the stone's sides)
+    b.push().rotate(0, 0.4, 0).translate(0.265, 0.4, 0).rotate(0, 0, -1.0).scale(0.035, 0.2, 0.34).add(box, col(0xa3271c)).pop();
+    b.push().rotate(0, 0.4, 0).translate(-0.265, 0.4, 0).rotate(0, 0, 1.0).scale(0.035, 0.2, 0.34).add(box, col(0xa3271c)).pop();
+    pole(b, -0.3, 0.522, 0.1, 0.32, 0.522, -0.12, 0.014, col(0xd9b46a), 6);
+    for (let i = 0; i < 4; i++) b.push().translate(0.02 + i * 0.07, 0.537, -0.012 - i * 0.025).scale(0.008, 0.004, 0.008).add(ico, col(0x2a1a12)).pop();
+    b.push().translate(0.12, 0.605, 0.1).add(new THREE.ConeGeometry(0.1, 0.17, 8), col(0xf2ecdc)).pop();
+    b.push().translate(0.12, 0.525, 0.1).add(new THREE.CylinderGeometry(0.14, 0.14, 0.03, 8), col(0x1c1a18)).pop();
   } else if (kind === 'wormwood') {
     // grey-green tufts: a clump of thin upright stems, each feathered, paler at the tip
     for (let i = 0; i < 16; i++) {
