@@ -13,6 +13,7 @@ import type { Cast, HorseMember, PersonMember } from './cast.ts';
 import { type Companion, Gold, GOLD_TUNE } from './gold.ts';
 import { MEADOW_AT, MEADOW_TUNE, Meadow } from './meadow.ts';
 import { MeadowView } from './meadow-view.ts';
+import { Sunrise } from './sunrise.ts';
 
 export interface EndgameHost {
   logic: Logic;
@@ -101,10 +102,21 @@ class Body {
   }
 }
 
+/** Chapter 16's end on the screen. */
+const SUNRISE_SAID: Record<string, [string, string]> = {
+  horn: ['The horn', 'The riders you helped are coming. He leaves his ride for the South Road, by the ford'],
+  ford: ['The ford', 'Put the herd across his path at the ford'],
+  miss: ['The ford', 'Nothing across his path: he wheels back onto the Field. He will come for the ford again'],
+  turned: ['The ford', 'The herd is across his path. He is turned'],
+  unload: ['The Sleeper in Gold', 'The sun clears the snow range. The camp unloads: nobody leaves'],
+};
+
 export class EndgameJob {
   readonly gold: Gold;
   readonly meadow: Meadow;
   private readonly meadowView: MeadowView;
+  readonly sunrise: Sunrise;
+  private readonly sunriseView: MeadowView;
   private readonly host: EndgameHost;
   private act = false;
   private readonly sarybai: Body;
@@ -140,16 +152,32 @@ export class EndgameJob {
     };
     this.meadowView = new MeadowView(host.engine, (x, z) => host.ground(x, z));
     host.engine.scene.add(this.meadowView.group);
+    // chapter 16's end: the horn, the herd at the ford, the camp unloading
+    this.sunrise = new Sunrise(host.logic, { cover: () => 0, scent: () => 1, light: () => 1 });
+    this.sunrise.onEvent = (e) => {
+      const s = SUNRISE_SAID[e];
+      if (s) host.hud.banner(s[0], '', e === 'horn' ? `${s[1]} (${this.sunrise.riders.length} riders)` : s[1], e === 'horn' || e === 'unload');
+      if (e === 'horn') host.audio.stinger('boss_intro');
+      if (e === 'unload') host.audio.stinger('victory');
+    };
+    this.sunriseView = new MeadowView(host.engine, (x, z) => host.ground(x, z));
+    host.engine.scene.add(this.sunriseView.group);
+  }
+
+  private khan(): Actor | null {
+    return this.host.enc.actors.find((a) => a.def.id === 'altyn_khan' && a.alive) ?? null;
   }
 
   /** What pressing to act would do here, or null (the game asks this before its own uses of the button). */
   actHere(r: EndgameRider): string | null {
+    if (this.sunrise.canHorn(r)) return 'Blow the Host\'s horn';
     return this.gold.actHere(r);
   }
 
   /** The rider pressed to act and actHere said yes. */
   press(): void {
-    this.act = true;
+    if (this.sunrise.beat === 'chase') this.sunrise.horn(this.khan());
+    else this.act = true;
   }
 
   update(dt: number, r: EndgameRider): void {
@@ -158,6 +186,9 @@ export class EndgameJob {
     this.gold.update(dt, r, { act });
     this.meadow.update(dt, r, { night: this.host.sky.phase === 'night' });
     this.meadowView.update(dt, this.meadow);
+    this.sunrise.update(dt, r, this.khan());
+    const on = this.sunrise.beat === 'ford' || this.sunrise.beat === 'again' || this.sunrise.beat === 'bay';
+    this.sunriseView.show(dt, on, this.sunrise.herd, [], this.sunrise.riders);
     // Karabas fights beside you at the door
     const foe = this.gold.karabasStrike(dt, this.host.enc.actors.filter((a) => a.alive && a.group.startsWith('gold_wave')));
     if (foe) this.host.enc.damage(foe, foe.maxHp * GOLD_TUNE.strikeShare, 'sabre', this.gold.karabas.x, this.gold.karabas.z, 4);

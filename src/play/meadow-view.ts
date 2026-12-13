@@ -13,6 +13,9 @@ import type { Meadow } from './meadow.ts';
 
 const N = 32;
 
+/** One body to place: a horse of the herd (with its kind and state) or a rider's. */
+export interface Placed { x: number; z: number; yaw: number; speed: number; kind?: string; state?: string }
+
 export class MeadowView {
   readonly group: THREE.Object3D;
   private readonly herd: HorseHerd;
@@ -30,7 +33,11 @@ export class MeadowView {
   }
 
   update(dt: number, m: Meadow): void {
-    const on = m.beat === 'up' || m.beat === 'drive' || m.beat === 'door';
+    this.show(dt, m.beat === 'up' || m.beat === 'drive' || m.beat === 'door', m.herd, m.host, m.flanks);
+  }
+
+  /** Any herd and its riders (chapter 16's freed herd and the horn's riders use it too, order 8.4). */
+  show(dt: number, on: boolean, herd: readonly Placed[], host: readonly Placed[], flanks: readonly Placed[]): void {
     this.group.visible = on;
     if (!on) return;
     let k = 0;
@@ -54,9 +61,9 @@ export class MeadowView {
       this.herd.setStride(k, s, an, speed);
       k++;
     };
-    for (const h of m.herd) if (h.state !== 'gone') put(h.x, h.z, h.yaw, h.speed, h.kind === 'foal' ? 0.7 : h.kind === 'stallion' ? 1.04 : 0.97, h.kind === 'stallion' ? 3 : k * 5);
-    for (const r of m.host) put(r.x, r.z, r.yaw, r.speed, 1, 0);
-    for (const r of m.flanks) put(r.x, r.z, r.yaw, r.speed, 0.97, 2 + k);
+    for (const h of herd) if (h.state !== 'gone') put(h.x, h.z, h.yaw, h.speed, h.kind === 'foal' ? 0.7 : h.kind === 'stallion' ? 1.04 : 0.97, h.kind === 'stallion' ? 3 : k * 5);
+    for (const r of host) put(r.x, r.z, r.yaw, r.speed, 1, 0);
+    for (const r of flanks) put(r.x, r.z, r.yaw, r.speed, 0.97, 2 + k);
     this.herd.count = k;
     this.herd.commit();
   }

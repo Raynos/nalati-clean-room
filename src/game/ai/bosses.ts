@@ -493,9 +493,55 @@ function nearestWaypoint(x: number, z: number): number {
   return best;
 }
 
+/**
+ * Chapter 16 (order 8.4): at the horn the game sends him off the loop for the South Road, by the ford (mem.south 1),
+ * along this. At the ford the game looks for the herd across his path: across, he is turned and held at bay in it
+ * (mem.south 2, circling `KHAN_BAY`); not, the game wheels him back onto the loop (mem.south 0) and sends him again.
+ */
+export const KHAN_SOUTH: readonly P2[] = [{ x: 30, z: 70 }, { x: -7, z: 82 }, { x: -9, z: 114 }, { x: -5, z: 142 }, { x: -3, z: 160 }];
+/** The ford's end of his run: where the herd must be across his path. */
+export const KHAN_FORD: P2 = KHAN_SOUTH[KHAN_SOUTH.length - 1];
+/** Held at bay: he circles here, this far out, at this share of his pace. */
+export const KHAN_BAY = { x: -3, z: 150, r: 7, band: 0.55 } as const;
+
+/** The horn: off the loop for the South Road. */
+export function khanToFord(a: Actor): void {
+  a.mem.south = 1;
+  a.mem.swp = 0;
+}
+/** Missed at the ford: he wheels back onto the loop, at its nearest point. */
+export function khanWheel(a: Actor): void {
+  a.mem.south = 0;
+  a.mem.wp = nearestWaypoint(a.x, a.z);
+  a.mem.wp0 = a.mem.wp;
+}
+/** Turned at the ford: held at bay there. */
+export function khanAtBay(a: Actor): void {
+  a.mem.south = 2;
+}
+
+function khanSouth(a: Actor, w: AiWorld, dt: number): void {
+  const m = a.mem;
+  if (m.south === 2) {
+    const ang = Math.atan2(a.x - KHAN_BAY.x, a.z - KHAN_BAY.z) + 0.6;
+    const tx = KHAN_BAY.x + Math.sin(ang) * KHAN_BAY.r;
+    const tz = KHAN_BAY.z + Math.cos(ang) * KHAN_BAY.r;
+    ride(a, w, tx, tz, a.def.speed * KHAN_BAY.band, dt, 6);
+    return;
+  }
+  let wp = KHAN_SOUTH[m.swp];
+  if (m.swp < KHAN_SOUTH.length - 1 && Math.hypot(wp.x - a.x, wp.z - a.z) < 10) wp = KHAN_SOUTH[++m.swp];
+  const band = w.time - m.spurT < 1.6 ? 1.1 : 0.85;
+  ride(a, w, wp.x, wp.z, a.def.speed * band, dt, 6);
+}
+
 /** Phase 3: run the loop with rubber-banding against the player. */
 function khanRun(a: Actor, w: AiWorld, dt: number): void {
   const m = a.mem;
+  if (m.south) {
+    khanSouth(a, w, dt);
+    return;
+  }
   let wp = KHAN_ROUTE[m.wp];
   if (Math.hypot(wp.x - a.x, wp.z - a.z) < 12) {
     m.wp = (m.wp + 1) % KHAN_ROUTE.length;
@@ -850,6 +896,8 @@ export const khan: Arch = {
     fill(m, 'wp', 0);
     fill(m, 'wp0', 0);
     fill(m, 'laps', 0);
+    fill(m, 'south', 0);
+    fill(m, 'swp', 0);
     fill(m, 'band', 1);
     fill(m, 'stX', 0);
     fill(m, 'stZ', 0);
