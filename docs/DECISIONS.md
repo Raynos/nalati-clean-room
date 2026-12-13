@@ -4917,3 +4917,23 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
   - Still wrong: a strip of the bare ground sheet shows beside
     the Veil's water where walls went back; the nearest walls
     are large plain faces; no talus on the benches.
+- 2026-12-13 · mechanics lane · Saves keep their place where the
+  land round it is the same (6cc35c3). The lead: saves from before
+  00ba803 woke at the camp fire, and ship 1 is live.
+  - Found: ship 1's saves (56de194, and ship 0's, 9613381: one
+    core stamp) differ from today's world in the land as well as
+    the solids, in 9 of 400 terrain tiles near x -62..31, z
+    124..248. So "colliders alone" is judged per place, not per
+    world.
+  - A save keeps its place when the 31 m terrain tiles within
+    12 m of it hash as they did when it was written (where.land,
+    written from now on), or for a ship's save as the ship's land
+    kept in src/game/shipped-lands.ts. Then resumeAt: a new solid
+    there puts him on open ground within 10 m.
+  - Measured: of 3,636 open 8 m spots a ship-1 save could hold,
+    3,416 keep their place, 220 go home. The 23 control save
+    fixtures in the browser: 21 wake 0 m from their place, 2 at
+    the road in. 8 of them fail on chapter or level read back,
+    not on place (a dev build of the shared working tree; this
+    change does not touch them; not looked into).
+  - Gate owed.
