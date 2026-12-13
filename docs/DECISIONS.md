@@ -1145,3 +1145,40 @@ line once written. Approaches are named here before their first try.
   still wear V1's heads and bodies (src/play/people.ts). The three
   faces do not yet stand beside the references; each note in
   docs/look/faces/ lists what is still wrong.
+- 2026-12-13 · 2.10 · Round 2 of the look loop (build a8e22a1 with the
+  lane's work, commit 9d69285): Codex counts 3 of round 1's 22 cleared,
+  and lists 22. What round 1's approaches came to: W1, S1, G1, T1 and
+  R1 are all in, each a first pass. Two things learnt on the way. A
+  stream's strokes cannot be laid in the world's coordinates turned to
+  its flow: its way turns, and at 150 m from the origin a turn of two
+  degrees shears every stroke across the water; they are laid in the
+  ribbon's own run (metres along, and a new attribute, metres across).
+  And the prop kit's one run of random numbers places everything built
+  after the bridge: a new prop that draws from it moves a boulder
+  somewhere else, so new dressing takes its numbers from its own place
+  (`hash2`) or is built inside `Kit.aside`.
+- 2026-12-13 · 2.10 · The lane checks its own work apart from the
+  shared tree: `git archive HEAD` into a scratch folder with only the
+  lane's changed files laid over it, tests and build run there. Two
+  test failures seen in the shared tree this session
+  (`tests/gait-clock.test.ts`, `tests/false-rescue.test.ts`) were each
+  another lane's uncommitted edit, and passed there.
+- 2026-12-13 · 2.10 · The quiet variant: the busiest layer is taken to
+  be the grass (it alone lays a light, a dark and an ear blade by
+  blade over most of a phone frame of the drive). `?grass=quiet` holds
+  it down: one value a clump to a light tip, no ears, no stalks gone
+  to seed, one flower in three; nothing else differs.
+  `tools/look/breakaway.mjs` replays the job's seed-2 breakaway (the
+  ewe leaves at 38.5 s) a frame a picture from a build in the lane's
+  own folder, once for each. The reviewers' step stops for the lead.
+- 2026-12-13 · 2.10 · Approaches named for round 2's list. Seams (M1):
+  a dab's sides wander at its own size, in the dab texture, so no
+  patch of ground has a ruled side. The cut bank (B2): within the
+  river's reach a slope steeper than about 20 degrees is a patch of
+  its own value. The fall (F2): the ribbon's drawn heights are eased
+  over a lip and its width fanned at the foot of a drop. Stones proud
+  of the bar (S2): a few real half-buried stones by the bridge, no
+  colliders. The fir (T2): one poplar of the drove road's row is drawn
+  as a fir, as solid as before. Posts (P2): a seat block on the
+  rail's line in a tapered six-faced post. Stalks (G2): a seed stalk
+  bows inside a wider strip, in the fragment.
