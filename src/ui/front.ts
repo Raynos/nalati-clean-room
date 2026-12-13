@@ -2,6 +2,9 @@
 // falls when the rider does, and the last card when the main story is told.
 // Plain DOM over the canvas; the game decides when each one shows.
 
+import { SCREEN } from './screen/layout.ts';
+import { TITLE_CSS, titleClass, titleHtml } from './screen/title.ts';
+
 const CSS = `
 .fr { position: absolute; inset: 0; pointer-events: none; color: #f6efe0; overflow: hidden; -webkit-font-smoothing: antialiased;
   --gold: #e9c876; --st: env(safe-area-inset-top, 0px); --sb: env(safe-area-inset-bottom, 0px);
@@ -81,13 +84,15 @@ export class Front {
 
   constructor(parent: HTMLElement) {
     const style = document.createElement('style');
-    style.textContent = CSS;
+    style.textContent = CSS + (SCREEN ? TITLE_CSS : '');
     document.head.appendChild(style);
     const root = document.createElement('div');
     root.className = 'fr';
     root.innerHTML = '<div class="fr-title"></div><div class="fr-dead"></div><div class="fr-end"></div><div class="fr-black"></div>';
     parent.appendChild(root);
     this.title = root.children[0] as HTMLDivElement;
+    // a candidate design (order 2.12) makes the same card its own way
+    this.title.className += titleClass(SCREEN);
     this.dead = root.children[1] as HTMLDivElement;
     this.end = root.children[2] as HTMLDivElement;
     this.blackEl = root.children[3] as HTMLDivElement;
@@ -98,7 +103,7 @@ export class Front {
   showTitle(saved: { level: number; where: string } | null, onRide: () => void, onNew: () => void): void {
     this.open = 'title';
     const t = this.title;
-    t.innerHTML = `<div class="top"><div class="kick">A tale of the high steppe</div><h1>Nalati</h1><h2>Grasslands</h2><div class="tagwrap"><div class="rule"></div>
+    t.innerHTML = SCREEN ? titleHtml(saved) : `<div class="top"><div class="kick">A tale of the high steppe</div><h1>Nalati</h1><h2>Grasslands</h2><div class="tagwrap"><div class="rule"></div>
       <div class="tag">A herder, a horse and an eagle.<br/>A king who sleeps in gold under the hill.</div></div></div>
       <div class="bot"><button class="go" data-a="ride">${saved ? 'Ride on' : 'Ride out'}</button>
       ${saved ? `<button class="quiet" data-a="new">Begin a new journey</button><div class="hint">Level ${saved.level} · ${esc(saved.where)}</div>` : '<div class="hint">Best with sound on</div>'}</div>`;
