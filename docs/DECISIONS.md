@@ -4509,3 +4509,18 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
     draw; the arrow's side for the thumb draw was not checked; the
     javelin's arm; the bow in the saddle and the twist behind (7.10);
     the still moment's look.
+- 2026-12-13 · graphics lane · The red camp, pass 1 (3.6, 6.5; fad7f50).
+  - At (180, -12), where there was bare meadow: Karabas's ridge tent
+    at (176, -6), 5.2 m long, with a black horsetail standard; three
+    smaller tents with their doors to a cold fire ring; a log.
+  - The picket line: five stakes from x 184.6 to 208 at z -18.6, a
+    rope with a sag, a tie at each of the twelve places (the mares
+    stand at z -20 facing it), boulders behind at z -24.
+  - The ground is trodden to earth round the tents and under the rope
+    (layout.ts surfaceAt). Places are written as numbers in props.ts,
+    after src/play/mares.ts MARES_AT: move both together.
+  - Board: docs/look/zone/red-camp1/board.jpg.
+  - Not done: the felt is one flat red with no seams or wear; no
+    colliders on tents or rock; the mound across the road is not dug
+    open (trench, spoil, dark mouth); the grave-gold plaque; night
+    and the phone not shot; the mares not shown tied on the line.
