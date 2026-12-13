@@ -2861,3 +2861,40 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
     mesh, about 48k at the corner.
   - Not checked: a desktop frame by eye, and the rider moving through
     a wood on the phone.
+
+- 2026-12-13 · people 14 · Face round 4, on the lead's order, on
+  everyone (7fb06f6; docs/look/people/face-round4.jpg, round 3 beside
+  round 4 at 1 m for the rider, Marat, the smith and the far-bank rider,
+  the post stack on). The builder's side is the rider clean room's
+  0ddb413.
+  - Every hair is a drawn stroke, root to a pointed tip, from one
+    rasteriser. Brows, lashes and beards were noise before.
+  - A beard is cards rooted in the skin, not shells of the skin: roots
+    scattered where the beard grows, flat locks on the skin and longer
+    ones over them that stand off it, each lock growing the way hair
+    does there and moving with the skin under its root. A lock on the
+    upper lip ends at the lip's red, so the lips are clear. A
+    moustache's ends are long locks swept out and down; the tufts hung
+    under the mouth's corners, and the bar, are gone.
+  - The brow lies on the ridge over the orbit, found on the head, and
+    is 430 hairs. Lashes are 52 to a lid, shorter, in tufts.
+  - The iris is a bowl in the eye's relief, matt, in a wider dark ring.
+    The eye's catch of light is the cornea's alone.
+  - The head's occlusion also holds the shade of a high sun before the
+    face (under the brow, the nose and the lower lip), for the view
+    with the sun in front.
+  - The dark upper half of every ear was paint, not the hat's shadow:
+    the hair's colour was laid on the skin above the hat's line, ears
+    included. An ear is bare now. The shadow map is 1 all over an ear.
+  - The locks are paid for in the body's level of detail, which holds
+    at 13,900 triangles: a bearded man under a fur hat has about 13
+    percent fewer triangles of skin and coat (the hunter's skin 3,935,
+    a beardless man's 4,542). No new map and no larger one.
+
+  Not done: sheets 1 to 4 are not reshot on round 4. A beard's edge is
+  blocky at full size on the 1024 hair map, most on Marat's white
+  beard. A long beard still hangs as pass 2's two lofted sheets under
+  the new locks. Hats' fur, the hair under the hat and the sideburns
+  are still painted noise. Everyone has the same brow. There are no
+  lower lashes. The iris has no refraction. The clothes pass (folds
+  baked into the cloth's relief) is not started.
