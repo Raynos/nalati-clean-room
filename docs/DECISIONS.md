@@ -3930,3 +3930,17 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
   - New cues found silent and given sounds: thrown, winded.
   - Proof: tests/signs-sound.test.ts (7); listen.mjs on a dev server
     (not dist): all 183 heard.
+- 2026-12-13, order 8.2 (chapter 14, The Empty Meadow; endgame lane; 4156e3b): ch14_meadow is a main chapter between
+  ch13_gold and mq_barrow (CHAIN_INSERTS). Beats in src/play/meadow.ts, staged by src/play/endgame-job.ts; bot:
+  tests/chapter14.test.ts. first:herd is set as the horse stops at the mound's door (firsts.ts: ch14_meadow step 3).
+  - The drive runs down the Shepherds Ramp to the door along a known way (the pressure field's `way`); the Host
+    of the Forty presses from behind, and a mare or foal is turned when it falls behind the Host, strays loose of
+    it, or comes within 9 m of a flank rider. At most four are turned at each of the three places, so the turning
+    is spread down the road and not all done at the first; once a place has its four, the Host calls strays back.
+  - Six turned of ten is a pass. Fewer at the door and the drive starts again from the Running Ground, at once.
+  - The flank riders are the camp's ten, and Karabas and his two with red:valley. They are placed, not steered.
+  - xp: chapter 13 lowered to 1600 and chapter 14 is 1200, so level 15 still comes after them; order 8.8 lifts
+    the cap and sets the real numbers.
+  - V1's wild herd on the range is not hidden during the drive. The Host, the herd and the flanks are placeholder
+    HorseHerd bodies (meadow-view.ts); the look is specced for the Fable lane.
+  - The beats of chapters 13 and 14 have no sounds yet: act-sound.ts JOB_SOUND reads mares and moveUp only.
