@@ -480,6 +480,8 @@ export class Game {
     this.people = new People(engine, this.logic, this.director);
     engine.scene.add(this.people.group);
     this.cast = new Cast(engine, (x, z) => world.ground(x, z));
+    // order 2.9: the corner's people and animals as bodies, only when asked for (?cast=corner)
+    if (this.params.get('cast') === 'corner') void this.cast.stageCorner(this).catch((e) => console.warn('no corner cast', e));
     this.menus = new Menus(ui, {
       logic: this.logic,
       bus: this.bus,
