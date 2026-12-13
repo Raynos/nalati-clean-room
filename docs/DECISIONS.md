@@ -3172,3 +3172,43 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
   - Proof: tests/kokpar.test.ts. Both matches offer the shoulder; only
     the Naiman match offers the brace.
   - Not done: no frame was shot in the browser.
+- 2026-12-13 · 5.2 · The chat is src/play/chat.ts. Each line has a
+  condition, asked of the valley in the frame it is said. Its words
+  are made from that same valley (ChatWorld, filled by game.ts
+  chatNow).
+  - The lines, first true first:
+    - a call within 300 m, in its own words;
+    - the storm on us;
+    - a storm building, named by its compass quarter, when its edge
+      is within 900 m;
+    - who beat your time today, and his time (I beat it, if it is the
+      speaker);
+    - that you won;
+    - what a call left behind, while the valley keeps it;
+    - the named place the wild herd is near (never a secret, a barrow
+      door or a yurt);
+    - a rider's own race still to come, at eleven or three;
+    - dawn, dusk away from the fire, and the fire.
+  - Who talks: the nearest rider in the valley within 45 m who is not
+    racing. A line comes every 24 s at most; a call or the storm on us
+    may come 6 s after the last line. The same words are not said
+    again within 5 minutes. Nobody talks during a conversation or
+    under the mounds.
+  - The riders' gesture answers obey the same rule. Eight answers
+    claim the hour, the road, the mounds, the water or a race to
+    come. Each is given only while its claim is true, and a plain
+    "Salem." / "Rakhmet." / "I see it." / "Ha! Another day." is given
+    otherwise. valley-riders.ts takes an answerLine hook for this.
+  - It shows in the HUD's chat from order 4.7: one line that fades on
+    a phone, a panel on a desktop.
+  - Proof: tests/chat.test.ts (13 tests). Every line's condition is
+    asked both ways, with its words checked. Every claiming answer is
+    checked both ways. Any answer whose words claim the hour, day,
+    road or place must have a check. A thousand random valleys
+    produced 10 kinds of line, and every line said was true where it
+    was said.
+  - Not done:
+    - Riders do not talk to each other.
+    - The thirteen people of the camp are not in the chat.
+    - No line says what the eagle, the board or the kokpar did.
+    - Not seen in the browser.
