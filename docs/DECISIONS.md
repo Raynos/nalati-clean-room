@@ -3875,3 +3875,17 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
     generic road raiders (barymta) stay; they are not the riders in red.
   - Not done: the lights on the ridge are a banner; Karabas has no walk or fight clip on foot (the cast's person
     is placed); the gold on the saddles and Sarybai laying it down are not drawn (notes-for-fable).
+- 2026-12-13 · graphics lane · What a blow looks like, pass 1 (4.9a).
+  - A thrown rider's horse no longer vanishes: it runs on 3.4 s (about
+    30 m), veering off, then shrinks and is freed. The rider goes over
+    backward from the saddle's height in 0.34 s and lands with the
+    step's sound. View only: src/play/actorviews.ts `runOff`, `fallT`.
+  - A beast put 'down' from 'leap' or 'strike' comes down out of the air
+    over 0.32 s and is carried on half a length (`cutT`).
+  - tools/look/shoot-cameras.mjs: a camera may carry `blow` (kind
+    'throw' or 'cut', `after` seconds) to stage either for a board.
+  - Board: docs/look/zone/blows1/board.jpg.
+  - Not done: no dust or thud of its own at the landing (it uses the
+    step's sound; the wiring is in src/play/combat.ts, which another
+    lane holds); the hit flash, shake and punch are untouched; the
+    runaway horse has no AI and can run through a rock.
