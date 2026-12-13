@@ -740,6 +740,61 @@ function bowFrame(a, keep = true) {
   } else drawT = 0; // release: the arrow flies on the frame fire goes up
 }
 
+/**
+ * One frame of shooting `a` from the saddle (order 4.5, mq_bow:4: the kill counts only mounted). The bow is up,
+ * so the stick rides the horse (player.ts moveMounted: sideways reins him, forward is the pace) and the look is
+ * free to aim. Ride a ring round him at a canter and loose as the draw comes full; a wolf at the hocks (he runs at
+ * a galloping horse from behind) is galloped clear and shot over the quarter, then the ring is taken up again.
+ */
+function saddleBowFrame(a) {
+  if (!g.player.canRanged) return mountedFrame(a);
+  const p = P();
+  const dx = a.x - p.x;
+  const dz = a.z - p.z;
+  const d = hyp(dx, dz);
+  const bear = Math.atan2(dx, dz);
+  if (B.ringDir === undefined) B.ringDir = 1;
+  // too close: gallop clear, straight away from him, until 18 m lie between
+  if (d < 9 && !(B.clearT > B.t)) B.clearT = B.t + 2.5;
+  if (B.clearT > B.t && d > 18) B.clearT = 0;
+  const clear = B.clearT > B.t;
+  let want;
+  if (clear) want = bear + Math.PI;
+  else {
+    // the ring: square to him, turned in when too far out and out when too close
+    const corr = Math.max(-0.7, Math.min(0.7, (d - 15) * 0.08));
+    want = bear + B.ringDir * (Math.PI / 2 - corr);
+  }
+  const yaw = g.steed ? g.steed.yaw : g.player.yaw;
+  const err = wrap(want - yaw);
+  C.mx = -Math.max(-1, Math.min(1, err * 2));
+  C.my = 1;
+  if (clear && g.steed.stamina > 6) C.hold.add('sprint');
+  // wedged (a bank, a trunk): turn the ring the other way
+  if (Math.abs(g.steed.speed) < 2) {
+    B.ringStuck = (B.ringStuck ?? 0) + DT;
+    if (B.ringStuck > 1.5) {
+      B.ringStuck = 0;
+      B.ringDir = -B.ringDir;
+    }
+  } else B.ringStuck = 0;
+  if (g.player.hand !== 'ranged') {
+    if (B.frames % 20 === 0 && !g.player.act) C.tap.add('swap');
+    return;
+  }
+  drinkIfLow();
+  if (B.bowKill?.a !== a) B.bowKill = { a, t0: B.t, id: a.def.id, key: B.cur ? B.cur.key : '-' };
+  B.bowKill.last = B.t;
+  const cam = g.engine.camera.position;
+  const b = g.combat.enc.body(a);
+  C.yaw = yawTo(a.x - cam.x, a.z - cam.z);
+  C.pitch = Math.atan2(a.y + b.aimY - cam.y, hyp(a.x - cam.x, a.z - cam.z));
+  if (g.player.draw < 0.97 && drawT < 1.2) {
+    C.hold.add('fire');
+    drawT += DT;
+  } else drawT = 0;
+}
+
 function* swapTo(hand) {
   for (let k = 0; k < 120; k++) {
     const h = g.player.hand;
@@ -1396,7 +1451,18 @@ function* hunt(o, where, opt = {}) {
     if (tgt.invulnerable && tgtSeen > 40 && tgtSeen < 40 + DT * 1.5) note(`${tgt.def.id} invulnerable for 40 s while fought (pose ${tgt.pose}, attack ${tgt.attack})`);
     // other things biting us while we shoot or ride: deal with them first on foot
     const th = threat(4);
-    if (bowNow) {
+    if (bowNow && g.player.hand !== 'ranged' && g.player.canRanged && !g.player.act) {
+      // a tap of swap with two weapons or more opens the wheel and takes the next slice (a second blade, not the
+      // bow): take the bow's slice as a thumb would
+      const was = B.doing;
+      yield* swapTo('ranged');
+      B.doing = was;
+      continue;
+    }
+    if (bowNow && g.player.mounted && opt.mounted) {
+      B.doing = `from the saddle at ${tgt.def.id} hp ${Math.round(tgt.hp)}/${tgt.maxHp} at ${bd.toFixed(0)}m`;
+      saddleBowFrame(th && th !== tgt && !matches(o, th) ? th : tgt);
+    } else if (bowNow) {
       if (th && th !== tgt && !matches(o, th)) bowFrame(th, false);
       else bowFrame(tgt);
     } else if (slowStrong(tgt) && g.player.canRide && !(th && th !== tgt && th.def.speed >= 7)) {
@@ -2056,7 +2122,7 @@ function planFor(key) {
     case 'mq_bow:1': return archery();
     case 'mq_bow:2': return reinsLesson();
     case 'mq_bow:3': return laneShots();
-    case 'mq_bow:4': return hunt(first, [{ x: -70, z: 74, r: 12 }, { x: -120, z: 70, r: 18 }, { x: -150, z: 100, r: 14 }], { bow: true });
+    case 'mq_bow:4': return hunt(first, [{ x: -70, z: 74, r: 12 }, { x: -120, z: 70, r: 18 }, { x: -150, z: 100, r: 14 }], { bow: true, mounted: true });
     case 'mq_horse:0': return (function* () {
       yield* travelTo(poi('sky_rim').x, poi('sky_rim').z, { tol: 4, mount: 'no' });
     })();
