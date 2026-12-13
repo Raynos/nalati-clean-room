@@ -35,6 +35,7 @@ rule 4).
 | 1     | a3cc1f9 | 22    | (first list)        | `r1/board.jpg`  |
 | 2     | a8e22a1 | 22    | 3 of 22             | `r2/board.jpg`  |
 | 3     | a2e3490 | 21    | 2 of 22             | `r3/board.jpg`  |
+| 4     | 315563a | 21    | 2 of 21             | `r4/board.jpg`  |
 
 "Cleared of the last" is Codex's own count at the head of each `GAPS.md`.
 The clock: two rounds in a row with nothing cleared ends the loop.
