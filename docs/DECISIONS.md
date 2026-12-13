@@ -4310,3 +4310,18 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
   - In the gate (checks/stretch.mjs: joust, ride, a caught test), the
     swarm (cause 'stretch') and the bot's runs (STRETCH FAIL, exit 1).
   - Not done: expected-red and v1-red are the lead's; V1 not run.
+- 2026-12-13 · graphics lane · The far ground, pass 1 (67c0507). The look
+  lane called it the largest gap in the open frames: hard-edged yellow
+  shapes on flat green.
+  - Past half the grass range the tall grass and turf masks are washes
+    broken by noise at 0.7 strength, not cut shapes; the two greens of
+    a swath blend; the flower tint falls to 0.4.
+  - The meadow has a grain at every distance, the same in the blades
+    (grass.ts) and the ground (ground-paint.ts): swaths of 30 to 60 m
+    from 0.72 cool to 1.16 warm, tussocks 0.88 to 1.08.
+  - Far off a flank away from the sun is 0.78, toward it 1.08.
+  - Board: docs/look/zone/far-ground1/board.jpg.
+  - Not done: roads and rock patches still have stair-stepped edges
+    (the masks' texels cut hard); the evening is still lilac (the look
+    lane's light patch is not applied); the phone tier and its cost
+    were not measured; no far trees' or clouds' form.
