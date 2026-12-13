@@ -12,7 +12,7 @@ import type { Input } from '../core/input.ts';
 import type { Player } from '../actors/player.ts';
 import { PUZZLE, type PuzzlePart, type WindRead, sunAt } from '../game/puzzles.ts';
 import { PRIZES, type Puzzles } from '../game/data/puzzles.ts';
-import { paintMaterial } from '../gfx/materials.ts';
+import { MeshBuilder, col, paintMaterial } from '../gfx/materials.ts';
 
 export interface PuzzleGame {
   hour(): number;
@@ -43,6 +43,85 @@ function paint(g: THREE.BufferGeometry, hex: number): THREE.BufferGeometry {
   g.setAttribute('aData', new THREE.BufferAttribute(new Float32Array(n * 2), 2));
   return g;
 }
+/** A smooth unevenness of a place, -1..1: three sines at odd angles, enough for weathered stone. */
+const lump = (x: number, y: number, z: number, f: number, seed: number): number =>
+  (Math.sin(x * f * 1.7 + y * f * 0.9 + seed) + Math.sin(y * f * 2.3 - z * f * 1.3 + seed * 1.7) + Math.sin(z * f * 1.9 + x * f * 1.1 + seed * 2.3)) / 3;
+/** Weather a smooth geometry: its surface pushed in and out along its normals by `amt` m, its normals made again. */
+function rough(g: THREE.BufferGeometry, amt: number, seed = 0, f = 2.6): THREE.BufferGeometry {
+  const P = g.getAttribute('position'), N = g.getAttribute('normal');
+  for (let i = 0; i < P.count; i++) {
+    const x = P.getX(i), y = P.getY(i), z = P.getZ(i);
+    const d = (lump(x, y, z, f, seed) + lump(x, y, z, f * 2.7, seed + 5) * 0.4) * amt;
+    P.setXYZ(i, x + N.getX(i) * d, y + N.getY(i) * d, z + N.getZ(i) * d);
+  }
+  g.computeVertexNormals();
+  return g;
+}
+/** Stone's paint: its tone broken in patches, darker toward its foot, a little lichen where the patch is high. */
+const stonePaint = (hex: number, foot = 0, seed = 0) => (p: THREE.Vector3, _n: THREE.Vector3, out: THREE.Color): void => {
+  const k = lump(p.x, p.y, p.z, 3.1, seed + 9);
+  out.set(hex).multiplyScalar(0.86 + 0.2 * k).multiplyScalar(0.72 + 0.28 * Math.min(1, Math.max(0, (p.y - foot) / 0.6)));
+  if (k > 0.45) out.lerp(_lichen, (k - 0.45) * 0.9);
+};
+const _lichen = new THREE.Color(0x9a9a58);
+/** A round bar between two places. */
+function bar(b: MeshBuilder, a: number[], c: number[], r: number, paint: THREE.Color, r1 = r): void {
+  const dx = c[0] - a[0], dy = c[1] - a[1], dz = c[2] - a[2], len = Math.hypot(dx, dy, dz);
+  b.push().translate((a[0] + c[0]) / 2, (a[1] + c[1]) / 2, (a[2] + c[2]) / 2).rotate(Math.acos(dy / len), Math.atan2(dx, dz), 0).add(new THREE.CylinderGeometry(r1, r, len, 7), paint).pop();
+}
+
+/**
+ * A Watcher (6.1a, pass 1): a stone warrior as the steppe's balbals are cut, a slab that narrows to the shoulders, a
+ * round head with a brow, a nose and a moustache, a belt, a cup held to the chest in his left hand, and in his right
+ * a spear levelled out ahead of him (z), its head `out` m from his middle and `h` m up: the hand whose shadow is read.
+ */
+function watcherGeometry(out: number, h: number): THREE.BufferGeometry {
+  const b = new MeshBuilder();
+  const dark = col(0x5a584f), pale = col(0xa9a598);
+  b.push().translate(0, 1.2, 0).scale(1, 1, 0.62).add(rough(new THREE.CylinderGeometry(0.3, 0.43, 1.9, 14, 7), 0.035, 1), stonePaint(STONE, 0.25, 1)).pop();
+  b.push().translate(0, 2.33, 0).scale(0.27, 0.3, 0.25).add(rough(new THREE.SphereGeometry(1, 14, 10), 0.05, 2, 3.5), stonePaint(STONE, 0, 2)).pop();
+  b.push().translate(0, 2.42, 0.2).scale(0.32, 0.05, 0.08).add(new THREE.SphereGeometry(1, 8, 6), dark).pop();
+  b.push().translate(0, 2.32, 0.235).scale(0.04, 0.1, 0.05).add(new THREE.SphereGeometry(1, 8, 6), pale).pop();
+  b.push().translate(0, 2.2, 0.215).scale(0.15, 0.03, 0.05).add(new THREE.SphereGeometry(1, 8, 6), dark).pop();
+  b.push().translate(0, 1.02, 0).scale(1.06, 1, 0.68).add(new THREE.CylinderGeometry(0.41, 0.42, 0.1, 14), dark).pop();
+  // the left arm across the chest, a cup in its hand
+  bar(b, [-0.3, 1.82, 0.06], [-0.33, 1.42, 0.17], 0.075, pale);
+  bar(b, [-0.33, 1.42, 0.17], [-0.06, 1.5, 0.27], 0.065, pale);
+  b.push().translate(-0.04, 1.58, 0.28).add(new THREE.CylinderGeometry(0.075, 0.05, 0.13, 9), dark).pop();
+  // the right arm down to the spear, and the spear levelled: its shaft, its leaf head, its butt behind the hand
+  bar(b, [0.3, 1.82, 0.06], [0.2, 1.2, 0.26], 0.075, pale);
+  bar(b, [0.2, 1.2, 0.26], [0.03, h + 0.03, 0.42], 0.065, pale);
+  bar(b, [0, h, 0.12], [0, h, out - 0.34], 0.036, dark);
+  bar(b, [0, h, out - 0.36], [0, h, out], 0.085, pale, 0.004);
+  b.push().translate(0, h, 0.42).scale(0.07, 0.07, 0.09).add(new THREE.SphereGeometry(1, 8, 6), pale).pop();
+  return b.build();
+}
+
+/** A holed stone of the crags (6.1a): an upright slab the wind has worn through, its hole's line along z, a rag tied in it. */
+function holedStoneGeometry(): THREE.BufferGeometry {
+  const b = new MeshBuilder();
+  b.push().scale(1.18, 1.42, 0.62).add(rough(new THREE.TorusGeometry(0.55, 0.25, 9, 18), 0.055, 3, 3.2), stonePaint(0x9a968c, -0.9, 3)).pop();
+  const rag = col(0xa83426);
+  b.push().translate(0.06, 0.2, 0.02).rotate(0.1, 0.3, 0.25).scale(0.09, 0.56, 0.012).add(new THREE.BoxGeometry(1, 1, 1), rag).pop();
+  b.push().translate(-0.03, 0.28, -0.02).rotate(-0.12, -0.2, -0.18).scale(0.07, 0.4, 0.012).add(new THREE.BoxGeometry(1, 1, 1), col(0xd8c8a0)).pop();
+  return b.build();
+}
+
+/** A stone of the ossuary (6.1a): a squared block to be pushed, a sunk panel cut in each side and the Forty's ring on its top. */
+function pushStoneGeometry(): THREE.BufferGeometry {
+  const b = new MeshBuilder();
+  const dark = col(0x55534c), pale = col(0xc9c0a8);
+  b.add(new THREE.BoxGeometry(1.1, 1.0, 1.1), stonePaint(STONE, -0.5, 4));
+  for (let i = 0; i < 4; i++) {
+    b.push().rotate(0, (i * Math.PI) / 2, 0);
+    b.push().translate(0, 0, 0.553).scale(0.74, 0.62, 0.01).add(new THREE.BoxGeometry(1, 1, 1), dark).pop();
+    b.push().translate(0, 0, 0.556).scale(0.56, 0.44, 0.012).add(new THREE.BoxGeometry(1, 1, 1), stonePaint(0x7f7c73, -0.5, 5)).pop();
+    b.pop();
+  }
+  b.push().translate(0, 0.503, 0).rotate(-Math.PI / 2, 0, 0).add(new THREE.RingGeometry(0.26, 0.36, 20), pale).pop();
+  return b.build();
+}
+
 const STONE = 0x8d8a80;
 const PALE = 0xd9d0b8;
 const DARK = 0x1c1c26;
@@ -158,46 +237,56 @@ export class PuzzleRoom {
 
   private build(): void {
     const A = this.all;
+    let watcher: THREE.BufferGeometry | null = null;
+    let holed: THREE.BufferGeometry | null = null;
     // the Watchers: a stone on a turning disc with a hand held out; the hand's shadow; its mark stone
     A.circle.watchers.forEach((w) => {
       this.add(new THREE.CylinderGeometry(1.2, 1.3, 0.25, 16), STONE, w.x, w.y + 0.12, w.z);
       const turn = new THREE.Group();
       turn.position.set(w.x, w.y, w.z);
-      const body = new THREE.Mesh(paint(new THREE.BoxGeometry(0.8, 2.4, 0.5), STONE), this.material);
-      body.position.y = 1.45;
-      const arm = new THREE.Mesh(paint(new THREE.BoxGeometry(0.16, 0.16, PUZZLE.hand.out), STONE), this.material);
-      arm.position.set(0, PUZZLE.hand.h, PUZZLE.hand.out / 2);
-      const post = new THREE.Mesh(paint(new THREE.BoxGeometry(0.14, PUZZLE.hand.h, 0.14), STONE), this.material);
-      post.position.set(0, PUZZLE.hand.h / 2, PUZZLE.hand.out);
-      turn.add(body, arm, post);
+      // (a stone warrior with a spear levelled, one mesh, the same for the three: he was a slab, an arm and a post)
+      turn.add(new THREE.Mesh((watcher ??= watcherGeometry(PUZZLE.hand.out, PUZZLE.hand.h)), this.material));
       this.group.add(turn);
       this.turners[0].push(turn);
-      this.add(new THREE.CylinderGeometry(0.45, 0.55, 0.3, 10), PALE, w.mark.x, w.y + 0.15, w.mark.z);
+      // (his mark: a small pale stone, cut with a ring on its crown)
+      this.add(rough(new THREE.SphereGeometry(0.5, 12, 8).scale(1, 0.5, 0.9), 0.04, 6), PALE, w.mark.x, w.y + 0.12, w.mark.z);
+      this.add(new THREE.RingGeometry(0.16, 0.24, 16).rotateX(-Math.PI / 2), 0x6a6658, w.mark.x, w.y + 0.375, w.mark.z);
       const sh = this.add(new THREE.PlaneGeometry(0.22, 1).rotateX(-Math.PI / 2), DARK, w.x, w.y + 0.04, w.z);
       this.shadows.push(sh);
     });
     // the crag's holed stones: a ring on a plinth, turned to its hole's line
     A.crags.stones.forEach((s) => {
-      this.add(new THREE.CylinderGeometry(0.5, 0.7, 0.6, 8), STONE, s.x, s.y + 0.3, s.z);
-      const ring = this.add(new THREE.TorusGeometry(0.55, 0.22, 6, 10), STONE, s.x, s.y + 1.2, s.z);
+      // (a wind-worn slab holed through, a rag tied in the hole, on a rough foot of rock)
+      this.add(rough(new THREE.SphereGeometry(1, 12, 8).scale(0.72, 0.4, 0.66), 0.07, 7), STONE, s.x, s.y + 0.28, s.z);
+      const ring = new THREE.Mesh((holed ??= holedStoneGeometry()), this.material);
+      ring.position.set(s.x, s.y + 1.32, s.z);
+      this.group.add(ring);
       this.turners[1].push(ring);
     });
     // the basin: its water a disc at its level; the spout, the channel stone, the plug as stones
     const V = A.veil;
     this.add(new THREE.CylinderGeometry(1.3, 1.1, 0.12, 16), STONE, (V.at.spout.x + V.at.plug.x) / 2, V.at.spout.y - 0.05, (V.at.spout.z + V.at.plug.z) / 2);
     this.basin = this.add(new THREE.CylinderGeometry(1.2, 1.2, 0.05, 16), WATER, (V.at.spout.x + V.at.plug.x) / 2, V.at.spout.y, (V.at.spout.z + V.at.plug.z) / 2);
-    for (const p of V.parts()) this.add(new THREE.BoxGeometry(0.4, 0.5, 0.4), STONE, p.x, p.y + 0.25, p.z);
+    // (the basin has a lip of worn stone, and its three stones are stones, not boxes)
+    this.add(rough(new THREE.TorusGeometry(1.24, 0.13, 7, 22).rotateX(Math.PI / 2), 0.035, 8), STONE, (V.at.spout.x + V.at.plug.x) / 2, V.at.spout.y - 0.01, (V.at.spout.z + V.at.plug.z) / 2);
+    V.parts().forEach((p, i) => this.add(rough(new THREE.SphereGeometry(1, 10, 8).scale(0.24, 0.3, 0.26), 0.05, 10 + i), i === 1 ? 0x7f7c73 : STONE, p.x, p.y + 0.24, p.z));
     // the ossuary: marks on the floor, and the two stones
     const B = A.barrow;
     for (const [c, r] of B.floor.marks) {
       const p = B.cellAt(c, r);
-      this.add(new THREE.PlaneGeometry(1.2, 1.2).rotateX(-Math.PI / 2), PALE, p.x, p.y + 0.03, p.z);
+      // (the Forty's mark cut in the flag: a ring and a bar across it, not a pale square)
+      this.add(new THREE.RingGeometry(0.34, 0.47, 24).rotateX(-Math.PI / 2), PALE, p.x, p.y + 0.03, p.z);
+      this.add(new THREE.PlaneGeometry(0.66, 0.1).rotateX(-Math.PI / 2), PALE, p.x, p.y + 0.031, p.z);
     }
     for (const [c, r] of B.floor.shut) {
       const p = B.cellAt(c, r);
       this.add(new THREE.BoxGeometry(1.3, 0.2, 1.3), DARK, p.x, p.y + 0.1, p.z);
     }
-    B.stones.forEach(() => this.stones.push(this.add(new THREE.BoxGeometry(1.1, 1.0, 1.1), STONE, 0, 0, 0)));
+    B.stones.forEach(() => {
+      const m = new THREE.Mesh(pushStoneGeometry(), this.material);
+      this.group.add(m);
+      this.stones.push(m);
+    });
   }
 
   private draw(): void {
