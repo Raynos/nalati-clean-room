@@ -1182,3 +1182,9 @@ line once written. Approaches are named here before their first try.
   as a fir, as solid as before. Posts (P2): a seat block on the
   rail's line in a tapered six-faced post. Stalks (G2): a seed stalk
   bows inside a wider strip, in the fragment.
+- 2026-12-13 · horse · Jake: the horse is remastered in its own clean
+  room (~/projects/game-demos/nalati-horse-clean-room, Fable high), in
+  Blender by bpy script, "fully scripted, I think a generated mesh will
+  end up as trash": no image-to-3D. Tools allowed: blender-skills and
+  blenderwright (MIT, cloned to nalati-side/blender-tools). The rider
+  gets a Blender clean room the same way when the faces lane reports.
