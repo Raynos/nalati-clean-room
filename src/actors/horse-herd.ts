@@ -63,6 +63,9 @@ const trackOf = (gait: number, lead: number): number => (gait <= 0 ? TRACK.idle 
 
 let _puppet: HorseBody | null = null;
 /** The skeleton every pose of the herd is worked out on (never drawn). */
+/** A horse out of the solve longer than this (s) comes back to it on a fresh skeleton: what his legs last did is stale. */
+const PUPPET_LAPSE = 0.25;
+
 function puppet(): HorseBody {
   return (_puppet ??= new HorseBody([horseFiles()[0]], null));
 }
@@ -335,6 +338,15 @@ export class HorseHerd {
   private from: Int8Array;
   private fadeT: Float32Array;
   private fresh: Uint8Array;
+  /**
+   * Each horse solved near the lens poses on a skeleton of his own. The solve carries each leg's last poses on (the
+   * pace a hoof leaves the ground with, its swing through the air), so one skeleton shared by several horses carried
+   * one horse's legs into the next one's and flung a leg metres out (the joust's smeared horse). A horse new to the
+   * lens, or new to his place in the herd, starts on a fresh one.
+   */
+  private puppets: (HorseBody | undefined)[] = [];
+  /** The clock when each horse was last solved, s. */
+  private puppetAt: Float64Array;
   private solved: Float32Array;
   private solvedTex: THREE.DataTexture;
   private solvedDirty = false;
@@ -363,6 +375,7 @@ export class HorseHerd {
     this.from = new Int8Array(capacity).fill(-1);
     this.fadeT = new Float32Array(capacity).fill(1);
     this.fresh = new Uint8Array(capacity).fill(1);
+    this.puppetAt = new Float64Array(capacity).fill(-1e9);
     this.solved = new Float32Array(capacity * n * 12);
     this.solvedTex = poseTexture(this.solved, n * 3, capacity);
     const pose = { uTable: { value: tableTexture() }, uSolved: { value: this.solvedTex } };
@@ -451,7 +464,9 @@ export class HorseHerd {
     const R = this.rowsOf, M = this.mixOf, r = i * 4;
     const cam = G.uCamPos.value;
     if (g.plant && Math.hypot(cam.x - x, cam.y - y, cam.z - z) < SOLVE_RANGE) {
-      const b = puppet();
+      let b = this.puppets[i];
+      if (!b || this.fresh[i] || Math.abs(time - this.puppetAt[i]) > PUPPET_LAPSE) b = this.puppets[i] = new HorseBody([horseFiles()[0]], null);
+      this.puppetAt[i] = time;
       b.poseBones(g, { dt: 0, x, y, z, yaw, pitch, scale, head: a.head, lean: a.turn, rear: a.rear, dead: a.dead, clock: time + seed * 40 });
       b.writeSkin(this.solved, i * this.bonesN * 12);
       this.solvedDirty = true;

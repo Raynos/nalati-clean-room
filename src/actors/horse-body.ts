@@ -702,8 +702,13 @@ export class HorseBody {
       }
       const planted = F.down && !F.free && fold === 0;
       let want = fold > 0 ? NaN : fold0;
-      if (!planted && !F.free && fold === 0) {
+      // (a leg first posed in the air has left no ground: it swings as the gait has it, and its next lift-off is its
+      // first. Lifting off from a stance it never stood, it left from the world's origin with the joints at 0, its
+      // length among them: the leg drawn at under half its length, or flung across the field)
+      if (this.lastDt[f] === 0 && !planted) this.wasDown[f] = false;
+      if (!planted && !F.free && fold === 0 && (this.wasDown[f] || this.liftSeen[f])) {
         if (this.wasDown[f]) {
+          this.liftSeen[f] = 1;
           // lift-off: the hoof leaves from where it stood, at rest on the ground, its turn going on as the stance
           // left it (and its roll over the toe going on, sprung, from where it was); the swing takes it from
           // there over its first part. Place, pace and turn all run on through the moment it leaves.
@@ -1077,12 +1082,16 @@ export class HorseBody {
       // behind: wherever the solve meets a limit (a leg near straight, a hoof at the end of its roll) they come round
       // it without a jolt. On the ground they are the solve's own, and they come back to it before the hoof lands.
       const li = this.legs.indexOf(L), o = li * NA, t = this.solveDt;
+      // (a leg's first pose starts them where the solve has it: from nothing, the leg's length (A[6]) came from 0 and
+      // a horse first posed with a hoof in the air had that leg drawn at under half its length)
+      const seen = this.airSeen[li];
+      this.airSeen[li] = 1;
       // (they follow its pace as well as its place: a joint the solve turns steadily, they turn with it exactly)
       for (let j = 0; j < NA; j++) {
-        const x0 = this.airX[o + j], v0 = this.airV[o + j], a = A[j], aP = this.airT[o + j];
+        const x0 = this.airX[o + j], v0 = this.airV[o + j], a = A[j], aP = seen ? this.airT[o + j] : a;
         const va = t > 0 && !this.rollHold ? (a - aP) / t : 0;
         this.airT[o + j] = a;
-        if (this.airW <= 0 || t <= 0 || this.rollHold) {
+        if (!seen || this.airW <= 0 || t <= 0 || this.rollHold) {
           this.airV[o + j] = va;
           this.airX[o + j] = a;
         } else {
@@ -1135,6 +1144,10 @@ export class HorseBody {
   private airX = new Float32Array(4 * NA);
   private airV = new Float32Array(4 * NA);
   private airT = new Float32Array(4 * NA);
+  /** 1 once each leg has been posed (its joints above start from its first pose) */
+  private airSeen = new Uint8Array(4);
+  /** 1 once each leg has lifted off a stance it stood (the lift-off's ease has a stance to come from) */
+  private liftSeen = new Uint8Array(4);
   private airW = 0;
   /** how far short of its reach a leg's long bones start to lengthen, at the gait he is in */
   private stretchEase = STRETCH_EASE;
