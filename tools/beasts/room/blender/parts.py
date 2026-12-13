@@ -21,10 +21,16 @@ from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 from mathutils.interpolate import poly_3d_calc
 
+import importlib
+
+import beast
 import dump
 import lib
 import rig
 from beast import A, hull_point
+
+# the beast's own coat: where its hair is long and how it lies (coat_<beast>.py: fur_rule, brush)
+C = importlib.import_module('coat_' + beast.NAME)
 from lib import B, G
 
 HIDE = (1.0, 0.0, 0.0, 1.0)
@@ -181,8 +187,8 @@ def eyes(mk):
     for sfx, sign in (('_L', 1), ('_R', -1)):
         e = A.EYE
         at, n = mk.surf.on((e['at'][0] * sign + 0.02 * sign, e['at'][1], e['at'][2] + 0.01), 0.0)
-        # a wolf's eyes look forward more than his skull's side does
-        n = n + np.array((0.0, 0.0, 0.45))
+        # a hunter's eyes look forward more than his skull's side does (the beast's measures say how much)
+        n = n + np.array((0.0, 0.0, e.get('forward', 0.45)))
         n /= np.linalg.norm(n)
         r = e['r']
         c = at - n * r * 0.62
@@ -193,7 +199,8 @@ def eyes(mk):
         v = np.cross(n, u)
         verts, faces, cols = [c + n * r], [], [(0.004, 0.004, 0.004, 0.4)]
         R, S = 4, 10
-        ring_col = ((0.004, 0.004, 0.004, 0.4), (0.50, 0.27, 0.035, 0.4), (0.36, 0.17, 0.02, 0.4), (0.03, 0.02, 0.012, 0.4))
+        iris = e.get('iris', ((0.50, 0.27, 0.035), (0.36, 0.17, 0.02)))
+        ring_col = ((0.004, 0.004, 0.004, 0.4), (*iris[0], 0.4), (*iris[1], 0.4), (0.03, 0.02, 0.012, 0.4))
         lats = (0.16, 0.34, 0.62, 1.0)
         for i in range(R):
             lat = (math.pi * 0.5) * lats[i]
@@ -234,6 +241,15 @@ def nose(mk):
     c, r = A.NOSE['at'], A.NOSE['r']
     verts, faces = ball(c, r, n=7, m=12)
     verts = np.array(verts)
+    if A.NOSE.get('kind') == 'disc':
+        # a pig's disc: a flat plate across the snout's end, a little wider than the snout, its rim rounded,
+        # two nostrils in its face; it leans back toward its top
+        verts[:, 2] = np.minimum(verts[:, 2], c[2] + r[2] * 0.55)
+        verts[:, 2] -= (verts[:, 1] - c[1]) * A.NOSE.get('lean', 0.25)
+        for s in (1, -1):
+            d = np.linalg.norm((verts - np.array((s * r[0] * 0.42, c[1] + r[1] * 0.05, c[2] + r[2] * 0.55))) / np.array((r[0] * 0.28, r[1] * 0.34, r[2] * 1.5)), axis=1)
+            verts[:, 2] -= np.clip(1 - d, 0, 1) ** 2 * r[2] * 0.9
+        return [mk.obj('Nose', verts, faces, A.NOSE.get('colour', WET_BLACK), 'head')]
     # flat behind (it sits on the muzzle's end), the nostrils dented in at each side of its front
     verts[:, 2] = np.maximum(verts[:, 2], c[2] - r[2] * 0.5)
     # a pad, not a ball: flat on top where it carries on the bridge, its face blunt and leaning back to the lip
@@ -310,6 +326,13 @@ def jaw(mk):
         lower.append(cone((x, topc - 0.001, ztip - 0.002 - 0.004 * abs(k - 2.5) / 2.5), (x, topc + 0.007, ztip - 0.004 * abs(k - 2.5) / 2.5), 0.0022, m=4))
         zu = zc + 0.002
         upper.append(cone((x * 1.25, lip(zu) + 0.003, zu - 0.004 * abs(k - 2.5) / 2.5), (x * 1.25, lip(zu) - 0.007, zu + 0.001 - 0.004 * abs(k - 2.5) / 2.5), 0.0026, m=4))
+    # a boar's tusks: the lower ones stand up out of the jaw past the lip, the upper ones curl out over them
+    for base, tip, r in getattr(A, 'TUSKS', {}).get('lower', ()):
+        for s in (1, -1):
+            lower.append(cone((s * base[0], base[1], base[2]), (s * tip[0], tip[1], tip[2]), r, m=6))
+    for base, tip, r in getattr(A, 'TUSKS', {}).get('upper', ()):
+        for s in (1, -1):
+            upper.append(cone((s * base[0], base[1], base[2]), (s * tip[0], tip[1], tip[2]), r, m=6))
     for name, group, bone in (('TeethLower', lower, 'jaw'), ('TeethUpper', upper, 'head')):
         verts, faces = [], []
         for cv, cf in group:
@@ -359,7 +382,7 @@ def tail(mk):
     faces += [(j + 1, j, root) for j in range(S)]
     verts = np.array(verts)
     W = rig.chain(['spine1', 'tail1', 'tail2', 'tail3', 'tail4'], verts, soft=0.3)
-    o = mk.obj('Tail', verts, faces, (1.0, 1.0, 0.0, 1.0), W, uvs)
+    o = mk.obj('Tail', verts, faces, (1.0, getattr(A, 'TAIL_UNDER', 1.0), 0.0, 1.0), W, uvs)
     # the seam: the ring's first and last places are one place with two texture places
     bpy.context.view_layer.objects.active = o
     o.select_set(True)
@@ -374,6 +397,8 @@ def tail(mk):
 
 # ---------------------------------------------------------------- claws
 def claws(mk):
+    if getattr(A, 'FEET', 'paws') == 'hooves':
+        return hooves(mk)
     out = []
     for kind, table in (('f', A.FORE), ('h', A.HIND)):
         y, zf, zb, xc, wo, wi, e = table[-2]
@@ -390,65 +415,39 @@ def claws(mk):
     return out
 
 
+def hooves(mk):
+    """A cloven foot: two toes of horn over the foot's end, each a wedge wider at the ground and pointed forward, and
+    two dew claws behind the fetlock."""
+    out = []
+    for kind, table in (('f', A.FORE), ('h', A.HIND)):
+        y, zf, zb, xc, wo, wi, e = table[-2]
+        top = table[-4][0]
+        for sfx, sign in (('_L', 1), ('_R', -1)):
+            verts, faces = [], []
+            for side, w in ((1, wo), (-1, wi)):
+                at = len(verts)
+                # a toe from the cleft (the foot's middle) out to its side: six places round it, at the coronet and on the ground
+                for yy, grow, fwd in ((top, 0.90, -0.002), (0.0, 1.04, 0.010)):
+                    x0, x1 = xc + side * 0.003, xc + side * w * grow
+                    xm = (x0 + x1) / 2
+                    zF, zB = zf + fwd, zb + (zf - zb) * 0.30
+                    ring = [(xm, zF), (x1, zF - (zF - zB) * 0.30), (x1, zB + 0.004), (xm, zB), (x0, zB + 0.004), (x0, zF - (zF - zB) * 0.22)]
+                    verts += [(sign * px, yy, pz) for px, pz in ring]
+                flip = (side * sign) < 0
+                for k in range(6):
+                    a, b = at + k, at + (k + 1) % 6
+                    faces.append((a, a + 6, b + 6, b) if flip else (a, b, b + 6, a + 6))
+                # the toe's top is under the hair of the coronet; its sole is on the ground
+            for dx in (-0.016, 0.016):
+                cv, cf = cone((sign * (xc + dx), top + 0.030, zb + 0.004), (sign * (xc + dx * 1.2), top + 0.004, zb - 0.014), 0.009, m=5)
+                at = len(verts)
+                verts += [tuple(v) for v in cv]
+                faces += [tuple(i + at for i in f) for f in cf]
+            out.append(mk.obj('Claws_' + kind + sfx, verts, faces, getattr(A, 'HORN', CLAW), 'foot_' + kind + sfx))
+    return out
+
+
 # ---------------------------------------------------------------- fur
-def fur_rule(p, n, sheet):
-    """What grows at a place of the hide: (length m, lift deg, how thick it grows 0..1.5, the way it lies, how wide
-    a lock is for its length) or None. A summer coat: close and flat on the flanks, the back and the legs, a ruff
-    on the neck that runs out over the shoulders, hackles on the withers, breeches behind the thighs."""
-    x, y, z = abs(p[0]), p[1], p[2]
-    sx = 1.0 if p[0] >= 0 else -1.0
-    ss = rig.sstep
-    back = np.array((0.0, -0.2 - 0.5 * abs(n[0]), -1.0))
-    down = np.array((0.0, -1.0, -0.15))
-    if sheet == 3:
-        return None
-    if sheet == 1:
-        if y < 0.20:
-            return None
-        if y < 0.36:
-            # the forearm: only a short feather down its back
-            return (0.018, 10, 0.6, down, 0.9) if n[2] < -0.35 else None
-        if n[2] < -0.3:
-            return (0.030, 14, 0.9, down, 0.8)                           # behind the elbow
-        return (0.022, 7, 0.75, down * 0.7 + back * 0.3, 1.1)
-    if sheet == 2:
-        if y < 0.22:
-            return None
-        if y < 0.33:
-            return (0.018, 10, 0.5, down, 0.9) if n[2] < -0.35 else None
-        if n[2] < -0.3:
-            return (0.046, 18, 1.1, down * 0.8 + back * 0.2, 0.66)       # the breeches
-        return (0.024, 7, 0.75, down * 0.6 + back * 0.4, 1.1)
-    # the trunk, neck and head
-    if z > 0.705:
-        return None
-    if z > 0.565:
-        # the head: the cheek's ruff from under the ear to the jaw's corner
-        if y < 0.868 and x > 0.030 and z < 0.69:
-            return (0.040, 20, 1.2, np.array((sx * 0.35, -0.55, -1.0)), 0.62)
-        return None
-    if z > 0.395:
-        long = 0.060 + 0.018 * ss(0.80, 0.62, y)                         # the ruff, longest under the throat
-        return (float(long), 24, 1.3, np.array((0.0, -0.35 - 0.4 * abs(n[0]), -1.0)), 0.62)
-    if n[1] < -0.45:
-        return (0.032, 22, 0.7, np.array((0.0, -0.1, -1.0)), 0.8)        # the belly and the brisket
-    if z > 0.28 and n[2] > 0.25:
-        return (0.056, 22, 1.2, down, 0.62)                              # the breast
-    # the rest of him is one coat that changes by where it is: how much of the shoulder's ruff, of the hackles, of
-    # the back's guard hair and of the rump's is in it
-    ruff = ss(0.14, 0.32, z) * ss(0.42, 0.56, y)
-    hack = ss(0.69, 0.77, y) * ss(-0.02, 0.14, z)
-    top = ss(0.68, 0.77, y)
-    rump = ss(-0.20, -0.30, z)
-    long = max(ruff, hack)
-    L = max(0.026, 0.050 * ruff, 0.054 * hack, 0.034 * top, 0.036 * rump)
-    lift = 6 + 12 * long + 3 * top * (1 - long) + 5 * rump * (1 - long)
-    thick = 0.9 + 0.3 * long
-    wide = 1.15 - 0.5 * max(long, 0.5 * top, 0.6 * rump)
-    flow = back * (1 - 0.4 * rump) + down * (0.4 * rump + 0.5 * ruff * (1 - hack))
-    return (float(L), float(lift), float(thick), flow, float(wide))
-
-
 # a lock this long or longer is the full, shaggy lock; one half as long lies as close hair (a card's own mask says which)
 SHAGGY = 0.052
 
@@ -460,7 +459,8 @@ def sleek_of(L):
 def fur(mk, tail_obj, level='near'):
     """Cards of fur rooted over the hide and the tail. level: 'near' all of them, 'mid' a third of them and wider."""
     rng = np.random.default_rng(5)
-    cover, widen, two = dict(near=(float(os.environ.get('BEAST_FUR', '1.72')), 1.0, True), mid=(0.8, 1.6, False))[level]
+    cover, widen, two = dict(near=(float(os.environ.get('BEAST_FUR', getattr(A, 'FUR_COVER', 1.72))), 1.0, True), mid=(0.8 * getattr(A, 'FUR_COVER', 1.72) / 1.72, 1.6, False))[level]
+    bend = getattr(A, 'FUR_BEND', 0.05)
     tiles = FUR_COLS * FUR_ROWS
     verts, uvs, roots, faces, masks, norms = [], [], [], [], [], []
 
@@ -485,7 +485,7 @@ def fur(mk, tail_obj, level='near'):
         tu, tv = tile % FUR_COLS, tile // FUR_COLS
         flip = rng.random() < 0.5
         own = float(rng.random())
-        rows = 3 if (two and L > 0.05) else 2
+        rows = 3 if (two and L > bend) else 2
         at = len(verts)
         root = p + n * 0.003 - d * L * 0.12
         for r in range(rows):
@@ -517,13 +517,12 @@ def fur(mk, tail_obj, level='near'):
             c = poly.center
             pc, nc = np.array(G(c)), np.array(G(poly.normal))
             if kind == 'hide':
-                rule = fur_rule(pc, nc, int(sheet_of[fi]))
+                rule = C.fur_rule(pc, nc, int(sheet_of[fi]))
             else:
-                # the brush: longest two thirds of the way down it
                 k = int(np.argmin([np.linalg.norm(pc - q) for q in pts]))
                 t = k / (len(pts) - 1)
                 along = pts[min(k + 1, len(pts) - 1)] - pts[max(k - 1, 0)]
-                rule = (0.060 + 0.035 * math.sin(math.pi * min(1.0, t * 1.25)), 26, 1.5, along / np.linalg.norm(along) + np.array((0.0, -0.3, 0.0)), 0.62)
+                rule = C.brush(t, along / np.linalg.norm(along))
             if rule is None:
                 continue
             L, lift, thick, flow, wide = rule

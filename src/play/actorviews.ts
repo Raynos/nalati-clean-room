@@ -13,7 +13,7 @@ import { horseRig } from '../actors/horse-body.ts';
 import { HorseHerd } from '../actors/horse-herd.ts';
 import { Human, LOOKS, type HumanGear } from '../actors/humanoid.ts';
 import type { Figure } from '../actors/figure.ts';
-import { WOLF_COATS, loadBeastFiles, makeBeast, type BeastBody, type BeastFiles } from '../actors/beast-body.ts';
+import { BOAR_COATS, WOLF_COATS, loadBeastFiles, makeBeast, type BeastBody, type BeastFiles } from '../actors/beast-body.ts';
 import type { PeltCoat } from '../actors/pelt-material.ts';
 import { HumanAnimator, hasClip, type Stance } from '../actors/animator.ts';
 import { FIGHT_BODY, actorReaction, react } from '../game/fight-body.ts';
@@ -37,12 +37,13 @@ const BEASTS: Partial<Record<Archetype, BeastKind>> = {
  * not come or fails to load, is drawn as V1 drew it (QuadMesh).
  */
 function bodyFor(a: Actor): { file: string; coat: PeltCoat; scale: number } | null {
+  if (a.def.archetype === 'boar') return { file: 'boar', coat: BOAR_COATS[a.def.look] ?? BOAR_COATS.brown, scale: a.def.scale };
   if (a.def.archetype !== 'wolf') return null;
   // the yearling is its own body, smaller and lankier as it is built: it is not the grown wolf scaled down
   if (a.def.id === 'wolf_yearling') return { file: 'wolf-yearling', coat: WOLF_COATS.yearling, scale: 1 };
   return { file: 'wolf', coat: WOLF_COATS[a.def.look] ?? WOLF_COATS.grey, scale: a.def.scale };
 }
-const BODY_FILES = ['wolf', 'wolf-yearling'];
+const BODY_FILES = ['wolf', 'wolf-yearling', 'boar'];
 /** What a beast's body is shown doing, each 0..1 (rear -1..1), eased toward its pose. */
 interface BeastShow { alert: number; crouch: number; lie: number; rear: number; act: number; snarl: number; howl: number; dead: number }
 

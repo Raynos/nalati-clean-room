@@ -79,6 +79,8 @@ export interface BeastKind {
   lie?: { drop: number; fore: [number, number, number]; hind: [number, number, number]; neck: number[]; pitch: number };
   /** the stalk: how far the trunk comes down (m), how high the shoulder blades stand (m), the neck's turn */
   crouch?: { drop: number; blades: number; neck: number[] };
+  /** fallen on its side: how high its middle lies, m (none: a wolf's) */
+  fallen?: number;
 }
 
 export const SHEEP: BeastKind = {
@@ -121,6 +123,38 @@ export const WOLF: BeastKind = {
   earBack: 0.9,
   lie: { drop: 0.4, fore: [-0.95, 1.5, 1.52], hind: [1.05, -1.3, 1.5], neck: [0.5, 0.05, -0.3], pitch: 0 },
   crouch: { drop: 0.15, blades: 0.045, neck: [0.5, 0.05, -0.38] },
+};
+
+/** The boar: all fore end on short fine legs. He trots stiffly, gallops in short bounds with his tail straight up, and roots with his snout. */
+export const BOAR: BeastKind = {
+  name: 'boar',
+  gaits: [
+    { speed: 1.2, stride: 0.86, duty: 0.62, down: [0.25, 0.75, 0, 0.5], lift: 0.05, bounce: 0.006, beats: 2, flex: 0 },
+    { speed: 2.8, stride: 1.2, duty: 0.46, down: [0.5, 0, 0, 0.5], lift: 0.07, bounce: 0.014, beats: 2, flex: 0.02 },
+    { speed: 7.2, stride: 2.1, duty: 0.26, down: [0.58, 0.48, 0, 0.1], lift: 0.13, bounce: 0.045, beats: 1, flex: 0.14 },
+  ],
+  comfort: 0.12,
+  neck: ['neck1', 'neck2', 'head'],
+  tail: ['tail1', 'tail2', 'tail3', 'tail4'],
+  cannon: { follow: [0.85, 0.6], fold: [0.9, 0.55] },
+  graze: [0.42, 0.3, 0.28],
+  alert: [-0.2, -0.14, 0.1],
+  carry: [0.05, 0.04, 0],
+  glide: { share: 0.3, most: 0.08, sink: 0.05 },
+  tailRest: 0,
+  tailRun: 0.7,
+  earTurn: 0.3,
+  earBack: 0.5,
+  lie: { drop: 0.34, fore: [-0.95, 1.5, 1.52], hind: [0.98, -1.2, 1.45], neck: [0.3, 0.1, -0.1], pitch: 0 },
+  crouch: { drop: 0.07, blades: 0.02, neck: [0.34, 0.16, -0.1] },
+  fallen: 0.2,
+};
+
+/** The coats a boar wears, by an enemy's look. Dark bristle; the pale is the straw of its tips and the grizzle of the jowls. */
+export const BOAR_COATS: Record<string, PeltCoat> = {
+  brown: { coat: 0x5b4a3b, points: 0x1d1714, white: 0x9c8f78, warm: 0x7b5a3d },
+  black: { coat: 0x39353a, points: 0x100f10, white: 0x7d7872, warm: 0x4d4038 },
+  moss: { coat: 0x565640, points: 0x1c1e14, white: 0x9a9a78, warm: 0x6b6a3c },
 };
 
 /** The coats a wolf wears, by an enemy's look (src/game/data/enemies.ts). Quiet colours: the light makes them rich. */
@@ -499,7 +533,7 @@ export class BeastBody extends SkinBody {
     // fallen: over on its side (which, by its seed), its trunk down on the ground
     const side = this.seed % 0.2 < 0.1 ? 1 : -1;
     const fall = dead * dead * (3 - 2 * dead);
-    root.position.set(rr.x, mix(rr.y - drop + bounce, DEAD.y * (K.size ?? 1), fall), rr.z + act * 0.07 * (K.size ?? 1));
+    root.position.set(rr.x, mix(rr.y - drop + bounce, (K.fallen ?? DEAD.y) * (K.size ?? 1), fall), rr.z + act * 0.07 * (K.size ?? 1));
     // gathering to spring the haunches sink and the forehand comes up; a leap or a howl rears him
     root.rotation.set(graze * 0.05 + gather * 0.25 + lie * (K.lie?.pitch ?? 0) - sink * 0.15 - rise * 0.85, 0, lean + side * fall * DEAD.roll, 'YXZ');
     const bend = clamp(this.turn * 0.12, -0.25, 0.25);
@@ -746,7 +780,7 @@ function sized(K: BeastKind, name: string, s: number): BeastKind {
     glide: K.glide && { share: K.glide.share, most: K.glide.most * s, sink: K.glide.sink * s },
   };
 }
-const KINDS: Record<string, BeastKind> = { sheep: SHEEP, wolf: WOLF, 'wolf-yearling': sized(WOLF, 'wolf-yearling', 0.86) };
+const KINDS: Record<string, BeastKind> = { sheep: SHEEP, wolf: WOLF, 'wolf-yearling': sized(WOLF, 'wolf-yearling', 0.86), boar: BOAR };
 
 /** The kind a body's file is of, by the file's name. */
 export function beastKind(name: string): BeastKind {

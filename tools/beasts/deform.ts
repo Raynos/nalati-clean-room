@@ -4,7 +4,7 @@
 // each vertex of the hide skinned as the shader skins it, and every edge of
 // the hide measured against its length at rest.
 //
-//   node tools/beasts/deform.ts [wolf wolf-yearling] [--worst]
+//   node tools/beasts/deform.ts [wolf wolf-yearling boar] [--worst]
 //
 // A hide stretches and folds at its joints, so the limits are loose, and they
 // are the first pass's own (they hold what it reached, so a later change to
@@ -26,7 +26,8 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const args = process.argv.slice(2);
 const names = args.filter((a) => !a.startsWith('--'));
 const WORST = args.includes('--worst');
-// (LONGER is the run's: the web of the flank before the stifle is drawn out 8 cm as the hind leg goes back at full stretch)
+// (LONGER is the run's: the web of the flank before the stifle is drawn out 8 cm as the hind leg goes back at full
+// stretch. It is a wolf's, 0.8 m at the withers: a taller beast is allowed as much more as it is taller.)
 const STRETCH = 1.5, SQUASH = 0.38, LONGER = 0.085;
 
 /** what the game shows of a beast: what it is asked for, how fast it goes, how long it is played before it is measured, and for how long */
@@ -52,9 +53,10 @@ function read(name: string): BeastFiles {
 }
 
 let bad = 0;
-for (const name of names.length ? names : ['wolf', 'wolf-yearling']) {
+for (const name of names.length ? names : ['wolf', 'wolf-yearling', 'boar']) {
   const files = read(name);
   const glb = files.file.glb;
+  const longest = LONGER * Math.max(1, (Number(files.file.extras.marks?.height) || 0.8) / 0.8);
   const n = glb.position.length / 3;
   // the hide's edges (mask alpha 1), once each
   const edges: number[] = [];
@@ -110,7 +112,7 @@ for (const name of names.length ? names : ['wolf', 'wolf-yearling']) {
     }
     ratios.sort((a, b) => a - b);
     const hi = ratios[Math.floor(ratios.length * 0.99)], lo = ratios[Math.floor(ratios.length * 0.01)];
-    const ok = hi <= STRETCH && lo >= SQUASH && longer <= LONGER;
+    const ok = hi <= STRETCH && lo >= SQUASH && longer <= longest;
     if (!ok) bad++;
     console.log(`${ok ? 'ok  ' : 'FAIL'} ${show.padEnd(9)} a hundredth of the hide's edges past ${hi.toFixed(2)} and under ${lo.toFixed(2)} of their rest; the worst ${most.toFixed(2)} and ${least.toFixed(2)}, none more than ${(longer * 1000).toFixed(0)} mm longer`);
     if (WORST || !ok) {

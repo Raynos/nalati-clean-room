@@ -8,7 +8,7 @@
 //     places (the game's animator moves the body by them);
 //   - one of the valley's people (src/play/people.ts, BODY_OF) has no body, or
 //     theirs is not as the two lines above say, or cannot be walked;
-//   - the sheep or the wolf, moved over level ground at a stand, a walk and a
+//   - the sheep, the wolf or the boar, moved over level ground at a stand, a walk and a
 //     run, leaves a planted foot off the ground or a leg short of its
 //     footfall; or the wolf lying is not down in the grass;
 //   - a person walked, then put in a saddle, has a number that is not a
@@ -27,7 +27,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as THREE from 'three';
-import { BeastBody, SHEEP, WOLF } from '../src/actors/beast-body.ts';
+import { BeastBody, BOAR, SHEEP, WOLF } from '../src/actors/beast-body.ts';
 import { GAIT_TABLE, Gait } from '../src/actors/gait.ts';
 import { HorseBody } from '../src/actors/horse-body.ts';
 import { Figure, STAND_HANDS, type Mount } from '../src/actors/figure.ts';
@@ -62,8 +62,8 @@ const finite = (body: { bones: THREE.Bone[] }, what: string): void => {
 };
 const dt = 1 / 60;
 
-// ---- the sheep and the wolf
-for (const [name, kind, speeds] of [['sheep', SHEEP, [0, 0.9, 5]], ['wolf', WOLF, [0, 1.3, 8]]] as const) {
+// ---- the sheep, the wolf and the boar
+for (const [name, kind, speeds] of [['sheep', SHEEP, [0, 0.9, 5]], ['wolf', WOLF, [0, 1.3, 8]], ['boar', BOAR, [0, 1.2, 7]]] as const) {
   const file = read(name);
   const said: string[] = [];
   for (const speed of speeds) {

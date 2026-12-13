@@ -105,3 +105,74 @@ def coat(P, Nrm, part, have, kit):
     lie = np.where(jaw, 0.4, lie)
     z0 = np.zeros(y.shape)
     return (np.where(have, dark, z0), np.where(have, pale, z0), np.where(have, warm, z0), np.where(have, tone, 0.5), np.where(have, lie, z0))
+
+
+# ---------------------------------------------------------------- the fur (parts.py lays the cards by this)
+def _ss(a, b, v):
+    t = min(1.0, max(0.0, (v - a) / (b - a)))
+    return t * t * (3 - 2 * t)
+
+
+def fur_rule(p, n, sheet):
+    """What grows at a place of the hide: (length m, lift deg, how thick it grows 0..1.5, the way it lies, how wide
+    a lock is for its length) or None. A summer coat: close and flat on the flanks, the back and the legs, a ruff
+    on the neck that runs out over the shoulders, hackles on the withers, breeches behind the thighs."""
+    x, y, z = abs(p[0]), p[1], p[2]
+    sx = 1.0 if p[0] >= 0 else -1.0
+    ss = _ss
+    back = np.array((0.0, -0.2 - 0.5 * abs(n[0]), -1.0))
+    down = np.array((0.0, -1.0, -0.15))
+    if sheet == 3:
+        return None
+    if sheet == 1:
+        if y < 0.20:
+            return None
+        if y < 0.36:
+            # the forearm: only a short feather down its back
+            return (0.018, 10, 0.6, down, 0.9) if n[2] < -0.35 else None
+        if n[2] < -0.3:
+            return (0.030, 14, 0.9, down, 0.8)                           # behind the elbow
+        return (0.022, 7, 0.75, down * 0.7 + back * 0.3, 1.1)
+    if sheet == 2:
+        if y < 0.22:
+            return None
+        if y < 0.33:
+            return (0.018, 10, 0.5, down, 0.9) if n[2] < -0.35 else None
+        if n[2] < -0.3:
+            return (0.046, 18, 1.1, down * 0.8 + back * 0.2, 0.66)       # the breeches
+        return (0.024, 7, 0.75, down * 0.6 + back * 0.4, 1.1)
+    # the trunk, neck and head
+    if z > 0.705:
+        return None
+    if z > 0.565:
+        # the head: the cheek's ruff from under the ear to the jaw's corner
+        if y < 0.868 and x > 0.030 and z < 0.69:
+            return (0.040, 20, 1.2, np.array((sx * 0.35, -0.55, -1.0)), 0.62)
+        return None
+    if z > 0.395:
+        long = 0.060 + 0.018 * ss(0.80, 0.62, y)                         # the ruff, longest under the throat
+        return (float(long), 24, 1.3, np.array((0.0, -0.35 - 0.4 * abs(n[0]), -1.0)), 0.62)
+    if n[1] < -0.45:
+        return (0.032, 22, 0.7, np.array((0.0, -0.1, -1.0)), 0.8)        # the belly and the brisket
+    if z > 0.28 and n[2] > 0.25:
+        return (0.056, 22, 1.2, down, 0.62)                              # the breast
+    # the rest of him is one coat that changes by where it is: how much of the shoulder's ruff, of the hackles, of
+    # the back's guard hair and of the rump's is in it
+    ruff = ss(0.14, 0.32, z) * ss(0.42, 0.56, y)
+    hack = ss(0.69, 0.77, y) * ss(-0.02, 0.14, z)
+    top = ss(0.68, 0.77, y)
+    rump = ss(-0.20, -0.30, z)
+    long = max(ruff, hack)
+    L = max(0.026, 0.050 * ruff, 0.054 * hack, 0.034 * top, 0.036 * rump)
+    lift = 6 + 12 * long + 3 * top * (1 - long) + 5 * rump * (1 - long)
+    thick = 0.9 + 0.3 * long
+    wide = 1.15 - 0.5 * max(long, 0.5 * top, 0.6 * rump)
+    flow = back * (1 - 0.4 * rump) + down * (0.4 * rump + 0.5 * ruff * (1 - hack))
+    return (float(L), float(lift), float(thick), flow, float(wide))
+
+
+def brush(t, along):
+    """The tail's brush at t down it (0 its root, 1 its tip), `along` the way the tail runs there: longest two thirds
+    of the way down."""
+    import math
+    return (0.060 + 0.035 * math.sin(math.pi * min(1.0, t * 1.25)), 26, 1.5, along + np.array((0.0, -0.3, 0.0)), 0.62)

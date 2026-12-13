@@ -10,7 +10,8 @@
 // howl, stalk, sleep, dead, run. --bearing: degrees round from its nose the lens stands, or `sun`: looking into the
 // sun over it. --at: x, z, heading (the place it stands by default has the noon sun over the lens's shoulder and the
 // rider behind the lens: a beast between the lens and the rider is opened up by the game, as any body is).
-// --lens: for each row its distance, the lens's height and the height it looks at, m.
+// --lens: for each row its distance, the lens's height and the height it looks at, m, and (for a beast too long for
+// the frame at 2 m) that row's own field of view.
 //
 // The game is not built here: build it into a folder of your own first (pnpm exec vite build --outDir <dir>).
 import { execFileSync } from 'node:child_process';
@@ -85,10 +86,10 @@ try {
     }
     say(`bodies here: ${ready.join(', ') || 'none'}`);
     const shots = [];
-    for (const [d, eye, at] of LENS) {
+    for (const [d, eye, at, fov] of LENS) {
       for (const show of WANT) {
         const [pose, through, speed, lead] = showOf(show);
-        await page.ev(`(BEASTSHOT.put(${JSON.stringify(BEASTS[NAME])}, ${AX}, ${AZ}, ${AYAW}), BEASTSHOT.show('idle', 0, 0), WALKCLIP.aim = () => { BEASTSHOT.tick(); BEASTSHOT.aim(${d}, ${eye}, ${BEARING}, ${FOV}, ${at} * BEASTSHOT.a.def.scale); }, WALKCLIP.step(20))`, 60000);
+        await page.ev(`(BEASTSHOT.put(${JSON.stringify(BEASTS[NAME])}, ${AX}, ${AZ}, ${AYAW}), BEASTSHOT.show('idle', 0, 0), WALKCLIP.aim = () => { BEASTSHOT.tick(); BEASTSHOT.aim(${d}, ${eye}, ${BEARING}, ${fov || FOV}, ${at} * BEASTSHOT.a.def.scale); }, WALKCLIP.step(20))`, 60000);
         await page.ev(`(BEASTSHOT.show('${pose}', ${through}, ${speed}, ${show !== 'dead'}), WALKCLIP.step(${lead}))`, 60000);
         // --pre <expression>: something done to the page before the picture, for whoever is finding a fault
         if (opt('pre')) await page.ev(`((${opt('pre')}), WALKCLIP.step(3))`, 60000);
