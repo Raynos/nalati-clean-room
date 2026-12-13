@@ -4,6 +4,8 @@
 //   occlusion  how shut in each point is, from the depth round it: at half the scene's size, a few taps round each
 //              point (the Alchemy form), then a blur across and down that stops at depth edges
 //   shafts     the bright sky round the sun, smeared away from the sun's place on the screen: at quarter size
+//   soft       the scene blurred, at quarter size, for the final pass to lay over what is out of focus. Made only
+//              while the engine's depth of field is on, by the bloom's own downsample: no program of its own
 //
 // The engine owns the scene target, its depth texture and the final pass; this file owns the small targets and the
 // three programs. Each level names its tap counts (Quality.ao, Quality.shafts): 0 leaves a pass out altogether.
@@ -49,6 +51,10 @@ export class PostStack {
   shafts: THREE.Texture;
   /** How strong the shafts are this frame: 0 with the sun behind the lens or down. */
   shaftK = 0;
+  private softRT: THREE.WebGLRenderTarget | null = null;
+  private softRT2: THREE.WebGLRenderTarget | null = null;
+  /** The scene blurred, for what is out of focus (null until `soften` has run at this size). */
+  soft: THREE.Texture | null = null;
 
   /** `aoTaps`, `shaftTaps`: the level's tap counts (Quality.ao, Quality.shafts); 0 leaves the pass out. */
   constructor(aoTaps: number, shaftTaps: number) {
@@ -159,8 +165,33 @@ export class PostStack {
     }
   }
 
+  /**
+   * The scene blurred at quarter size, for the depth of field. `down` is the bloom's downsample into a target (the
+   * engine's). The two targets are made the first time this runs at a size: a game that never pulls focus never
+   * holds them.
+   */
+  soften(down: (src: THREE.Texture, target: THREE.WebGLRenderTarget) => void, scene: THREE.WebGLRenderTarget): void {
+    if (!this.softRT || !this.softRT2) {
+      const make = (tw: number, th: number): THREE.WebGLRenderTarget => {
+        const rt = new THREE.WebGLRenderTarget(Math.max(2, tw), Math.max(2, th), { type: THREE.HalfFloatType, format: THREE.RGBAFormat, depthBuffer: false });
+        rt.texture.minFilter = THREE.LinearFilter;
+        rt.texture.magFilter = THREE.LinearFilter;
+        return rt;
+      };
+      this.softRT = make(scene.width >> 1, scene.height >> 1);
+      this.softRT2 = make(scene.width >> 2, scene.height >> 2);
+    }
+    down(scene.texture, this.softRT);
+    down(this.softRT.texture, this.softRT2);
+    this.soft = this.softRT2.texture;
+  }
+
   /** Make the small targets for a scene target w by h. */
   resize(w: number, h: number): void {
+    this.softRT?.dispose();
+    this.softRT2?.dispose();
+    this.softRT = this.softRT2 = null;
+    this.soft = null;
     this.aoRT?.dispose();
     this.aoRT2?.dispose();
     this.shaftRT?.dispose();
@@ -229,6 +260,8 @@ export class PostStack {
     this.aoRT?.dispose();
     this.aoRT2?.dispose();
     this.shaftRT?.dispose();
+    this.softRT?.dispose();
+    this.softRT2?.dispose();
     this.matAO?.dispose();
     this.matBlur?.dispose();
     this.matShaft?.dispose();

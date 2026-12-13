@@ -182,6 +182,10 @@ export class Engine {
     focus: 0,
     /** Chromatic punch on heavy impacts 0..1. */
     punch: 0,
+    /** Depth of field 0..1: how soft what is out of focus is drawn (a talk, a vista). 0 in ordinary play. */
+    dof: 0,
+    /** The distance held sharp, metres: soft from twice it outward, and nearer than half of it. */
+    dofFocus: 12,
   };
 
   // frame timing
@@ -283,6 +287,9 @@ export class Engine {
         tShafts: { value: null },
         uShaft: { value: new THREE.Color(0, 0, 0) },
         uLook: { value: new THREE.Vector3(1, 0.9, 1.1) },
+        tDepth: { value: null },
+        tSoft: { value: null },
+        uDof: { value: new THREE.Vector4(0, 12, 0.1, 1000) },
       },
       vertexShader: FS_VERT,
       fragmentShader: /* glsl */ `
@@ -293,6 +300,8 @@ export class Engine {
         uniform float uFxaa;
         uniform sampler2D tAO; uniform sampler2D tShafts;
         uniform vec3 uShaft;   // the shafts' colour and strength
+        uniform sampler2D tDepth; uniform sampler2D tSoft;
+        uniform vec4 uDof;     // depth of field: its strength, the distance held sharp, the lens's near and far
         uniform vec3 uLook;    // 1 the post stack's look (0 the old final pass), occlusion's strength, contrast about mid-grey
         // the phone's edges, smoothed after the picture instead of by sampling it (its scene target has no
         // multisampling: 95 MB less on the graphics side, docs/FEEL.md): FXAA's plain form, nine taps
@@ -348,6 +357,13 @@ export class Engine {
             col.r = texture2D(tScene, uv + o).r;
             col.b = texture2D(tScene, uv - o).b;
           }
+          if (uDof.x > 0.001) {
+            // out of focus: the scene's soft copy laid over what is well beyond the distance held sharp, and over
+            // what is close against the lens
+            float z = uDof.z * uDof.w / (uDof.w - texture2D(tDepth, uv).x * (uDof.w - uDof.z));
+            float soft = max(smoothstep(uDof.y * 2.0, uDof.y * 9.0, z), 1.0 - smoothstep(uDof.y * 0.12, uDof.y * 0.5, z));
+            col = mix(col, texture2D(tSoft, uv).rgb, soft * uDof.x);
+          }
           if (uLook.x > 0.5) {
             // what is shut in is darker. Shade takes all of it, a bright lit face a little over half
             float lit = dot(col, vec3(0.2126, 0.7152, 0.0722));
@@ -401,6 +417,12 @@ export class Engine {
 
     this.post = this.makePost();
     (this.matFinal.uniforms.uLook.value as THREE.Vector3).x = this.oldPost ? 0 : 1;
+    // `?dof=<strength>,<metres held sharp>` holds the depth of field on, for a board (the game sets fx.dof itself)
+    const dofAsk = (new URLSearchParams(location.search).get('dof') ?? '').split(',').map(Number);
+    if (dofAsk[0] > 0) {
+      this.fx.dof = Math.min(1, dofAsk[0]);
+      if (dofAsk[1] > 0) this.fx.dofFocus = dofAsk[1];
+    }
 
     this.buildShadow();
     this.resize();
@@ -609,6 +631,17 @@ export class Engine {
     // what is worked out from the scene's depth: occlusion and the sun's shafts
     this.post.render((mat, target) => this.blit(mat, target), this.sceneRT, this.camera, G.uSunDir.value);
 
+    // the scene's soft copy, only while something is out of focus
+    const dof = this.sceneRT.depthTexture ? this.fx.dof : 0;
+    if (dof > 0.001) {
+      this.post.soften((src, rt) => {
+        this.matDown.uniforms.tMap.value = src;
+        (this.matDown.uniforms.uTexel.value as THREE.Vector2).set(1 / rt.width, 1 / rt.height);
+        this.matDown.uniforms.uThreshold.value = 0;
+        this.blit(this.matDown, rt);
+      }, this.sceneRT);
+    }
+
     // bloom: threshold + down, then tent-filtered up
     const levels = this.bloomRTs.length;
     let src: THREE.Texture = this.sceneRT.texture;
@@ -640,6 +673,9 @@ export class Engine {
     u.uFocus.value = this.fx.focus;
     u.uPunch.value = this.fx.punch;
     u.tAO.value = this.post.ao;
+    u.tDepth.value = this.sceneRT.depthTexture;
+    u.tSoft.value = this.post.soft;
+    (u.uDof.value as THREE.Vector4).set(this.post.soft ? dof : 0, Math.max(0.5, this.fx.dofFocus), this.camera.near, this.camera.far);
     u.tShafts.value = this.post.shafts;
     (u.uShaft.value as THREE.Color).copy(G.uSunColor.value).multiplyScalar(0.45 * this.post.shaftK);
     this.blit(this.matFinal, null);
