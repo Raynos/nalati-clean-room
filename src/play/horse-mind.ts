@@ -70,6 +70,9 @@ export const MIND = {
   repath: 2,
   /** the search for his way, this long of it a frame at most, ms (a far call round a crag takes tens of ms in all) */
   searchMs: 3,
+  /** over 0, in place of searchMs: this many slices of the search a frame (horse-path.ts's SLICE), whatever the clock.
+   * The tests set it, so the way he finds does not hang on how busy the machine is */
+  searchSlices: 0,
   /** how hard he slows for a corner ahead, m/s2 */
   brake: 6,
   /** water at his muzzle where he drinks: deep enough to drink (and he drinks from deep water at a bank), m */
@@ -334,7 +337,7 @@ export class HorseMind {
         }
         // the search, a few ms of it a frame (a far call round a crag is too much for one frame on a phone); he sets
         // off along the best way it has so far, and takes the better one when it has it
-        for (const t0 = performance.now(); this.seeking && performance.now() - t0 < MIND.searchMs;) {
+        for (let n = 0, t0 = performance.now(); this.seeking && (MIND.searchSlices > 0 ? n < MIND.searchSlices : performance.now() - t0 < MIND.searchMs); n++) {
           const r = this.seeking.next();
           if (r.done) this.seeking = null;
           if (r.value) this.takeWay(r.value);

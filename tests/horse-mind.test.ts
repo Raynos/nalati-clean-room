@@ -29,6 +29,9 @@ import { buildWorld, done, test } from './world-fixture.ts';
 const W = await buildWorld('high');
 const engine = { quality: QUALITIES.high, castShadow() {}, scene: { add() {}, remove() {} } } as any;
 const DT = 1 / 60;
+// the search for his way runs so many slices a frame, not so many ms: what he finds, and when, is the same however
+// busy the machine is
+MIND.searchSlices = 30;
 horseFromDisk();
 const fall = buildWater(W.zone).fallFoot;
 const G = senseGround(W.physics, { ground: W.ground, wade: W.water, fallFoot: fall });
