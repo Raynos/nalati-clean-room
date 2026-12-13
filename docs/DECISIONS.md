@@ -1520,3 +1520,10 @@ line once written. Approaches are named here before their first try.
   to the ground's fragment is the first place to look. The quiet
   flags are out of the build (3972987). The lane reports to the lead
   here, as asked, before a round 8.
+- 2026-12-13 · 2.10 · The corner's look loop is closed at round 7, at
+  the lead's word for the 24-hour push: its returns were down to 0, 4
+  and 2 items a round, though the book's clock had not stopped.
+  docs/look/corner-loop/r7/board.jpg is the corner's last board, and
+  the 22 items of r7/GAPS.md stay listed there for later. There is no
+  round 8. The look lane goes on to the hand's frame cost, then 4.8a
+  across the valley, then 4.8's places at two rounds each.
