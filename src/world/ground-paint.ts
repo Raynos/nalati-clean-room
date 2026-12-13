@@ -411,7 +411,12 @@ vec3 handGround(vec2 xz, float y, vec3 N, float dist, float rnd, out float wrap,
   // floor as dark as a blade's root (the blades' root occlusion, about 0.22); past them the canopy itself. Where the
   // grass was trodden it lies flat and shows its side to the sky
   vec3 loam = earthCol(mot, sM.g, hex(46., 38., 29.), hex(70., 56., 40.), hex(88., 66., 42.));
-  vec3 col = grass * mix(vec3(0.2, 0.28, 0.24), vec3(1.0), max(far, pressK * 0.8));
+  // (ground cover pass 1: between the fans the floor is a short turf, not a dark smooth paint: fine dabs of the
+  // grass's own green, lit ones and shaded ones a finger apart, a little yellower where the turf is thin)
+  float turfN = texture2D(uNoiseTex, xz * 2.3 + sF.rg * 0.4).r * 0.6 + texture2D(uNoiseTex, xz * 0.61 + 0.27).g * 0.4;
+  float turfK = smoothstep(0.3, 0.72, turfN) * (1.0 - smoothstep(9.0, 26.0, dist));
+  vec3 floorK = mix(vec3(0.24, 0.32, 0.26), vec3(0.62, 0.7, 0.46), turfK);
+  vec3 col = grass * mix(floorK, vec3(1.0), max(far, pressK * 0.8));
   sward = (1.0 - max(far, pressK * 0.8));
   col = mix(col, loam, 0.2 * (1.0 - far) * (1.0 - pressK) * smoothstep(0.2, 0.8, sF.r + (sM.g - 0.5) * 0.4));
   // flowers in drifts: flat patches

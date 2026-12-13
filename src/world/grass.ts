@@ -171,7 +171,7 @@ const G_VERT = on(/* glsl */ `
       fc = mix(fc, hex(78., 116., 214.), step(0.72, sp));          // gentian blue
       fc = mix(fc, hex(204., 108., 164.), step(0.86, sp));         // lousewort pink
       float fH = hgt * 1.08 + 0.04;
-      float hw = (0.026 + r2 * 0.022) * mix(1.0, 1.5, step(0.62, sp) * step(sp, 0.72)) * (1.0 + dist * 0.028) * step(0.001, vis);
+      float hw = (0.017 + r2 * 0.015) * mix(1.0, 1.5, step(0.62, sp) * step(sp, 0.72)) * (1.0 + dist * 0.028) * step(0.001, vis);
       vec3 topP = root + vec3(bend.x, 0.0, bend.y) * fH * 0.4 + vec3(0.0, fH * (1.0 - 0.15 * min(blen * blen, 1.0)) + hw, 0.0);
       p = mix(root, topP, aVert.y) + vec3(right.x, 0.0, right.y) * side * hw;
       vWorld = p;
@@ -571,8 +571,8 @@ interface Ring {
  * drift. The phone takes the tier's share of each (Quality.grass).
  */
 const GRASS_LODS: Lod[] = [
-  { tile: 4, density: 150, segs: 4, width: 0.012, fadeIn: [-2, -1], fadeOut: [7, 11], flowers: 7, clump: [8, 14], spread: 0.15 },
-  { tile: 10, span: 6, density: 22, segs: 2, width: 0.03, fadeIn: [6, 10.5], fadeOut: [44, 60], flowers: 2.2, clump: [5, 9], spread: 0.22 },
+  { tile: 4, density: 150, segs: 4, width: 0.012, fadeIn: [-2, -1], fadeOut: [7, 11], flowers: 12, clump: [6, 10], spread: 0.19 },
+  { tile: 10, span: 6, density: 22, segs: 2, width: 0.03, fadeIn: [6, 10.5], fadeOut: [44, 60], flowers: 3.8, clump: [5, 9], spread: 0.22 },
 ];
 
 export class Grass {
