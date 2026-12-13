@@ -4485,3 +4485,13 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
     seat up 5 cm, the trunk 0.42 rad forward, the head up.
   - Not done: the gallop's withers are 3.7 cm past the 8 cm aim; the
     raider's mounted horse still bucks (rear -0.3) when hit.
+- 2026-12-13 · graphics lane · The Naiman's dress, pass 1 (5.6; d3bd285).
+  - The second kokpar side has a look of its own, 'naiman': the
+    kokpar rider's body in its ochre cloth (rider_ochre), on dark bay
+    and black horses. Before, they were the hooded black raiders' set.
+  - src/play/riding.ts line "k.view.look" names it for the barging
+    side (the mechanics lane's file; one word changed, tests pass).
+  - Board: docs/look/zone/naiman1/board.jpg. The board's third horse
+    is the liver chestnut tried first; it is black in the commit.
+  - Not done: the four are one body and one face; the shoulder's bump
+    and the stagger; the snatch's reach from the saddle.
