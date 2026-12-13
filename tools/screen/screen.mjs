@@ -240,12 +240,13 @@ function boards(out) {
     if (!stills.length) continue;
     const base = v.split('-')[0];
     const cw = base === 'p' ? 360 : 640;
-    const what = VIEW_NAMES[base] + (v.endsWith('-safe') ? `, an iPhone's insets (${Object.entries(SAFE[base]).filter(([, n]) => n).map(([s, n]) => s + ' ' + n).join(', ')})` : '');
+    // a portrait cell is narrow: its safe-area caption says only that the insets are on (the row's numbers are in the title's line below)
+    const what = VIEW_NAMES[base] + (v.endsWith('-safe') ? (base === 'p' ? ', insets' : `, an iPhone's insets (${Object.entries(SAFE[base]).filter(([, n]) => n).map(([s, n]) => s + ' ' + n).join(', ')})`) : '');
     rows.push(row(stills.map(([s, f]) => cell(f, `${s} · ${what}`, cw, tmp, k++)), 'r' + v));
   }
   const file = join(out, 'board.jpg');
   magick(...rows, '-background', BG, '-gravity', 'center', '-smush', '16', '-bordercolor', BG, '-border', '18', '-gravity', 'north', '-splice', '0x44', '-fill', '#ffffff',
-    ...label(25, '+0+12', 'Nalati screens, brass: loading, title, the open ride, one fight; portrait, landscape, desktop'), '-quality', '88', file);
+    ...label(25, '+0+12', "Nalati screens, brass: loading, title, the open ride, one fight; portrait, landscape, desktop; then an iPhone 16 Pro's insets (upright: top 62, bottom 34)"), '-quality', '88', file);
   rmSync(tmp, { recursive: true, force: true });
   return [relative(ROOT, file)];
 }
