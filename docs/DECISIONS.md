@@ -3212,3 +3212,33 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
     - The thirteen people of the camp are not in the chat.
     - No line says what the eagle, the board or the kokpar did.
     - Not seen in the browser.
+- 2026-12-13 · 4.8a · The valley's light, pass 1 (baa254d, 94c09d5).
+  Board: docs/look/zone/light-pass1 (hero.jpg looks toward the light).
+  - The bar is Jake's: stylized realism, a warm key and a cool shade,
+    air in layers, clouds as masses. Judged against real photographs
+    and the reference frames' approach; never against a painting.
+  - The stopped look lane's palette patch is taken and carried on. No
+    violet in the land's shade or in the air: a blue-grey haze, an
+    olive bounce from the ground, a three-stop sky. The evening's key
+    is gold (0xffb468 at 3.6) and the evening is exposed 1.18.
+  - Clouds are two kinds. The deck over the valley is the old sheet,
+    drawn only where the eye looks up. Low in the sky stand banks,
+    laid on the sky by bearing and height, their billows lit from the
+    sun's side. A marched slab was tried first and dropped: at twelve
+    steps it was grain and curtains, and more steps cost a phone too
+    much.
+  - A clear day's cover is a third of the sky, not half. One function
+    (cloudThreshold) turns the weather's cover for the sky and for the
+    ground's cloud shadows, so they still agree.
+  - The hand's hard step between two grounds is a blend (HQ, 0.09 of
+    the value's range). The far land read as cut shapes of flat paint;
+    it is lit ground now. A far drift of flowers is a tint.
+  - Shafts: each ray opens into a fan, so a trunk's edge is soft; they
+    are up to 2.2 times stronger with the sun low.
+  - Cost: nothing new is drawn, fetched or compiled. The sky reads its
+    one cloud map up to 20 times a pixel where a bank is, 6 elsewhere.
+    Phone tier at the zone's cameras: 176 draws and 1,333k triangles
+    at most.
+  - Not done: clouds that lie in the hollows, moss, the far ground's
+    detail, the ranges' facets, noon's flat sheets overhead. A real
+    phone's frame is not measured.
