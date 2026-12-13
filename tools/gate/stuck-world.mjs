@@ -7,8 +7,10 @@
 // game does it: the same KinematicCharacterController, capsules, speeds, gravity, steps and slopes,
 // and mounted, the same Steed.drive, brink sense, look ahead, slide and wedge-and-thread through trees.
 // The horse's body is the rider's capsule enlarged, as V1 has it, with the chest and croup order 2.1e
-// gave it (src/core/physics.ts, src/actors/player.ts).
+// gave it (src/core/physics.ts, src/actors/player.ts). Where the tree's steed wears the body of
+// public/horse/ (order 2.7), its files are read from that tree's disk, as the game fetches them.
 
+import { existsSync, readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { join } from 'node:path';
 
@@ -35,6 +37,22 @@ function stubEngine(Q, tier) {
 }
 
 /**
+ * A tree whose steed wears the finished body (order 2.7 on) will not make a Steed until the body's
+ * three files are read. The game fetches them from its page; here they are read from the same tree's
+ * public/horse/ and handed over as the game's loader hands them. A tree from before that body (the
+ * control) has no such module, and nothing is read.
+ */
+async function horseFromDisk(src) {
+  if (!existsSync(join(src, 'actors/horse-body.ts'))) return;
+  const mod = (p) => import(pathToFileURL(join(src, p)).href);
+  const [{ HORSE_FILES, useHorseFiles }, { parseHorseGlb }] = await Promise.all([mod('actors/horse-body.ts'), mod('actors/horse-glb.ts')]);
+  useHorseFiles(HORSE_FILES.map((name) => {
+    const bytes = readFileSync(join(src, '..', 'public', 'horse', name));
+    return parseHorseGlb(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength));
+  }));
+}
+
+/**
  * Build the game's world from `src` (the folder holding core/, world/, play/, actors/) the way
  * game.ts and tests/world-fixture.ts do. Every prop collider is tagged with the Props method (and
  * line) that made it, so a trap can say what it is next to.
@@ -50,6 +68,7 @@ export async function buildWorld(src, tier = 'high') {
   const zone = layout.getZone();
   const engine = stubEngine(QUALITIES, tier);
   const flora = new Flora(zone, engine);
+  await horseFromDisk(src);
 
   // name each prop collider by the Props method that pushed it (read from the call stack)
   const proto = Props.prototype;
