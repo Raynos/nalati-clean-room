@@ -1574,3 +1574,27 @@ line once written. Approaches are named here before their first try.
   the wolf's for a wolf, a new "blow" twin, a curved blade, for any
   other. The ground warning's depth pull is 2.4 m, not 0.9, so grass
   taller than a saddle does not bury it.
+- 2026-12-13 · 7.2 · The horse is the one built in Blender by script
+  (tools/horse/room/, rounds 0 to 5 of its own room:
+  docs/look/horse/ROUNDS.md): 13,915, 3,945 and 865 triangles, with
+  two textures of his skin (relief; tone, shade, dark skin and the
+  hair's cut-out). Horse A's builder stays in the tree, unused. The
+  board of him ridden is docs/look/horse/in-game.jpg.
+- 2026-12-13 · 7.2 · His files carry 58 bones: the skeleton's 45,
+  then 13 helpers, one at each leg joint from the elbow and the
+  stifle down and one at the poll. A helper stands at its joint and
+  takes half its turn; the rule rides in the file and horse-body.ts
+  poses them last, after the idle pose. On the game's walk 9 of 36
+  regions of the deformation check are within their limits and none
+  pops (Horse A: 10 of 45): the shoulder, the hip and the stifle
+  still slide more than weights can hold. Sliding helpers there are
+  the next step, not built.
+- 2026-12-13 · 7.12 · Blender cannot run in a test, so the horse's
+  test no longer rebuilds the files: the build records each file's
+  sha256 in tools/horse/room/files.json and the test holds
+  public/horse/ to that record.
+- 2026-12-13 · 7.2 · The long hair lags the trunk's bounce about
+  where the trunk rides at the gait, followed at 3 a second. The
+  canter's and the gallop's sources carry the trunk 0.28 m and 0.20 m
+  low the whole stride, and the old rule lifted the mane and tail by
+  1.2 times that: the mane stood over the neck as a comb.
