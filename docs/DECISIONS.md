@@ -586,3 +586,62 @@ line once written. Approaches are named here before their first try.
   `src/world/props.ts`, built last so no V1 prop's tone or place
   moves. The tall grass is a patch in the surface the grass, the
   player's hiding and the flora already read.
+- 2026-12-13 · 2.2 · The ramps run from the ford's bed, with no
+  landing on a bar. The first cut stood each ramp on a dry bar and
+  left one in three on the north ramp's flank: from the bed (-7.9) to
+  the gate (-2.3) is 5.6 m of rise in 26 m, so one in four holds only
+  if the whole run is ramp. Each ramp is one straight grade from the
+  bed to the land's own height at its top, about one in 4.9, and no
+  ground on the way is left steeper than one in 4.4 (`FORD.grade`).
+  The bar between the two channels is kept, low. The water over the
+  ten metres is 0.28 m at its deepest.
+- 2026-12-13 · 2.2 · The north ramp ends on the River Road at the
+  gate, so it regrades the road's last twenty metres up to the bend.
+  That climb was V1's, up to 52% over 11 m; it is now up to 41% over
+  5 m (`docs/look/sites.md`). The gate's sill falls 0.2 m from its
+  east post to its west. The control's mounted ride
+  (`tools/replay/rides/river-road.json`) goes faster up the gentler
+  climb and is up to 1.5 m off its recorded places from 13 s on (it
+  was 0.005 m off on the tree before; its events already differed on
+  V2). The gate's notice check rides it and passes. Leaving the road
+  as V1 cut it and still reaching the gate under one in four needs a
+  ramp with a bend in it; that was not tried.
+- 2026-12-13 · 2.2 · The fold. The gate is at the road's own bend
+  point (-5, 142), three metres clear between two posts, facing along
+  the road. The road is 5.2 m wide, so each wing's last metre or two
+  stands on the road's edge; by its track the control's ride, which
+  keeps east of the road's middle, now meets the east wing and is
+  turned through the gate. The west wing is turned 50 degrees out, to
+  the ramp; the east 25, just clear of the road from the bridge. The
+  gate's leaf is two hurdles stood open against the west wing and is
+  not solid: a leaf that shuts is the job's (2.3). The pen is a ring
+  of hurdles at (7, 140), five metres in radius, its mouth 2.4 m wide
+  to the west. Posts, wings and pen are solid.
+- 2026-12-13 · 2.2 · The cast's places (`SITES`, corner-cast.ts).
+  The flock starts round (-14, 219), on dry turf above the south
+  ramp; it stood at (2, 206), on the road. Marat stands by the
+  gate's east post, between the gate and the pen. The far rider is at
+  (18, 169.6), two metres east of the sheet's (16, 170), on gentler
+  shingle (11.6 degrees against 16.7), two metres from the water and
+  in view from the start. The wolf lies at the middle of his grass.
+  A sheep's body is `SHEEP_BODY`: a capsule 0.3 by 0.8 m, a step of
+  0.25 m, V1's slope for a sheep, wading to 0.35 m. The test walks
+  that body from the flock to the gate; the job's flock takes its
+  numbers from there.
+- 2026-12-13 · 2.2 · No poplar stands within 3.5 m, and no boulder
+  within 2 m, of the drove way, the wings, the pen or the wolf's
+  grass (`nearCorner`). Flora is placed by hash, so no other tree
+  moved; two poplars now stand where the cut made room for them, at
+  (-18.4, 148.4) and (-9.0, 207.4), off the way. The world's stamp
+  changed with the land: a save from before wakes at the camp fire
+  (docs/SAVES.md).
+- 2026-12-13 · 2.2 · The five targets are not made again. They are
+  paintings a Codex worker's built-in image generator made over V1's
+  frames (`docs/look/corner/targets/REPORT.md`), a tool this lane
+  cannot run, and it starts no agents. The cameras are pinned again:
+  anchor B stands 0.84 m lower, on the ramp, and C moved 3 cm, so
+  B1's target was painted from the old, higher eye. The photos are in
+  `docs/look/corner-ground/` (plain, hand-p, cast, and two boards).
+  The sites sheet's two ford routes follow the drove way.
+- 2026-12-13 · 2.2 · Owed and not run by this lane: the quick swarm
+  the book asks of an order that changes solid ground.
