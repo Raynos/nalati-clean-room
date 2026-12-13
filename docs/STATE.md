@@ -33,18 +33,19 @@ short form is here.
 - 1.10a first load: gate "title 2.8 s, riding 3.8 s on 10 Mbit/s"; V1's
   memory 1021 MB over 600 is red (first-load-memory).
 - 2.4 gait model: `node tests/gait.test.ts` all ok, feet held 0.20 cm.
-- 2.1a A13 and 2.1b A14 fixed: gate "pass: 26 checks, red exactly as
-  expected-red.json (12)".
+- 2.1a A13, 2.1b A14, 2.1d A6, 2.1f A16, 2.1g A17 (tier; memory stays
+  red): gate "pass: 26 checks, red exactly as expected-red.json (9)".
 
 ## In hand
 
 - 1.13 ship 1: waits on 2.1e (seed 3 meets V1's snag; draw order).
 - 2.1e A5 the snags: first priority.
-- 2.7 horse body, two candidates (horse lane).
+- 2.7 horse body: A (code) chosen on the tie rule; being finished.
+- 2.12 screen, three layouts; 2.9 people and animals; P/Q hand slice.
 
 ## Next
 
-2.1e A5, 2.1f A16, 2.1g A17; 2.2 ford and fold; 2.3 the job;
+2.2 ford and fold; 2.3 the job;
 2.5 line and gait; 2.6 camera; 2.8 bake-off after 2.7's choice.
 
 ## Blocked
