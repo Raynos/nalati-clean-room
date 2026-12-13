@@ -116,11 +116,23 @@ export function walkClear(g: PathGround, ax: number, az: number, bx: number, bz:
   return true;
 }
 
+/** The search pauses (yields) after this many cells looked at, or this many straight walks tried: a slice of it. */
+export const SLICE = { cells: 8, walks: 1 };
+
 /**
  * The way from (fx, fz) to (tx, tz). His own cell is taken as it is (he is standing in it); the goal cell must fit,
  * else the search ends at the nearest cell it found to the goal.
  */
 export function findPath(g: PathGround, fx: number, fz: number, tx: number, tz: number, margin: number = PATH.margin, tight: number = PATH.tight): HorsePath {
+  const s = searchPath(g, fx, fz, tx, tz, margin, tight);
+  for (;;) {
+    const r = s.next();
+    if (r.done) return r.value;
+  }
+}
+
+/** findPath a slice at a time: it yields after each slice (SLICE), so a caller can spread it over frames. */
+export function* searchPath(g: PathGround, fx: number, fz: number, tx: number, tz: number, margin: number = PATH.margin, tight: number = PATH.tight): Generator<void, HorsePath, void> {
   const C = PATH.cell;
   const x0 = Math.min(fx, tx) - margin, z0 = Math.min(fz, tz) - margin;
   const nx = Math.ceil((Math.max(fx, tx) + margin - x0) / C) + 1;
@@ -160,6 +172,7 @@ export function findPath(g: PathGround, fx: number, fz: number, tx: number, tz: 
     if (shut[i]) continue;
     shut[i] = 1;
     looked++;
+    if (looked % SLICE.cells === 0) yield;
     const hi = h(i);
     if (hi < bestH) {
       bestH = hi;
@@ -197,11 +210,12 @@ export function findPath(g: PathGround, fx: number, fz: number, tx: number, tz: 
   const pts = cells.map((i) => ({ x: cx(i), z: cz(i) }));
   if (whole && walkClear(g, pts.length ? pts[pts.length - 1].x : fx, pts.length ? pts[pts.length - 1].z : fz, tx, tz)) pts.push({ x: tx, z: tz });
   const out: { x: number; z: number; tight?: boolean }[] = [];
-  let ax = fx, az = fz, k = 0;
+  let ax = fx, az = fz, k = 0, walks = 0;
   while (k < pts.length) {
     // the farthest corner ahead (up to PULL of them) he can walk to straight from here
     let far = k;
     for (let m = k + 1; m < Math.min(pts.length, k + PULL); m++) {
+      if (++walks % SLICE.walks === 0) yield;
       if (!walkClear(g, ax, az, pts[m].x, pts[m].z, PATH.room)) break;
       far = m;
     }

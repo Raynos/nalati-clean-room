@@ -14,7 +14,7 @@
 // brink and the water he cannot swim are refused in the saddle by the player's horse sense (player.ts).
 
 import type { HorseIdle } from '../actors/horse-body.ts';
-import { PATH, findPath, walkClear, type PathGround } from './horse-path.ts';
+import { PATH, searchPath, walkClear, type HorsePath, type PathGround } from './horse-path.ts';
 
 /** Something he may notice: what it is, where. A sound is noticed once, the frame it is made. */
 export interface Thing {
@@ -68,6 +68,8 @@ export const MIND = {
   stuckFor: 4,
   side: 2.4,
   repath: 2,
+  /** the search for his way, this long of it a frame at most, ms (a far call round a crag takes tens of ms in all) */
+  searchMs: 3,
   /** how hard he slows for a corner ahead, m/s2 */
   brake: 6,
   /** water at his muzzle where he drinks: deep enough to drink (and he drinks from deep water at a bank), m */
@@ -149,6 +151,9 @@ export class HorseMind {
   /** where the way was found from, and how far along the segment he is on he is, 0..1 */
   private pathFrom = { x: 0, z: 0 };
   private along = 0;
+  /** the search for his way going on over frames, and where it was begun from */
+  private seeking: Generator<HorsePath | void, HorsePath, void> | null = null;
+  private seekFrom = { x: 0, z: 0 };
   private thirst: number;
   private restSide = 1;
   private shyCd = 0;
@@ -184,6 +189,8 @@ export class HorseMind {
     if (i.mounted) return;
     const d = Math.hypot(i.x - i.rx, i.z - i.rz);
     if (this.act !== 'come' && d > 40) this.neigh = true;
+    // (a way from an earlier call is no way now)
+    if (this.act !== 'come') this.path = [];
     this.go('come', 240);
     this.callX = NaN;
     this.stuckLeft = Infinity;
@@ -204,6 +211,7 @@ export class HorseMind {
   }
 
   private go(act: Act, secs: number): void {
+    if (act !== 'come') this.seeking = null;
     this.act = act;
     this.actT = 0;
     this.actFor = secs;
@@ -304,7 +312,7 @@ export class HorseMind {
     switch (this.act) {
       case 'come': {
         // held up (by a trunk or a rock the way was pulled tight past): a fresh way from where he stands
-        if (!Number.isNaN(this.callX) && this.path.length) {
+        if (!Number.isNaN(this.callX) && this.path.length && !this.seeking) {
           const left = this.pathLeft(i);
           if (left < this.stuckLeft - MIND.stuck) {
             this.stuckLeft = left;
@@ -319,50 +327,32 @@ export class HorseMind {
         // (a fresh way when the rider has moved on, no oftener than every `repath` s: the search is not free)
         if (Number.isNaN(this.callX) || (moved > MIND.again && this.time - this.pathTime > MIND.repath)) {
           this.pathTime = this.time;
-          // to the rider's side: the side of the rider he comes from, `side` m off
-          // (or the nearest side of the rider to that his body fits at, and can be come to: a side shut off from
-          // him by rock or a bank is passed over for the next)
-          const a = Math.atan2(i.x - i.rx, i.z - i.rz);
-          let p: ReturnType<typeof findPath> | null = null, tries = 0;
-          for (const off of [0, 0.5, -0.5, 1, -1, 1.6, -1.6, 2.2, -2.2, Math.PI]) {
-            const x = i.rx + Math.sin(a + off) * MIND.side, z = i.rz + Math.cos(a + off) * MIND.side;
-            if (!this.ground.fits(x, z) || this.ground.water(x, z) > MIND.wade) continue;
-            const q = findPath(this.ground, i.x, i.z, x, z);
-            if (!p || (q.whole && !p.whole)) p = q;
-            if (q.whole || ++tries >= 3) break;
-          }
-          p ??= findPath(this.ground, i.x, i.z, i.rx + Math.sin(a) * MIND.side, i.rz + Math.cos(a) * MIND.side);
-          // no way inside the near box (a crag or a bank between them): he looks farther round for one, so that
-          // whatever stands between them a call he can answer is answered
-          for (const m of [...PATH.wider, -PATH.wider[0]]) {
-            if (p.whole) break;
-            const e = p.points.length ? p.points[p.points.length - 1] : { x: i.x, z: i.z };
-            const gx = i.rx + Math.sin(a) * MIND.side, gz = i.rz + Math.cos(a) * MIND.side;
-            const ok = this.ground.fits(gx, gz) && this.ground.water(gx, gz) <= MIND.wade;
-            const q = findPath(this.ground, i.x, i.z, ok ? gx : i.rx, ok ? gz : i.rz, Math.abs(m), m < 0 ? Infinity : PATH.tight);
-            const qe = q.points.length ? q.points[q.points.length - 1] : { x: i.x, z: i.z };
-            if (q.whole || Math.hypot(qe.x - i.rx, qe.z - i.rz) < Math.hypot(e.x - i.rx, e.z - i.rz) - 1) p = q;
-          }
-          this.path = p.points;
-          this.pathAt = 0;
-          this.pathFrom = { x: i.x, z: i.z };
+          this.seeking = this.seek(i.x, i.z, i.rx, i.rz);
+          this.seekFrom = { x: i.x, z: i.z };
           this.callX = i.rx;
           this.callZ = i.rz;
-          this.stuckLeft = Infinity;
-          this.stuckT = 0;
+        }
+        // the search, a few ms of it a frame (a far call round a crag is too much for one frame on a phone); he sets
+        // off along the best way it has so far, and takes the better one when it has it
+        for (const t0 = performance.now(); this.seeking && performance.now() - t0 < MIND.searchMs;) {
+          const r = this.seeking.next();
+          if (r.done) this.seeking = null;
+          if (r.value) this.takeWay(r.value);
         }
         // he follows the way by a point on it a little ahead of him (more the faster he goes), and comes to each
         // corner no faster than lets him round it within the room the way was given (PATH.room)
         const P0 = this.path;
+        // (no way yet, or at the end of the best so far while a better is looked for: he waits on it)
         if (!P0.length) {
-          this.go('stand', this.between(MIND.stand));
+          if (!this.seeking) this.go('stand', this.between(MIND.stand));
           break;
         }
         const end = P0[P0.length - 1];
-        if (Math.hypot(end.x - i.x, end.z - i.z) < 0.8 || Math.hypot(i.rx - i.x, i.rz - i.z) < MIND.side + 0.4) {
+        if (Math.hypot(i.rx - i.x, i.rz - i.z) < MIND.side + 0.4 || (Math.hypot(end.x - i.x, end.z - i.z) < 0.8 && !this.seeking)) {
           this.go('stand', this.between(MIND.stand));
           break;
         }
+        if (Math.hypot(end.x - i.x, end.z - i.z) < 0.8) break;
         // the segment he is on: from the corner before (his start for the first) to pathAt; on past it once level
         for (;;) {
           const a = this.pathAt > 0 ? P0[this.pathAt - 1] : this.pathFrom, b = P0[this.pathAt];
@@ -500,6 +490,51 @@ export class HorseMind {
   }
 
   /** The way left to walk when called, m. */
+  /**
+   * His way to the rider's side: the side of the rider he comes from, `side` m off (or the nearest side of the
+   * rider to that his body fits at, and can be come to: a side shut off from him by rock or a bank is passed over
+   * for the next); if none is found inside the near box (a crag or a bank between them), he looks farther round,
+   * so that whatever stands between them a call he can answer is answered. A slice at a time (horse-path's
+   * searchPath); it yields the best way so far when it has to look farther, and returns the best.
+   */
+  private *seek(x: number, z: number, rx: number, rz: number): Generator<HorsePath | void, HorsePath, void> {
+    const G = this.ground, a = Math.atan2(x - rx, z - rz);
+    let p: HorsePath | null = null, tries = 0;
+    for (const off of [0, 0.5, -0.5, 1, -1, 1.6, -1.6, 2.2, -2.2, Math.PI]) {
+      const sx = rx + Math.sin(a + off) * MIND.side, sz = rz + Math.cos(a + off) * MIND.side;
+      if (!G.fits(sx, sz) || G.water(sx, sz) > MIND.wade) continue;
+      const q: HorsePath = yield* searchPath(G, x, z, sx, sz);
+      if (!p || (q.whole && !p.whole)) p = q;
+      if (q.whole || ++tries >= 3) break;
+    }
+    p ??= yield* searchPath(G, x, z, rx + Math.sin(a) * MIND.side, rz + Math.cos(a) * MIND.side);
+    if (p.whole) return p;
+    yield p;
+    const gx = rx + Math.sin(a) * MIND.side, gz = rz + Math.cos(a) * MIND.side;
+    const ok = G.fits(gx, gz) && G.water(gx, gz) <= MIND.wade;
+    for (const m of [...PATH.wider, -PATH.wider[0]]) {
+      const e = p.points.length ? p.points[p.points.length - 1] : { x, z };
+      const q: HorsePath = yield* searchPath(G, x, z, ok ? gx : rx, ok ? gz : rz, Math.abs(m), m < 0 ? Infinity : PATH.tight);
+      const qe = q.points.length ? q.points[q.points.length - 1] : { x, z };
+      if (q.whole || Math.hypot(qe.x - rx, qe.z - rz) < Math.hypot(e.x - rx, e.z - rz) - 1) {
+        p = q;
+        if (p.whole) return p;
+        yield p;
+      }
+    }
+    return p;
+  }
+
+  /** He takes a way the search has given (from where it was begun). */
+  private takeWay(p: HorsePath): void {
+    if (p.points === this.path) return;
+    this.path = p.points;
+    this.pathAt = 0;
+    this.pathFrom = { ...this.seekFrom };
+    this.stuckLeft = Infinity;
+    this.stuckT = 0;
+  }
+
   private pathLeft(i: MindIn): number {
     let s = 0, x = i.x, z = i.z;
     for (let k = this.pathAt; k < this.path.length; k++) {

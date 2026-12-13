@@ -426,6 +426,15 @@ function* mountUp() {
         }
       }
     } else {
+      // he has come as near as a horse can (the rider stands where a horse cannot go: a crag's top): walk to him
+      const coming = g.horseSense && g.horseSense.mind && g.horseSense.mind.coming;
+      if (whistled > -50 && B.t - whistled > 3 && !coming && Math.abs(s.speed) < 0.5 && d > 6) {
+        B.walkedToHorse = (B.walkedToHorse ?? 0) + 1;
+        yield* travelTo(s.x, s.z, { mount: 'no', tol: 2.6, timeout: 90 });
+        B.doing = 'mounting';
+        whistled = B.t;
+        continue;
+      }
       if (B.t - whistled > 8 && d > 6) {
         C.tap.add('whistle');
         whistled = B.t;
