@@ -4524,3 +4524,21 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
     colliders on tents or rock; the mound across the road is not dug
     open (trench, spoil, dark mouth); the grave-gold plaque; night
     and the phone not shot; the mares not shown tied on the line.
+- 2026-12-13 · graphics lane · The puzzles' stand-ins, pass 1 (6.1a;
+  b0f5954). Forms only, in src/play/puzzles.ts; no number of a puzzle moved.
+  - A Watcher: a balbal, a slab narrowing to the shoulders, a head
+    with brow, nose and moustache, a belt, a cup at the chest, and a
+    spear levelled to PUZZLE.hand.out at PUZZLE.hand.h. One mesh for
+    the three (was nine draws, now three). His mark is a small pale
+    stone with a ring cut on it.
+  - A holed stone: a weathered upright ring 1.4 m tall with a red rag
+    in the hole, on a rough foot.
+  - The Veil's basin has a worn lip and its three parts are stones;
+    the ossuary's blocks have a sunk panel a side and the Forty's
+    ring on top; the floor marks are a ring and a bar.
+  - Board: docs/look/zone/puzzles1/board.jpg (the circle and the
+    crags only; the Veil's alcove and the ossuary were not shot).
+  - Not done: the hand's real cast shadow doing the work; the rag
+    and any sign of the wind or of a stone singing; water pouring at
+    the Veil; the niche and the cache that open; colliders; built in
+    code, not in Blender.
