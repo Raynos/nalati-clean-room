@@ -257,6 +257,9 @@ export class Grid {
   }
 }
 
+/** A rise per metre over this (about 40 degrees) is a cell gone round where it can be. */
+const STEEP_NAV = 0.85;
+
 /** The surface: 2 m cells over the playable zone. */
 export function buildSurface(g) {
   const t0 = performance.now();
@@ -266,6 +269,7 @@ export function buildSurface(g) {
   const grid = new Grid(-H, -H, cs, n, n);
   const zone = g.world.zone;
   const world = g.world;
+  const steep = new Uint8Array(n * n);
   for (let j = 0; j < n; j++)
     for (let i = 0; i < n; i++) {
       const x = grid.cx(i);
@@ -280,10 +284,22 @@ export function buildSurface(g) {
       if (sl > 1.1 || wade > 0.85) c = 0;
       else {
         c += sl * 1.6 + wade * 5;
+        // a bank near the horse's limit: he balks on it and a man slides (the bank at 88,-70 on the way up to the high
+        // camp, forty to fifty degrees, held a run twice): only where there is no way round
+        if (sl > STEEP_NAV) c += 8;
         const s = world.surface(x, z);
         if (s.road > 0.5) c -= 0.38;
       }
+      if (sl > STEEP_NAV) steep[j * n + i] = 1;
       grid.cost[j * n + i] = c;
+    }
+  // and a cell's width off its foot: a horse cuts the corner the plan turns at, and five metres up such a bank he is
+  // held there (at 88,-70 the plan ran along the bank's foot)
+  for (let j = 1; j < n - 1; j++)
+    for (let i = 1; i < n - 1; i++) {
+      const k = j * n + i;
+      if (steep[k] || grid.cost[k] <= 0) continue;
+      if (steep[k - 1] || steep[k + 1] || steep[k - n] || steep[k + n]) grid.cost[k] += 2;
     }
   // the bridge deck is walkable over the water
   const mesh = world.props.colliders.find((c) => c.kind === 'mesh');
@@ -296,8 +312,24 @@ export function buildSurface(g) {
       z0 = Math.min(z0, v[k + 2]);
       z1 = Math.max(z1, v[k + 2]);
     }
+    // only the cells the deck is over: it crosses aslant, and its box is half river (a run rode off its side under
+    // the rail and swam under it, wedged, chapter 14 at the road camp)
+    const t = mesh.tris;
+    const onDeck = (px, pz) => {
+      for (let k = 0; k < t.length; k += 3) {
+        const ax = v[t[k] * 3], az = v[t[k] * 3 + 2], bx = v[t[k + 1] * 3], bz = v[t[k + 1] * 3 + 2], cx = v[t[k + 2] * 3], cz = v[t[k + 2] * 3 + 2];
+        const d1 = (px - bx) * (az - bz) - (ax - bx) * (pz - bz);
+        const d2 = (px - cx) * (bz - cz) - (bx - cx) * (pz - cz);
+        const d3 = (px - ax) * (cz - az) - (cx - ax) * (pz - az);
+        if (!((d1 < 0 || d2 < 0 || d3 < 0) && (d1 > 0 || d2 > 0 || d3 > 0))) return true;
+      }
+      return false;
+    };
     for (let j = grid.iz(z0); j <= grid.iz(z1); j++)
-      for (let i = grid.ix(x0); i <= grid.ix(x1); i++) if (i >= 0 && j >= 0 && i < n && j < n) grid.cost[j * n + i] = 0.7;
+      for (let i = grid.ix(x0); i <= grid.ix(x1); i++) {
+        if (i < 0 || j < 0 || i >= n || j >= n) continue;
+        if (t ? onDeck(grid.cx(i), grid.cz(j)) : true) grid.cost[j * n + i] = 0.7;
+      }
     grid.bridge = { x0, x1, z0, z1 };
   }
   // trunks, boulders, yurts, fences

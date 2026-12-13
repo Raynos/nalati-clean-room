@@ -869,7 +869,10 @@ function* goldBeat() {
       yield* travelTo(GOLD_AT.door.x, GOLD_AT.door.z + 8, { tol: GOLD_AT.carryR - 6, mount: 'yes', until: () => G.beat !== 'carry' });
       return;
     case 'door':
-      // on foot at the door: the dead come three times
+      // on foot at the door: the dead come three times (a run that starts at the door's step rides there first)
+      if (dist(GOLD_AT.door.x, GOLD_AT.door.z) > GOLD_AT.doorR - 4) {
+        yield* travelTo(GOLD_AT.door.x, GOLD_AT.door.z + 6, { tol: 4, until: () => G.beat !== 'door' });
+      }
       if (g.player.mounted) yield* dismount();
       yield* hunt({ pred: (a) => a.group.startsWith('gold_wave') }, [{ x: GOLD_AT.door.x, z: GOLD_AT.door.z + 6, r: 6 }]);
       return;
@@ -3305,7 +3308,8 @@ function observe() {
   }
   // under the floor on the surface
   if (!p.room && p.alive) {
-    const gy = g.world.ground(p.pos.x, p.pos.z);
+    // (the land's own height too: under the bridge's deck a rider swimming the river is not under the ground)
+    const gy = Math.min(g.world.ground(p.pos.x, p.pos.z), g.world.zone.heightAt(p.pos.x, p.pos.z));
     if (p.pos.y < gy - 2.5 && !B.fellNoted) {
       B.fellNoted = true;
       note(`below the ground at ${p.pos.x.toFixed(0)},${p.pos.y.toFixed(1)},${p.pos.z.toFixed(0)} (ground ${gy.toFixed(1)})`);
