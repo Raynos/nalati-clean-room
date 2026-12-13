@@ -175,6 +175,35 @@ export class Combat implements EncounterHost {
     this.enc.update(dt, time, phase);
     if (p.mounted && p.alive && p.speed > 9.5) this.trample();
     this.views.update(dt);
+    this.markFoe();
+  }
+
+  /**
+   * What he is fighting, for the camera on foot (order 3.3): the nearest enemy that has turned on him, within 16 m
+   * and in his room, the one whose turn it is first. None in the saddle.
+   */
+  private markFoe(): void {
+    const p = this.player;
+    const tg = p.camera();
+    const foe = (tg.foe ??= { x: 0, y: 0, z: 0, r: 0 });
+    foe.r = 0;
+    if (p.mounted || !p.alive) return;
+    let best: Actor | null = null;
+    let bd = 16;
+    for (const a of this.enc.actors) {
+      if (!a.alive || a.hidden || !a.aggro || a.room !== p.room) continue;
+      // the one winding up or striking counts as nearer than he is
+      const d = Math.hypot(a.x - p.pos.x, a.z - p.pos.z) * (a.attack !== '' && a.pose !== 'recover' ? 0.6 : 1);
+      if (d < bd) {
+        bd = d;
+        best = a;
+      }
+    }
+    if (!best) return;
+    foe.x = best.x;
+    foe.y = best.y;
+    foe.z = best.z;
+    foe.r = 0.6;
   }
 
   /**

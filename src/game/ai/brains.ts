@@ -164,7 +164,7 @@ const fin = (v: number, d = 0): number => (Number.isFinite(v) ? v : d);
 function post(a: Actor, w: AiWorld, arch: Arch): void {
   const m = a.mem;
   if (w.time < m.armorUntil) a.superArmor = true;
-  const keep = a.attack !== '' && (isAttackPose(a.pose) || a.pose === 'run' || a.pose === 'walk' || a.pose === 'stalk');
+  const keep = (a.attack !== '' && (isAttackPose(a.pose) || a.pose === 'run' || a.pose === 'walk' || a.pose === 'stalk')) || w.time - (m.shotT ?? -1e9) < 0.1;
   if (keep) refreshToken(a, w);
   else if (holdsToken(a)) dropToken(a);
   a.aggro = m.mode === MODE.alert || m.mode === MODE.combat || m.mode === MODE.flee;

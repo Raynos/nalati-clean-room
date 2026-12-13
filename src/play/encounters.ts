@@ -424,6 +424,7 @@ export class Encounters {
     const w = this.world;
     w.time = time;
     w.phase = phase;
+    this.player.level = this.logic.level;
     w.storm = this.host.storm();
     if (time < this.nextScan - SCAN_EVERY * 4) this.nextScan = time; // clock went back
     if (time >= this.nextScan) {
@@ -1197,6 +1198,8 @@ export class Encounters {
     let i = 0;
     while (i < this.projs.length) {
       const p = this.projs[i];
+      // an enemy's shot in the air keeps its attack turn (order 3.3; common.ts takeToken, brains.ts post)
+      if (p.flying && p.owner) p.owner.mem.shotT = this.time;
       if (!p.flying) {
         p.stuckT -= dt;
         const a = p.stuckIn;

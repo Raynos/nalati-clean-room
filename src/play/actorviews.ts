@@ -13,6 +13,7 @@ import { horseRig } from '../actors/horse-body.ts';
 import { HorseHerd } from '../actors/horse-herd.ts';
 import { Human, LOOKS, type HumanGear } from '../actors/humanoid.ts';
 import { HumanAnimator, hasClip, type Stance } from '../actors/animator.ts';
+import { FIGHT_BODY, actorReaction, react } from '../game/fight-body.ts';
 import type { HitMaterial } from '../gfx/fx.ts';
 
 interface BeastKind {
@@ -239,12 +240,12 @@ export class ActorViews {
     v.horseGait = null;
   }
 
-  /** A blow landed: flash white, flinch. */
-  hit(a: Actor, strength: number): void {
+  /** A blow landed: flash white, flinch (the same flinch as the player's: src/game/fight-body.ts). */
+  hit(a: Actor, _strength: number): void {
     const v = this.views.get(a.id);
     if (!v) return;
     v.flash = 1;
-    v.flinch = Math.max(v.flinch, clamp(strength, 0.3, 1));
+    v.flinch = 1;
   }
 
   /** World point of the chest (sparks, numbers, arrows aim here). */
@@ -270,7 +271,7 @@ export class ActorViews {
       v.pz = a.z;
       v.pyaw = a.yaw;
       v.flash = Math.max(0, v.flash - dt * 7);
-      v.flinch = Math.max(0, v.flinch - dt * 3.2);
+      v.flinch = Math.max(0, v.flinch - dt / FIGHT_BODY.flinchSecs);
       if (!a.alive) v.deadT += dt;
       v.fade = damp(v.fade, a.hidden ? 0 : 1, 6, dt);
       if (a.mounted && !v.horsePool && v.human) this.mount(v);
@@ -356,9 +357,8 @@ export class ActorViews {
     s.grounded = pose !== 'leap';
     s.stance = pose === 'sleep' ? 'none' : v.stance;
     s.crouch = damp(s.crouch, pose === 'stalk' ? 0.6 : 0, 8, dt);
-    s.block = damp(s.block, pose === 'block' ? 1 : 0, 14, dt);
-    s.hit = Math.max(v.flinch, pose === 'stagger' ? 1 - f * 0.6 : 0);
-    s.dead = damp(s.dead, !a.alive || pose === 'dead' ? 1 : pose === 'down' ? 0.85 : 0, 6, dt);
+    // guard, flinch, stagger and fall: the player's own (7.10)
+    react(s, actorReaction(pose, f, v.flinch, a.alive), dt);
     s.loop = a.def.archetype === 'stone' && pose === 'sleep' ? 'statue' : pose === 'alert' || a.aggro ? 'guard' : 'idle';
     s.lean = damp(s.lean, turn, 6, dt);
     let act = '';

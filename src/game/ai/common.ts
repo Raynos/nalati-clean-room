@@ -7,6 +7,7 @@
 
 import { angleDelta, clamp, wrapAngle } from '../../core/math.ts';
 import type { Actor, AiWorld, HitEvent, Pose, ShotSpec, StrikeSpec, TelegraphSpec } from './types.ts';
+import { FIGHT_BODY, staggerSecs } from '../fight-body.ts';
 
 export const TAU = Math.PI * 2;
 
@@ -319,23 +320,35 @@ export function board(group: string): Board {
   return b;
 }
 
-/** Forget every blackboard (zone reload, tests). */
+// ------------------------------------------------------------ attack turns
+
+/**
+ * Attack turns (order 3.3, V2-PLAN 5 "Fair first"): one set of turns shared by every group near the player, not one
+ * a group, so a wolf pack and a yearling band beside it cannot both be at him at once. A turn is held from the windup
+ * to the blow, and while a shot is in the air. Bosses (mem.solo) take no turn.
+ */
+const turns = { ids: new Int32Array(SLOTS).fill(-1), stamps: new Float64Array(SLOTS) };
+
+/** Forget every blackboard and every turn (zone reload, tests). */
 export function resetBoards(): void {
   boards.clear();
+  turns.ids.fill(-1);
 }
 
-/** How many actors of one group may attack at once. */
-export const attackLimit = (w: AiWorld): number => (w.player.mounted ? 3 : 2);
+/** The level below which one enemy attacks at a time. */
+export const FAIR_LEVEL = 4;
+
+/** How many enemies, of every group, may attack the player at once: one below level 4, else 3 mounted and 2 on foot. */
+export const attackLimit = (w: AiWorld): number => ((w.player.level ?? FAIR_LEVEL) < FAIR_LEVEL ? 1 : w.player.mounted ? 3 : 2);
 
 export function holdsToken(a: Actor): boolean {
-  const b = board(a.group);
-  for (let i = 0; i < SLOTS; i++) if (b.ids[i] === a.id) return true;
+  for (let i = 0; i < SLOTS; i++) if (turns.ids[i] === a.id) return true;
   return false;
 }
 
-/** Ask for an attack token. Holders keep theirs (call again freely). */
+/** Ask for an attack turn. Holders keep theirs (call again freely). */
 export function takeToken(a: Actor, w: AiWorld): boolean {
-  const b = board(a.group);
+  const b = turns;
   let count = 0;
   let free = -1;
   for (let i = 0; i < SLOTS; i++) {
@@ -354,13 +367,11 @@ export function takeToken(a: Actor, w: AiWorld): boolean {
 }
 
 export function refreshToken(a: Actor, w: AiWorld): void {
-  const b = board(a.group);
-  for (let i = 0; i < SLOTS; i++) if (b.ids[i] === a.id) b.stamps[i] = w.time;
+  for (let i = 0; i < SLOTS; i++) if (turns.ids[i] === a.id) turns.stamps[i] = w.time;
 }
 
 export function dropToken(a: Actor): void {
-  const b = board(a.group);
-  for (let i = 0; i < SLOTS; i++) if (b.ids[i] === a.id) b.ids[i] = -1;
+  for (let i = 0; i < SLOTS; i++) if (turns.ids[i] === a.id) turns.ids[i] = -1;
 }
 
 /**
@@ -443,6 +454,8 @@ export function shoot(
   SH.gravity = gravity;
   SH.radius = radius;
   w.shoot(a, SH);
+  // the turn is kept while the shot is in the air (encounters.ts stamps it each step it flies; brains.ts post)
+  a.mem.shotT = w.time;
 }
 
 /** Shoot at the player, leading by `lead` (0..1) of the flight time, with spread in metres. */
@@ -497,10 +510,11 @@ export function react(a: Actor, w: AiWorld, h: HitEvent): void {
   if (p === 'windup' || p === 'aim') {
     if (!(h.force >= 0.7 && strongOk)) return; // light hits never break a telegraphed move
   }
-  const heavy = h.force >= 0.7;
-  const dur = heavy && isSmall(a) && !a.mounted ? 1.3 : 0.25 + 0.25 * clamp(h.force, 0, 1) + (h.ambush ? 0.25 : 0);
+  const heavy = h.force >= FIGHT_BODY.heavy;
+  // the fighting body's one stagger and knock-down (src/game/fight-body.ts, 7.10): the player's are the same
+  const flat = heavy && isSmall(a) && !a.mounted;
   dropToken(a);
-  setPose(a, heavy && isSmall(a) && !a.mounted ? 'down' : 'stagger', Math.min(dur, heavy ? 1.3 : 0.5), a.attack);
+  setPose(a, flat ? 'down' : 'stagger', flat ? FIGHT_BODY.downSecs : staggerSecs(h.force, h.ambush), a.attack);
   // knock-back direction, stored for the stagger slide
   const d = Math.hypot(a.x - h.fromX, a.z - h.fromZ) || 1;
   m.kbx = ((a.x - h.fromX) / d) * (heavy ? 4 : 2);

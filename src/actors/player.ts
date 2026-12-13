@@ -11,6 +11,7 @@ import { clamp, damp, dampAngle, lerp, wrapAngle } from '../core/math.ts';
 import type { WeaponClass } from '../game/contract.ts';
 import { BONE, Human, type HumanGear } from './humanoid.ts';
 import { HumanAnimator, type Stance } from './animator.ts';
+import { FIGHT_BODY, playerReaction, react, staggerSecs } from '../game/fight-body.ts';
 import { gaitNumber } from './gait.ts';
 import { BURST, GAITS, type Steed } from './steed.ts';
 import { type Band, FOOT_WATER, RIDE_WATER, SWIM, bandOf, canFightIn, wadeShare } from './swim.ts';
@@ -222,6 +223,9 @@ export class Player {
   private coyote = 0;
   private vy = 0;
   private hitT = 0;
+  /** A blow's stagger: seconds left of it, and how long it is (src/game/fight-body.ts, 7.10). */
+  private staggerT = 0;
+  private staggerDur = 0;
   private deadT = 0;
   private fireHeld = false;
   private throwT = -1;
@@ -335,7 +339,9 @@ export class Player {
   hurt(amount: number, fromX: number, fromZ: number, knock: number, unhorse = false): boolean {
     if (!this.alive || this.iframes > 0) return false;
     this.hp = Math.max(0, this.hp - amount);
-    this.hitT = 0.35;
+    this.hitT = FIGHT_BODY.flinchSecs;
+    // a blow staggers him as it staggers a raider, for as long (the knock it throws him by is its force)
+    if (!this.mounted) this.staggerT = this.staggerDur = staggerSecs(clamp(knock / 5, 0, 1));
     this.regenDelay = 4;
     const dx = this.pos.x - fromX;
     const dz = this.pos.z - fromZ;
@@ -500,6 +506,7 @@ export class Player {
     const steed = this.steed;
     this.iframes = Math.max(0, this.iframes - dt);
     this.hitT = Math.max(0, this.hitT - dt);
+    this.staggerT = Math.max(0, this.staggerT - dt);
     this.comboReset -= dt;
     if (this.comboReset < 0) this.combo = 0;
     this.regenDelay -= dt;
@@ -643,9 +650,8 @@ export class Player {
     s.act = this.rollT > 0 ? 'roll' : this.dashT > 0 ? 'dash' : this.act;
     s.actT = this.rollT > 0 ? 1 - this.rollT / FALL.secs : this.dashT > 0 ? 1 - this.dashT / 0.36 : this.actDur > 0 ? this.actT / this.actDur : 0;
     s.draw = first && this.rangedClass === 'bow' ? Math.max(this.draw, 0.02) : 0;
-    s.block = damp(s.block, this.blocking ? 1 : 0, 18, dt);
-    s.hit = this.hitT / 0.35;
-    s.dead = this.alive ? 0 : Math.min(1, this.deadT / 0.8);
+    // guard, flinch, stagger and fall: the same as every person he fights (7.10)
+    react(s, playerReaction(this.blocking, this.hitT, this.staggerT, this.staggerDur, this.alive), dt);
     s.aimPitch = first ? rig.pitch : 0;
     if (this.human.bow) {
       this.human.bow.setDraw(first ? this.draw : 0);

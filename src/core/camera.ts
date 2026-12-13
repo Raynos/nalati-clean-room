@@ -32,6 +32,8 @@ export interface CameraTarget {
   turn: number;
   /** A body of animals near him that the riding camera opens to: its middle and how far out it reaches (m). r 0: none. */
   herd: { x: number; z: number; r: number };
+  /** On foot, what he is fighting (order 3.3): kept in the picture. r 0 or unset: none. */
+  foe?: { x: number; y: number; z: number; r: number };
 }
 
 /**
@@ -75,6 +77,13 @@ export const RIDE = {
     wide: { back: 3.2, side: 0.75, up: 0.3, fov: [54, 48] },
   },
 } as const;
+
+/**
+ * The camera on foot in a fight (order 3.3): what he fights is kept inside the middle `keep` of the picture's width,
+ * turned to at `turn` a second once the look thumb has rested `wait` s; a foe beyond `far` m is let go.
+ */
+export const FIGHT = { keep: 0.55, turn: 3, wait: 0.35, far: 16 } as const;
+
 
 const _d = new THREE.Vector3();
 const _r = new THREE.Vector3();
@@ -214,6 +223,19 @@ export class CameraRig {
       // the thumb giving no line, nothing is being read against the frame: it comes round to the picture
       if (Math.hypot(input.moveX, input.moveY) < 0.15) this.yaw += wrapAngle(this.view - this.yaw) * (1 - Math.exp(-dt * 8));
     }
+    // on foot in a fight: the foe is kept in the picture, beside him (the look thumb overrides it while it moves)
+    const foe = tg.foe;
+    if (!tg.mounted && foe && foe.r > 0 && !first && !this.wantFirst && this.idle > FIGHT.wait) {
+      const fx = foe.x - tg.pos.x;
+      const fz = foe.z - tg.pos.z;
+      const fd = Math.hypot(fx, fz);
+      if (fd > 0.5 && fd < FIGHT.far) {
+        const half = Math.atan(Math.tan((cam.fov * Math.PI) / 360) * cam.aspect);
+        const keep = half * FIGHT.keep;
+        const off = wrapAngle(Math.atan2(-fx, -fz) - this.yaw);
+        if (Math.abs(off) > keep) this.yaw += (off - Math.sign(off) * keep) * (1 - Math.exp(-dt * FIGHT.turn));
+      }
+    }
     this.yaw = Math.atan2(Math.sin(this.yaw), Math.cos(this.yaw));
     const carried = this.carry * this.carry * (3 - 2 * this.carry);
     this.view = carried > 0 ? wrapAngle(this.yaw + carried * wrapAngle(tg.travelYaw + this.lead - this.yaw)) : this.yaw;
@@ -258,7 +280,9 @@ export class CameraRig {
     const reach = _o.length();
     let allowed = reach;
     if (physics) {
-      const hit = physics.sphereCast(_p.x, _p.y, _p.z, _o.x / reach, _o.y / reach, _o.z / reach, 0.26, reach + 0.3, GROUP.TERRAIN | GROUP.STATIC | GROUP.DUNGEON);
+      // inside nothing (order 3.3): rock, walls, the ground, a tree's trunk, and on foot a body standing behind him
+      const mask = GROUP.TERRAIN | GROUP.STATIC | GROUP.DUNGEON | GROUP.TRUNK | (tg.mounted ? 0 : GROUP.ACTOR);
+      const hit = physics.sphereCast(_p.x, _p.y, _p.z, _o.x / reach, _o.y / reach, _o.z / reach, 0.26, reach + 0.3, mask);
       allowed = Math.min(reach, Math.max(0.5, hit - 0.12));
     }
     if (allowed < this.dist) this.dist = allowed;

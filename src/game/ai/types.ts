@@ -99,6 +99,8 @@ export interface AiPlayer {
   away?: boolean;
   /** Underground room id, '' on the surface. */
   room: string;
+  /** The rider's level (Logic's). Below 4, one enemy attacks at a time (V2-PLAN 5, "Fair first"); unset counts as 4. */
+  level?: number;
 }
 
 export interface StrikeSpec {
