@@ -4873,3 +4873,22 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
   "Decisions: the Snow Crag, pass 1" also carried the load lane's
   own uncommitted lines of this file ("The phone's draw sweep,
   pass 2"), committed by path with mine. Nothing was lost.
+- 2026-12-13 · mechanics lane · Clip QA B: bodies keep apart.
+  - A horse is a capsule along his heading (src/game/bodies.ts),
+    in the fight, in the wild herd and as the rider's own horse,
+    standing or ridden. The fight clears off the rider after he
+    moves; the herd pushes its horses off each other (6 passes,
+    12 with the rider in the press) and off every horse that
+    does not give way. The butts and lane marks are solid to the
+    ground, and the fight keeps 1.3 m off them.
+  - Machine check: tools/gate/bodies/watch.js, in the bot and the
+    swarm (cause 'bodies'): horses 0.3 m, a man on foot 0.15 m.
+    Bot runs before: 1889 of 49962 frames bad; after: 29 of
+    41915, all herd against herd in one 3 s press, worst 0.92 m.
+  - Not done: those 29 frames, so the check still fails a run
+    that meets a herd press; herd horses held on a steep bank are
+    left overlapping rather than pushed onto it. The herd costs
+    1.12 ms CPU a step at 300 horses (HEAD 0.49). ai-herd's bound
+    is 0.4 m (now 0.33; the commit says 0.26, an earlier pass).
+  - Saves from before wake at the camp fire (the stamp changed).
+    Gate owed.
