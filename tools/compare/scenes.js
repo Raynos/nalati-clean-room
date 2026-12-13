@@ -34,7 +34,8 @@ window.COMPARE_MORE = (() => {
   }
   function clocks(A) {
     const g = A.g;
-    for (const q of [g.steed.quad, g.steed.bare]) if (q?.material?.uniforms?.uTime) q.material.uniforms.uTime.value = 0;
+    // V1's steed is two instanced meshes; from order 2.7 he is one body (steed.body)
+    for (const q of [g.steed.quad, g.steed.bare, g.steed.body]) if (q?.material?.uniforms?.uTime) q.material.uniforms.uTime.value = 0;
     g.time = 0;
   }
   function finish(M, A, o) {

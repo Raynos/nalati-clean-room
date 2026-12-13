@@ -8,7 +8,9 @@ import { clamp, damp } from '../core/math.ts';
 import { globalUniforms } from '../gfx/globals.ts';
 import { MeshBuilder, col, paintMaterial } from '../gfx/materials.ts';
 import { Gait } from '../actors/gait.ts';
-import { HORSE, HORSE_COATS, HORSE_RIG, QuadMesh, newAnim, trunkTransform, type QuadAnim } from '../actors/quadruped.ts';
+import { HORSE_COATS, newAnim, type QuadAnim } from '../actors/quadruped.ts';
+import { horseRig } from '../actors/horse-body.ts';
+import { HorseHerd } from '../actors/horse-herd.ts';
 import { Human } from '../actors/humanoid.ts';
 import { HumanAnimator } from '../actors/animator.ts';
 import type { Riding } from './riding.ts';
@@ -105,7 +107,7 @@ export class RidingViews {
   private riding: Riding;
   private engine: Engine;
   private heightAt: (x: number, z: number) => number;
-  private herd: QuadMesh;
+  private herd: HorseHerd;
   /** Each herd horse's stride (the gait model, the cheap way). */
   private strides: Gait[] = [];
   private headUp: Float32Array;
@@ -113,7 +115,7 @@ export class RidingViews {
   private vis: number[] = [];
   private visT = 0;
   private anim = newAnim();
-  private rivalHorses: QuadMesh;
+  private rivalHorses: HorseHerd;
   private rivals: RivalBody[] = [];
   private gate: THREE.Group;
   private gateNext: THREE.Mesh;
@@ -131,17 +133,17 @@ export class RidingViews {
     this.heightAt = heightAt;
     const n = riding.herd.n;
     const cap = Math.min(n, engine.quality.grassRange > 60 ? 150 : 80);
-    this.herd = new QuadMesh(HORSE, cap, engine, { seed: 11, posed: true });
+    this.herd = new HorseHerd(cap, engine);
     this.headUp = new Float32Array(n);
     this.slot = new Int32Array(cap).fill(-1);
-    // each herd horse strides by the gait model, the cheap way: its pose is the table's, no leg is solved.
+    // each herd horse strides by the gait model, the cheap way: its pose is looked up in the herd's table by its stride phase.
     // No one turns the herd's leads, so a third of them start on the left
     for (let i = 0; i < n; i++) {
-      const g = new Gait(HORSE_RIG, { plant: false, phase: (i * 0.618) % 1 });
+      const g = new Gait(horseRig(), { plant: false, phase: (i * 0.618) % 1 });
       if (i % 3 === 0) g.lead = -1;
       this.strides.push(g);
     }
-    this.rivalHorses = new QuadMesh(HORSE, 6, engine, { tack: true, seed: 5, posed: true });
+    this.rivalHorses = new HorseHerd(6, engine, { tack: true });
     this.group.add(this.herd.mesh, this.rivalHorses.mesh);
 
     // a race gate: a ring of light on the grass and a column you can see from across the valley
@@ -233,7 +235,7 @@ export class RidingViews {
       body?.human.dispose();
       if (body) this.group.remove(body.human.root);
       const human = new Human(RIVAL_LOOK[r.look] ?? 'herder', this.engine);
-      body = { human, anim: new HumanAnimator(human), horse: newAnim(), stride: new Gait(HORSE_RIG, { phase: i * 0.37 }), look: r.look, px: r.x, pz: r.z, pyaw: r.yaw };
+      body = { human, anim: new HumanAnimator(human), horse: newAnim(), stride: new Gait(horseRig(), { phase: i * 0.37 }), look: r.look, px: r.x, pz: r.z, pyaw: r.yaw };
       this.rivals[i] = body;
       this.group.add(human.root);
       this.rivalHorses.setCoat(i, HORSE_COATS[RIVAL_COAT[r.look] ?? 0], 0.2 + i * 0.17);
@@ -259,17 +261,11 @@ export class RidingViews {
     an.gait = stride.number;
     an.phase = stride.ridePhase;
     this.rivalHorses.place(i, r.x, y, r.z, r.yaw, 1, pitch);
-    this.rivalHorses.setAnim(i, an);
-    this.rivalHorses.setPose(i, stride.pose);
-    _p.set(0, HORSE.seat[0], HORSE.seat[1]);
-    trunkTransform(HORSE, an, _p, _q, stride.trunk);
-    _e.set(-pitch, r.yaw, 0);
-    _hq.setFromEuler(_e);
-    _p.applyQuaternion(_hq);
+    this.rivalHorses.setStride(i, stride, an, sp);
+    // he sits where his horse's back is
     const h = body.human;
     h.root.visible = true;
-    h.root.position.set(r.x + _p.x, y + _p.y, r.z + _p.z);
-    h.root.quaternion.copy(_hq).multiply(_q);
+    this.rivalHorses.seat(i, h.root.position, h.root.quaternion);
     const s = body.anim.s;
     s.ride = 1;
     s.rideGait = an.gait;
@@ -328,8 +324,7 @@ export class RidingViews {
       an.head = this.headUp[i];
       an.rear = 0;
       this.herd.place(k, H.x[i], y, H.z[i], H.yaw[i], sc);
-      this.herd.setAnim(k, an);
-      this.herd.setPose(k, stride.pose);
+      this.herd.setStride(k, stride, an, sp);
     }
     this.herd.count = vis.length;
     if (vis.length) this.herd.commit();

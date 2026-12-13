@@ -23,6 +23,20 @@ export class Body {
   }
   tri(a, b, c) { this.idx.push(a, b, c); }
   quad(a, b, c, d) { this.idx.push(a, b, c, a, c, d); }
+  /** turn every triangle from index `first` on to face the other way */
+  turn(first, to = this.idx.length) {
+    for (let t = first; t < to; t += 3) { const k = this.idx[t + 1]; this.idx[t + 1] = this.idx[t + 2]; this.idx[t + 2] = k; }
+  }
+  /** turn the triangles from index `first` on so that, summed, they look away from the point c */
+  faceAway(first, c) {
+    const P = this.pos;
+    let outward = 0;
+    for (let t = first; t < this.idx.length; t += 3) {
+      const [a, b, d] = [this.idx[t], this.idx[t + 1], this.idx[t + 2]].map((v) => [P[v * 3] - c[0], P[v * 3 + 1] - c[1], P[v * 3 + 2] - c[2]]);
+      outward += a[0] * (b[1] * d[2] - b[2] * d[1]) + a[1] * (b[2] * d[0] - b[0] * d[2]) + a[2] * (b[0] * d[1] - b[1] * d[0]);
+    }
+    if (outward < 0) this.turn(first);
+  }
   /** mark the vertices from `from` to now as one smooth shell */
   shell(from, to = this.count) { this.shells.push([from, to]); }
 
@@ -30,9 +44,12 @@ export class Body {
    * Join rings into a skin. rings: [{ pts: [[x,y,z]...], color: (k) => rgba | rgba, weights }],
    * every ring the same length, closed round. flip turns the faces (a mirrored part).
    * capStart / capEnd: close the end with a fan to the ring's middle.
+   * The faces are turned to look outward whatever order the rings came in: a closed loft's away from the middle
+   * of each pair of rings, an open one's (a sheet's) away from the point `away`.
    */
-  loft(rings, { flip = false, capStart = false, capEnd = false, open = false } = {}) {
+  loft(rings, { flip = false, capStart = false, capEnd = false, open = false, away = null } = {}) {
     const from = this.count;
+    const first = this.idx.length;
     const n = rings[0].pts.length;
     const rows = rings.map((r) => r.pts.map((p, k) => this.vert(p, typeof r.color === 'function' ? r.color(k, p) : r.color, typeof r.weights === 'function' ? r.weights(k, p) : r.weights)));
     const last = open ? n - 1 : n;
@@ -55,6 +72,21 @@ export class Body {
     if (capStart) cap(rows[0], rings[0], flip);
     if (capEnd) cap(rows[rows.length - 1], rings[rings.length - 1], !flip);
     this.shell(from);
+    // which way do the side faces look? Summed over the loft: out of it, or into it
+    let outward = 0;
+    const P = this.pos;
+    const sidesEnd = first + (rows.length - 1) * last * 6;
+    for (let t = first; t < sidesEnd; t += 3) {
+      const ring = Math.floor((t - first) / (last * 6));
+      let c = away;
+      if (!c) {
+        c = [0, 0, 0];
+        for (const row of [rows[ring], rows[ring + 1]]) for (const v of row) { c[0] += P[v * 3] / (2 * n); c[1] += P[v * 3 + 1] / (2 * n); c[2] += P[v * 3 + 2] / (2 * n); }
+      }
+      const [a, b, d] = [this.idx[t], this.idx[t + 1], this.idx[t + 2]].map((v) => [P[v * 3] - c[0], P[v * 3 + 1] - c[1], P[v * 3 + 2] - c[2]]);
+      outward += a[0] * (b[1] * d[2] - b[2] * d[1]) + a[1] * (b[2] * d[0] - b[0] * d[2]) + a[2] * (b[0] * d[1] - b[1] * d[0]);
+    }
+    if ((!open || away) && outward < 0) this.turn(first);
     return rows;
   }
 

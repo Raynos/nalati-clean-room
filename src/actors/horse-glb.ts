@@ -1,8 +1,9 @@
 // Reading a horse's body from its file (docs/V2-BUILD.md 7.12): a GLB with
-// one skin. It reads what tools/horse/pack.mjs writes, and also what
-// Blender's exporter writes (pack.mjs reads that with this same reader):
-// every primitive of every mesh is joined into one, a joint's place is taken
-// from the skin's inverse bind matrix, and its parent from the node tree.
+// one skin. It reads what tools/horse/glb.mjs writes (the body built by
+// tools/horse/code/build.mjs), and a GLB of the same skeleton from another
+// exporter: every primitive of every mesh is joined into one, a joint's place
+// is taken from the skin's inverse bind matrix, and its parent from the node
+// tree.
 //
 // No imports: it runs in the game, in the tools and under plain node
 // (tests/horse-body.test.ts).
@@ -20,6 +21,12 @@ export interface HorseMarks {
   soleFore: { z: number; toe: number; heel: number };
   soleHind: { z: number; toe: number; heel: number };
   seat: [number, number, number];
+  /** triangles in the file, in this order: the body, his tack, the reins laid to the pommel */
+  parts?: { body: number; tack: number; reins: number };
+  /** the left bit ring (the right is its mirror), the top of the pommel, the left stirrup: each at rest */
+  bit?: [number, number, number] | null;
+  pommel?: [number, number, number];
+  stirrup?: [number, number, number];
 }
 
 export interface HorseGlb {

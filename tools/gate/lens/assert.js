@@ -143,8 +143,15 @@
     for (const p of (g.people && g.people.list) || []) if (p.human) names.set(p.human.mesh, 'person ' + (p.name || p.id));
     const humans = [];
     const quads = [];
+    const horses = [];
     g.engine.scene.traverse((o) => {
-      if (o.isSkinnedMesh && o.skeleton && o.skeleton.bones.length >= 18) {
+      if (o.isSkinnedMesh && o.userData.horse) {
+        // the horse's own body (src/actors/horse-body.ts), at whichever level is drawn: its trunk and neck by its bones
+        horses.push({ mesh: o, name: 'the horse' });
+      } else if (o.isInstancedMesh && o.userData.horseParts) {
+        // a herd of that body (src/actors/horse-herd.ts): the same trunk and neck, at rest, an instance
+        quads.push({ mesh: o, name: 'a horse', parts: o.userData.horseParts });
+      } else if (o.isSkinnedMesh && o.skeleton && o.skeleton.bones.length >= 18) {
         humans.push({ mesh: o, name: names.get(o) || 'human', own: g.player && g.player.human && o === g.player.human.mesh });
       } else if (o.isInstancedMesh && o.material && o.material.uniforms && o.material.uniforms.uNeckBase) {
         const spec = specs.get(o);
@@ -154,6 +161,7 @@
     });
     L.humans = humans;
     L.quads = quads;
+    L.horses = horses;
   }
 
   // bones (src/actors/humanoid.ts BONE): root 0, hips 1, spine 2, chest 3, neck 4, head 5,
@@ -186,6 +194,28 @@
       const up = 0.1 * s;
       if (Math.hypot(H[12] - c.x, H[13] + up - c.y, H[14] - c.z) < 0.12 * s + c.r && !hits.some((x) => x.label.startsWith(h.name))) {
         hits.push({ kind: 'body', label: `${h.name} (head)`, at: [H[12], H[13] + up, H[14]] });
+      }
+    }
+  }
+
+  // the horse's body, by bone name: [from, to, radius at the first, at the second]
+  const HORSE = [['spine1', 'spine3', 0.27, 0.29], ['spine3', 'spine5', 0.29, 0.24], ['neck1', 'neck3', 0.17, 0.13], ['neck3', 'head', 0.13, 0.11]];
+  function checkHorses(c, hits) {
+    for (const h of L.horses || []) {
+      const m = h.mesh;
+      if (!shown(m)) continue;
+      const bones = m.skeleton.bones;
+      const at = (name) => { const b = bones.find((x) => x.name === name); return b ? b.matrixWorld.elements : null; };
+      const re = at('spine3');
+      if (!re || Math.hypot(re[12] - c.x, re[13] - c.y, re[14] - c.z) > 3.5 + c.r) continue;
+      const s = Math.hypot(re[0], re[1], re[2]) || 1;
+      for (const [a, b, ra, rb] of HORSE) {
+        const A = at(a), B = at(b);
+        if (!A || !B) continue;
+        // the spine's joints run along his back: the trunk's middle is a quarter of a metre under them
+        const drop = a.startsWith('spine') ? 0.25 * s : 0.08 * s;
+        const [d, t] = segDist(c.x, c.y, c.z, A[12], A[13] - drop, A[14], B[12], B[13] - drop, B[14]);
+        if (d < (ra + (rb - ra) * t) * s + c.r) { hits.push({ kind: 'animal', label: h.name, at: [re[12], re[13], re[14]] }); break; }
       }
     }
   }
@@ -257,6 +287,7 @@
     const hits = [];
     checkSolids(g, c, hits);
     checkQuads(c, hits);
+    checkHorses(c, hits);
     checkHumans(g, c, fp, hits);
     L.frames++;
     if (fp > 0.5) L.fpFrames++;
@@ -302,5 +333,5 @@
   };
   L.report = () => ({ frames: L.frames, bad: L.bad, fp: L.fpFrames, mounted: L.mountFrames, talk: L.talkFrames, things: L.things, first: L.first, r: r3(L.lastR), error: L.error || '' });
   /** one check now, outside the frame (the tests use it) */
-  L.probe = () => { const hits = []; const g = window.__game; const c = lens(g.engine.camera); rescan(g); checkSolids(g, c, hits); checkQuads(c, hits); checkHumans(g, c, g.rig ? g.rig.fp : 0, hits); return { lens: [c.x, c.y, c.z, c.r], hits }; };
+  L.probe = () => { const hits = []; const g = window.__game; const c = lens(g.engine.camera); rescan(g); checkSolids(g, c, hits); checkQuads(c, hits); checkHorses(c, hits); checkHumans(g, c, g.rig ? g.rig.fp : 0, hits); return { lens: [c.x, c.y, c.z, c.r], hits }; };
 })();

@@ -8,7 +8,9 @@ import { Grass } from '../world/grass.ts';
 import { buildWater } from '../world/water.ts';
 import { Flora } from '../world/flora.ts';
 import { GAIT_TABLE, Gait } from '../actors/gait.ts';
-import { BEAST_COATS, BOAR, HORSE, HORSE_COATS, HORSE_RIG, LEOPARD, QuadMesh, WOLF, newAnim, strideLength, type QuadSpec } from '../actors/quadruped.ts';
+import { BEAST_COATS, BOAR, HORSE_COATS, LEOPARD, QuadMesh, WOLF, newAnim, strideLength, type QuadSpec } from '../actors/quadruped.ts';
+import { horseRig, loadHorseFiles } from '../actors/horse-body.ts';
+import { HorseHerd } from '../actors/horse-herd.ts';
 import { Human } from '../actors/humanoid.ts';
 import { HumanAnimator } from '../actors/animator.ts';
 
@@ -31,11 +33,12 @@ export async function bootDebug(): Promise<void> {
   engine.scene.add(flora.group);
 
   // --- temporary: a line of horses to judge the rig
-  const horses = new QuadMesh(HORSE, 16, engine, { posed: true });
+  await loadHorseFiles();
+  const horses = new HorseHerd(16, engine);
   engine.scene.add(horses.mesh);
   const anims = Array.from({ length: 8 }, () => newAnim());
-  // they stride on the spot, so the cheap way: the pose is the gait model's table, no foot is planted
-  const strides = Array.from({ length: 8 }, () => new Gait(HORSE_RIG, { plant: false }));
+  // they stride on the spot, so the cheap way: the pose is looked up in the herd's table, no foot is planted
+  const strides = Array.from({ length: 8 }, () => new Gait(horseRig(), { plant: false }));
   horses.count = 8;
   for (let i = 0; i < 8; i++) horses.setCoat(i, HORSE_COATS[i % HORSE_COATS.length], i * 0.137 + 0.1);
   const hdbg = { gaits: [0, 0, 1, 2, 3, 4, 4, 0], rear: [0, 0, 0, 0, 0, 0, 0, 1], head: [0, -1, 0, 0, 0, 0, 0, 0], yaw: [1.2, -0.9, 1.57, 1.57, 1.57, 1.57, 0.6, 1.0], phase: -1, dphase: 0, x: 1.5, z: 224, sp: 2.6 };
@@ -116,8 +119,7 @@ export async function bootDebug(): Promise<void> {
       a.gait = stride.number;
       a.phase = stride.ridePhase;
       horses.place(i, hx, hy, hz, hdbg.yaw[i]);
-      horses.setAnim(i, a);
-      horses.setPose(i, stride.pose);
+      horses.setStride(i, stride, a, sp);
     }
     horses.commit();
     beasts.forEach((b, k) => {

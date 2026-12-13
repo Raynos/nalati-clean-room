@@ -1,5 +1,5 @@
 {
-  "about": "The horse's skeleton (docs/V2-BUILD.md 7.2, order 2.7): 45 bones. Every body route builds on these joints; tools/horse/pack.mjs writes them into the GLB and the game reads them back from it. Metres; +z is his nose, +x his left, y up, the ground at y = 0. A bone turns about its head. `tail` is given only where no child's head says which way the bone points.",
+  "about": "The horse's skeleton (docs/V2-BUILD.md 7.2, order 2.7): 45 bones. The body is built on these joints (tools/horse/code/build.mjs); tools/horse/glb.mjs writes them into each GLB and the game reads them back from it. Metres; +z is his nose, +x his left, y up, the ground at y = 0. A bone turns about its head. `tail` is given only where no child's head says which way the bone points.",
   "height": 1.44,
   "bones": [
     { "name": "root", "parent": null, "head": [0, 1.1, 0], "tail": [0, 1.25, -0.02] },

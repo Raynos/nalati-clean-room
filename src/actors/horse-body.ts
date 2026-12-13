@@ -1,12 +1,14 @@
-// The horse's body (docs/V2-BUILD.md 7.2, order 2.7): one skinned mesh on a
-// skeleton of 45 bones, read from a GLB (horse-glb.ts; the files are made by
-// the scripts in tools/horse/). It keeps no stride. It takes the gait model's
+// The horse's body (docs/V2-BUILD.md 7.2, order 2.7): a skinned body on a
+// skeleton of 45 bones, read from GLBs (horse-glb.ts; the files are made by
+// tools/horse/code/build.mjs): the same body three times, for near, middle
+// and far, on the one skeleton. It keeps no stride. It takes the gait model's
 // pose (gait.ts) as the model's footfalls: where each sole is, whether it is
 // down, how the hoof is turned, and the trunk's bounce, pitch, flex and nod.
 //
 // V1's leg could not span the gait table's stance, so the model let its top
 // slide along the trunk, splay at the hip and lengthen. This body's legs
-// reach by their own joints, and no bone lengthens:
+// reach by their own joints first, and lengthen only when those are spent
+// (7.1's stance covers more ground than a horse of his height has leg for):
 //   - the shoulder blade turns with the leg and glides on the ribs, and the
 //     hip bone turns on the croup;
 //   - the upper arm and the forearm open and close at the elbow; the thigh,
@@ -15,7 +17,15 @@
 //   - the knee folds in the swing by how far the hoof is turned back;
 //   - the pastern takes whatever angle is left between the cannon and a hoof
 //     flat on the ground, and late in the stance the heel leaves the ground
-//     and he rolls over the toe.
+//     and he rolls over the toe;
+//   - last, the leg's long bones lengthen, by a few parts in a hundred at a
+//     canter or a gallop (REACH.stretch is the most).
+//
+// The small bones are alive: the ears turn and flick, the jaw works when he
+// grazes, the ribs breathe (with the stride at a canter and a gallop), and
+// the long hair of the mane and tail streams in the vertex shader. His tack
+// follows the body in each file, so a bare horse leaves it undrawn. The
+// reins run from the bit to the hands that hold them, or to the pommel.
 //
 // Bones are places only: a joint's axes are the body's own (+z his nose, +x
 // his left, y up), so a turn about x is a turn in the leg's own plane. Angles
@@ -38,25 +48,41 @@ import type { Human, HumanLook } from './humanoid.ts';
 export interface HorseCoat {
   coat: THREE.ColorRepresentation;
   points: THREE.ColorRepresentation;
+  /** how much white he carries, 0..1: none, a star, a blaze, socks (V1's CoatLook.white) */
+  white?: number;
+}
+
+/**
+ * The share of the white mask a horse shows: a marking is drawn where the mask is over this. `seed` (0..1) makes
+ * two horses of one coat differ.
+ */
+export function whiteMark(white: number, seed = 0.5): number {
+  return white <= 0 ? 2 : 1 - Math.min(0.98, white * (0.65 + 0.7 * ((seed * 7.31) % 1)));
 }
 
 /** What the legs may do, and by how much. Starting values (docs/FEEL.md takes the tuned ones). */
 export const REACH = {
   /** the shoulder blade turns by this share of the leg's swing, to at most bladeMax rad, and glides to at most glide m */
-  blade: 0.42,
-  bladeMax: 0.34,
-  glide: 0.07,
-  glideShare: 0.16,
+  blade: 0.55,
+  bladeMax: 0.5,
+  glide: 0.12,
+  glideShare: 0.25,
   /** the hip bone turns by this share of the hind leg's swing, to at most hipMax rad */
-  hip: 0.22,
-  hipMax: 0.2,
+  hip: 0.3,
+  hipMax: 0.3,
   /** a planted leg is let no straighter than this share of its full length before the heel begins to leave the ground */
   straight: 0.985,
-  /** a foot in the air lower than this may still roll over its toe or heel to reach, m */
-  low: 0.1,
+  /**
+   * when turn, glide and roll are spent, the leg's long bones lengthen to at most this (the stretch of a drawn
+   * gallop: 7.1's stance covers more ground than a horse of his height has leg for)
+   */
+  stretch: 1.17,
   /** the most the heel lifts (rolling over the toe) and the toe lifts (landing on the heel), rad */
   heelMax: 1.0,
   toeMax: 0.3,
+  /** the same for a hoof in the air: its toe trails further as it leaves, and leads further as it reaches to land */
+  heelAir: 1.5,
+  toeAir: 0.6,
   /** the knee folds by this much of the hoof's backward turn in the swing, to at most kneeMax rad */
   knee: 0.95,
   kneeMax: 1.75,
@@ -93,6 +119,7 @@ interface Leg {
   splay0: number;
 }
 
+const _identity = new THREE.Matrix4();
 const _m = new THREE.Matrix4();
 const _v = new THREE.Vector3();
 const _q = new THREE.Quaternion();
@@ -117,6 +144,60 @@ const _a: V2 = [0, 0];
 const _b: V2 = [0, 0];
 const _f: V2 = [0, 0];
 
+/**
+ * The rig the gait model strides this body by: its kind of leg (hip, knee, fetlock, hoof) laid on the body's joints,
+ * so its feet land under these legs. Its hip is the leg's top pivot (the shoulder blade's, the hip bone's): from
+ * there its leg is long enough that the model holds every planted foot still at every gait, on the flat and on a slope.
+ */
+/** Grazing (head -1): what the root of the neck turns down, and the head opens, over the carriage's own turn, rad. */
+const GRAZE = { neck: 1.36, head: 1.55 };
+/** how far out the gait model's hock is put from the body's, m (see rigOf) */
+const RIG_HOCK = 0.07;
+export function rigOf(glb: HorseGlb): GaitRig {
+  if (!glb.marks) throw new Error('the body has no marks');
+  const yz = (name: string): V2 => {
+    const b = glb.bones.find((x) => x.name === name);
+    if (!b) throw new Error('the body has no bone ' + name);
+    return [b.head[1], b.head[2]];
+  };
+  const x = (name: string): number => glb.bones.find((b) => b.name === name)!.head[0];
+  // The model's leg is two bones, hip to hock to fetlock; the body's hind leg has a femur and a tibia between hip and
+  // hock, which open as the leg reaches. So the model's hock is given RIG_HOCK further out from the line hip to
+  // fetlock: its leg, straight, is then as long as the body's reaches (16 mm more), and at the canter on a slope the
+  // model no longer finds a planted hind leg a few millimetres short and lifts it early. Standing is unchanged.
+  const hip = yz('hip_L'), fet = yz('pastern_h_L'), hock = yz('cannon_h_L');
+  const oy = hock[0] - (hip[0] + fet[0]) / 2, oz = hock[1] - (hip[1] + fet[1]) / 2, ol = Math.hypot(oy, oz) || 1;
+  hock[0] += (oy / ol) * RIG_HOCK; hock[1] += (oz / ol) * RIG_HOCK;
+  return makeRig({
+    front: { x: x('hoof_f_L'), hip: yz('scapula_L'), knee: yz('cannon_f_L'), fet: yz('pastern_f_L'), hoof: [0, glb.marks.soleFore.z - 0.012] },
+    hind: { x: x('hoof_h_L'), hip, knee: hock, fet, hoof: [0, glb.marks.soleHind.z - 0.012] },
+    spine: [{ z: -0.8 }, { z: 0.8 }],
+  });
+}
+
+/** What a pose is given besides the gait model: his place, and V1's head, lean, rear and death. */
+export interface HorsePose {
+  dt: number;
+  x: number;
+  y: number;
+  z: number;
+  yaw: number;
+  pitch: number;
+  head?: number;
+  lean?: number;
+  rear?: number;
+  dead?: number;
+  scale?: number;
+  time?: number;
+  speed?: number;
+  /** a clock of the horse's own, s: given, the ears, jaw and breath are that clock's and keep nothing from the last pose */
+  clock?: number;
+}
+
+/** Standing, the small bones' motion comes round every IDLE_SECS (the herd's table of standing poses is one such round). */
+export const IDLE_SECS = 6.4;
+const IDLE_TURN = (Math.PI * 2) / IDLE_SECS;
+
 export class HorseBody {
   /** Place and turn this: his ground point, heading and the slope's tilt. */
   readonly root = new THREE.Group();
@@ -129,8 +210,30 @@ export class HorseBody {
   readonly marks: HorseMarks;
   /** How far the leg fell short of each sole's place this pose, m (0 when it reached). */
   readonly short = new Float32Array(4);
+  /** How each hoof is rolled this pose, rad: under 0 the heel is up and it stands on its toe, over 0 on its heel. */
+  readonly roll = new Float32Array(4);
+  /** How much each leg's long bones are lengthened this pose (1 is not at all). */
+  readonly stretch = new Float32Array(4);
   /** A rider of the body's own (the turntable's), when one is seated. */
   rider: { human: Human; anim: HumanAnimator } | null = null;
+  /** The body at each level, nearest first; `mesh` is the nearest. Which is drawn follows the lens (level). */
+  readonly meshes: THREE.SkinnedMesh[] = [];
+  readonly materials: THREE.ShaderMaterial[] = [];
+  /** The level drawn now: 0 near, 1 middle, 2 far. */
+  level = 0;
+  /** The reins from the bit to the hands (or the pommel): a small mesh of its own, drawn with the near body. */
+  readonly reins: THREE.Mesh;
+  private levelFrom = -1;
+  private levelT = 1;
+  private tacked = false;
+  private partsOf: { body: number; tack: number; reins: number }[] = [];
+  private iJaw: number;
+  private iRibs: number;
+  private iEars: [number, number];
+  private iSpine4: number;
+  private clock = 0;
+  private breath = 0;
+  private hairWas = new THREE.Vector3();
 
   private rest: THREE.Vector3[] = [];
   private byName = new Map<string, number>();
@@ -146,8 +249,11 @@ export class HorseBody {
   private trunkHind = 0;
   private sway = 0;
 
-  constructor(glb: HorseGlb, engine: Engine | null, coat: HorseCoat = { coat: 0x7a4526, points: 0x15100d }) {
-    if (!glb.marks) throw new Error('the body has no marks (pack it with tools/horse/pack.mjs)');
+  /** `files`: the body's levels, nearest first (one is enough: then there is no change of level). */
+  constructor(files: HorseGlb | HorseGlb[], engine: Engine | null, coat: HorseCoat = { coat: 0x7a4526, points: 0x15100d }) {
+    const levels = Array.isArray(files) ? files : [files];
+    const glb = levels[0];
+    if (!glb.marks) throw new Error('the body has no marks (make it with tools/horse/code/build.mjs)');
     this.marks = glb.marks;
     this.triangles = glb.index.length / 3;
     glb.bones.forEach((b, i) => {
@@ -172,6 +278,10 @@ export class HorseBody {
     this.iRoot = at('root');
     this.iHead = at('head');
     this.iSeat = at('spine3');
+    this.iSpine4 = at('spine4');
+    this.iJaw = at('jaw');
+    this.iRibs = at('ribs');
+    this.iEars = [at('ear_L'), at('ear_R')];
     this.spine = ['spine1', 'spine2', 'spine3', 'spine4', 'spine5'].map(at);
     this.neck = ['neck1', 'neck2', 'neck3', 'neck4'].map(at);
     this.tail = ['tail1', 'tail2', 'tail3', 'tail4', 'tail5', 'tail6'].map(at);
@@ -192,34 +302,73 @@ export class HorseBody {
         a0: ang(F[0] - C[0], F[1] - C[1]), splay0: Math.atan2(sx - cx, C[0]),
       });
     }
-    // the gait model's rig: V1's kind of leg (hip, knee, fetlock, hoof) laid on this body's joints, so its feet land under these legs
-    const fore = this.legs[0], hindL = this.legs[2];
-    this.rig = makeRig({
-      front: { x: fore.sx, hip: [fore.C[0] * 0.6 + fore.E[0] * 0.4, (fore.C[1] + fore.E[1]) / 2], knee: fore.K, fet: fore.F, hoof: [0, fore.S - 0.012] },
-      hind: { x: hindL.sx, hip: [hindL.P[0], hindL.P[1] + 0.03], knee: hindL.K, fet: hindL.F, hoof: [0, hindL.S - 0.012] },
-      spine: [{ z: -0.8 }, { z: 0.8 }],
-    });
+    this.rig = rigOf(glb);
 
-    const geo = new THREE.BufferGeometry();
-    geo.setAttribute('position', new THREE.BufferAttribute(glb.position, 3));
-    geo.setAttribute('normal', new THREE.BufferAttribute(glb.normal, 3));
-    geo.setAttribute('aColor', new THREE.BufferAttribute(glb.color, 4));
-    geo.setAttribute('skinIndex', new THREE.BufferAttribute(glb.joints, 4));
-    geo.setAttribute('skinWeight', new THREE.BufferAttribute(glb.weights, 4));
-    geo.setIndex(new THREE.BufferAttribute(glb.index, 1));
     this.material = horseMaterial(coat);
-    this.mesh = new THREE.SkinnedMesh(geo, this.material);
-    this.mesh.frustumCulled = false;
-    this.mesh.add(this.bones[this.iRoot]);
     // bones are places only, so a bone's inverse at rest is a slide back to the origin
-    this.mesh.bind(new THREE.Skeleton(this.bones, this.rest.map((r) => new THREE.Matrix4().makeTranslation(-r.x, -r.y, -r.z))));
-    this.root.add(this.mesh);
-    if (engine) engine.castShadow(this.mesh, skinnedDepth());
+    const skeleton = new THREE.Skeleton(this.bones, this.rest.map((r) => new THREE.Matrix4().makeTranslation(-r.x, -r.y, -r.z)));
+    levels.forEach((lv, k) => {
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.BufferAttribute(lv.position, 3));
+      geo.setAttribute('normal', new THREE.BufferAttribute(lv.normal, 3));
+      geo.setAttribute('aColor', new THREE.BufferAttribute(lv.color, 4));
+      geo.setAttribute('skinIndex', new THREE.BufferAttribute(lv.joints, 4));
+      geo.setAttribute('skinWeight', new THREE.BufferAttribute(lv.weights, 4));
+      geo.setIndex(new THREE.BufferAttribute(lv.index, 1));
+      // every level is lit by the one coat: the materials share their uniforms, all but the fade between levels
+      const mat = k === 0 ? this.material : horseMaterial(coat, this.material);
+      const mesh = new THREE.SkinnedMesh(geo, mat);
+      mesh.frustumCulled = false;
+      mesh.userData.horse = true;
+      if (k === 0) mesh.add(this.bones[this.iRoot]);
+      mesh.bind(skeleton, _identity);
+      mesh.visible = k === 0;
+      this.root.add(mesh);
+      this.meshes.push(mesh);
+      this.materials.push(mat);
+      this.partsOf.push(lv.marks?.parts ?? { body: lv.index.length / 3, tack: 0, reins: 0 });
+      if (engine) engine.castShadow(mesh, skinnedDepth());
+    });
+    this.mesh = this.meshes[0];
+    this.reins = makeReins(this.material);
+    this.reins.visible = false;
+    this.root.add(this.reins);
+    this.setTack(false);
   }
 
-  setCoat(coat: HorseCoat): void {
+  /** Tacked (pad, saddle, girth, stirrups, bridle, reins) or bare. */
+  setTack(on: boolean): void {
+    this.tacked = on;
+    this.meshes.forEach((m, k) => {
+      const p = this.partsOf[k];
+      // the near body's reins are the ones that run to the hands; further off they lie to the pommel
+      m.geometry.setDrawRange(0, (p.body + (on ? p.tack + (k > 0 ? p.reins : 0) : 0)) * 3);
+    });
+  }
+  get hasTack(): boolean { return this.tacked; }
+
+  /** Draw the level that suits the lens's distance, m. A change is hidden in a cross-fade of a quarter of a second (7.2). */
+  private setLevel(dist: number, dt: number): void {
+    const n = this.meshes.length;
+    const want = Math.min(n - 1, dist < (this.level === 0 ? 27 : 25) ? 0 : dist < (this.level <= 1 ? 74 : 70) ? 1 : 2);
+    if (want !== this.level && this.levelT >= 1) {
+      this.levelFrom = this.level;
+      this.level = want;
+      this.levelT = 0;
+    }
+    if (this.levelT < 1) this.levelT = Math.min(1, this.levelT + dt / 0.25);
+    for (let k = 0; k < n; k++) {
+      const fading = k === this.levelFrom && this.levelT < 1;
+      this.meshes[k].visible = k === this.level || fading;
+      // the one coming in is drawn where the screen's pattern is under its share, the one going where it is over
+      (this.materials[k].uniforms.uFade.value as THREE.Vector2).set(k === this.level ? this.levelT : fading ? 1 - this.levelT : 1, fading ? 1 : 0);
+    }
+  }
+
+  setCoat(coat: HorseCoat, seed = 0.37): void {
     (this.material.uniforms.uCoat.value as THREE.Color).set(coat.coat);
     (this.material.uniforms.uPoints.value as THREE.Color).set(coat.points);
+    this.material.uniforms.uMark.value = whiteMark(coat.white ?? 0, seed);
   }
 
   /**
@@ -241,17 +390,57 @@ export class HorseBody {
   }
 
   /**
-   * Take the gait model's pose. Call after the model's step, with his place as
-   * the model was given it. `head`: -1 grazing .. 1 alert (V1's); `lean`: into
-   * the turn, -1..1; `rear`: V1's rear or buck.
+   * Take the gait model's pose and draw him in it. Call after the model's step, with his place as the model was
+   * given it. `head`: -1 grazing .. 1 alert (V1's); `lean`: into the turn, -1..1; `rear`: V1's rear or buck;
+   * `dead`: 0..1 as he falls; `scale`: his size (the model was given the same); `speed`: m/s, for his hair.
    */
-  pose(g: Gait, o: { dt: number; x: number; y: number; z: number; yaw: number; pitch: number; head?: number; lean?: number; rear?: number; time?: number }): void {
+  pose(g: Gait, o: HorsePose): void {
+    this.poseBones(g, o);
+    // ---- the level, and the long hair: it streams back with his speed, lags his bounce, and stirs in the wind
+    const U = this.material.uniforms;
+    const cam = U.uCamPos.value as THREE.Vector3;
+    this.setLevel(Math.hypot(cam.x - o.x, cam.y - (o.y + 1.2), cam.z - o.z), o.dt);
+    const speed = Math.abs(o.speed ?? g.number * 3.5);
+    const wind = U.uWind.value as THREE.Vector4;
+    const cy = Math.cos(o.yaw), sy = Math.sin(o.yaw);
+    // the wind in his own frame (x his left, z his nose)
+    const wx = (wind.x * cy - wind.y * sy) * wind.w, wz = (wind.x * sy + wind.y * cy) * wind.w;
+    _hair.set(wx * 0.03 - (o.lean ?? 0) * 0.04, -g.trunk.bounce * 1.2 + Math.min(0.035, speed * 0.003), wz * 0.03 - Math.min(0.13, speed * 0.011));
+    this.hairWas.lerp(_hair, Math.min(1, o.dt * 5));
+    (U.uHair.value as THREE.Vector4).set(this.hairWas.x, this.hairWas.y, this.hairWas.z, 0.012 + 0.012 * wind.w + Math.min(0.03, speed * 0.003));
+
+    const r = this.rider;
+    if (r) {
+      r.anim.s.ride = 1;
+      r.anim.s.rideGait = g.number;
+      r.anim.s.ridePhase = g.ridePhase;
+      r.anim.s.lean = o.lean ?? 0;
+      r.anim.s.speed = 0;
+      this.seat(r.human.root.position, r.human.root.quaternion);
+      r.anim.update(o.dt);
+      r.human.root.visible = this.root.visible;
+      r.human.root.updateMatrixWorld(true);
+      this.holdReins(r.human, true);
+    } else this.reinsTo(null, null);
+  }
+
+  /**
+   * The pose and nothing else: every bone where the gait model's step has it. A herd's horses are posed by this
+   * on one skeleton, one after another (horse-herd.ts); `clock` is then each horse's own time, so the small bones
+   * do not run on from the horse before.
+   */
+  poseBones(g: Gait, o: HorsePose): void {
     const R = this.rig, B = this.bones;
     this.root.position.set(o.x, o.y, o.z);
     this.root.rotation.set(-o.pitch, o.yaw, 0, 'YXZ');
+    this.root.scale.setScalar(o.scale ?? 1);
     const T = g.trunk;
     const rear = o.rear ?? 0;
     const rearA = rear > 0 ? rear * 0.82 : rear * 0.5;
+    // dying, his legs let go first, then he goes over onto his side about the line his feet stood on
+    const dead = o.dead ?? 0;
+    const fold = sstep(0, 0.3, dead);
+    const over = T.roll + 1.5 * sstep(0.1, 1, dead);
 
     // ---- the trunk: pitch about the body's middle, bounce, a rear about the hind feet, the lean about the ground line
     const h = this.rest[this.iRoot];
@@ -264,8 +453,8 @@ export class HorseBody {
       rz = pz + _a[1];
     }
     const root = B[this.iRoot];
-    root.position.set(-ry * Math.sin(T.roll), ry * Math.cos(T.roll), rz);
-    root.quaternion.setFromAxisAngle(Z, T.roll).multiply(_q.setFromAxisAngle(X, -(T.pitch + rearA)));
+    root.position.set(-ry * Math.sin(over), ry * Math.cos(over) + dead * 0.24, rz);
+    root.quaternion.setFromAxisAngle(Z, over).multiply(_q.setFromAxisAngle(X, -(T.pitch + rearA)));
     // the flex: the loin and croup tuck under, the chest and withers answer by half
     const S = this.spine;
     B[S[1]].rotation.x = -T.flex * 0.5;
@@ -277,18 +466,43 @@ export class HorseBody {
 
     // ---- neck and head: V1's carriage and nod, shared out along the neck; the head keeps its own angle to the ground
     const carry = (o.head ?? 0.35) - 0.35;
-    const neckA = (carry < 0 ? carry * 0.9 : carry * 0.28) + g.pose[27] * 1.4 + Math.max(rear, 0) * 0.2;
+    const neckA = (carry < 0 ? carry * 0.9 : carry * 0.28) + g.pose[27] * 1.4 + Math.max(rear, 0) * 0.2 - dead * 0.8;
     const lean = o.lean ?? 0;
     const N = this.neck;
     const share = [0.4, 0.3, 0.2, 0.1];
-    for (let i = 0; i < 4; i++) B[N[i]].rotation.set(-neckA * share[i], lean * 0.55 * share[i], 0, 'YXZ');
-    B[this.iHead].rotation.x = neckA * 0.55;
+    // grazing, the neck goes down from its root, nearly straight, and the head opens from it: the muzzle is at the
+    // grass a hand ahead of his fore feet (the carriage above alone leaves it 0.87 m up)
+    const down = sstep(0.25, 1.35, -carry) * (1 - dead) * (1 - Math.min(1, Math.abs(rear) * 3));
+    for (let i = 0; i < 4; i++) B[N[i]].rotation.set(-neckA * share[i] + (i === 0 ? GRAZE.neck * down : 0), lean * 0.55 * share[i], 0, 'YXZ');
+    B[this.iHead].rotation.x = neckA * 0.55 - GRAZE.head * down;
 
     // ---- the tail: carried a little at speed, swinging with the stride
-    const lift = sstep(1.3, 2, g.number) * 0.35 + sstep(2.2, 3.2, g.number) * 0.65 + Math.max(rear, 0) * 0.5;
-    this.sway += (Math.sin(g.ridePhase * Math.PI * 2) * 0.1 * Math.min(1, g.number) - this.sway) * Math.min(1, o.dt * 6);
+    const lift = sstep(1.3, 2, g.number) * 0.25 + sstep(2.2, 3.2, g.number) * 0.4 + Math.max(rear, 0) * 0.5;
+    const own = o.clock !== undefined;
+    this.sway += (Math.sin(g.ridePhase * Math.PI * 2) * 0.1 * Math.min(1, g.number) - this.sway) * (own ? 1 : Math.min(1, o.dt * 6));
     const tl = [0.5, 0.3, 0.15, 0.05, 0, 0];
     for (let i = 0; i < 6; i++) B[this.tail[i]].rotation.set(lift * tl[i], this.sway * (0.4 + i * 0.25), 0, 'YXZ');
+
+    // ---- the small bones: ears, jaw and ribs
+    if (!own) this.clock += o.dt;
+    const t = o.clock ?? this.clock;
+    const gal = sstep(2.4, 3.6, g.number);
+    const graze = sstep(-0.3, -0.8, o.head ?? 0.35);
+    for (let e = 0; e < 2; e++) {
+      // an ear turns to a sound now and then, lies back at a gallop and when he rears, and droops a little grazing
+      const flick = Math.max(0, Math.sin(t * IDLE_TURN * (1 + e) + e * 2.1) - 0.9) * 6;
+      const side = e === 0 ? 1 : -1;
+      B[this.iEars[e]].rotation.set(0.5 * gal + 0.35 * Math.max(rear, 0) - 0.12 * carry + 0.1 * graze, side * (0.35 * flick - 0.25 * gal), side * (0.12 * graze + 0.1 * flick), 'YXZ');
+    }
+    // the jaw works as he grazes, and hangs a little open in a gallop's breath
+    B[this.iJaw].rotation.x = graze * (0.07 + 0.06 * Math.sin(t * IDLE_TURN * 7)) + gal * 0.035 * (0.5 + 0.5 * Math.sin(g.ridePhase * Math.PI * 2));
+    // the ribs: a slow breath standing, one breath a stride at a canter and a gallop
+    const strideBreath = sstep(2.2, 3, g.number);
+    if (own) this.breath = t * IDLE_TURN * 2;
+    else this.breath += o.dt * lerp(IDLE_TURN * 2, 6.9, sstep(0, 2.2, g.number));
+    const air = lerp(Math.sin(this.breath), Math.sin(g.ridePhase * Math.PI * 2 - 1.2), strideBreath);
+    const deep = lerp(0.06, 0.1, sstep(0.5, 3.5, g.number)) * (1 - dead);
+    B[this.iRibs].scale.set(1 + deep * air, 1 + deep * 0.4 * air, 1);
 
     this.root.updateMatrixWorld(true);
 
@@ -303,23 +517,69 @@ export class HorseBody {
       // the hoof's turn: flat to the ground it stands on, or the swing's own; a lifted hind hoof hangs toe down
       let th = (F.down ? F.slope - o.pitch : F.th) - (L.hind ? this.trunkHind : this.trunkFore);
       if (L.hind && !F.down) th -= Math.min(REACH.droopMax, REACH.droop * lifted);
-      this.short[f] = this.solve(L, _v.x, _v.y, _v.z, th, F.down && !F.free, lifted);
+      if (fold > 0) {
+        // let go: the leg draws up half folded, where it will lie
+        _v.set(lerp(_v.x, L.sx, fold), lerp(_v.y, L.hind ? 0.42 : 0.4, fold), lerp(_v.z, L.S + (L.hind ? 0.24 : 0.14), fold));
+        th = lerp(th, L.hind ? -0.5 : -0.8, fold);
+      }
+      this.short[f] = this.solve(L, _v.x, _v.y, _v.z, th, F.down && !F.free && fold === 0, fold > 0 ? Math.max(lifted, 0.3 * fold) : lifted);
+      this.roll[f] = this.rolled;
+      this.stretch[f] = this.stretched;
     }
     this.root.updateMatrixWorld(true);
-
-    const r = this.rider;
-    if (r) {
-      r.anim.s.ride = 1;
-      r.anim.s.rideGait = g.number;
-      r.anim.s.ridePhase = g.ridePhase;
-      r.anim.s.lean = lean;
-      r.anim.s.speed = 0;
-      this.seat(r.human.root.position, r.human.root.quaternion);
-      r.anim.update(o.dt);
-      r.human.root.visible = this.root.visible;
-      r.human.root.updateMatrixWorld(true);
-    }
   }
+
+  /** A rider takes the reins: both hands, or the left hand alone when the right is armed. Call after the rider is posed. */
+  holdReins(human: Human, both: boolean): void {
+    human.gripL.getWorldPosition(_hl);
+    if (both) human.gripR.getWorldPosition(_hr);
+    this.reinsTo(_hl, both ? _hr : _hl);
+  }
+
+  /**
+   * Run the reins from the bit to these places in the world (the hands); with none, to the pommel, where a
+   * riderless horse's reins lie. Each rein hangs a little, more the nearer its ends.
+   */
+  reinsTo(left: THREE.Vector3 | null, right: THREE.Vector3 | null): void {
+    const bit = this.marks.bit, pommel = this.marks.pommel;
+    this.reins.visible = this.tacked && this.level === 0 && this.levelT >= 1 && !!bit && !!pommel;
+    if (!this.reins.visible || !bit || !pommel) return;
+    const hd = this.rest[this.iHead], s4 = this.rest[this.iSpine4];
+    _m.copy(this.root.matrixWorld).invert();
+    const pos = this.reins.geometry.attributes.position as THREE.BufferAttribute;
+    const nor = this.reins.geometry.attributes.normal as THREE.BufferAttribute;
+    for (let side = 0; side < 2; side++) {
+      const sx = side === 0 ? 1 : -1;
+      // both ends in the body's own frame (the reins are the body's child)
+      _a3.set(sx * bit[0] - hd.x, bit[1] - hd.y, bit[2] - hd.z).applyMatrix4(this.bones[this.iHead].matrixWorld).applyMatrix4(_m);
+      const hand = side === 0 ? left : right;
+      if (hand) _b3.copy(hand).applyMatrix4(_m);
+      else _b3.set(sx * 0.012 - s4.x, pommel[1] - 0.02 - s4.y, pommel[2] - s4.z).applyMatrix4(this.bones[this.iSpine4].matrixWorld).applyMatrix4(_m);
+      this.reinEnd[side].copy(_b3).applyMatrix4(this.root.matrixWorld);
+      const d = _a3.distanceTo(_b3);
+      // the middle hangs, and stands off the neck
+      _c3.addVectors(_a3, _b3).multiplyScalar(0.5);
+      _c3.y -= clamp(0.07 + 0.3 * (1.15 - d), 0.03, 0.22);
+      _c3.x += sx * 0.07;
+      for (let i = 0; i <= REIN_SEGS; i++) {
+        const k = i / REIN_SEGS, u = 1 - k;
+        const px = u * u * _a3.x + 2 * u * k * _c3.x + k * k * _b3.x;
+        const py = u * u * _a3.y + 2 * u * k * _c3.y + k * k * _b3.y;
+        const pz = u * u * _a3.z + 2 * u * k * _c3.z + k * k * _b3.z;
+        // a flat strap, 16 mm wide, its face to the side: four corners a ring
+        for (let c = 0; c < 4; c++) {
+          const at = (side * (REIN_SEGS + 1) + i) * 4 + c;
+          const oy = c < 2 ? 0.008 : -0.008, ox = c === 0 || c === 3 ? 0.0025 : -0.0025;
+          pos.setXYZ(at, px + ox, py + oy, pz);
+          nor.setXYZ(at, ox > 0 ? 1 : -1, oy > 0 ? 0.4 : -0.4, 0);
+        }
+      }
+    }
+    pos.needsUpdate = true;
+    nor.needsUpdate = true;
+  }
+  /** Where each rein ends as drawn, in the world: left, right (7.2: the hands stay within 3 cm of these). */
+  readonly reinEnd = [new THREE.Vector3(), new THREE.Vector3()];
 
   /**
    * One leg, in the frame it hangs in at rest: put the sole's middle at
@@ -389,24 +649,36 @@ export class HorseBody {
       P[0] += L.C[0];
       P[1] += L.C[1] + glide;
       d = Math.hypot(_f[0] - P[0], _f[1] - P[1]);
-      return d - (planted ? REACH.straight : 1) * (L.hind ? full : b + two);
+      return d - (planted ? REACH.straight : 1) * (L.hind ? full : b + r + n);
     };
     let roll = 0;
     let over = reachGap(0);
-    if (over > 0 && (planted || lifted < REACH.low)) {
+    if (over > 0) {
       // the leg has run out: the heel leaves the ground behind him, or the toe ahead of him, by just as much as it needs
-      // (and a hoof just off the ground, or about to land, is still rolled over its toe or heel)
-      const most = Tz < L.C[1] ? -REACH.heelMax : REACH.toeMax;
-      over = reachGap(most);
-      if (over < 0) {
-        let lo = 0, hi = most;
-        for (let i = 0; i < 14; i++) {
-          const mid = (lo + hi) / 2;
-          if (reachGap(mid) > 0) lo = mid;
-          else hi = mid;
+      // (a hoof in the air rolls the same way: its toe trails as it leaves, and leads as it reaches to land)
+      const most = Tz < L.C[1] ? -(planted ? REACH.heelMax : REACH.heelAir) : planted ? REACH.toeMax : REACH.toeAir;
+      // the least roll that reaches; or, when none does, the roll that comes nearest (more is not always nearer)
+      let lo = 0, best = 0, bestGap = over, hit = false;
+      for (let i = 1; i <= 8; i++) {
+        const at = (most * i) / 8, gap = reachGap(at);
+        if (gap <= 0) {
+          let hi = at;
+          for (let j = 0; j < 10; j++) {
+            const mid = (lo + hi) / 2;
+            if (reachGap(mid) > 0) lo = mid;
+            else hi = mid;
+          }
+          roll = hi;
+          hit = true;
+          break;
         }
-        roll = hi;
-      } else roll = most;
+        if (gap < bestGap) {
+          bestGap = gap;
+          best = at;
+        }
+        lo = at;
+      }
+      if (!hit) roll = best;
       over = reachGap(roll);
     }
     let short = 0;
@@ -415,11 +687,21 @@ export class HorseBody {
       two = Math.min(r + n, d - b + 1e-4);
       fold = knee0 + Math.acos(clamp((two * two - r * r - n * n) / (2 * r * n), -1, 1));
     }
-    if (d > one + two) {
-      short = d - (one + two);
-      d = one + two;
+    // turn, glide and roll are spent: the long bones lengthen, to a limit; past it the leg is short
+    let k = 1;
+    const most = (planted ? REACH.straight : 1) * (one + two);
+    if (d > most) {
+      k = Math.min(REACH.stretch, d / most);
+      one *= k;
+      two *= k;
+      if (d > one + two) {
+        short = d - (one + two);
+        d = one + two;
+      }
     }
     d = Math.max(d, Math.abs(one - two) + 1e-4);
+    this.rolled = roll;
+    this.stretched = k;
 
     // two bones from P to the fetlock: the elbow lies behind the line, the stifle ahead of it
     const line = ang(_f[0] - P[0], _f[1] - P[1]);
@@ -434,18 +716,19 @@ export class HorseBody {
       // the gaskin runs from the stifle to the hock, which stands the cannon's length above the fetlock
       turn(L.E[0] - L.P[0], L.E[1] - L.P[1], swing, _a);
       turn(L.F[0] - L.K[0], L.F[1] - L.K[1], swing + fold, _b);
-      A[2] = ang(_f[0] - _b[0] - (P[0] + _a[0]), _f[1] - _b[1] - (P[1] + _a[1])) - mid0;
+      A[2] = ang(_f[0] - _b[0] * k - (P[0] + _a[0] * k), _f[1] - _b[1] * k - (P[1] + _a[1] * k)) - mid0;
     } else {
       const upper = line - corner;
       A[1] = upper - up0;
-      const ey2 = P[0] - Math.cos(upper) * b, ez2 = P[1] + Math.sin(upper) * b;
+      const bk = b * k, rk = r * k, nk = n * k;
+      const ey2 = P[0] - Math.cos(upper) * bk, ez2 = P[1] + Math.sin(upper) * bk;
       const toF = ang(_f[0] - ey2, _f[1] - ez2);
       const dd = Math.hypot(_f[0] - ey2, _f[1] - ez2);
       // the knee stands ahead of the line from elbow to fetlock by its fold
-      const kneeCorner = fold > knee0 + 1e-4 ? Math.acos(clamp((r * r + dd * dd - n * n) / (2 * r * dd), -1, 1)) : 0;
+      const kneeCorner = fold > knee0 + 1e-4 ? Math.acos(clamp((rk * rk + dd * dd - nk * nk) / (2 * rk * dd), -1, 1)) : 0;
       const fore = toF + kneeCorner;
       A[2] = fore - mid0;
-      const ky = ey2 - Math.cos(fore) * r, kz = ez2 + Math.sin(fore) * r;
+      const ky = ey2 - Math.cos(fore) * rk, kz = ez2 + Math.sin(fore) * rk;
       A[3] = ang(_f[0] - ky, _f[1] - kz) - can0;
     }
     A[4] = footA;
@@ -459,15 +742,84 @@ export class HorseBody {
     B[bn[2]].rotation.x = -(A[2] - A[1]);
     B[bn[3]].rotation.x = -(A[3] - A[2]);
     B[bn[4]].rotation.x = -(A[4] - A[3]);
+    // the long bones' lengths: a joint stands off its parent by its rest offset, lengthened
+    for (let j = 2; j <= 4; j++) {
+      const at = this.rest[bn[j]], up = this.rest[bn[j - 1]];
+      B[bn[j]].position.set((at.x - up.x) * k, (at.y - up.y) * k, (at.z - up.z) * k);
+    }
     return short;
   }
   private angles = new Float32Array(5);
+  private rolled = 0;
+  private stretched = 1;
+
+  /**
+   * The part of foot f's hoof that is on the ground as the body is drawn, in the world: the sole's middle, or its
+   * toe when the heel is up, or its heel when the toe is up.
+   */
+  contact(f: number, out: number[] = [0, 0, 0]): number[] {
+    const L = this.legs[f], i = L.bones[5], r = this.rest[i];
+    const z = this.roll[f] < -1e-4 ? L.toe : this.roll[f] > 1e-4 ? L.heel : L.S;
+    _v.set(L.sx - r.x, -r.y, z - r.z).applyMatrix4(this.bones[i].matrixWorld);
+    out[0] = _v.x;
+    out[1] = _v.y;
+    out[2] = _v.z;
+    return out;
+  }
+
+  /**
+   * His bones as a shader that skins by a table takes them (horse-herd.ts): the top three rows of each bone's skin
+   * matrix in his own frame, 12 numbers a bone, written to `out` from `at`.
+   */
+  writeSkin(out: Float32Array, at: number): void {
+    _m.copy(this.root.matrixWorld).invert();
+    for (let i = 0; i < this.bones.length; i++) {
+      const r = this.rest[i], e = _q0.multiplyMatrices(_m, this.bones[i].matrixWorld).elements, k = at + i * 12;
+      for (let row = 0; row < 3; row++) {
+        const a = e[row], b = e[row + 4], c = e[row + 8];
+        out[k + row * 4] = a;
+        out[k + row * 4 + 1] = b;
+        out[k + row * 4 + 2] = c;
+        // times the bone's slide back from its place at rest
+        out[k + row * 4 + 3] = e[row + 12] - (a * r.x + b * r.y + c * r.z);
+      }
+    }
+  }
+
+  /** He has moved since his last pose and something asks where he is before the next: carry the whole pose there. */
+  carry(x: number, y: number, z: number, yaw: number, pitch: number): void {
+    this.root.position.set(x, y, z);
+    this.root.rotation.set(-pitch, yaw, 0, 'YXZ');
+    this.root.updateMatrixWorld(true);
+  }
 
   /** Where the rider's seat is, and how it is turned: it follows the back. */
   seat(pos: THREE.Vector3, quat: THREE.Quaternion): void {
+    // the seat lies over two bones of the back (the saddle is skinned to both), and rides between them
     const s = this.marks.seat, r = this.rest[this.iSeat], bone = this.bones[this.iSeat];
+    const r4 = this.rest[this.iSpine4], bone4 = this.bones[this.iSpine4];
+    const share = clamp((s[2] - r.z) / (r4.z - r.z), 0, 1);
     pos.set(s[0] - r.x, s[1] - r.y, s[2] - r.z).applyMatrix4(bone.matrixWorld);
+    _a3.set(s[0] - r4.x, s[1] - r4.y, s[2] - r4.z).applyMatrix4(bone4.matrixWorld);
+    pos.lerp(_a3, share);
     bone.matrixWorld.decompose(_v, quat, _s);
+    bone4.matrixWorld.decompose(_v, _q, _s);
+    quat.slerp(_q, share);
+  }
+
+  /** The toe of foot f's hoof as the body is drawn, in the world: the point the hoof rolls over late in its stance. */
+  toe(f: number, out: number[] = [0, 0, 0]): number[] {
+    const L = this.legs[f], i = L.bones[5], r = this.rest[i];
+    _v.set(L.sx - r.x, -r.y, L.toe - r.z).applyMatrix4(this.bones[i].matrixWorld);
+    out[0] = _v.x;
+    out[1] = _v.y;
+    out[2] = _v.z;
+    return out;
+  }
+
+  /** Triangles drawn at each level as he is now (tacked or bare), nearest first; the near level's count has the reins to the hands in it. */
+  levelTriangles(): number[] {
+    return this.meshes.map((m, k) => m.geometry.drawRange.count / 3 + (k === 0 && this.tacked ? this.reins.geometry.index!.count / 3 : 0));
   }
 
   /** The middle of foot f's sole as the body is drawn, in the world (LF 0, RF 1, LH 2, RH 3). */
@@ -486,24 +838,141 @@ export class HorseBody {
   }
 
   dispose(engine: Engine | null): void {
-    engine?.removeShadow(this.mesh);
     this.rider?.human.dispose();
     this.root.removeFromParent();
-    this.mesh.geometry.dispose();
-    this.material.dispose();
+    for (const m of this.meshes) {
+      engine?.removeShadow(m);
+      m.geometry.dispose();
+    }
+    for (const m of this.materials) m.dispose();
+    this.reins.geometry.dispose();
   }
 }
 const _q0 = new THREE.Matrix4();
 const _s = new THREE.Vector3();
+const _hair = new THREE.Vector3();
+const _hl = new THREE.Vector3();
+const _hr = new THREE.Vector3();
+const _a3 = new THREE.Vector3();
+const _b3 = new THREE.Vector3();
+const _c3 = new THREE.Vector3();
+const lerp = (a: number, b: number, t: number): number => a + (b - a) * t;
+
+const REIN_SEGS = 8;
+/** The reins' mesh: two straps of REIN_SEGS spans, placed each frame (HorseBody.reinsTo). Leather, by the body's own material. */
+function makeReins(material: THREE.ShaderMaterial): THREE.Mesh {
+  const rings = 2 * (REIN_SEGS + 1);
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(rings * 4 * 3), 3).setUsage(THREE.DynamicDrawUsage));
+  geo.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(rings * 4 * 3), 3).setUsage(THREE.DynamicDrawUsage));
+  const col = new Float32Array(rings * 4 * 4);
+  for (let i = 0; i < rings * 4; i++) col.set([0.06, 0.034, 0.02, 0.1], i * 4);
+  geo.setAttribute('aColor', new THREE.BufferAttribute(col, 4));
+  const idx: number[] = [];
+  for (let side = 0; side < 2; side++) {
+    for (let i = 0; i < REIN_SEGS; i++) {
+      const a = (side * (REIN_SEGS + 1) + i) * 4, b = a + 4;
+      for (let c = 0; c < 4; c++) {
+        const c2 = (c + 1) % 4;
+        idx.push(a + c, b + c, b + c2, a + c, b + c2, a + c2);
+      }
+    }
+  }
+  geo.setIndex(idx);
+  const mesh = new THREE.Mesh(geo, material);
+  mesh.frustumCulled = false;
+  return mesh;
+}
 
 // ---------------------------------------------------------------- the material
+
+/**
+ * The long hair's stream, after the skin: a vertex of the mane or the tail moves by how free it is (its red), the
+ * tip most. `stream` is the stream in the body's own frame (xyz, m at the tip) and the size of its flutter (w).
+ */
+export const HORSE_HAIR_GLSL = /* glsl */ `
+vec3 horseHair(vec3 p, vec3 rest, vec4 mask, vec4 stream, float seed) {
+  float free = mask.r * step(0.7, mask.a) * step(mask.a, 0.9);
+  float f2 = free * free;
+  vec3 flutter = vec3(sin(uTime * 5.3 + rest.z * 9.0 + rest.y * 5.0 + seed), 0.35 * sin(uTime * 4.1 + rest.y * 8.0 + seed), 0.5 * cos(uTime * 3.7 + rest.z * 6.0 + seed));
+  return p + stream.xyz * f2 + flutter * stream.w * f2;
+}`;
+
+/**
+ * The body's light (docs/look/hand/HAND.md, "Bodies"). mask is the vertex colour: coat, points, white, kind.
+ * mark is the share of the white mask this horse leaves coat (whiteMark).
+ */
+export const HORSE_LIGHT_GLSL = /* glsl */ `
+vec3 horseAlbedo(vec4 mask, vec3 coat, vec3 points, vec3 white, float mark) {
+  float kind = mask.a;
+  float isHair = step(0.7, kind) * step(kind, 0.9);
+  vec3 hide = coat * mask.r + points * mask.g;
+  // a marking is where the white mask is over this horse's mark: a star before a blaze before a sock
+  hide = mix(hide, white, smoothstep(mark - 0.025, mark + 0.025, mask.b) * step(0.001, mask.b));
+  // below 0.7 the surface has its own colour; long hair is the points' colour, root to tip
+  return kind < 0.7 ? mask.rgb : mix(hide, points, isHair);
+}
+vec3 horseLight(vec3 alb, vec4 mask, vec3 N, vec3 world) {
+  // the kind: 1 coat, .8 long hair, .6 horn, .4 eye, .3 iron, .2 leather, .1 rein, 0 cloth
+  float kind = mask.a;
+  float isHair = step(0.7, kind) * step(kind, 0.9);
+  float isHorn = step(0.5, kind) * step(kind, 0.7);
+  float isEye = step(0.35, kind) * step(kind, 0.5);
+  float isIron = step(0.25, kind) * step(kind, 0.35);
+  float isLeather = step(0.05, kind) * step(kind, 0.25);
+  // long hair is lit as one soft mass, not lock by lock
+  N = normalize(mix(N, vec3(N.x * 0.5, abs(N.y) * 0.6 + 0.55, N.z * 0.5), isHair));
+  vec3 V = normalize(uCamPos - world);
+  float ndl = dot(N, uSunDir);
+  float shadow = cloudShadow(world) * sunShadow(world + N * 0.05, ndl);
+  // lit and shade, with a soft join a third of the form wide
+  float lit = smoothstep(-0.2, 0.44, ndl) * shadow;
+  float up = N.y * 0.5 + 0.5;
+  // the shade takes the sky's fill; what faces the ground sinks toward his own shadow
+  vec3 amb = mix(uAmbGround, uAmbSky, up) * mix(0.6, 1.0, smoothstep(-0.9, 0.15, N.y));
+  amb += uSunColor * 0.06 * (1.0 - up) * shadow;
+  vec3 col = alb * (amb + uSunColor * lit);
+  // the found edge: a thin rim of the hour's light on the sun side, and the sky's on the shade side
+  float rim = pow(1.0 - saturate(dot(N, V)), 3.0);
+  float back = saturate(dot(-V, uSunDir) * 0.5 + 0.5);
+  float sheen = mix(0.3, 0.1, isHair);
+  col += alb * uSunColor * rim * sheen * (0.25 + back) * shadow;
+  col += uAmbSky * rim * 0.2 * (1.0 - lit);
+  // the accent is the eye's glint. Horn and leather take a little, the bit is dull iron, the coat almost none.
+  float gloss = 0.05 + isHorn * 0.2 + isEye * 0.85 + isIron * 0.22 + isLeather * 0.12 - isHair * 0.05 + uWeather.x * 0.3;
+  vec3 H = normalize(V + uSunDir);
+  float sp = pow(saturate(dot(N, H)), mix(24.0, 180.0, gloss));
+  col += uSunColor * sp * gloss * 1.4 * shadow;
+  col += alb * fireLight(world, N, 0.2);
+  col += alb * vec3(0.75, 0.82, 1.0) * uWeather.y * 2.2 * (0.4 + 0.6 * up);
+  col += moonRim(alb, N, world);
+  return col;
+}
+// as V1's beasts: one between the lens and the rider opens up, and one the lens is pressed against dissolves
+float horseHole(vec3 world) {
+  vec3 cf = uFocus.xyz - uCamPos;
+  float fl = length(cf);
+  vec3 cd = cf / max(fl, 0.001);
+  vec3 rel = world - uCamPos;
+  float along = dot(rel, cd);
+  float off = length(rel - cd * along);
+  float hole = uFocus.w * (1.0 - smoothstep(0.7, 1.5 + along * 0.1, off)) * step(0.0, along) * (1.0 - smoothstep(fl - 2.6, fl - 1.7, along));
+  return max(hole, uNearFade * (1.0 - smoothstep(0.5, 1.6, length(rel))));
+}
+// a level's share of the screen while one level gives way to the next: fade.x its share, fade.y 1 when it is the one going
+bool horseFaded(vec2 fade) {
+  float pat = fract(dot(floor(gl_FragCoord.xy), vec2(0.7548777, 0.5698403)) + 0.37);
+  return fade.y < 0.5 ? pat >= fade.x : pat < 1.0 - fade.x;
+}`;
 
 const HORSE_VERT = /* glsl */ `
 ${GLSL_COMMON}
 attribute vec4 aColor;
+uniform vec4 uHair;
 varying vec3 vWorld;
 varying vec3 vNormal;
 varying vec4 vColor;
+${HORSE_HAIR_GLSL}
 #include <skinning_pars_vertex>
 void main() {
   vec3 transformed = position;
@@ -511,6 +980,7 @@ void main() {
   #include <skinbase_vertex>
   #include <skinnormal_vertex>
   #include <skinning_vertex>
+  transformed = horseHair(transformed, position, aColor, uHair, 0.0);
   vec4 wp = modelMatrix * vec4(transformed, 1.0);
   vNormal = normalize(mat3(modelMatrix) * objectNormal);
   vWorld = wp.xyz;
@@ -528,66 +998,35 @@ varying vec4 vColor;
 uniform vec3 uCoat;
 uniform vec3 uPoints;
 uniform vec3 uWhite;
+uniform float uMark;
+uniform vec2 uFade;
+${HORSE_LIGHT_GLSL}
 void main() {
-  {
-    // as V1's beasts: one between the lens and the rider opens up, and one the lens is pressed against dissolves
-    vec3 cf = uFocus.xyz - uCamPos;
-    float fl = length(cf);
-    vec3 cd = cf / max(fl, 0.001);
-    vec3 rel = vWorld - uCamPos;
-    float along = dot(rel, cd);
-    float off = length(rel - cd * along);
-    float hole = uFocus.w * (1.0 - smoothstep(0.7, 1.5 + along * 0.1, off)) * step(0.0, along) * (1.0 - smoothstep(fl - 2.6, fl - 1.7, along));
-    hole = max(hole, uNearFade * (1.0 - smoothstep(0.5, 1.6, length(rel))));
-    if (hole > fract(dot(gl_FragCoord.xy, vec2(0.7548777, 0.5698403)))) discard;
-  }
+  if (horseFaded(uFade)) discard;
+  if (horseHole(vWorld) > fract(dot(gl_FragCoord.xy, vec2(0.7548777, 0.5698403)))) discard;
   vec3 N = normalize(vNormal);
   if (!gl_FrontFacing) N = -N;
-  // the kind: 1 coat, .8 long hair, .6 horn, .4 eye, .2 leather, 0 cloth. Coat and hair are masks; the rest are colours.
-  float kind = vColor.a;
-  float isHair = step(0.7, kind) * step(kind, 0.9);
-  float isMask = step(0.7, kind);
-  float isHorn = step(0.5, kind) * step(kind, 0.7);
-  float isEye = step(0.3, kind) * step(kind, 0.5);
-  float isLeather = step(0.1, kind) * step(kind, 0.3);
-  vec3 alb = mix(vColor.rgb, uCoat * vColor.r + uPoints * vColor.g + uWhite * vColor.b, isMask);
-  // long hair is lit as one soft mass, not lock by lock
-  N = normalize(mix(N, vec3(N.x * 0.5, abs(N.y) * 0.6 + 0.55, N.z * 0.5), isHair));
-  vec3 V = normalize(uCamPos - vWorld);
-  float ndl = dot(N, uSunDir);
-  float shadow = cloudShadow(vWorld) * sunShadow(vWorld + N * 0.05, ndl);
-  // lit and shade, with a soft join a third of the form wide
-  float lit = smoothstep(-0.2, 0.44, ndl) * shadow;
-  float up = N.y * 0.5 + 0.5;
-  // the shade takes the sky's fill; what faces the ground sinks toward his own shadow
-  vec3 amb = mix(uAmbGround, uAmbSky, up) * mix(0.6, 1.0, smoothstep(-0.9, 0.15, N.y));
-  amb += uSunColor * 0.06 * (1.0 - up) * shadow;
-  vec3 col = alb * (amb + uSunColor * lit);
-  // the found edge: a thin rim of the hour's light on the sun side, and the sky's on the shade side
-  float rim = pow(1.0 - saturate(dot(N, V)), 3.0);
-  float back = saturate(dot(-V, uSunDir) * 0.5 + 0.5);
-  float sheen = mix(0.3, 0.1, isHair);
-  col += alb * uSunColor * rim * sheen * (0.25 + back) * shadow;
-  col += uAmbSky * rim * 0.2 * (1.0 - lit);
-  // the accent: the eye's glint; horn and leather take a little, the coat almost none
-  float gloss = 0.05 + isHorn * 0.2 + isEye * 0.85 + isLeather * 0.12 - isHair * 0.05 + uWeather.x * 0.3;
-  vec3 H = normalize(V + uSunDir);
-  float sp = pow(saturate(dot(N, H)), mix(24.0, 180.0, gloss));
-  col += uSunColor * sp * gloss * 1.4 * shadow;
-  col += alb * fireLight(vWorld, N, 0.2);
-  col += alb * vec3(0.75, 0.82, 1.0) * uWeather.y * 2.2 * (0.4 + 0.6 * up);
-  col += moonRim(alb, N, vWorld);
-  gl_FragColor = vec4(applyHaze(col, vWorld), 1.0);
+  vec3 alb = horseAlbedo(vColor, uCoat, uPoints, uWhite, uMark);
+  gl_FragColor = vec4(applyHaze(horseLight(alb, vColor, N, vWorld), vWorld), 1.0);
 }`;
 
-function horseMaterial(coat: HorseCoat): THREE.ShaderMaterial {
+/** The white of a marking: a warm off-white, linear. */
+export const HORSE_WHITE = new THREE.Color(0.9, 0.88, 0.84);
+
+/** `like`: a material whose coat, hair and light this one shares (another level of the same horse). */
+function horseMaterial(coat: HorseCoat, like?: THREE.ShaderMaterial): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
-    uniforms: {
-      ...globalUniforms(),
-      uCoat: { value: new THREE.Color(coat.coat) },
-      uPoints: { value: new THREE.Color(coat.points) },
-      uWhite: { value: new THREE.Color(0.9, 0.88, 0.84) },
-    },
+    uniforms: like
+      ? { ...like.uniforms, uFade: { value: new THREE.Vector2(1, 0) } }
+      : {
+          ...globalUniforms(),
+          uCoat: { value: new THREE.Color(coat.coat) },
+          uPoints: { value: new THREE.Color(coat.points) },
+          uWhite: { value: HORSE_WHITE },
+          uMark: { value: whiteMark(coat.white ?? 0, 0.37) },
+          uHair: { value: new THREE.Vector4() },
+          uFade: { value: new THREE.Vector2(1, 0) },
+        },
     vertexShader: HORSE_VERT,
     fragmentShader: HORSE_FRAG,
     side: THREE.DoubleSide,
@@ -614,9 +1053,41 @@ function skinnedDepth(): THREE.ShaderMaterial {
   return _depth;
 }
 
-/** Load a body by name: public/horse/<name>.glb. */
-export async function loadHorseBody(name: string, engine: Engine | null, coat?: HorseCoat): Promise<HorseBody> {
-  const res = await fetch(`${import.meta.env.BASE_URL}horse/${name}.glb`);
-  if (!res.ok) throw new Error(`no horse body ${name} (${res.status})`);
-  return new HorseBody(parseHorseGlb(await res.arrayBuffer()), engine, coat);
+/** The horse's files, nearest level first (public/horse/, made by tools/horse/code/build.mjs). */
+export const HORSE_FILES = ['horse.glb', 'horse-mid.glb', 'horse-far.glb'];
+
+let _files: Promise<HorseGlb[]> | null = null;
+let _loaded: HorseGlb[] | null = null;
+let _rig: GaitRig | null = null;
+/** The body's three levels, fetched and read once for every horse in the game. The game waits for this as it starts. */
+export function loadHorseFiles(): Promise<HorseGlb[]> {
+  _files ??= Promise.all(
+    HORSE_FILES.map(async (name) => {
+      const res = await fetch(import.meta.env.BASE_URL + 'horse/' + name);
+      if (!res.ok) throw new Error('no horse body ' + name + ' (' + res.status + ')');
+      return parseHorseGlb(await res.arrayBuffer());
+    }),
+  ).then((files) => useHorseFiles(files));
+  return _files;
+}
+/** Hand the game the body's levels, already read (a test reads them from disk). */
+export function useHorseFiles(files: HorseGlb[]): HorseGlb[] {
+  _loaded = files;
+  _rig = rigOf(files[0]);
+  return files;
+}
+/** The body's levels, once the game has them. */
+export function horseFiles(): HorseGlb[] {
+  if (!_loaded) throw new Error('the horse\'s body is not loaded yet (loadHorseFiles)');
+  return _loaded;
+}
+/** The rig every horse's stride is made on: the body's own (rigOf). */
+export function horseRig(): GaitRig {
+  if (!_rig) throw new Error('the horse\'s body is not loaded yet (loadHorseFiles)');
+  return _rig;
+}
+
+/** A horse of his own skeleton: the rider's steed, a horse on the turntable. */
+export async function loadHorseBody(engine: Engine | null, coat?: HorseCoat): Promise<HorseBody> {
+  return new HorseBody(await loadHorseFiles(), engine, coat);
 }

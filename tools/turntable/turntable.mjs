@@ -15,7 +15,7 @@
 //   node tools/turntable/turntable.mjs                     V1's horse on the control
 //   node tools/turntable/turntable.mjs --build head        on our build
 //   --body <name>     a body file in tools/turntable/bodies/ (default v1-horse)
-//   --variant <x>     which of a body's variants (horse-body: the candidate's letter)
+//   --variant <x>     which of a body's variants (horse-body: bare, or sole)
 //   --session <name>  the browser session to use (default one of its own)
 //   --build <b>       control | head | <folder of a built game> (default: the
 //                     body's home: v1-horse on the control, any other on head)

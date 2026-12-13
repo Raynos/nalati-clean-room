@@ -1,17 +1,27 @@
-// The one layout a horse's body is written in (order 2.7, docs/V2-BUILD.md
-// 7.12), whichever route made it: a GLB with one mesh of one primitive and
-// one skin on the 45 bones of tools/horse/skeleton.json, in that file's
-// order. Bones are written as places only (no rest turn), so a joint's axes
-// are the body's own: +z his nose, +x his left, y up. Weights are four
-// bytes that sum to 255. The points the game needs that are not joints (the
-// soles, the seat) ride in asset.extras.horse.
+// The layout the horse's body is written in (order 2.7, docs/V2-BUILD.md
+// 7.12): a GLB with one mesh of one primitive and one skin on the 45 bones
+// of tools/horse/skeleton.json, in that file's order. Bones are written as
+// places only (no rest turn), so a joint's axes are the body's own: +z his
+// nose, +x his left, y up. Weights are four bytes that sum to 255. What the
+// game needs that is not a joint rides in asset.extras.horse: the soles and
+// the seat (the skeleton's marks), and the model's own marks: `parts`, how
+// many triangles are the body, then his tack, then the reins laid to the
+// pommel (in that order in the file, so a bare horse draws the first run
+// only); `bit`, the left bit ring; `pommel`; `stirrup`.
 //
 // Vertex colour is four bytes, a mask and not a colour, so one body wears
-// any coat: r coat, g points (mane, tail, legs, muzzle), b white (a blaze,
-// a sock), and a the kind of surface: 1 coat, 0.8 long hair, 0.6 horn,
-// 0.4 eye, 0.2 leather, 0 cloth. Below 0.7 (horn, eye, leather, cloth) the
-// surface has a colour of its own whatever the coat, and r, g, b carry it,
-// linear.
+// any coat. Alpha is the kind of surface: 1 coat, 0.8 long hair, 0.6 horn,
+// 0.4 eye, 0.3 iron, 0.2 leather, 0.1 a rein, 0 cloth.
+//   - coat: r coat, g points (legs, muzzle), and b the order of a white
+//     marking: 0 none, and the higher the number the less white a horse
+//     needs to show it (a star before a blaze before a sock). The game draws
+//     white where b is over a mark it works out from the coat's `white` and
+//     the horse's seed (whiteMark, src/actors/horse-body.ts);
+//   - long hair (mane, forelock, tail): the points' colour; r is how free
+//     the hair is to move, 0 at its root to 1 at its tip, and the vertex
+//     shader streams it by that;
+//   - below 0.7 (horn, eye, iron, leather, cloth) the surface has a colour
+//     of its own whatever the coat, and r, g, b carry it, linear.
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -99,7 +109,7 @@ export function writeHorseGlb(model) {
   nodes.push({ name: 'horse', mesh: 0, skin: 0 });
   const roots = BONES.map((b, i) => (b.parent === null ? i : -1)).filter((i) => i >= 0);
   const json = {
-    asset: { version: '2.0', generator: 'nalati tools/horse/pack.mjs', extras: { horse: { soleFore: SKELETON.marks.soleFore, soleHind: SKELETON.marks.soleHind, seat: SKELETON.marks.seat } } },
+    asset: { version: '2.0', generator: 'nalati tools/horse/code/build.mjs', extras: { horse: { soleFore: SKELETON.marks.soleFore, soleHind: SKELETON.marks.soleHind, seat: SKELETON.marks.seat, ...(model.marks ?? {}) } } },
     scene: 0,
     scenes: [{ nodes: [...roots, nodes.length - 1] }],
     nodes,

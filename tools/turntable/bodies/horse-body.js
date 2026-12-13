@@ -1,32 +1,39 @@
-// A body for the turntable (order 2.7): a candidate body of the horse, worn
-// by the rider's steed (Steed.wearBody, src/actors/steed.ts), in V1's bay
-// coat, with a rider seated. Which candidate is the variant the turntable is
-// given: `--variant a` loads public/horse/a.glb.
+// A body for the turntable and the motion boards (order 2.7): the horse's
+// body, the one the game draws (src/actors/horse-body.ts), as the rider's
+// steed wears it, in his tack, in V1's bay coat, with a rider seated who
+// holds his reins.
+//
+// Variants (the turntable's --variant): none is the horse as above;
+// `bare` is the same horse without tack or rider; `sole` is as none, but
+// feet() gives the middle of each sole in place of its toe (below).
 //
 // How he is moved: as tools/turntable/bodies/v1-horse.js moves V1's horse.
 // The game calls steed.roam(dt, ...) every frame he has no rider, then
 // steed.update(dt). This body replaces roam on that one object with a
 // scripted walk, so his gait, stride and pose come from the game's own
-// Steed.update and the gait model, and the candidate body takes the model's
-// pose by its own joints (src/actors/horse-body.ts).
+// Steed.update and the gait model, and the body takes the model's pose by
+// its own joints.
 //
 // The rider: the player stands where the lens is, so the body seats a
 // stand-in of its own (HorseBody.seatRider), dressed as the player, in the
 // game's riding pose, on the body's seat.
 //
-// Where his feet are: the body says (HorseBody.sole: the middle of each
-// hoof's sole through its hoof bone, as drawn), and the gait model says
-// which are down.
+// Where his feet are: the body says (HorseBody.toe: the toe of each hoof
+// through its hoof bone, as drawn), and the gait model says which are down.
+// The toe, because late in a stance the hoof rolls over it: the heel leaves
+// the ground and the middle of the sole lifts and goes forward with it while
+// the toe stays where it is. A foot that slides slides at its toe.
 (() => {
   const g = () => window.__game;
   const BODIES = (window.NALATI_BODIES = window.NALATI_BODIES || {});
   const FEET = ['LF', 'RF', 'LH', 'RH'];
-  const BAY = { coat: 0x7a4526, points: 0x15100d, white: 0 };
+  const BAY = { coat: 0x7a4526, points: 0x15100d, white: 0.45 };
   const drive = { mode: 'stand', t: 0, x: 0, z: 0, yaw: 0, speed: 0, omega: 0, dx: 0, dz: 0, secs: 1 };
+  let soles = false;
 
   BODIES['horse-body'] = {
     name: 'horse-body',
-    label: 'a candidate body of the horse (order 2.7)',
+    label: 'the horse\'s body (order 2.7)',
     /** gait speeds, m/s: the steed's own (steed.ts GAITS) */
     gaits: { walk: 1.9, trot: 4.4, canter: 8.6, gallop: 14.8 },
     /** for framing: height to the rider's head and length nose to tail, m */
@@ -35,26 +42,29 @@
 
     async setup(variant) {
       const G = g(), s = G.steed, p = G.player;
-      if (!variant) throw new Error('horse-body needs a variant (--variant a)');
+      if (!s.body) throw new Error('this build\'s steed has no body of order 2.7 (use the body v1-horse)');
       if (!p.canRide) throw new Error('the horse is not unlocked');
       if (p.mounted) p.dismount();
-      s.wild = false;
+      const bare = variant === 'bare';
+      soles = variant === 'sole';
+      s.wild = bare;
+      s.body.setTack(!bare);
       s.visible = true;
-      await s.wearBody(variant, BAY);
-      await s.body.seatRider('coat_blue', G.engine);
-      this.label = `candidate ${String(variant).toUpperCase()} of the horse's body (order 2.7), in V1's bay, a rider seated`;
+      s.setCoat(BAY, 0.37);
+      if (!bare && !s.body.rider) await s.body.seatRider('coat_blue', G.engine);
+      this.label = bare ? 'the horse\'s body (order 2.7), bare, in V1\'s bay' : 'the horse\'s body (order 2.7), tacked, in V1\'s bay, a rider seated';
       if (!s.__stageRoam) {
         s.__stageRoam = s.roam;
         s.__stageUpdate = s.update;
         s.roam = (dt) => { this._drive(dt); return false; };
         s.update = (dt) => s.__stageUpdate.call(s, dt, false);
       }
-      return { variant, triangles: s.body.triangles, bones: s.body.bones.length, rider: !!s.body.rider };
+      return { variant: variant || null, triangles: s.body.levelTriangles(), bones: s.body.bones.length, rider: !!s.body.rider, feet: soles ? 'sole' : 'toe' };
     },
     mesh() { return g().steed.body.mesh; },
-    /** the scene objects that are this body: the horse and his rider (the stage hides every other animal and person) */
+    /** the scene objects that are this body: the horse at every level, his reins and his rider (the stage hides every other animal and person) */
     keep() {
-      const b = g().steed.body, out = [b.mesh];
+      const b = g().steed.body, out = [...b.meshes, b.reins];
       if (b.rider) b.rider.human.root.traverse((o) => out.push(o));
       return out;
     },
@@ -99,10 +109,10 @@
     },
     /** where he is: ground point, heading, ground speed */
     pos() { const s = g().steed; return { x: s.x, y: s.y, z: s.z, yaw: s.yaw, speed: s.speed, gait: s.anim.gait, phase: s.anim.phase }; },
-    /** the world point of each hoof's sole, as drawn this frame */
+    /** the world point of each hoof's toe (or the middle of its sole), as drawn this frame */
     feet() {
       const s = g().steed;
-      return FEET.map((foot, i) => ({ foot, p: s.body.sole(i), down: s.stride.feet[i].down }));
+      return FEET.map((foot, i) => ({ foot, p: soles ? s.body.sole(i) : s.body.toe(i), down: s.stride.feet[i].down }));
     },
   };
 })();

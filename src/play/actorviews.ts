@@ -8,7 +8,9 @@ import { clamp, damp } from '../core/math.ts';
 import type { Actor } from '../game/ai/types.ts';
 import type { Archetype } from '../game/contract.ts';
 import { Gait } from '../actors/gait.ts';
-import { BEAST_COATS, BOAR, HORSE, HORSE_COATS, HORSE_RIG, LEOPARD, QuadMesh, WOLF, gaitForSpeed, newAnim, strideLength, trunkTransform, type QuadAnim, type QuadSpec } from '../actors/quadruped.ts';
+import { BEAST_COATS, BOAR, HORSE_COATS, LEOPARD, QuadMesh, WOLF, gaitForSpeed, newAnim, strideLength, type QuadAnim, type QuadSpec } from '../actors/quadruped.ts';
+import { horseRig } from '../actors/horse-body.ts';
+import { HorseHerd } from '../actors/horse-herd.ts';
 import { Human, LOOKS, type HumanGear } from '../actors/humanoid.ts';
 import { HumanAnimator, hasClip, type Stance } from '../actors/animator.ts';
 import type { HitMaterial } from '../gfx/fx.ts';
@@ -69,6 +71,11 @@ interface Pool {
   quad: QuadMesh;
   views: View[];
 }
+/** The foes' horses: instances of the horse's own body (horse-herd.ts). */
+interface HorsePool {
+  quad: HorseHerd;
+  views: View[];
+}
 
 interface View {
   a: Actor;
@@ -83,7 +90,7 @@ interface View {
   hasRanged: boolean;
   hasMelee: boolean;
   // mount
-  horsePool: Pool | null;
+  horsePool: HorsePool | null;
   horseAnim: QuadAnim;
   /** The horse's stride (the gait model), while he has one. */
   horseGait: Gait | null;
@@ -115,6 +122,7 @@ export class ActorViews {
   private heightAt: (x: number, z: number) => number;
   private views = new Map<number, View>();
   private pools = new Map<string, Pool>();
+  private horsePools = new Map<string, HorsePool>();
   private time = 0;
   readonly group = new THREE.Group();
   /** A hoof or a giant's foot came down (for sound, dust and shake). */
@@ -183,7 +191,7 @@ export class ActorViews {
     this.views.set(a.id, v);
   }
 
-  private freeFrom(pool: Pool, v: View, coatOf: (o: View) => void): void {
+  private freeFrom(pool: { views: View[] }, v: View, coatOf: (o: View) => void): void {
     const i = pool.views.indexOf(v);
     if (i < 0) return;
     const last = pool.views.pop() as View;
@@ -209,13 +217,18 @@ export class ActorViews {
     const ghost = v.a.def.archetype === 'ghostRider';
     const khan = v.a.def.archetype === 'khan';
     const key = ghost ? 'horse_ghost' : 'horse';
-    const pool = this.pool(key, () => new QuadMesh(HORSE, ghost ? 10 : 14, this.engine, { tack: true, spirit: ghost ? new THREE.Vector4(0.45, 0.8, 1.25, 0.72) : undefined, seed: 3, posed: true }));
+    let pool = this.horsePools.get(key);
+    if (!pool) {
+      pool = { quad: new HorseHerd(ghost ? 10 : 14, this.engine, { tack: true, spirit: ghost ? new THREE.Vector4(0.45, 0.8, 1.25, 0.72) : undefined }), views: [] };
+      this.group.add(pool.quad.mesh);
+      this.horsePools.set(key, pool);
+    }
     if (pool.views.length >= pool.quad.capacity) return;
     v.horsePool = pool;
     pool.views.push(v);
     if (khan) pool.quad.setCoat(pool.views.length - 1, { coat: 0xd8a848, points: 0xf6e6b0, white: 0.2 }, v.seed);
     else pool.quad.setCoat(pool.views.length - 1, HORSE_COATS[v.horseCoat], v.seed);
-    v.horseGait = new Gait(HORSE_RIG, { phase: v.seed * 5 });
+    v.horseGait = new Gait(horseRig(), { phase: v.seed * 5 });
   }
 
   private dismount(v: View): void {
@@ -268,6 +281,10 @@ export class ActorViews {
     for (const p of this.pools.values()) {
       p.quad.count = p.views.length;
       if (p.views.length) p.quad.commit();
+    }
+    for (const p of this.horsePools.values()) {
+      p.quad.count = p.views.length;
+      p.quad.commit();
     }
   }
 
@@ -411,17 +428,11 @@ export class ActorViews {
       an.phase = stride.ridePhase;
       const i = horse.views.indexOf(v);
       horse.quad.place(i, a.x, a.y - this.sink(v), a.z, a.yaw, hs * (0.02 + 0.98 * v.fade), pitch, 0);
-      horse.quad.setAnim(i, an);
-      horse.quad.setPose(i, stride.pose);
+      horse.quad.setStride(i, stride, an, v.speed);
       // hoof beats: a fore foot coming down at the trot or faster, where it came down
       for (const e of stride.events) if (e.down && e.foot < 2 && e.gait >= 2) this.onStep?.(a, e.x, e.y, e.z, stride.number / 4);
-      _p.set(0, HORSE.seat[0], HORSE.seat[1]);
-      trunkTransform(HORSE, an, _p, _q, stride.trunk);
-      _e.set(-pitch, a.yaw, 0);
-      _hq.setFromEuler(_e);
-      _p.multiplyScalar(hs).applyQuaternion(_hq);
-      h.root.position.set(a.x + _p.x, a.y + _p.y - this.sink(v), a.z + _p.z);
-      h.root.quaternion.copy(_hq).multiply(_q);
+      // he sits where his horse's back is
+      horse.quad.seat(i, h.root.position, h.root.quaternion);
       s.ride = damp(s.ride, a.alive ? 1 : 0, 8, dt);
       s.rideGait = an.gait;
       s.ridePhase = an.phase;
