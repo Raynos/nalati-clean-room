@@ -344,7 +344,7 @@ const SAVE_IDS: SaveIds = {
 const need = (o: Objective): number => ('count' in o ? o.count : 1);
 
 /** Steps put into a chapter after saves were made in it: where, how many, and the flag of its new order. */
-const STEPS_ADDED: Record<string, { at: number; n: number; flag: string; past: string[] }> = {
+export const STEPS_ADDED: Record<string, { at: number; n: number; flag: string; past: string[] }> = {
   // the reins and the long lane, before the wolves (order 4.5); a save past them has his first
   mq_bow: { at: 2, n: 2, flag: 'steps:mq_bow:4.5', past: ['lesson:reins', 'first:reins'] },
   // Temirkhan's axe, before dusk (order 6.7; V1's wait for dusk is the circle's step now, which opens at dusk). The

@@ -211,35 +211,68 @@ async function loadOne(base, sv, session, control = false) {
         : { ok: false, faults: ['failed otherwise than recorded: ' + msg.split('\n')[0]], got: null };
     }
   }
-  return loadPlain(base, sv, session);
+  return loadPlain(base, sv, session, control ? null : await expected(sv));
 }
 
-async function loadPlain(base, sv, session) {
+/**
+ * What a V2 build must read back from a save written before it (docs/DECISIONS.md, 2026-12-13): the save's
+ * own chapter, step and level, but for the carries the build was made to do, stated here from the game's
+ * tables and not from its code:
+ * - V2-BUILD 7.13: a chapter put into the chain later counts as finished for a save past it (one that has
+ *   finished or holds a chapter after it); a chapter in hand whose chapters before it are not all finished
+ *   is put down for the first one the save has not finished, at its first step.
+ * - Steps put into a chapter after saves were made in it (logic.ts STEPS_ADDED): a save at or past where
+ *   they went in is on as many steps more.
+ * - Order 8.8 (levels:20): a save without the flag is lifted to the level the chapter it has reached means
+ *   a rider to have (progression.ts arrivalLevel), the top with the story told; it never loses one.
+ */
+async function expected(sv) {
+  const src = (p) => import(new URL(`../../src/${p}`, import.meta.url).href);
+  const [{ DATA }, { CHAIN_INSERTS }, { arrivalLevel, MAX_LEVEL }, { STEPS_ADDED, LEVELS_20 }] = await Promise.all([
+    src('game/data/index.ts'), src('game/data/quests-chapters.ts'), src('game/progression.ts'), src('game/logic.ts'),
+  ]);
+  const st = JSON.parse(sv.keys['nalati.save.v2'] ?? 'null')?.state ?? {};
+  const Q = DATA.quests, order = DATA.mainOrder, flags = new Set(st.flags || []);
+  const held = (id) => !!st.quests?.[id] && !st.quests[id].done;
+  const done = (id) => (st.completions?.[id] || 0) > 0;
+  const fin = (id) => done(id) || (CHAIN_INSERTS.some((c) => c.quest === id) && order.slice(order.indexOf(id) + 1).some((l) => done(l) || held(l)));
+  const inOrder = !Q[sv.chapter] || (Q[sv.chapter].requires || []).every(fin);
+  let want;
+  if (inOrder) {
+    const add = STEPS_ADDED[sv.chapter];
+    const step = add && !flags.has(add.flag) && sv.step >= add.at ? Math.min(sv.step + add.n, Q[sv.chapter].steps.length - 1) : sv.step;
+    want = { chapter: sv.chapter, step };
+  } else want = { chapter: order.find((id) => !fin(id)) || 'none', step: 0 };
+  let level = sv.level;
+  if (!flags.has(LEVELS_20)) {
+    const i = order.findIndex((id) => !fin(id));
+    level = Math.max(level, i < 0 ? MAX_LEVEL : arrivalLevel(i, Q[order[i]].level));
+  }
+  return { ...want, level, carried: !inOrder };
+}
+
+async function loadPlain(base, sv, session, want = null) {
   // the save's keys go in before the game reads them: every one of them `nalati.`, nothing cleared
   const pre = `(() => { if (!/^https?:/.test(location.protocol)) return; try { const k = ${JSON.stringify(sv.keys)}; for (const n in k) if (n.startsWith('nalati.')) localStorage.setItem(n, k[n]); } catch (e) { console.error(e); } })();`;
   const page = await openPage(base, session, '', pre);
   try {
     const got = await page.P.eval(`(() => {
       const g = window.__game, L = g.logic;
-      // V2-BUILD 7.13: a chapter in hand whose chapters before it (in this build's chain) the save has not
-      // all finished is carried to the first chapter it has not finished, at its first step
-      const st = JSON.parse(${JSON.stringify(sv.keys["nalati.save.v2"] ?? "null")})?.state ?? {};
-      const fin = (id) => ((st.completions || {})[id] || 0) > 0;
-      const Q = L.data.quests, saved = ${JSON.stringify(sv.chapter)};
-      const inOrder = !Q[saved] || (Q[saved].requires || []).every(fin);
-      const want = inOrder ? { chapter: saved, step: ${sv.step} } : { chapter: L.data.mainOrder.find((id) => !fin(id)) || 'none', step: 0 };
+      // what this build must read back (expected(): the save's own, but for the carries it was made to do);
+      // on the control, the save's own
+      const want = ${JSON.stringify(want ?? { chapter: sv.chapter, step: sv.step, level: sv.level, carried: false })};
       const p = L.progress(want.chapter);
       const main = L.active().find((q) => L.data.quests[q.id].kind === 'main');
       // a save from another world (its stamp not this build's) has its place dropped by design (docs/SAVES.md): it
       // wakes at the chapter's safe place, the game's own home spot
       const home = L.samePlace ? null : g.homeSpot();
-      return { chapter: main ? main.id : 'none', step: p ? p.step : -1, done: p ? p.done : false, level: L.level, want, carried: !inOrder,
+      return { chapter: main ? main.id : 'none', step: p ? p.step : -1, done: p ? p.done : false, level: L.level, want, carried: want.carried,
         x: g.player.pos.x, z: g.player.pos.z, room: g.player.room || '', horse: L.hasFlag('unlock:horse'), home };
     })()`);
     const faults = [];
     if (got.chapter !== got.want.chapter) faults.push(`chapter ${got.chapter}, ${got.carried ? 'carried by 7.13 to' : 'saved'} ${got.want.chapter}`);
-    if (got.step !== got.want.step) faults.push(`step ${got.step}, ${got.carried ? 'carried by 7.13 to' : 'saved'} ${got.want.step}`);
-    if (got.level !== sv.level) faults.push(`level ${got.level}, saved ${sv.level}`);
+    if (got.step !== got.want.step) faults.push(`step ${got.step}, ${got.carried ? 'carried by 7.13 to' : 'saved'} ${got.want.step}${got.want.step !== sv.step && !got.carried ? ` (saved ${sv.step}, steps put in since)` : ''}`);
+    if (got.level !== got.want.level) faults.push(`level ${got.level}, saved ${sv.level}${got.want.level !== sv.level ? `, lifted by 8.8 to ${got.want.level}` : ''}`);
     const w = JSON.parse(sv.keys['nalati.save.v2'] ?? 'null')?.state?.blobs?.where ?? null;
     if (got.home) {
       const d = Math.hypot(got.x - got.home.x, got.z - got.home.z);
