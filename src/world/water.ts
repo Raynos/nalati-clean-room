@@ -1,10 +1,16 @@
 // Water: the braided glacial river, the stream down Snow Lotus Valley with its
 // waterfall, the cirque lake and the plateau tarn. One shader; depth comes from
 // the terrain height texture so shallows, foam lines and gravel bars are free.
+//
+// The zone remaster's water pass (docs/REMASTER-ZONE.md, 9), against real photos of Tian Shan water (the Kunes
+// at Gongnaisi, the Chilik, Kolsai, Big Almaty) and a painterly-shaded game's shores: the river is the Kunes'
+// grey jade, milky enough to hide its bed in half a metre; the cirque lake is dark and clear and a mirror of its
+// slopes; the tarn is glacial turquoise. The bed shows through the shallows. The surface mirrors the sky and,
+// marched over the height map, the land (the phone sees the sky alone). Where the bed rises under running water
+// it breaks white.
 
 import * as THREE from 'three';
-import { GLSL_COMMON, GLSL_HEIGHT, globalUniforms } from '../gfx/globals.ts';
-import { HAND_FRAG, HAND_WATER } from '../gfx/hand.ts';
+import { GLSL_COMMON, GLSL_GROUND, GLSL_HEIGHT, globalUniforms } from '../gfx/globals.ts';
 import { LAKE, LAKE_Y, STREAM, TARN, WATER_Y, type Zone } from './layout.ts';
 
 const VERT = /* glsl */ `
@@ -25,16 +31,64 @@ void main() {
 const FRAG = /* glsl */ `
 ${GLSL_COMMON}
 ${GLSL_HEIGHT}
-${HAND_FRAG}
+${GLSL_GROUND}
 varying vec3 vWorld;
 varying vec2 vFlow;
 varying float vAlong;
 varying float vAcross;
 uniform float uMode;   // 0 still/level plane (depth from terrain), 1 ribbon (stream), 2 waterfall sheet
-uniform vec3 uShallow;
-uniform vec3 uDeep;
+uniform vec3 uShallow; // the water's own colour where it is shallow (the light it scatters back)
+uniform vec3 uDeep;    // and where it is deep
+uniform float uClear;  // how fast it hides the bed: 1/m (a milky glacial river is high, a clear lake low)
 uniform float uSpeed;
 uniform vec3 uBasin;   // still water only: centre x, z and radius of the basin it lies in (radius 0: unbounded)
+uniform vec2 uTier;    // x: steps the reflection is marched over the land (0: the sky alone), y: the fine ripples (0 or 1)
+
+// three octaves of ripple riding the flow, as a slope (rise over run in the flow's frame): the noise's soft blotches
+// (its r: four to thirty-two waves a tile), the long swell metres across, the shorter ones fading with distance as
+// they would shimmer
+float rip(vec2 uv) { return texture2D(uNoiseTex, uv).r; }
+vec2 octave(vec2 uv, vec2 k) {
+  float e = 2.0 / 256.0, h = rip(uv);
+  return vec2(rip(uv + vec2(e, 0.0)) - h, rip(uv + vec2(0.0, e)) - h) / e * k;
+}
+vec2 ripple(vec2 fc, float t, float dist, float fine) {
+  vec2 g = octave(fc * vec2(0.03, 0.05) - vec2(t * 0.1, 0.0), vec2(0.03, 0.05));
+  g += octave(fc * vec2(0.09, 0.13) - vec2(t * 0.24, t * 0.02) + 0.41, vec2(0.09, 0.13)) * 0.5 * (1.0 - smoothstep(25.0, 90.0, dist));
+  if (fine > 0.0) g += octave(fc * vec2(0.27, 0.33) - vec2(t * 0.5, -t * 0.04) + 0.17, vec2(0.27, 0.33)) * 0.22 * (1.0 - smoothstep(8.0, 30.0, dist));
+  return g;
+}
+
+// what the water mirrors: the sky's dome (the haze at the horizon, the sky's blue above, the sun's glare), and the
+// land where the mirrored ray meets it first (the far bank, the hill over the lake), dark and hazed as it stands
+vec3 mirror(vec3 P, vec3 R) {
+  vec3 sky = mix(uFogColor * 0.9, uAmbSky * 1.15, saturate(R.y * 1.6));
+  // the clouds overhead, where the mirrored ray meets their deck
+  vec2 deck = P.xz + R.xz * ((420.0 - P.y) / max(R.y, 0.06));
+  vec3 cloud = vec3(0.92) * (uSunColor * 0.55 + uAmbSky * 0.7);
+  sky = mix(sky, cloud, cloudField(deck) * 0.85 * saturate(R.y * 6.0));
+  sky = mix(sky, uFogSun, pow(saturate(dot(R, uSunDir)), 8.0) * 0.55);
+  int steps = int(uTier.x);
+  if (steps == 0 || R.y <= 0.0) return sky;
+  float s = 1.5;
+  for (int i = 0; i < 10; i++) {
+    if (i >= steps) break;
+    vec3 q = P + R * s;
+    vec2 uv = worldUv(q.xz);
+    vec4 m2 = texture2D(uMask2, uv);
+    float g = terrainHeight(q.xz);
+    // (the wood stands on its floor: a spruce's height over the forest floor's mask)
+    float wood = smoothstep(0.3, 0.7, m2.b);
+    if (g + wood * 14.0 > q.y) {
+      // the bank: its grass, or the spruce, in their own shade and the sky's light, a little sun on its top
+      vec3 albedo = mix(grassColor(q.xz, m2, texture2D(uMask3, uv), 0.4) * 0.8, hex(26., 46., 34.), wood);
+      vec3 land = albedo * (uAmbSky * 0.8 + uSunColor * 0.45 * saturate(uSunDir.y * 2.0) * cloudShadow(q));
+      return applyHaze(land, q);
+    }
+    s *= 1.75;
+  }
+  return sky;
+}
 
 void main() {
   vec2 xz = vWorld.xz;
@@ -54,7 +108,7 @@ void main() {
   float dist = length(uCamPos - vWorld);
 
   if (uMode > 1.5) {
-    // falling water: a veil of white strands over blue shadow, each layer dropping at its own pace,
+    // falling water: a veil of white strands over its own grey-green shadow, each layer dropping at its own pace,
     // thin and frayed at its edges, torn open where the rock shows through, boiling white where it strikes
     float u = vFlow.x;
     float down = vFlow.y;
@@ -65,7 +119,7 @@ void main() {
     float w = a * 0.45 + b * 0.35 + c * 0.3;
     float strike = smoothstep(0.78, 1.0, down);
     float body = smoothstep(0.36, 0.6, w + strike * 0.3);
-    vec3 col = mix(hex(104., 156., 208.), hex(250., 252., 255.), body);
+    vec3 col = mix(hex(92., 122., 124.), hex(236., 240., 238.), body);
     float sh = cloudShadow(vWorld);
     col *= uAmbSky * 0.95 + uSunColor * 0.6 * sh * saturate(uSunDir.y * 2.0 + 0.2);
     float fray = 1.0 - smoothstep(0.5, 1.0, abs(u) + (b - 0.5) * 0.5 + (c - 0.5) * 0.3);
@@ -74,51 +128,85 @@ void main() {
     gl_FragColor = vec4(applyHaze(col, vWorld), alpha * 0.96);
     return;
   }
-${HAND_WATER}
-  // ripples: two scrolling layers of the mottling noise, stretched along the flow
-  vec2 uv1 = fc * vec2(0.05, 0.09) - vec2(t * 0.2, 0.0);
-  vec2 uv2 = fc * vec2(0.13, 0.19) - vec2(t * 0.36, t * 0.03) + 0.4;
-  float e = 0.012;
-  float h1 = texture2D(uNoiseTex, uv1).g + texture2D(uNoiseTex, uv2).g * 0.6;
-  float hx = texture2D(uNoiseTex, uv1 + vec2(e, 0.0)).g + texture2D(uNoiseTex, uv2 + vec2(e, 0.0)).g * 0.6 - h1;
-  float hz = texture2D(uNoiseTex, uv1 + vec2(0.0, e)).g + texture2D(uNoiseTex, uv2 + vec2(0.0, e)).g * 0.6 - h1;
-  float chop = mix(0.4, 1.3, saturate(uSpeed * 0.5)) * (1.0 - smoothstep(40.0, 220.0, dist) * 0.75);
-  vec3 N = normalize(vec3(-(hx * flow.x + hz * perp.x) * chop * 9.0, 1.0, -(hx * flow.y + hz * perp.y) * chop * 9.0));
+  // the stream's ribbon lies half a metre over its bed: its depth is read from the bed too, and where a bank rises
+  // through its edge it is not there
+  if (uMode > 0.5) depth = vWorld.y - terrainHeight(xz) - 0.05;
+  if (uMode > 0.5 && depth < -0.15) discard;
+  depth = max(depth, 0.0);
 
-  // body colour: milky glacier turquoise in the shallows, deep teal in the channel
-  float dk = 1.0 - exp(-max(depth, 0.0) * 1.35);
-  vec3 body = mix(uShallow, uDeep, dk);
+  // ---- where the water breaks: the bed rising under it downstream (the head of a bar, the ford's riffle), the
+  // shallow edge of a running channel, a stream's drops; all of it white, in lace that rides the flow
+  float hHere = terrainHeight(xz);
+  float rise = (terrainHeight(xz + flow * 2.2) - hHere) / 2.2;
+  float running = saturate(uSpeed - 0.35);
+  // (and any shallow run: a braid over its gravel is broken water from bank to bank)
+  float riffle = max(smoothstep(0.012, 0.09, rise) * (1.0 - smoothstep(0.3, 0.9, depth)), (1.0 - smoothstep(0.1, 0.6, depth)) * 0.6) * running;
+  float drop = uMode > 0.5 ? smoothstep(0.13, 0.3, (terrainHeight(xz - flow * 1.6) - terrainHeight(xz + flow * 1.6)) / 3.2) : 0.0;
+  float apron = uMode > 0.5 ? smoothstep(0.14, 0.34, (terrainHeight(xz - flow * 3.2) - hHere) / 3.2) * (1.0 - drop) : 0.0;
+
+  // ---- the surface: ripples by the water's pace, chopped up where it breaks, near flat on a still lake
+  vec2 g = ripple(fc, t, dist, uTier.y);
+  float chop = (0.03 + 0.2 * saturate(uSpeed * 0.7)) * (1.0 + riffle * 3.0 + apron * 2.5) * mix(0.4, 1.0, 1.0 - smoothstep(40.0, 200.0, dist));
+  vec3 N = normalize(vec3(-(g.x * flow.x + g.y * perp.x) * chop, 1.0, -(g.x * flow.y + g.y * perp.y) * chop));
+
+  // ---- the body: the bed seen through it, hidden by depth as fast as the water is milky, and the water's own
+  // colour scattered back (lighter where it is shallow, darker where it is deep)
   float sh = cloudShadow(vWorld);
-  vec3 lightCol = uAmbSky * 0.85 + uSunColor * 0.5 * sh * saturate(uSunDir.y * 2.0 + 0.2);
-  vec3 col = body * lightCol;
+  vec3 light = uAmbSky * 0.8 + uSunColor * 0.55 * sh * saturate(uSunDir.y * 2.0 + 0.15);
+  float hide = 1.0 - exp(-depth * uClear);
+  vec3 body = mix(uShallow, uDeep, 1.0 - exp(-depth * 0.55)) * light;
 
-  // sky in the surface
-  float fres = pow(1.0 - saturate(dot(N, V)), 4.0);
+  // ---- the mirror: Schlick's Fresnel of water, the sky and the land in it
+  float NV = saturate(dot(N, V));
+  // (held under a mirror's whole: a broken surface at a low angle shows its own colour through the sky in it)
+  float F = min(0.02 + 0.98 * pow(1.0 - NV, 5.0), mix(0.62, 0.4, running));
   vec3 R = reflect(-V, N);
-  vec3 skyCol = mix(uFogColor, uAmbSky * 1.6, saturate(R.y * 1.4));
-  skyCol = mix(skyCol, uFogSun, pow(saturate(dot(R, uSunDir)), 6.0) * 0.6);
-  col = mix(col, skyCol, saturate(fres * 0.7 + 0.03));
+  R.y = abs(R.y);
+  vec3 refl = mirror(vWorld + vec3(0.0, 0.05, 0.0), R);
+  // running water carries its lines: long streaks down the flow where the surface is smoother or rougher, the
+  // sky in it brighter or duller, and the water's colour taken into what it mirrors
+  float streak = texture2D(uNoiseTex, fc * vec2(0.018, 0.22) - vec2(t * 0.35, 0.0)).b;
+  refl *= mix(1.0, 0.75 + streak * 0.5, running) * mix(vec3(1.0), uShallow * 1.6, 0.25);
 
-  // sun glitter: hard, bright dabs
+  // ---- the sun on it: a sharp glint, and a broad sheen round it (the bloom takes the glint's top)
   vec3 H = normalize(V + uSunDir);
-  float sp = pow(saturate(dot(N, H)), 220.0);
-  float glit = smoothstep(0.55, 0.9, texture2D(uNoiseTex, uv2 * 2.3 + t * 0.2).a);
-  col += uSunColor * (sp * 4.0 + sp * glit * 10.0) * sh;
+  float NH = saturate(dot(N, H));
+  vec3 spec = uSunColor * sh * (pow(NH, 600.0) * 18.0 + pow(NH, 70.0) * 0.35) * step(0.0, uSunDir.y);
 
-  // foam: at the gravel's edge, and in ropes on the fast water
-  float edge = 1.0 - smoothstep(0.0, 0.22, depth);
-  float ropes = smoothstep(0.62, 0.86, texture2D(uNoiseTex, fc * vec2(0.05, 0.4) - vec2(t * 0.5, 0.0)).b * 0.7 + h1 * 0.28) * saturate(uSpeed - 0.4);
-  float foamN = texture2D(uNoiseTex, fc * 0.45 - vec2(t * 0.4, 0.0)).g;
-  float foam = saturate(edge * smoothstep(0.25, 0.6, foamN + edge * 0.5) + ropes * 0.55 * (1.0 - dk * 0.5));
-  if (uMode > 0.5) foam = saturate(ropes * 0.9 + smoothstep(0.55, 0.8, foamN) * 0.35);
-  col = mix(col, vec3(0.96, 0.98, 1.0) * (uAmbSky * 0.9 + uSunColor * 0.6 * sh), foam);
+  // ---- foam: lace on the riffles and the running edges, ropes and drops on a stream, a faint line on a lake
+  float lace = texture2D(uNoiseTex, fc * vec2(0.28, 0.5) - vec2(t * 0.55, 0.0)).g * 0.6 + texture2D(uNoiseTex, fc * vec2(0.9, 1.3) - vec2(t * 0.9, 0.0) + 0.23).b * 0.4;
+  float edge = 1.0 - smoothstep(0.0, mix(0.05, 0.16, running), depth);
+  float ropes = uMode > 0.5 ? smoothstep(0.6, 0.85, texture2D(uNoiseTex, fc * vec2(0.05, 0.42) - vec2(t * 0.5, 0.0)).b * 0.75 + lace * 0.3) * running : 0.0;
+  float want = max(max(riffle * 0.95, edge * mix(0.35, 0.8, running)), max(ropes * 0.7, max(drop, apron * 0.85)));
+  float foam = smoothstep(1.0 - want, 1.0 - want + 0.18, lace + want * 0.25) * step(0.01, want);
+  foam = max(foam, drop * smoothstep(0.35, 0.6, texture2D(uNoiseTex, vec2(vAcross * 0.9, vAlong * 0.08 - uTime * 0.9)).g));
+  vec3 white = vec3(0.9, 0.93, 0.92) * (uAmbSky * 0.9 + uSunColor * 0.7 * sh);
 
+  // the blend: what is drawn over the bed, and how much of the bed is hidden by it
+  float a = 1.0 - (1.0 - hide) * (1.0 - F);
+  vec3 col = (body * hide * (1.0 - F) + refl * F) / max(a, 1e-3) + spec / max(a, 0.2);
+  col = mix(col, white, foam);
+  a = max(a, foam);
+  // (a still edge meets the bank softly; a running one has its white)
+  a *= smoothstep(0.0, 0.03, depth + foam * 0.03 + (uMode > 0.5 ? 0.15 : 0.0));
   col += vec3(0.75, 0.82, 1.0) * uWeather.y * 0.8;
-  float alpha = uMode > 0.5 ? 0.92 : saturate(smoothstep(0.0, 0.3, depth) * 0.72 + dk * 0.3 + fres * 0.4 + foam);
-  gl_FragColor = vec4(applyHaze(col, vWorld), alpha);
+  gl_FragColor = vec4(applyHaze(col, vWorld), saturate(a + luma(spec) * 0.5));
 }`;
 
-function waterMaterial(mode: number, speed: number, shallow: number, deep: number, basin: { x: number; z: number; r: number } | null = null): THREE.ShaderMaterial {
+/** The water's look on this tier: the reflection's march over the land (none on the phone), and the fine ripples. */
+export interface WaterTier {
+  reflect: number;
+  fine: number;
+}
+const TIERS: Record<string, WaterTier> = {
+  phone: { reflect: 0, fine: 0 },
+  low: { reflect: 4, fine: 0 },
+  medium: { reflect: 7, fine: 1 },
+  high: { reflect: 9, fine: 1 },
+  ultra: { reflect: 10, fine: 1 },
+};
+
+function waterMaterial(mode: number, speed: number, shallow: number, deep: number, clear: number, tier: WaterTier, basin: { x: number; z: number; r: number } | null = null): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
     uniforms: {
       ...globalUniforms(),
@@ -126,6 +214,8 @@ function waterMaterial(mode: number, speed: number, shallow: number, deep: numbe
       uSpeed: { value: speed },
       uShallow: { value: new THREE.Color(shallow) },
       uDeep: { value: new THREE.Color(deep) },
+      uClear: { value: clear },
+      uTier: { value: new THREE.Vector2(tier.reflect, tier.fine) },
       uBasin: { value: basin ? new THREE.Vector3(basin.x, basin.z, basin.r) : new THREE.Vector3(0, 0, 0) },
     },
     vertexShader: VERT,
@@ -154,18 +244,19 @@ export interface WaterBuild {
   fallTop: THREE.Vector3;
 }
 
-export function buildWater(zone: Zone): WaterBuild {
+export function buildWater(zone: Zone, quality = 'high'): WaterBuild {
   const group = new THREE.Group();
+  const tier = TIERS[quality] ?? TIERS.high;
 
   // river: one level sheet, the terrain carves the braids out of it
-  const river = new THREE.Mesh(plane(-1500, 1500, 96, 262, WATER_Y, 1, 0.08), waterMaterial(0, 1.0, 0x9be0d0, 0x2c9aa8));
+  const river = new THREE.Mesh(plane(-1500, 1500, 96, 262, WATER_Y, 1, 0.08), waterMaterial(0, 1.0, 0x6a9c8a, 0x285a54, 2.8, tier));
   river.renderOrder = 5;
   group.add(river);
 
-  const lake = new THREE.Mesh(plane(LAKE.x - 48, LAKE.x + 48, LAKE.z - 48, LAKE.z + 48, LAKE_Y, 0.4, 0.3), waterMaterial(0, 0.18, 0x7fd6d8, 0x14608c, { x: LAKE.x, z: LAKE.z, r: LAKE.r + 9 }));
+  const lake = new THREE.Mesh(plane(LAKE.x - 48, LAKE.x + 48, LAKE.z - 48, LAKE.z + 48, LAKE_Y, 0.4, 0.3), waterMaterial(0, 0.18, 0x5e9488, 0x0f3038, 0.9, tier, { x: LAKE.x, z: LAKE.z, r: LAKE.r + 9 }));
   lake.renderOrder = 5;
   group.add(lake);
-  const tarn = new THREE.Mesh(plane(TARN.x - 20, TARN.x + 20, TARN.z - 20, TARN.z + 20, TARN.y, 0.3, 0.4), waterMaterial(0, 0.12, 0x86c8d8, 0x1c5a8a, { x: TARN.x, z: TARN.z, r: TARN.r - 0.5 }));
+  const tarn = new THREE.Mesh(plane(TARN.x - 20, TARN.x + 20, TARN.z - 20, TARN.z + 20, TARN.y, 0.3, 0.4), waterMaterial(0, 0.12, 0x7ec4ba, 0x1d6670, 1.5, tier, { x: TARN.x, z: TARN.z, r: TARN.r - 0.5 }));
   tarn.renderOrder = 5;
   group.add(tarn);
 
@@ -268,7 +359,7 @@ export function buildWater(zone: Zone): WaterBuild {
   sg.setAttribute('aFlow', new THREE.Float32BufferAttribute(flow, 3));
   sg.setAttribute('aAcross', new THREE.Float32BufferAttribute(across, 1));
   sg.setIndex(idx);
-  const stream = new THREE.Mesh(sg, waterMaterial(1, 1.5, 0xa8e4dc, 0x3f98a8));
+  const stream = new THREE.Mesh(sg, waterMaterial(1, 1.5, 0xa4c4b6, 0x4a7f7a, 3.0, tier));
   stream.renderOrder = 5;
   group.add(stream);
 
@@ -312,7 +403,7 @@ export function buildWater(zone: Zone): WaterBuild {
     fg.setAttribute('position', new THREE.Float32BufferAttribute(fp, 3));
     fg.setAttribute('aFlow', new THREE.Float32BufferAttribute(ff, 3));
     fg.setIndex(fi);
-    const fall = new THREE.Mesh(fg, waterMaterial(2, 1, 0xa8e4dc, 0x3f98a8));
+    const fall = new THREE.Mesh(fg, waterMaterial(2, 1, 0xa4c4b6, 0x4a7f7a, 3.0, tier));
     fall.renderOrder = 6;
     group.add(fall);
   }

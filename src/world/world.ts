@@ -34,7 +34,7 @@ export class World {
     engine.scene.add(this.terrain.backdrop, this.terrain.mesh);
     this.grass = new Grass(zone, engine.quality);
     engine.scene.add(this.grass.group);
-    this.water = buildWater(zone);
+    this.water = buildWater(zone, engine.quality.name);
     engine.scene.add(this.water.group);
     this.flora = new Flora(zone, engine);
     engine.scene.add(this.flora.group);
