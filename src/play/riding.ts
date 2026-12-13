@@ -67,9 +67,17 @@ export const RIDING = {
     match: 120,
     fieldR: 28,
     goalR: 3.5,
-    /** Grab the loose goat: this close and slower than a canter. */
+    /** Grab the loose goat: this close and slower than a canter (the rivals of the camp's team). */
     grabR: 2.0,
     grabSpeed: 8.6,
+    /** The rider's snatch (order 5.6): reached down for at speed, up to a fast canter, from this close. */
+    snatchSpeed: 12,
+    snatchR: 2.0,
+    /** The shoulder: riding into a carrier alongside, this close and no slower than him less `shoulderGive`, knocks the goat loose. */
+    shoulderR: 2.4,
+    shoulderGive: 1.5,
+    /** The barging team: a rider alongside the carrier this long shoulders him; a rider bracing (hold) shrugs it off. */
+    bargeAfter: 0.5,
     /** A rival this close for tugAfter seconds starts a tug. */
     tugR: 1.8,
     tugAfter: 1.2,
@@ -82,6 +90,41 @@ export const RIDING = {
     resetT: 2.5,
   },
 } as const;
+
+/**
+ * The snatch (order 5.6): what the rider can reach down for from the saddle, the goat at kokpar and a lost lamb
+ * in the grass alike: in the saddle, slower than a fast canter, and this close.
+ */
+export function canSnatch(mounted: boolean, speed: number, dist: number): boolean {
+  return mounted && Math.abs(speed) < RIDING.kokpar.snatchSpeed && dist <= RIDING.kokpar.snatchR;
+}
+
+/** A lost lamb in the grass, as the director offers it (director-types.ts PickupState). */
+export interface SnatchTarget { id: string; kind: string; x: number; z: number; taken: boolean; shown: boolean }
+/** The lamb a rider in the saddle can snatch up now by the kokpar snatch (order 5.6), or null. */
+export function snatchLamb<T extends SnatchTarget>(pickups: readonly T[], r: { x: number; z: number; speed: number; mounted: boolean }): T | null {
+  let best: T | null = null;
+  let bd = Infinity;
+  for (const p of pickups) {
+    if (p.kind !== 'lamb' || p.taken || !p.shown) continue;
+    const d = Math.hypot(p.x - r.x, p.z - r.z);
+    if (d < bd && canSnatch(r.mounted, r.speed, d)) {
+      best = p;
+      bd = d;
+    }
+  }
+  return best;
+}
+
+/**
+ * The teams (order 5.6). The camp's own plays V1's game: two chase, the two sharp ones guard the rider's kazan, and
+ * the goat is wrestled for in a tug. The Naiman ride over from the pass and play differently: all four hunt the
+ * goat, none guards, and they shoulder a carrier off it rather than wrestle him for it.
+ */
+export const KOKPAR_TEAMS: Record<string, { names: string[]; skill: number[]; style: 'tug' | 'barge' }> = {
+  kokpar: { names: ['Daulet', 'Arman', 'Yerlan', 'Nurbol'], skill: [0.35, 0.5, 0.65, 0.85], style: 'tug' },
+  kokpar_naiman: { names: ['Bolat', 'Qairat', 'Ermek', 'Zhaqsylyq'], skill: [0.45, 0.55, 0.6, 0.75], style: 'barge' },
+};
 
 /** Good Kazakh horse names offered when naming the stallion. */
 export const HORSE_NAMES: readonly string[] = ['Tulpar', 'Taiburyl', 'Baishubar', 'Kara Zhel', 'Aqboz', 'Boran', 'Samal', 'Zhuldyz'];
@@ -877,8 +920,6 @@ class RouteGeo {
 }
 
 const RIVAL_LOOKS = ['red', 'blue', 'white', 'black'];
-/** The kokpar team's riders. */
-const RIVAL_NAMES = ['Daulet', 'Arman', 'Yerlan', 'Nurbol'];
 
 /**
  * Each race's rivals (order 5.5): three of the valley's named riders (src/game/data/riders.ts), the first the
@@ -1269,8 +1310,6 @@ class KRival implements Mover {
   homeA = 0;
 }
 
-/** Rival skills: two easy, one fair, one sharp. */
-const KOKPAR_SKILL = [0.35, 0.5, 0.65, 0.85];
 
 class KokparMatch {
   readonly view: KokparView;
@@ -1294,6 +1333,11 @@ class KokparMatch {
    */
   private edge = 0;
   private def!: ActivityDef;
+  /** the team played: how they play */
+  private style: 'tug' | 'barge' = 'tug';
+  private holdPrev = false;
+  /** a barging rider's time alongside the carrier */
+  private bargeT: number[] = [0, 0, 0, 0];
   private readonly rng: () => number;
   private readonly logic: Logic;
   private readonly bus: Bus;
@@ -1307,11 +1351,7 @@ class KokparMatch {
     const rivals: RivalView[] = [];
     for (let i = 0; i < 4; i++) {
       const k = new KRival();
-      k.view.name = RIVAL_NAMES[i];
       k.view.look = RIVAL_LOOKS[i];
-      k.skill = KOKPAR_SKILL[i];
-      k.maxV = 11.5 + 2 * k.skill;
-      k.react = 1.0 - 0.5 * k.skill;
       k.homeA = (i / 4) * TAU + 0.4;
       this.rv.push(k);
       rivals.push(k.view);
@@ -1324,6 +1364,18 @@ class KokparMatch {
 
   start(def: ActivityDef): void {
     this.def = def;
+    // the team that plays: its riders, their skill and their game
+    const team = KOKPAR_TEAMS[def.id] ?? KOKPAR_TEAMS.kokpar;
+    this.style = team.style;
+    this.result.activity = def.id;
+    this.rv.forEach((k, i) => {
+      k.view.name = team.names[i];
+      k.view.look = team.style === 'barge' ? 'black' : RIVAL_LOOKS[i];
+      k.skill = team.skill[i];
+      k.maxV = 11.5 + 2 * k.skill;
+      k.react = 1.0 - 0.5 * k.skill;
+    });
+    this.bargeT.fill(0);
     const v = this.view;
     v.t = 0;
     v.left = K.match;
@@ -1428,7 +1480,8 @@ class KokparMatch {
         near = i;
       }
     }
-    if (near >= 0) this.startTug(near, 'keep');
+    // (snatched at more than a canter, he is past the rival's hand before it closes)
+    if (near >= 0 && Math.abs(r.speed) < K.grabSpeed) this.startTug(near, 'keep');
     this.cue('grab');
     return true;
   }
@@ -1502,13 +1555,37 @@ class KokparMatch {
         this.cue('goal');
         this.toReset();
       }
+    } else if (this.carrier >= 0 && !v.tug && this.stealCool <= 0 && r.mounted && input.hold && !this.holdPrev) {
+      // the shoulder: ridden into the carrier alongside, no slower than him, the goat is knocked loose
+      const k = this.rv[this.carrier];
+      if (Math.hypot(k.x - r.x, k.z - r.z) <= K.shoulderR && Math.abs(r.speed) + K.shoulderGive >= k.speed) {
+        k.shakeT = 2;
+        this.drop(k.x, k.z);
+        this.stealCool = 1;
+        this.cue('steal');
+      } else this.stealCool = 1.5;
     } else if (this.carrier >= 0 && !v.tug && this.stealCool <= 0 && r.mounted && pull >= 0.5) {
       const k = this.rv[this.carrier];
       if (Math.hypot(k.x - r.x, k.z - r.z) <= K.tugR) this.startTug(this.carrier, 'steal');
     }
+    this.holdPrev = input.hold;
     v.speedCap = v.tug ? K.tugSpeed : this.carrier === -1 ? K.carrySpeed : NO_CAP;
-    v.canGrab =
-      v.state === 'play' && this.carrier === -2 && r.mounted && r.speed < K.grabSpeed && Math.hypot(r.x - v.carcass.x, r.z - v.carcass.z) <= K.grabR;
+    v.canGrab = v.state === 'play' && this.carrier === -2 && canSnatch(r.mounted, r.speed, Math.hypot(r.x - v.carcass.x, r.z - v.carcass.z));
+
+    // the barging team shoulders the rider off the goat: alongside him a moment, unless he braces (hold)
+    if (this.style === 'barge' && this.carrier === -1 && !v.tug && v.state === 'play') {
+      for (let i = 0; i < this.rv.length; i++) {
+        const k = this.rv[i];
+        const near = k.shakeT <= 0 && Math.hypot(k.x - r.x, k.z - r.z) <= K.shoulderR;
+        this.bargeT[i] = near ? this.bargeT[i] + dt : 0;
+        if (this.bargeT[i] < K.bargeAfter * (1.2 - 0.4 * k.skill)) continue;
+        this.bargeT[i] = 0;
+        k.shakeT = 1.5;
+        if (input.hold) continue;
+        this.drop(r.x + (k.x - r.x) * 0.5, r.z + (k.z - r.z) * 0.5);
+        break;
+      }
+    }
 
     // rivals
     for (let i = 0; i < this.rv.length; i++) this.stepRival(i, dt, r);
@@ -1603,7 +1680,8 @@ class KokparMatch {
     const maxV = Math.min(13.5, k.maxV + 0.6 * this.edge);
     let sp = maxV;
     const dP = Math.hypot(r.x - k.x, r.z - k.z);
-    const defender = i >= 2;
+    const barge = this.style === 'barge';
+    const defender = !barge && i >= 2;
     if (v.state === 'reset') {
       if (defender) {
         // the two sharp ones guard the player's kazan, the others face off in the middle
@@ -1620,7 +1698,7 @@ class KokparMatch {
       tz = v.carcass.z;
       const d = Math.hypot(tx - k.x, tz - k.z);
       if (d < 9) sp = Math.min(sp, 4 + d * 0.5);
-      if (d < 1.6 && k.speed < K.grabSpeed && k.shakeT <= 0) {
+      if (d < 1.6 && k.speed < (barge ? K.snatchSpeed : K.grabSpeed) && k.shakeT <= 0) {
         k.grabT += dt;
         if (k.grabT >= k.react * (1 - 0.2 * this.edge)) {
           this.carrier = i;
@@ -1644,7 +1722,7 @@ class KokparMatch {
         tz = r.z + Math.sin(r.yaw) * side * 1.4 + r.vz * 0.3;
         sp = Math.min(maxV, r.speed + 1.5);
       }
-      if (!tug && k.shakeT <= 0 && dP <= K.tugR) {
+      if (!barge && !tug && k.shakeT <= 0 && dP <= K.tugR) {
         k.closeT += dt;
         if (k.closeT >= K.tugAfter) this.startTug(i, 'keep');
       } else k.closeT = Math.max(0, k.closeT - dt * 0.5);
@@ -1707,7 +1785,7 @@ class KokparMatch {
     }
     const score = v.score;
     const medal = medalFor(this.def, score);
-    const prev = this.logic.bestScore('kokpar');
+    const prev = this.logic.bestScore(this.def.id);
     const newBest = prev === undefined || score > prev;
     const res = this.result;
     res.score = score;
@@ -1717,7 +1795,7 @@ class KokparMatch {
     res.place = 0;
     v.result = res;
     this.cue('end');
-    this.bus.emit('activity:done', { activity: 'kokpar', score, medal });
+    this.bus.emit('activity:done', { activity: this.def.id, score, medal });
     this.host.onFinish?.(res);
   }
 }
@@ -1802,7 +1880,8 @@ export class Riding {
       let x: number;
       let z: number;
       if (a.kind === 'kokpar') {
-        x = KOKPAR_FIELD.x;
+        // the camp's match is offered at its own end of the field, the Naiman's at theirs
+        x = id === 'kokpar' ? KOKPAR_FIELD.x - 10 : KOKPAR_FIELD.x + 10;
         z = KOKPAR_FIELD.z;
       } else if (RACE_ROUTES[id]) {
         x = RACE_ROUTES[id].start.x;
@@ -1938,6 +2017,8 @@ export class Riding {
     if (!def) return false;
     if (def.kind !== 'kokpar' && !RACE_ROUTES[id]) return false;
     if (!this.logic.hasFlag('unlock:horse')) return false;
+    // the Naiman come to play a rider who has a rank at the camp's own game
+    if (id === 'kokpar_naiman') return this.logic.medal('kokpar') !== 'none';
     if (def.kind === 'courier') {
       const p = this.logic.progress('mq_courier');
       return (!!p && !p.done && p.step === this.courierStep) || this.logic.questState('mq_courier') === 'done';

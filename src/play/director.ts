@@ -485,6 +485,15 @@ export class Director {
     }
   }
 
+  /**
+   * A pickup taken up from the saddle (order 5.6: a lost lamb snatched at a canter, riding.ts snatchLamb), as the
+   * walk-up take does on foot. True if it was there to take.
+   */
+  snatch(id: string): boolean {
+    const p = this.pickupById.get(id);
+    return !!p && p.shown && this.take(id);
+  }
+
   private take(id: string): boolean {
     const p = this.pickupById.get(id);
     if (!p || p.taken) return false;

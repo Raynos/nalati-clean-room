@@ -51,7 +51,7 @@ import { Twins, type TwinKind } from '../ui/twins.ts';
 import { stanceFor } from '../game/data/stances.ts';
 import { waymark } from './waymark.ts';
 import { Barrow } from '../world/barrow.ts';
-import { Riding, STALLIONS } from './riding.ts';
+import { Riding, STALLIONS, snatchLamb } from './riding.ts';
 import { VISTA_LOOK, VISTA_SHOT, vistaShot, vistaSide } from './vista.ts';
 import { RidingViews } from './ridingviews.ts';
 import { Birds, EAGLE, Eagle, Happenings, Weather, Wildlife } from './skylife.ts';
@@ -1699,6 +1699,11 @@ export class Game {
     }
     riding.setWolves(this.wolfXZ, nw);
     if (!player.room) riding.update(dt, rd, this.rin);
+    // a lost lamb in the grass is snatched up from the saddle at a canter, by kokpar's snatch (order 5.6)
+    if (!player.room && rd.mounted && !riding.busy) {
+      const lamb = snatchLamb(director.pickups, rd);
+      if (lamb) director.snatch(lamb.id);
+    }
     this.rideViews.update(rawDt, player.pos.x, player.pos.z);
     if (this.run.n && this.run.dust) this.runDust(rawDt);
     if (player.room) player.room = roomAt(player.pos.x, player.pos.y, player.pos.z) ?? player.room;
