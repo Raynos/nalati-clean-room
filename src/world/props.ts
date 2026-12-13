@@ -820,10 +820,21 @@ export class Props {
       k.box(co.x - 6, ty + 0.3, co.z + 3, 2.4, 0.5, 0.7, col(WOOD), 0.5);
       k.box(co.x - 6, ty + 0.5, co.z + 3, 2.2, 0.12, 0.5, col(0x4a7a9a), 0.5);
     }
+    // three haystacks outside the ring on the east, out of the flock's way: each a tall rounded cone of hay
+    // (a shömele) on a stake whose end stands out of its top, bound under the shoulder. They were three straw
+    // balls inside the ring by the gate, where the grazing sheep walked into them and looked out of them like eyes.
+    const stack = new THREE.LatheGeometry(
+      [[0, 0], [0.92, 0], [0.98, 0.3], [0.93, 0.75], [0.78, 1.25], [0.52, 1.7], [0.24, 2.02], [0, 2.14]].map(([r, h]) => new THREE.Vector2(r, h)),
+      9,
+    );
     for (let i = 0; i < 3; i++) {
-      const hx2 = co.x + 4 + i * 1.3;
-      const hz2 = co.z - 5 + i * 0.6;
-      k.b.push().translate(hx2, this.y(hx2, hz2) + 0.45, hz2).scale(1, 0.75, 1).add(new THREE.SphereGeometry(0.85, 8, 6), k.tone(STRAW, 0.08)).pop();
+      const hx2 = co.x + CORRAL.rx + 3 + i * 0.5;
+      const hz2 = co.z - 1 + i * 2.6;
+      const hy = this.y(hx2, hz2) - 0.08;
+      const s = i === 1 ? 0.82 : 1;
+      k.b.push().translate(hx2, hy, hz2).rotate(0, i * 1.3, 0).scale(s, s * (0.95 + i * 0.05), s).add(stack.clone(), k.tone(0xb59a62, 0.07)).pop();
+      k.b.push().translate(hx2, hy + 1.45 * s, hz2).scale(s, s, s).rotate(Math.PI / 2, 0, 0).add(new THREE.TorusGeometry(0.66, 0.035, 4, 12), col(0x6a5636)).pop();
+      k.b.push().translate(hx2, hy + 2.2 * s, hz2).add(new THREE.CylinderGeometry(0.03, 0.04, 0.6, 5), col(WOOD)).pop();
     }
     // hitching rail and saddles outside the gate
     const rx = co.x - 13;
