@@ -3430,3 +3430,35 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
     - lens/photo-gallop and lens/photo-fight, both clean.
     - In the built game: the yurt's prompt, panel, wall, strike and
       pitch, and photo mode's drag, wheel, hour, save and hide.
+- 2026-12-13 · 5.12 · Reward and falling (7268cd3).
+  - The valley's other work pays. Every ride to a medal pays a share
+    of the level in hand, every time: 1/12 at gold, 0.8/12 at silver,
+    0.6/12 at bronze (progression.ts ridePay). The medal's own reward
+    is still paid once. The herding calls pay their quest rewards,
+    as before.
+  - Proof: tests/reward.test.ts. A rider who only races to gold and
+    herds (a stampede or a storm after every four races) gains a level
+    in 4 to 5 rides and 1 call at levels 3, 8 and 13.
+  - Enemy names are coloured by level against the rider
+    (progression.ts levelTone): grey 5 or more below, green 2 to 4
+    below, even within 1, orange 2 to 3 above, red 4 or more above.
+    The colour is on the plate's name and level; rare and elite keep
+    their name colour.
+  - A fall wakes the rider at the nearest fire, with his horse beside
+    him. That is the camp's fire or one of eight herders' fires
+    (falling.ts HERDER_FIRES). Before the camp, the road in.
+  - Measure: the fall's 3.6 s plus the ride back at a canter. The
+    dearest fall in the valley is 24.7 s, at (-240, -240).
+  - Not done:
+    - The herders' fires have no look; the spec is in
+      notes-for-fable.md.
+    - The fires are not rest spots; they are only where he wakes.
+- 2026-12-13 · gate · The lens assert names a person by their built
+  body (caf7748).
+  - The red: people who wear a built body are drawn by the figure's
+    meshes, and the assert named only their stand-in human's mesh. A
+    lens inside the smith read as "human", not "person".
+  - The fix: every skinned mesh under a person's body is named as that
+    person, wherever their day has taken them.
+  - Proof: tools/gate/lens.mjs passes all ten scenarios on a scratch
+    build.
