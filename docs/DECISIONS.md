@@ -1649,3 +1649,29 @@ line once written. Approaches are named here before their first try.
   two noise reads are made only near its line, and the gravel hem's
   wander rides the gravel's own noise read. Nothing else those rounds
   added measured above the noise.
+- 2026-12-13 · 3.4 · The first four stances are data
+  (`src/game/data/stances.ts`), and a kind is read from what an enemy
+  is doing (`src/game/ai/kinds.ts`): charge (a charge, a leap, a run
+  in to bite, a rider bearing down within 0.5 rad at 7 m/s), then
+  blade (raiders, the armed dead, ghost riders, the khan), then pack
+  (a beast within 3 m), then many (a beast beyond). Stone warriors,
+  the giant and the guardian read as stone. A stance's blow is at
+  least 0.85 on its own kind and at most 0.45 on the rest, so V1's
+  heavy spear finisher is now light off its kind. A boss of its kind
+  takes 1.25 times the damage.
+- 2026-12-13 · 3.4 · The strikes: Falcon's cuts hit one foe (1.3 rad
+  arc). Whirlwind's hit up to three (2.8 rad, 0.2 m more reach).
+  Impaler's thrust reaches 1.2 m further at 0.6 rad. Herder's sweeps
+  hit up to four at 2.4 rad and push each 2.5 m (the push replaces
+  the stagger's own slide).
+- 2026-12-13 · 3.4 · The guards: Falcon's parry stands if the guard
+  was pressed 0.18 s or less before the blow; the striker staggers
+  0.7 s and a riposte (2.8 m, power 1.8) cuts at once. Whirlwind's
+  press is a 0.24 s step at 9 m/s, at right angles to the nearest foe
+  and away from the side it circles to, ending squared to it.
+  Herder's is the same step straight back, facing as he was. Each
+  holds a block if the guard stays down. Impaler's held guard stops
+  any rush within 3.6 m and the 30° cone with a power 2.2 heavy blow
+  and a 0.9 s stagger, once each 1.2 s. The stance is the weapon's
+  chosen skill slot. Until that skill unlocks, the weapon fights as
+  in V1, and stances are on foot only.
