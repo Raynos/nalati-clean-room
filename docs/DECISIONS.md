@@ -2021,3 +2021,43 @@ line once written. Approaches are named here before their first try.
   c9b7ca8; tools/gate/expected-red.json still lists it (the lead's
   file). A fresh save starts in the white felt coat, so the everyday
   rider is white until he buys the blue.
+
+- 2026-12-13 · zone 8 · The wolf and the yearling, first pass (a62cf00; the
+  boards docs/look/beasts/wolf.jpg and yearling.jpg).
+  - The wolf is built in Blender by script, as the horse was:
+    tools/beasts/room/build.sh wolf --bake --lods writes
+    public/bodies/wolf.glb (13,760 triangles), wolf-mid.glb (3,998) and
+    wolf-far.glb (690), and three maps in public/bodies/wolf/. Judged
+    against the two wolf photographs in the reference set; never against
+    the generated targets.
+  - It keeps the joints of order 2.9's wolf by name and order, so
+    BeastBody poses it unchanged. Their places are new: the old body was
+    a fifth too long. The lower jaw is a part of its own, with gums, a
+    tongue and teeth.
+  - The coat is about 3,000 cards of fur rooted on the hide. A card has
+    two texture places: its lock in the fur map, and where it is rooted
+    on the hide, so it wears the coat painted there. No map holds a
+    colour: the coat map holds shares of four colours a look names
+    (coat, dark, pale, warm), so one body wears every look in the enemy
+    list.
+  - Its light is the zone's (docs/look/LIGHT.md): a Surface with wrap,
+    sheen, and thin at a lock's tip along the outline the sun sees. The
+    eye's glint is added after, by the key.
+  - The yearling is the same build carried through one change of shape
+    (tools/beasts/room/pack.mjs: longer in the leg, the brisket not let
+    down, narrow, big ears; 0.86 the size), with a paler coat. It shares
+    the wolf's maps.
+  - Enemy wolves are drawn by BeastBody now (src/play/actorviews.ts),
+    with the fight's poses added to it: gathered to spring, the bite,
+    the leap, the howl, fallen on its side. A wolf whose body has not
+    come, or fails to load, is drawn as V1 drew it. Boars and leopards
+    are still V1's until their pass.
+  - The fore leg's top joint glides with its foot (the blade's swing),
+    and the trunk sinks at most 6 cm into a stride. Without these the
+    new, straighter legs put the wolf on its belly at a run.
+  - The phone tier draws the middle level as its nearest.
+  - tools/beasts/deform.ts is the skin's check: twelve shows, the hide's
+    edges against their rest. Its limits are what this pass reached. The
+    worst is the run: the web of the flank is drawn out 8 cm.
+  - Not yet: a measured cost on the phone; the face and lower legs have
+    no locks, only the hide's grain; the fur does not move in the wind.
