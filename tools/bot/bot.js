@@ -685,6 +685,7 @@ function* verseEscort() {
   const seenOut = new Set();
   const doneOut = new Set();
   let lastProgress = 0;
+  let way = null, wi = 0, wayT = 0;
   for (let k = 0; k < 60 * 600 && keyNow() === key; k++) {
     if (!g.player.mounted) {
       yield* mountUp();
@@ -719,7 +720,19 @@ function* verseEscort() {
     if (foe && fd < 45) passFrame(foe);
     else if (V.waiting) steerDir(S.x - P().x, S.z - P().z, ds > 30 ? 1 : 0.5);
     else if (ds > 10) steerDir(S.x - P().x, S.z - P().z, 0.6);
-    else steerDir(VERSE.veil.x - P().x, VERSE.veil.z - P().z, 0.55);
+    else {
+      // on to the Veil by the ground a horse will take (a fight with the night's ghosts can leave the straight line
+      // over a drop he balks at): the way planned again every few seconds
+      if (!way || (wayT -= DT) < 0) {
+        const grid = gridFor();
+        way = grid ? grid.path(P().x, P().z, VERSE.veil.x, VERSE.veil.z) : null;
+        wi = 0;
+        wayT = 4;
+      }
+      while (way && wi < way.length - 1 && hyp(way[wi].x - P().x, way[wi].z - P().z) < 5) wi++;
+      const w = way ? way[wi] : VERSE.veil;
+      steerDir(w.x - P().x, w.z - P().z, 0.55);
+    }
     yield;
   }
 }
