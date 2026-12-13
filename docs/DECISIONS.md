@@ -4296,3 +4296,17 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
     the leg's reach limit of 1.17), the forward seat, and the skin's
     pops the deform check finds at trot, canter and gallop (110, 339,
     319 mm/s against 30).
+- 2026-12-13 · mechanics lane · Clip QA A1 and 2: the stretched horse,
+  and a machine that catches a stretched body (3083934, 855c6fa).
+  - Cause: every herd's near horses were solved on one shared
+    skeleton, which carries each leg's last poses on. One horse's legs
+    drove the next one's (a scapula 333x, a leg 28x). Each solved horse
+    now has his own; a leg first posed in the air starts from itself.
+  - A horse's long-bone length is clamped to 1..1.17: it had been
+    carried on like a joint, 2.8x in a hard turn (QA A3's hocks).
+  - tools/gate/stretch/watch.js: each bone against its rest length, over
+    the skeleton's median, every frame; past 1.3x fails. Glides
+    (scapula, blade, upper_f) and root-hung hips are left out.
+  - In the gate (checks/stretch.mjs: joust, ride, a caught test), the
+    swarm (cause 'stretch') and the bot's runs (STRETCH FAIL, exit 1).
+  - Not done: expected-red and v1-red are the lead's; V1 not run.
