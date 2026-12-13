@@ -2,7 +2,7 @@
 // The corner's job, done by a seeded bot in the running game (order 2.3).
 //
 //   node tools/job/job.mjs [--approach south,fold] [--seed 2,5] [--no-build]
-//       [--port 26420] [--session nalati-media-92] [--secs 480]
+//       [--port 26420] [--session nalati-media-92] [--secs 480] [--lens]
 //   node tools/job/job.mjs --clip [--approach south] [--seed 2] [--out docs/look/job]
 //       [--cam-turn 0] [--cam-pitch -0.3] [--zoom 1.5] [--keep]
 //
@@ -23,6 +23,12 @@
 // Prints one line a run and a last line; exits 0 when every run has nine or
 // more through the gate, one having broken away and been brought back, on
 // the lent mare, with no page error.
+//
+// --lens puts the lens assert (tools/gate/lens/assert.js, order 1.3) over each
+// ride: every frame of it, the lens is inside no rock, building, animal or
+// body. The picture is then the game's own riding camera (the bot holds only
+// the frame its stick is read in, not the pitch or the boom), and a run
+// passes only if no frame is caught.
 //
 // --clip rides one run with the clock stepped two frames a picture, each a
 // screenshot of the frozen page, and cuts about fifteen seconds from it: the
@@ -103,9 +109,19 @@ try {
       try {
         const { page } = await open(server.url, sess, seed);
         try {
-          await page.P.eval(`JOBBOT.begin(${JSON.stringify({ approach, seed, secs })})`);
+          if (flag('lens')) await page.P.eval(readFileSync(join(ROOT, 'tools/gate/lens/assert.js'), 'utf8') + '\n;0');
+          await page.P.eval(`JOBBOT.begin(${JSON.stringify(flag('lens') ? { approach, seed, secs, cam: { own: true } } : { approach, seed, secs })})`);
+          if (flag('lens')) await page.P.eval('window.__lens.install(); window.__lens.reset(); 0');
           const r = await page.ev('JOBBOT.run()', 1500000);
           res = line(approach, seed, r, page.errors);
+          if (flag('lens')) {
+            const L = await page.P.eval('window.__lens.report()');
+            const things = Object.entries(L.things).sort((a, b) => b[1] - a[1]);
+            const clean = L.frames > 0 && L.bad === 0 && L.mounted > 0;
+            res.ok = res.ok && clean;
+            res.text = (res.ok ? 'pass' : 'FAIL') + res.text.replace(/^(pass|FAIL)/, '') + `; the flock opened the riding camera's boom by up to ${r.opened} m; the lens assert over the ride: ${L.frames} frames (${L.mounted} mounted), `
+              + (L.bad ? `${L.bad} with the lens inside ${things.map(([k, n]) => `${k} (${n})`).join(', ')}; first ${JSON.stringify(L.first[0])}` : 'the lens inside nothing');
+          }
         } finally {
           await page.close();
         }
@@ -115,7 +131,7 @@ try {
       say(res.text);
       if (res.ok) passed++;
     }
-    say(`${passed === approaches.length ? 'PASS' : 'FAIL'} ${passed} of ${approaches.length} approaches on build ${rev}: nine or more through the gate, one broken away and brought back`);
+    say(`${passed === approaches.length ? 'PASS' : 'FAIL'} ${passed} of ${approaches.length} approaches on build ${rev}: nine or more through the gate, one broken away and brought back${flag('lens') ? ', and the lens inside nothing on any frame of the ride' : ''}`);
     code = passed === approaches.length ? 0 : 1;
   } else {
     const approach = approaches[0], seed = seeds[0];
