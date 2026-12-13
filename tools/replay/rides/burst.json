@@ -2,14 +2,14 @@
  "name": "burst",
  "query": "q=medium&shots",
  "view": "p",
- "recorded": "2026-12-13T07:02:38.268Z",
- "setup": "(function setup() {\n  const g = window.__game;\n  const L = g.logic;\n  for (let i = 0; i < 200 && L.questState('mq_horse') !== 'done'; i++) L.debugStep();\n  if (!L.hasFlag('unlock:horse')) throw new Error('the horse never unlocked');\n  g.steed.name = 'Aqboz';\n  L.setBlob('horse.name', 'Aqboz');\n  const d = g.director;\n  d.queue.length = 0;\n  if (d.session || d.dialogue) d.close();\n  d.queue.length = 0;\n  g.menus.close();\n  g.combat.enc.clear();\n  const x = 100;\n  const z = 0;\n  const yaw = Math.PI / 2; // facing east (+x)\n  const p = g.player;\n  const s = g.steed;\n  if (p.mounted) p.dismount();\n  const y = g.world.ground(x, z);\n  p.teleport(x, y + 0.1, z, yaw);\n  p.yaw = yaw;\n  p.vel.set(0, 0, 0);\n  g.rig.yaw = yaw + Math.PI;\n  s.x = x;\n  s.z = z;\n  s.y = y;\n  s.yaw = yaw;\n  s.speed = 0;\n  s.visible = true;\n  p.mount();\n})();",
+ "recorded": "2026-12-13T07:37:46.035Z",
+ "setup": "(function setup() {\n  const g = window.__game;\n  const L = g.logic;\n  for (let i = 0; i < 200 && L.questState('mq_horse') !== 'done'; i++) L.debugStep();\n  if (!L.hasFlag('unlock:horse')) throw new Error('the horse never unlocked');\n  g.steed.name = 'Aqboz';\n  L.setBlob('horse.name', 'Aqboz');\n  const d = g.director;\n  d.queue.length = 0;\n  if (d.session || d.dialogue) d.close();\n  d.queue.length = 0;\n  g.menus.close();\n  g.combat.enc.clear();\n  // and none is brought back: a blow in passing is no part of this ride\n  g.combat.enc.scan = () => {};\n  const x = 100;\n  const z = 0;\n  const yaw = Math.PI / 2; // facing east (+x)\n  const p = g.player;\n  const s = g.steed;\n  if (p.mounted) p.dismount();\n  const y = g.world.ground(x, z);\n  p.teleport(x, y + 0.1, z, yaw);\n  p.yaw = yaw;\n  p.vel.set(0, 0, 0);\n  g.rig.yaw = yaw + Math.PI;\n  s.x = x;\n  s.z = z;\n  s.y = y;\n  s.yaw = yaw;\n  s.speed = 0;\n  s.visible = true;\n  p.mount();\n})();",
  "frames": 600,
  "input": [
   {
    "f": 31,
    "type": "keydown",
-   "ts": 2196.1,
+   "ts": 2827.5,
    "code": "KeyW",
    "key": "w",
    "repeat": false
@@ -17,7 +17,7 @@
   {
    "f": 91,
    "type": "keydown",
-   "ts": 4254.7,
+   "ts": 5012.4,
    "code": "ShiftLeft",
    "key": "Shift",
    "repeat": false
@@ -25,7 +25,7 @@
   {
    "f": 95,
    "type": "keyup",
-   "ts": 4388,
+   "ts": 5147.4,
    "code": "ShiftLeft",
    "key": "Shift",
    "repeat": false
@@ -33,7 +33,7 @@
   {
    "f": 271,
    "type": "pointerdown",
-   "ts": 10409.3,
+   "ts": 11166.2,
    "x": 188,
    "y": 810,
    "button": 0,
@@ -47,7 +47,7 @@
   {
    "f": 276,
    "type": "pointerup",
-   "ts": 10758.5,
+   "ts": 11926.8,
    "x": 188,
    "y": 810,
    "button": 0,
@@ -61,7 +61,7 @@
   {
    "f": 276,
    "type": "click",
-   "ts": 10758.5,
+   "ts": 11926.8,
    "x": 188,
    "y": 810,
    "button": 0,
@@ -75,7 +75,7 @@
   {
    "f": 471,
    "type": "keyup",
-   "ts": 17321.8,
+   "ts": 18567.4,
    "code": "KeyW",
    "key": "w",
    "repeat": false
@@ -597,7 +597,7 @@
    "y": 2.156,
    "z": 0,
    "mounted": true,
-   "draws": 38867
+   "draws": 37763
   },
   {
    "f": 120,
@@ -606,7 +606,7 @@
    "y": 2.06,
    "z": -0.003,
    "mounted": true,
-   "draws": 38954
+   "draws": 37850
   },
   {
    "f": 180,
@@ -615,7 +615,7 @@
    "y": 2.204,
    "z": -0.005,
    "mounted": true,
-   "draws": 39228
+   "draws": 37940
   },
   {
    "f": 240,
@@ -624,7 +624,7 @@
    "y": 2.357,
    "z": -0.006,
    "mounted": true,
-   "draws": 39342
+   "draws": 38034
   },
   {
    "f": 300,
@@ -633,7 +633,7 @@
    "y": 2.484,
    "z": -0.004,
    "mounted": true,
-   "draws": 39494
+   "draws": 38156
   },
   {
    "f": 360,
@@ -642,7 +642,7 @@
    "y": 2.5,
    "z": -0.003,
    "mounted": true,
-   "draws": 39608
+   "draws": 38228
   },
   {
    "f": 420,
@@ -651,7 +651,7 @@
    "y": 2.449,
    "z": -0.003,
    "mounted": true,
-   "draws": 39779
+   "draws": 38275
   },
   {
    "f": 480,
@@ -660,7 +660,7 @@
    "y": 2.373,
    "z": -0.003,
    "mounted": true,
-   "draws": 39898
+   "draws": 38297
   },
   {
    "f": 540,
@@ -669,7 +669,7 @@
    "y": 2.241,
    "z": -0.003,
    "mounted": true,
-   "draws": 39946
+   "draws": 38304
   },
   {
    "f": 600,
@@ -678,7 +678,7 @@
    "y": 2.211,
    "z": -0.003,
    "mounted": true,
-   "draws": 40057
+   "draws": 38317
   }
  ],
  "errors": [],

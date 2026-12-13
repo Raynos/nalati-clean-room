@@ -30,6 +30,8 @@ function setup() {
   d.queue.length = 0;
   g.menus.close();
   g.combat.enc.clear();
+  // and none is brought back: a blow in passing is no part of this ride
+  g.combat.enc.scan = () => {};
   const x = 100;
   const z = 0;
   const yaw = Math.PI / 2; // facing east (+x)

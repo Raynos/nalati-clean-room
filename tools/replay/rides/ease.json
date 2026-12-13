@@ -2,14 +2,14 @@
  "name": "ease",
  "query": "q=medium&shots",
  "view": "p",
- "recorded": "2026-12-13T07:03:24.033Z",
- "setup": "(function setup() {\n  const g = window.__game;\n  const L = g.logic;\n  for (let i = 0; i < 200 && L.questState('mq_horse') !== 'done'; i++) L.debugStep();\n  if (!L.hasFlag('unlock:horse')) throw new Error('the horse never unlocked');\n  g.steed.name = 'Aqboz';\n  L.setBlob('horse.name', 'Aqboz');\n  const d = g.director;\n  d.queue.length = 0;\n  if (d.session || d.dialogue) d.close();\n  d.queue.length = 0;\n  g.menus.close();\n  g.combat.enc.clear();\n  const x = 100;\n  const z = 0;\n  const yaw = Math.PI / 2; // facing east (+x)\n  const p = g.player;\n  const s = g.steed;\n  if (p.mounted) p.dismount();\n  const y = g.world.ground(x, z);\n  p.teleport(x, y + 0.1, z, yaw);\n  p.yaw = yaw;\n  p.vel.set(0, 0, 0);\n  g.rig.yaw = yaw + Math.PI;\n  s.x = x;\n  s.z = z;\n  s.y = y;\n  s.yaw = yaw;\n  s.speed = 0;\n  s.visible = true;\n  p.mount();\n})();",
+ "recorded": "2026-12-13T07:38:34.039Z",
+ "setup": "(function setup() {\n  const g = window.__game;\n  const L = g.logic;\n  for (let i = 0; i < 200 && L.questState('mq_horse') !== 'done'; i++) L.debugStep();\n  if (!L.hasFlag('unlock:horse')) throw new Error('the horse never unlocked');\n  g.steed.name = 'Aqboz';\n  L.setBlob('horse.name', 'Aqboz');\n  const d = g.director;\n  d.queue.length = 0;\n  if (d.session || d.dialogue) d.close();\n  d.queue.length = 0;\n  g.menus.close();\n  g.combat.enc.clear();\n  // and none is brought back: a blow in passing is no part of this ride\n  g.combat.enc.scan = () => {};\n  const x = 100;\n  const z = 0;\n  const yaw = Math.PI / 2; // facing east (+x)\n  const p = g.player;\n  const s = g.steed;\n  if (p.mounted) p.dismount();\n  const y = g.world.ground(x, z);\n  p.teleport(x, y + 0.1, z, yaw);\n  p.yaw = yaw;\n  p.vel.set(0, 0, 0);\n  g.rig.yaw = yaw + Math.PI;\n  s.x = x;\n  s.z = z;\n  s.y = y;\n  s.yaw = yaw;\n  s.speed = 0;\n  s.visible = true;\n  p.mount();\n})();",
  "frames": 1080,
  "input": [
   {
    "f": 31,
    "type": "keydown",
-   "ts": 2377.8,
+   "ts": 2886.6,
    "code": "KeyW",
    "key": "w",
    "repeat": false
@@ -17,7 +17,7 @@
   {
    "f": 41,
    "type": "keydown",
-   "ts": 2835.7,
+   "ts": 3313.7,
    "code": "ShiftLeft",
    "key": "Shift",
    "repeat": false
@@ -25,7 +25,7 @@
   {
    "f": 45,
    "type": "keyup",
-   "ts": 3020.2,
+   "ts": 3450.3,
    "code": "ShiftLeft",
    "key": "Shift",
    "repeat": false
@@ -33,7 +33,7 @@
   {
    "f": 301,
    "type": "pointerdown",
-   "ts": 13601.2,
+   "ts": 13718.5,
    "x": 252,
    "y": 800,
    "button": 0,
@@ -47,7 +47,7 @@
   {
    "f": 306,
    "type": "pointerup",
-   "ts": 13870.5,
+   "ts": 13985.6,
    "x": 252,
    "y": 800,
    "button": 0,
@@ -61,7 +61,7 @@
   {
    "f": 306,
    "type": "click",
-   "ts": 13870.5,
+   "ts": 13985.6,
    "x": 252,
    "y": 800,
    "button": 0,
@@ -75,7 +75,7 @@
   {
    "f": 481,
    "type": "keydown",
-   "ts": 20301.3,
+   "ts": 20333.6,
    "code": "ControlLeft",
    "key": "Control",
    "repeat": false
@@ -83,7 +83,7 @@
   {
    "f": 485,
    "type": "keyup",
-   "ts": 20468,
+   "ts": 20479.6,
    "code": "ControlLeft",
    "key": "Control",
    "repeat": false
@@ -91,7 +91,7 @@
   {
    "f": 661,
    "type": "keydown",
-   "ts": 26601.8,
+   "ts": 26800.4,
    "code": "ControlLeft",
    "key": "Control",
    "repeat": false
@@ -99,7 +99,7 @@
   {
    "f": 665,
    "type": "keyup",
-   "ts": 26732.9,
+   "ts": 26997.6,
    "code": "ControlLeft",
    "key": "Control",
    "repeat": false
@@ -107,7 +107,7 @@
   {
    "f": 841,
    "type": "keydown",
-   "ts": 32670.3,
+   "ts": 33350,
    "code": "ControlLeft",
    "key": "Control",
    "repeat": false
@@ -115,7 +115,7 @@
   {
    "f": 845,
    "type": "keyup",
-   "ts": 32806.6,
+   "ts": 33479.8,
    "code": "ControlLeft",
    "key": "Control",
    "repeat": false
@@ -123,7 +123,7 @@
   {
    "f": 1001,
    "type": "keyup",
-   "ts": 38122,
+   "ts": 39063.7,
    "code": "KeyW",
    "key": "w",
    "repeat": false
@@ -637,42 +637,28 @@
    }
   },
   {
-   "f": 818,
-   "e": "hurt",
-   "d": {
-    "amount": 22
-   }
-  },
-  {
-   "f": 821,
+   "f": 820,
    "e": "step",
    "d": {
     "mounted": true
    }
   },
   {
-   "f": 838,
+   "f": 835,
    "e": "step",
    "d": {
     "mounted": true
    }
   },
   {
-   "f": 856,
+   "f": 854,
    "e": "step",
    "d": {
     "mounted": true
    }
   },
   {
-   "f": 865,
-   "e": "step",
-   "d": {
-    "mounted": true
-   }
-  },
-  {
-   "f": 881,
+   "f": 863,
    "e": "step",
    "d": {
     "mounted": true
@@ -687,7 +673,7 @@
    "y": 2.156,
    "z": 0,
    "mounted": true,
-   "draws": 38867
+   "draws": 37763
   },
   {
    "f": 120,
@@ -696,7 +682,7 @@
    "y": 2.06,
    "z": -0.003,
    "mounted": true,
-   "draws": 38954
+   "draws": 37850
   },
   {
    "f": 180,
@@ -705,7 +691,7 @@
    "y": 2.204,
    "z": -0.005,
    "mounted": true,
-   "draws": 39228
+   "draws": 37940
   },
   {
    "f": 240,
@@ -714,7 +700,7 @@
    "y": 2.357,
    "z": -0.006,
    "mounted": true,
-   "draws": 39342
+   "draws": 38034
   },
   {
    "f": 300,
@@ -723,7 +709,7 @@
    "y": 2.478,
    "z": -0.005,
    "mounted": true,
-   "draws": 39494
+   "draws": 38156
   },
   {
    "f": 360,
@@ -732,7 +718,7 @@
    "y": 2.497,
    "z": -0.004,
    "mounted": true,
-   "draws": 39627
+   "draws": 38239
   },
   {
    "f": 420,
@@ -741,7 +727,7 @@
    "y": 2.498,
    "z": -0.003,
    "mounted": true,
-   "draws": 39752
+   "draws": 38302
   },
   {
    "f": 480,
@@ -750,7 +736,7 @@
    "y": 2.48,
    "z": -0.004,
    "mounted": true,
-   "draws": 39952
+   "draws": 38351
   },
   {
    "f": 540,
@@ -759,7 +745,7 @@
    "y": 2.46,
    "z": -0.004,
    "mounted": true,
-   "draws": 40040
+   "draws": 38388
   },
   {
    "f": 600,
@@ -768,7 +754,7 @@
    "y": 2.439,
    "z": -0.004,
    "mounted": true,
-   "draws": 40142
+   "draws": 38428
   },
   {
    "f": 660,
@@ -777,7 +763,7 @@
    "y": 2.413,
    "z": -0.004,
    "mounted": true,
-   "draws": 40206
+   "draws": 38437
   },
   {
    "f": 720,
@@ -786,7 +772,7 @@
    "y": 2.399,
    "z": -0.004,
    "mounted": true,
-   "draws": 40253
+   "draws": 38441
   },
   {
    "f": 780,
@@ -795,52 +781,52 @@
    "y": 2.385,
    "z": -0.004,
    "mounted": true,
-   "draws": 40321
+   "draws": 38445
   },
   {
    "f": 840,
    "s": 14,
-   "x": 193.774,
-   "y": 2.375,
+   "x": 193.865,
+   "y": 2.374,
    "z": -0.004,
    "mounted": true,
-   "draws": 40480
+   "draws": 38449
   },
   {
    "f": 900,
    "s": 15,
-   "x": 193.948,
+   "x": 194.039,
    "y": 2.374,
    "z": -0.004,
    "mounted": true,
-   "draws": 40566
+   "draws": 38451
   },
   {
    "f": 960,
    "s": 16,
-   "x": 193.948,
+   "x": 194.039,
    "y": 2.374,
    "z": -0.004,
    "mounted": true,
-   "draws": 40666
+   "draws": 38451
   },
   {
    "f": 1020,
    "s": 17,
-   "x": 193.948,
+   "x": 194.039,
    "y": 2.374,
    "z": -0.004,
    "mounted": true,
-   "draws": 40694
+   "draws": 38475
   },
   {
    "f": 1080,
    "s": 18,
-   "x": 193.948,
+   "x": 194.039,
    "y": 2.374,
    "z": -0.004,
    "mounted": true,
-   "draws": 40794
+   "draws": 38491
   }
  ],
  "errors": [],

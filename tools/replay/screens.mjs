@@ -28,6 +28,8 @@ window.__lg = {
     d.queue.length = 0;
     g.menus.close();
     g.combat.enc.clear();
+    // and none is brought back: a blow in passing is no part of this ride
+    g.combat.enc.scan = () => {};
     const x = 100, z = 0, yaw = Math.PI / 2, p = g.player, s = g.steed, y = g.world.ground(x, z);
     if (p.mounted) p.dismount();
     p.teleport(x, y + 0.1, z, yaw);
