@@ -4994,3 +4994,39 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
     later run on from them (no debugStep), as the chain did.
   - Karabas (raider_bek) comes mounted in chapter 7 although mares.ts
     says on foot; the bot meets him in the saddle. Left for the lead.
+- 2026-12-13 · mechanics lane · The herd's cost (09a0e08). The lead:
+  00ba803 took the herd from 0.49 to 1.12 ms a step at 300 horses;
+  toward 0.7.
+  - Kept bit for bit: every horse ends where 00ba803 put him (300
+    horses, a ride through and a stampede, all positions equal), so
+    the overlap bounds are unchanged (ai-herd 0.33 m, rider 0 m;
+    the probe's gallop max 0.36). A pair is looked at again only
+    when one of the two moved since; pairs whose centres are
+    further apart than their bodies are passed over; headings are
+    read once a step; the pairs are found without the other half.
+  - Measured (best of 7, interleaved; the machine was loaded): ride
+    1.57 -> 1.17 ms, stampede 1.05 -> 0.74, calm 0.61 -> 0.45;
+    pre-B 0.51, 0.46, 0.33. About a quarter off; not 0.7.
+  - Tried and dropped: extra passes only near the rider (gallop max
+    0.36 -> 0.78 m, ai-herd 0.69), 4 passes (more frames over 0.3
+    m), relaxation 1.5 (p99 up). Float32 headings broke the bound
+    by chaos alone (0.47): the herd is chaotic, so any change that
+    is not exact must be judged over many seeds.
+  - What is left is the ground check in each nudge (half the
+    work in a press) and the pass loops; neither shrinks without
+    moving horses.
+- 2026-12-13 · mechanics lane · The save fixtures (60aaab8,
+  278566d). On HEAD's own build 15 of 23 failed; the lead asked
+  which are expected.
+  - 14 expected: levels:20 lifting a save to its chapter's
+    arrival level (8 saves), a chapter put in later (ch7_mares)
+    being behind a save past it (7.13), and steps put in since
+    (STEPS_ADDED). fixture.mjs now reads these from the game's
+    tables; 22 of 23 pass on HEAD's build.
+  - 1 real: mid-tame froze the page at boot. 00ba803's far check
+    asks the herd's grid who is near the rider before the herd's
+    first step; an unbuilt grid held zeros and the query looped on
+    horse 0 for ever. Any save loaded over 230 m from the herd's
+    unplaced middle near a horse froze. Not in ship 1 (56de194 is
+    before 00ba803). Fixed: the grid starts empty; mid-tame loads
+    at its place, mq_horse:2 L3. tests/ai-herd.test.ts holds it.
