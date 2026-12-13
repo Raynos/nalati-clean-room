@@ -1,0 +1,267 @@
+{
+  "place": "trees",
+  "about": "The trees' look cameras (order 4.8a, trees first): a riverside poplar and a spruce from the player's eye at 2 m and at 15 m, and two vistas, at noon and in the evening. The anchors are pinned on the build's ground by `node tools/look/shoot-cameras.mjs docs/look/cameras/trees.json --pin`; each anchor's first camera is then turned up to its tree and the vistas added (copies of the corner's C1 and the valley's H1). Coordinates are game metres: x east, z south, y up.",
+  "frame": {
+    "d": [
+      2560,
+      1440,
+      1
+    ],
+    "p": [
+      402,
+      874,
+      2
+    ]
+  },
+  "query": "q=high&shots",
+  "weather": "clear",
+  "rig": {
+    "eye": 1.6,
+    "eyePitchDeg": -5,
+    "top": 40,
+    "diag": {
+      "out": 25,
+      "up": 10,
+      "clear": 2
+    },
+    "fov": {
+      "d": 50,
+      "p": 66
+    }
+  },
+  "hours": {
+    "all": [
+      13,
+      18.5
+    ],
+    "first": [
+      13,
+      18.5
+    ]
+  },
+  "phone": "every camera, at both hours",
+  "anchors": [
+    {
+      "id": "T",
+      "x": 3.39,
+      "z": 212.93,
+      "faces": "N",
+      "note": "The poplar at (3.39, 210.93), 2 m off"
+    },
+    {
+      "id": "U",
+      "x": 3.39,
+      "z": 225.93,
+      "faces": "N",
+      "note": "The same poplar, 15 m off"
+    },
+    {
+      "id": "S",
+      "x": -10.98,
+      "z": 207.4,
+      "faces": "E",
+      "note": "The spruce at (-8.98, 207.4), 2 m off"
+    },
+    {
+      "id": "R",
+      "x": -23.98,
+      "z": 207.4,
+      "faces": "E",
+      "note": "The same spruce, 15 m off"
+    },
+    {
+      "id": "V",
+      "x": 5,
+      "z": 146,
+      "faces": "S",
+      "note": "The stand of poplars across the river, from the fold"
+    },
+    {
+      "id": "W",
+      "x": -2,
+      "z": -114,
+      "faces": "N",
+      "note": "The spruce by the Panlong Road"
+    }
+  ],
+  "pinned": {
+    "build": "0b850ba+dirty",
+    "on": "2026-12-13",
+    "grounds": {
+      "T": -2.39,
+      "U": -0.267,
+      "S": -3.47,
+      "R": -3.472
+    }
+  },
+  "cameras": [
+    {
+      "id": "T1",
+      "anchor": "T",
+      "index": 1,
+      "kind": "eye",
+      "look": "N",
+      "pos": [
+        3.39,
+        -0.79,
+        212.93
+      ],
+      "at": [
+        3.39,
+        0.792,
+        210.93
+      ],
+      "yawDeg": 0,
+      "pitchDeg": 38.3,
+      "fov": {
+        "d": 50,
+        "p": 66
+      },
+      "hours": [
+        13,
+        18.5
+      ],
+      "phone": true
+    },
+    {
+      "id": "U1",
+      "anchor": "U",
+      "index": 1,
+      "kind": "eye",
+      "look": "N",
+      "pos": [
+        3.39,
+        1.333,
+        225.93
+      ],
+      "at": [
+        3.39,
+        5.03,
+        210.93
+      ],
+      "yawDeg": 0,
+      "pitchDeg": 13.8,
+      "fov": {
+        "d": 50,
+        "p": 66
+      },
+      "hours": [
+        13,
+        18.5
+      ],
+      "phone": true
+    },
+    {
+      "id": "S1",
+      "anchor": "S",
+      "index": 1,
+      "kind": "eye",
+      "look": "E",
+      "pos": [
+        -10.98,
+        -1.87,
+        207.4
+      ],
+      "at": [
+        -8.98,
+        0.348,
+        207.4
+      ],
+      "yawDeg": -90,
+      "pitchDeg": 48.0,
+      "fov": {
+        "d": 50,
+        "p": 66
+      },
+      "hours": [
+        13,
+        18.5
+      ],
+      "phone": true
+    },
+    {
+      "id": "R1",
+      "anchor": "R",
+      "index": 1,
+      "kind": "eye",
+      "look": "E",
+      "pos": [
+        -23.98,
+        -1.872,
+        207.4
+      ],
+      "at": [
+        -8.98,
+        3.9,
+        207.4
+      ],
+      "yawDeg": -90,
+      "pitchDeg": 21.0,
+      "fov": {
+        "d": 50,
+        "p": 66
+      },
+      "hours": [
+        13,
+        18.5
+      ],
+      "phone": true
+    },
+    {
+      "id": "V1",
+      "anchor": "V",
+      "index": 1,
+      "kind": "eye",
+      "look": "S",
+      "pos": [
+        5,
+        -0.816,
+        146
+      ],
+      "at": [
+        5,
+        -1.691,
+        156
+      ],
+      "yawDeg": -180,
+      "pitchDeg": -5,
+      "fov": {
+        "d": 50,
+        "p": 66
+      },
+      "hours": [
+        13,
+        18.5
+      ],
+      "phone": true
+    },
+    {
+      "id": "W1",
+      "anchor": "W",
+      "index": 1,
+      "kind": "eye",
+      "look": "N",
+      "pos": [
+        -2,
+        11.805,
+        -114
+      ],
+      "at": [
+        -2,
+        10.93,
+        -124
+      ],
+      "yawDeg": 0,
+      "pitchDeg": -5,
+      "fov": {
+        "d": 50,
+        "p": 66
+      },
+      "hours": [
+        13,
+        18.5
+      ],
+      "phone": true
+    }
+  ]
+}

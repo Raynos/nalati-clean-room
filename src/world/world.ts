@@ -13,6 +13,7 @@ import { Props } from './props.ts';
 import { Press } from './press.ts';
 import { HAND } from '../gfx/hand.ts';
 import { loadRockKit } from './rocks.ts';
+import { loadTrees } from './trees.ts';
 import { loadCampKit } from './camp-kit.ts';
 import { Bushes, loadBushKit } from './bushes.ts';
 
@@ -77,6 +78,8 @@ export class World {
     const zone = getZone();
     // the rocks built in Blender, fetched while the maps are made (src/world/rocks.ts)
     const rocks = loadRockKit();
+    // and the trees and their maps (src/world/trees.ts)
+    const trees = loadTrees(engine.quality.tier === 'phone');
     // and the camp's built things (src/world/camp-kit.ts)
     const camp = loadCampKit();
     // and the bushes (src/world/bushes.ts)
@@ -87,6 +90,7 @@ export class World {
       await new Promise((r) => setTimeout(r, 0));
     }
     await rocks;
+    await trees;
     await camp;
     await bushes;
     return new World(engine, zone);

@@ -1,6 +1,10 @@
 // Trees and rocks: Schrenk spruce in dark spires on the shady slopes, poplars
 // along the water, boulders on the crags and the river bars. Instanced in
 // chunks so the frustum and the shadow pass only pay for what is near.
+//
+// The trees themselves are built in Blender by script and drawn by src/world/trees.ts: this file says where each
+// stands and which of its three levels is drawn. The generators below are what stands where the trees' files are
+// not there (the tests, which build the world without them).
 
 import * as THREE from 'three';
 import { MeshBuilder, col, paintMaterial } from '../gfx/materials.ts';
@@ -10,6 +14,7 @@ import { type Zone, CELL, GRID_MIN, GRID_N, MARSH, SHALLOWS, WATER_Y, baseHeight
 import { G } from '../gfx/globals.ts';
 import { MASK_N, maskData } from './terrain.ts';
 import { ROCK_NAMES, outcrops, rockKit, rockMaterial } from './rocks.ts';
+import { TREE_UNIFORMS, type Tree, type TreeKit, barkMaterial, leafMaterial, leafShadowMaterial, treeDetail, treeKit, treeLevel } from './trees.ts';
 
 /** Height of the Wishing Elm, metres. */
 const ELM_H = 16;
@@ -628,13 +633,23 @@ function instanced(list: Inst[], geo: THREE.BufferGeometry, mat: THREE.Material)
   return im;
 }
 
+/** One draw of a level: a geometry, its material, and what it throws on the shadow map (null: nothing; none given: the plain depth). */
+interface Part {
+  geo: THREE.BufferGeometry;
+  mat: THREE.Material;
+  shadow?: THREE.Material | null;
+}
+/** A level of a thing: one geometry in the scatter's own material, or several draws (a tree's wood and its leaves). */
+type Level = THREE.BufferGeometry | Part[];
+
 class Scatter {
   readonly group = new THREE.Group();
-  private chunks: Array<{ hi: THREE.InstancedMesh; lo: THREE.InstancedMesh | null; cx: number; cz: number; r: number }> = [];
+  // (a level's draws share one set of instance matrices: the first mesh of each list owns it)
+  private chunks: Array<{ hi: THREE.InstancedMesh[]; lo: THREE.InstancedMesh[]; cx: number; cz: number; r: number }> = [];
   private lodDist: number;
   // the few nearest the camera drawn from a richer build: they leave their chunk (scaled to nothing there) and
   // stand in a small mesh of their own
-  private near: THREE.InstancedMesh | null = null;
+  private near: THREE.InstancedMesh[] = [];
   private nearIn = 0;
   private nearOut = 0;
   private nearIds: number[] = [];
@@ -643,20 +658,38 @@ class Scatter {
   private readonly m4 = new THREE.Matrix4();
   private readonly zero = new THREE.Matrix4().makeScale(0, 0, 0);
   private origin: Float32Array[] = [];
+  private readonly mat: THREE.Material;
+  private readonly engine: Engine | null;
 
-  /** Draw up to `max` of the instances within `dist` of the camera from `geo` instead. */
-  detail(geo: THREE.BufferGeometry, mat: THREE.Material, dist: number, max: number, engine: Engine | null): void {
-    this.near = new THREE.InstancedMesh(geo, mat, max);
-    this.near.count = 0;
-    this.near.frustumCulled = false;
-    this.near.matrixAutoUpdate = false;
-    this.nearIn = dist * (engine?.quality.lod ?? 1);
-    this.nearOut = this.nearIn + 4;
-    this.group.add(this.near);
-    engine?.castShadow(this.near);
+  private parts(level: Level): Part[] {
+    return Array.isArray(level) ? level : [{ geo: level, mat: this.mat }];
   }
 
-  constructor(insts: Inst[], hi: THREE.BufferGeometry, lo: THREE.BufferGeometry | null, mat: THREE.Material, lodDist: number, engine: Engine | null) {
+  /** Draw up to `max` of the instances within `dist` of the camera from `level` instead. */
+  detail(level: Level, mat: THREE.Material, dist: number, max: number, engine: Engine | null): void {
+    this.near = (Array.isArray(level) ? level : [{ geo: level, mat }]).map((p, i) => {
+      const im = new THREE.InstancedMesh(p.geo, p.mat, max);
+      if (i > 0) im.instanceMatrix = this.near0!.instanceMatrix;
+      else this.near0 = im;
+      im.count = 0;
+      im.frustumCulled = false;
+      im.matrixAutoUpdate = false;
+      this.group.add(im);
+      if (p.shadow !== null) engine?.castShadow(im, p.shadow);
+      return im;
+    });
+    this.nearIn = dist * (engine?.quality.lod ?? 1);
+    this.nearOut = this.nearIn + 4;
+  }
+  private near0: THREE.InstancedMesh | null = null;
+
+  /**
+   * `hi` within lodDist and `lo` past it. With no `lo`, `hi` is drawn at every distance; with no `hi` yet (a level
+   * still being fetched), `lo` is, until setHi brings it.
+   */
+  constructor(insts: Inst[], hi: Level | null, lo: Level | null, mat: THREE.Material, lodDist: number, engine: Engine | null) {
+    this.mat = mat;
+    this.engine = engine;
     this.lodDist = lodDist * (engine?.quality.lod ?? 1);
     const size = (-GRID_MIN * 2) / CHUNKS;
     const buckets: Inst[][] = [];
@@ -673,46 +706,76 @@ class Scatter {
     const p = new THREE.Vector3();
     buckets.forEach((list, bi) => {
       if (!list.length) return;
-      const mk = (geo: THREE.BufferGeometry): THREE.InstancedMesh => {
-        const im = new THREE.InstancedMesh(geo, mat, list.length);
-        list.forEach((it, i) => {
-          e.set(it.tilt * Math.cos(it.rot * 3), it.rot, it.tilt * Math.sin(it.rot * 3), 'YXZ');
-          q.setFromEuler(e);
-          p.set(it.x, it.y, it.z);
-          s.set(it.sx, it.sy, it.sx);
-          m.compose(p, q, s);
-          im.setMatrixAt(i, m);
+      const mk = (level: Level, cast: boolean): THREE.InstancedMesh[] => {
+        let first: THREE.InstancedMesh | null = null;
+        return this.parts(level).map((part) => {
+          const im = new THREE.InstancedMesh(part.geo, part.mat, list.length);
+          if (first) im.instanceMatrix = first.instanceMatrix;
+          else {
+            list.forEach((it, i) => {
+              e.set(it.tilt * Math.cos(it.rot * 3), it.rot, it.tilt * Math.sin(it.rot * 3), 'YXZ');
+              q.setFromEuler(e);
+              p.set(it.x, it.y, it.z);
+              s.set(it.sx, it.sy, it.sx);
+              m.compose(p, q, s);
+              im.setMatrixAt(i, m);
+            });
+            im.instanceMatrix.needsUpdate = true;
+            first = im;
+          }
+          im.computeBoundingSphere();
+          im.matrixAutoUpdate = false;
+          this.group.add(im);
+          if (cast && part.shadow !== null) engine?.castShadow(im, part.shadow);
+          return im;
         });
-        im.instanceMatrix.needsUpdate = true;
-        im.computeBoundingSphere();
-        im.matrixAutoUpdate = false;
-        return im;
       };
-      const hiM = mk(hi);
-      const loM = lo ? mk(lo) : null;
-      this.group.add(hiM);
-      if (loM) this.group.add(loM);
-      engine?.castShadow(hiM);
+      const hiM = hi ? mk(hi, true) : [];
+      const loM = lo ? mk(lo, false) : [];
       const cx = GRID_MIN + ((bi % CHUNKS) + 0.5) * size;
       const cz = GRID_MIN + (Math.floor(bi / CHUNKS) + 0.5) * size;
       list.forEach((it, i) => this.all.push({ x: it.x, z: it.z, chunk: this.chunks.length, idx: i }));
-      this.origin.push(new Float32Array(hiM.instanceMatrix.array));
+      this.origin.push(new Float32Array((hiM[0] ?? loM[0]).instanceMatrix.array));
       this.chunks.push({ hi: hiM, lo: loM, cx, cz, r: size * 0.71 });
     });
+  }
+
+  /** The level drawn within lodDist, come after the scatter was made: every chunk's instances, where they stand now. */
+  setHi(level: Level): void {
+    for (const c of this.chunks) {
+      if (c.hi.length || !c.lo.length) continue;
+      const from = c.lo[0];
+      let first: THREE.InstancedMesh | null = null;
+      c.hi = this.parts(level).map((part) => {
+        const im = new THREE.InstancedMesh(part.geo, part.mat, from.count);
+        if (first) im.instanceMatrix = first.instanceMatrix;
+        else {
+          im.instanceMatrix.array.set(from.instanceMatrix.array);
+          im.instanceMatrix.needsUpdate = true;
+          first = im;
+        }
+        im.computeBoundingSphere();
+        im.matrixAutoUpdate = false;
+        im.visible = false;
+        this.group.add(im);
+        if (part.shadow !== null) this.engine?.castShadow(im, part.shadow);
+        return im;
+      });
+    }
   }
 
   update(cam: THREE.Vector3): void {
     for (const c of this.chunks) {
       const d = Math.hypot(c.cx - cam.x, c.cz - cam.z) - c.r;
-      const near = d < this.lodDist || !c.lo;
-      c.hi.visible = near;
-      if (c.lo) c.lo.visible = !near;
+      const near = c.hi.length > 0 && (d < this.lodDist || !c.lo.length);
+      for (const im of c.hi) im.visible = near;
+      for (const im of c.lo) im.visible = !near;
     }
-    if (this.near && this.nearTick++ % 6 === 0) this.pickNear(cam);
+    if (this.near0 && this.nearTick++ % 6 === 0) this.pickNear(cam);
   }
 
   private pickNear(cam: THREE.Vector3): void {
-    const near = this.near!;
+    const near = this.near0!;
     const max = near.instanceMatrix.count;
     const was = new Set(this.nearIds);
     const picked: Array<[number, number]> = [];
@@ -736,8 +799,8 @@ class Scatter {
       const a = this.all[id];
       const c = this.chunks[a.chunk];
       if (own) this.m4.fromArray(this.origin[a.chunk], a.idx * 16);
-      c.hi.setMatrixAt(a.idx, own ? this.m4 : this.zero);
-      c.lo?.setMatrixAt(a.idx, own ? this.m4 : this.zero);
+      c.hi[0]?.setMatrixAt(a.idx, own ? this.m4 : this.zero);
+      c.lo[0]?.setMatrixAt(a.idx, own ? this.m4 : this.zero);
       touched.add(a.chunk);
     };
     const now = new Set(ids);
@@ -748,11 +811,12 @@ class Scatter {
       this.m4.fromArray(this.origin[a.chunk], a.idx * 16);
       near.setMatrixAt(i, this.m4);
     });
-    near.count = ids.length;
+    for (const im of this.near) im.count = ids.length;
     near.instanceMatrix.needsUpdate = true;
     for (const ci of touched) {
-      this.chunks[ci].hi.instanceMatrix.needsUpdate = true;
-      const lo = this.chunks[ci].lo;
+      const hi = this.chunks[ci].hi[0];
+      if (hi) hi.instanceMatrix.needsUpdate = true;
+      const lo = this.chunks[ci].lo[0];
       if (lo) lo.instanceMatrix.needsUpdate = true;
     }
     this.nearIds = ids;
@@ -763,9 +827,18 @@ export class Flora {
   readonly group = new THREE.Group();
   readonly placed: Placed[] = [];
   private scatters: Scatter[] = [];
+  private readonly engine: Engine;
+  /** Work put off to a frame of its own, one piece a frame (the trees' later levels as they land). */
+  private later: Array<() => void> = [];
+  // a poplar's crown for the shade it throws: where it begins and its half-width, as shares of the tree's height
+  // (the old poplars' until the trees' files say theirs)
+  private poplarCrown = { from: 0.28, half: 0.085, bole: 0.45 };
 
   constructor(zone: Zone, engine: Engine) {
+    this.engine = engine;
     const q = engine.quality;
+    const trees = treeKit();
+    if (trees) this.poplarCrown = { from: trees.trees.poplar.crownFrom, half: (trees.trees.poplar.crownRadius + trees.trees['poplar-b'].crownRadius) * 0.5, bole: 0.8 };
     const s = newSurface();
     const spruce: Inst[][] = [[], [], []];
     const poplar: Inst[][] = [[], []];
@@ -813,7 +886,7 @@ export class Flora {
           // down to the bridge). It stands where its poplar stood and is as solid as it was: only what is drawn differs
           if (Math.abs(jx + 8.98) < 0.06 && Math.abs(jz - 207.4) < 0.06) spruce[0].push({ x: jx, y: y - 0.25, z: jz, rot: hash2(ix, iz, 57) * 6.28, sx: 13.6, sy: 14.8, tilt: (hash2(ix, iz, 59) - 0.5) * 0.06 });
           else poplar[Math.floor(hash2(ix, iz, 56) * 2)].push({ x: jx, y: y - 0.2, z: jz, rot: hash2(ix, iz, 57) * 6.28, sx: h * (0.85 + hash2(ix, iz, 58) * 0.4), sy: h, tilt: (hash2(ix, iz, 59) - 0.5) * 0.06 });
-          this.placed.push({ x: jx, y, z: jz, r: 0.35, h, kind: 'poplar' });
+          this.placed.push({ x: jx, y, z: jz, r: 0.3 + h * 0.012, h, kind: 'poplar' });
         }
       }
     }
@@ -922,9 +995,118 @@ export class Flora {
 
     this.stampShade();
 
+    if (trees) this.plant(trees, spruce, poplar, far, groves, { x: lt.x, y: elmY - 0.25, z: lt.z, rot: 0.6, sx: ELM_H, sy: ELM_H, tilt: 0 });
+    else this.plantOld(spruce, poplar, far, groves, { x: lt.x, y: elmY - 0.25, z: lt.z, rot: 0.6, sx: ELM_H, sy: ELM_H, tilt: 0 });
+    {
+      const reedMat = paintMaterial({ sway: 0.16, wrap: 0.7, sheen: 0.35, brush: 0.1, brushScale: 0.8, vary: 0.4, doubleSide: true, hand: 'leaf' });
+      const sc = new Scatter(reeds, reedGeo(1, 801), reedGeo(0, 801), reedMat, 42, engine);
+      this.scatters.push(sc);
+      this.group.add(sc.group);
+    }
+    const rockMat = paintMaterial({ snow: true, wrap: 0.1, sheen: 0.05, brush: 0.2, brushScale: 0.5, vary: 0.25, hand: 'rock' });
+    const kit = rockKit();
+    const kitMat = kit ? rockMaterial() : null;
+    for (let v = 0; v < 3; v++) {
+      // the rocks built in Blender (src/world/rocks.ts): the nearest few from the full build, the rest at two levels
+      const k = kit?.[ROCK_NAMES[v]];
+      const sc = k && kitMat ? new Scatter(rocks[v], k.mid, k.far, kitMat, 70, engine) : new Scatter(rocks[v], rockGeo(1, 700 + v), rockGeo(0, 700 + v), rockMat, 80, engine);
+      if (k && kitMat && q.name !== 'phone') sc.detail(k.near, kitMat, 24, 14, engine);
+      this.scatters.push(sc);
+      this.group.add(sc.group);
+    }
+  }
+
+  /**
+   * The trees built in Blender (src/world/trees.ts): the nearest few of each kind from the near build (wood in its
+   * bark, every spray), the rest within reach from the middle build, and past that the far build, crossed cards with
+   * the tree's own side view. The far country's stands are the far build. The world is built with the far build
+   * alone (the title waits for no more, docs/FEEL.md); the middle and near builds are fetched then and stood in as
+   * they land.
+   */
+  private plant(kit: TreeKit, spruce: Inst[][], poplar: Inst[][], far: Inst[][], groves: Inst[][], elmAt: Inst): void {
+    const engine = this.engine;
+    const phone = engine.quality.tier === 'phone';
+    TREE_UNIFORMS.uA2C.value = engine.quality.msaa > 0 ? 1 : 0;
+    const mats = (atlas: 'broadleaf' | 'conifer', bark: 'poplar' | 'spruce', sway: number, spruceLike: boolean): { level: (t: Tree, i: number) => Part[]; wood: THREE.Material; shade: THREE.Material; far: THREE.Material } => {
+      const o = { sway, prune: spruceLike, snow: spruceLike };
+      const leaf = leafMaterial(kit, atlas, o);
+      const leafShadow = leafShadowMaterial(kit, atlas, o);
+      const wood = barkMaterial(kit, bark, o);
+      return {
+        level: (t, i) => {
+          const l = t.levels[i];
+          const out: Part[] = [];
+          // (the wood's shade is the plain depth: a bole hardly moves, and its limbs' shade is inside the leaves')
+          if (l?.wood) out.push({ geo: l.wood, mat: wood });
+          if (l?.leaf) out.push({ geo: l.leaf, mat: leaf, shadow: leafShadow });
+          return out;
+        },
+        wood,
+        shade: leafShadow,
+        far: leafMaterial(kit, atlas, { sway: 0 }),
+      };
+    };
+    const conifer = mats('conifer', 'spruce', 0.035, true);
+    const broad = mats('broadleaf', 'poplar', 0.07, false);
+    // each stand: (the kind, where, the reach of its middle build, the reach and count of its near one)
+    const stands: Array<{ t: Tree; m: typeof conifer; sc: Scatter; near: number; max: number }> = [];
+    const stand = (t: Tree, m: typeof conifer, insts: Inst[], mid: number, near: number, max: number): void => {
+      const sc = new Scatter(insts, null, m.level(t, 2), m.far, mid, engine);
+      stands.push({ t, m, sc, near, max });
+      this.scatters.push(sc);
+      this.group.add(sc.group);
+    };
+    // (a wood is hundreds of spruce: on the phone tier the middle build gives way to the far one sooner, and the
+    // near build is kept for the few trees a rider stands under)
+    const SPRUCE = ['spruce', 'spruce-b', 'spruce-c'] as const;
+    for (let v = 0; v < 3; v++) stand(kit.trees[SPRUCE[v]], conifer, spruce[v], phone ? 62 : 95, 30, phone ? 4 : 16);
+    const POPLAR = ['poplar', 'poplar-b'] as const;
+    for (let v = 0; v < 2; v++) stand(kit.trees[POPLAR[v]], broad, poplar[v], 90, 34, phone ? 4 : 10);
+    stand(kit.trees.elm, broad, [elmAt], 150, 80, 1);
+    const farSpruce = kit.trees.spruce.levels[2].leaf;
+    const farPoplar = kit.trees.poplar.levels[2].leaf;
+    if (farSpruce) for (const list of far) if (list.length) this.group.add(instanced(list, farSpruce, conifer.far));
+    if (farPoplar) for (const list of groves) if (list.length) this.group.add(instanced(list, farPoplar, broad.far));
+    // the bark's program and the leaves' shadow program are made with the world's, not on the frame the middle and
+    // near builds land (a frame held a quarter of a second while playing is the load budget's to refuse): until
+    // then one instance of a triangle of no size wears each
+    const warm = new THREE.BufferGeometry();
+    warm.setAttribute('position', new THREE.BufferAttribute(new Float32Array(9), 3));
+    warm.setAttribute('normal', new THREE.BufferAttribute(new Int8Array(12), 4, true));
+    warm.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(6), 2));
+    warm.setAttribute('aColor', new THREE.BufferAttribute(new Uint8Array(12), 4, true));
+    warm.setAttribute('aTree', new THREE.BufferAttribute(new Uint8Array(12), 4, true));
+    const wear = (m: THREE.Material, shade?: THREE.Material): THREE.InstancedMesh => {
+      const im = new THREE.InstancedMesh(warm, m, 1);
+      im.setMatrixAt(0, new THREE.Matrix4());
+      im.frustumCulled = false;
+      this.group.add(im);
+      if (shade) engine.castShadow(im, shade);
+      return im;
+    };
+    const warmed = [wear(conifer.wood), wear(broad.far, broad.shade)];
+    // (a level is stood in a stand a frame, so its landing is six short pieces of work and not one long one)
+    void treeLevel(1).then((ok) => {
+      if (ok) for (const s of stands) this.later.push(() => s.sc.setHi(s.m.level(s.t, 1)));
+    });
+    void treeLevel(0).then((ok) => {
+      if (!ok) return;
+      for (const s of stands) this.later.push(() => s.sc.detail(s.m.level(s.t, 0), s.m.far, s.near, s.max, engine));
+      this.later.push(() => {
+        for (const im of warmed) {
+          engine.removeShadow(im);
+          this.group.remove(im);
+        }
+        warm.dispose();
+      });
+    });
+  }
+
+  /** The trees as they were generated before the Blender builds: what stands where the trees' files are not there. */
+  private plantOld(spruce: Inst[][], poplar: Inst[][], far: Inst[][], groves: Inst[][], elmAt: Inst): void {
+    const engine = this.engine;
     const spruceMat = paintMaterial({ sway: 0.035, snow: true, wrap: 0.42, sheen: 0.3, brush: 0.22, brushScale: 0.55, vary: 0.4, doubleSide: true, seeThrough: true, prune: true, hand: 'leaf' });
     const poplarMat = paintMaterial({ sway: 0.07, wrap: 0.6, sheen: 0.55, brush: 0.12, brushScale: 0.8, vary: 0.35, doubleSide: true, seeThrough: true, hand: 'leaf' });
-    const rockMat = paintMaterial({ snow: true, wrap: 0.1, sheen: 0.05, brush: 0.2, brushScale: 0.5, vary: 0.25, hand: 'rock' });
     for (let v = 0; v < 3; v++) {
       const sc = new Scatter(spruce[v], spruceGeo(9, 7, 500 + v), spruceGeo(5, 4, 500 + v), spruceMat, 95, engine);
       sc.detail(spruceGeo(9, 7, 500 + v, true), spruceMat, 30, 18, engine);
@@ -937,28 +1119,12 @@ export class Flora {
     for (const list of far) if (list.length) this.group.add(instanced(list, farGeo, farMat));
     for (const list of groves) if (list.length) this.group.add(instanced(list, groveGeo, farMat));
     {
-      const elm = instanced([{ x: lt.x, y: elmY - 0.25, z: lt.z, rot: 0.6, sx: ELM_H, sy: ELM_H, tilt: 0 }], elmGeo(901), paintMaterial({ sway: 0.07, wrap: 0.6, sheen: 0.55, brush: 0.12, brushScale: 0.8, vary: 0.35, doubleSide: true, seeThrough: true, shadedBark: true, hand: 'leaf' }));
+      const elm = instanced([elmAt], elmGeo(901), paintMaterial({ sway: 0.07, wrap: 0.6, sheen: 0.55, brush: 0.12, brushScale: 0.8, vary: 0.35, doubleSide: true, seeThrough: true, shadedBark: true, hand: 'leaf' }));
       this.group.add(elm);
       engine?.castShadow(elm);
     }
     for (let v = 0; v < 2; v++) {
       const sc = new Scatter(poplar[v], poplarGeo(2, 600 + v), poplarGeo(1, 600 + v), poplarMat, 34, engine);
-      this.scatters.push(sc);
-      this.group.add(sc.group);
-    }
-    {
-      const reedMat = paintMaterial({ sway: 0.16, wrap: 0.7, sheen: 0.35, brush: 0.1, brushScale: 0.8, vary: 0.4, doubleSide: true, hand: 'leaf' });
-      const sc = new Scatter(reeds, reedGeo(1, 801), reedGeo(0, 801), reedMat, 42, engine);
-      this.scatters.push(sc);
-      this.group.add(sc.group);
-    }
-    const kit = rockKit();
-    const kitMat = kit ? rockMaterial() : null;
-    for (let v = 0; v < 3; v++) {
-      // the rocks built in Blender (src/world/rocks.ts): the nearest few from the full build, the rest at two levels
-      const k = kit?.[ROCK_NAMES[v]];
-      const sc = k && kitMat ? new Scatter(rocks[v], k.mid, k.far, kitMat, 70, engine) : new Scatter(rocks[v], rockGeo(1, 700 + v), rockGeo(0, 700 + v), rockMat, 80, engine);
-      if (k && kitMat && q.name !== 'phone') sc.detail(k.near, kitMat, 24, 14, engine);
       this.scatters.push(sc);
       this.group.add(sc.group);
     }
@@ -972,7 +1138,7 @@ export class Flora {
     const m = MASK_N;
     for (const p of this.placed) {
       if (p.kind === 'rock') continue;
-      const rad = (p.kind === 'spruce' ? p.h * 0.2 : p.kind === 'elm' ? p.h * 0.5 : p.h * 0.16) + 0.8;
+      const rad = (p.kind === 'spruce' ? p.h * 0.2 : p.kind === 'elm' ? p.h * 0.5 : p.h * Math.max(0.16, this.poplarCrown.half)) + 0.8;
       const fx = ((p.x - GRID_MIN) / ext) * m;
       const fz = ((p.z - GRID_MIN) / ext) * m;
       const rt = (rad / ext) * m;
@@ -992,6 +1158,10 @@ export class Flora {
   }
 
   update(cam: THREE.Vector3): void {
+    TREE_UNIFORMS.uA2C.value = this.engine.quality.msaa > 0 ? 1 : 0;
+    // (the trees' normal maps are fetched on a tier that reads them, and not before)
+    if (this.engine.quality.tier !== 'phone') treeDetail();
+    this.later.shift()?.();
     for (const s of this.scatters) s.update(cam);
     this.shade(G.uSunDir.value);
   }
@@ -1063,10 +1233,10 @@ export class Flora {
       } else {
         // a poplar or the elm: the bole's line, then the crown's oval from where its leaves begin to its top
         const elm = t.kind === 'elm';
-        const lo = (elm ? 0.3 : 0.28) * t.h * k * m;
+        const lo = (elm ? 0.3 : this.poplarCrown.from) * t.h * k * m;
         const hi = t.h * k * m;
-        const hw = Math.max(1, (elm ? 0.5 : 0.085) * t.h * m);
-        ctx.lineWidth = Math.max(1, (elm ? 1.4 : 0.45) * m);
+        const hw = Math.max(1, (elm ? 0.5 : this.poplarCrown.half) * t.h * m);
+        ctx.lineWidth = Math.max(1, (elm ? 1.4 : this.poplarCrown.bole) * m);
         ctx.beginPath();
         ctx.moveTo(x, z);
         ctx.lineTo(x + dx * lo, z + dz * lo);

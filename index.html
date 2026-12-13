@@ -19,6 +19,7 @@
 <link rel="preload" href="./horse/horse-mid.glb" as="fetch" crossorigin="anonymous" />
 <link rel="preload" href="./horse/horse-far.glb" as="fetch" crossorigin="anonymous" />
 <link rel="preload" href="./rocks/rocks.bin" as="fetch" crossorigin="anonymous" />
+<link rel="preload" href="./flora/trees-far.bin" as="fetch" crossorigin="anonymous" />
 <link rel="preload" href="./horse/horse-m.webp" as="image" crossorigin="anonymous" />
 <script>
   // a phone's own files, by the same test as src/core/engine.ts isPhone (a small screen, and a finger or a phone's browser)
@@ -31,8 +32,10 @@
     var p = new URLSearchParams(location.search), q = p.get('tier'), gfx = p.get('q');
     if (!gfx) try { gfx = (JSON.parse(localStorage.getItem('nalati.settings') || 'null') || {}).gfx; } catch (e) { gfx = null; }
     var phone = q ? q === 'phone' : gfx && gfx !== 'auto' ? gfx === 'phone' : s.length && Math.min.apply(null, s) <= 500 && (coarse || mobile);
-    if (!phone) return;
-    [['./camp/camp-lite.bin', 'fetch'], ['./horse/horse-n-1k.webp', 'image']].forEach(function (f) {
+    // (the trees' colour maps are a phone's at half the size, src/world/trees.ts)
+    var trees = ['broadleaf', 'conifer'].map(function (n) { return ['./flora/' + n + '_base' + (phone ? '-1k' : '') + '.webp', 'fetch']; })
+      .concat(['poplar', 'spruce'].map(function (n) { return ['./flora/bark_' + n + '_base' + (phone ? '-s' : '') + '.webp', 'fetch']; }));
+    (phone ? [['./camp/camp-lite.bin', 'fetch'], ['./horse/horse-n-1k.webp', 'image']] : []).concat(trees).forEach(function (f) {
       var l = document.createElement('link');
       l.rel = 'preload'; l.href = f[0]; l.as = f[1]; l.crossOrigin = 'anonymous';
       document.head.appendChild(l);
