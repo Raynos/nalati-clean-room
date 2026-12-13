@@ -7,7 +7,7 @@
 import * as THREE from 'three';
 import type { Engine } from '../core/engine.ts';
 import { MeshBuilder, col, paintMaterial } from '../gfx/materials.ts';
-import { DUNGEON_MOUND, GREAT_MOUND, MOUNDS, STORM_TABLE, getPoi, type Zone } from './layout.ts';
+import { DUNGEON_MOUND, FOLD, GREAT_MOUND, MOUNDS, STORM_TABLE, getPoi, type Zone } from './layout.ts';
 import { hash2 } from '../core/math.ts';
 
 export interface PropCollider {
@@ -219,6 +219,7 @@ export class Props {
     this.kings();
     this.landmarks();
     this.gates();
+    this.fold();
 
     const solid = new THREE.Mesh(this.k.b.build(), paintMaterial({ wrap: 0.34, sheen: 0.12, brush: 0.16, brushScale: 1.3, emissive: 2.6 }));
     solid.frustumCulled = false;
@@ -391,6 +392,47 @@ export class Props {
       px = x;
       py = y;
       pz = z;
+    }
+  }
+
+  /**
+   * A run of wattle hurdles from a to b, standing on the ground: a stake at each end of every hurdle, thinner
+   * sails between, and withies woven through them. One collider a hurdle, a sheep's back and a half high (none
+   * when it is not `solid`: the gate's leaf, stood open against a wing that is).
+   */
+  private hurdles(ax: number, az: number, bx: number, bz: number, solid = true): void {
+    const k = this.k;
+    const L = Math.hypot(bx - ax, bz - az);
+    const n = Math.max(1, Math.round(L / 2));
+    const ux = (bx - ax) / L;
+    const uz = (bz - az) / L;
+    const H = 1.15;
+    for (let i = 0; i < n; i++) {
+      const x0 = ax + ((bx - ax) * i) / n;
+      const z0 = az + ((bz - az) * i) / n;
+      const x1 = ax + ((bx - ax) * (i + 1)) / n;
+      const z1 = az + ((bz - az) * (i + 1)) / n;
+      const y0 = this.y(x0, z0);
+      const y1 = this.y(x1, z1);
+      const len = L / n;
+      // the stakes at its ends are driven in; the sails between only stand in the weave
+      k.cyl(x0, y0 - 0.35, z0, 0.04, 0.055, H + 0.6 + k.rnd() * 0.12, k.tone(WOOD_D, 0.16), 6);
+      if (i === n - 1) k.cyl(x1, y1 - 0.35, z1, 0.04, 0.055, H + 0.6 + k.rnd() * 0.12, k.tone(WOOD_D, 0.16), 6);
+      const sails = 5;
+      for (let s = 1; s <= sails; s++) {
+        const t = s / (sails + 1);
+        k.cyl(x0 + (x1 - x0) * t, y0 + (y1 - y0) * t + 0.05, z0 + (z1 - z0) * t, 0.017, 0.022, H + 0.04 + k.rnd() * 0.08, k.tone(WOOD, 0.18), 5);
+      }
+      // the withies: each passes before one sail and behind the next, so alternate rows stand to alternate sides
+      const rows = 9;
+      for (let r = 0; r < rows; r++) {
+        const h = 0.14 + (r / (rows - 1)) * (H - 0.2);
+        const side = (r % 2 ? 1 : -1) * 0.03;
+        const ox = -uz * side;
+        const oz = ux * side;
+        k.beam(x0 + ox + ux * 0.03, y0 + h + (k.rnd() - 0.5) * 0.04, z0 + oz + uz * 0.03, x1 + ox - ux * 0.03, y1 + h + (k.rnd() - 0.5) * 0.04, z1 + oz - uz * 0.03, 0.036, k.tone(WOOD_L, 0.22), 4);
+      }
+      if (solid) this.boxCol((x0 + x1) / 2, (y0 + y1) / 2 + H / 2, (z0 + z1) / 2, len / 2, H / 2 + Math.abs(y1 - y0) / 2, 0.08, Math.atan2(x1 - x0, z1 - z0) - Math.PI / 2);
     }
   }
 
@@ -1314,6 +1356,47 @@ export class Props {
   // ------------------------------------------------------------------ queries
 
   /** Height of a walkable deck here (the bridge), or undefined on open ground. */
+  /**
+   * Marat's fold (order 2.2; layout.ts FOLD): the gate's two posts on the River Road at the bend, a wing of hurdles
+   * from each post to funnel a flock coming up from the ford, and the pen beside it. Built after every V1 prop, so
+   * no prop of V1's changes its tone or its place.
+   */
+  private fold(): void {
+    const k = this.k;
+    const { gate, posts, wings, pen } = FOLD;
+    // the gate: two posts taller than a rider's knee, bound with red and blue; no lintel, so a rider passes under nothing
+    posts.forEach((p, i) => {
+      const y = this.y(p.x, p.z);
+      k.cyl(p.x, y - 0.5, p.z, 0.085, 0.11, 2.75, k.tone(WOOD_D, 0.1), 7);
+      k.cyl(p.x, y + 1.72, p.z, 0.105, 0.105, 0.09, col(i ? BLUE : RED), 7);
+      k.cyl(p.x, y + 1.86, p.z, 0.105, 0.105, 0.05, col(OCHRE), 7);
+      this.cylCol(p.x, y, p.z, 0.12, 2.2);
+    });
+    // its leaf is a hurdle like the rest, lifted off and stood open against the inside of the west wing
+    {
+      const w = wings[0];
+      const L = Math.hypot(w.bx - w.ax, w.bz - w.az);
+      const ux = (w.bx - w.ax) / L;
+      const uz = (w.bz - w.az) / L;
+      // the wing's inner face looks toward the gate's middle
+      const s = (gate.x - w.ax) * -uz + (gate.z - w.az) * ux > 0 ? 1 : -1;
+      const ox = -uz * s * 0.16;
+      const oz = ux * s * 0.16;
+      this.hurdles(w.ax + ux * 0.25 + ox, w.az + uz * 0.25 + oz, w.ax + ux * (0.25 + gate.width * 0.5) + ox, w.az + uz * (0.25 + gate.width * 0.5) + oz, false);
+      this.hurdles(w.ax + ux * (0.25 + gate.width * 0.5) + ox, w.az + uz * (0.25 + gate.width * 0.5) + oz, w.ax + ux * (0.25 + gate.width) + ox, w.az + uz * (0.25 + gate.width) + oz, false);
+    }
+    for (const w of wings) this.hurdles(w.ax, w.az, w.bx, w.bz);
+    // the pen: a ring of hurdles, open on the side that looks to the road
+    const n = Math.round((Math.PI * 2 * pen.r) / 2.1);
+    const a0 = Math.atan2(pen.mx, pen.mz) + Math.asin(pen.mouth / 2 / pen.r);
+    const span = Math.PI * 2 - 2 * Math.asin(pen.mouth / 2 / pen.r);
+    for (let i = 0; i < n - 1; i++) {
+      const a = a0 + (span * i) / (n - 1);
+      const b = a0 + (span * (i + 1)) / (n - 1);
+      this.hurdles(pen.x + Math.sin(a) * pen.r, pen.z + Math.cos(a) * pen.r, pen.x + Math.sin(b) * pen.r, pen.z + Math.cos(b) * pen.r);
+    }
+  }
+
   deckAt(x: number, z: number): number | undefined {
     for (const d of this.decks) {
       const dx = d.bx - d.ax;

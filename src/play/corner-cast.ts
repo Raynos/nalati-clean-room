@@ -2,9 +2,10 @@
 // Marat at his fold, a dozen sheep, one wolf in the tall grass and one rider
 // on the far bank. It is put into the game only when asked for (`?cast=corner`,
 // or Cast.corner from a tool), and it is here to be looked at: each member's
-// mind is the least that shows what its body can do. The corner's job, the
-// ford, the fold and the noticing service are orders 2.2, 2.3 and 7.6, and
-// take these bodies over.
+// mind is the least that shows what its body can do. Its places are on the
+// ground order 2.2 cut (world/layout.ts: the ford, the fold, the wolf's
+// grass). The corner's job and the noticing service are orders 2.3 and 7.6,
+// and take these bodies over.
 //
 //  - The rider is the player: the new body follows the game's own figure
 //    joint for joint, and in the saddle is placed on the mare's own saddle,
@@ -19,6 +20,7 @@
 import type * as THREE from 'three';
 import type { Human } from '../actors/humanoid.ts';
 import type { Steed } from '../actors/steed.ts';
+import { FOLD, WOLF_GRASS } from '../world/layout.ts';
 import type { BeastMember, Cast, HorseMember, PersonMember, Place } from './cast.ts';
 
 /** What the staging needs of the game. */
@@ -54,8 +56,33 @@ export interface Corner {
   showAt: number;
 }
 
-/** the corner's places, in V1's world (docs/V2-PLAN.md, "The corner") */
-export const SITES = { wolf: { x: -34, z: 150 }, far: { x: 16, z: 170 }, fold: { x: -5, z: 142 }, flock: { x: 2, z: 206 } };
+/**
+ * The corner's places (docs/V2-BUILD.md section 6, "Places"), on the ground order 2.2 cut:
+ *  - the wolf lies in his tall grass at the foot of the north bank;
+ *  - the far-bank rider waters his horse on the north shore's shingle, within two metres of the water;
+ *  - the fold is its gate, on the road at the bend, and Marat stands by its east post, between the gate and the pen;
+ *  - the flock starts scattered on the turf of the south bank, above the ramp down to the ford.
+ */
+export const SITES = {
+  wolf: { x: WOLF_GRASS.x, z: WOLF_GRASS.z },
+  far: { x: 18, z: 169.6 },
+  fold: { x: FOLD.gate.x, z: FOLD.gate.z },
+  marat: { x: FOLD.posts[1].x - FOLD.gate.fz * 1.3 + FOLD.gate.fx * 0.9, z: FOLD.posts[1].z + FOLD.gate.fx * 1.3 + FOLD.gate.fz * 0.9 },
+  flock: { x: -14, z: 219 },
+};
+/** Where each of the flock's dozen starts, round the flock's place. */
+export const flockSpot = (i: number): { x: number; z: number } => {
+  const a = i * 2.4, r = 2.5 + (i % 4) * 1.9;
+  return { x: SITES.flock.x + Math.cos(a) * r, z: SITES.flock.z + Math.sin(a) * r };
+};
+
+/**
+ * A sheep's body as the solid world meets it (her drawn body is beast-body.ts SHEEP: 0.8 m to the back, 1.3 m
+ * long): her capsule, the step she takes without a jump, the steepest ground she climbs (V1's, skylife.ts
+ * MAX_SLOPE.sheep) and the deepest water she wades. Order 2.2 cut the ground so that this body walks from the
+ * flock's start to the fold's gate (tests/corner-ground.test.ts).
+ */
+export const SHEEP_BODY = { r: 0.3, h: 0.8, step: 0.25, slope: 0.45, wade: 0.35 } as const;
 
 const wrap = (a: number): number => Math.atan2(Math.sin(a), Math.cos(a));
 const clamp = (v: number, a: number, b: number): number => (v < a ? a : v > b ? b : v);
@@ -132,10 +159,8 @@ export async function stageCorner(game: CornerGame, cast: Cast, o: CornerOpts = 
   if (o.only === 'wolf') return C;
 
   // ---- the flock: a dozen, grazing; they give way to a horse and break from the wolf
-  const fc = SITES.flock;
   for (let i = 0; i < 12; i++) {
-    const a = i * 2.4, r = 2.5 + (i % 4) * 1.9;
-    const s = await cast.beast('sheep', { x: fc.x + Math.cos(a) * r, z: fc.z + Math.sin(a) * r, yaw: a * 1.7 }, undefined, i * 0.31);
+    const s = await cast.beast('sheep', { ...flockSpot(i), yaw: i * 2.4 * 1.7 }, undefined, i * 0.31);
     s.graze = 1;
     let v = 0, wait = 1 + (i % 5) * 0.9, goal = s.yaw, mood = 0;
     s.mind = (m, dt) => {
@@ -183,8 +208,7 @@ export async function stageCorner(game: CornerGame, cast: Cast, o: CornerOpts = 
   }
 
   // ---- Marat at his fold
-  const fold = SITES.fold;
-  const marat = await cast.person('marat', { x: fold.x + 2, z: fold.z + 2.5, yaw: 0.4 });
+  const marat = await cast.person('marat', { ...SITES.marat, yaw: 0.4 });
   marat.mind = (m, dt) => {
     const dx = player.pos.x - m.x, dz = player.pos.z - m.z, d = Math.hypot(dx, dz);
     m.look = d < 40 ? eye() : null;

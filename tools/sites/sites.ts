@@ -13,7 +13,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { type Quality, QUALITIES, type Engine } from '../../src/core/engine.ts';
-import { getZone, getRoad, getPoi, ROADS, HALF, WATER_Y, newSurface } from '../../src/world/layout.ts';
+import { getZone, getRoad, getPoi, ROADS, HALF, WATER_Y, newSurface, DROVE, FORD as FORD_CUT } from '../../src/world/layout.ts';
 import { Props } from '../../src/world/props.ts';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -439,8 +439,8 @@ const ROUTES: Route[] = [
   {
     id: 'opening',
     name: 'The opening',
-    legs: 'start, ford, fold (the bend), corral gate',
-    line: metres([START, FORD, BEND, ...along('south', BEND, CAMP_WEST), ...along('camp', CAMP_WEST, CORRAL_GATE), CORRAL_GATE]),
+    legs: 'start, down the south ramp, ford, up the north ramp, fold (the bend), corral gate',
+    line: metres([START, ...DROVE.slice(0, 3), BEND, ...along('south', BEND, CAMP_WEST), ...along('camp', CAMP_WEST, CORRAL_GATE), CORRAL_GATE]),
     color: '#ffd23f',
   },
   {
@@ -460,8 +460,8 @@ const ROUTES: Route[] = [
   {
     id: 'down_ford',
     name: 'The move down, by the ford',
-    legs: 'high camp, crossroads, bend, ford, start, road camp',
-    line: metres([...highToCross, ...along('south', CROSS, BEND), FORD, START, RC]),
+    legs: 'high camp, crossroads, bend, down the north ramp, ford, up the south ramp, start, road camp',
+    line: metres([...highToCross, ...along('south', CROSS, BEND), ...DROVE.slice(0, 3).reverse(), START, RC]),
     color: '#00e5ff',
   },
 ];
@@ -810,12 +810,15 @@ const fordLines = (): string[] => {
     const deep = Math.max(...wet.map((r) => r.deep));
     return `x ${FORD.x - 5 + i}: ${wet.length} channel${wet.length === 1 ? '' : 's'}, deepest ${f2(deep)} m`;
   });
+  const deepest = Math.max(...FORD_T.runs.flatMap((runs) => runs.filter((r) => r.wet).map((r) => r.deep)));
   return [
     `- Site (${xz(FORD)}): water ${f2(water(FORD.x, FORD.z))} m, ground ${f1(ground(FORD.x, FORD.z))}.`,
     `- Transect along x = ${f1(FORD.x)}, south to north: ${l.join('; ')}.`,
     `- Across the ten-metre cut (x ${FORD.x - 5} to ${FORD.x + 5}), every transect starts dry on the south bank and ends dry on the north: ${FORD_T.ok ? 'yes' : 'NO'}.`,
     ...widths.filter((_, i) => i % 5 === 0).map((s) => `  - ${s}.`),
-    '- The water today is deeper than the 0.35 m order 2.2 cuts it to; that cut is not this order.',
+    deepest <= FORD_CUT.deepest
+      ? `- Order 2.2 has cut it: over these eleven transects the water is no deeper than ${f2(deepest)} m (the limit is ${FORD_CUT.deepest} m; tests/corner-ground.test.ts sounds all of the ten metres).`
+      : `- NOT CUT: the water is ${f2(deepest)} m deep, over the ${FORD_CUT.deepest} m order 2.2 cuts it to.`,
   ];
 };
 const routeBlock = (r: Route): string[] => {
