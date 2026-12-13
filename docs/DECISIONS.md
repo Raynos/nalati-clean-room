@@ -1378,3 +1378,26 @@ line once written. Approaches are named here before their first try.
   (L4): the channel takes a deep value where its bed is deep. The
   sun's height and bearing at each hour stay as they are: the day's
   light is Jake's to move.
+- 2026-12-13 · 2.8 · The trot, canter and gallop come from the same
+  library as the walk, which has only a walk and a gallop (on the
+  left lead). The gallop is the library's, mirrored to the right lead
+  (the gait model mirrors it for the left). The canter is the same
+  gallop with its trunk slid onto the canter's three beats, at 0.4 of
+  its pitch and 0.6 of its rise (more had a hind leg run out of reach
+  and lift early). The trot's legs are halfway, curve by curve,
+  between the library's walk and gallop; its back is the walk's at
+  twice the rise, a third of the pitch and half the nod. The library's
+  gallop is a slow one (3.2 m a stride against our 6.4), so the quick
+  gaits' hoofs go over the ground at the row's own stride, off an
+  even pace by the library's own metres, never past where they land;
+  their swings are blurred over 0.04 of themselves. In the body, a
+  leg's joints in the air follow its solve as sprung weights (12 ms
+  behind, back to the solve's own by landing), the fore knee unfolds
+  softly before the long bones must lengthen, and the lengthening's
+  start is joined to second order. The footfalls are true at every
+  gait on flat ground and 15 degree slopes (horse-walks). Pops on
+  tools/horse/deform.ts --gait: walk 24.9 mm/s (passes); trot 130,
+  canter 1703, gallop 4758 against 30 (the old procedural gaits on
+  the same solve: 4887, 9273, 22200). What is left is at lift-off and
+  in late stance, where the table's stance outreaches the leg (k up
+  to 1.17 at the canter and gallop): not yet within the limits.
