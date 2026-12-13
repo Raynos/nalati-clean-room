@@ -144,8 +144,8 @@ export const CAMP_BY_HOUR: Record<TimePhase, Record<'camp_life' | 'birds_day' | 
   day: { camp_life: 0.7, birds_day: 0.4, crickets_night: 0 },
   // supper at the fire
   dusk: { camp_life: 0.55, birds_day: 0, crickets_night: 0.45 },
-  // asleep: a voice now and then, the crickets
-  night: { camp_life: 0.12, birds_day: 0, crickets_night: 0.6 },
+  // late at the fire: a few voices low, the crickets
+  night: { camp_life: 0.3, birds_day: 0, crickets_night: 0.6 },
 };
 
 const CAMP = POIS.find((p) => p.id === 'camp')!;

@@ -39,7 +39,7 @@ export type SfxId =
 
 export type LoopId =
   | 'wind' | 'wind_high' | 'grass_rustle' | 'river' | 'stream' | 'waterfall' | 'rain' | 'storm_rumble' | 'fire'
-  | 'cave_drone' | 'crickets_night' | 'birds_day' | 'camp_life' | 'stampede' | 'gallop_wind' | 'bow_tension' | 'heartbeat_low';
+  | 'cave_drone' | 'crickets_night' | 'birds_day' | 'camp_life' | 'marsh' | 'meadow_insects' | 'stampede' | 'gallop_wind' | 'bow_tension' | 'heartbeat_low';
 
 export type MusicState =
   | 'none' | 'title' | 'camp' | 'explore_day' | 'explore_dusk' | 'explore_night' | 'gallop' | 'combat' | 'boss'

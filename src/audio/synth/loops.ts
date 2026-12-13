@@ -302,6 +302,65 @@ export const LOOPS = {
       return loopify(out, sr, XF);
     },
   },
+  // Heron Marsh (order 5.13b): a chorus of frogs, each a croak of a few pulses at its own pitch and pace, over the
+  // hiss of the reeds. game.ts brings it up at dusk and night and keeps a little of it by day (valley-sound.ts)
+  marsh: {
+    len: 14, bus: 'amb', filter: 'lowpass', q: 0.5, db: -10,
+    f: (v) => 2500 + 3500 * Math.min(1, v),
+    rate: () => 1,
+    r: (r) => {
+      const sr = r.sr;
+      const g = r.rng;
+      const L = 14 + XF;
+      const out = buf(r, L);
+      for (let frog = 0; frog < 7; frog++) {
+        const f = g.r(380, 900);
+        const pulses = g.int(3, 7);
+        const pace = g.r(0.9, 2.6);
+        const a = g.r(0.25, 1) * (frog < 3 ? 1 : 0.45);
+        for (let t = g.r(0, 2); t < L - 1; t += pace * g.r(0.8, 1.3)) {
+          for (let p = 0; p < pulses; p++) {
+            const d = 0.035;
+            const x = harm(r, d, xp(0, f * 1.08, d, f * 0.92), [1, 0.5, 0.3, 0.15], 0.01);
+            env(x, sr, 0, 0, 0.004, 1, d * 0.6, 0.5, d, 0);
+            mix(out, x, sr, t + p * 0.05, a);
+          }
+        }
+      }
+      // the reeds in the air that moves over them
+      const reed = pink(r, L);
+      bp(reed, sr, 2600, 0.5);
+      const w = wander(r, L, 0.3);
+      mul(reed, sr, (t) => 0.4 + 0.6 * w[Math.min(w.length - 1, Math.floor(t * sr))] ** 2);
+      mix(out, reed, sr, 0, 0.35);
+      return loopify(out, sr, XF);
+    },
+  },
+  // the meadow at noon (order 5.13b): grasshoppers in the warm grass, each a dry rasp in bursts, far and near
+  meadow_insects: {
+    len: 12, bus: 'amb', filter: 'lowpass', q: 0.5, db: -12,
+    f: () => 11000,
+    rate: () => 1,
+    r: (r) => {
+      const sr = r.sr;
+      const g = r.rng;
+      const L = 12 + XF;
+      const out = buf(r, L);
+      for (let k = 0; k < 9; k++) {
+        const f = g.r(6000, 9500);
+        const a = g.r(0.15, 1) * (k < 3 ? 1 : 0.35);
+        for (let t = g.r(0, 3); t < L - 2; t += g.r(1.5, 4)) {
+          const d = g.r(0.4, 1.5);
+          const x = white(r, d);
+          bp(x, sr, f, 3);
+          am(x, sr, g.r(28, 60), 0.9);
+          env(x, sr, 0, 0, 0.05, 1, d * 0.8, 0.8, d, 0);
+          mix(out, x, sr, t, a);
+        }
+      }
+      return loopify(out, sr, XF);
+    },
+  },
   birds_day: {
     len: 14, bus: 'amb', filter: 'lowpass', q: 0.5, db: 0,
     f: () => 9000,

@@ -45,7 +45,8 @@ import { Cast } from './cast.ts';
 import type { StagedJob } from './corner-job.ts';
 import type { StagedFlock } from './flock-job.ts';
 import { CornerSound, Hoofbeats, groundOf, warn, type Ground as HoofGround } from './corner-sound.ts';
-import { StorySound, campAir, campNear, footGround, footSound, swingSound } from './opening-sound.ts';
+import { StorySound, footGround, footSound, swingSound } from './opening-sound.ts';
+import { VALLEY_BEDS, valleyAir } from './valley-sound.ts';
 import { Twins, type TwinKind } from '../ui/twins.ts';
 import { stanceFor } from '../game/data/stances.ts';
 import { waymark } from './waymark.ts';
@@ -2032,12 +2033,10 @@ export class Game {
     }
     audio.loop('gallop_wind', player.mounted ? clamp(Math.abs(steed.speed) / GAITS.gallop, 0, 1) * 0.8 : 0);
     audio.loop('grass_rustle', below ? 0 : clamp(player.speed / 8, 0, 1) * (player.inTallGrass ? 0.9 : 0.25));
-    // the steppe's birds and crickets, and the camp by the hour among its yurts (opening-sound.ts)
+    // the air of each place by the hour: the marsh, the meadow, the ridge, the camp at its work (valley-sound.ts)
     {
-      const air = campAir(phase, campNear(player.pos.x, player.pos.z));
-      audio.loop('camp_life', below ? 0 : air.camp_life);
-      audio.loop('birds_day', below ? 0 : air.birds_day);
-      audio.loop('crickets_night', below ? 0 : air.crickets_night);
+      const air = valleyAir(phase, player.pos.x, player.pos.z, world.ground(player.pos.x, player.pos.z));
+      for (const bed of VALLEY_BEDS) audio.loop(bed, below ? 0 : air[bed]);
     }
     this.story.update(rawDt);
     audio.loop('heartbeat_low', player.alive && player.hp < player.maxHp * 0.3 ? 0.7 : 0);
