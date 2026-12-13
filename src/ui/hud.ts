@@ -59,13 +59,32 @@ export interface HudState {
   /** Skills on the three slots: icon, cooldown left / total, usable. */
   skills: Array<{ icon: string; cd: number; max: number; ok: boolean } | null>;
   inCombat: boolean;
+  /** The horse's gait under the rider: 0 a stand, 1 a walk, 2 a trot, 3 a canter, 4 a gallop (the gait model's number). */
+  gait: number;
+  /** Who the fight is with: the nearest enemy that has turned on the rider. */
+  target: { name: string; level: number; frac: number; title: string } | null;
+}
+
+/** What the game asks of a HUD: V1's (this file) and the quiet one (src/ui/screen/quiet.ts) both answer to it. */
+export interface HudApi {
+  readonly root: HTMLDivElement;
+  layout: Layout;
+  onMenu: ((which: 'quests' | 'bag' | 'map' | 'pause') => void) | null;
+  mapImage: HTMLCanvasElement | null;
+  relayout(): void;
+  feed(text: string, ic: string, cls?: string): void;
+  banner(kind: string, text: string, sub?: string, big?: boolean): void;
+  mark(kind: 'hit' | 'crit' | 'head' | 'kill'): void;
+  hurt(amountFrac: number, angle: number): void;
+  pip(which: 'quests' | 'bag', on: boolean): void;
+  update(dt: number, s: HudState): void;
 }
 
 export const newHudState = (): HudState => ({
   hp: 100, maxHp: 100, stamina: 100, maxStamina: 100, level: 1, xp: 0, mounted: false, steed: 1, horseName: '', firstPerson: false, draw: 0,
   hand: 'melee', meleeIcon: 'sabre', rangedIcon: 'bow', canMelee: true, canRanged: false, canRide: false, canEagle: false, horseAction: 'whistle', potions: 0,
   boss: null, quest: null, questRev: 0, clock: '', zone: '', prompt: null, x: 0, z: 0, camYaw: 0, bodyYaw: 0, markers: [], hidden: false,
-  skills: [null, null, null], inCombat: false,
+  skills: [null, null, null], inCombat: false, gait: 0, target: null,
 });
 
 /** right, bottom, size (CSS px) for each pad button, per phone layout. */
@@ -101,7 +120,7 @@ const set = (el: HTMLElement, key: string, v: string): void => {
   if (el.dataset[key] !== v) el.dataset[key] = v;
 };
 
-export class Hud {
+export class Hud implements HudApi {
   readonly root: HTMLDivElement;
   layout: Layout = 'portrait';
   /** Menu buttons: 'quests' | 'bag' | 'map' | 'pause'. */
@@ -625,105 +644,106 @@ export class Hud {
   }
 
   private drawMap(s: HudState): void {
-    const ctx = this.mapCtx;
-    const W = this.mapCv.width;
-    const range = this.layout === 'desktop' ? 95 : 62; // metres from centre to edge
-    const k = W / (range * 2);
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.fillStyle = '#26352c';
-    ctx.fillRect(0, 0, W, W);
-    const img = this.mapImage;
-    if (img) {
-      const px = img.width / 500;
-      const sx = (s.x + 250 - range) * px;
-      const sy = (s.z + 250 - range) * px;
-      ctx.imageSmoothingEnabled = true;
-      ctx.drawImage(img, sx, sy, range * 2 * px, range * 2 * px, 0, 0, W, W);
-    }
-    const u = W / 88;
-    const at = (x: number, z: number): [number, number, boolean] => {
-      let dx = (x - s.x) * k;
-      let dy = (z - s.z) * k;
-      const d = Math.hypot(dx, dy);
-      const lim = W * 0.5 - 7 * u;
-      const out = d > lim;
-      if (out) {
-        dx *= lim / d;
-        dy *= lim / d;
-      }
-      return [W * 0.5 + dx, W * 0.5 + dy, out];
-    };
-    for (const m of s.markers) {
-      const [x, y, out] = at(m.x, m.z);
-      if (m.kind === 'enemy') {
-        if (out) continue;
-        ctx.fillStyle = '#ff4a38';
-        ctx.strokeStyle = 'rgba(30,0,0,0.8)';
-        ctx.lineWidth = u;
-        ctx.beginPath();
-        ctx.arc(x, y, 2.6 * u, 0, 6.283);
-        ctx.fill();
-        ctx.stroke();
-      } else if (m.kind === 'quest') {
-        ctx.save();
-        ctx.translate(x, y);
-        ctx.rotate(Math.PI / 4);
-        ctx.fillStyle = '#ffd766';
-        ctx.strokeStyle = '#3a2408';
-        ctx.lineWidth = 1.3 * u;
-        const r = (out ? 3.2 : 4.2) * u;
-        ctx.fillRect(-r, -r, r * 2, r * 2);
-        ctx.strokeRect(-r, -r, r * 2, r * 2);
-        ctx.restore();
-      } else if (m.kind === 'horse') {
-        ctx.fillStyle = '#7fd4ff';
-        ctx.strokeStyle = '#06283a';
-        ctx.lineWidth = u;
-        ctx.beginPath();
-        ctx.arc(x, y, (out ? 2.4 : 3.2) * u, 0, 6.283);
-        ctx.fill();
-        ctx.stroke();
-      } else if (!out) {
-        ctx.fillStyle = m.kind === 'npc' ? '#8af09a' : m.kind === 'herd' ? '#e8d2a0' : '#fff6e0';
-        ctx.strokeStyle = 'rgba(20,14,8,0.85)';
-        ctx.lineWidth = u;
-        ctx.beginPath();
-        ctx.arc(x, y, (m.kind === 'poi' ? 2.2 : 2.6) * u, 0, 6.283);
-        ctx.fill();
-        ctx.stroke();
-      }
-    }
-    // where the camera looks, then the rider's arrow
-    const c = W * 0.5;
-    ctx.save();
-    ctx.translate(c, c);
-    ctx.rotate(-s.camYaw);
-    const g = ctx.createRadialGradient(0, 0, 0, 0, 0, 30 * u);
-    g.addColorStop(0, 'rgba(255,250,225,0.42)');
-    g.addColorStop(1, 'rgba(255,250,225,0)');
-    ctx.fillStyle = g;
-    ctx.beginPath();
-    ctx.moveTo(0, 0);
-    ctx.arc(0, 0, 30 * u, -Math.PI / 2 - 0.5, -Math.PI / 2 + 0.5);
-    ctx.closePath();
-    ctx.fill();
-    ctx.restore();
-    ctx.save();
-    ctx.translate(c, c);
-    ctx.rotate(Math.PI - s.bodyYaw);
-    ctx.fillStyle = '#fffaf0';
-    ctx.strokeStyle = '#201408';
-    ctx.lineWidth = 1.2 * u;
-    ctx.beginPath();
-    ctx.moveTo(0, -6.5 * u);
-    ctx.lineTo(4.6 * u, 5 * u);
-    ctx.lineTo(0, 2.4 * u);
-    ctx.lineTo(-4.6 * u, 5 * u);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-    ctx.restore();
+    drawMiniMap(this.mapCtx, this.mapCv.width, this.layout === 'desktop' ? 95 : 62, s, this.mapImage);
   }
+}
+
+/** The minimap: the painted map under the rider, the markers, where the camera looks, the rider's arrow. `range` is metres from centre to edge. */
+export function drawMiniMap(ctx: CanvasRenderingContext2D, W: number, range: number, s: HudState, img: HTMLCanvasElement | null): void {
+  const k = W / (range * 2);
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.fillStyle = '#26352c';
+  ctx.fillRect(0, 0, W, W);
+  if (img) {
+    const px = img.width / 500;
+    const sx = (s.x + 250 - range) * px;
+    const sy = (s.z + 250 - range) * px;
+    ctx.imageSmoothingEnabled = true;
+    ctx.drawImage(img, sx, sy, range * 2 * px, range * 2 * px, 0, 0, W, W);
+  }
+  const u = W / 88;
+  const at = (x: number, z: number): [number, number, boolean] => {
+    let dx = (x - s.x) * k;
+    let dy = (z - s.z) * k;
+    const d = Math.hypot(dx, dy);
+    const lim = W * 0.5 - 7 * u;
+    const out = d > lim;
+    if (out) {
+      dx *= lim / d;
+      dy *= lim / d;
+    }
+    return [W * 0.5 + dx, W * 0.5 + dy, out];
+  };
+  for (const m of s.markers) {
+    const [x, y, out] = at(m.x, m.z);
+    if (m.kind === 'enemy') {
+      if (out) continue;
+      ctx.fillStyle = '#ff4a38';
+      ctx.strokeStyle = 'rgba(30,0,0,0.8)';
+      ctx.lineWidth = u;
+      ctx.beginPath();
+      ctx.arc(x, y, 2.6 * u, 0, 6.283);
+      ctx.fill();
+      ctx.stroke();
+    } else if (m.kind === 'quest') {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(Math.PI / 4);
+      ctx.fillStyle = '#ffd766';
+      ctx.strokeStyle = '#3a2408';
+      ctx.lineWidth = 1.3 * u;
+      const r = (out ? 3.2 : 4.2) * u;
+      ctx.fillRect(-r, -r, r * 2, r * 2);
+      ctx.strokeRect(-r, -r, r * 2, r * 2);
+      ctx.restore();
+    } else if (m.kind === 'horse') {
+      ctx.fillStyle = '#7fd4ff';
+      ctx.strokeStyle = '#06283a';
+      ctx.lineWidth = u;
+      ctx.beginPath();
+      ctx.arc(x, y, (out ? 2.4 : 3.2) * u, 0, 6.283);
+      ctx.fill();
+      ctx.stroke();
+    } else if (!out) {
+      ctx.fillStyle = m.kind === 'npc' ? '#8af09a' : m.kind === 'herd' ? '#e8d2a0' : '#fff6e0';
+      ctx.strokeStyle = 'rgba(20,14,8,0.85)';
+      ctx.lineWidth = u;
+      ctx.beginPath();
+      ctx.arc(x, y, (m.kind === 'poi' ? 2.2 : 2.6) * u, 0, 6.283);
+      ctx.fill();
+      ctx.stroke();
+    }
+  }
+  // where the camera looks, then the rider's arrow
+  const c = W * 0.5;
+  ctx.save();
+  ctx.translate(c, c);
+  ctx.rotate(-s.camYaw);
+  const g = ctx.createRadialGradient(0, 0, 0, 0, 0, 30 * u);
+  g.addColorStop(0, 'rgba(255,250,225,0.42)');
+  g.addColorStop(1, 'rgba(255,250,225,0)');
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  ctx.arc(0, 0, 30 * u, -Math.PI / 2 - 0.5, -Math.PI / 2 + 0.5);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+  ctx.save();
+  ctx.translate(c, c);
+  ctx.rotate(Math.PI - s.bodyYaw);
+  ctx.fillStyle = '#fffaf0';
+  ctx.strokeStyle = '#201408';
+  ctx.lineWidth = 1.2 * u;
+  ctx.beginPath();
+  ctx.moveTo(0, -6.5 * u);
+  ctx.lineTo(4.6 * u, 5 * u);
+  ctx.lineTo(0, 2.4 * u);
+  ctx.lineTo(-4.6 * u, 5 * u);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+  ctx.restore();
 }
 
 const esc = (t: string): string => t.replace(/[&<>]/g, (c) => (c === '&' ? '&amp;' : c === '<' ? '&lt;' : '&gt;'));
@@ -732,7 +752,7 @@ function kindName(q: QuestDef): string {
   return q.kind === 'main' ? 'Main Quest' : q.kind === 'bounty' ? 'Bounty' : q.kind === 'happening' ? 'Happening' : 'New Quest';
 }
 
-function rewardLine(q: QuestDef): string {
+export function rewardLine(q: QuestDef): string {
   const r = q.reward;
   const parts: string[] = [];
   if (r.xp) parts.push(`${r.xp} experience`);

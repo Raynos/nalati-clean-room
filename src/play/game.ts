@@ -18,7 +18,8 @@ import { Emitter } from '../core/events.ts';
 import type { Bus, GameEvents, TimePhase } from '../game/contract.ts';
 import { SAVE_VERSION, createLogic, type Logic } from '../game/logic.ts';
 import { Combat } from './combat.ts';
-import { Hud, newHudState } from '../ui/hud.ts';
+import { newHudState, type HudApi } from '../ui/hud.ts';
+import { createHud } from '../ui/screen/index.ts';
 import { ViewModel } from '../actors/viewmodel.ts';
 import { Director } from './director.ts';
 import type { Spot } from './director-types.ts';
@@ -94,7 +95,7 @@ export class Game {
   private burstT = 0;
   private readonly burst = new THREE.Vector3();
   private calling = 0;
-  readonly hud: Hud;
+  readonly hud: HudApi;
   readonly view: ViewModel;
   readonly director: Director;
   readonly people: People;
@@ -131,6 +132,7 @@ export class Game {
   private volume = 1;
   private viewLook = '';
   private hs = newHudState();
+  private readonly foe = { name: '', level: 1, frac: 1, title: '' };
   private hudT = 0;
   private poi = '';
   private zoneName = '';
@@ -232,7 +234,7 @@ export class Game {
 
     // ---- the HUD
     const ui = document.getElementById('ui') as HTMLElement;
-    this.hud = new Hud(ui, input, this.bus);
+    this.hud = createHud(ui, input, this.bus);
     this.combat.onMarker = (k) => this.hud.mark(k);
     this.combat.onPlayerHurt = (amount, fx, fz) => {
       const p = this.player.pos;
@@ -600,13 +602,14 @@ export class Game {
     }
   }
 
-  static async create(canvas: HTMLCanvasElement): Promise<Game> {
+  static async create(canvas: HTMLCanvasElement, onProgress?: (f: number) => void): Promise<Game> {
     const engine = new Engine(canvas, pickQuality());
     const audio = createAudio();
     const input = new Input(canvas);
     input.onGesture = () => audio.unlock();
-    const [world, physics] = await Promise.all([World.create(engine), Physics.create()]);
+    const [world, physics] = await Promise.all([World.create(engine, onProgress), Physics.create()]);
     const game = new Game(engine, world, physics, input, audio);
+    onProgress?.(1);
     (window as unknown as { __game: Game }).__game = game;
     return game;
   }
@@ -671,6 +674,7 @@ export class Game {
     hs.camYaw = rig.yaw;
     hs.bodyYaw = player.yaw;
     hs.inCombat = combat.inCombat;
+    hs.gait = player.mounted ? steed.gait : 0;
     this.skills.fill(hs.skills);
     hs.hidden = this.params.has('nohud') || !!this.director.dialogue || this.fading || this.menus.open !== '' || this.front.open !== '' || this.fallenT > 0 || this.deadT > 0.7;
     // mid-race or mid-match nobody stops to talk: no prompts for people by the course
@@ -699,6 +703,25 @@ export class Game {
     } else hs.prompt = null;
     const boss = combat.enc.boss;
     hs.boss = boss ? { name: boss.def.name, title: boss.def.title ?? '', frac: boss.hp / boss.maxHp, phase: boss.phase, phases: boss.def.tier === 'boss' ? 3 : 1 } : null;
+    // who the fight is with: the nearest enemy that has turned on the rider (the quiet HUD names it; V1's does not read it)
+    let foe = null;
+    let foeD = 45 * 45;
+    for (const a of combat.enc.actors) {
+      if (!a.alive || !a.aggro || a.hidden) continue;
+      const d = (a.x - player.pos.x) ** 2 + (a.z - player.pos.z) ** 2;
+      if (d < foeD) {
+        foeD = d;
+        foe = a;
+      }
+    }
+    if (foe) {
+      const t = this.foe;
+      t.name = foe.def.name;
+      t.level = foe.def.level;
+      t.frac = foe.hp / foe.maxHp;
+      t.title = foe.def.title ?? '';
+      hs.target = t;
+    } else hs.target = null;
 
     // slower things: twice a second
     this.hudT -= rawDt;
