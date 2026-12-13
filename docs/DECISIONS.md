@@ -2355,3 +2355,25 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
   - The figure's code is fetched when a body is first needed; the
     riding views no longer import it at the top.
   - Face pass 2 adds no map: the same twelve a body as before.
+
+- 2026-12-13 · zone 8 · The horse and the herd on the zone's light, and
+  what the beasts cost to load (3c7b630, 8204b56; the pictures
+  docs/look/horse/herd-night.jpg and docs/look/zone/horses-pass1).
+  - horseLight is now surface() and lightSurface() (docs/look/LIGHT.md) for
+    the rider's horse and the herd alike. Its own fill ignored the hour's
+    measure of the light, which is why the herd was lit as at noon at
+    21:30.
+  - The coat is rough 0.8 to the light, wrap 0.2, edge 1. A smoother coat
+    mirrored the sky as a blue line round a dark horse; the coat's broad
+    shine stays the body's own term (horseSheen).
+  - By day a flank is now lit by the sun's true share of it, a little
+    deeper than the old join gave. Not retuned: the horse sits in the same
+    light as the grass and the rider.
+  - A beast's body is fetched when the first of its kind is given a view,
+    not as the page loads (ActorViews.fetchBody). The boards call
+    fetchBodies().
+  - The beasts' maps are lossless WebP, made in tools/beasts/room/pack.mjs
+    from the bake's PNG. The fur's locks are one shared file,
+    public/bodies/pelt-f.webp, named by a body's `pelt.fur`.
+  - Not done: a half-size relief and coat map for the phone. Each beast
+    met costs about 19 MB on the graphics side at 1024.
