@@ -1,5 +1,5 @@
 {
- "about": "The walk (order 2.8: the free motion library's stride, fitted to the gait table), as the gait model takes it (src/actors/gait.ts, GaitSource). Made by tools/horse/motion/make.mjs.",
+ "about": "The walk: the library's walk (order 2.8: the free motion library, fitted to the gait table), as the gait model takes it (src/actors/gait.ts, GaitSource). Made by tools/horse/motion/make.mjs.",
  "bounce": [
   0.0035,
   -0.0027,

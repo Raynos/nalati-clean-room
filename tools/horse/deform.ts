@@ -1,11 +1,11 @@
-// The horse's skin as he walks (order 2.8, the polish): plays the walk on the
+// The horse's skin as he goes (order 2.8, the polish): plays a gait (the walk unless told) on the
 // skinned body, the near level, and measures what a smooth real horse's leg
 // would not do. Shared by the game (the motion) and the horse's clean room
 // (the body, its skin weights), so the numbers are the same on both sides.
 //
-//   node tools/horse/deform.ts [--strides 2] [--json out.json]
+//   node tools/horse/deform.ts [--gait walk|trot|canter|gallop] [--strides 2] [--json out.json]
 //
-// It walks him on the flat at the walk's own pace, 960 steps a second, as
+// It moves him on the flat at the gait's own pace, 960 steps a second, as
 // the game poses him (the gait model's step, then the body's pose; every
 // sixteenth step is a 60 Hz frame, for the skin's own numbers), and skins every
 // vertex as the shader does (linear blend, three's own
@@ -43,7 +43,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as THREE from 'three';
 import { GAIT_TABLE, Gait, setGaitSource, type GaitSource } from '../../src/actors/gait.ts';
-import { HORSE_FILES, HorseBody, WALK_FILE } from '../../src/actors/horse-body.ts';
+import { GAIT_FILES, HORSE_FILES, HorseBody } from '../../src/actors/horse-body.ts';
 import { parseHorseGlb, type HorseGlb } from '../../src/actors/horse-glb.ts';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
@@ -51,6 +51,7 @@ const args = process.argv.slice(2);
 const opt = (n: string, d: string): string => { const i = args.indexOf('--' + n); return i >= 0 ? args[i + 1] : d; };
 const STRIDES = Number(opt('strides', '2'));
 const JSON_OUT = opt('json', '');
+const GAIT = opt('gait', 'walk');
 const DT = 1 / 60;
 const SUB = 16, HDT = DT / SUB;
 
@@ -77,7 +78,7 @@ const files: HorseGlb[] = HORSE_FILES.map((name) => {
   const bytes = readFileSync(join(root, 'public/horse', name));
   return parseHorseGlb(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer);
 });
-setGaitSource(1, JSON.parse(readFileSync(join(root, 'public', WALK_FILE), 'utf8')) as GaitSource);
+GAIT_FILES.forEach((file, i) => setGaitSource(i + 1, JSON.parse(readFileSync(join(root, 'public', file), 'utf8')) as GaitSource));
 const body = new HorseBody(files, null);
 new THREE.Scene().add(body.root);
 const mesh = body.mesh;
@@ -200,7 +201,8 @@ function segDist(p: THREE.Vector3, a: THREE.Vector3, b: THREE.Vector3): number {
 const lineDist = (p: THREE.Vector3, a: THREE.Vector3, b: THREE.Vector3, c: THREE.Vector3): number => Math.min(segDist(p, a, b), segDist(p, b, c));
 
 // ---------------------------------------------------------------- walk him and keep every frame
-const row = GAIT_TABLE[0];
+const row = GAIT_TABLE.find((r) => r.name === GAIT)!;
+if (!row) throw new Error('no gait ' + GAIT);
 const g = new Gait(body.rig);
 const frames: Float32Array[] = [];
 const locals: Float32Array[] = [];
@@ -320,7 +322,7 @@ regions.forEach((r, k) => {
 });
 
 const f2 = (v: number): string => v.toFixed(2);
-console.log(`deform: the walk, ${STRIDES} strides, ${F} frames at 60 Hz, ${N} vertices; limits: stretch/squash ${LIMITS.stretchJoint} at a joint, ${LIMITS.stretchBone} between; radius ${LIMITS.radius}; skin jerk ${LIMITS.jerkJoint} / ${LIMITS.jerkBone} mm; pop ${LIMITS.pop} mm/s; angle pop ${LIMITS.anglePop} rad/s (at ${SUB * 60} steps a second)`);
+console.log(`deform: the ${GAIT}, ${STRIDES} strides, ${F} frames at 60 Hz, ${N} vertices; limits: stretch/squash ${LIMITS.stretchJoint} at a joint, ${LIMITS.stretchBone} between; radius ${LIMITS.radius}; skin jerk ${LIMITS.jerkJoint} / ${LIMITS.jerkBone} mm; pop ${LIMITS.pop} mm/s; angle pop ${LIMITS.anglePop} rad/s (at ${SUB * 60} steps a second)`);
 for (const L of lines) {
   const ok = L.fails.length === 0;
   console.log(`${ok ? 'ok  ' : 'FAIL'} ${L.region.padEnd(31)} stretch ${f2(L.stretch)} (${f2(L.stretch99)})  squash ${f2(L.squash)} (${f2(L.squash99)})  ${L.joint ? `radius ${f2(L.radius)}` : '           '}  skin jerk ${L.jerk.toFixed(2).padStart(5)} mm  pop ${L.pop.toFixed(1).padStart(6)} mm/s${L.joint ? `  angle pop ${L.anglePop.toFixed(2).padStart(6)} rad/s` : ''}${ok ? '' : '   over: ' + L.fails.join(', ')}`);

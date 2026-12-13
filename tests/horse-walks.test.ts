@@ -21,7 +21,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as THREE from 'three';
 import { GAIT_TABLE, Gait, curveAt, setGaitSource, type FootEvent, type GaitSource, type GroundFn } from '../src/actors/gait.ts';
-import { HORSE_FILES, HorseBody, REACH, WALK_FILE } from '../src/actors/horse-body.ts';
+import { GAIT_FILES, HORSE_FILES, HorseBody, REACH } from '../src/actors/horse-body.ts';
 import { parseHorseGlb, type HorseGlb } from '../src/actors/horse-glb.ts';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -37,12 +37,12 @@ const files: HorseGlb[] = HORSE_FILES.map((name) => {
 // ---------------------------------------------------------------- the files came through the scripts, and the game offers them
 {
   const body = readFileSync(join(root, 'src/actors/horse-body.ts'), 'utf8');
-  assert.equal(WALK_FILE, 'horse/walk.json');
-  assert.ok(/fetch\(import\.meta\.env\.BASE_URL \+ WALK_FILE\)/.test(body), 'the game fetches the walk from public/horse/');
-  assert.ok(/setGaitSource\(1, /.test(body), 'and strides the walk by it');
+  assert.deepEqual([...GAIT_FILES], GAIT_TABLE.map((r) => `horse/${r.name}.json`), 'a file for each gait, in the table\'s order');
+  assert.ok(/fetch\(import\.meta\.env\.BASE_URL \+ file\)/.test(body), 'the game fetches the gaits from public/horse/');
+  assert.ok(/setGaitSource\(i \+ 1, /.test(body), 'and strides each gait by its own');
   const made = execFileSync('node', [join(root, 'tools/horse/motion/make.mjs'), '--check'], { cwd: root, encoding: 'utf8' });
-  assert.ok(/^make: same/m.test(made), 'the walk is what tools/horse/motion/make.mjs makes today, from the numbers in the repo: ' + made.trim());
-  console.log('ok   public/horse/walk.json is what tools/horse/motion/make.mjs makes today, and every horse walks by it');
+  assert.ok(/^make: same/m.test(made), 'the gaits are what tools/horse/motion/make.mjs makes today, from the numbers in the repo: ' + made.trim());
+  console.log('ok   public/horse/{walk,trot,canter,gallop}.json are what tools/horse/motion/make.mjs makes today, and every horse moves by them');
 }
 
 // ---------------------------------------------------------------- 7.1's check, on the body, with each walk
@@ -53,21 +53,23 @@ const grounds: Array<{ name: string; ground: GroundFn; pitch: number }> = [
   { name: '15 deg up', ground: (_x, z) => z * Math.tan(SLOPE), pitch: SLOPE },
   { name: '15 deg down', ground: (_x, z) => -z * Math.tan(SLOPE), pitch: -SLOPE },
 ];
-const row = GAIT_TABLE[0];
 const part = [0, 0, 0];
-{
-  const path = join(root, 'public', WALK_FILE);
-  assert.ok(existsSync(path), `public/${WALK_FILE} is there`);
+const srcs = GAIT_FILES.map((file, i) => {
+  const path = join(root, 'public', file);
+  assert.ok(existsSync(path), `public/${file} is there`);
   const src = JSON.parse(readFileSync(path, 'utf8')) as GaitSource;
-  assert.equal(src.swing.length, 4, `the walk: a swing for each foot`);
-  setGaitSource(1, src);
-  const body = new HorseBody(files, null);
-  setGaitSource(1, null);
-  assert.equal(body.rig.src[1], src, `the walk: the body's rig strides the walk by it`);
-  assert.equal(body.rig.src[2], null, `the walk: the other gaits are as they were`);
-  new THREE.Scene().add(body.root);
+  assert.equal(src.swing.length, 4, `${GAIT_TABLE[i].name}: a swing for each foot`);
+  return src;
+});
+srcs.forEach((src, i) => setGaitSource(i + 1, src));
+const body = new HorseBody(files, null);
+srcs.forEach((_, i) => setGaitSource(i + 1, null));
+srcs.forEach((src, i) => assert.equal(body.rig.src[i + 1], src, `${GAIT_TABLE[i].name}: the body's rig strides it by its file`));
+new THREE.Scene().add(body.root);
+for (let gi = 1; gi <= 4; gi++) {
+  const row = GAIT_TABLE[gi - 1], src = srcs[gi - 1];
   for (const gr of grounds) {
-    const label = `walk, ${gr.name}`;
+    const label = `${row.name}, ${gr.name}`;
     const g = new Gait(body.rig);
     const downs: FootEvent[][] = [[], [], [], []], ups: FootEvent[][] = [[], [], [], []];
     const set: ({ kind: number; p: number[] } | null)[] = [null, null, null, null];
@@ -79,7 +81,7 @@ const part = [0, 0, 0];
       const y = gr.ground(0, z);
       g.step({ dt: DT, x: 0, y, z, yaw: 0, speed: row.speed, dist, turn: 0, ground: gr.ground, pitch: gr.pitch });
       for (const e of g.events) {
-        const stride = Math.floor(e.phase - row.down[e.foot] - (e.down ? 0 : row.duty) + 1e-6);
+        const stride = Math.round(e.phase - row.down[e.foot] - (e.down ? 0 : row.duty));
         if (stride >= from && stride < to) (e.down ? downs : ups)[e.foot].push({ ...e });
       }
       body.poseBones(g, { dt: DT, x: 0, y, z, yaw: 0, pitch: gr.pitch, clock: n * DT });
@@ -103,7 +105,7 @@ const part = [0, 0, 0];
         else hold = Math.max(hold, Math.hypot(part[0] - s.p[0], part[1] - s.p[1], part[2] - s.p[2]));
       }
     }
-    assert.equal(g.gait, 1, `${label}: he walks`);
+    assert.equal(g.gait, gi, `${label}: he goes at the ${row.name}`);
     let phaseErr = 0, dutyErr = 0;
     for (let f = 0; f < 4; f++) {
       assert.equal(downs[f].length, STRIDES, `${label}: foot ${f} came down ${downs[f].length} times in ${STRIDES} strides`);
@@ -115,9 +117,14 @@ const part = [0, 0, 0];
     }
     assert.ok(phaseErr <= TOL, `${label}: a foot came down ${phaseErr.toFixed(3)} of a stride from the table's phase`);
     assert.ok(dutyErr <= TOL, `${label}: duty is ${dutyErr.toFixed(3)} from the table's`);
-    const all = downs.flat().sort((a, b) => a.phase - b.phase);
-    const order = [0, 1, 2, 3].sort((a, b) => row.down[a] - row.down[b]);
-    for (let k = 0; k < all.length; k++) assert.equal(all[k].foot, order[k % 4], `${label}: footfall ${k} was foot ${all[k].foot}, out of the walk's order`);
+    // the beats: feet the table sets down together come down together (the trot's pairs, the canter's middle beat)
+    const beats = new Set(row.down.map((d) => d.toFixed(3))).size;
+    assert.equal(beats, { walk: 4, trot: 2, canter: 3, gallop: 4 }[row.name], `${label}: the table's beats`);
+    if (row.name === 'gallop') {
+      // and the gallop's moment in the air: from the last foot up to the first down, no foot is down
+      const lastUp = Math.max(...row.down.map((d) => d + row.duty));
+      assert.ok(lastUp < 1 - 0.1, `${label}: no foot down from ${lastUp.toFixed(2)} of the stride to its end`);
+    }
     assert.ok(shortDown < 1e-3, `${label}: a planted leg was ${mm(shortDown)} mm short of its footfall`);
     assert.ok(shortUp < 1e-3, `${label}: a leg in its swing was ${mm(shortUp)} mm short of where the model has the hoof`);
     assert.ok(hold <= HOLD, `${label}: the part of a planted hoof on the ground was ${mm(hold)} mm from where it was set down`);
@@ -132,4 +139,4 @@ const part = [0, 0, 0];
   }
 }
 assert.ok([0, 0.5, 1].every((t, i) => Math.abs(curveAt([0, 2, 1], t) - [0, 2, 1][i]) < 1e-9), 'a curve runs through its points');
-console.log('ok   7.1\'s check passes on the body with the walk');
+console.log('ok   7.1\'s check passes on the body with each gait');

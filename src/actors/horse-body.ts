@@ -112,6 +112,12 @@ const ROLL_MM = 0.002;
 const ROLL_LAG = 0.015;
 /** How far short of straight (radians) a fore knee in the air stays, as it gives up its fold to reach. */
 const KNEE_SLACK = 0.1;
+/** How far short of its reach (share of it) a leg's long bones start to lengthen, softly, and are lengthened past it. */
+const STRETCH_EASE = 0.02;
+/** How far behind (seconds) a leg's joints in the air follow its solve. */
+const AIR_LAG = 0.012;
+/** How far through its swing (of 1) a leg's joints start to come back to the solve's own, to be its own by landing. */
+const AIR_LET_GO = 0.9;
 /** And a fore hoof on the ground, whose roll behind its leg's need would lengthen the leg: less behind. */
 const ROLL_LAG_FORE = 0.008;
 
@@ -631,6 +637,7 @@ export class HorseBody {
       this.rollSet[f] = true;
       this.rollLag = planted && !L.hind ? ROLL_LAG_FORE : ROLL_LAG;
       this.easeW = 1 - sstep5(0, LIFT_LET_GO, F.u);
+      this.airW = planted || F.free || fold > 0 ? 0 : 1 - sstep5(AIR_LET_GO, 1, F.u);
       this.short[f] = this.solve(L, _v.x, _v.y, _v.z, th, planted, fold > 0 ? Math.max(lifted, 0.3 * fold) : lifted, want);
       this.liftHold = 0;
       this.easeLeg = -1;
@@ -870,25 +877,31 @@ export class HorseBody {
       over = reachGap(roll);
     }
     let short = 0;
-    if (!L.hind && !planted && d - b > Math.abs(r - n)) {
-      // in the air and near the end of its reach: the knee folds no more than lets the hoof reach (and comes to that
-      // softly, not at a corner)
-      // (never quite straight: a knee coming to straight turns ever faster, and the leg lengthens instead)
-      const need = knee0 + KNEE_SLACK + Math.acos(clamp((Math.min(r + n, d - b) ** 2 - r * r - n * n) / (2 * r * n), -1, 1));
-      const gap = Math.abs(fold - need), w = 0.04;
-      const f2 = Math.min(fold, need) - (gap < w ? (w - gap) ** 2 / (4 * w) : 0);
-      if (f2 !== fold) {
-        fold = f2;
-        two = strut(fold);
+    if (!L.hind && !planted) {
+      // in the air and near the end of its reach: the knee folds no more than lets the hoof reach, and never quite
+      // to straight (a knee coming to straight turns ever faster, and the leg lengthens instead). Taken as lengths,
+      // softly (over a few centimetres, which a quick gait's hoof crosses in a few thousandths of a second): the
+      // forearm and cannon reach at least as far as the hoof needs, up to their longest
+      // (reach enough that the long bones need not lengthen: short of the leg's reach by more than their soft start)
+      const need = d / (reachK * (1 - 2 * STRETCH_EASE)) - b, longest = strut(knee0 + KNEE_SLACK), w = 0.05;
+      let want2 = (two + need + Math.sqrt((two - need) ** 2 + w * w) - w) / 2;
+      if (want2 > longest - w) want2 = longest - w + w * Math.tanh((want2 - longest + w) / w);
+      if (want2 > two) {
+        two = want2;
+        fold = knee0 + Math.acos(clamp((two * two - r * r - n * n) / (2 * r * n), -1, 1));
       }
     }
     // turn, glide and roll are spent: the long bones lengthen, to a limit; past it the leg is short. The lengthening
-    // starts softly a little before the leg is straight (k ends up past what it needs, never short of it)
+    // starts softly a little before the leg is straight (k ends up past what it needs, never short of it), and so
+    // softly that the joints' pace and its change both run on smoothly into it: the share of its reach the leg takes
+    // is x until near 1, then 1, joined by a curve whose bend comes and goes gradually (2v³ - v⁴, v across the join)
     let k = 1;
     const most = reachK * (one + two);
-    const e = d / most - 1, ew = 0.01;
-    if (e > -ew) {
-      k = Math.min(REACH.stretch, e >= ew ? 1 + e : 1 + (e + ew) ** 2 / (4 * ew));
+    const x = d / most, ew = STRETCH_EASE;
+    if (x > 1 - ew) {
+      const v = Math.min(1, (x - 1 + ew) / (2 * ew));
+      const took = v >= 1 ? 1 : x - ew * (2 * v ** 3 - v ** 4);
+      k = Math.min(REACH.stretch, x / took);
       one *= k;
       two *= k;
       if (d > one + two) {
@@ -936,6 +949,27 @@ export class HorseBody {
       const e = this.easeLeg * NA, t = this.liftT[this.easeLeg];
       for (let j = 0; j < NA; j++) A[j] = lerp(A[j], this.liftA[e + j] + this.liftV[e + j] * t, this.easeW);
     }
+    {
+      // in the air the leg's joints follow what the solve asks as sprung weights do, a hundredth of a second or so
+      // behind: wherever the solve meets a limit (a leg near straight, a hoof at the end of its roll) they come round
+      // it without a jolt. On the ground they are the solve's own, and they come back to it before the hoof lands.
+      const li = this.legs.indexOf(L), o = li * NA, t = this.solveDt;
+      // (they follow its pace as well as its place: a joint the solve turns steadily, they turn with it exactly)
+      for (let j = 0; j < NA; j++) {
+        const x0 = this.airX[o + j], v0 = this.airV[o + j], a = A[j], aP = this.airT[o + j];
+        const va = t > 0 && !this.rollHold ? (a - aP) / t : 0;
+        this.airT[o + j] = a;
+        if (this.airW <= 0 || t <= 0 || this.rollHold) {
+          this.airV[o + j] = va;
+          this.airX[o + j] = a;
+        } else {
+          const w = 1 / AIR_LAG, ex = Math.exp(-w * t), e0 = x0 - aP, ev0 = v0 - va, c = ev0 + w * e0;
+          this.airX[o + j] = a + (e0 + c * t) * ex;
+          this.airV[o + j] = va + (ev0 - w * c * t) * ex;
+          A[j] = lerp(a, this.airX[o + j], this.airW);
+        }
+      }
+    }
 
     const bn = L.bones;
     const top = B[bn[0]];
@@ -973,6 +1007,11 @@ export class HorseBody {
   private rollHold = true;
   private rollLag = 0;
   private rollSet = [false, false, false, false];
+  /** each leg's joints (the solve's eight) as they follow it in the air, their pace, and how much of them is shown */
+  private airX = new Float32Array(4 * NA);
+  private airV = new Float32Array(4 * NA);
+  private airT = new Float32Array(4 * NA);
+  private airW = 0;
   /** each leg's joint angles, glide, lengthening and splay (solve's eight) the last two poses, and the time between them */
   private lastA = new Float32Array(4 * NA);
   private prevA = new Float32Array(4 * NA);
@@ -1320,20 +1359,26 @@ export function loadHorseFiles(): Promise<HorseGlb[]> {
       if (!res.ok) throw new Error('no horse body ' + name + ' (' + res.status + ')');
       return parseHorseGlb(await res.arrayBuffer());
     }),
-    loadWalkSource(),
+    loadGaitSources(),
   ]).then((all) => useHorseFiles(all.slice(0, HORSE_FILES.length) as HorseGlb[]));
   return _files;
 }
 
 /**
- * The walk (order 2.8): the free motion library's stride (route C, chosen; tools/horse/motion/), fitted to the gait
- * table and written to public/horse/walk.json. Every horse walks by it.
+ * The gaits (order 2.8): the free motion library's strides (route C, chosen; tools/horse/motion/), fitted to the
+ * gait table and written to public/horse/: the walk, trot, canter and gallop, in the gait table's order. Every horse
+ * moves by them.
  */
-export const WALK_FILE = 'horse/walk.json';
-async function loadWalkSource(): Promise<void> {
-  const res = await fetch(import.meta.env.BASE_URL + WALK_FILE);
-  if (!res.ok) throw new Error('no walk (' + res.status + ')');
-  setGaitSource(1, (await res.json()) as GaitSource);
+export const GAIT_FILES = ['horse/walk.json', 'horse/trot.json', 'horse/canter.json', 'horse/gallop.json'] as const;
+export const WALK_FILE = GAIT_FILES[0];
+async function loadGaitSources(): Promise<void> {
+  await Promise.all(
+    GAIT_FILES.map(async (file, i) => {
+      const res = await fetch(import.meta.env.BASE_URL + file);
+      if (!res.ok) throw new Error('no ' + file + ' (' + res.status + ')');
+      setGaitSource(i + 1, (await res.json()) as GaitSource);
+    }),
+  );
 }
 /** Hand the game the body's levels, already read (a test reads them from disk). */
 export function useHorseFiles(files: HorseGlb[]): HorseGlb[] {
