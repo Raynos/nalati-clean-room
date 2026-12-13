@@ -2708,3 +2708,40 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
   alike. With it a face has more contrast and holds, but an ear seen
   past the cheek at 1 m goes near black: occlusion from depth, which
   is the post stack's to tune, not the figure's shader.
+
+- 2026-12-13 · order 4.7 · The screens, one Brass layout each (1558785,
+  8bd5c18, b11441b; boards docs/look/screen/all/board-{p,l,d}.jpg).
+  - Brass skins Menus' own panels (src/ui/screen/panels.ts): a frame
+    with ram's-horn corners, brass caps titles, diamonds for toggles.
+    The stances and the burst and ease buttons stay where Brass put
+    them.
+  - The journal has two tabs, Tales and Lessons. A verb is written in
+    Lessons the first time it is used (flag verb:<id>; 17 lessons in
+    src/game/data/lessons.ts), with how to do it on phone, keys, pad.
+  - A tap on the map sets a pin; a tap near it takes it up. The pin is
+    a brass post in the world, on the minimap and the map; it is saved,
+    and taken up when the rider comes within 6 m.
+  - The rider and horse sheet opens on K or the menu's Rider button:
+    level, stats, gear; the horse's wind, gaits and tack.
+  - A side job or a bounty is offered and paid on its own card; a tale
+    keeps the old banner.
+  - The held badge (Q, Y) is a weapon wheel of every weapon carried; the
+    lit one goes round, a tapped slice wins, letting go takes it. A tap
+    still turns the stance; with one weapon the hold swaps as before.
+  - Chat: a rider's answer to a gesture is said in it. A desktop keeps
+    six lines; a phone shows the newest.
+  - A phone has a small minimap at camp and on foot, gone on an open
+    ride (the quiet rule).
+  - 102 items, 102 icons drawn in code (src/ui/item-icons.ts); a test
+    keeps two from being alike to the eye.
+  - The replay (tools/screen/all.mjs) opens, uses and closes each of 25
+    screens on each of p, l and d: 75 of 75. A8, A9, A10 pass on it.
+  - Not reached: the phone's chat line and the job card share the top
+    left with the feed and the discovery banner, and can overlap them.
+- 2026-12-13 · The yellow lumps in the camp's fold (f0a6aea, e841a97).
+  - They were three V1 straw balls inside the corral by the gate, which
+    the flock grazed into. They are three haystacks outside the ring on
+    the east now.
+  - A grazing sheep inside the bodies' range is never V1's block: she
+    has a body or is not drawn. The desktop has 18 bodies, the camp's
+    flock. The body is fetched as the rider moves off; boards wait.
