@@ -137,6 +137,11 @@ function limb(upper: THREE.Bone, lower: THREE.Bone, end: THREE.Bone, target: THR
 
 /** How far a rider standing in the stirrups carries his hands from where a seated hand holds its rein, m. */
 export const STAND_HANDS = { up: 0.13, ahead: 0.1 };
+/**
+ * The forward seat at speed: it comes in between these gait numbers (3.2 is about 10 m/s), the seat lifted `rise`
+ * and carried `ahead` (m, the hips bone's own), the trunk forward `lean` rad over spine and chest (24 degrees, of which the saddle's own tilt and the hips take back some).
+ */
+export const FORWARD_SEAT = { from: 3.2, full: 3.8, rise: 0.05, ahead: 0.03, lean: 0.42 };
 /** The fist's middle from the wrist, in the hand's own frame (V1's grip, humanoid.ts), for a body of scale 1. */
 const GRIP = new THREE.Vector3(0, -0.075, 0.012);
 const POLE_KNEE = new THREE.Vector3(0, 0, 1);
@@ -358,6 +363,17 @@ export class Figure extends SkinBody {
       B[BONE.hips].rotation.x += stand * 0.2;
       B[BONE.spine].rotation.x += stand * 0.16;
       B[BONE.head].rotation.x -= stand * 0.3;
+      // the forward seat (the gaits board: he sat bolt upright at the gallop): from about 10 m/s (gait 3.2) he comes
+      // up off the seat a hand and carries his trunk forward over the withers, FORWARD_SEAT.lean at the gallop, his
+      // head held up out of it to look ahead (standing in the stirrups takes its place)
+      const fwd = sstep(FORWARD_SEAT.from, FORWARD_SEAT.full, mount.gait) * (1 - stand);
+      if (fwd > 0) {
+        hips.position.y += fwd * FORWARD_SEAT.rise;
+        hips.position.z += fwd * FORWARD_SEAT.ahead;
+        B[BONE.spine].rotation.x += fwd * FORWARD_SEAT.lean * 0.6;
+        B[BONE.chest].rotation.x += fwd * FORWARD_SEAT.lean * 0.4;
+        B[BONE.head].rotation.x -= fwd * FORWARD_SEAT.lean * 0.8;
+      }
     }
     this.root.updateMatrixWorld(true);
     this.short = 0;

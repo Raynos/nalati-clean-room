@@ -30,7 +30,7 @@ import * as THREE from 'three';
 import { BeastBody, BOAR, DEER, IBEX, LEOPARD, SHEEP, WOLF } from '../src/actors/beast-body.ts';
 import { GAIT_TABLE, Gait } from '../src/actors/gait.ts';
 import { HorseBody } from '../src/actors/horse-body.ts';
-import { Figure, STAND_HANDS, type Mount } from '../src/actors/figure.ts';
+import { FORWARD_SEAT, Figure, STAND_HANDS, type Mount } from '../src/actors/figure.ts';
 import { BONE, BONE_COUNT, REST } from '../src/actors/humanoid.ts';
 import { BODY_OF } from '../src/play/people.ts';
 import { parseBody, type BodyFile } from '../src/actors/skin-body.ts';
@@ -250,7 +250,8 @@ for (const name of ['rider', 'marat', 'far-rider'] as const) {
     assert.ok(reach < 0.01, `${name}: his boots and hands reach the horse's irons and reins (${(reach * 100).toFixed(1)} cm short at the worst)`);
     assert.ok(boots < 0.04, `${name}: each boot is on its iron's tread (${(boots * 100).toFixed(1)} cm off at the worst)`);
     assert.ok(fists < 0.03, `${name}: each fist is within 3 cm of its rein's end (${(fists * 1000).toFixed(1)} mm)`);
-    assert.ok(sitLow > 0.06 && sitHigh < 0.2, `${name}: seated, his hips ride ${(sitLow * 100).toFixed(0)} to ${(sitHigh * 100).toFixed(0)} cm over the saddle's top`);
+    // (the forward seat at the gallop lifts him off the seat by FORWARD_SEAT.rise: a half seat, still seated)
+    assert.ok(sitLow > 0.06 && sitHigh < 0.2 + FORWARD_SEAT.rise, `${name}: seated, his hips ride ${(sitLow * 100).toFixed(0)} to ${(sitHigh * 100).toFixed(0)} cm over the saddle's top`);
     assert.ok(lift > 0.08, `${name}: standing in the irons at a trot lifts his seat (${(lift * 100).toFixed(0)} cm)`);
     console.log(`ok   ${name} on the horse's own saddle, at a stand and at every gait, seated and standing: boots on the treads (${(boots * 100).toFixed(1)} cm), fists on the reins' ends (${(fists * 1000).toFixed(1)} mm), nothing short (${(reach * 100).toFixed(1)} cm); his hips ${(sitLow * 100).toFixed(0)} to ${(sitHigh * 100).toFixed(0)} cm over the saddle, ${(lift * 100).toFixed(0)} cm more standing at a trot`);
   }

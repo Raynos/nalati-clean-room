@@ -59,16 +59,19 @@ const about = (what) => `${what} (order 2.8: the free motion library, fitted to 
 const between = (a, b) => a.map((w, j) => Object.fromEntries(Object.keys(w).map((k) => [k, w[k].map((v, i) => (v + b[j][k][i]) / 2)])));
 
 const files = {};
+// The quick gaits' trunk (`low`, m under its height at rest): the canter 0.06, the gallop 0.12. They were 0.28 and
+// 0.2, and he ran crouched (the gaits board, docs/look/horse/gaits.jpg). The gallop goes no higher than 0.12: above
+// it a hind leg just off the ground on a 15 degree slope falls short of its hoof (tests/horse-walks.test.ts).
 {
   const f = fit(walk, { down: row('walk').down, pitch: 1 / 3 });
   files.walk = gaitText(about("The walk: the library's walk"), f.trunk, f.swing);
 }
 {
-  const f = fit(gallop, { down: row('gallop').down, map: MIRROR, stride: row('gallop').stride, duty: row('gallop').duty, blur: BLUR, hockMax: HOCK, land: QUICK_LAND, low: 0.2, lift: QUICK_LIFT, quintic: true });
+  const f = fit(gallop, { down: row('gallop').down, map: MIRROR, stride: row('gallop').stride, duty: row('gallop').duty, blur: BLUR, hockMax: HOCK, land: QUICK_LAND, low: 0.12, lift: QUICK_LIFT, quintic: true });
   files.gallop = gaitText(about("The gallop: the library's gallop, on the right lead"), f.trunk, f.swing);
 }
 {
-  const f = fit(gallop, { down: row('canter').down, map: MIRROR, pitch: 0.4, bounce: 0.6, stride: row('canter').stride, duty: row('canter').duty, blur: BLUR, hockMax: HOCK, land: QUICK_LAND, low: 0.28, lift: QUICK_LIFT, quintic: true });
+  const f = fit(gallop, { down: row('canter').down, map: MIRROR, pitch: 0.4, bounce: 0.6, stride: row('canter').stride, duty: row('canter').duty, blur: BLUR, hockMax: HOCK, land: QUICK_LAND, low: 0.06, lift: QUICK_LIFT, quintic: true });
   files.canter = gaitText(about("The canter: the library's gallop on the canter's three beats, on the right lead"), f.trunk, f.swing);
 }
 {
