@@ -652,7 +652,7 @@ export class Game {
     this.maresView = new MaresView(engine, (x, z) => world.ground(x, z));
     engine.scene.add(this.maresView.group);
     // the gold's chapters (stage 8): their beats, said and staged (endgame-job.ts)
-    this.endgame = new EndgameJob({ logic: this.logic, bus: this.bus, hud: this.hud, audio, sky: world.sky, enc: this.combat.enc, cast: () => this.cast });
+    this.endgame = new EndgameJob({ logic: this.logic, bus: this.bus, hud: this.hud, audio, sky: world.sky, enc: this.combat.enc, cast: () => this.cast, engine, ground: (x, z) => world.ground(x, z) });
     // your name and your yurt (order 5.8): a chapter's end may give a name, and the mares home raise the yurt
     this.bus.on('quest:done', (e) => {
       const n = giveName(this.logic, e.quest.id);

@@ -27,9 +27,8 @@ export const FIRSTS: readonly First[] = [
   // order 5.10a: the three that change his mind (horse-mind.ts Learned)
   { id: 'dead', quest: 'mq_riders', step: 2, words: 'He stands when the dead ride past. He stood on the ridge while the Host went by.' },
   { id: 'thunder', quest: 'mq_storm', step: 2, words: 'He no longer shies at thunder. He carried you in under the storm.' },
-  // chapter 14, The Empty Meadow, is not built yet: the order that builds it gives it this quest id, and sets
-  // first:herd at the step where the herd is turned from the mound
-  { id: 'herd', quest: 'ch14_meadow', step: 2, words: 'He chose you over the herd. It ran for the mound, and he stayed.' },
+  // chapter 14, The Empty Meadow (order 8.2): at the mound's door he stops, looks at the herd, and comes back
+  { id: 'herd', quest: 'ch14_meadow', step: 3, words: 'He chose you over the herd. It ran for the mound, and he stayed.' },
 ];
 
 /** Whether he has learned a first: its flag, or (a save from before the flag) his chapter past that step. */

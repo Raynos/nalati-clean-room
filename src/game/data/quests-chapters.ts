@@ -107,7 +107,53 @@ export const CHAPTER_13: QuestDef = {
       ],
     },
   ],
-  reward: { xp: 3800, tenge: 240 },
+  // xp kept low until order 8.8 lifts the cap to 20 (level 15 must come in the barrow or at the Khan until then)
+  reward: { xp: 1600, tenge: 240 },
+};
+
+/** Chapter 14's id (src/play/meadow.ts; play/firsts.ts gives it his first, `herd`). */
+export const MEADOW_QUEST = 'ch14_meadow';
+
+/**
+ * Chapter 14, "The Empty Meadow" (order 8.2; V2-BUILD 10). It follows chapter 13 and has no giver: its first step
+ * waits for the night, when a horn sounds from the Sky Meadow. Level 13 until order 8.8 sets the final 17.
+ */
+export const CHAPTER_14: QuestDef = {
+  id: MEADOW_QUEST, title: 'The Empty Meadow', kind: 'main', level: 13, requires: [GOLD_QUEST],
+  summary: 'The dead ride bone, and bone cannot go out under the sun. To leave at dawn the Forty need living horses.',
+  intro: [
+    { who: 'horsemaster', text: 'The dead cannot ride out under the sun on bone. They will want horses with blood in them.' },
+    { who: 'horsemaster', text: 'If a horn goes on the Sky Meadow tonight, do not wait for me to tell you whose herd it is.' },
+  ],
+  steps: [
+    {
+      text: 'Night on the Sky Meadow', objectives: [{ type: 'flag', flag: 'meadow:horn', text: 'Wait for nightfall' }], marker: 'herd_range',
+      outro: [{ who: 'horsemaster', text: 'The horn! The Host is on the Running Ground. They are driving the wild herd for the Golden Mound.' }],
+    },
+    {
+      text: 'Ride up to the Running Ground with every rider in the valley', objectives: [{ type: 'flag', flag: 'meadow:up', text: 'At the herd' }], marker: 'herd_range',
+      outro: [{ who: 'horsemaster', text: 'Every rider takes a flank. Turn the mares and the foals. The stallions will not turn for anyone.' }],
+    },
+    {
+      // the drive (src/play/meadow.ts): at three places, six in ten of the mares and foals turned by the third
+      text: 'Turn the mares and foals from the mound, at three places on the way',
+      objectives: [{ type: 'flag', flag: 'meadow:turned', text: 'Six in ten turned' }], marker: 'herd_range',
+    },
+    {
+      // his first (play/firsts.ts 'herd'): at the door he chooses you over the herd
+      text: 'At the Golden Mound', objectives: [{ type: 'flag', flag: 'meadow:stays', text: 'At the door' }], marker: 'great_mound',
+      setOnDone: ['first:herd'],
+      outro: [{ who: 'player', text: 'He stopped at the door with the stallions going under past him. He looked at them, and came back to me.' }],
+    },
+    {
+      text: 'Tell Sarybai what went under the mound', objectives: [{ type: 'talk', npc: 'elder' }],
+      outro: [
+        { who: 'elder', text: 'Under the mound. Then they are alive until sunrise, and he rides out on them at dawn.' },
+        { who: 'elder', text: 'So you go down tonight, and meet him before his riders are mounted.' },
+      ],
+    },
+  ],
+  reward: { xp: 1200, tenge: 260 },
 };
 
 /** Chapters put into the chain after saves were made past them: each follows `after`, and a save already past it is
@@ -119,6 +165,8 @@ export const CHAIN_INSERTS: ReadonlyArray<{ quest: string; after: string; clean:
   },
   // order 8.1: chapter 13 after chapter 12; a save past it has the gold laid down and the riders in red with the valley
   { quest: GOLD_QUEST, after: 'mq_storm', clean: ['gold:camp', 'gold:parley', 'gold:carried', 'gold:wave1', 'gold:wave2', 'gold:wave3', 'gold:lights', 'red:valley'] },
+  // order 8.2: chapter 14 after chapter 13; a save past it has the herd turned and his first
+  { quest: MEADOW_QUEST, after: GOLD_QUEST, clean: ['meadow:horn', 'meadow:up', 'meadow:turned', 'meadow:stays', 'first:herd'] },
 ];
 
 /** Bounties retired from the board (order 6.5: Karabas lives). A save that holds one is paid for it and has it closed. */

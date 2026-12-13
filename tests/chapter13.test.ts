@@ -160,7 +160,7 @@ test('the bot plays its beats: the ride, the parley, the gold carried, the door 
   assert.ok(L.hasFlag('red:valley'));
   assert.equal(G.beat, 'done');
   assert.ok(!G.sarybai.shown && !G.karabas.shown);
-  assert.equal(L.questState('mq_barrow'), 'active', 'the barrow is next');
+  assert.equal(L.questState(main[main.indexOf(GOLD_QUEST) + 1]), 'active', 'the next chapter is taken up');
   return `${t.toFixed(0)} s of riding; events ${events.join(' ')}`;
 });
 

@@ -588,6 +588,12 @@ test('full playthrough: arrival to the Sleeper in Gold', () => {
   done('ch13_gold');
   assert.equal(L.count('trophy_raider_bek'), 1, 'his brand handed over at the parley');
 
+  // chapter 14, The Empty Meadow (order 8.2; src/play/meadow.ts plays its drive): the horn, the herd, the door
+  for (const f of ['horn', 'up', 'turned', 'stays']) L.setFlag('meadow:' + f);
+  assert.ok(L.hasFlag('first:herd'), 'his first: he chooses you');
+  talk(r, 'elder');
+  done('ch14_meadow');
+
   // 10. The Barrow of the Forty
   enter(r, 'barrow_door');
   r.world.mounted = false;

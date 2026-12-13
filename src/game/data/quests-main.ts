@@ -355,7 +355,7 @@ export const MAIN_QUESTS: QuestDef[] = [
     reward: { xp: 3400, tenge: 220, items: [{ item: 'storm_heart' }, { item: 'draught', count: 2 }] },
   },
   {
-    id: 'mq_barrow', title: 'The Barrow of the Forty', kind: 'main', level: 13, giver: 'elder', requires: ['ch13_gold'],
+    id: 'mq_barrow', title: 'The Barrow of the Forty', kind: 'main', level: 13, giver: 'elder', requires: ['ch14_meadow'],
     summary: 'Open the Barrow of the Forty with the Seal of the Watchers and take the Golden Key from its guardian.',
     intro: [
       { who: 'elder', text: 'Take kumis, take a torch, and take your courage. Your eagle cannot follow you under the earth.' },
