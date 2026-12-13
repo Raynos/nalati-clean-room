@@ -1258,6 +1258,11 @@ export class Game {
       this.prompt.icon = 'talk';
       this.prompt.text = this.endgame.actHere({ x: player.pos.x, z: player.pos.z, speed: 0, mounted: player.mounted }) ?? '';
       hs.prompt = this.prompt;
+    } else if (!sporting && this.mares.actHere({ x: player.pos.x, z: player.pos.z, speed: 0, mounted: player.mounted })) {
+      // chapter 7 (order 3.6): cut a tied mare loose, search Karabas's tent; on a phone the prompt is the only button
+      this.prompt.icon = 'interact';
+      this.prompt.text = this.mares.actHere({ x: player.pos.x, z: player.pos.z, speed: 0, mounted: player.mounted }) ?? '';
+      hs.prompt = this.prompt;
     } else if (this.riding.canLeap && !player.mounted) {
       this.prompt.icon = 'horse';
       this.prompt.text = 'Swing up onto ' + (STALLIONS[this.riding.stallion.coat]?.word ?? 'the stallion');

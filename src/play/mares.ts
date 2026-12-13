@@ -76,6 +76,8 @@ export const MARES_TUNE = {
   followR: 16,
   followGap: 3,
   followMax: 8,
+  /** loose mares keep this far apart, m (a horse's length): following one rider they would close on one spot */
+  apart: 2.4,
   /** Karabas goes at this share of his strength */
   half: 0.5,
 };
@@ -367,6 +369,21 @@ export class Mares {
         m.yaw = Math.atan2(r.x - m.x, r.z - m.z);
         m.speed = step / dt;
       } else m.speed = 0;
+    }
+    // a horse's length apart, each pair pushed off evenly
+    const loose = this.mares.filter((m) => m.state === 'loose');
+    for (let i = 0; i < loose.length; i++) {
+      for (let j = i + 1; j < loose.length; j++) {
+        const a = loose[i], b = loose[j];
+        const dx = b.x - a.x, dz = b.z - a.z, d = Math.hypot(dx, dz);
+        if (d >= T.apart) continue;
+        const ux = d > 1e-4 ? dx / d : Math.cos(i + j * 2.4), uz = d > 1e-4 ? dz / d : Math.sin(i + j * 2.4);
+        const push = (T.apart - d) / 2;
+        a.x -= ux * push;
+        a.z -= uz * push;
+        b.x += ux * push;
+        b.z += uz * push;
+      }
     }
   }
 }
