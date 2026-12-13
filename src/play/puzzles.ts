@@ -107,6 +107,37 @@ function holedStoneGeometry(): THREE.BufferGeometry {
   return b.build();
 }
 
+/** The stair mouth the grille bars: the hall of the Forty's east door (dungeon-plan.ts d_hall_e), 3 m wide and 3.5 tall. */
+const GRILLE = { x: 145.8, y: -7, z: 44, w: 3, h: 3.5 };
+
+/**
+ * The grille (8.3): bronze, gone green in its hollows. Upright bars a hand apart ending in spear points at the foot,
+ * three flat bands across them, and on the middle band the Forty's mark, a ring with a bar through it, three times.
+ * It stands in the y-z plane, its foot at the origin.
+ */
+function grilleGeometry(): THREE.BufferGeometry {
+  const b = new MeshBuilder();
+  const bronze = (p: THREE.Vector3, _n: THREE.Vector3, out: THREE.Color): void => {
+    const k = 0.5 + 0.5 * Math.sin(p.y * 7.3 + p.z * 11.1) * Math.sin(p.z * 5.7 - p.y * 3.1);
+    out.set(0x8a6230).lerp(_patina, k * k * 0.55);
+  };
+  const W = GRILLE.w, H = GRILLE.h;
+  for (let i = 0; i < 11; i++) {
+    const z = -W / 2 + 0.15 + (i * (W - 0.3)) / 10;
+    b.push().translate(0, H / 2 + 0.1, z).add(new THREE.CylinderGeometry(0.032, 0.032, H - 0.2, 6, 1), bronze).pop();
+    b.push().translate(0, 0.1, z).rotate(Math.PI, 0, 0).add(new THREE.ConeGeometry(0.05, 0.2, 6), bronze).pop();
+  }
+  for (const y of [0.55, H / 2, H - 0.3]) b.push().translate(0, y, 0).scale(0.05, y === H / 2 ? 0.5 : 0.12, W).add(new THREE.BoxGeometry(1, 1, 1), bronze).pop();
+  for (const z of [-0.95, 0, 0.95]) {
+    for (const s of [-1, 1]) {
+      b.push().translate(s * 0.032, H / 2, z).rotate(0, 0, Math.PI / 2).add(new THREE.TorusGeometry(0.16, 0.028, 5, 18).rotateX(Math.PI / 2), col(0xb08a48)).pop();
+      b.push().translate(s * 0.036, H / 2, z).scale(0.02, 0.05, 0.44).add(new THREE.BoxGeometry(1, 1, 1), col(0xb08a48)).pop();
+    }
+  }
+  return b.build();
+}
+const _patina = new THREE.Color(0x4a7a66);
+
 /** A stone of the ossuary (6.1a): a squared block to be pushed, a sunk panel cut in each side and the Forty's ring on its top. */
 function pushStoneGeometry(): THREE.BufferGeometry {
   const b = new MeshBuilder();
@@ -139,6 +170,9 @@ export class PuzzleRoom {
   private shadows: THREE.Mesh[] = [];
   private basin: THREE.Mesh | null = null;
   private stones: THREE.Mesh[] = [];
+  /** the grille across the chasm stair's mouth (8.3), and how far it has ground up into the roof (0..1) */
+  private grille: THREE.Mesh | null = null;
+  private grilleUp = 0;
   private saveT = 0;
 
   constructor(player: Player, all: Puzzles, game: PuzzleGame, scene: THREE.Object3D | null = null) {
@@ -202,6 +236,7 @@ export class PuzzleRoom {
     A.circle.update(this.game.hour());
     A.crags.update(dt, this.game.wind());
     A.veil.update(dt);
+    this.grilleUp += ((A.barrow.solved ? 1 : 0) - this.grilleUp) * Math.min(1, dt * 0.6);
     for (const id of IDS) {
       const p = A[id];
       const pr = PRIZES[id];
@@ -282,6 +317,11 @@ export class PuzzleRoom {
       const p = B.cellAt(c, r);
       this.add(new THREE.BoxGeometry(1.3, 0.2, 1.3), DARK, p.x, p.y + 0.1, p.z);
     }
+    // the grille across the chasm stair at the hall's east end, down until the ossuary's stones are set
+    this.grille = new THREE.Mesh(grilleGeometry(), this.material);
+    this.grille.position.set(GRILLE.x, GRILLE.y, GRILLE.z);
+    this.grilleUp = B.solved ? 1 : 0;
+    this.group.add(this.grille);
     B.stones.forEach(() => {
       const m = new THREE.Mesh(pushStoneGeometry(), this.material);
       this.group.add(m);
@@ -291,6 +331,12 @@ export class PuzzleRoom {
 
   private draw(): void {
     const A = this.all;
+    if (this.grille) {
+      // (it grinds up in jerks, as a thing hauled on a chain does, and is gone into the roof at the top)
+      const u = this.grilleUp, jerk = u > 0.01 && u < 0.99 ? Math.sin(u * 60) * 0.012 : 0;
+      this.grille.position.y = GRILLE.y + u * (GRILLE.h + 0.2) + jerk;
+      this.grille.visible = u < 0.995;
+    }
     const hour = this.game.hour();
     const s = sunAt(hour);
     A.circle.watchers.forEach((w, i) => {

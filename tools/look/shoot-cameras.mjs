@@ -282,6 +282,13 @@ const ITEMS = `(() => {
         m.setDrive();
         await M.secs(st.meadowWait || 3);
       }
+      // (stage.room: the rider taken into a room under the ground, 8.3: {room, x, y, z, yaw}; the camera's heights
+      // are then the room's own, so leave stage.ground off. stage.barrowOpen: the ossuary's puzzle solved)
+      if (st.room) {
+        A.g.travel({ x: st.room.x, y: st.room.y, z: st.room.z, yaw: st.room.yaw || 0, room: st.room.room });
+        if (st.barrowOpen !== undefined) A.g.puzzles.all.barrow.solved = !!st.barrowOpen;
+        await M.secs(st.roomWait || 3);
+      }
       // (stage.bow: the first-person hands held up for the frame, 4.5: {cls: 'bow' | 'javelin', draw: 0..1, held: s})
       if (st.bow) {
         const v = A.g.view, u = v.update.bind(v), t0 = performance.now();
