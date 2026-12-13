@@ -501,6 +501,15 @@ def antlers(mk):
     return out
 
 
+def beard(mk):
+    """A goat's beard (BEARD: one run of (place, radius) down his middle): a dark tuft on the jaw's bone."""
+    spec = getattr(A, 'BEARD', None)
+    if not spec:
+        return []
+    tv, tf = tube(spec['run'])
+    return [mk.obj('Beard', [tuple(v) for v in tv], [tuple(f) for f in tf], np.tile(np.array(spec['colour'], dtype=float), (len(tv), 1)), 'jaw')]
+
+
 # ---------------------------------------------------------------- fur
 # a lock this long or longer is the full, shaggy lock; one half as long lies as close hair (a card's own mask says which)
 SHAGGY = 0.052
@@ -618,6 +627,6 @@ def build(body, X, W, level='near'):
     mk = Maker(body, X, W)
     made = eyes(mk) + nose(mk) + jaw(mk)
     t = tail(mk)
-    made += t + claws(mk) + antlers(mk)
+    made += t + claws(mk) + beard(mk) + antlers(mk)
     made += fur(mk, t[0], level)
     return made

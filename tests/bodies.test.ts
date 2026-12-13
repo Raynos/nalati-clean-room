@@ -27,7 +27,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as THREE from 'three';
-import { BeastBody, BOAR, DEER, LEOPARD, SHEEP, WOLF } from '../src/actors/beast-body.ts';
+import { BeastBody, BOAR, DEER, IBEX, LEOPARD, SHEEP, WOLF } from '../src/actors/beast-body.ts';
 import { GAIT_TABLE, Gait } from '../src/actors/gait.ts';
 import { HorseBody } from '../src/actors/horse-body.ts';
 import { Figure, STAND_HANDS, type Mount } from '../src/actors/figure.ts';
@@ -63,7 +63,7 @@ const finite = (body: { bones: THREE.Bone[] }, what: string): void => {
 const dt = 1 / 60;
 
 // ---- the sheep, the wolf and the boar
-for (const [name, kind, speeds] of [['sheep', SHEEP, [0, 0.9, 5]], ['wolf', WOLF, [0, 1.3, 8]], ['boar', BOAR, [0, 1.2, 7]], ['leopard', LEOPARD, [0, 1.3, 8.6]], ['deer', DEER, [0, 1.3, 10.5]]] as const) {
+for (const [name, kind, speeds] of [['sheep', SHEEP, [0, 0.9, 5]], ['wolf', WOLF, [0, 1.3, 8]], ['boar', BOAR, [0, 1.2, 7]], ['leopard', LEOPARD, [0, 1.3, 8.6]], ['deer', DEER, [0, 1.3, 10.5]], ['ibex', IBEX, [0, 1.0, 6.5]]] as const) {
   const file = read(name);
   const said: string[] = [];
   for (const speed of speeds) {
