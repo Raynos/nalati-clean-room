@@ -596,6 +596,12 @@ export class Gait {
   number = 0;
   /** the phase V1's trunk curves and the rider's seat run on (the stride phase slid to V1's footfalls) */
   ridePhase = 0;
+  /**
+   * The gait and lead he is changing from and how much of them is left in the pose (0 when he is not changing), and
+   * how far a walk slower than the table's is toward a stand (1 at the table's walk and in every other gait). For a
+   * body that looks its pose up by the stride phase and blends for itself (the herd's, horse-herd.ts).
+   */
+  readonly change = { gait: 0, lead: 1, weight: 0, slow: 1 };
   /** stride length now, m */
   stride = GAIT_TABLE[0].stride * SLOW_STRIDE;
   /** the pose: POSE_SIZE numbers, as the shader takes them */
@@ -851,6 +857,7 @@ export class Gait {
       for (let k = 0; k < POSE_SIZE; k++) P[k] += (_pose[k] - P[k] + this.carry[k]) * w;
     }
     this.number = numberTo + this.carryN * w;
+    this.change.gait = this.fromGait; this.change.lead = this.fromLead; this.change.weight = w; this.change.slow = slow;
     this.ridePhase = this.phase + V1_SHIFT[gait] + this.carryShift * w;
     const T = this.trunk;
     T.bounce = P[24]; T.pitch = P[25]; T.flex = P[26];
