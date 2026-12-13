@@ -15,6 +15,7 @@
     "loading",
     "notice",
     "overlevel",
+    "phone-draws",
     "replay",
     "stuck-scan",
     "swarm-deaths",
@@ -155,6 +156,11 @@
       "check": "swarm:5",
       "item": "A5",
       "line": "rescue: 1 rescues, first buried at 36,1,99 (743.7 s); 5 deaths"
+    },
+    {
+      "check": "phone-draws",
+      "item": "B-draws",
+      "line": "V1 (--control) cannot step the story to the ten measured places' chapters, so the phone draw and triangle check cannot run on it; V2 only."
     }
   ],
   "swarm": "quick-control-20261212-224302",
