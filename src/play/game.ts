@@ -23,7 +23,7 @@ import { Director } from './director.ts';
 import type { Spot } from './director-types.ts';
 import { SURFACE_OUT, VAULT_LANDING, roomAt } from './dungeon-plan.ts';
 import { addSolids } from './solids.ts';
-import { type Ground, type Spot as GroundSpot, barrowGround, nearestOpen, openAt, placeToSave, resumeAt, stepDownAt, surfaceGround } from './safe-ground.ts';
+import { type Ground, type Spot as GroundSpot, barrowGround, nearestOpen, openAt, placeToSave, resumeAt, rideSpot, stepDownAt, surfaceGround } from './safe-ground.ts';
 import { type Rescue, Unstuck, campWake, leaveRide } from './unstuck.ts';
 import { SETTINGS_KEY, clearOwnSaves, nukeLegacySaves, readWhere } from '../game/saves.ts';
 import { People } from './people.ts';
@@ -114,6 +114,8 @@ export class Game {
   readonly coreStamp: string;
   /** Open-ground checks on the surface. */
   private readonly surface: Ground;
+  /** The spot a called horse was last sent to (wx, wz: the spot wanted). */
+  private readonly callAt = { wx: Number.NaN, wz: Number.NaN, x: 0, z: 0 };
   /** The unstuck facility: the watch on the rider's body, the last safe spot, the button. */
   private readonly unstuck: Unstuck;
   private wolfXZ = new Float32Array(32);
@@ -175,6 +177,8 @@ export class Game {
     // rock, a trunk or a tent beside the horse (docs/SAVES.md: every teleport goes through open ground)
     this.player.footAt = (x, z, fromX, fromZ) =>
       stepDownAt(this.player.room ? barrowGround(physics, this.player.room) : this.surface, x, z, { x: fromX, y: this.player.pos.y, z: fromZ });
+    // and he is mounted where the horse's body fits: never inside a rock, a trunk or the camp fire's seats
+    this.player.rideAt = (x, z) => (this.player.room ? null : rideSpot(this.surface, x, z));
 
     // ---- rules: stats, items, quests, saves
     this.dev = this.params.has('dev');
@@ -525,7 +529,7 @@ export class Game {
       this.rig.yaw = yaw + Math.PI;
       const sx = to.x + Math.cos(yaw) * 2.4;
       const sz = to.z - Math.sin(yaw) * 2.4;
-      const sp = nearestOpen(this.surface, sx, sz, 6) ?? to;
+      const sp = rideSpot(this.surface, sx, sz) ?? to;
       this.steed.x = sp.x;
       this.steed.z = sp.z;
       this.steed.y = world.ground(sp.x, sp.z);
@@ -815,6 +819,19 @@ export class Game {
     return nearestOpen(this.surface, h.x, h.z, 10) ?? { x: h.x, y: this.world.ground(h.x, h.z), z: h.z };
   }
 
+  /** Where a called horse comes to stand: the spot wanted, or the nearest his body fits on (asked again only once the spot has moved). */
+  private callSpot(x: number, z: number): { x: number; z: number } {
+    const c = this.callAt;
+    if (!(Math.hypot(x - c.wx, z - c.wz) <= 0.4)) {
+      const sp = rideSpot(this.surface, x, z) ?? { x, z };
+      c.wx = x;
+      c.wz = z;
+      c.x = sp.x;
+      c.z = sp.z;
+    }
+    return c;
+  }
+
   /** A bronc ride the rider is taken off (a rescue, the Unstuck button, a travel) ends quietly, and the stuck watch is back on. */
   private endBronc(): void {
     leaveRide(this.player, this.riding);
@@ -835,7 +852,7 @@ export class Game {
     player.teleport(r.x, r.y + 0.1, r.z, player.yaw);
     this.unstuck.reset();
     if (r.room === '') {
-      const sp = nearestOpen(this.surface, r.x + Math.cos(player.yaw) * 2.4, r.z - Math.sin(player.yaw) * 2.4, 6) ?? r;
+      const sp = rideSpot(this.surface, r.x + Math.cos(player.yaw) * 2.4, r.z - Math.sin(player.yaw) * 2.4) ?? r;
       steed.x = sp.x;
       steed.z = sp.z;
       steed.y = this.world.ground(sp.x, sp.z);
@@ -1056,8 +1073,9 @@ export class Game {
       const d = Math.hypot(steed.x - player.pos.x, steed.z - player.pos.z);
       if (this.calling > 0) {
         this.calling -= dt;
-        // come in to the rider's side, not on top of them
-        const done = steed.roam(dt, player.pos.x + Math.cos(player.yaw) * 1.4, player.pos.z - Math.sin(player.yaw) * 1.4, d > 30 ? GAITS.gallop : GAITS.canter, 1.6);
+        // come in to the rider's side, not on top of them, and to stand where his body fits
+        const to = this.callSpot(player.pos.x + Math.cos(player.yaw) * 1.4, player.pos.z - Math.sin(player.yaw) * 1.4);
+        const done = steed.roam(dt, to.x, to.z, d > 30 ? GAITS.gallop : GAITS.canter, 1.6);
         if (done) this.calling = 0;
         if (d > 90) {
           // too far to wait for: arrive from just out of sight
@@ -1205,8 +1223,11 @@ export class Game {
         audio.play('khan_roar', { x: b.x, y: b.y, z: b.z, vol: 1 });
         if (this.logic.hasFlag('unlock:horse') && !player.mounted && player.room === '') {
           const yaw = player.yaw;
-          steed.x = player.pos.x + Math.cos(yaw) * 1.7 + Math.sin(yaw) * 1.2;
-          steed.z = player.pos.z - Math.sin(yaw) * 1.7 + Math.cos(yaw) * 1.2;
+          const bx = player.pos.x + Math.cos(yaw) * 1.7 + Math.sin(yaw) * 1.2;
+          const bz = player.pos.z - Math.sin(yaw) * 1.7 + Math.cos(yaw) * 1.2;
+          const sp = rideSpot(this.surface, bx, bz) ?? { x: bx, z: bz };
+          steed.x = sp.x;
+          steed.z = sp.z;
           steed.y = world.ground(steed.x, steed.z);
           steed.yaw = yaw;
           steed.speed = 0;
@@ -1349,8 +1370,12 @@ export class Game {
         }
         rig.yaw = player.yaw + Math.PI;
         rig.pitch = -0.1;
-        steed.x = home.x + 3;
-        steed.z = home.z - 3;
+        // the horse waits beside you, where he fits (three metres off the camp wake is the fire's log seat)
+        const hs = rideSpot(this.surface, home.x + 3, home.z - 3) ?? { x: home.x + 3, z: home.z - 3 };
+        steed.x = hs.x;
+        steed.z = hs.z;
+        steed.y = world.ground(hs.x, hs.z);
+        steed.speed = 0;
         // nobody wakes empty-handed: someone has left kumis by you, so a fall never leaves you with nothing to drink
         {
           let pots = 0;

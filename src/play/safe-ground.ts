@@ -8,6 +8,8 @@ import { boxFloor, floorBox } from './dungeon-plan.ts';
 
 /** The rider on foot (actors/player.ts FOOT). */
 export const BODY = { r: 0.32, h: 1.76 } as const;
+/** The horse with a rider up (actors/player.ts RIDE). */
+export const RIDE_BODY = { r: 0.62, h: 2.5 } as const;
 /** The overlap test uses a body this much slimmer, so a rider leaning on a wall is not "inside" it. */
 const SLIM = 0.05;
 /** Steepest ground the controller climbs (player.ts maxSlope), radians. */
@@ -134,6 +136,20 @@ export function nearestOpen(g: Ground, x: number, z: number, maxR = 10, minR = 0
     }
   }
   return null;
+}
+
+/** Does the horse's body fit with its feet at (x, y, z): clear of every solid, trunks too (a horse left standing against a wall still fits)? */
+export function rideFits(g: Ground, x: number, y: number, z: number): boolean {
+  return !g.physics.overlapsCapsule(x, y + 0.1, z, RIDE_BODY.r - 0.01, RIDE_BODY.h, g.solids);
+}
+
+/**
+ * Where the horse may be stood, and mounted, nearest to (x, z): open ground his body fits on. His free walk
+ * passes through solids and a wake stands him beside the rider, so every such spot is asked for here. Null
+ * when there is none within `maxR`.
+ */
+export function rideSpot(g: Ground, x: number, z: number, maxR = 6): Spot | null {
+  return nearestOpen(g, x, z, maxR, 0, (s) => rideFits(g, s.x, s.y, s.z));
 }
 
 /** The surface: terrain (or the deck) under the sky, inside the map square. */
