@@ -242,6 +242,8 @@ const ITEMS = `(() => {
         await M.secs(0.2);
         A.ride(r[0], r[1], st.ride);
       }
+      // (stage.coat: his horse's coat, {coat, points, white})
+      if (st.coat) A.g.steed.setCoat(st.coat);
       // (the grazing flocks' bodies are asked for at the first take, not when the first sheep comes near the lens,
       // so a frame with a flock in it does not race their files: skyviews.ts)
       A.g.skyViews?.fetchEwes?.();

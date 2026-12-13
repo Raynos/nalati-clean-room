@@ -1484,6 +1484,27 @@ void main() {
  * rest is the saddle, its flaps, leathers and girth. A slot whose colour has no alpha keeps the baked tack.
  */
 const HORSE_TACK_GLSL = /* glsl */ `
+// A grey is dappled and a dun wears a dark stripe down his back (order 4.4: the three stallions told apart at 40 m).
+// Which he is, is read from the coat's own colour: pale with no colour in it is a grey, pale and tan a dun. On the
+// hide only, by where the place lies on him at rest.
+vec3 coatMarks(vec3 alb, vec4 c, vec3 r, vec3 coat, vec3 points) {
+  if (c.a < 0.9) return alb;
+  float hi = max(coat.r, max(coat.g, coat.b));
+  float sat = (hi - min(coat.r, min(coat.g, coat.b))) / max(hi, 1e-3);
+  float grey = smoothstep(0.2, 0.3, hi) * (1.0 - smoothstep(0.14, 0.24, sat));
+  float dun = smoothstep(0.24, 0.3, hi) * smoothstep(0.35, 0.5, sat);
+  if (grey + dun < 0.01) return alb;
+  // dapples: pale rounds in a darker net over the barrel, the quarters and the shoulder, gone on the legs and head
+  vec2 q = vec2(r.z, r.y) * 10.0 + vec2(0.0, sign(r.x) * 0.37);
+  vec2 id = floor(q);
+  vec2 h = fract(sin(vec2(dot(id, vec2(127.1, 311.7)), dot(id, vec2(269.5, 183.3)))) * 43758.5453);
+  float d = length(fract(q) - 0.5 - (h - 0.5) * 0.62) / (0.75 + 0.5 * h.y);
+  float onBody = smoothstep(0.8, 1.05, r.y) * (1.0 - smoothstep(0.7, 1.0, r.z)) * c.r;
+  alb *= mix(1.0, mix(0.8, 1.15, smoothstep(0.5, 0.14, d)), grey * onBody * 0.9);
+  // the dun's stripe: the points' dark, two fingers wide, from the withers to the tail
+  float stripe = (1.0 - smoothstep(0.014, 0.045, abs(r.x))) * smoothstep(1.3, 1.4, r.y) * step(r.z, 0.42) * step(-1.08, r.z);
+  return mix(alb, points * 1.3 + 0.008, stripe * dun * 0.9);
+}
 uniform vec4 uTackS;
 uniform vec4 uTackSM;
 uniform vec4 uTackB;
@@ -1572,6 +1593,7 @@ void main() {
   if (!gl_FrontFacing) N = -N;
   if (kind > 0.5) N = horseRelief(N, vWorld, vUv, texture2D(uSkinN, vUv).xyz, uRelief.x);
   vec3 alb = horseSkin(horseAlbedo(vColor, uCoat, uPoints, uWhite, uMark), vColor, skin, uPoints, uRelief.y);
+  alb = coatMarks(alb, vColor, vRest, uCoat, uPoints);
   alb = tackPaint(alb, vColor, vRest);
   gl_FragColor = vec4(applyHaze(horseLight(alb, vColor, N, vWorld) + horseSheen(alb, vColor, N, vWorld), vWorld), 1.0);
 }`;
