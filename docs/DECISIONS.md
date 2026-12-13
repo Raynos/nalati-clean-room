@@ -1355,3 +1355,26 @@ line once written. Approaches are named here before their first try.
   both. river-road.json was already 1.54 m off at 9d10e5e, its own
   recording's commit, and is recorded again. All six rides play at
   0.000 m, and `replay` leaves the expected reds.
+- 2026-12-13 · 2.10 · Round 5 of the look loop starts with the light,
+  at the lead's word, before the list's items. Law 3 stands: no
+  target's colour, fog or exposure is read or matched (the lead first
+  asked for a match by region means and withdrew it before anything
+  was built on it). What the frame lacks is judged against the Nalati
+  photographs in the side folder's refs (nalati-valley-2km-peaks-01,
+  nalati-hills-300m-green-01, bayinbulak-valley-2km-river-01,
+  nalati-herd-35m-rider-snowpeak-01) and put right in the light model.
+  Approaches named. Air (L1): the haze is thin near the eye (its path
+  is d*d/(d+140 m), the bible's 3.2) and its airlight over a thin path
+  is the fog's colour turned blue, paling to the fog's own colour as
+  the path thickens; one function in every material, and the sky's
+  band is untouched, so the far land still welds to it. Far shadows
+  (L2): past the one shadow map's 42 to 56 m no tree cast a shadow at
+  all, which is a bug (the bible's 2.1 asks for tiers). The far tier
+  is the standing trees' shadows drawn on the ground from where they
+  stand, into one mask over the zone, drawn again when the light has
+  moved two degrees, and read by the ground and the grass where the
+  map has faded. Fill (L3): the grey fill is for green things (2.10);
+  bark and wood keep the sky's own fill on their shade side. Water
+  (L4): the channel takes a deep value where its bed is deep. The
+  sun's height and bearing at each hour stay as they are: the day's
+  light is Jake's to move.
