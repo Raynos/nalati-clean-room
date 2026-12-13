@@ -79,6 +79,7 @@ import { MaresView } from './mares-view.ts';
 import { EndgameJob } from './endgame-job.ts';
 import { SealsJob } from './seals-job.ts';
 import { TABLE, moveWant } from './table.ts';
+import { Gates, GateRiders, type GateRider } from './gates.ts';
 import CREDITS_MD from '../ui/credits-md.ts';
 import { creditsHtml } from '../ui/screen/credits.ts';
 import type { MoveUp } from '../game/move-up.ts';
@@ -172,6 +173,9 @@ export class Game {
   private endPending = false;
   /** Seconds until the next note of where the rider is goes into the save. */
   private edgeT = 0;
+  /** the valley's four gates, each kept by a rider who turns you back (order 8.9b, gates.ts) */
+  readonly gates = new Gates();
+  private readonly gateRiders = new GateRiders(() => this.cast);
   private whereT = 2;
   /** The khan's end: seconds since he fell (0 = none) and where. */
   private fallenT = 0;
@@ -1502,6 +1506,12 @@ export class Game {
     this.travel({ x: r.x, y: r.y, z: r.z, yaw: player.yaw, room: r.room === '' ? null : r.room });
   }
 
+  /** A gate's man turns you back, in his own words (order 8.9b); the edge's word waits its turn after him. */
+  private gateSays(r: GateRider): void {
+    this.edgeT = 25;
+    this.hud.banner(`${r.man.name}, ${r.man.who}`, 'Turn back', r.man.line);
+  }
+
   /** Write where the rider stands (and the eagle, and what the director remembers) into the save's blobs. */
   private notePlace(): void {
     const { player, logic } = this;
@@ -2267,10 +2277,18 @@ export class Game {
       if (t1 > 4.5) this.burstT = 0;
     }
 
-    // ---- the edge of the map: a word, once in a while, to the one leaning on it
+    // ---- the gates: at each a rider of the valley meets you and turns you back (order 8.9b, gates.ts)
+    if (player.room === '') {
+      const met = this.gates.update(dt, player.pos);
+      if (met) this.gateSays(met);
+      this.gateRiders.update(this.gates, player.pos.x, player.pos.z);
+    }
+    // ---- the edge of the map: a word, once in a while, to the one leaning on it (at a gate, its man's)
     if ((this.edgeT -= rawDt) <= 0 && player.room === '' && this.front.open === '' && Math.max(Math.abs(player.pos.x), Math.abs(player.pos.z)) > HALF) {
       this.edgeT = 25;
-      this.hud.banner('The edge of Nalati', 'Turn back', 'The road runs on to other tales. Yours is here.');
+      const man = this.gates.nearest(player.pos.x, player.pos.z);
+      if (man) this.gateSays(man);
+      else this.hud.banner('The edge of Nalati', 'Turn back', 'The road runs on to other tales. Yours is here.');
     }
     // ---- remember the place for the next autosave
     if ((this.whereT -= rawDt) <= 0) {
