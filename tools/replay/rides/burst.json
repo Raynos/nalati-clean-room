@@ -2,14 +2,14 @@
  "name": "burst",
  "query": "q=medium&shots",
  "view": "p",
- "recorded": "2026-12-13T07:37:46.035Z",
+ "recorded": "2026-12-13T10:00:10.685Z",
  "setup": "(function setup() {\n  const g = window.__game;\n  const L = g.logic;\n  for (let i = 0; i < 200 && L.questState('mq_horse') !== 'done'; i++) L.debugStep();\n  if (!L.hasFlag('unlock:horse')) throw new Error('the horse never unlocked');\n  g.steed.name = 'Aqboz';\n  L.setBlob('horse.name', 'Aqboz');\n  const d = g.director;\n  d.queue.length = 0;\n  if (d.session || d.dialogue) d.close();\n  d.queue.length = 0;\n  g.menus.close();\n  g.combat.enc.clear();\n  // and none is brought back: a blow in passing is no part of this ride\n  g.combat.enc.scan = () => {};\n  const x = 100;\n  const z = 0;\n  const yaw = Math.PI / 2; // facing east (+x)\n  const p = g.player;\n  const s = g.steed;\n  if (p.mounted) p.dismount();\n  const y = g.world.ground(x, z);\n  p.teleport(x, y + 0.1, z, yaw);\n  p.yaw = yaw;\n  p.vel.set(0, 0, 0);\n  g.rig.yaw = yaw + Math.PI;\n  s.x = x;\n  s.z = z;\n  s.y = y;\n  s.yaw = yaw;\n  s.speed = 0;\n  s.visible = true;\n  p.mount();\n})();",
  "frames": 600,
  "input": [
   {
-   "f": 31,
+   "f": 32,
    "type": "keydown",
-   "ts": 2827.5,
+   "ts": 4315.9,
    "code": "KeyW",
    "key": "w",
    "repeat": false
@@ -17,7 +17,7 @@
   {
    "f": 91,
    "type": "keydown",
-   "ts": 5012.4,
+   "ts": 6598.6,
    "code": "ShiftLeft",
    "key": "Shift",
    "repeat": false
@@ -25,7 +25,7 @@
   {
    "f": 95,
    "type": "keyup",
-   "ts": 5147.4,
+   "ts": 6761.2,
    "code": "ShiftLeft",
    "key": "Shift",
    "repeat": false
@@ -33,9 +33,9 @@
   {
    "f": 271,
    "type": "pointerdown",
-   "ts": 11166.2,
-   "x": 188,
-   "y": 810,
+   "ts": 13215.8,
+   "x": 351,
+   "y": 672,
    "button": 0,
    "buttons": 1,
    "id": 2,
@@ -47,9 +47,9 @@
   {
    "f": 276,
    "type": "pointerup",
-   "ts": 11926.8,
-   "x": 188,
-   "y": 810,
+   "ts": 13495.9,
+   "x": 351,
+   "y": 672,
    "button": 0,
    "buttons": 0,
    "id": 2,
@@ -61,9 +61,9 @@
   {
    "f": 276,
    "type": "click",
-   "ts": 11926.8,
-   "x": 188,
-   "y": 810,
+   "ts": 13495.9,
+   "x": 351,
+   "y": 672,
    "button": 0,
    "buttons": 0,
    "id": 2,
@@ -75,7 +75,7 @@
   {
    "f": 471,
    "type": "keyup",
-   "ts": 18567.4,
+   "ts": 20260.5,
    "code": "KeyW",
    "key": "w",
    "repeat": false
@@ -83,70 +83,70 @@
  ],
  "events": [
   {
-   "f": 54,
+   "f": 55,
    "e": "step",
    "d": {
     "mounted": true
    }
   },
   {
-   "f": 66,
+   "f": 67,
    "e": "step",
    "d": {
     "mounted": true
    }
   },
   {
-   "f": 87,
+   "f": 88,
    "e": "step",
    "d": {
     "mounted": true
    }
   },
   {
-   "f": 107,
+   "f": 108,
    "e": "step",
    "d": {
     "mounted": true
    }
   },
   {
-   "f": 122,
+   "f": 123,
    "e": "step",
    "d": {
     "mounted": true
    }
   },
   {
-   "f": 132,
+   "f": 133,
    "e": "step",
    "d": {
     "mounted": true
    }
   },
   {
-   "f": 141,
+   "f": 142,
    "e": "step",
    "d": {
     "mounted": true
    }
   },
   {
-   "f": 150,
+   "f": 151,
    "e": "poi:enter",
    "d": {
     "poi": "kurgan_field"
    }
   },
   {
-   "f": 150,
+   "f": 151,
    "e": "discover",
    "d": {
     "poi": "kurgan_field"
    }
   },
   {
-   "f": 150,
+   "f": 151,
    "e": "xp:gain",
    "d": {
     "amount": 38,
@@ -155,434 +155,434 @@
    }
   },
   {
-   "f": 155,
+   "f": 156,
    "e": "step",
    "d": {
     "mounted": true
    }
   },
   {
-   "f": 163,
+   "f": 164,
    "e": "step",
    "d": {
     "mounted": true
    }
   },
   {
-   "f": 171,
+   "f": 172,
    "e": "step",
    "d": {
     "mounted": true
    }
   },
   {
-   "f": 184,
+   "f": 185,
    "e": "step",
    "d": {
     "mounted": true
    }
   },
   {
-   "f": 186,
+   "f": 187,
    "e": "step",
    "d": {
     "mounted": true
    }
   },
   {
-   "f": 192,
+   "f": 193,
    "e": "step",
    "d": {
     "mounted": true
    }
   },
   {
-   "f": 196,
+   "f": 197,
    "e": "step",
    "d": {
     "mounted": true
    }
   },
   {
-   "f": 211,
+   "f": 212,
    "e": "step",
    "d": {
     "mounted": true
    }
   },
   {
-   "f": 213,
+   "f": 214,
    "e": "step",
    "d": {
     "mounted": true
    }
   },
   {
-   "f": 219,
+   "f": 220,
    "e": "step",
    "d": {
     "mounted": true
    }
   },
   {
-   "f": 222,
+   "f": 223,
    "e": "step",
    "d": {
     "mounted": true
    }
   },
   {
-   "f": 237,
+   "f": 238,
    "e": "step",
    "d": {
     "mounted": true
    }
   },
   {
-   "f": 239,
+   "f": 240,
    "e": "step",
    "d": {
     "mounted": true
    }
   },
   {
-   "f": 245,
+   "f": 246,
    "e": "step",
    "d": {
     "mounted": true
    }
   },
   {
-   "f": 248,
+   "f": 249,
    "e": "step",
    "d": {
     "mounted": true
    }
   },
   {
-   "f": 263,
+   "f": 264,
    "e": "step",
    "d": {
     "mounted": true
    }
   },
   {
-   "f": 265,
+   "f": 266,
    "e": "step",
    "d": {
     "mounted": true
    }
   },
   {
-   "f": 271,
+   "f": 272,
    "e": "step",
    "d": {
     "mounted": true
    }
   },
   {
-   "f": 274,
+   "f": 275,
    "e": "step",
    "d": {
     "mounted": true
    }
   },
   {
-   "f": 289,
+   "f": 290,
    "e": "step",
    "d": {
     "mounted": true
    }
   },
   {
-   "f": 291,
+   "f": 292,
    "e": "step",
    "d": {
     "mounted": true
    }
   },
   {
-   "f": 297,
+   "f": 298,
    "e": "step",
    "d": {
     "mounted": true
    }
   },
   {
-   "f": 300,
+   "f": 301,
    "e": "step",
    "d": {
     "mounted": true
    }
   },
   {
-   "f": 315,
+   "f": 316,
    "e": "step",
    "d": {
     "mounted": true
    }
   },
   {
-   "f": 317,
+   "f": 318,
    "e": "step",
    "d": {
     "mounted": true
    }
   },
   {
-   "f": 323,
+   "f": 324,
    "e": "step",
    "d": {
     "mounted": true
    }
   },
   {
-   "f": 326,
+   "f": 327,
    "e": "step",
    "d": {
     "mounted": true
    }
   },
   {
-   "f": 341,
+   "f": 342,
    "e": "step",
    "d": {
     "mounted": true
    }
   },
   {
-   "f": 343,
+   "f": 344,
    "e": "step",
    "d": {
     "mounted": true
    }
   },
   {
-   "f": 349,
+   "f": 350,
    "e": "step",
    "d": {
     "mounted": true
    }
   },
   {
-   "f": 352,
+   "f": 353,
    "e": "step",
    "d": {
     "mounted": true
    }
   },
   {
-   "f": 367,
+   "f": 368,
    "e": "step",
    "d": {
     "mounted": true
    }
   },
   {
-   "f": 369,
+   "f": 370,
    "e": "step",
    "d": {
     "mounted": true
    }
   },
   {
-   "f": 375,
+   "f": 376,
    "e": "step",
    "d": {
     "mounted": true
    }
   },
   {
-   "f": 378,
+   "f": 379,
    "e": "step",
    "d": {
     "mounted": true
    }
   },
   {
-   "f": 392,
+   "f": 393,
    "e": "step",
    "d": {
     "mounted": true
    }
   },
   {
-   "f": 395,
+   "f": 396,
    "e": "step",
    "d": {
     "mounted": true
    }
   },
   {
-   "f": 401,
+   "f": 402,
    "e": "step",
    "d": {
     "mounted": true
    }
   },
   {
-   "f": 404,
+   "f": 405,
    "e": "step",
    "d": {
     "mounted": true
    }
   },
   {
-   "f": 418,
+   "f": 419,
    "e": "step",
    "d": {
     "mounted": true
    }
   },
   {
-   "f": 421,
+   "f": 422,
    "e": "step",
    "d": {
     "mounted": true
    }
   },
   {
-   "f": 427,
+   "f": 428,
    "e": "step",
    "d": {
     "mounted": true
    }
   },
   {
-   "f": 430,
+   "f": 431,
    "e": "step",
    "d": {
     "mounted": true
    }
   },
   {
-   "f": 444,
+   "f": 445,
    "e": "step",
    "d": {
     "mounted": true
    }
   },
   {
-   "f": 447,
+   "f": 448,
    "e": "step",
    "d": {
     "mounted": true
    }
   },
   {
-   "f": 453,
+   "f": 454,
    "e": "step",
    "d": {
     "mounted": true
    }
   },
   {
-   "f": 456,
+   "f": 457,
    "e": "step",
    "d": {
     "mounted": true
    }
   },
   {
-   "f": 470,
+   "f": 471,
    "e": "step",
    "d": {
     "mounted": true
    }
   },
   {
-   "f": 473,
+   "f": 474,
    "e": "step",
    "d": {
     "mounted": true
    }
   },
   {
-   "f": 479,
+   "f": 480,
    "e": "step",
    "d": {
     "mounted": true
    }
   },
   {
-   "f": 482,
+   "f": 483,
    "e": "step",
    "d": {
     "mounted": true
    }
   },
   {
-   "f": 496,
+   "f": 497,
    "e": "step",
    "d": {
     "mounted": true
    }
   },
   {
-   "f": 499,
+   "f": 500,
    "e": "step",
    "d": {
     "mounted": true
    }
   },
   {
-   "f": 505,
+   "f": 506,
    "e": "step",
    "d": {
     "mounted": true
    }
   },
   {
-   "f": 508,
+   "f": 509,
    "e": "step",
    "d": {
     "mounted": true
    }
   },
   {
-   "f": 525,
+   "f": 526,
    "e": "step",
    "d": {
     "mounted": true
    }
   },
   {
-   "f": 534,
+   "f": 535,
    "e": "step",
    "d": {
     "mounted": true
    }
   },
   {
-   "f": 543,
+   "f": 545,
    "e": "step",
    "d": {
     "mounted": true
    }
   },
   {
-   "f": 560,
+   "f": 562,
    "e": "step",
    "d": {
     "mounted": true
    }
   },
   {
-   "f": 574,
+   "f": 573,
    "e": "step",
    "d": {
     "mounted": true
    }
   },
   {
-   "f": 583,
+   "f": 585,
    "e": "step",
    "d": {
     "mounted": true
    }
   },
   {
-   "f": 599,
+   "f": 600,
    "e": "step",
    "d": {
     "mounted": true
@@ -593,92 +593,92 @@
   {
    "f": 60,
    "s": 1,
-   "x": 100.81,
-   "y": 2.156,
+   "x": 100.759,
+   "y": 2.162,
    "z": 0,
    "mounted": true,
-   "draws": 37763
+   "draws": 38107
   },
   {
    "f": 120,
    "s": 2,
-   "x": 106.64,
-   "y": 2.06,
+   "x": 106.502,
+   "y": 2.058,
    "z": -0.003,
    "mounted": true,
-   "draws": 37850
+   "draws": 38194
   },
   {
    "f": 180,
    "s": 3,
-   "x": 117.138,
-   "y": 2.204,
+   "x": 116.93,
+   "y": 2.202,
    "z": -0.005,
    "mounted": true,
-   "draws": 37940
+   "draws": 38284
   },
   {
    "f": 240,
    "s": 4,
-   "x": 131.193,
-   "y": 2.357,
+   "x": 130.946,
+   "y": 2.355,
    "z": -0.006,
    "mounted": true,
-   "draws": 38034
+   "draws": 38386
   },
   {
    "f": 300,
    "s": 5,
-   "x": 147.098,
-   "y": 2.484,
+   "x": 146.851,
+   "y": 2.482,
    "z": -0.004,
    "mounted": true,
-   "draws": 38156
+   "draws": 38515
   },
   {
    "f": 360,
    "s": 6,
-   "x": 164.857,
-   "y": 2.5,
+   "x": 164.611,
+   "y": 2.498,
    "z": -0.003,
    "mounted": true,
-   "draws": 38228
+   "draws": 38594
   },
   {
    "f": 420,
    "s": 7,
-   "x": 181.38,
-   "y": 2.449,
+   "x": 181.133,
+   "y": 2.451,
    "z": -0.003,
    "mounted": true,
-   "draws": 38275
+   "draws": 38649
   },
   {
    "f": 480,
    "s": 8,
-   "x": 196.189,
+   "x": 195.942,
    "y": 2.373,
    "z": -0.003,
    "mounted": true,
-   "draws": 38297
+   "draws": 38671
   },
   {
    "f": 540,
    "s": 9,
-   "x": 208.136,
-   "y": 2.241,
+   "x": 207.89,
+   "y": 2.244,
    "z": -0.003,
    "mounted": true,
-   "draws": 38304
+   "draws": 38678
   },
   {
    "f": 600,
    "s": 10,
-   "x": 211.048,
-   "y": 2.211,
+   "x": 210.801,
+   "y": 2.213,
    "z": -0.003,
    "mounted": true,
-   "draws": 38317
+   "draws": 38691
   }
  ],
  "errors": [],

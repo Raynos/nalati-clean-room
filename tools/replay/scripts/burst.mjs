@@ -10,9 +10,10 @@ const tap = (f, k) => { key(f, k, true); key(f + 4, k, false); };
 
 key(30, 'KeyW', true);
 tap(90, 'ShiftLeft'); // the gallop: free
-// at the gallop: the burst, by its own place on the phone's HUD (V1's, in portrait: 48 px, 190 from the right
-// edge and 40 from the foot of 402 by 874)
-actions.push({ f: 270, touch: 'start', x: 188, y: 810 });
+// at the gallop: the burst, by its own place on the phone's HUD (the Brass screen's, in portrait: the arc's top
+// key in the saddle, 48 px, its middle 51 from the right edge and 202 from the foot of 402 by 874; V1's place,
+// (188, 810), is now the arc's foot)
+actions.push({ f: 270, touch: 'start', x: 351, y: 672 });
 actions.push({ f: 275, touch: 'end' });
 key(470, 'KeyW', false);
 

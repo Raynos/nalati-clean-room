@@ -10,9 +10,10 @@ const tap = (f, k) => { key(f, k, true); key(f + 4, k, false); };
 
 key(30, 'KeyW', true);
 tap(40, 'ShiftLeft');
-// the first ease by its place on the phone's HUD (V1's, in portrait: the dodge's place, 56 px, 122 from the right
-// edge and 46 from the foot of 402 by 874); the rest by Ctrl
-actions.push({ f: 300, touch: 'start', x: 252, y: 800 });
+// the first ease by its place on the phone's HUD (the Brass screen's, in portrait: the key under the burst in the
+// saddle, 48 px, its middle 51 from the right edge and 148 from the foot of 402 by 874; V1's place, the dodge's
+// at (252, 800), is now the arc's foot); the rest by Ctrl
+actions.push({ f: 300, touch: 'start', x: 351, y: 726 });
 actions.push({ f: 305, touch: 'end' });
 for (const f of [480, 660, 840]) tap(f, 'ControlLeft');
 key(1000, 'KeyW', false);

@@ -2,14 +2,14 @@
  "name": "ease",
  "query": "q=medium&shots",
  "view": "p",
- "recorded": "2026-12-13T07:38:34.039Z",
+ "recorded": "2026-12-13T10:00:55.835Z",
  "setup": "(function setup() {\n  const g = window.__game;\n  const L = g.logic;\n  for (let i = 0; i < 200 && L.questState('mq_horse') !== 'done'; i++) L.debugStep();\n  if (!L.hasFlag('unlock:horse')) throw new Error('the horse never unlocked');\n  g.steed.name = 'Aqboz';\n  L.setBlob('horse.name', 'Aqboz');\n  const d = g.director;\n  d.queue.length = 0;\n  if (d.session || d.dialogue) d.close();\n  d.queue.length = 0;\n  g.menus.close();\n  g.combat.enc.clear();\n  // and none is brought back: a blow in passing is no part of this ride\n  g.combat.enc.scan = () => {};\n  const x = 100;\n  const z = 0;\n  const yaw = Math.PI / 2; // facing east (+x)\n  const p = g.player;\n  const s = g.steed;\n  if (p.mounted) p.dismount();\n  const y = g.world.ground(x, z);\n  p.teleport(x, y + 0.1, z, yaw);\n  p.yaw = yaw;\n  p.vel.set(0, 0, 0);\n  g.rig.yaw = yaw + Math.PI;\n  s.x = x;\n  s.z = z;\n  s.y = y;\n  s.yaw = yaw;\n  s.speed = 0;\n  s.visible = true;\n  p.mount();\n})();",
  "frames": 1080,
  "input": [
   {
    "f": 31,
    "type": "keydown",
-   "ts": 2886.6,
+   "ts": 2523.2,
    "code": "KeyW",
    "key": "w",
    "repeat": false
@@ -17,7 +17,7 @@
   {
    "f": 41,
    "type": "keydown",
-   "ts": 3313.7,
+   "ts": 2882.5,
    "code": "ShiftLeft",
    "key": "Shift",
    "repeat": false
@@ -25,7 +25,7 @@
   {
    "f": 45,
    "type": "keyup",
-   "ts": 3450.3,
+   "ts": 3035.5,
    "code": "ShiftLeft",
    "key": "Shift",
    "repeat": false
@@ -33,9 +33,9 @@
   {
    "f": 301,
    "type": "pointerdown",
-   "ts": 13718.5,
-   "x": 252,
-   "y": 800,
+   "ts": 12718.2,
+   "x": 351,
+   "y": 726,
    "button": 0,
    "buttons": 1,
    "id": 2,
@@ -47,9 +47,9 @@
   {
    "f": 306,
    "type": "pointerup",
-   "ts": 13985.6,
-   "x": 252,
-   "y": 800,
+   "ts": 13002.2,
+   "x": 351,
+   "y": 726,
    "button": 0,
    "buttons": 0,
    "id": 2,
@@ -61,9 +61,9 @@
   {
    "f": 306,
    "type": "click",
-   "ts": 13985.6,
-   "x": 252,
-   "y": 800,
+   "ts": 13002.2,
+   "x": 351,
+   "y": 726,
    "button": 0,
    "buttons": 0,
    "id": 2,
@@ -75,7 +75,7 @@
   {
    "f": 481,
    "type": "keydown",
-   "ts": 20333.6,
+   "ts": 19167.1,
    "code": "ControlLeft",
    "key": "Control",
    "repeat": false
@@ -83,7 +83,7 @@
   {
    "f": 485,
    "type": "keyup",
-   "ts": 20479.6,
+   "ts": 19297.9,
    "code": "ControlLeft",
    "key": "Control",
    "repeat": false
@@ -91,7 +91,7 @@
   {
    "f": 661,
    "type": "keydown",
-   "ts": 26800.4,
+   "ts": 25417.2,
    "code": "ControlLeft",
    "key": "Control",
    "repeat": false
@@ -99,7 +99,7 @@
   {
    "f": 665,
    "type": "keyup",
-   "ts": 26997.6,
+   "ts": 25570.4,
    "code": "ControlLeft",
    "key": "Control",
    "repeat": false
@@ -107,7 +107,7 @@
   {
    "f": 841,
    "type": "keydown",
-   "ts": 33350,
+   "ts": 31767.6,
    "code": "ControlLeft",
    "key": "Control",
    "repeat": false
@@ -115,7 +115,7 @@
   {
    "f": 845,
    "type": "keyup",
-   "ts": 33479.8,
+   "ts": 31902.7,
    "code": "ControlLeft",
    "key": "Control",
    "repeat": false
@@ -123,7 +123,7 @@
   {
    "f": 1001,
    "type": "keyup",
-   "ts": 39063.7,
+   "ts": 37549.3,
    "code": "KeyW",
    "key": "w",
    "repeat": false
@@ -673,7 +673,7 @@
    "y": 2.156,
    "z": 0,
    "mounted": true,
-   "draws": 37763
+   "draws": 38107
   },
   {
    "f": 120,
@@ -682,7 +682,7 @@
    "y": 2.06,
    "z": -0.003,
    "mounted": true,
-   "draws": 37850
+   "draws": 38194
   },
   {
    "f": 180,
@@ -691,7 +691,7 @@
    "y": 2.204,
    "z": -0.005,
    "mounted": true,
-   "draws": 37940
+   "draws": 38284
   },
   {
    "f": 240,
@@ -700,7 +700,7 @@
    "y": 2.357,
    "z": -0.006,
    "mounted": true,
-   "draws": 38034
+   "draws": 38386
   },
   {
    "f": 300,
@@ -709,7 +709,7 @@
    "y": 2.478,
    "z": -0.005,
    "mounted": true,
-   "draws": 38156
+   "draws": 38516
   },
   {
    "f": 360,
@@ -718,7 +718,7 @@
    "y": 2.497,
    "z": -0.004,
    "mounted": true,
-   "draws": 38239
+   "draws": 38599
   },
   {
    "f": 420,
@@ -727,7 +727,7 @@
    "y": 2.498,
    "z": -0.003,
    "mounted": true,
-   "draws": 38302
+   "draws": 38670
   },
   {
    "f": 480,
@@ -736,7 +736,7 @@
    "y": 2.48,
    "z": -0.004,
    "mounted": true,
-   "draws": 38351
+   "draws": 38719
   },
   {
    "f": 540,
@@ -745,7 +745,7 @@
    "y": 2.46,
    "z": -0.004,
    "mounted": true,
-   "draws": 38388
+   "draws": 38756
   },
   {
    "f": 600,
@@ -754,7 +754,7 @@
    "y": 2.439,
    "z": -0.004,
    "mounted": true,
-   "draws": 38428
+   "draws": 38796
   },
   {
    "f": 660,
@@ -763,7 +763,7 @@
    "y": 2.413,
    "z": -0.004,
    "mounted": true,
-   "draws": 38437
+   "draws": 38805
   },
   {
    "f": 720,
@@ -772,7 +772,7 @@
    "y": 2.399,
    "z": -0.004,
    "mounted": true,
-   "draws": 38441
+   "draws": 38809
   },
   {
    "f": 780,
@@ -781,7 +781,7 @@
    "y": 2.385,
    "z": -0.004,
    "mounted": true,
-   "draws": 38445
+   "draws": 38813
   },
   {
    "f": 840,
@@ -790,7 +790,7 @@
    "y": 2.374,
    "z": -0.004,
    "mounted": true,
-   "draws": 38449
+   "draws": 38817
   },
   {
    "f": 900,
@@ -799,7 +799,7 @@
    "y": 2.374,
    "z": -0.004,
    "mounted": true,
-   "draws": 38451
+   "draws": 38819
   },
   {
    "f": 960,
@@ -808,7 +808,7 @@
    "y": 2.374,
    "z": -0.004,
    "mounted": true,
-   "draws": 38451
+   "draws": 38827
   },
   {
    "f": 1020,
@@ -817,7 +817,7 @@
    "y": 2.374,
    "z": -0.004,
    "mounted": true,
-   "draws": 38475
+   "draws": 38843
   },
   {
    "f": 1080,
@@ -826,7 +826,7 @@
    "y": 2.374,
    "z": -0.004,
    "mounted": true,
-   "draws": 38491
+   "draws": 38859
   }
  ],
  "errors": [],
