@@ -337,3 +337,29 @@ line once written. Approaches are named here before their first try.
   it (the roll onto the toe moves the sole's middle that much). The
   canter and gallop are not held yet: there the legs fall short by
   up to 16 cm, which is the second half's work.
+- 2026-12-12 · 2.9 · The people and the animals, approach 1: each body
+  is built in code from lofted rings by a script in `tools/bodies/`
+  (the horse's kit, `tools/horse/code/loft.mjs`, on a skeleton of its
+  own), written as a GLB of the horse's layout into `public/bodies/`,
+  and read by the horse's reader. No mesh is generated. A person keeps
+  V1's eighteen joints where V1 has them, so V1's own motion (walk,
+  stances, blows, the ride) drives the new body bone for bone, and
+  adds a jaw, eyes, lids, a brow, fingers, toes, coat skirts and a
+  braid. In the saddle the seat, the feet and the hands are placed,
+  not posed: the pelvis on the horse's seat, the boots in the
+  stirrups, the hands at the reins' ends, the joints between solved.
+  The sheep and the wolf stride by a clock of their own (they are
+  not horses: `tests/gait-clock.test.ts` lists it) with feet that
+  stay where they land, each leg reaching by its own joints.
+- 2026-12-12 · 2.9 · The horse's body lives on an unmerged branch
+  (`worktree-agent-a39d8fec879d9cac1`); 338f3c9 of it is merged into
+  this lane so riders sit on candidate A. None of its files is
+  changed here. Until the horse's tack lands, a rider brings his own
+  saddle, stirrups, headstall and reins (`src/actors/tack.ts`), hung
+  on the horse's bones from outside.
+- 2026-12-12 · 2.9 · Order 2.3's job is not built, so the corner's
+  cast stands behind `?cast=corner` (off by default, as `?horse=a`
+  is): Marat at the fold, the rider on the far bank, twelve sheep,
+  the wolf in his grass, the player in the new rider's body on the
+  lent mare. Their minds are 2.3's; here each only does what its
+  body must show.
