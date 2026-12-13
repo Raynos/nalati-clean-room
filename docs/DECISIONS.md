@@ -744,3 +744,14 @@ line once written. Approaches are named here before their first try.
   started again on Opus. Fable keeps 2.5/2.6 and 2.10.
 - 2026-12-13 · 2.7 · Jake approves horse A ("Horse A approved"): the
   provisional choice is final, and B's maker stays only in history.
+- 2026-12-13 · faces · Approach 1 for the people's faces (Jake: "faces
+  are absolute trash"): the head and neck are one surface, a signed
+  distance field written in code (skull, brow, cheekbones, nose, lips,
+  jaw, chin, sockets, hair, beard, folds) sampled along rays from the
+  neck's axis and the skull's middle into one grid, its normals the
+  field's own gradient (no facets, no seam at the neck), its creases
+  darkened by the field's own occlusion. Eyes, lids that blink, ears
+  and the mouth's inside are separate parts; the lids are cut to the
+  skin they continue. Hats are fitted to the skull by the same field.
+  Expressions are bones (two brows, two mouth corners, the lid, the
+  jaw). No mesh is read from anywhere. Boards under `?hand=p`.
