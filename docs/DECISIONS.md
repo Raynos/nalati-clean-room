@@ -291,3 +291,10 @@ line once written. Approaches are named here before their first try.
   now, first, and ship 1 runs again after it. Risk filed: any change
   that draws differently reshuffles every seed, so swarm lines will
   move until the snags are gone.
+- 2026-12-13 · 0.6 reopened · Both hands run in the engine behind
+  ?hand=p and ?hand=q (merged; no flag draws as before, shader text
+  byte for byte). P vs Q goes to the reviewers by the choosing brief
+  on engine boards and rides only (docs/look/gates/0.6b-hand-engine),
+  and to Jake on the choices page; his pick overrules theirs.
+  Measured: neither adds frame time; Q's ground flickers about six
+  times the plain game on a ride, P's about the same.
