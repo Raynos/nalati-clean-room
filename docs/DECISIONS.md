@@ -1706,3 +1706,15 @@ line once written. Approaches are named here before their first try.
   whole hide (every edge of the coat, whatever bones carry it), so two
   weightings can be set side by side; --worst lists a failing line's
   worst edges and --dir checks bodies in another folder.
+- 2026-12-13 · 4.8a · The valley's shared layers go round the look loop
+  as one pass of at most two rounds. Twelve anchors
+  (docs/look/cameras/valley.json): one on each of the four roads, one at
+  each of the opening's five places, and the vista from the Rim, the
+  reeds and the poplar shallows; the first camera of each is shot at the
+  four hours. The Codex worker makes six targets (the vista, the camp,
+  the reeds, the River Road, the Wolf Meadows, the crossroads) and
+  writes each round's gap list. Form, material, density and dressing
+  come from the targets; light, haze, mist, rain and night come from the
+  light model, judged against the real photographs (law 3). What the
+  valley lacks is built new: morning mist, ground that stays wet after
+  rain, and bushes.
