@@ -4084,3 +4084,50 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
   end), opening the same roll over the title. Test: tests/credits.test.ts reads the roll's text, not a browser.
   The roll's look is a plain scrolling card; specced for the Fable lane. "Over Saule's song" is her words: no
   sung music plays under it.
+- 2026-12-13 · load lane · 7.5 the move down and 7.6 its weather (faf3548).
+  - The herd is the camp's eight mares by name (Kerqula, Marat's old
+    mare, first; Aqbas, Qaraqasqa, Sarytory, Torybie, Kokbie, Ala,
+    Qasqa), four with a foal at foot. The loads are ten, one to a
+    beast, on V1's horses as stand-in pack animals until the camel
+    (5.13a).
+  - The herd walks on the ground's own heights, as the move up's flock
+    does, not on the physics' character bodies: on the climb's shelves
+    a body slid off the road's edge and stood pressed against a bank it
+    could not climb. A step is closed where the water is over a mare's
+    knee (0.6 m), the ground rises more than 1.26 in 1, or falls more
+    than 0.9 in 1 (the brink's cliff, a bank, the deck's edge). Beside
+    the deck the way is back to its end. Her speed is what she makes
+    over the ground, so one held by a bank does not carry the others.
+  - The herd beds on the Herd Track out of the high camp, ahead of the
+    loads. It knows the route as a way, 2.2 times the field's lean, and
+    is placed along it near where it was: on to a leg farther on when
+    it cuts a hairpin, back to an earlier one only when plainly on it.
+  - Asan and Bolat rope at the camp (16 s a load: the two cannot rope
+    all ten in the 90 s, so a player who ropes none loses one), then
+    hold the herd's flanks at its rear quarters. When the herd is 15 m
+    ahead of the string's lead they drop back to the string's tail: a
+    rider who follows a herd drives it.
+  - The string waits for a herd 45 m behind it, at most 90 s, then goes
+    on until the herd is up with it. At the road camp the camp draws
+    the herd in within 45 m of the route's end. Once the string is in,
+    one still out is named at 90 s and lost behind at 120 s (the last
+    call, as the move up's).
+  - Thunder falls every 24-40 s beside the herd and scatters at most
+    the two nearest, a foal first; never near the brink, nor within
+    120 m of the river. Three ways to be lost, each signed first: a
+    panic within 6 m of the brink (the herd within 30 m is the sign);
+    80 m behind the last rider (the sign at 60); not gathered when the
+    string reaches the river (named 120 m before it).
+  - On arrival the camp's site is the road camp (site.ts setSite and
+    Director.setSite, the one mechanism of 6.4/6.6).
+  - 7.6: the storm stands over the rider while the camp is loaded and
+    on the road (source 'move', in at full strength, no ramp); once it
+    has arrived, over the high ground north of z 105 until the Walker
+    falls, the road camp under clear sky; within 60 m of Tengri's Table
+    the quest's own storm takes over with no gap; after the kill no
+    storm forms for 1,800 s.
+  - Checks: tests/move.test.ts 9 of 9 (bridge 11 of 12 arrived, dry;
+    ford 11 of 12, wet; across seeds 1-8, 11-12 of 12 by each);
+    tests/move-weather.test.ts; the browser bot tools/move/move.mjs:
+    bridge pass (12 of 12, 9 dry, the door left unroped), ford pass
+    (11 of 12, 9 wet), the road camp the same after a reload.
