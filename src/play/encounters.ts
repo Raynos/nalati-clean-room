@@ -970,7 +970,10 @@ export class Encounters {
       if (!host.blocked(x, z, a.room)) {
         a.x = x;
         a.z = z;
-      }
+      } else if (!host.blocked(x, a.z, a.room)) a.x = x;
+      // (shut behind him on one axis, he gives way along the other: against a bank or the zone's edge he stood
+      // in the rider's horse)
+      else if (!host.blocked(a.x, z, a.room)) a.z = z;
     }
     // his horse standing where he left it, or coming to the whistle: the fight's bodies make way for it too
     const s = this.steed;

@@ -156,6 +156,12 @@ export function goTo(a: Actor, w: AiWorld, x: number, z: number, speed: number, 
   return d;
 }
 
+/**
+ * How far out a fight on the surface rides, m (the zone runs to 246 and its edge is a wall: Kara Bek and the rider
+ * were pressed together against it at -243, 0.91 m through each other, QA B). A rider's marks are held inside it.
+ */
+export const FIGHT_EDGE = 238;
+
 /** Horse turn rate at a speed: ~2.2 rad/s at a walk down to ~0.9 at a gallop. */
 export function horseTurn(speed: number): number {
   return 2.2 - 1.3 * clamp((speed - 2) / 9, 0, 1);
@@ -167,6 +173,12 @@ export function horseTurn(speed: number): number {
  */
 export function ride(a: Actor, w: AiWorld, x: number, z: number, speed: number, dt: number, accel = 5): void {
   const m = a.mem;
+  // a mark past the fight's edge is taken at the edge (a ring or a wheel round a rider near it)
+  // (not a boss: the Khan's gold horse takes his own line across the zone)
+  if (a.room === '' && a.def.tier !== 'boss') {
+    x = clamp(x, -FIGHT_EDGE, FIGHT_EDGE);
+    z = clamp(z, -FIGHT_EDGE, FIGHT_EDGE);
+  }
   const spd = m.spd + clamp(speed - m.spd, -accel * 1.6 * dt, accel * dt);
   m.spd = spd;
   const rate = horseTurn(spd);
@@ -219,6 +231,10 @@ export function ride(a: Actor, w: AiWorld, x: number, z: number, speed: number, 
 export function rideOn(a: Actor, speed: number, dt: number, turnToward?: number): void {
   const m = a.mem;
   m.spd += clamp(speed - m.spd, -8 * dt, 5 * dt);
+  // run on past the fight's edge, heading out: he comes about for the middle (a pass carried on at a gallop)
+  if (turnToward === undefined && a.room === '' && a.def.tier !== 'boss' && (Math.abs(a.x) > FIGHT_EDGE || Math.abs(a.z) > FIGHT_EDGE) && Math.sin(m.hd) * a.x + Math.cos(m.hd) * a.z > 0) {
+    turnToward = Math.atan2(-a.x, -a.z);
+  }
   if (turnToward !== undefined) {
     const rate = horseTurn(m.spd);
     m.hd = wrapAngle(m.hd + clamp(angleDelta(m.hd, turnToward), -rate * dt, rate * dt));
