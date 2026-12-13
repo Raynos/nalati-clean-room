@@ -4659,3 +4659,51 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
   - Raider Outrider stays 6: at 7 it was 4 over chapter 3 beside
     its route (A3, checked by a straight-line node pass; the
     browser gate is owed).
+- 2026-12-13, order 7.7 (chapter 12, Tengri's Table; story lane;
+  8876da3): the move down, then V1's Walker beaten by passes.
+  - mq_storm gains two steps before V1's. Step 0: the storm comes
+    onto the high camp and the elder asks the way over the river.
+    The crossing is a dialogue choice at him ('choice' options
+    via:bridge / via:ford: slow and dry, or quick and wet). The
+    game then begins the load lane's MoveDown by that crossing
+    (table.ts moveWant); a reload in mid-move resumes the kept blob
+    and starts no second move. Step 1 is done when the move is
+    (move:down), and his first, standing for thunder, comes then.
+    Steps 2-5 are V1's: Kozhakhmet, the Table, the Walker, Sarybai
+    and "They were already broken." ch13_gold follows as before.
+  - The Walker in passes (table.ts WALKER): a blow at a canter or
+    more tells; one within 3.4 m of his middle tells 1.6 times as
+    much; at a stand a blow glances (0.15). His collider is a 0.5 m
+    post between his legs, so a rider goes in under him. Proof on
+    the real Encounters: killed in 173 s in 16 passes, 0 strokes
+    reached the rider; a blow at a stand is 8 against 96 in a pass.
+  - Old saves: a V1 save on chapter 12 moves on two steps with the
+    move and the first set (STEPS_ADDED).
+  - Browser bot, mq_storm:0 to ch13_gold:0 by the bridge: the move
+    734 s (lead 703 m, 1 of the herd lost), the Walker killed in
+    165 s of passes, 0 deaths. Gate owed.
+  - Not done: the Walker's stride (legs apart for a horse under
+    him), the strokes read at a gallop, and crossing icons are
+    specs in notes-for-fable. --via ford was not bot-run.
+- 2026-12-13, chapter 11's escort, two fixes (story lane; 86c0bc7,
+  5caa7f0).
+  - The outriders ride for Saule: brains.ts WARD gives a brain with
+    mem.ward her place as its player while the escort is on;
+    struck, it rides for the striker 6 s, then goes back for her.
+  - One Saule: people.ts away hides the fire's bard and takes her
+    out of talk while Saule rides with you.
+  - The bot's escort follows the nav path to the Veil (the straight
+    line left it balking at a drop after a fight with night ghosts,
+    blocked 900 s on both the tree and HEAD). Rerun: ch11_verse:0
+    to mq_storm:0 in 222 s, 0 deaths, 3 outriders laid, the fire's
+    bard hidden for the whole escort.
+- 2026-12-13, chapter 9's ring, a fix (story lane; ee1bc72; asked
+  by the lead from the feast board).
+  - FEAST.ring moves from the high camp + (16, 18), which stood on
+    the high pasture fire and its lean-to, to (184, -193) on the
+    Table's flat: its rope 19 m and more from any prop, fire or
+    yurt, 0.14 m of rise. Qaisar's spawn and the trodden circle in
+    layout.ts move with it. It is 54 m from the camp's fire.
+  - While ch9_feast is active the Running Ground herd's home and
+    range are (205, -100): simulated on the zone, its nearest horse
+    stays 42 m off the rope (40 asked).
