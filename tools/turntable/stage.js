@@ -39,7 +39,7 @@
     cap: null, done: false, err: '', result: null, rule: null, spotInfo: null,
     eye: 1.6, fov: 50,
 
-    async setup(name, rule) {
+    async setup(name, rule, variant) {
       body = (window.NALATI_BODIES || {})[name];
       if (!body) throw new Error('no body ' + name + ' (tools/turntable/bodies/' + name + '.js)');
       S.rule = rule || null;
@@ -49,7 +49,8 @@
       const enc = g().combat.enc;
       if (!enc.__mediaScan) { enc.__mediaScan = enc.scan.bind(enc); enc.scan = () => {}; }
       A().clear();
-      const facts = body.setup();
+      // a body may come in variants (horse-body: bare, sole) and may need to load before it stands
+      const facts = await body.setup(variant);
       A().trailer.hud(false);
       facts.hiddenOthers = S.hideOthers();
       return { feel, body: { name: body.name, label: body.label, gaits: body.gaits }, facts, sun: S.sun() };
@@ -143,6 +144,18 @@
     lens(pos, at, fov = S.fov) {
       S.hold = { pos, at, fov };
       A().camera(S.hold, true);
+      S.square();
+    },
+    /**
+     * Keep the picture's proportions true. The game's lens shift (src/core/camera.ts) calls setViewOffset(1, 1, ...),
+     * and three.js sets the camera's aspect to 1 with it; under a staged lens the shift is cleared but the aspect is
+     * not put back (the gate's `aspect` check is about this), so a wide frame would be drawn stretched sideways.
+     * Returns the aspect it found, for the log.
+     */
+    square() {
+      const cam = g().rig.cam, want = innerWidth / innerHeight, was = cam.aspect;
+      if (Math.abs(was - want) > 1e-4) { cam.aspect = want; cam.updateProjectionMatrix(); }
+      return was;
     },
     /** the rider stands, unseen, where the lens is (what the game draws near the player is drawn near the lens) */
     viewer(x, z) {
@@ -165,7 +178,8 @@
       g().engine.scene.traverse((o) => {
         if (o.__stageHidden || keep.has(o)) return;
         const vs = o.material && o.material.vertexShader;
-        const quad = o.isInstancedMesh && typeof vs === 'string' && vs.includes('quadAnimate(');
+        // V1's beasts (and its horses), and from order 2.7 the herds of the horse's own body
+        const quad = o.isInstancedMesh && ((typeof vs === 'string' && vs.includes('quadAnimate(')) || !!o.userData.horseParts);
         // light added on top (blending 2, additive): the beams over pickups and race gates, lightning
         const marker = o.isMesh && o.material && o.material.blending === 2;
         if (!quad && !o.isSkinnedMesh && !marker) return;
@@ -180,7 +194,7 @@
       for (let i = 0; i < n; i++) {
         if (S._tick++ % 30 === 0) S.hideOthers();
         body.frame();
-        if (S.hold) A().camera(S.hold, true);
+        if (S.hold) { A().camera(S.hold, true); S.square(); }
         yield;
       }
     },
@@ -283,7 +297,7 @@
       for (let i = 0; i < n; i++) {
         yield* S.frames(every - 1);
         body.frame();
-        A().camera(S.hold, true);
+        A().camera(S.hold, true); S.square();
         const p = body.pos();
         caps.push({ i, yaw: p.yaw });
         yield* S.capture({ i, n, yawDeg: +((wrap(p.yaw - yaw0) * 180) / Math.PI).toFixed(1) });
@@ -315,7 +329,7 @@
         for (let k = 0; k < every - 1; k++) { S.hold.at = aim(); yield* S.frames(1); }
         S.hold.at = aim();
         body.frame();
-        A().camera(S.hold, true);
+        A().camera(S.hold, true); S.square();
         yield* S.capture({ i, n });
       }
       return { kind: 'walk', d, gait, speed: v, secs, fps, lens: [ex, ey, ez], fov: S.fov, n, path: [[sx, sz], [sp.x + px * half, sp.z + pz * half]] };
@@ -371,7 +385,7 @@
         L = lensAt(); S.hold.pos = L.pos; S.hold.at = L.at;
         S._last = S.sample();
         body.frame();
-        A().camera(S.hold, true);
+        A().camera(S.hold, true); S.square();
         yield* S.capture({ k, n, gait });
         caps.push(k);
       }

@@ -376,3 +376,116 @@ line once written. Approaches are named here before their first try.
   (Fable), reviewers only when a choice or gate needs them, until the
   burn fits the days left. Critical path first: ship 1, the horse,
   the bodies' reconcile.
+- 2026-12-12 · 2.7 · The horse's body, first half. Both routes build
+  the same horse on one skeleton (`tools/horse/skeleton.json`, 45
+  bones as 7.2 lists them, the 45th a rib bone for his breath), a
+  Kazakh horse of 1.44 m at the withers, and each ends as a GLB of
+  one layout written by `tools/horse/pack.mjs`, so the game loads
+  either by one loader and the file does not say which route made it.
+- 2026-12-12 · 2.7 · Blender route, approach 1: his masses laid in as
+  solids by script (ribcage, shoulder, haunch, neck, jowl, each leg's
+  muscles and joints), joined by a voxel remesh, smoothed, cut to the
+  triangle count, weighted by Blender's bone heat; hooves, eyes, ears,
+  mane and tail are separate crisp shells.
+- 2026-12-12 · 2.7 · Code route, approach 1: lofted rings in three.js
+  geometry (`tools/horse/code/`): one loft from croup to muzzle, a
+  loft a leg whose top spreads into the shoulder or the haunch and
+  lies on the trunk, weights worked out from the rings.
+- 2026-12-12 · 2.7 · The body takes the gait model's pose as the
+  model's footfalls: where each sole is, down or up, and how the hoof
+  is turned, with the trunk's bounce, pitch, flex and nod. Each leg
+  reaches that by its own joints: the shoulder blade turns and glides
+  on the ribs (the hip bone on the croup), the heel leaves the ground
+  late in the stance, and no bone lengthens. The gait model is given
+  a rig made from the new body's joints.
+- 2026-12-12 · 2.7 · Vertex colour is not a colour: red is coat,
+  green the points, blue white, alpha the kind (coat, long hair,
+  horn, eye, leather, cloth), so one body takes any coat. The boards
+  are shot in V1's bay.
+- 2026-12-12 · 2.7 · The two candidates are named A and B. The letters
+  were dealt at random by `tools/horse/make.mjs --key <file>`; the key
+  is outside the repo and nothing in it, or in a candidate's folder,
+  file or commit, says which route made which. `?horse=a` or `b` wears
+  one (`Steed.wearBody`); without it the game is as it was.
+- 2026-12-12 · 2.7 · A hoof just off the ground (under 10 cm) may
+  still be rolled over its toe to reach where the model has it, as a
+  planted one may: at toe-off the model's foot is behind the leg's
+  reach for a few frames, and a real hoof is on its toe then.
+- 2026-12-12 · 2.7 · The turntable takes `--variant` (a candidate's
+  letter) and `--session`; a body's setup may be awaited. The body
+  file `horse-body` seats a stand-in rider on the candidate (the
+  player stands at the lens), dressed as the player, in the game's
+  riding pose.
+- 2026-12-12 · 2.7 · `tests/horse-body.test.ts` holds each candidate
+  to the shared skeleton, to 14,000 triangles, and to the walk: every
+  leg reaches its footfall and a planted sole stays within 45 mm of
+  it (the roll onto the toe moves the sole's middle that much). The
+  canter and gallop are not held yet: there the legs fall short by
+  up to 16 cm, which is the second half's work.
+- 2026-12-12 · 2.7 · Second half. A, the code body, is the game's
+  horse and the only one. B, its Blender script, the packer, the
+  dealing script and the `?horse` flag are dropped (B's maker is in
+  history at `40ce014`). The body is three files that
+  `tools/horse/code/build.mjs` writes and the game fetches as it
+  starts: `horse.glb`, `horse-mid.glb`, `horse-far.glb`.
+- 2026-12-12 · 2.7 · The counts are the files' own, read by
+  `tests/horse-body.test.ts`: 14,010, 3,954 and 886 triangles. A
+  file's triangles run body, then tack, then reins laid to the
+  pommel, and the file says how many of each, so a bare horse draws
+  the first run only. The steed draws its reins from the bit to the
+  rider's hands itself (near level); herds and the far levels wear
+  the laid ones.
+- 2026-12-12 · 2.7 · The legs. When blade, glide and hoof roll are
+  spent the long bones lengthen, to at most 1.17 of themselves
+  (`REACH.stretch`): 7.1's canter and gallop cover more ground in a
+  stance than a horse of his height has leg for. This takes back
+  "no bone lengthens" of the first half. The most used is 1.107.
+- 2026-12-12 · 2.7 · The gait model's rig for this body hangs each
+  leg from its top pivot (shoulder blade, hip bone) and its hock is
+  put 7 cm out, so its two-bone leg reaches as far as the body's
+  three. Without that the model lifted a planted hind foot early at
+  the canter on a 15 degree slope, 4 mm short.
+- 2026-12-12 · 2.7 · A planted hoof is held by the part of it on the
+  ground: the toe while it rolls over the toe, the heel while it
+  lands on the heel, else the sole. The test holds that part within
+  2 cm (worst 1.9 mm). The motion board follows the toe; `--variant
+  sole` follows the sole's middle, which the roll carries forward.
+- 2026-12-12 · 2.7 · White and the accent. Blue in the mask is the
+  order of a marking (star, blaze, snip, hind sock, fore sock); a
+  coat's `white` and the horse's seed set the mark above which white
+  shows. The accent is his eye, which catches the sun; the bit is
+  dull iron.
+- 2026-12-12 · 2.7 · Mane, forelock and tail are one piece each, not
+  cards, and have no bones of their own: the mask says how free a
+  hair is, root to tip, and the vertex shader streams it by wind,
+  speed and the stride. Jaw, ears and ribs are bones and are driven.
+- 2026-12-12 · 2.7 · The face is 0.86 of its first length. The first
+  half's boards were stretched 2.17 times sideways (the stage kept
+  the game camera's aspect of 1 on a frame of 874 by 402), so the
+  long face was judged longer than it was. The stage now restores
+  the aspect.
+- 2026-12-12 · 2.7 · A leg's skin takes the trunk's normal where the
+  two skins cross, and its own 6 cm either side, so the crease where
+  the two lofts meet does not catch the light. Skin deep in the
+  trunk keeps its own normal: a swinging leg brings it out. The
+  trunk's rear closes to a point under the dock.
+- 2026-12-12 · 2.7 · Grazing, the neck turns down from its root and
+  the head opens from it, so the muzzle is at the grass a hand ahead
+  of the fore feet. V1's carriage alone left it 0.87 m up on this
+  body.
+- 2026-12-12 · 2.7 · Herds are instances (`horse-herd.ts`): bones
+  come from a table of 32 poses a gait and lead that the gait model
+  bakes, looked up by stride phase. A horse whose model plants its
+  feet (a rival's, a foe's) is solved within 90 m into a row of the
+  herd's own texture, so a rider sits a true back. Sixty horses are
+  6 draws with shadows.
+- 2026-12-12 · 2.7 · Looked up, a planted hoof is within 30 mm of the
+  same hoof solved, and a swinging one within 17 cm at the gallop
+  (3 cm at the walk). A pose between two of the table's 32 is their
+  blend, which cuts the corner where a hoof lands or lifts; at the
+  gallop a planted hoof passes 20 cm between two poses. Left so: a
+  horse changes from one to the other only at 90 m.
+- 2026-12-12 · 2.7 · V1's `HORSE` spec and its posed shader path
+  stay in `quadruped.ts`, drawn by nothing in the game:
+  `tests/gait.test.ts` strides V1's rig, and wolves, boars and
+  leopards share the file.

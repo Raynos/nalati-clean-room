@@ -14,6 +14,8 @@ import { getPoi } from '../world/layout.ts';
 import { Player } from '../actors/player.ts';
 import { GAITS, Steed } from '../actors/steed.ts';
 import { placeTalkCam } from './talkcam.ts';
+import { loadHorseFiles } from '../actors/horse-body.ts';
+import type { Human } from '../actors/humanoid.ts';
 import { createAudio, type AudioEngine, type SfxId } from '../audio/audio.ts';
 import { Emitter } from '../core/events.ts';
 import type { Bus, GameEvents, TimePhase } from '../game/contract.ts';
@@ -124,6 +126,7 @@ export class Game {
   private wolfXZ = new Float32Array(32);
   private frozen = false;
   private rider = { x: 0, y: 0, z: 0, yaw: 0, vx: 0, vz: 0, speed: 0, mounted: false, alive: true, concealed: false };
+  private reinHands!: { human: Human; both: boolean };
   private rin = { lean: 0, hold: false, pull: 0 };
   private under = false;
   private surfFog = new THREE.Vector4();
@@ -171,7 +174,8 @@ export class Game {
     this.player.teleport(start.x, zone.heightAt(start.x, start.z) + 0.1, start.z, Math.PI);
 
     this.steed = new Steed(engine, (x, z) => world.ground(x, z));
-    engine.scene.add(this.steed.quad.mesh, this.steed.bare.mesh);
+    engine.scene.add(this.steed.body.root);
+    this.reinHands = { human: this.player.human, both: true };
     this.steed.x = start.x + 3;
     this.steed.z = start.z - 4;
     this.steed.y = zone.heightAt(this.steed.x, this.steed.z);
@@ -614,7 +618,8 @@ export class Game {
     const audio = createAudio();
     const input = new Input(canvas);
     input.onGesture = () => audio.unlock();
-    const [world, physics] = await Promise.all([World.create(engine, onProgress), Physics.create()]);
+    // the horse's body is read before the game is made: the steed and every herd wear it from their first frame
+    const [world, physics] = await Promise.all([World.create(engine, onProgress), Physics.create(), loadHorseFiles()]);
     const game = new Game(engine, world, physics, input, audio);
     onProgress?.(1);
     (window as unknown as { __game: Game }).__game = game;
@@ -1150,6 +1155,9 @@ export class Game {
     }
     const kcap = riding.kokpar ? riding.kokpar.speedCap : 99;
     if (player.mounted && steed.speed > kcap) steed.speed = Math.max(kcap, steed.speed - dt * 14);
+    // the reins: both hands when unarmed, the left alone when the right holds a weapon (animator.ts, riding)
+    this.reinHands.both = player.anim.s.stance === 'none';
+    steed.heldBy = player.mounted ? this.reinHands : null;
     steed.update(dt, !player.mounted && this.calling <= 0);
     const rd = this.rider;
     rd.x = player.pos.x;

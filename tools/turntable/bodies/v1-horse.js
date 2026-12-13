@@ -1,9 +1,11 @@
 // A body for the turntable and the motion boards (order 1.6): V1's own horse,
 // the steed the rider is given (src/actors/steed.ts), in his tack, with no
 // rider. Page side, loaded into the game after tools/feel/page.js and
-// tools/turntable/stage.js. It works on untouched V1 (the control) and on our
-// build, since both draw him the same way; it reaches him only through
-// window.__game and changes nothing in the game's files.
+// tools/turntable/stage.js. It works on untouched V1 (the control), which is
+// its home (tools/turntable/lib.mjs HOME), and on our build as it was up to
+// order 2.7; it reaches him only through window.__game and changes nothing in
+// the game's files. From order 2.7 our build's horse is another body
+// (src/actors/horse-body.ts): shoot that one with the body horse-body.
 //
 // How he is moved: the game calls steed.roam(dt, ...) every frame he has no
 // rider, then steed.update(dt) (src/play/game.ts). This body replaces roam on

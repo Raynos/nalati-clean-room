@@ -2,7 +2,9 @@
 // src/ finds no second one. The horse's stride is src/actors/gait.ts. This
 // test reads the source and fails when:
 //   - the horse has a stride table or one of V1's hoof timers again;
-//   - a horse is drawn by the shader's own stride and not the model's pose;
+//   - a horse is drawn as one of V1's quadrupeds, or by a body the model did
+//     not pose (the steed's body, and herds of it: src/actors/horse-body.ts,
+//     horse-herd.ts), or the herd's shader works a stride out for itself;
 //   - the posed path of the shader works a stride out for itself;
 //   - any line in src/ advances a stride-like clock and is not on the list
 //     below of the clocks that are not a horse's (or a listed one is gone:
@@ -70,20 +72,28 @@ console.log('ok   the horse has no stride table and none of V1\'s hoof timers');
 // ---------------------------------------------------------------- every horse is drawn from the model's pose
 
 {
-  const made = grep(/new QuadMesh\(HORSE\b/);
-  assert.ok(made.length >= 6, `the horses' meshes were found (${made.length})`);
-  for (const line of made) assert.ok(/posed:\s*true/.test(line), `a horse drawn by the shader's own stride: ${line}`);
+  // from order 2.7 a horse is his own body (src/actors/horse-body.ts): the steed's, and herds of it
+  none(/new QuadMesh\(HORSE\b/, 'a horse drawn as one of V1\'s quadrupeds');
+  const made = grep(/new (HorseBody|HorseHerd)\(/).filter((l) => !l.startsWith('src/actors/horse-body.ts:') && !l.startsWith('src/actors/horse-herd.ts:'));
+  assert.ok(made.length >= 5, `the horses' bodies were found (${made.length})`);
   const makers = [...new Set(made.map((l) => l.split(':')[0]))].sort();
   assert.deepEqual(makers, ['src/actors/steed.ts', 'src/dev/debug.ts', 'src/play/actorviews.ts', 'src/play/ridingviews.ts'], 'where horses are drawn');
   for (const path of makers) {
     const t = file(path);
-    assert.ok(/new Gait\(HORSE_RIG/.test(t), `${path} draws a horse and makes no gait model for it`);
-    assert.ok(/\.step\(\{/.test(t) && /\.setPose\(/.test(t), `${path} draws a horse and does not step the model or hand its pose to the mesh`);
+    assert.ok(/new Gait\((horseRig\(\)|this\.body\.rig)/.test(t), `${path} draws a horse and makes no gait model on the body's rig for it`);
+    assert.ok(/\.step\(\{/.test(t) && /\.setStride\(\w+, \w+, |body\.pose\(m, /.test(t), `${path} draws a horse and does not step the model or hand it to the body`);
   }
+  // the herd's shader works out no stride: its bones are rows of a table of poses, or a row solved from the model
+  const herd = file('src/actors/horse-herd.ts');
+  const skin = herd.slice(herd.indexOf('const HERD_SKIN'), herd.indexOf('const HERD_FRAG'));
+  assert.ok(skin.includes('texelFetch(t, at, 0)') && skin.includes('poseRow(uTable, aRows.x, bone)') && skin.includes('poseRow(uSolved, aRows.x, bone)'), 'the herd\'s shader reads its bones from the table of poses');
+  for (const word of ['sin(', 'cos(', 'uTime', 'fract(']) assert.ok(!skin.slice(0, skin.indexOf('const HERD_VERT')).includes(word), `the herd's skinning works something out by ${word}: a stride on the GPU`);
+  assert.ok(/else cyc\(trackOf\(g\.gait, g\.lead\), g\.phase, 0\);/.test(herd), 'a looked-up horse\'s rows are the model\'s gait, lead and phase');
+  assert.ok(/new Gait\(b\.rig\)/.test(herd), 'the table of poses is baked by the gait model itself');
   // nothing else makes a gait model's rig or a pose
   const rigs = grep(/\bmakeRig\(/).map((l) => l.split(':')[0]);
-  assert.deepEqual([...new Set(rigs)], ['src/actors/quadruped.ts'], 'one rig for the horse, made beside its body');
-  console.log(`ok   ${made.length} horse meshes in ${makers.length} files, each posed by a gait model`);
+  assert.deepEqual([...new Set(rigs)].sort(), ['src/actors/horse-body.ts', 'src/actors/quadruped.ts'], 'a rig is made only beside a horse\'s body: V1\'s, and the body of order 2.7');
+  console.log(`ok   ${made.length} horse bodies and herds in ${makers.length} files, each posed by a gait model; the herd's shader reads a table the model baked`);
 }
 
 // ---------------------------------------------------------------- the posed path of the shader keeps no stride
@@ -146,7 +156,7 @@ const NOT_A_HORSE: Array<{ path: string; has: string; moves: string }> = [
   const steed = file('src/actors/steed.ts');
   assert.ok(/for \(const e of m\.events\)/.test(steed) && /this\.beat = Math\.max\(this\.beat, e\.landing/.test(steed), 'the steed\'s hoof beat is made from the model\'s footfalls');
   assert.ok(/a\.phase = m\.ridePhase;/.test(steed) && /a\.gait = m\.number;/.test(steed), 'the rider\'s seat reads the model\'s phase and gait');
-  assert.ok(/trunkTransform\(HORSE, this\.anim, _p, _q, this\.stride\.trunk\)/.test(steed), 'the saddle rides the model\'s trunk');
+  assert.ok(/body\.pose\(m, \{/.test(steed) && /this\.body\.seat\(pos, quat\);/.test(steed), 'the saddle rides the back the model posed');
   const views = file('src/play/actorviews.ts');
   assert.ok(/for \(const e of stride\.events\) if \(e\.down && e\.foot < 2 && e\.gait >= 2\) this\.onStep\?\.\(a, e\.x, e\.y, e\.z,/.test(views), 'a foe\'s horse raises its sound and dust from the model\'s footfalls, where the hoof came down');
   const game = file('src/play/game.ts');

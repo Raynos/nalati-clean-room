@@ -7,25 +7,26 @@ import * as THREE from 'three';
 import type { Engine } from '../core/engine.ts';
 import { clamp, damp, dampAngle, lerp, wrapAngle } from '../core/math.ts';
 import { GAIT_TABLE, Gait, LH, RH, gaitNumber, type FootEvent } from './gait.ts';
-import { HORSE, HORSE_RIG, QuadMesh, newAnim, trunkTransform, type CoatLook, type QuadAnim } from './quadruped.ts';
+import { newAnim, type CoatLook, type QuadAnim } from './quadruped.ts';
+import { HorseBody, horseFiles } from './horse-body.ts';
+import type { Human } from './humanoid.ts';
 
 /** The four gaits' speeds, m/s: the gait table's (V1's own). */
 export const GAITS = { walk: GAIT_TABLE[0].speed, trot: GAIT_TABLE[1].speed, canter: GAIT_TABLE[2].speed, gallop: GAIT_TABLE[3].speed };
 
-const _p = new THREE.Vector3();
-const _q = new THREE.Quaternion();
-const _hq = new THREE.Quaternion();
-const _e = new THREE.Euler(0, 0, 0, 'YXZ');
-
 export class Steed {
-  readonly quad: QuadMesh;
-  /** The same horse without tack: what he looks like before he is yours. */
-  readonly bare: QuadMesh;
+  /**
+   * His body (horse-body.ts, order 2.7): a skinned body on 45 bones that takes the stride's pose by its own
+   * joints. Tacked when he is yours; bare, the same horse, before.
+   */
+  readonly body: HorseBody;
   wild = false;
-  /** His stride: gait, phase, lead, this step's footfalls, and the pose he is drawn in. */
-  readonly stride = new Gait(HORSE_RIG);
-  /** What the shader and the rider are handed besides the pose. Its phase and gait are the stride's, set each update. */
+  /** His stride: gait, phase, lead, this step's footfalls, and the pose he is drawn in. It is made on his body's rig. */
+  readonly stride: Gait;
+  /** What the rider is handed besides the pose. Its phase and gait are the stride's, set each update. */
   readonly anim: QuadAnim = newAnim();
+  /** Who holds his reins, and with both hands or the left alone; null when they lie on the pommel. */
+  heldBy: { human: Human; both: boolean } | null = null;
   x = 0;
   y = 0;
   z = 0;
@@ -71,13 +72,14 @@ export class Steed {
 
   constructor(engine: Engine, heightAt: (x: number, z: number) => number, coat: CoatLook = { coat: 0x2a1c16, points: 0x0c0a09, white: 0.9 }) {
     this.heightAt = heightAt;
-    this.quad = new QuadMesh(HORSE, 1, engine, { tack: true, seed: 7, posed: true });
-    this.quad.count = 1;
-    this.quad.setCoat(0, coat, 0.37);
-    this.bare = new QuadMesh(HORSE, 1, engine, { seed: 7, posed: true });
-    this.bare.count = 1;
-    this.bare.setCoat(0, coat, 0.37);
-    this.bare.mesh.visible = false;
+    this.body = new HorseBody(horseFiles(), engine, coat);
+    this.body.setCoat(coat, 0.37);
+    this.stride = new Gait(this.body.rig);
+  }
+
+  /** Give him another coat. */
+  setCoat(coat: CoatLook, seed = 0.37): void {
+    this.body.setCoat(coat, seed);
   }
 
   get gait(): number {
@@ -191,26 +193,19 @@ export class Steed {
       }
     }
     if (this.sinceFirst > 2) this.strideRate = 0;
-    const q = this.wild ? this.bare : this.quad;
-    this.quad.mesh.visible = this.visible && !this.wild;
-    this.bare.mesh.visible = this.visible && this.wild;
-    q.place(0, this.x, this.y + this.air, this.z, this.yaw, 1, this.pitch);
-    q.setAnim(0, a);
-    q.setPose(0, m.pose);
-    q.commit();
+    // the body: the stride's pose, by the body's own joints; tack once he is yours
+    const body = this.body;
+    if (body.hasTack === this.wild) body.setTack(!this.wild);
+    body.root.visible = this.visible;
+    body.pose(m, { dt, x: this.x, y: this.y + this.air, z: this.z, yaw: this.yaw, pitch: this.pitch, head: a.head, lean: a.turn, rear: a.rear, time: this.time, speed: this.speed });
+    // the reins run to the hands that hold them (the rider was posed before this, on the seat below)
+    if (this.heldBy) body.holdReins(this.heldBy.human, this.heldBy.both);
   }
 
-  /** World transform of the saddle. */
+  /** World transform of the saddle: the seat on his back as he was last posed, carried to where he is now. */
   seat(pos: THREE.Vector3, quat: THREE.Quaternion): void {
-    _p.set(0, HORSE.seat[0], HORSE.seat[1]);
-    trunkTransform(HORSE, this.anim, _p, _q, this.stride.trunk);
-    _e.set(-this.pitch, this.yaw, 0);
-    _hq.setFromEuler(_e);
-    pos.copy(_p).applyQuaternion(_hq);
-    pos.x += this.x;
-    pos.y += this.y + this.air;
-    pos.z += this.z;
-    quat.copy(_hq).multiply(_q);
+    this.body.carry(this.x, this.y + this.air, this.z, this.yaw, this.pitch);
+    this.body.seat(pos, quat);
   }
 
   /** World position of the head, for whistles and the first-person view. */

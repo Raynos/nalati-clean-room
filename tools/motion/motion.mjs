@@ -6,6 +6,8 @@
 //   node tools/motion/motion.mjs --build head       on our build
 //   --body <name>       a body file in tools/turntable/bodies/ (default v1-horse)
 //   --build <b>         control | head | <folder> (default: the body's home)
+//   --variant <x>       which of a body's variants (horse-body: bare, or sole)
+//   --session <name>    the browser session to use (default: one of its own)
 //   --gaits walk,trot,canter,gallop
 //   --strides 10        strides measured a gait
 //   --frames 12         frames in a strip (cut evenly through one stride)
@@ -60,7 +62,7 @@ const tmp = mkdtempSync(join(tmpdir(), 'nalati-motion-'));
 try {
   srv = await serveBuild(build, say);
   say(`motion: ${body} on ${build} (${srv.rev}) at ${srv.url}; rule: down within ${RULE.height * 100} cm of the ground, slower than ${RULE.speedShare} of the body or ${RULE.speedFloor} m/s, ${RULE.minFrames}+ frames`);
-  G = await openStage(srv.url, { body, size: CELL, rule: RULE });
+  G = await openStage(srv.url, { body, size: CELL, rule: RULE, session: a.session, variant: a.variant });
   say(`session ${G.session}; soles ${JSON.stringify(G.setup.facts.soles?.map((s) => s.foot + ' ' + s.rest.join(',')) ?? [])}`);
 
   // ---- the self-test, on the scene
