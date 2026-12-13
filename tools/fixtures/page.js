@@ -186,7 +186,7 @@
      */
     async job(fx, o) {
       const G = g();
-      await G.startJob(o.id ?? 'corner', { seed: o.seed ?? 1 });
+      await G.startJob(o.id ?? 'corner', { seed: o.seed ?? 1, via: o.via });
       if (G.player.mounted) G.player.dismount();
     },
     /** the job's beat begins now, with the rider placed: what a retry puts back is this frame */
@@ -244,6 +244,11 @@
       const J = G.job ?? G.flock;
       return { have: J && J.job.wolfState === (need.wolf === 'lying' ? 'lie' : need.wolf) && near(J.job.wolf.x, J.job.wolf.z, p.x, p.z) <= r ? 1 : 0 };
     }
+    if (need.mares) {
+      // the move down's herd (order 7.5): its mares and foals still on the move
+      const M = G.move;
+      return { have: M ? M.job.moving.filter((h) => near(h.animal.x, h.animal.z, p.x, p.z) <= r).length : 0 };
+    }
     if (need.storm) {
       const at = need.at || [p.x, p.z];
       const v = G.weather.intensityAt(at[0], at[1]);
@@ -251,8 +256,8 @@
     }
     return { have: 0 };
   }
-  const label = (n) => (n.storm ? 'storm' + (n.at ? ` at (${n.at})` : '') : '') || n.enemy || n.archetype || (n.herd ? 'herd' + (n.running ? ' at a run' : '') : n.stallion ? 'the stallion' : n.rivals ? 'rivals' : n.race ? n.race + ' running' : n.goat ? 'the goat' : n.flock ? 'sheep of the flock' : n.wolf ? 'wolf ' + n.wolf : n.storm ? 'storm' : '?');
-  const want = (n) => n.count ?? n.herd ?? n.flock ?? (n.rivals || 1);
+  const label = (n) => (n.storm ? 'storm' + (n.at ? ` at (${n.at})` : '') : '') || n.enemy || n.archetype || (n.herd ? 'herd' + (n.running ? ' at a run' : '') : n.stallion ? 'the stallion' : n.rivals ? 'rivals' : n.race ? n.race + ' running' : n.goat ? 'the goat' : n.flock ? 'sheep of the flock' : n.mares ? 'mares of the move' : n.wolf ? 'wolf ' + n.wolf : n.storm ? 'storm' : '?');
+  const want = (n) => n.count ?? n.herd ?? n.flock ?? n.mares ?? (n.rivals || 1);
 
   /** spawn what the game's own groups did not bring */
   function ensure(fx) {

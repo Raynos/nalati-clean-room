@@ -809,6 +809,19 @@ export const WEATHER = {
   scareR: 30,
   /** Seconds the quest storm lasts after the Storm Walker dies. */
   questEnd: 10,
+  /**
+   * The weather of the move down (order 7.6; V2-PLAN "The two moves"): the storm over the rider for the whole of
+   * the move, this wide, m. Once the camp has arrived it stands back over the high ground, north of `moveNorth`
+   * (z) and `walkerR` wide, until the Walker falls: the road camp under clear sky, the rider back in it a few
+   * seconds after he crosses the river going up. On Tengri's Table (within `tableNear` m of it) the quest's own
+   * storm takes over without a gap, and ends `questEnd` s after the kill as V1's does.
+   */
+  moveR: 140,
+  walkerR: 90,
+  moveNorth: 105,
+  tableNear: 60,
+  /** after the Walker falls no storm forms for this long, s: the valley's sky is clear the rest of that night */
+  afterWalker: 1800,
 } as const;
 
 /**
@@ -834,7 +847,7 @@ export function inShelter(x: number, z: number): boolean {
   return false;
 }
 
-type CellSource = '' | 'ambient' | 'forced' | 'quest';
+type CellSource = '' | 'ambient' | 'forced' | 'quest' | 'move';
 
 const newBolt = (): Bolt => ({ x: 0, z: 0, t: 0, dur: 0, state: 'warn', aimed: false });
 
@@ -891,6 +904,8 @@ export class Weather {
   private walkerT = -1;
   private calm = false;
   private aimedOk = true;
+  /** the move's storm has just come in: what the rider feels is set to it at once */
+  private snap = false;
   // wind
   private windAng = Math.PI / 2;
   private windAngT = Math.PI / 2;
@@ -913,7 +928,10 @@ export class Weather {
     };
     for (let i = 0; i < 8; i++) this.boltPool.push(newBolt());
     this.offs.push(bus.on('enemy:killed', (e) => {
-      if (e.def.id === 'storm_walker') this.walkerT = WEATHER.questEnd;
+      if (e.def.id !== 'storm_walker') return;
+      this.walkerT = WEATHER.questEnd;
+      // and no second storm that night
+      this.nextStorm = Math.max(this.nextStorm, this.time + WEATHER.afterWalker);
     }));
   }
 
@@ -977,6 +995,11 @@ export class Weather {
     const local = under ? 0 : this.intensityAt(rider.x, rider.z);
     const stormT = c.lightning ? local : 0;
     const rainT = this.source === 'forced' && this.fKind === 'breeze' ? 0 : local;
+    if (this.snap) {
+      this.snap = false;
+      this.storm = Math.max(this.storm, stormT);
+      this.rain = Math.max(this.rain, rainT);
+    }
     this.storm = damp(this.storm, stormT, 0.5, dt);
     this.rain = damp(this.rain, rainT, 0.6, dt);
     if (this.storm < 1e-4 && stormT === 0) this.storm = 0;
@@ -1033,6 +1056,22 @@ export class Weather {
     return this.field.at(x, z, out);
   }
 
+  /**
+   * The move down's storm (order 7.6), from the save's own blob for the move (src/game/move.ts MoveSave): over the
+   * rider while the camp is loaded and on the road; once it has arrived, back over the high ground north of the
+   * river until the Walker falls, giving way to the quest's own storm near Tengri's Table and in the seconds after
+   * the kill. Null when it is not on.
+   */
+  private moveStorm(rider: SkyRider): { x: number; z: number; r: number } | null {
+    const mv = this.logic.getBlob<{ move?: string; phase?: string }>('move');
+    if (!mv || mv.move !== 'down') return null;
+    if (mv.phase === 'load' || mv.phase === 'road') return { x: rider.x, z: rider.z, r: WEATHER.moveR };
+    if (mv.phase !== 'done' || this.walkerT > 0 || this.logic.hasFlag('storm:broken')) return null;
+    const sg = getPoi('storm_ground');
+    if (this.qi === 0 && Math.hypot(rider.x - sg.x, rider.z - sg.z) < WEATHER.tableNear) return null;
+    return { x: rider.x, z: Math.min(rider.z, WEATHER.moveNorth), r: WEATHER.walkerR };
+  }
+
   /** Which quest storm (index into QUEST_STORMS) applies now, or -1. */
   private questIndex(rider: SkyRider): number {
     const L = this.logic;
@@ -1070,14 +1109,25 @@ export class Weather {
     let strength = 0;
     let lightning = false;
 
+    // the move down's storm (order 7.6), over the rider while the camp moves, and over the high ground after it
+    const mv = this.moveStorm(rider);
     // ambient schedule (held off while something else rules)
-    if (this.qi >= 0 || this.fLeft > 0) {
+    if (mv || this.qi >= 0 || this.fLeft > 0) {
       if (this.ambT >= 0) this.ambT = -1;
       this.nextStorm = Math.max(this.nextStorm, this.time + 120);
     } else if (this.ambT < 0 && this.time >= this.nextStorm) this.startAmbient(rider);
     if (this.fLeft > 0) this.fLeft = Math.max(0, this.fLeft - dt);
 
-    if (this.qi >= 0) {
+    if (mv) {
+      src = 'move';
+      x = mv.x;
+      z = mv.z;
+      r = mv.r;
+      strength = 1;
+      lightning = true;
+      // no bolt is aimed at a rider bringing a camp down
+      this.aimedOk = false;
+    } else if (this.qi >= 0) {
       const q = QUEST_STORMS[this.qi];
       const p = getPoi(q.poi);
       src = 'quest';
@@ -1116,7 +1166,9 @@ export class Weather {
       }
     }
 
-    if (src !== this.source && c.active && c.strength > 0.02) {
+    // the move's storm comes in at once, and hands the Table over to the quest's own without a gap
+    const handOver = this.source === 'move' && src === 'quest';
+    if (src !== this.source && src !== 'move' && !handOver && c.active && c.strength > 0.02) {
       // fade the old cell out before the new one forms
       c.strength = Math.max(0, c.strength - dt / 5);
       c.x += c.vx * dt;
@@ -1124,10 +1176,15 @@ export class Weather {
       return;
     }
     if (src !== this.source) {
+      // the move's storm is on the camp when the move begins (it is why the camp moves): no ramp
+      if (src === 'move') this.snap = true;
       this.source = src;
-      c.strength = 0;
-      c.x = x;
-      c.z = z;
+      if (!handOver) {
+        c.strength = src === 'move' ? 1 : 0;
+        c.x = x;
+        c.z = z;
+        if (src === 'move') c.r = r;
+      }
     }
     c.active = src !== '';
     if (!c.active) {
@@ -1146,7 +1203,7 @@ export class Weather {
     c.r = damp(c.r, r, 0.5, dt);
     c.vx = vx;
     c.vz = vz;
-    if (src === 'ambient') c.strength = strength;
+    if (src === 'ambient' || src === 'move') c.strength = strength;
     else c.strength += clamp(strength - c.strength, -dt / 8, dt / 8);
     c.lightning = lightning;
   }

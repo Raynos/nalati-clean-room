@@ -1841,6 +1841,106 @@
      "do": "beat"
     }
    ]
+  },
+  {
+   "id": "move-down",
+   "kind": "door",
+   "what": "set piece",
+   "title": "The move down by the bridge: the high camp loaded in the storm, the herd and the string down the Coiling Dragon Climb and over the river to the road camp",
+   "source": "order 7.5: MoveDown in src/game/move.ts, begun by Game.startJob('move', { via: 'bridge' }); nothing in the chain reaches it until chapter 12 (order 7.7)",
+   "step": "mq_storm:0",
+   "ground": {
+    "place": "The high camp, among the loads",
+    "x": 158,
+    "z": -156,
+    "face": [
+     152,
+     -146
+    ],
+    "r": 10
+   },
+   "mounted": true,
+   "hour": 21.5,
+   "level": 11,
+   "actors": [
+    {
+     "mares": 12,
+     "r": 60
+    },
+    {
+     "storm": 0.2,
+     "at": [
+      152,
+      -146
+     ]
+    }
+   ],
+   "proof": {
+    "event": "move",
+    "match": {
+     "phase": "done"
+    },
+    "text": "the camp at the road camp, the loads dry, the mares that came named in the save"
+   },
+   "before": [
+    {
+     "do": "job",
+     "id": "move",
+     "seed": 1,
+     "via": "bridge"
+    }
+   ],
+   "wait": 12
+  },
+  {
+   "id": "move-down-ford",
+   "kind": "door",
+   "what": "set piece",
+   "title": "The move down by the ford: the high camp loaded in the storm, the herd and the string down the Coiling Dragon Climb and over the river to the road camp",
+   "source": "order 7.5: MoveDown in src/game/move.ts, begun by Game.startJob('move', { via: 'ford' }); nothing in the chain reaches it until chapter 12 (order 7.7)",
+   "step": "mq_storm:0",
+   "ground": {
+    "place": "The high camp, among the loads",
+    "x": 158,
+    "z": -156,
+    "face": [
+     152,
+     -146
+    ],
+    "r": 10
+   },
+   "mounted": true,
+   "hour": 21.5,
+   "level": 11,
+   "actors": [
+    {
+     "mares": 12,
+     "r": 60
+    },
+    {
+     "storm": 0.2,
+     "at": [
+      152,
+      -146
+     ]
+    }
+   ],
+   "proof": {
+    "event": "move",
+    "match": {
+     "phase": "done"
+    },
+    "text": "the camp at the road camp, the loads wet, the mares that came named in the save"
+   },
+   "before": [
+    {
+     "do": "job",
+     "id": "move",
+     "seed": 1,
+     "via": "ford"
+    }
+   ],
+   "wait": 12
   }
  ]
 }

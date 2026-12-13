@@ -47,6 +47,8 @@ import type { GestureKind } from '../game/data/riders.ts';
 import { Cast } from './cast.ts';
 import type { StagedJob } from './corner-job.ts';
 import type { StagedFlock } from './flock-job.ts';
+import type { StagedMove } from './move-job.ts';
+import type { MoveSave } from '../game/move.ts';
 import { CornerSound, Hoofbeats, groundOf, warn, type Ground as HoofGround } from './corner-sound.ts';
 import { StorySound, footGround, footSound, swingSound } from './opening-sound.ts';
 import { RideSound, SignSound, VALLEY_BEDS, scoreTheme, signWhere, valleyAir, voiceAnswer } from './valley-sound.ts';
@@ -275,6 +277,8 @@ export class Game {
   job: StagedJob | null = null;
   /** The flock's drive to the corral (order 3.2), when a door fixture has begun it; else null. */
   flock: StagedFlock | null = null;
+  /** The move down (order 7.5), begun by a door fixture until chapter 12 begins it, or put back from the save; else null. */
+  move: StagedMove | null = null;
   /** The corner's own sounds while its job is on (order 2.11). */
   cornerSound: CornerSound | null = null;
   /** Each hoof heard as the gait model puts it down, on the ground under it; and the score's beat from them (2.11). */
@@ -931,6 +935,9 @@ export class Game {
     this.bus.on('flag:set', (e) => {
       if (e.flag === 'game:complete') this.endPending = true;
     });
+    // a move the save keeps (order 7.5): mid-move it resumes there; done, the road camp stands as it was left
+    const kept = loaded ? this.logic.getBlob<MoveSave>('move') : undefined;
+    if (kept?.move === 'down') void this.startMove({ kept });
     let skip = ['dev', 'shots', 'nohud', 'freeze', 'level', 'hour', 'notitle'].some((k) => this.params.has(k)) && !this.params.has('title');
     try {
       if (window.sessionStorage.getItem('nalati.ride') === '1') skip = true;
@@ -979,8 +986,9 @@ export class Game {
    * Begin a job of the corner (order 2.3). Only a door fixture calls this until order 4.2 puts the job in chapter 1:
    * it stages the corner's cast (the bodies of order 2.9), lends the rider Marat's mare and begins the drive.
    */
-  async startJob(id = 'corner', o: { seed?: number } = {}): Promise<StagedJob | StagedFlock> {
+  async startJob(id = 'corner', o: { seed?: number; via?: 'bridge' | 'ford' } = {}): Promise<StagedJob | StagedFlock | StagedMove> {
     if (id === 'flock') return this.startFlock(o.seed ?? 1);
+    if (id === 'move') return this.startMove(o);
     if (id !== 'corner') throw new Error(`no job "${id}"`);
     if (this.job) return this.job;
     const { startCornerJob } = await import('./corner-job.ts');
@@ -1037,6 +1045,20 @@ export class Game {
     f.place();
     f.job.begin();
     return f;
+  }
+
+  /**
+   * Begin the move down (order 7.5) by a crossing, or put back the one the save keeps: mid-move it resumes where it
+   * was, the rider on foot beside the lead beast; done, the road camp stands as it was left (move-job.ts).
+   */
+  private async startMove(o: { seed?: number; via?: 'bridge' | 'ford'; kept?: MoveSave | null }): Promise<StagedMove> {
+    if (this.move) return this.move;
+    const { startMoveJob } = await import('./move-job.ts');
+    const m = await startMoveJob(this, o);
+    this.move = m;
+    this.steed.wild = false;
+    if (m.job.phase !== 'done') m.place();
+    return m;
   }
 
   /** The flock's step each frame, and its one failure: the beat begins again as it was (rule 6). */
@@ -2155,6 +2177,7 @@ export class Game {
     if (!this.director.dialogue && player.room === '') this.chat.update(rawDt, this.chatNow(), this.riders.sim.now);
     if (this.job) this.updateJob(dt);
     if (this.flock) this.updateFlock(dt);
+    this.move?.update(dt);
     this.cornerSound?.update(dt);
     this.cast.update(dt);
 
