@@ -1318,8 +1318,9 @@ vec3 horseRelief(vec3 N, vec3 world, vec2 uv, vec3 texel, float amount) {
 }
 vec3 horseSkin(vec3 alb, vec4 mask, vec4 skin, vec3 points, float amount) {
   float hide = step(0.9, mask.a);
-  // the coat's tone about its own colour (0.5), and dark skin at the nostril, the eye and the lips
-  alb *= mix(1.0, 0.45 + 1.1 * skin.r, hide * amount);
+  // the coat's tone about its own colour (the bake's middle, 0.416, leaves a coat as the game gave it), and dark
+  // skin at the nostril, the eye and the lips
+  alb *= mix(1.0, 0.542 + 1.1 * skin.r, hide * amount);
   alb = mix(alb, points * 0.55, skin.b * hide);
   // the long hair is not one black: each lock has its own tone, and the weathered ones show brown
   float hair = step(0.7, mask.a) * step(mask.a, 0.9);
@@ -1375,7 +1376,9 @@ vec3 horseLight(vec3 alb, vec4 mask, vec3 N, vec3 world) {
   float back = saturate(dot(-V, uSunDir) * 0.5 + 0.5);
   float sheen = mix(0.3, 0.1, isHair);
   col += alb * uSunColor * rim * sheen * (0.25 + back) * shadow;
-  col += uAmbSky * rim * 0.2 * (1.0 - lit);
+  // The sky's edge is on what the sky can see: none under the belly, half on an upright flank. And it is the
+  // coat's own answer to the sky, not a light of its own: a dark coat kept a blue line round it at full strength.
+  col += uAmbSky * min(vec3(0.2), 0.05 + alb) * rim * (1.0 - lit) * smoothstep(-0.35, 0.35, N.y);
   // the accent is the eye's glint. Horn and leather take a little, the bit is dull iron, the coat almost none.
   float gloss = 0.05 + isHorn * 0.2 + isEye * 0.85 + isIron * 0.22 + isLeather * 0.12 - isHair * 0.05 + uWeather.x * 0.3;
   vec3 H = normalize(V + uSunDir);
