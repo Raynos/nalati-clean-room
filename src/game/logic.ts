@@ -7,6 +7,7 @@ import type {
   QuestProgress, QuestReward, SkillDef, SpawnGroup, TimePhase, WeaponClass, WorldQuery,
 } from './contract.ts';
 import { makeRng } from '../core/math.ts';
+import { landNear, unpackLand } from '../core/world-stamp.ts';
 import { POIS } from '../world/layout.ts';
 import { DATA, type GameData } from './data/index.ts';
 import { stackOf } from './data/items.ts';
@@ -15,6 +16,7 @@ import { GATHER, HEALER, MILKING } from './data/gathering.ts';
 import { SIDE_FATES, sideOffered } from './data/quests-side.ts';
 import { CHAIN_INSERTS, RETIRED_BOUNTIES, TABLE } from './data/quests-chapters.ts';
 import { SAVE_BACKUP_KEY, SAVE_FILE_MARK, SAVE_KEY, type SaveIds, sanitizeProgress } from './saves.ts';
+import { SHIPPED_LANDS } from './shipped-lands.ts';
 import {
   type Buff, MAX_LEVEL, XP_TO_NEXT, arrivalLevel, computeDamageToEnemy, computeDamageToPlayer, deriveStats, gearScore,
   levelMult, ridePay, weaponSlot, xpBonus, xpLevelFactor,
@@ -68,6 +70,13 @@ export interface LogicOptions {
    * monitor flipping 'auto') keeps its place: the load puts it on open ground in the forest it finds.
    */
   core?: string;
+  /**
+   * The land round a place in this build (core/world-stamp.ts landNear). A save whose stamps both differ
+   * still keeps its place when the land round it is the land it was written on (its where.land, or for a
+   * shipped build's save its core's line in shipped-lands.ts): only solids changed there, and the load
+   * puts it on the nearest open ground.
+   */
+  land?: (x: number, z: number) => string;
 }
 
 /** Everything that is saved. */
@@ -261,7 +270,7 @@ export interface Logic {
   importSave(text: string): { ok: boolean; why: string };
   /** After load(): whether the save was written in this same world (same stamp). */
   readonly sameWorld: boolean;
-  /** After load(): whether the save's place was kept (same world, or the same core under another tier's flora). */
+  /** After load(): whether the save's place was kept (same world, the same core under another tier's flora, or the same land round it). */
   readonly samePlace: boolean;
   /** A save a newer build wrote is in storage: it is never loaded, removed or written over by this build. */
   readonly newerSave: boolean;
@@ -1110,6 +1119,19 @@ export function createLogic(bus: Bus, world: WorldQuery, storage?: StorageLike, 
     if (!loading) save();
   }
 
+  /** Whether the land round a saved place is the land it was written on (docs/SAVES.md, "A world that changed"). */
+  function sameLand(where: unknown, core: unknown): boolean {
+    if (!opts.land || typeof where !== 'object' || where === null) return false;
+    const w = where as { x?: unknown; z?: unknown; land?: unknown };
+    if (typeof w.x !== 'number' || typeof w.z !== 'number' || !Number.isFinite(w.x) || !Number.isFinite(w.z)) return false;
+    let was: string | null = typeof w.land === 'string' ? w.land : null;
+    if (was === null && typeof core === 'string' && Object.hasOwn(SHIPPED_LANDS, core)) {
+      const t = unpackLand(SHIPPED_LANDS[core]);
+      was = t ? landNear(t, w.x, w.z) : null;
+    }
+    return was !== null && was === opts.land(w.x, w.z);
+  }
+
   function load(): boolean {
     if (!storage) return false;
     sameWorld = samePlace = false;
@@ -1153,6 +1175,8 @@ export function createLogic(bus: Bus, world: WorldQuery, storage?: StorageLike, 
     sameWorld = typeof env.world === 'string' && env.world === (opts.world ?? null);
     // another graphics tier grows another forest over the same land: the place is kept (and put on open ground)
     samePlace = sameWorld || (typeof env.core === 'string' && env.core === (opts.core ?? null));
+    // the solids changed (a butt, a slab), not the land round the place: the place is kept (and put on open ground)
+    if (!samePlace) samePlace = sameLand(st.blobs.where, env.core);
     if (!samePlace) delete st.blobs.where;
     S = st;
     flags = new Set(S.flags);

@@ -128,3 +128,63 @@ export function worldStamp(world: StampWorld, opts: { fields?: StampField[]; sal
   }
   return h.hex();
 }
+
+// ------------------------------------------------------------ the land in tiles
+//
+// A stamp says only that the world changed, not where. A save whose stamp differs keeps its place when
+// the land around that place is the land it was written on (docs/SAVES.md): the terrain heightfield is
+// cut into square tiles, each with its own hash, and a place is judged by the tiles within reach of it.
+// A boulder, a butt or a slab that changed is not the land: the load puts the rider on open ground
+// beside it. A ridge raised or a bank cut near the place sends him home.
+
+/** Samples per tile side (1 m cells: tiles of 31 m, 20 x 20 over the zone). */
+export const LAND_TILE = 31;
+/** How far round a place the land must be the same: the 10 m the load may nudge him, and his reach. */
+export const LAND_REACH = 12;
+
+/** The terrain heightfield's samples, column-major as Rapier keeps them: heights[zi + xi * m]. */
+export interface LandField { heights: ArrayLike<number>; m: number; minX: number; minZ: number; cell: number }
+
+/** The land's tiles: where they lie and each tile's hash. */
+export interface LandTiles { minX: number; minZ: number; cell: number; m: number; nt: number; hashes: Uint32Array }
+
+export function landTiles(f: LandField): LandTiles {
+  const nt = Math.ceil((f.m - 1) / LAND_TILE);
+  const hashes = new Uint32Array(nt * nt);
+  for (let tx = 0; tx < nt; tx++) for (let tz = 0; tz < nt; tz++) {
+    const h = new Hash();
+    for (let xi = tx * LAND_TILE; xi <= Math.min(f.m - 1, (tx + 1) * LAND_TILE); xi++) {
+      for (let zi = tz * LAND_TILE; zi <= Math.min(f.m - 1, (tz + 1) * LAND_TILE); zi++) h.cm(f.heights[zi + xi * f.m]);
+    }
+    hashes[tx * nt + tz] = parseInt(h.hex().slice(0, 8), 16);
+  }
+  return { minX: f.minX, minZ: f.minZ, cell: f.cell, m: f.m, nt, hashes };
+}
+
+/** The land round a place: one hash of every tile within LAND_REACH of (x, z) (8 hex digits). */
+export function landNear(t: LandTiles, x: number, z: number): string {
+  const span = LAND_TILE * t.cell;
+  const at = (v: number, min: number): number => Math.max(0, Math.min(t.nt - 1, Math.floor((v - min) / span)));
+  const h = new Hash();
+  h.int(t.m); h.cm(t.minX); h.cm(t.minZ); h.cm(t.cell);
+  for (let tx = at(x - LAND_REACH, t.minX); tx <= at(x + LAND_REACH, t.minX); tx++) {
+    for (let tz = at(z - LAND_REACH, t.minZ); tz <= at(z + LAND_REACH, t.minZ); tz++) { h.int(tx); h.int(tz); h.int(t.hashes[tx * t.nt + tz]); }
+  }
+  return h.hex().slice(0, 8);
+}
+
+/** The tiles as one line of text (a shipped build's land, kept in src/game/shipped-lands.ts). */
+export function packLand(t: LandTiles): string {
+  let s = `${t.m},${t.minX},${t.minZ},${t.cell},${t.nt}:`;
+  for (const v of t.hashes) s += v.toString(16).padStart(8, '0');
+  return s;
+}
+
+export function unpackLand(s: string): LandTiles | null {
+  const [head, body] = s.split(':');
+  const [m, minX, minZ, cell, nt] = (head ?? '').split(',').map(Number);
+  if (!body || ![m, minX, minZ, cell, nt].every(Number.isFinite) || body.length !== nt * nt * 8) return null;
+  const hashes = new Uint32Array(nt * nt);
+  for (let i = 0; i < hashes.length; i++) hashes[i] = parseInt(body.slice(i * 8, i * 8 + 8), 16);
+  return { minX, minZ, cell, m, nt, hashes };
+}

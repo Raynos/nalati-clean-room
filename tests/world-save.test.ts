@@ -4,6 +4,8 @@
 import assert from 'node:assert/strict';
 import { Emitter } from '../src/core/events.ts';
 import { GROUP } from '../src/core/physics.ts';
+import { landNear, landTiles, packLand, unpackLand } from '../src/core/world-stamp.ts';
+import { SHIPPED_LANDS } from '../src/game/shipped-lands.ts';
 import type { GameEvents } from '../src/game/contract.ts';
 import { createLogic } from '../src/game/logic.ts';
 import { readWhere } from '../src/game/saves.ts';
@@ -202,6 +204,105 @@ test('a save written in another world keeps its progress and wakes the rider at 
   const to = resumeAt(high.surface, readWhere(now.getBlob('where')), campWake());
   assert.equal(to.from, 'home');
   assert.ok(Math.hypot(to.x - campWake().x, to.z - campWake().z) < 1);
+});
+
+// ---- a world that changed: the solids, not the land (docs/SAVES.md)
+const land = high.physics.landTiles()!;
+const landHere = (x: number, z: number): string => landNear(land, x, z);
+const coreNow = high.physics.stamp(undefined, true);
+
+test('the land tiles the game hashes are the ones tools/saves/land-table.ts reads off a build\'s heightfield', () => {
+  const ph = high.physics as unknown as { world: { colliders: { forEach(f: (c: { handle: number; translation(): { x: number; z: number }; heightfieldScale(): { x: number; z: number }; heightfieldNCols(): number; heightfieldHeights(): Float32Array }) => void): void } }; entries: Map<number, { group: number }> };
+  let line = '';
+  ph.world.colliders.forEach((c) => {
+    if (!((ph.entries.get(c.handle)?.group ?? 0) & GROUP.TERRAIN)) return;
+    const t = c.translation(), s = c.heightfieldScale(), m = c.heightfieldNCols() + 1;
+    line = packLand(landTiles({ heights: c.heightfieldHeights(), m, minX: t.x - s.x / 2, minZ: t.z - s.z / 2, cell: s.x / (m - 1) }));
+  });
+  assert.equal(line, packLand(land));
+  assert.deepEqual(unpackLand(line), land);
+  assert.equal(landNear(low.physics.landTiles()!, 12, 34), landHere(12, 34), 'the land is the same at every tier');
+});
+
+test('a save whose stamps both differ but whose land is the same keeps its place: inside a solid that is new there, it wakes on open ground beside it', () => {
+  const q = { phase: () => 'day' as const, playerPos: () => ({ x: 0, y: 0, z: 0 }), isMounted: () => false };
+  let nudged = 0;
+  for (const b of BUTTS) {
+    const s = new MemStorage();
+    // written in a world without this butt: other stamps, and the land it stood on
+    const old = createLogic(new Emitter<GameEvents>(), q, s, { world: 'another world', core: 'another core', land: landHere });
+    old.reset();
+    old.debugStep();
+    old.setBlob('where', { x: b.x, z: b.z, yaw: 0.5, hour: 10, hp: 90, land: landHere(b.x, b.z) });
+    old.save();
+    const now = createLogic(new Emitter<GameEvents>(), q, s, { world: stamp, core: coreNow, land: landHere });
+    assert.ok(now.load());
+    assert.ok(!now.sameWorld && now.samePlace, 'the solids changed, the land did not: the place is kept');
+    const to = resumeAt(high.surface, readWhere(now.getBlob('where')), campWake());
+    assert.ok(to.from !== 'home', `a butt at (${b.x}, ${b.z}) sends no one home`);
+    assert.ok(isOpen(high.surface, to.x, to.z));
+    assert.ok(Math.hypot(to.x - b.x, to.z - b.z) <= 10);
+    if (to.from === 'nearest') nudged++;
+  }
+  assert.ok(nudged > 0, 'standing where a butt now is, he is put beside it');
+});
+
+test('a save whose land round it changed goes home; one far from the change keeps its place', () => {
+  const q = { phase: () => 'day' as const, playerPos: () => ({ x: 0, y: 0, z: 0 }), isMounted: () => false };
+  // the land as it was: one tile (the one under (-15, 170)) raised since
+  const was = { ...land, hashes: land.hashes.slice() };
+  const span = land.cell * 31;
+  const tile = Math.floor((-15 - land.minX) / span) * land.nt + Math.floor((170 - land.minZ) / span);
+  was.hashes[tile] ^= 1;
+  const load = (x: number, z: number): boolean => {
+    const s = new MemStorage();
+    const old = createLogic(new Emitter<GameEvents>(), q, s, { world: 'another world', core: 'another core' });
+    old.reset();
+    old.setBlob('where', { x, z, yaw: 0, hour: 10, hp: 90, land: landNear(was, x, z) });
+    old.save();
+    const now = createLogic(new Emitter<GameEvents>(), q, s, { world: stamp, core: coreNow, land: landHere });
+    assert.ok(now.load());
+    return now.samePlace && readWhere(now.getBlob('where')) !== null;
+  };
+  assert.equal(load(-15, 170), false, 'on the raised land: home');
+  assert.equal(load(12, 34), true, 'far from it: kept');
+  // a save with no land of its own, from no shipped build: home, as before
+  const s = new MemStorage();
+  const old = createLogic(new Emitter<GameEvents>(), q, s, { world: 'another world', core: 'unknown core' });
+  old.reset();
+  old.setBlob('where', { x: 12, z: 34, yaw: 0, hour: 10, hp: 90 });
+  old.save();
+  const now = createLogic(new Emitter<GameEvents>(), q, s, { world: stamp, core: coreNow, land: landHere });
+  assert.ok(now.load());
+  assert.equal(now.samePlace, false);
+  assert.equal(readWhere(now.getBlob('where')), null);
+});
+
+test('a save ship 0 or ship 1 wrote (no land of its own) keeps its place wherever the land round it is the ship\'s', () => {
+  const q = { phase: () => 'day' as const, playerPos: () => ({ x: 0, y: 0, z: 0 }), isMounted: () => false };
+  const SHIP = '8c4c6fc570500334'; // their core stamp (56de194, 9613381)
+  const ship = unpackLand(SHIPPED_LANDS[SHIP])!;
+  assert.ok(ship, 'the shipped line reads');
+  let open = 0, kept = 0, home = 0, wrong = 0;
+  for (let x = -248; x <= 248; x += 8) for (let z = -248; z <= 248; z += 8) {
+    if (!isOpen(high.surface, x, z)) continue;
+    open++;
+    const s = new MemStorage();
+    // exactly what a ship-1 save holds: its stamps, a place with no land
+    s.setItem('nalati.save.v2', JSON.stringify({ v: 2, world: 'eb9634bc0942ed4b', core: SHIP, savedAt: 0, state: { blobs: { where: { x, z, yaw: 0, hour: 10, hp: 90 } } } }));
+    const now = createLogic(new Emitter<GameEvents>(), q, s, { world: stamp, core: coreNow, land: landHere });
+    assert.ok(now.load());
+    const keep = landNear(ship, x, z) === landHere(x, z);
+    if (now.samePlace !== keep) wrong++;
+    if (now.samePlace) {
+      kept++;
+      const to = resumeAt(high.surface, readWhere(now.getBlob('where')), campWake());
+      assert.ok(to.from !== 'home' && Math.hypot(to.x - x, to.z - z) <= 10);
+    } else home++;
+  }
+  console.log(`# ${open} open spots saved by ship 1: ${kept} keep their place, ${home} home (the land round them changed)`);
+  assert.equal(wrong, 0);
+  assert.ok(kept >= open * 0.9, 'most of the map is the land ship 1 had');
 });
 
 test('save() never writes a buried spot: on top of a boulder or inside it, the last safe spot is written', () => {

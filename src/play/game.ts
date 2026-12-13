@@ -7,6 +7,7 @@ import { HOLD_S, Input } from '../core/input.ts';
 import { frameLog } from '../core/frame-log.ts';
 import { CameraRig } from '../core/camera.ts';
 import { GROUP, Physics } from '../core/physics.ts';
+import { landNear } from '../core/world-stamp.ts';
 import { clamp, damp } from '../core/math.ts';
 import { WIND_UNIT } from '../core/wind.ts';
 import { World } from '../world/world.ts';
@@ -239,6 +240,8 @@ export class Game {
   readonly stamp: string;
   /** The same without the tier's flora: a graphics tier change keeps a save's place (docs/SAVES.md). */
   readonly coreStamp: string;
+  /** The land round a place (docs/SAVES.md): a save whose stamps differ keeps its place where this is the same. */
+  private readonly landHere: (x: number, z: number) => string;
   /** Open-ground checks on the surface. */
   private readonly surface: Ground;
   /** His mind (order 2.8a): what he notices, shies at, does loose, and the way he comes when called. */
@@ -328,6 +331,8 @@ export class Game {
     // the world stamp: the solid world is whole and no save has touched it yet (the gold door stands shut)
     this.stamp = physics.stamp();
     this.coreStamp = physics.stamp(undefined, true);
+    const land = physics.landTiles();
+    this.landHere = (x, z) => (land ? landNear(land, x, z) : '');
     this.surface = surfaceGround(physics, (x, z) => world.ground(x, z), (x, z) => world.wade(x, z));
     const sense = senseGround(physics, { ground: (x, z) => world.ground(x, z), wade: (x, z) => world.wade(x, z), fallFoot: world.water.fallFoot });
     this.horseSense = new HorseSense(sense);
@@ -371,7 +376,7 @@ export class Game {
     } catch {
       store = undefined;
     }
-    this.logic = createLogic(this.bus, { phase: () => world.sky.phase, playerPos: () => this.player.pos, isMounted: () => this.player.mounted }, this.params.has('nosave') ? undefined : store, { world: this.stamp, core: this.coreStamp });
+    this.logic = createLogic(this.bus, { phase: () => world.sky.phase, playerPos: () => this.player.pos, isMounted: () => this.player.mounted }, this.params.has('nosave') ? undefined : store, { world: this.stamp, core: this.coreStamp, land: this.landHere });
     const loaded = this.logic.load();
     // a save from before the names and the yurt (order 5.8) comes up to where its chapters stand
     settleNames(this.logic);
@@ -906,7 +911,8 @@ export class Game {
 
     // ---- pick the journey up where it was left
     this.director.load(this.logic.getBlob('director'));
-    // the save's place is trusted only in the world it was written in (logic.load drops it otherwise), and
+    // the save's place is trusted only in the world it was written in, or where the land round it is the same
+    // (logic.load drops it otherwise), and
     // only on open ground: a spot inside a boulder or a tent, under deep water or on a cliff face becomes
     // the nearest open ground, and with no place at all the rider wakes at the camp fire (docs/SAVES.md)
     const w = loaded && !this.params.has('hour') && !this.params.has('level') ? readWhere(this.logic.getBlob('where')) : null;
@@ -1529,7 +1535,7 @@ export class Game {
     const safe = this.unstuck.lastSafe?.room === '' ? this.unstuck.lastSafe : null;
     // a spot he is pushing against and going nowhere from (a trap no test sees) is never written
     const at = deep ? SURFACE_OUT : placeToSave(this.surface, this.unstuck.suspect ? { x: Number.NaN, y: 0, z: Number.NaN } : player.pos, safe, this.homeSpot());
-    logic.setBlob('where', { x: at.x, z: at.z, yaw: deep ? SURFACE_OUT.yaw : player.yaw, hour: this.world.sky.hour, hp: player.hp });
+    logic.setBlob('where', { x: at.x, z: at.z, yaw: deep ? SURFACE_OUT.yaw : player.yaw, hour: this.world.sky.hour, hp: player.hp, land: this.landHere(at.x, at.z) });
     logic.setBlob('eagle', this.eagle.save());
     logic.setBlob('director', this.director.save());
   }

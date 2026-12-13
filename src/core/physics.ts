@@ -14,7 +14,7 @@
 
 import RAPIER from '@dimforge/rapier3d-compat';
 import type { Ball, Capsule, Collider, KinematicCharacterController, Ray, World } from '@dimforge/rapier3d-compat';
-import { type StampCollider, type StampField, type StampWorld, worldStamp } from './world-stamp.ts';
+import { type LandTiles, type StampCollider, type StampField, type StampWorld, landTiles, worldStamp } from './world-stamp.ts';
 import { Quaternion, Vector3 } from 'three';
 import { type P3, insideMesh, lineClear, overlapsInto } from './unstuck.ts';
 import type { Zone } from '../world/layout.ts';
@@ -558,6 +558,12 @@ export class Physics {
    */
   stamp(fields?: StampField[], core = false): string {
     return worldStamp(this.stampView(core), { fields });
+  }
+
+  /** The terrain in tiles, each with its hash (docs/SAVES.md): a save keeps its place where the land round it is the same. */
+  landTiles(): LandTiles | null {
+    const h = this.heights;
+    return h ? landTiles({ heights: h, m: this.n, minX: GRID_MIN, minZ: GRID_MIN, cell: this.cell }) : null;
   }
 
   /** Advance queries/broad-phase after moving kinematic things. Call once per frame after moving actors. */

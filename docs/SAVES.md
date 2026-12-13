@@ -38,8 +38,9 @@ The player's and the actors' capsules are left out by group
 The rule:
 
 - **Change the world and the stamp changes by itself.** Nobody bumps it.
-  A save written in another world keeps all its progress, but its place
-  is dropped (`logic.load`) and the rider wakes at the camp fire (the
+  A save written in another world keeps all its progress; its place is
+  kept only where the land round it is the same (see "A world that
+  changed"), else dropped (`logic.load`) and the rider wakes at the camp fire (the
   road in, before the first quest is done).
 - **Change the save's shape and bump `SAVE_VERSION`** in logic.ts, then
   either migrate the old shape in `load()` or let it be dropped. A save
@@ -55,9 +56,39 @@ the zoom or the monitor when it is on Auto, so the save also carries a
 user `FLORA`, `Physics.stamp(_, true)`). A save whose stamp differs but
 whose core matches keeps its place (`logic.samePlace`); the load puts
 it on open ground in the forest it finds, beside a tree that grew there
-(511 of 57,007 spots at medium, 393 at low, each moved under 3 m). Only
-a change to the land or the other solids sends a save home. The pause
-panel says so under Graphics.
+(511 of 57,007 spots at medium, 393 at low, each moved under 3 m). The
+pause panel says so under Graphics.
+
+## A world that changed
+
+A stamp says the world changed, not where. A butt made solid, a slab
+moved or a boulder grown changes both stamps (00ba803 did, with the
+butts), yet the land under a save is the same. So a save whose stamps
+both differ still keeps its place when **the land round it** is the
+land it was written on (`logic.load`, `sameLand`):
+
+- The terrain heightfield is cut into tiles of 31 m (20 x 20), each with
+  its own hash (`landTiles`, `landNear` in `src/core/world-stamp.ts`).
+  A place is judged by every tile within 12 m of it (the 10 m a load
+  may nudge him, and his reach).
+- Every save carries the land round its place (`where.land`, written by
+  `Game.notePlace`). A save the players' builds wrote has none: its
+  core stamp names the shipped build's land, kept whole in
+  `src/game/shipped-lands.ts` (made by `tools/saves/land-table.ts` off
+  that build's tree). Ship 0 (9613381) and ship 1 (56de194) share one
+  core and one line.
+- A kept place goes through `resumeAt` like any other: inside a solid
+  that is new there, he wakes on the nearest open ground within 10 m;
+  none, the camp fire.
+- A raised ridge or a cut bank near the place, or a save from no build
+  that is known, sends him home as before. Since ship 1 the land changed
+  in 9 tiles (x -62..31, z 124..248): of 3,636 open
+  8 m grid spots a ship-1 save could hold, 3,416 keep their place and
+  220 go home (tests/world-save.test.ts).
+
+When a build that players have reaches them, add its line to
+`shipped-lands.ts` only if its saves carry no `where.land` (every build
+from this one on writes it, so none should).
 
 ## Loading
 
