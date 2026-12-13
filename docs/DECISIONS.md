@@ -4272,3 +4272,15 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
   tests/gold-sound.test.ts reads each job's events from its source (literals, done('x'), the numbered waves and
   layings, the beat types) and fails on a silent one. Chapter 15 has no job: its sounds are its enemies' (cueSound,
   VOICE), which are 8.9a's.
+- 2026-12-13 · graphics lane · The eagle's goal mark, pass 1 (6.3; 57456b9).
+  - What she has found is lit on the ground under her view: a warm pool
+    12 m across at 60 m (it grows with the lens's distance, 0.55 to 1.8
+    times), two rings going out from it, a 30 m shaft over it. Worn by
+    the world, not the HUD; up in 0.5 s, out in 0.4 s with the view.
+  - src/play/goal-mark.ts, one additive draw, hidden outside the view.
+    The pool's points are laid on the ground's height once a showing.
+  - The look tool can hold it lit for a board: stage.mark, markDist.
+  - Board: docs/look/zone/goal-mark1/board.jpg (32, 52 and 127 m).
+  - Not done: shot staged, not from a real cast of the eagle; evening
+    and the phone not shot; no wing-edge frame on her view; under trees
+    the pool is hidden by the crowns and only the shaft shows.
