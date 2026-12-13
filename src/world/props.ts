@@ -24,7 +24,6 @@ const PROP_CHUNK = 64;
 /** a chunk of fewer triangles than this joins the largest beside it (chunks.ts) */
 const PROP_LEAST = 400;
 import { CampBuilder, type CampLevel, type CampPalette, campKit, campMaterial, campPalette } from './camp-kit.ts';
-import { CRAG_FOOT, snowCrag } from './snow-crag.ts';
 
 export interface PropCollider {
   kind: 'cyl' | 'box' | 'mesh';
@@ -1555,17 +1554,13 @@ export class Props {
     }
 
     // ---- the Snow Crag at the back of Lotus Ledge (order 8.6): the climb to the snow line (src/game/data/climbs.ts
-    // SNOW_CRAG, its ledges). Its solid is a cylinder from 4 m under the ledge to its crown. The rock as seen is
-    // src/world/snow-crag.ts: a ribbed, split granite tower with a shelf under each ledge, frost in its hollows, and
-    // a cap of snow. (No random draws here or there, so every prop after it stands as it did.)
+    // SNOW_CRAG, its ledges). Its solid is a cylinder from 4 m under the ledge to its crown. The rock as seen is the
+    // cliffs' (src/world/cliffs.ts): a tower of jointed granite built in Blender (tools/rocks/blender/crag.py), in
+    // the rocks' paint, with its snow. (No random draws here, so every prop after it stands as it did.)
     {
       const S = SNOW_CRAG;
       const sy = this.y(S.x, S.z + S.r + S.at);
       this.cylCol(S.x, sy - 4, S.z, S.r, S.top + 4);
-      k.b.push().translate(S.x, sy - CRAG_FOOT, S.z);
-      snowCrag(k.b, S);
-      k.b.pop();
-      k.cyl(S.x, sy + S.top - 0.04, S.z, S.r - 0.3, S.r + 0.02, 0.12, col(0xf2f4f8), 14);
     }
 
     // ---- Eagle Rock: a prow of ground standing out of the hillside over the valley, boulders shouldering its

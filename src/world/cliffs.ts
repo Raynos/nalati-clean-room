@@ -18,7 +18,8 @@ import { hash2 } from '../core/math.ts';
 import { G, GLSL_COMMON, GLSL_LIGHT, GLSL_SHADOW, globalUniforms } from '../gfx/globals.ts';
 import { type Zone, CELL, GRID_MIN, GRID_N, WATER_Y, getPoi, newSurface } from './layout.ts';
 import { MASK_N } from './terrain.ts';
-import { type RockLevel, rockKit, rockMarks, rockMaterial, setWetFall } from './rocks.ts';
+import { type RockLevel, loadRockFile, rockKit, rockMarks, rockMaterial, setWetFall } from './rocks.ts';
+import { SNOW_CRAG, snowBase } from '../game/data/climbs.ts';
 
 export const CLIFF_NAMES = ['cliff-a', 'cliff-b', 'cliff-c'] as const;
 export const SCREE_NAMES = ['scree-a', 'scree-b'] as const;
@@ -424,6 +425,7 @@ export class Cliffs {
   private midIn: number;
   private nearIn: number;
   private tick = 0;
+  private crag: { mesh: THREE.Mesh; blocks: THREE.BufferGeometry; full: THREE.BufferGeometry | null } | null = null;
   private readonly zero = new THREE.Matrix4().makeScale(0, 0, 0);
 
   constructor(zone: Zone, engine: Engine, keepOut: (x: number, z: number) => boolean, fall: { top: THREE.Vector3; foot: THREE.Vector3 }) {
@@ -473,6 +475,23 @@ export class Cliffs {
       }
     }
     this.count = { walls: walls.length, scree: scree.length, tufts: this.tuftAt.length };
+    // the Snow Crag (order 8.6; tools/rocks/blender/crag.py): the climb's tower at the back of Lotus Ledge, one mesh
+    // in the rocks' paint as granite. Its blocks' build everywhere (and for its shadow); on the desktop, near, the
+    // full build. It stands on the climb's own solid (src/world/props.ts), which is all there is of it until its
+    // file has come.
+    void Promise.all([loadRockFile('crag.bin'), phone ? null : loadRockFile('crag-near.bin')]).then(([far, near]) => {
+      const blocks = far?.['snow-crag']?.mid;
+      if (!blocks) return;
+      const mesh = new THREE.Mesh(blocks, rockMaterial(1));
+      mesh.name = 'snow-crag';
+      mesh.position.set(SNOW_CRAG.x, snowBase((x, z) => zone.heightAt(x, z)), SNOW_CRAG.z);
+      mesh.updateMatrix();
+      mesh.matrixAutoUpdate = false;
+      this.group.add(mesh);
+      mesh.updateMatrixWorld(true);
+      engine.castShadow(mesh);
+      this.crag = { mesh, blocks, full: near?.['snow-crag']?.near ?? null };
+    });
   }
 
   private addSet(places: CliffPlace[], levels: Record<RockLevel, THREE.BufferGeometry> | undefined, mat: THREE.Material, engine: Engine, phone: boolean, cap: number, farOn = true): void {
@@ -547,6 +566,13 @@ export class Cliffs {
       }
       this.tufts.count = n;
       this.tufts.instanceMatrix.needsUpdate = true;
+    }
+    // the Snow Crag's full build inside 46 m (out again past 52)
+    const c = this.crag;
+    if (c?.full) {
+      const d = Math.hypot(c.mesh.position.x - cam.x, c.mesh.position.z - cam.z);
+      const full = c.mesh.geometry === c.full ? d < 52 : d < 46;
+      c.mesh.geometry = full ? c.full : c.blocks;
     }
   }
 }

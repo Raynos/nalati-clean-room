@@ -120,8 +120,17 @@ export function setWetFall(top: THREE.Vector3, foot: THREE.Vector3): void {
   WET_FOOT.copy(foot);
 }
 
-/** The rocks' paint: dark quiet stone in three colours by the mottle, its beds' tones, lichen, moss on the tops. */
-export function rockMaterial(): THREE.ShaderMaterial {
+/** A rocks file of its own (the Snow Crag's two: tools/rocks/blender/crag.py), read when it is asked for. */
+export function loadRockFile(f: string): Promise<RockKit | null> {
+  return get(f).then((buf) => (buf ? parseRocks(buf) : null));
+}
+
+/**
+ * The rocks' paint: dark quiet stone in three colours by the mottle, its beds' tones, lichen, moss on the tops; and
+ * snow where a build carries it (its colour's a: 0 snow, 1 bare). `granite` (0 to 1) is the Snow Crag's stone: a
+ * cool speckled grey with no beds of its own, its cracks dark.
+ */
+export function rockMaterial(granite = 0): THREE.ShaderMaterial {
   // (lit by the light that shades by the normal, src/gfx/light.ts: the rocks have had their pass, so not the hand's)
   return new THREE.ShaderMaterial({
     uniforms: {
@@ -129,6 +138,7 @@ export function rockMaterial(): THREE.ShaderMaterial {
       uSoilTex: { value: groundMaps.soil },
       uWetTop: { value: WET_TOP },
       uWetFoot: { value: WET_FOOT },
+      uGranite: { value: granite },
     },
     vertexShader: /* glsl */ `
       ${GLSL_COMMON}
@@ -159,6 +169,7 @@ export function rockMaterial(): THREE.ShaderMaterial {
       uniform sampler2D uSoilTex;
       uniform vec3 uWetTop;
       uniform vec3 uWetFoot;
+      uniform float uGranite;
       varying vec3 vWorld;
       varying vec3 vNormal;
       varying vec4 vColor;
@@ -180,25 +191,31 @@ export function rockMaterial(): THREE.ShaderMaterial {
         // each rock a little its own stone
         float own = hash12(vOrigin.xz * 0.37);
         // three colours by the mottle, the bed's tone shifting them: grey-brown, a paler weathered grey, ochre
-        vec3 dark = hex(70., 66., 62.);
-        vec3 mid = mix(hex(118., 112., 102.), hex(128., 122., 114.), own);
-        vec3 warm = hex(136., 108., 76.);
+        // (granite: a dark grey, a pale cool grey, and where the others go ochre only a faint rust)
+        vec3 dark = mix(hex(70., 66., 62.), hex(62., 64., 68.), uGranite);
+        vec3 mid = mix(mix(hex(118., 112., 102.), hex(128., 122., 114.), own), mix(hex(150., 152., 154.), hex(174., 175., 174.), vColor.g), uGranite);
+        vec3 warm = mix(hex(136., 108., 76.), hex(158., 142., 124.), uGranite);
         float bedK = vColor.g + (own - 0.5) * 0.4;
+        // (granite weathers in broad soft patches: the fine read's pebbled mottle is the bedded stone's)
+        mot = mix(mot, sM.r, uGranite * 0.75);
         vec3 alb = mix(dark, mid, smoothstep(0.2, 0.72, mot + (bedK - 0.5) * 0.35));
-        alb = mix(alb, warm, smoothstep(0.62, 0.9, sM.g + bedK * 0.3) * 0.45);
+        alb = mix(alb, warm, smoothstep(0.62, 0.9, sM.g + bedK * 0.3) * (0.45 - 0.3 * uGranite));
+        // (granite's own grain, near: light and dark crystals a finger's width across)
+        if (uGranite > 0.0) alb *= mix(1.0, 0.8 + 0.42 * tri(vWorld, w, 0.55).g, uGranite * (1.0 - smoothstep(14.0, 40.0, dist)));
         // a bed's lip and a fracture's arris catch the weather: paler; the creases hold the dark
         alb *= mix(0.55, 1.0, smoothstep(0.15, 0.85, vColor.r));
         alb = mix(alb, alb * 1.28 + 0.015, smoothstep(0.25, 0.8, vColor.b) * 0.7);
         // lichen: pale grey-green rosettes, now and then orange, where the stone faces the sky or the weather
         float lich = smoothstep(0.08, 0.3, sF.a) * step(0.55, fract(sF.b * 5.7)) * smoothstep(0.45, 0.7, sM.g) * (1.0 - smoothstep(25.0, 60.0, dist));
-        vec3 lc = mix(hex(150., 154., 120.), hex(176., 120., 58.), step(0.86, fract(sF.b * 3.1)));
+        vec3 lc = mix(hex(150., 154., 120.), hex(176., 120., 58.), step(0.86, fract(sF.b * 3.1)) * (1.0 - uGranite));
         alb = mix(alb, lc, lich * smoothstep(-0.2, 0.5, N.y + vColor.r * 0.4) * 0.8);
         // moss on the tops, in the open and out of the sun's full glare: dark green in patches
         float moss = smoothstep(0.55, 0.85, N.y + (sF.r - 0.5) * 0.5 + (sM.g - 0.5) * 0.6) * smoothstep(0.5, 0.9, vColor.r);
-        alb = mix(alb, mix(hex(62., 78., 38.), hex(92., 104., 52.), sF.r), moss * 0.85);
+        alb = mix(alb, mix(hex(62., 78., 38.), hex(92., 104., 52.), sF.r), moss * (0.85 - 0.5 * uGranite));
         // and in the joints and under the ledges, where the sky barely reaches, moss and dark lichen in the cracks
+        // (granite's cracks at the snow line hold black lichen, little moss)
         float crack = (1.0 - smoothstep(0.2, 0.5, vColor.r)) * smoothstep(0.3, 0.62, sF.r * 0.7 + sM.g * 0.5);
-        alb = mix(alb, mix(hex(44., 58., 32.), hex(76., 90., 46.), sF.g), crack * 0.75);
+        alb = mix(alb, mix(mix(hex(44., 58., 32.), hex(76., 90., 46.), sF.g), hex(30., 32., 34.), uGranite * 0.85), crack * 0.75);
         // where it meets the ground it is stained with the earth it sits in
         float foot = 1.0 - smoothstep(0.0, 0.35 * vSize, vWorld.y - (vOrigin.y + 0.0));
         alb = mix(alb, alb * vec3(0.78, 0.72, 0.62), foot * 0.6);
@@ -218,8 +235,9 @@ export function rockMaterial(): THREE.ShaderMaterial {
         float dipY = vWorld.y + vWorld.x * 0.11 + vWorld.z * 0.05 + (sM.r - 0.5) * 1.4;
         float bedT = texture2D(uSoilTex, vec2(dipY * 0.047, 0.37)).g;
         float part = 1.0 - smoothstep(0.0, 0.07, abs(fract(dipY * 0.31 + bedT * 0.9) - 0.5));
-        alb *= mix(1.0, mix(0.8, 1.16, smoothstep(0.3, 0.7, bedT)), steep * 0.8);
-        alb *= 1.0 - 0.3 * part * steep;
+        // (granite is not bedded: a quarter of the bands, no partings)
+        alb *= mix(1.0, mix(0.8, 1.16, smoothstep(0.3, 0.7, bedT)), steep * (0.8 - 0.6 * uGranite));
+        alb *= 1.0 - 0.3 * part * steep * (1.0 - uGranite);
         // and under the Veil the wall is wet through: dark, and where it is wettest the stone shines
         vec2 fl = uWetFoot.xz - uWetTop.xz;
         float ft = clamp(dot(vWorld.xz - uWetTop.xz, fl) / max(dot(fl, fl), 1e-3), 0.0, 1.0);
@@ -230,14 +248,20 @@ export function rockMaterial(): THREE.ShaderMaterial {
         alb = mix(alb, alb * vec3(0.26, 0.29, 0.28), wetK);
         // green-black where it never dries, at the edge of the spray
         alb = mix(alb, hex(34., 44., 34.), wet * smoothstep(0.3, 0.7, sF.r) * 0.45);
-        // the stone's grain: the fine read's height as relief, on the desktop's tier only
-        float grain = (sF.g * 0.03 + sM.g * 0.08) * uDetail;
+        // the snow a build carries (its colour's a: 0 snow, 1 bare; only the Snow Crag's has any): it lies whole where
+        // it is deep and breaks up where it thins, white where the sky sees it and blue in its hollows
+        float lies = 1.0 - vColor.a;
+        float snowK = smoothstep(0.3, 0.62, lies + (sF.r - 0.5) * 0.3 * step(lies, 0.97));
+        alb = mix(alb, mix(hex(206., 220., 242.), hex(248., 250., 254.), smoothstep(0.3, 0.9, vColor.r) * (0.5 + 0.5 * smoothstep(0.25, 0.7, sM.r))), snowK);
+        // the stone's grain: the fine read's height as relief, on the desktop's tier only (snow lies smooth
+        // but for the wind's crust on it, broad and shallow)
+        float grain = ((sF.g * 0.03 + sM.g * 0.08) * (1.0 - snowK) * (1.0 - 0.6 * uGranite) + sM.r * 0.035 * snowK) * uDetail;
         vec3 Nm = nrmHeight(N, vWorld, grain, 1.0);
         Surface s = surface(alb, Nm);
         s.shadow = cloudShadow(vWorld) * sunShadow(vWorld + N * 0.06, dot(N, uSunDir));
         s.ao = mix(0.35, 1.0, vColor.r);
-        // dry rock 0.9; moss a touch softer
-        s.rough = mix(mix(0.9, 0.95, moss), 0.38, wet * (0.6 + 0.4 * streak));
+        // dry rock 0.9; moss a touch softer; old snow 0.6
+        s.rough = mix(mix(mix(0.9, 0.95, moss), 0.38, wet * (0.6 + 0.4 * streak)), 0.6, snowK);
         vec3 col = lightSurface(s, vWorld);
         gl_FragColor = vec4(applyHaze(col, vWorld), 1.0);
       }`,
