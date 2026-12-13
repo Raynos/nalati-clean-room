@@ -119,6 +119,25 @@ function loadGeometry(what: LoadWhat, seed: number): THREE.BufferGeometry {
   return b.build();
 }
 
+/** The gold's two saddle-bags, behind the saddle: woven bags heavy on either flank, a strap over his back, a plaque showing under each flap. */
+function bagsGeometry(): THREE.BufferGeometry {
+  const b = new MeshBuilder();
+  const weave = (p: THREE.Vector3, _n: THREE.Vector3, out: THREE.Color): void => {
+    const band = Math.floor((p.y + 2) * 14) % 4;
+    out.set(band === 0 ? 0x2e3a5a : band === 2 ? 0xc8b890 : 0x7a1e1a);
+  };
+  const strap = col(0x4a3220), gold = col(0xe0b040), flap = col(0x5a1612);
+  b.push().translate(0, 0.02, -0.5).scale(0.62, 0.035, 0.3).add(new THREE.BoxGeometry(1, 1, 1), strap).pop();
+  for (const s of [-1, 1]) {
+    b.push().translate(s * 0.4, -0.22, -0.5);
+    b.push().scale(0.15, 0.24, 0.2).add(new THREE.SphereGeometry(1, 9, 7), weave).pop();
+    b.push().translate(s * 0.07, 0.1, 0).rotate(0, 0, s * -0.25).scale(0.05, 0.14, 0.19).add(new THREE.SphereGeometry(1, 8, 6), flap).pop();
+    b.push().translate(s * 0.125, -0.02, 0).rotate(0, 0, Math.PI / 2).add(new THREE.CylinderGeometry(0.05, 0.05, 0.012, 9, 1), gold).pop();
+    b.pop();
+  }
+  return b.build();
+}
+
 let material: THREE.Material | null = null;
 
 /** The load `what`, hung on this beast's body at his seat. Call once his body is placed; it goes with his body from then on. */
@@ -127,6 +146,19 @@ export function packLoad(body: HorseBody, what: LoadWhat, seed = 0): THREE.Mesh 
   const mesh = new THREE.Mesh(loadGeometry(what, seed), material);
   mesh.castShadow = true;
   // the seat in his body's own space, read once as he stands
+  body.root.updateWorldMatrix(true, true);
+  body.seat(mesh.position, mesh.quaternion);
+  body.root.worldToLocal(mesh.position);
+  mesh.quaternion.premultiply(body.root.getWorldQuaternion(_q).invert());
+  body.root.add(mesh);
+  return mesh;
+}
+
+/** The gold in two saddle-bags behind this horse's saddle (order 8.1, the carry). */
+export function saddleBags(body: HorseBody): THREE.Mesh {
+  material ??= paintMaterial({ wrap: 0.5, brush: 0.2, brushScale: 3 });
+  const mesh = new THREE.Mesh(bagsGeometry(), material);
+  mesh.castShadow = true;
   body.root.updateWorldMatrix(true, true);
   body.seat(mesh.position, mesh.quaternion);
   body.root.worldToLocal(mesh.position);

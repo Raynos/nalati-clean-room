@@ -264,6 +264,15 @@ const ITEMS = `(() => {
         await A.g.startJob('move', { via: st.move === 'ford' ? 'ford' : 'bridge' });
         await M.secs(st.moveWait || 4);
       }
+      // (stage.gold: chapter 13 held at a beat, 8.1: 'carry' has Sarybai and Karabas mounted on the rider's flanks
+      // with the gold; 'door' has the lights lit on the ridge, 'ridge' has them going out)
+      if (st.gold) {
+        const g = A.g.endgame.gold, p = A.g.player.pos;
+        g.sync = () => {};
+        g.beat = st.gold;
+        for (const [c, s] of [[g.sarybai, -1], [g.karabas, 1]]) Object.assign(c, { x: p.x + s * 3.2, z: p.z + 1.5, yaw: 0, shown: true, mounted: true });
+        await M.secs(st.goldWait || 7);
+      }
       // (stage.bow: the first-person hands held up for the frame, 4.5: {cls: 'bow' | 'javelin', draw: 0..1, held: s})
       if (st.bow) {
         const v = A.g.view, u = v.update.bind(v), t0 = performance.now();

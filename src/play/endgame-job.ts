@@ -9,10 +9,13 @@ import type { Engine } from '../core/engine.ts';
 import type { DialogueLine, GameEvents, WeaponClass } from '../game/contract.ts';
 import type { Logic } from '../game/logic.ts';
 import type { Actor } from '../game/ai/types.ts';
+import type { HorseCoat } from '../actors/horse-body.ts';
 import type { Cast, HorseMember, PersonMember } from './cast.ts';
 import { type Companion, Gold, GOLD_TUNE } from './gold.ts';
 import { MEADOW_AT, MEADOW_TUNE, Meadow } from './meadow.ts';
 import { MeadowView } from './meadow-view.ts';
+import { saddleBags } from './pack-loads.ts';
+import { RidgeLights } from './ridge-lights.ts';
 import { Sunrise } from './sunrise.ts';
 import { Forty, fortyRiders } from './forty.ts';
 import { Snow } from './snow.ts';
@@ -68,18 +71,28 @@ class Body {
   private asked = false;
   private readonly cast: () => Cast;
   private readonly name: string;
-  constructor(cast: () => Cast, name: string) {
+  /** his own cloth of his body's file, and his horse's coat (the body's and the cast's own when none) */
+  private readonly cloth: string | undefined;
+  private readonly coat: HorseCoat | undefined;
+  /** the gold's saddle-bags on his horse, shown while it is carried */
+  private bags: { visible: boolean } | null = null;
+  constructor(cast: () => Cast, name: string, cloth?: string, coat?: HorseCoat) {
     this.cast = cast;
     this.name = name;
+    this.cloth = cloth;
+    this.coat = coat;
   }
 
-  show(c: Companion): void {
+  show(c: Companion, carrying = false): void {
     if (c.shown && !this.asked) {
       this.asked = true;
       void (async () => {
         try {
-          this.horse = await this.cast().horse({ x: c.x, z: c.z, yaw: c.yaw });
+          this.horse = await this.cast().horse({ x: c.x, z: c.z, yaw: c.yaw }, this.coat);
+          this.bags = saddleBags(this.horse.body);
+          this.bags.visible = false;
           this.person = await this.cast().person(this.name, { x: c.x, z: c.z, yaw: c.yaw }, { on: this.horse });
+          if (this.cloth) await this.person.body.wear(this.cloth).catch(() => false);
         } catch (e) {
           console.warn('no body for ' + this.name, e);
         }
@@ -88,6 +101,7 @@ class Body {
     const h = this.horse, p = this.person;
     if (!h || !p) return;
     h.visible = p.visible = c.shown;
+    if (this.bags) this.bags.visible = carrying;
     p.body.root.visible = c.shown;
     if (c.mounted) {
       Object.assign(h, { x: c.x, z: c.z, yaw: c.yaw, speed: c.speed });
@@ -132,12 +146,16 @@ export class EndgameJob {
   private act = false;
   private readonly sarybai: Body;
   private readonly karabas: Body;
+  private readonly ridge: RidgeLights;
 
   constructor(host: EndgameHost) {
     this.host = host;
     this.gold = new Gold(host.logic);
     this.sarybai = new Body(() => host.cast(), 'elder');
-    this.karabas = new Body(() => host.cast(), 'raider');
+    // (Karabas is in his riders' red, on a black horse: order 8.1)
+    this.karabas = new Body(() => host.cast(), 'raider', 'raider_red', { coat: 0x1c1a1b, points: 0x0a0909, white: 0.25 });
+    this.ridge = new RidgeLights((x, z) => host.ground(x, z));
+    host.engine.scene.add(this.ridge.points);
     // every event of the gold's jobs is heard (act-sound.ts JOB_SOUND; tests/gold-sound.test.ts)
     this.sound = new ActSound(host.audio, (x, z) => host.ground(x, z));
     this.gold.onEvent = (e) => {
@@ -233,7 +251,8 @@ export class EndgameJob {
     // Karabas fights beside you at the door
     const foe = this.gold.karabasStrike(dt, this.host.enc.actors.filter((a) => a.alive && a.group.startsWith('gold_wave')));
     if (foe) this.host.enc.damage(foe, foe.maxHp * GOLD_TUNE.strikeShare, 'sabre', this.gold.karabas.x, this.gold.karabas.z, 4);
-    this.sarybai.show(this.gold.sarybai);
-    this.karabas.show(this.gold.karabas);
+    this.sarybai.show(this.gold.sarybai, this.gold.beat === 'carry');
+    this.karabas.show(this.gold.karabas, this.gold.beat === 'carry');
+    this.ridge.update(dt, this.gold.beat);
   }
 }
