@@ -32,6 +32,47 @@ function pole(b: MeshBuilder, x0: number, y0: number, z0: number, x1: number, y1
 }
 
 /** A straw round on a tripod, painted face toward +z, centre at the origin. */
+/**
+ * A mark of the long lane (order 4.5): a round of white felt on one tall pole, a red ring and a dark eye on its face
+ * (the face is as wide as the straw butt's, so the same shot hits it), a red felt edge, two tassels under it, and a
+ * long red pennant at the pole's head, which is what is seen first at the gallop.
+ */
+function laneMarkGeometry(drop: number): THREE.BufferGeometry {
+  const b = new MeshBuilder();
+  const felt = col(0xe9e3d2), red = col(0xb5301f), dark = col(0x2a2420), wood = col(0x5a3f28);
+  b.push().rotate(Math.PI / 2, 0, 0).add(new THREE.CylinderGeometry(0.63, 0.63, 0.1, 22), (p, _n, out) => out.copy(red).multiplyScalar(0.85 + 0.15 * Math.sin(p.x * 23 + p.y * 19))).pop();
+  const R = [0.57, 0.4, 0.27, 0.12, 0];
+  const C = [felt, red, felt, dark];
+  const N = 24;
+  for (let i = 0; i < 4; i++) {
+    for (let j = 0; j < N; j++) {
+      const a0 = (j / N) * Math.PI * 2, a1 = ((j + 1) / N) * Math.PI * 2;
+      const o0 = b.vert(Math.cos(a0) * R[i], Math.sin(a0) * R[i], 0.056, 0, 0, 1, C[i]);
+      const o1 = b.vert(Math.cos(a1) * R[i], Math.sin(a1) * R[i], 0.056, 0, 0, 1, C[i]);
+      const i1 = b.vert(Math.cos(a1) * R[i + 1], Math.sin(a1) * R[i + 1], 0.056, 0, 0, 1, C[i]);
+      const i0 = b.vert(Math.cos(a0) * R[i + 1], Math.sin(a0) * R[i + 1], 0.056, 0, 0, 1, C[i]);
+      b.quad(o0, o1, i1, i0);
+    }
+  }
+  // the pole, behind the felt, from the ground to well over it; a cross-piece the felt is lashed to
+  pole(b, 0, -drop, -0.09, 0, 2.5, -0.09, 0.045, wood);
+  pole(b, -0.5, 0.05, -0.08, 0.5, 0.05, -0.08, 0.028, wood);
+  b.push().translate(0, 2.52, -0.09).scale(0.07, 0.09, 0.07).add(new THREE.IcosahedronGeometry(1, 0), col(0xd09a3c), [0, 0.35]).pop();
+  // the pennant: a long red tongue from the pole's head, seen from both sides, sagging to its tip
+  for (const s of [-1, 1]) {
+    const a = b.vert(0.04, 2.44, -0.09, 0, 0, s, red), c = b.vert(0.04, 2.0, -0.09, 0, 0, s, red);
+    const m0 = b.vert(0.62, 2.26, -0.09, 0, 0, s, red), m1 = b.vert(0.62, 2.02, -0.09, 0, 0, s, red);
+    const tip = b.vert(1.25, 1.96, -0.09, 0, 0, s, col(0xe6b83a));
+    if (s > 0) { b.quad(c, m1, m0, a); b.tri(m1, tip, m0); } else { b.quad(a, m0, m1, c); b.tri(m0, tip, m1); }
+  }
+  // two tassels under the felt
+  for (const x of [-0.3, 0.3]) {
+    pole(b, x, -0.56, 0, x, -0.86, 0.02, 0.012, red, 4);
+    b.push().translate(x, -0.9, 0.02).scale(0.045, 0.08, 0.045).add(new THREE.IcosahedronGeometry(1, 0), red).pop();
+  }
+  return b.build();
+}
+
 function buttGeometry(drop: number): THREE.BufferGeometry {
   const b = new MeshBuilder();
   b.push().rotate(Math.PI / 2, 0, 0).add(new THREE.CylinderGeometry(0.63, 0.63, 0.3, 22), (p, _n, out) => out.set(0xc8a45c).multiplyScalar(0.82 + 0.18 * Math.sin(p.x * 31 + p.y * 17))).pop();
@@ -317,9 +358,11 @@ export class WorldViews {
     // ---- archery butts (their colliders are part of the solid world: play/solids.ts)
     void physics;
     const mat = paintMaterial({ wrap: 0.4, brush: 0.2, brushScale: 3 });
+    let laneMark: THREE.BufferGeometry | null = null;
     for (const t of director.targets) {
       const drop = 1.1;
-      const mesh = new THREE.Mesh(buttGeometry(drop), mat);
+      // (the long lane's marks are felt on a pole under a pennant, to be told from the camp's straw butts at 40 m)
+      const mesh = new THREE.Mesh(t.lane ? (laneMark ??= laneMarkGeometry(drop)) : buttGeometry(drop), mat);
       mesh.position.set(t.x, t.y, t.z);
       mesh.rotation.y = t.yaw;
       engine.castShadow(mesh);
