@@ -71,7 +71,8 @@ import { campPoi, currentSite } from '../game/site.ts';
 import { MaresView } from './mares-view.ts';
 import { EndgameJob } from './endgame-job.ts';
 import type { MoveUp } from '../game/move-up.ts';
-import { finishMoveUp, keepMoveUp, moveUpDue, resumeMoveUp } from './move-up-job.ts';
+import { finishMoveUp, keepMoveUp, moveUpDue, resumeMoveUp, yurtUpHigh } from './move-up-job.ts';
+import { CIRCLE, captainOnFoot, circleShut } from './stones.ts';
 import { MoveUpView } from './move-up-view.ts';
 import { wakeAt } from './falling.ts';
 import { flaskPick } from './mending.ts';
@@ -199,6 +200,8 @@ export class Game {
   private moveUp: MoveUp | null = null;
   private moveUpView: MoveUpView | null = null;
   private moveUpKeepT = 0;
+  /** chapter 8 (order 6.7): the circle's word to a rider in the saddle has been said this step */
+  private circleSaid = false;
   readonly wildlife: Wildlife;
   readonly birds: Birds;
   readonly skyViews: SkyViews;
@@ -1641,7 +1644,8 @@ export class Game {
     // the burst: the lens opens with the surge
     p.onBurst = () => this.rig.punchFov(4);
     p.groundAt = (x, z) => this.world.zone.heightAt(x, z);
-    p.noSwimAt = (x, z) => this.horseSense.mind.ground.noSwim?.(x, z) ?? false;
+    // (and in chapter 8's Captain step the Circle of the Watchers is for a man on foot: stones.ts)
+    p.noSwimAt = (x, z) => (this.horseSense.mind.ground.noSwim?.(x, z) ?? false) || circleShut(this.logic, x, z, p.pos.x, p.pos.z);
     p.onBrink = () => a.play('horse_rear', { vol: 0.8 });
     p.onBalk = () => {
       // not in a fight (a horse shouldering a foe is not a horse refusing ground), and not nose to nose with someone
@@ -1998,6 +2002,14 @@ export class Game {
       }
     }
     this.moveUpView?.update(this.moveUp);
+    // chapter 8's end (order 6.7): your yurt pitched at the high camp; and the Captain is met on foot in his circle
+    if (yurtUpHigh(this.logic)) this.hud.banner('When the Stones Wake', '', 'Your yurt stands at the high camp', true);
+    const onFoot = captainOnFoot(this.logic);
+    if (onFoot && !this.circleSaid && player.mounted && Math.hypot(player.pos.x - CIRCLE.x, player.pos.z - CIRCLE.z) < CIRCLE.r + 6) {
+      this.circleSaid = true;
+      this.hud.banner('The Circle of the Watchers', '', 'He will not go in among the Watchers. Get down and go in on foot', false);
+    }
+    if (!onFoot) this.circleSaid = false;
     if (this.run.n && this.run.dust) this.runDust(rawDt);
     if (player.room) player.room = roomAt(player.pos.x, player.pos.y, player.pos.z) ?? player.room;
     this.dp.x = player.pos.x;

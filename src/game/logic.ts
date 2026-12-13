@@ -330,6 +330,9 @@ const need = (o: Objective): number => ('count' in o ? o.count : 1);
 const STEPS_ADDED: Record<string, { at: number; n: number; flag: string; past: string[] }> = {
   // the reins and the long lane, before the wolves (order 4.5); a save past them has his first
   mq_bow: { at: 2, n: 2, flag: 'steps:mq_bow:4.5', past: ['lesson:reins', 'first:reins'] },
+  // Temirkhan's axe, before dusk (order 6.7; V1's wait for dusk is the circle's step now, which opens at dusk). The
+  // move up and your yurt come after the last of V1's steps, so they move no save.
+  mq_stones: { at: 0, n: 1, flag: 'steps:mq_stones:6.7', past: [] },
 };
 
 function freshState(): SaveState {

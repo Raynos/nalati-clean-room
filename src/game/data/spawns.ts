@@ -57,7 +57,7 @@ export const SPAWNS: SpawnGroup[] = [
   // the Captain's guard stands on the way in, not in his circle: you break them first, then meet him alone
   { id: 'ring_guard', enemy: 'stone_spear', count: 2, x: 166, z: 138, radius: 5, respawn: 900, phases: DUSK_NIGHT },
   // he wakes when the story calls him: felled earlier (riding through the field at step 1) he did not count and stood 20 minutes away from his own fight
-  { id: 'ring_captain', enemy: 'stone_captain', count: 1, poi: 'stone_ring', radius: 3, respawn: 1200, phases: DUSK_NIGHT, whenStep: 'mq_stones:2' },
+  { id: 'ring_captain', enemy: 'stone_captain', count: 1, poi: 'stone_ring', radius: 3, respawn: 1200, phases: DUSK_NIGHT, whenStep: 'mq_stones:3' },
   { id: 'field_mossbeard', enemy: 'stone_rare', count: 1, x: 132, z: 118, radius: 8, respawn: 1200, phases: DUSK_NIGHT },
 
   // ---------------------------------------------------------------- ridges (9-11), night

@@ -25,6 +25,7 @@ import { ShotViews } from './shotviews.ts';
 import { VOICE, hitLayer, hitSound, strikeSound } from './opening-sound.ts';
 import { AIM_HOLD, REINS, Reins, STILL, aimSlow, looseShot, onStill, type Shot } from './bow.ts';
 import { MISS, bearing, passForce, passWeapon, strikeSide } from './pass.ts';
+import { WALL, stoneAhead } from './stones.ts';
 import { FIGHT_BODY, HIT_STOP, hitStopFor } from '../game/fight-body.ts';
 import { Encounters } from './encounters.ts';
 import { blockedAt, floorAt } from './dungeon-plan.ts';
@@ -190,6 +191,8 @@ export class Combat implements EncounterHost {
     // the stance's guard (order 3.4): Falcon's parry is in hitPlayer; the steps and the set spear here
     this.guards.update(time, p, this.input.hit('block'), this.enc, this.powerMul);
     if (p.mounted && p.alive && p.speed > 9.5) this.trample();
+    // stone is a wall to ride outside of (order 6.7, stones.ts): a balbal awake square ahead checks him
+    if (p.mounted && p.alive && p.steed) this.stoneWall(dt);
     this.sinceAloft = p.mounted && p.steed?.stride.aloft ? 0 : this.sinceAloft + dt;
     this.holdAim();
     // the reins dropped: at a canter or more, the bow up, the stick let go (order 4.5, bow.ts); from the lesson on
@@ -269,6 +272,8 @@ export class Combat implements EncounterHost {
     const sz = Math.cos(p.yaw);
     for (const a of this.enc.actors) {
       if (!a.alive || a.hidden || a.mounted || a.room !== p.room || a.def.tier === 'boss' || a.def.scale > 1.5) continue;
+      // a stone is not ridden down: it is a wall (stoneWall)
+      if (a.def.archetype === 'stone') continue;
       const dx = a.x - p.pos.x;
       const dz = a.z - p.pos.z;
       const fwd = dx * sx + dz * sz;
@@ -288,6 +293,28 @@ export class Combat implements EncounterHost {
       this.rig.shake(0.28);
     }
     if (this.trampled.size > 64) this.trampled.clear();
+  }
+
+  /**
+   * A balbal awake is a wall that walks (order 6.7, stones.ts): square ahead of the horse and close, he checks and
+   * holds as at a brink, and at a canter or more he rears and the rider is shaken. The pass goes by its side.
+   */
+  private stoneWall(dt: number): void {
+    const p = this.player;
+    const st = p.steed!;
+    for (const a of this.enc.actors) {
+      if (!a.alive || a.hidden || a.def.archetype !== 'stone' || a.pose === 'sleep' || a.room !== p.room) continue;
+      if (!stoneAhead(p.yaw, st.speed, a.x - p.pos.x, a.z - p.pos.z)) continue;
+      if (Math.abs(st.speed) > WALL.rear && (this.trampled.get(-a.id - 1) ?? -9) < this.time - 2) {
+        this.trampled.set(-a.id - 1, this.time);
+        st.rearT = 0.7;
+        this.audio.play('hit_stone', { x: a.x, y: a.y + 1, z: a.z, vol: 0.9 });
+        this.rig.shake(0.35);
+        this.hitStop = Math.max(this.hitStop, HIT_STOP.light);
+      }
+      st.speed *= Math.exp(-dt * 14);
+      return;
+    }
   }
 
   /** After the camera has moved: everything drawn relative to it. */

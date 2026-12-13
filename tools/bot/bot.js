@@ -18,6 +18,9 @@ import { gearScore } from '/src/game/progression.ts';
 import { WAKING_STONES } from '/src/play/skylife.ts';
 import { lipAt, wayUp } from '/src/game/climb.ts';
 import { EYRIE } from '/src/game/data/climbs.ts';
+import { SHADOW_HOUR } from '/src/game/puzzles.ts';
+import { SITE } from '/src/game/site.ts';
+import { CIRCLE } from '/src/play/stones.ts';
 import { buildSurface, buildBarrow } from './nav.js';
 import { sidePlan, sideStart, sideObserve, sideKey, sideSummary } from './side.js';
 import { makeTouch } from './touch.js';
@@ -475,6 +478,132 @@ function* climbEyrie() {
       if (d < EYRIE.r + 0.9 && g.player.body.grounded) C.tap.add('jump');
     }
     yield;
+  }
+}
+
+/**
+ * Chapter 8's circle (order 6.7, the puzzle of 6.1a): at each Watcher, on foot, press until its hand's shadow would
+ * fall on its mark as the sun goes down (SHADOW_HOUR), as tests/puzzles.test.ts does; then let the sun go down,
+ * resting to the next dusk if this one has gone.
+ */
+function* circleShadows() {
+  const W = g.puzzles.all.circle;
+  const turned = () => W.watchers.every((w, i) => W.onMark(i, SHADOW_HOUR));
+  if (!turned()) {
+    yield* travelTo(CIRCLE.x - CIRCLE.r - 6, CIRCLE.z, { tol: 4 });
+    if (g.player.mounted) yield* dismount();
+    for (let i = 0; i < W.watchers.length; i++) {
+      const w = W.watchers[i];
+      for (let k = 0; k < 10 && !W.onMark(i, SHADOW_HOUR); k++) {
+        B.doing = `the circle: turning Watcher ${i + 1}`;
+        yield* travelTo(w.x + 0.8, w.z, { tol: 0.7, foot: true, mount: 'no' });
+        let t = 0;
+        for (; t < 180 && g.puzzles.prompt() !== 'Turn the Watcher'; t++) {
+          steerDir(w.x - P().x, w.z - P().z, 0.25);
+          yield;
+        }
+        if (t >= 180) note(`Watcher ${i + 1}: no prompt at ${P().x.toFixed(1)},${P().z.toFixed(1)}`);
+        C.tap.add('interact');
+        yield* wait(0.4);
+      }
+    }
+    log(`the circle: the three turned (${turned() ? 'on their marks' : 'NOT on their marks'})`);
+  }
+  for (let tries = 0; tries < 3 && !g.logic.hasFlag('puzzle:circle'); tries++) {
+    const h = g.world.sky.hour;
+    if (h > SHADOW_HOUR + 0.6 || h < 5) yield* restUntil('day');
+    if (g.world.sky.hour < SHADOW_HOUR - 0.6) yield* restUntil('dusk');
+    B.doing = 'the circle: waiting for the low sun';
+    for (let k = 0; k < 60 * 90 && !g.logic.hasFlag('puzzle:circle') && g.world.sky.hour < SHADOW_HOUR + 0.6; k++) yield;
+  }
+}
+
+/** Chapter 8's Captain (order 6.7): the horse will not go in among the Watchers; get down outside, go in on foot. */
+function* captainOnFoot(first) {
+  if (dist(CIRCLE.x, CIRCLE.z) > CIRCLE.r) {
+    yield* travelTo(CIRCLE.x - CIRCLE.r - 5, CIRCLE.z, { tol: 4 });
+    if (g.player.mounted) yield* dismount();
+    yield* travelTo(CIRCLE.x - 4, CIRCLE.z, { tol: 2, foot: true, mount: 'no' });
+  }
+  yield* hunt(first, [{ x: CIRCLE.x, z: CIRCLE.z, r: 6 }], { phases: ['dusk', 'night'] });
+}
+
+/** The move up (order 6.6, chapter 8's end): on point, a little ahead of the flock at its pace, a stray ridden round on her far side. */
+function* moveUpRide() {
+  let thr = 0.3;
+  const skip = new Map();
+  let chase = null;
+  let chaseT = 0;
+  for (let k = 0; k < 60 * 60 * 30 && !g.logic.hasFlag('move:up'); k++) {
+    const m = g.moveUp;
+    if (!m) {
+      B.doing = 'the move up: waiting for it to begin';
+      yield;
+      continue;
+    }
+    if (!g.player.mounted && g.player.canRide) {
+      yield* mountUp();
+      continue;
+    }
+    const mid = m.middle();
+    // a stray ridden after for 12 s and not brought back (a yurt or a bank between) is left for 30 s
+    const strays = m.sheep.filter((s) => s.state === 'flock' && hyp(s.a.x - mid.x, s.a.z - mid.z) > 14 && !(skip.get(s.id) > B.t));
+    let tx, tz, pace;
+    if (strays.length) {
+      const s = strays.sort((a, b) => hyp(b.a.x - mid.x, b.a.z - mid.z) - hyp(a.a.x - mid.x, a.a.z - mid.z))[0];
+      if (s.id !== chase) {
+        chase = s.id;
+        chaseT = B.t;
+      } else if (B.t - chaseT > 12) {
+        skip.set(s.id, B.t + 30);
+        chase = null;
+      }
+      const dx = s.a.x - mid.x, dz = s.a.z - mid.z, d = hyp(dx, dz) || 1;
+      tx = s.a.x + (dx / d) * 8;
+      tz = s.a.z + (dz / d) * 8;
+      pace = 4.5;
+      B.doing = 'the move up: bringing back a stray';
+    } else {
+      const i = Math.min(m.length, Math.round(m.flockAlong()) + 18);
+      tx = m.route[i].x;
+      tz = m.route[i].z;
+      pace = 2.2;
+      B.doing = `the move up: on point, ${Math.round(m.lead)} of ${Math.round(m.length)} m`;
+    }
+    const d = dist(tx, tz);
+    const sp = Math.abs(g.steed.speed);
+    thr = clamp(thr + (d < 1.5 ? -0.05 : sp < pace ? 0.02 : -0.02), 0, 1);
+    C.my = thr;
+    if (d >= 1.5) C.yaw = yawTo(tx - P().x, tz - P().z);
+    yield;
+  }
+  if (g.logic.hasFlag('move:up')) log(`the move up: arrived ${g.logic.kept('moveUp:arrived')?.split(',').length ?? 0}, lost ${g.logic.kept('moveUp:lost') || 'none'}`);
+}
+
+/** Chapter 8's last beat: get down at the high camp and pitch the yurt from the bag (as a player does). */
+function* pitchHigh() {
+  const spots = [[18, 14], [-20, 16], [12, -24], [-24, -12], [28, 0]];
+  for (const [ox, oz] of spots) {
+    if (g.logic.hasFlag('yurt:high')) return;
+    B.doing = 'pitching the yurt at the high camp';
+    yield* travelTo(SITE.high.x + ox, SITE.high.z + oz, { tol: 2 });
+    // (not in a fight: whatever has turned on him is seen off first)
+    if (g.combat.inCombat) yield* fightUntilClear(40, 60);
+    if (g.player.mounted) yield* dismount();
+    yield* wait(0.5);
+    g.menus.show('bag');
+    yield* wait(0.3);
+    const b = document.querySelector('[data-a="pitch"]');
+    if (!b) {
+      note('no pitch button in the bag');
+      g.menus.close();
+      continue;
+    }
+    uiTap(b, 'pitch your yurt here');
+    yield* wait(0.5);
+    if (g.menus.yurtNote) log(`pitch refused: ${g.menus.yurtNote}`);
+    if (g.menus.open) g.menus.close();
+    yield* wait(0.5);
   }
 }
 
@@ -2171,9 +2300,13 @@ function planFor(key) {
     case 'mq_eagle:0': return climbEyrie();
     case 'mq_eagle:1': return hunt(first, [{ x: -104, z: -196, r: 16 }, { x: -128, z: -214, r: 10 }, { x: -84, z: -220, r: 8 }]);
     case 'mq_eagle:3': return eagleMarks();
-    case 'mq_stones:0': return restUntil('dusk');
-    case 'mq_stones:1': return hunt(first, [{ x: 130, z: 50, r: 18 }, { x: 204, z: 64, r: 12 }, { x: 150, z: 124, r: 8 }], { phases: ['dusk', 'night'] });
-    case 'mq_stones:2': return hunt(first, [{ x: 190, z: 138, r: 6 }], { phases: ['dusk', 'night'] });
+    // chapter 8 (order 6.7): Temirkhan's axe is the default talk; the circle at dusk; the balbals; the Captain on foot;
+    // the seal to the elder (a talk); the move up on point; the yurt pitched at the high camp
+    case 'mq_stones:1': return circleShadows();
+    case 'mq_stones:2': return hunt(first, [{ x: 130, z: 50, r: 18 }, { x: 204, z: 64, r: 12 }, { x: 150, z: 124, r: 8 }], { phases: ['dusk', 'night'] });
+    case 'mq_stones:3': return captainOnFoot(first);
+    case 'mq_stones:5': return moveUpRide();
+    case 'mq_stones:6': return pitchHigh();
     case 'mq_riders:0': return restUntil('night');
     case 'mq_riders:1': return (function* () {
       if (g.world.sky.phase !== 'night') yield* restUntil('night');

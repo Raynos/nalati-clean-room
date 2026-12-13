@@ -6,7 +6,8 @@
 import type { Logic } from '../game/logic.ts';
 import { MoveUp, type UpSave } from '../game/move-up.ts';
 import type { NoticeWorld } from '../game/notice.ts';
-import { setSite } from '../game/site.ts';
+import { SITE, setSite } from '../game/site.ts';
+import { strikeYurt, yurt } from '../game/home.ts';
 
 /** The move's blob in the save, while it is under way. */
 export const MOVE_UP_BLOB = 'moveUp';
@@ -14,9 +15,29 @@ export const MOVE_UP_BLOB = 'moveUp';
 export const MOVE_UP_AFTER = 'mq_stones';
 const FOR_GOOD = 1e6;
 
-/** The move is due: chapter 8 is done and the camp has not gone up. */
+/** Chapter 8's step that is the move (order 6.7: the chapter ends in it), and the one after, your yurt pitched. */
+export const MOVE_UP_STEP = 5;
+export const YURT_STEP = 6;
+
+/** The move is due: chapter 8 has come to it (or a save finished the chapter before the move was in it), and the camp has not gone up. */
 export function moveUpDue(L: Logic): boolean {
-  return L.completions(MOVE_UP_AFTER) > 0 && !L.hasFlag('move:up');
+  const p = L.progress(MOVE_UP_AFTER);
+  const at = !!p && !p.done && p.step === MOVE_UP_STEP;
+  return (at || L.completions(MOVE_UP_AFTER) > 0) && !L.hasFlag('move:up');
+}
+
+/**
+ * Your yurt at the high camp (chapter 8's last step): it came up struck, on the camels, and is pitched by the bag's
+ * button as anywhere. Pitched within the high camp's ground, the step is done. A yurt never raised has nothing to pitch.
+ */
+export function yurtUpHigh(L: Logic): boolean {
+  const p = L.progress(MOVE_UP_AFTER);
+  if (!p || p.done || p.step !== YURT_STEP || L.hasFlag('yurt:high')) return false;
+  const y = yurt(L);
+  const at = y.at;
+  if (y.raised && !(at && Math.hypot(at.x - SITE.high.x, at.z - SITE.high.z) < SITE.high.r * 2.5)) return false;
+  L.setFlag('yurt:high');
+  return true;
 }
 
 /** The move as the save holds it (a new one at the river camp, or the one under way). */
@@ -38,6 +59,10 @@ export function finishMoveUp(L: Logic, m: MoveUp): void {
   L.keep('moveUp:lost', m.lost().join(','), FOR_GOOD);
   L.setBlob(MOVE_UP_BLOB, null);
   setSite(L, 'high');
+  // your yurt came up on the camels, struck: it is yours to pitch (chapter 8's last step)
+  // (a save that finished the chapter before the move was in it keeps its yurt where it stood)
+  const p = L.progress(MOVE_UP_AFTER);
+  if (p && !p.done) strikeYurt(L);
   L.setFlag('move:up');
 }
 

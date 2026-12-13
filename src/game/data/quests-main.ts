@@ -232,17 +232,32 @@ export const MAIN_QUESTS: QuestDef[] = [
     summary: 'At dusk the balbal stone warriors rise in the Field of Kings. Break them and their captain.',
     intro: [
       { who: 'elder', text: 'My grandfather set those stones straight after a flood. Now they stand up by themselves.' },
-      { who: 'elder', text: 'Wait for dusk. When the stones wake, break them, and find the one who leads them.' },
-      { who: 'elder', text: 'Rest by the fire until the light goes, if you must. Do not go to the Field without a horse under you.' },
+      { who: 'elder', text: 'At dusk they wake. Break them, and find the one who leads them.' },
+      { who: 'elder', text: 'A sabre only rings on stone. Go to Temirkhan before the light goes; he has been at his anvil since the eagle came back.' },
     ],
     steps: [
-      { text: 'Wait for dusk: rest at the camp fire', objectives: [{ type: 'phase', phase: 'dusk', text: 'Dusk falls' }], marker: 'campfire' },
+      // order 6.7 (V2-BUILD 10, chapter 8): Temirkhan gives the axe before dusk
       {
-        text: 'Break the balbal warriors waking in the Field of Kings', objectives: [{ type: 'kill', archetype: 'stone', count: 5, text: 'Balbals broken' }],
-        marker: 'kurgan_field',
+        text: 'Go to Temirkhan before dusk', objectives: [{ type: 'talk', npc: 'smith', text: 'The axe from Temirkhan' }], marker: 'smith',
+        give: [{ item: 'axe_bronze' }],
+        outro: [
+          { who: 'smith', text: 'An aybalta. Stone does not care how fast you ride at it. It cares how much iron comes down on it, and where.' },
+          { who: 'smith', text: 'Do not ride at them. A balbal is a wall that walks. Ride past close and slow, and let the axe fall as you go by.' },
+        ],
+      },
+      // the circle is a puzzle of shadows at dusk (order 6.1a's circle, src/game/puzzles.ts): it opens as the sun goes down
+      {
+        text: 'Turn the three Watchers in the circle so their hands\' shadows meet as the sun goes down',
+        objectives: [{ type: 'flag', flag: 'puzzle:circle', text: 'The circle opens at dusk' }], marker: 'stone_ring',
+        outro: [{ who: 'player', text: 'Three shadows on the mound stone. The Watchers step back, and out in the Field the stones stand up.' }],
       },
       {
-        text: 'Defeat the Captain of the Watchers at the stone circle', objectives: [{ type: 'kill', enemy: 'stone_captain', count: 1 }], marker: 'stone_ring',
+        text: 'Break the balbal warriors waking in the Field of Kings, from the saddle or on foot',
+        objectives: [{ type: 'kill', archetype: 'stone', count: 5, text: 'Balbals broken' }], marker: 'kurgan_field',
+      },
+      {
+        // on foot: the horse will not go in among the Watchers (src/play/stones.ts)
+        text: 'Go into the circle on foot, and break the Captain of the Watchers', objectives: [{ type: 'kill', enemy: 'stone_captain', count: 1 }], marker: 'stone_ring',
         outro: [{ who: 'player', text: 'The Captain falls to pieces. In the rubble lies a stone seal: forty riders around a sleeping king.' }],
       },
       {
@@ -250,7 +265,17 @@ export const MAIN_QUESTS: QuestDef[] = [
         outro: [
           { who: 'elder', text: 'The Watchers were set there to keep him asleep. They were guarding a door, not a grave.' },
           { who: 'elder', text: 'Keep the seal. I think it is a key, and keys should be carried by those who can run.' },
+          { who: 'elder', text: 'And we will not sleep under the Field with that door unlatched. Strike the yurts. We go up to the high camp tonight, and you ride on point.' },
         ],
+      },
+      // the move up (order 6.6, src/play/move-up-job.ts) is the chapter's last beat, and then your own yurt
+      {
+        text: 'Take the camp up the Coiling Dragon road to the high camp, on point', objectives: [{ type: 'flag', flag: 'move:up', text: 'The camp at the high camp' }],
+        marker: 'sky_grasslands',
+      },
+      {
+        text: 'Pitch your yurt at the high camp', objectives: [{ type: 'flag', flag: 'yurt:high', text: 'Your yurt pitched' }], marker: 'camp',
+        outro: [{ who: 'elder', text: 'Higher than the Field, and nearer the sky. Sleep. Tomorrow my knots go out by the four roads.' }],
       },
     ],
     reward: { xp: 1500, tenge: 120, items: [{ item: 'seal_watchers' }, { item: 'kurt', count: 3 }] },

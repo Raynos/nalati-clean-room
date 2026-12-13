@@ -504,8 +504,11 @@ test('full playthrough: arrival to the Sleeper in Gold', () => {
   for (const f of ['loose', 'karabas', 'plaque', 'home']) L.setFlag('mares:' + f);
   assert.equal(L.questState('ch7_mares'), 'done');
 
-  // 8. When the stones wake
-  enter(r, 'campfire');
+  // 8. When the stones wake (order 6.7: Temirkhan's axe before dusk, the circle opens at dusk, and the move up)
+  enter(r, 'camp');
+  talk(r, 'smith');
+  assert.equal(L.count('axe_bronze'), 1, 'Temirkhan gives the axe');
+  L.setFlag('puzzle:circle');
   phase(r, 'dusk');
   enter(r, 'kurgan_field');
   const captain = DATA.spawns.find((g) => g.id === 'ring_captain')!;
@@ -520,6 +523,8 @@ test('full playthrough: arrival to the Sleeper in Gold', () => {
   phase(r, 'night');
   enter(r, 'camp');
   talk(r, 'elder');
+  L.setFlag('move:up');
+  L.setFlag('yurt:high');
   done('mq_stones');
   assert.equal(L.count('seal_watchers'), 1);
 

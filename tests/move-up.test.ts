@@ -11,7 +11,7 @@ import { createLogic } from '../src/game/logic.ts';
 import { MoveUp, UP, type UpRider, brinkDist } from '../src/game/move-up.ts';
 import type { NoticeWorld } from '../src/game/notice.ts';
 import { currentSite, SITE } from '../src/game/site.ts';
-import { finishMoveUp, moveUpArrived } from '../src/play/move-up-job.ts';
+import { MOVE_UP_STEP, finishMoveUp, moveUpArrived, moveUpDue } from '../src/play/move-up-job.ts';
 
 let passed = 0;
 function test(name: string, fn: () => string | void): void {
@@ -76,8 +76,9 @@ function atTheCaptainsFall() {
   const bus = new Emitter<GameEvents>();
   const L = createLogic(bus, { phase: () => 'dusk', playerPos: () => ({ x: 0, y: 0, z: 0 }), isMounted: () => true }, new MemStorage(), { seed: 5 });
   L.reset();
-  for (let n = 0; n < 900 && L.questState('mq_stones') !== 'done'; n++) L.debugStep();
-  assert.equal(L.questState('mq_stones'), 'done');
+  // (order 6.7: the chapter ends in the move, its step after the seal is brought home)
+  for (let n = 0; n < 900 && L.progress('mq_stones')?.step !== MOVE_UP_STEP; n++) L.debugStep();
+  assert.ok(moveUpDue(L), 'the move is due at the Captain\'s fall');
   return L;
 }
 
