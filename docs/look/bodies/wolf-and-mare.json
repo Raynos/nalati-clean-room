@@ -1,0 +1,965 @@
+{
+ "made": "node tools/bodies/clip.mjs",
+ "build": "b7307c5",
+ "secs": 10,
+ "fps": 30,
+ "size": [
+  402,
+  874
+ ],
+ "begin": {
+  "camTurn": 0.45,
+  "camPitch": -0.06,
+  "zoom": 0.55,
+  "stickSign": 1,
+  "heedAt": 11.4,
+  "showAt": 7.6,
+  "hud": false
+ },
+ "start": {
+  "spot": {
+   "score": -0.23118458461762342,
+   "wolf": {
+    "x": -60,
+    "z": 135,
+    "yaw": 3.612831551628262
+   },
+   "start": {
+    "x": -54.8381204973382,
+    "z": 122.4842099729981,
+    "yaw": 5.497787143782138
+   },
+   "rise": 0.08,
+   "tall": 0.83
+  },
+  "f0": 116,
+  "mounted": true,
+  "body": true,
+  "triangles": {
+   "wolf": 8014,
+   "rider": 9004
+  }
+ },
+ "earsTurned": 100,
+ "wolfShowed": 230,
+ "wolfUp": 280,
+ "wolfRan": 410,
+ "track": [
+  {
+   "k": 0,
+   "wolf": "lie",
+   "lie": 1,
+   "heed": 0,
+   "ears": [
+    0.55,
+    -0.55
+   ],
+   "prick": 0,
+   "d": 13.5,
+   "yaw": -0.79,
+   "speed": 0,
+   "mounted": true
+  },
+  {
+   "k": 10,
+   "wolf": "lie",
+   "lie": 1,
+   "heed": 0,
+   "ears": [
+    0.55,
+    -0.55
+   ],
+   "prick": 0,
+   "d": 13.4,
+   "yaw": -0.79,
+   "speed": 1.07,
+   "mounted": true
+  },
+  {
+   "k": 20,
+   "wolf": "lie",
+   "lie": 1,
+   "heed": 0,
+   "ears": [
+    0.55,
+    -0.55
+   ],
+   "prick": 0,
+   "d": 13.2,
+   "yaw": -0.79,
+   "speed": 1.9,
+   "mounted": true
+  },
+  {
+   "k": 30,
+   "wolf": "lie",
+   "lie": 1,
+   "heed": 0,
+   "ears": [
+    0.55,
+    -0.55
+   ],
+   "prick": 0,
+   "d": 12.9,
+   "yaw": -0.79,
+   "speed": 1.9,
+   "mounted": true
+  },
+  {
+   "k": 40,
+   "wolf": "lie",
+   "lie": 1,
+   "heed": 0,
+   "ears": [
+    0.55,
+    -0.55
+   ],
+   "prick": 0,
+   "d": 12.6,
+   "yaw": -0.79,
+   "speed": 1.9,
+   "mounted": true
+  },
+  {
+   "k": 50,
+   "wolf": "lie",
+   "lie": 1,
+   "heed": 0,
+   "ears": [
+    0.55,
+    -0.55
+   ],
+   "prick": 0,
+   "d": 12.3,
+   "yaw": -0.79,
+   "speed": 1.9,
+   "mounted": true
+  },
+  {
+   "k": 60,
+   "wolf": "lie",
+   "lie": 1,
+   "heed": 0,
+   "ears": [
+    0.55,
+    -1.44
+   ],
+   "prick": 0,
+   "d": 12,
+   "yaw": -0.79,
+   "speed": 1.9,
+   "mounted": true
+  },
+  {
+   "k": 70,
+   "wolf": "lie",
+   "lie": 1,
+   "heed": 0,
+   "ears": [
+    0.55,
+    -2.36
+   ],
+   "prick": 0,
+   "d": 11.8,
+   "yaw": -0.79,
+   "speed": 1.9,
+   "mounted": true
+  },
+  {
+   "k": 80,
+   "wolf": "lie",
+   "lie": 1,
+   "heed": 0,
+   "ears": [
+    0.55,
+    -2.48
+   ],
+   "prick": 0,
+   "d": 11.5,
+   "yaw": -0.79,
+   "speed": 1.9,
+   "mounted": true
+  },
+  {
+   "k": 90,
+   "wolf": "lie",
+   "lie": 1,
+   "heed": 0.19,
+   "ears": [
+    0.52,
+    -0.08
+   ],
+   "prick": 0.73,
+   "d": 11.2,
+   "yaw": -0.79,
+   "speed": 1.9,
+   "mounted": true
+  },
+  {
+   "k": 100,
+   "wolf": "lie",
+   "lie": 1,
+   "heed": 0.39,
+   "ears": [
+    0.49,
+    0.41
+   ],
+   "prick": 0.95,
+   "d": 10.9,
+   "yaw": -0.79,
+   "speed": 1.9,
+   "mounted": true
+  },
+  {
+   "k": 110,
+   "wolf": "lie",
+   "lie": 1,
+   "heed": 0.53,
+   "ears": [
+    0.45,
+    0.44
+   ],
+   "prick": 0.99,
+   "d": 10.6,
+   "yaw": -0.79,
+   "speed": 1.9,
+   "mounted": true
+  },
+  {
+   "k": 120,
+   "wolf": "lie",
+   "lie": 1,
+   "heed": 0.64,
+   "ears": [
+    0.4,
+    0.4
+   ],
+   "prick": 1,
+   "d": 10.4,
+   "yaw": -0.79,
+   "speed": 1.9,
+   "mounted": true
+  },
+  {
+   "k": 130,
+   "wolf": "lie",
+   "lie": 1,
+   "heed": 0.73,
+   "ears": [
+    0.35,
+    0.35
+   ],
+   "prick": 1,
+   "d": 10.1,
+   "yaw": -0.79,
+   "speed": 1.9,
+   "mounted": true
+  },
+  {
+   "k": 140,
+   "wolf": "lie",
+   "lie": 1,
+   "heed": 0.79,
+   "ears": [
+    0.31,
+    0.31
+   ],
+   "prick": 1,
+   "d": 9.8,
+   "yaw": -0.79,
+   "speed": 1.9,
+   "mounted": true
+  },
+  {
+   "k": 150,
+   "wolf": "lie",
+   "lie": 1,
+   "heed": 0.84,
+   "ears": [
+    0.27,
+    0.27
+   ],
+   "prick": 1,
+   "d": 9.6,
+   "yaw": -0.79,
+   "speed": 1.9,
+   "mounted": true
+  },
+  {
+   "k": 160,
+   "wolf": "lie",
+   "lie": 1,
+   "heed": 0.88,
+   "ears": [
+    0.24,
+    0.24
+   ],
+   "prick": 1,
+   "d": 9.3,
+   "yaw": -0.79,
+   "speed": 1.9,
+   "mounted": true
+  },
+  {
+   "k": 170,
+   "wolf": "lie",
+   "lie": 1,
+   "heed": 0.91,
+   "ears": [
+    0.22,
+    0.22
+   ],
+   "prick": 1,
+   "d": 9,
+   "yaw": -0.79,
+   "speed": 1.9,
+   "mounted": true
+  },
+  {
+   "k": 180,
+   "wolf": "lie",
+   "lie": 1,
+   "heed": 0.93,
+   "ears": [
+    0.2,
+    0.2
+   ],
+   "prick": 1,
+   "d": 8.8,
+   "yaw": -0.79,
+   "speed": 1.9,
+   "mounted": true
+  },
+  {
+   "k": 190,
+   "wolf": "lie",
+   "lie": 1,
+   "heed": 0.95,
+   "ears": [
+    0.18,
+    0.18
+   ],
+   "prick": 1,
+   "d": 8.5,
+   "yaw": -0.79,
+   "speed": 1.9,
+   "mounted": true
+  },
+  {
+   "k": 200,
+   "wolf": "lie",
+   "lie": 1,
+   "heed": 0.96,
+   "ears": [
+    0.17,
+    0.17
+   ],
+   "prick": 1,
+   "d": 8.3,
+   "yaw": -0.79,
+   "speed": 1.9,
+   "mounted": true
+  },
+  {
+   "k": 210,
+   "wolf": "lie",
+   "lie": 1,
+   "heed": 0.97,
+   "ears": [
+    0.16,
+    0.16
+   ],
+   "prick": 1,
+   "d": 8,
+   "yaw": -0.79,
+   "speed": 1.9,
+   "mounted": true
+  },
+  {
+   "k": 220,
+   "wolf": "lie",
+   "lie": 1,
+   "heed": 0.98,
+   "ears": [
+    0.16,
+    0.16
+   ],
+   "prick": 1,
+   "d": 7.8,
+   "yaw": -0.79,
+   "speed": 1.9,
+   "mounted": true
+  },
+  {
+   "k": 230,
+   "wolf": "show",
+   "lie": 0.98,
+   "heed": 0.98,
+   "ears": [
+    0.16,
+    0.16
+   ],
+   "prick": 1,
+   "d": 7.6,
+   "yaw": -0.79,
+   "speed": 1.74,
+   "mounted": true
+  },
+  {
+   "k": 240,
+   "wolf": "show",
+   "lie": 0.77,
+   "heed": 0.99,
+   "ears": [
+    0.15,
+    0.15
+   ],
+   "prick": 1,
+   "d": 7.5,
+   "yaw": -0.79,
+   "speed": 0.16,
+   "mounted": true
+  },
+  {
+   "k": 250,
+   "wolf": "show",
+   "lie": 0.56,
+   "heed": 0.99,
+   "ears": [
+    0.15,
+    0.15
+   ],
+   "prick": 1,
+   "d": 7.5,
+   "yaw": -0.79,
+   "speed": 0,
+   "mounted": true
+  },
+  {
+   "k": 260,
+   "wolf": "show",
+   "lie": 0.35,
+   "heed": 0.99,
+   "ears": [
+    0.15,
+    0.15
+   ],
+   "prick": 1,
+   "d": 7.5,
+   "yaw": -0.79,
+   "speed": 0,
+   "mounted": true
+  },
+  {
+   "k": 270,
+   "wolf": "show",
+   "lie": 0.15,
+   "heed": 0.99,
+   "ears": [
+    0.14,
+    0.14
+   ],
+   "prick": 1,
+   "d": 7.5,
+   "yaw": -0.79,
+   "speed": 0,
+   "mounted": true
+  },
+  {
+   "k": 280,
+   "wolf": "show",
+   "lie": 0,
+   "heed": 1,
+   "ears": [
+    0.14,
+    0.14
+   ],
+   "prick": 1,
+   "d": 7.5,
+   "yaw": -0.79,
+   "speed": 0,
+   "mounted": true
+  },
+  {
+   "k": 290,
+   "wolf": "show",
+   "lie": 0,
+   "heed": 1,
+   "ears": [
+    0.14,
+    0.14
+   ],
+   "prick": 1,
+   "d": 7.5,
+   "yaw": -0.79,
+   "speed": 0,
+   "mounted": true
+  },
+  {
+   "k": 300,
+   "wolf": "show",
+   "lie": 0,
+   "heed": 1,
+   "ears": [
+    0.14,
+    0.14
+   ],
+   "prick": 1,
+   "d": 7.5,
+   "yaw": -0.79,
+   "speed": 0,
+   "mounted": true
+  },
+  {
+   "k": 310,
+   "wolf": "show",
+   "lie": 0,
+   "heed": 1,
+   "ears": [
+    0.14,
+    0.14
+   ],
+   "prick": 1,
+   "d": 7.5,
+   "yaw": -0.79,
+   "speed": 0,
+   "mounted": true
+  },
+  {
+   "k": 320,
+   "wolf": "show",
+   "lie": 0,
+   "heed": 1,
+   "ears": [
+    0.13,
+    0.13
+   ],
+   "prick": 1,
+   "d": 7.5,
+   "yaw": -0.79,
+   "speed": 0,
+   "mounted": true
+  },
+  {
+   "k": 330,
+   "wolf": "show",
+   "lie": 0,
+   "heed": 1,
+   "ears": [
+    0.13,
+    0.13
+   ],
+   "prick": 1,
+   "d": 7.5,
+   "yaw": -0.79,
+   "speed": 0,
+   "mounted": true
+  },
+  {
+   "k": 340,
+   "wolf": "show",
+   "lie": 0,
+   "heed": 1,
+   "ears": [
+    0.13,
+    0.13
+   ],
+   "prick": 1,
+   "d": 7.5,
+   "yaw": -0.79,
+   "speed": 0,
+   "mounted": true
+  },
+  {
+   "k": 350,
+   "wolf": "show",
+   "lie": 0,
+   "heed": 1,
+   "ears": [
+    0.13,
+    0.13
+   ],
+   "prick": 1,
+   "d": 7.5,
+   "yaw": -0.79,
+   "speed": 0,
+   "mounted": true
+  },
+  {
+   "k": 360,
+   "wolf": "show",
+   "lie": 0,
+   "heed": 1,
+   "ears": [
+    0.13,
+    0.13
+   ],
+   "prick": 1,
+   "d": 7.5,
+   "yaw": -0.79,
+   "speed": 0,
+   "mounted": true
+  },
+  {
+   "k": 370,
+   "wolf": "show",
+   "lie": 0,
+   "heed": 1,
+   "ears": [
+    0.13,
+    0.13
+   ],
+   "prick": 1,
+   "d": 7.5,
+   "yaw": -0.79,
+   "speed": 0,
+   "mounted": true
+  },
+  {
+   "k": 380,
+   "wolf": "show",
+   "lie": 0,
+   "heed": 1,
+   "ears": [
+    0.13,
+    0.13
+   ],
+   "prick": 1,
+   "d": 7.5,
+   "yaw": -0.79,
+   "speed": 0,
+   "mounted": true
+  },
+  {
+   "k": 390,
+   "wolf": "show",
+   "lie": 0,
+   "heed": 1,
+   "ears": [
+    0.13,
+    0.13
+   ],
+   "prick": 1,
+   "d": 7.5,
+   "yaw": -0.79,
+   "speed": 0,
+   "mounted": true
+  },
+  {
+   "k": 400,
+   "wolf": "show",
+   "lie": 0,
+   "heed": 1,
+   "ears": [
+    0.13,
+    0.13
+   ],
+   "prick": 1,
+   "d": 7.5,
+   "yaw": -0.79,
+   "speed": 0,
+   "mounted": true
+  },
+  {
+   "k": 410,
+   "wolf": "run",
+   "lie": 0,
+   "heed": 1,
+   "ears": [
+    0.13,
+    0.13
+   ],
+   "prick": 1,
+   "d": 7.5,
+   "yaw": -0.79,
+   "speed": 0,
+   "mounted": true
+  },
+  {
+   "k": 420,
+   "wolf": "run",
+   "lie": 0,
+   "heed": 1,
+   "ears": [
+    0.13,
+    0.13
+   ],
+   "prick": 1,
+   "d": 7.4,
+   "yaw": -0.79,
+   "speed": 0,
+   "mounted": true
+  },
+  {
+   "k": 430,
+   "wolf": "run",
+   "lie": 0,
+   "heed": 1,
+   "ears": [
+    0.12,
+    0.12
+   ],
+   "prick": 1,
+   "d": 7.5,
+   "yaw": -0.79,
+   "speed": 0,
+   "mounted": true
+  },
+  {
+   "k": 440,
+   "wolf": "run",
+   "lie": 0,
+   "heed": 1,
+   "ears": [
+    0.11,
+    0.11
+   ],
+   "prick": 1,
+   "d": 8.1,
+   "yaw": -0.79,
+   "speed": 0,
+   "mounted": true
+  },
+  {
+   "k": 450,
+   "wolf": "run",
+   "lie": 0,
+   "heed": 1,
+   "ears": [
+    0.1,
+    0.1
+   ],
+   "prick": 1,
+   "d": 9,
+   "yaw": -0.79,
+   "speed": 0,
+   "mounted": true
+  },
+  {
+   "k": 460,
+   "wolf": "run",
+   "lie": 0,
+   "heed": 1,
+   "ears": [
+    0.1,
+    0.1
+   ],
+   "prick": 1,
+   "d": 10,
+   "yaw": -0.79,
+   "speed": 0,
+   "mounted": true
+  },
+  {
+   "k": 470,
+   "wolf": "run",
+   "lie": 0,
+   "heed": 1,
+   "ears": [
+    0.1,
+    0.1
+   ],
+   "prick": 1,
+   "d": 11.1,
+   "yaw": -0.79,
+   "speed": 0,
+   "mounted": true
+  },
+  {
+   "k": 480,
+   "wolf": "run",
+   "lie": 0,
+   "heed": 0.74,
+   "ears": [
+    0.44,
+    -1.87
+   ],
+   "prick": 0.32,
+   "d": 12.3,
+   "yaw": -0.79,
+   "speed": 0,
+   "mounted": true
+  },
+  {
+   "k": 490,
+   "wolf": "run",
+   "lie": 0,
+   "heed": 0.49,
+   "ears": [
+    0.54,
+    -2.06
+   ],
+   "prick": 0.06,
+   "d": 13.5,
+   "yaw": -0.79,
+   "speed": 0,
+   "mounted": true
+  },
+  {
+   "k": 500,
+   "wolf": "run",
+   "lie": 0,
+   "heed": 0.32,
+   "ears": [
+    0.55,
+    -0.75
+   ],
+   "prick": 0.01,
+   "d": 14.8,
+   "yaw": -0.79,
+   "speed": 0,
+   "mounted": true
+  },
+  {
+   "k": 510,
+   "wolf": "run",
+   "lie": 0,
+   "heed": 0.21,
+   "ears": [
+    0.55,
+    -0.58
+   ],
+   "prick": 0,
+   "d": 16.1,
+   "yaw": -0.79,
+   "speed": 0,
+   "mounted": true
+  },
+  {
+   "k": 520,
+   "wolf": "run",
+   "lie": 0,
+   "heed": 0.14,
+   "ears": [
+    0.55,
+    -0.55
+   ],
+   "prick": 0,
+   "d": 17.4,
+   "yaw": -0.79,
+   "speed": 0,
+   "mounted": true
+  },
+  {
+   "k": 530,
+   "wolf": "run",
+   "lie": 0,
+   "heed": 0.09,
+   "ears": [
+    0.55,
+    -0.55
+   ],
+   "prick": 0,
+   "d": 18.8,
+   "yaw": -0.79,
+   "speed": 0,
+   "mounted": true
+  },
+  {
+   "k": 540,
+   "wolf": "run",
+   "lie": 0,
+   "heed": 0.06,
+   "ears": [
+    0.55,
+    -0.55
+   ],
+   "prick": 0,
+   "d": 20.2,
+   "yaw": -0.79,
+   "speed": 0,
+   "mounted": true
+  },
+  {
+   "k": 550,
+   "wolf": "run",
+   "lie": 0,
+   "heed": 0.04,
+   "ears": [
+    0.55,
+    -0.55
+   ],
+   "prick": 0,
+   "d": 21.5,
+   "yaw": -0.79,
+   "speed": 0,
+   "mounted": true
+  },
+  {
+   "k": 560,
+   "wolf": "run",
+   "lie": 0,
+   "heed": 0.02,
+   "ears": [
+    0.55,
+    -0.55
+   ],
+   "prick": 0,
+   "d": 22.9,
+   "yaw": -0.79,
+   "speed": 0,
+   "mounted": true
+  },
+  {
+   "k": 570,
+   "wolf": "run",
+   "lie": 0,
+   "heed": 0.02,
+   "ears": [
+    0.55,
+    -0.55
+   ],
+   "prick": 0,
+   "d": 24.3,
+   "yaw": -0.79,
+   "speed": 0,
+   "mounted": true
+  },
+  {
+   "k": 580,
+   "wolf": "run",
+   "lie": 0,
+   "heed": 0.01,
+   "ears": [
+    0.55,
+    -0.55
+   ],
+   "prick": 0,
+   "d": 25.7,
+   "yaw": -0.79,
+   "speed": 0,
+   "mounted": true
+  },
+  {
+   "k": 590,
+   "wolf": "run",
+   "lie": 0,
+   "heed": 0.01,
+   "ears": [
+    0.55,
+    -0.55
+   ],
+   "prick": 0,
+   "d": 27.1,
+   "yaw": -0.79,
+   "speed": 0,
+   "mounted": true
+  },
+  {
+   "k": 600,
+   "wolf": "run",
+   "lie": 0,
+   "heed": 0,
+   "ears": [
+    0.55,
+    -0.55
+   ],
+   "prick": 0,
+   "d": 28.5,
+   "yaw": -0.79,
+   "speed": 0,
+   "mounted": true
+  }
+ ],
+ "pageErrors": []
+}

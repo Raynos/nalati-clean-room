@@ -1,0 +1,136 @@
+{
+ "body": "cast",
+ "variant": "wolf",
+ "label": "the wolf (order 2.9), built in code",
+ "build": "head",
+ "rev": "e7db960+",
+ "gait": "gallop",
+ "dists": [
+  3,
+  20
+ ],
+ "secs": 6,
+ "fps": 20,
+ "view": [
+  874,
+  402,
+  2
+ ],
+ "fov": 50,
+ "eye": 1.6,
+ "hour": 10.5,
+ "weather": "clear",
+ "spot": {
+  "x": 185,
+  "z": -180,
+  "y": 52.03207206726074,
+  "bearing": 1.8325957145940461,
+  "sunScore": 0.296,
+  "clearBearings": 6,
+  "half": 40.5
+ },
+ "sun": [
+  0.39794197700913303,
+  0.6649870797842746,
+  0.6320082014135936
+ ],
+ "made": [
+  {
+   "name": "turn-3m",
+   "kind": "turn",
+   "d": 3,
+   "gait": "stand",
+   "frames": 120,
+   "secs": 6,
+   "fps": 20,
+   "mp4": "turn-3m.mp4",
+   "jpg": "turn-3m.jpg",
+   "bytes": 3210549,
+   "crf": 22,
+   "width": 1748,
+   "lens": [
+    187.9,
+    53.61,
+    -180.78
+   ]
+  },
+  {
+   "name": "pass-gallop-3m",
+   "kind": "walk",
+   "d": 3,
+   "gait": "gallop",
+   "frames": 120,
+   "secs": 6,
+   "fps": 20,
+   "mp4": "pass-gallop-3m.mp4",
+   "jpg": "pass-gallop-3m.jpg",
+   "bytes": 2988554,
+   "crf": 25,
+   "width": 1748,
+   "lens": [
+    187.9,
+    53.61,
+    -180.78
+   ],
+   "path": [
+    [
+     195.48,
+     -140.88
+    ],
+    [
+     178.01,
+     -206.08
+    ]
+   ]
+  },
+  {
+   "name": "turn-20m",
+   "kind": "turn",
+   "d": 20,
+   "gait": "stand",
+   "frames": 120,
+   "secs": 6,
+   "fps": 20,
+   "mp4": "turn-20m.mp4",
+   "jpg": "turn-20m.jpg",
+   "bytes": 2934405,
+   "crf": 22,
+   "width": 1748,
+   "lens": [
+    204.32,
+    53.6,
+    -185.18
+   ]
+  },
+  {
+   "name": "pass-gallop-20m",
+   "kind": "walk",
+   "d": 20,
+   "gait": "gallop",
+   "frames": 120,
+   "secs": 6,
+   "fps": 20,
+   "mp4": "pass-gallop-20m.mp4",
+   "jpg": "pass-gallop-20m.jpg",
+   "bytes": 2724853,
+   "crf": 25,
+   "width": 1748,
+   "lens": [
+    204.32,
+    53.6,
+    -185.18
+   ],
+   "path": [
+    [
+     195.48,
+     -140.88
+    ],
+    [
+     178.01,
+     -206.08
+    ]
+   ]
+  }
+ ],
+ "date": "2026-12-13"
+}
