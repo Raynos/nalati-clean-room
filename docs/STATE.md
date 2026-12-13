@@ -39,11 +39,13 @@ Each done order's command and last line is in its merge commit.
 - On main, not yet live: 2.1e snags, 2.7 horse A finished, 2.9 bodies
   on its tack: gate (7) and quick swarm 5/5 at 48a76fa.
 - Provisional, Jake may switch: 0.6 hand P; 2.12 screen 2 Brass.
-- 2.2 ford and fold (build lane, Fable).
+- 2.2 ford, fold, wolf's grass on main: ford 0.28 m, sheep walks to
+  the gate, scan 0 traps; gate (7), quick swarm 5/5 at 06db90f.
+- 2.3 the job (build lane, Fable).
 
 ## Next
 
-2.3 the job; 2.5 line and gait; 2.6 camera; 2.8 horse motion
+2.5 line and gait; 2.6 camera; 2.8 horse motion
 bake-off; finish 2.12 Brass; 2.10 look loop on P; 2.11 sound.
 
 ## Blocked
