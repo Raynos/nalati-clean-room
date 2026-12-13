@@ -3966,3 +3966,19 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
     the fur is round 4's shells, skin has no pores that read at 1 m, and
     the clothes are untouched (cpair-3's folds, seams, embroidery).
     Sheets 1 to 4 in docs/look/people still show round 3.
+- 2026-12-13 · load lane · The built files go gzipped (9735cf0).
+  - Why: the gate on e56dad6 read the phone's title at 5.3 s, over 5 s.
+    Before the title it fetched 4.6 MB, and the .glb and .bin files
+    (camp, horse, bushes, rocks, trees) went as plain bytes: vite
+    preview compresses only text, script, JSON and wasm, and a host may
+    do no better.
+  - The build gzips each .glb and .bin in its output in place (when that
+    saves a tenth); the game's loaders unpack a file that begins 1f 8b
+    into one buffer of its trailer's size (src/core/packed.ts). public/
+    and the dev server keep them plain, and a plain file reads as before.
+  - Slow line, load 10-18: 5.1 s median plain, 4.8 s packed (4.5-4.9);
+    memory unchanged (1,045-1,167 MB); bytes to the saddle 10.0 MB.
+  - Tried and dropped: the cliffs' fetch put off to the 30th frame made
+    the title later (5.3-7.5 s).
+  - Not done: the 4.5 s margin the lead asked for is reached on a quiet
+    machine only; the rest is the CPU's work before the title.
