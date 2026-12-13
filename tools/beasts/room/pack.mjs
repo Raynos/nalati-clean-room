@@ -1,15 +1,19 @@
 // Packs what Blender built (build/<beast>.json, from blender/build.py) into
 // the game's files: public/bodies/<beast>.glb, -mid.glb and -far.glb (the
 // three levels, one skeleton), beside the maps blender/bake.py wrote into
-// public/bodies/<beast>/. files.json records what was made, by its bytes.
+// public/bodies/<beast>/, which are made lossless WebP here (the load budget,
+// docs/FEEL.md: a 1.4 MB PNG held a frame half a second as it was read). The
+// fur's locks are one file for every beast whose locks are the same
+// (public/bodies/pelt-f.webp). files.json records what was made, by its bytes.
 //
 // A beast's younger or lesser kin are made here from the same build: the
 // body and its skeleton are carried through one smooth change of shape
 // (KIN below), so they share its maps and its rig and are not it scaled.
 //
 //   node tools/beasts/room/pack.mjs wolf
+import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { writeBeastGlb } from './glb.mjs';
@@ -57,6 +61,33 @@ const KIN = {
 };
 
 const made = existsSync(join(root, 'files.json')) ? JSON.parse(readFileSync(join(root, 'files.json'), 'utf8')) : {};
+// ---- the maps: each PNG the bake wrote becomes a lossless WebP of the same pixels (-exact keeps the colour under
+// a clear texel: the relief's and the coat's fourth channel is not a cut-out), and the PNG goes
+for (const m of ['n', 'c', 'f']) for (const ext of ['png', 'webp']) delete made[`${name}/${name}-${m}.${ext}`];
+const sha = (file) => createHash('sha256').update(readFileSync(file)).digest('hex');
+const SHARED_FUR = 'pelt-f';
+let fur;
+for (const m of ['n', 'c', 'f']) {
+  const png = join(out, `${name}/${name}-${m}.png`), webp = png.replace(/\.png$/, '.webp');
+  if (existsSync(png)) {
+    execFileSync('/opt/homebrew/bin/cwebp', ['-quiet', '-lossless', '-exact', png, '-o', webp]);
+    rmSync(png);
+  }
+  if (!existsSync(webp)) continue;
+  if (m === 'f') {
+    // the locks: the first beast packed gives the shared file; one whose locks are the same wears it
+    const shared = join(out, SHARED_FUR + '.webp');
+    if (!existsSync(shared)) writeFileSync(shared, readFileSync(webp));
+    if (sha(shared) === sha(webp)) {
+      rmSync(webp);
+      fur = SHARED_FUR;
+      made[SHARED_FUR + '.webp'] = sha(shared);
+      continue;
+    }
+  }
+  made[`${name}/${name}-${m}.webp`] = sha(webp);
+}
+
 function pack(as, at, marks) {
   const FILES = { near: `${as}.glb`, mid: `${as}-mid.glb`, far: `${as}-far.glb` };
   const skeleton = { bones: doc.skeleton.bones.map((b) => ({ ...b, head: at(b.head) })) };
@@ -65,8 +96,9 @@ function pack(as, at, marks) {
     for (let i = 0; i < lv.body.position.length; i += 3) body.position.push(...at(lv.body.position.slice(i, i + 3)));
     const extras = {
       name: as, marks,
-      // the maps: public/bodies/<dir>/<dir>-n.png, -c.png, -f.png; and the other levels of this body, nearest first
-      pelt: { dir: doc.maps ?? doc.name, levels: [FILES.mid.replace('.glb', ''), FILES.far.replace('.glb', '')] },
+      // the maps: public/bodies/<dir>/<dir>-n.webp, -c.webp, and the fur's locks (-f.webp, or the shared file `fur`
+      // names); and the other levels of this body, nearest first
+      pelt: { dir: doc.maps ?? doc.name, ...(fur ? { fur } : {}), levels: [FILES.mid.replace('.glb', ''), FILES.far.replace('.glb', '')] },
     };
     const glb = writeBeastGlb(body, skeleton, extras);
     writeFileSync(join(out, FILES[lv.name]), glb);
@@ -83,10 +115,6 @@ for (const kin of KIN[doc.name] ?? []) {
     marks[k] = Array.isArray(v) ? at(v) : typeof v === 'number' ? (k === 'height' ? at([0, v, 0.3])[1] : +(v * kin.size).toFixed(5)) : v;
   }
   pack(kin.name, at, marks);
-}
-for (const m of ['n', 'c', 'f']) {
-  const file = `${name}/${name}-${m}.png`;
-  if (existsSync(join(out, file))) made[file] = createHash('sha256').update(readFileSync(join(out, file))).digest('hex');
 }
 const sorted = {};
 for (const k of Object.keys(made).sort()) sorted[k] = made[k];

@@ -8,6 +8,8 @@ window.BEASTSHOT = {
   speed: 0,
   /** have the beasts' own bodies come? (the names of those that have) */
   ready() {
+    // (the game fetches a body when it first draws a beast of its kind: the board asks for them all)
+    window.__game.combat.views.fetchBodies();
     const B = window.__game.combat.views.bodies;
     return [...B.keys()].filter((k) => B.get(k));
   },

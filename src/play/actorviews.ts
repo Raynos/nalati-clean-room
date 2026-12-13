@@ -165,6 +165,7 @@ export class ActorViews {
   private horsePools = new Map<string, HorsePool>();
   /** the beasts' bodies' files, as they come: null for one that failed (its beasts stay as V1 drew them) */
   private bodies = new Map<string, BeastFiles | null>();
+  private asked = new Set<string>();
   private time = 0;
   readonly group = new THREE.Group();
   /** A hoof or a giant's foot came down (for sound, dust and shake). */
@@ -174,21 +175,33 @@ export class ActorViews {
     this.engine = engine;
     this.heightAt = heightAt;
     engine.scene.add(this.group);
-    for (const file of BODY_FILES) {
-      let got: Promise<BeastFiles>;
-      try {
-        got = loadBeastFiles(file);
-      } catch {
-        // (no page to fetch from)
-        this.bodies.set(file, null);
-        continue;
-      }
-      got.then((f) => {
-        this.bodies.set(file, f);
-        // the beasts of this kind already in the world change to their bodies
-        for (const v of this.views.values()) if (v.pool && bodyFor(v.a)?.file === file) this.embody(v, f);
-      }, () => this.bodies.set(file, null));
+  }
+
+  /**
+   * Fetch a beast's body (public/bodies/<file>.glb, its levels and maps), once. It is asked for when the first beast
+   * of its kind is drawn, so the page's load and the title wait for none of them and a kind never met is never
+   * fetched (the load budget, docs/FEEL.md). Until it comes, and if it fails, the beast is drawn as V1 drew it.
+   */
+  fetchBody(file: string): void {
+    if (this.bodies.has(file) || this.asked.has(file)) return;
+    this.asked.add(file);
+    let got: Promise<BeastFiles>;
+    try {
+      got = loadBeastFiles(file);
+    } catch {
+      // (no page to fetch from)
+      this.bodies.set(file, null);
+      return;
     }
+    got.then((f) => {
+      this.bodies.set(file, f);
+      // the beasts of this kind already in the world change to their bodies
+      for (const v of this.views.values()) if (v.pool && bodyFor(v.a)?.file === file) this.embody(v, f);
+    }, () => this.bodies.set(file, null));
+  }
+  /** Fetch every beast's body now (the boards and the tests, which do not wait to meet one). */
+  fetchBodies(): void {
+    for (const file of BODY_FILES) this.fetchBody(file);
   }
 
   /** Give a beast its own body in place of V1's. */
@@ -237,7 +250,9 @@ export class ActorViews {
       horsePool: null, horseAnim: newAnim(), horseGait: null, horseCoat: Math.floor(seed * 97) % HORSE_COATS.length,
       scale: a.def.scale * (BUILD[arch] ?? 1), px: a.x, pz: a.z, pyaw: a.yaw, speed: 0, moved: 0, yawRate: 0, flash: 0, flinch: 0, deadT: 0, buried: 0, fade: a.hidden ? 0 : 1, seed,
     };
-    const files = kind ? this.bodies.get(bodyFor(a)?.file ?? '') : null;
+    const own = kind ? bodyFor(a)?.file : undefined;
+    if (own) this.fetchBody(own);
+    const files = own ? this.bodies.get(own) : null;
     if (kind && files) {
       this.embody(v, files);
     } else if (kind) {

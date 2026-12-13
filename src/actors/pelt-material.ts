@@ -6,10 +6,10 @@
 // stands behind him, a soft rim, a wet nose and an eye that catches the sky.
 //
 // Three maps, none a colour, so one body wears any coat:
-//   <name>-n.png  rgb the hide's relief (tangent space), a its own shade
-//   <name>-c.png  the coat as shares of the colours he wears: r dark, g pale,
+//   <name>-n.webp rgb the hide's relief (tangent space), a its own shade
+//   <name>-c.webp the coat as shares of the colours he wears: r dark, g pale,
 //                 b warm, the rest his coat's own; a the tone (0.5 as it is)
-//   <name>-f.png  the fur's locks, a tile each: r the strands' tone, a the cut-out
+//   <name>-f.webp the fur's locks, a tile each: r the strands' tone, a the cut-out
 //
 // Vertex colour is four bytes; alpha is the kind of surface:
 //   1.0 hide   the maps colour it
@@ -175,13 +175,18 @@ function flatMaps(): PeltMaps {
 }
 
 const _maps = new Map<string, Promise<PeltMaps>>();
-/** A beast's maps: `<base><dir>/<dir>-n.png`, `-c.png`, `-f.png`, fetched once. */
-export function loadPeltMaps(base: string, dir: string): Promise<PeltMaps> {
+const _furs = new Map<string, Promise<THREE.Texture>>();
+/**
+ * A beast's maps: `<base><dir>/<dir>-n.webp`, `-c.webp` and the fur's locks, fetched once. The locks are
+ * `<dir>-f.webp`, or `<base><fur>.webp` where the body names a file it shares with other beasts: that one is fetched
+ * and held once for all of them.
+ */
+export function loadPeltMaps(base: string, dir: string, fur?: string): Promise<PeltMaps> {
   let m = _maps.get(dir);
   if (!m) {
     const loader = new THREE.TextureLoader();
-    const one = (k: string, aniso: number): Promise<THREE.Texture> => loader.loadAsync(`${base}${dir}/${dir}-${k}.png`).then((t) => {
-      t.name = `${dir}/${dir}-${k}.png`;
+    const one = (file: string, aniso: number): Promise<THREE.Texture> => loader.loadAsync(`${base}${file}.webp`).then((t) => {
+      t.name = `${file}.webp`;
       t.flipY = false;
       t.colorSpace = THREE.NoColorSpace;
       t.premultiplyAlpha = false;
@@ -192,7 +197,14 @@ export function loadPeltMaps(base: string, dir: string): Promise<PeltMaps> {
       t.needsUpdate = true;
       return t;
     });
-    m = Promise.all([one('n', 4), one('c', 4), one('f', 2)]).then(([n, c, f]) => ({ n, c, f }));
+    const locks = fur ?? `${dir}/${dir}-f`;
+    let f = _furs.get(locks);
+    if (!f) {
+      f = one(locks, 2);
+      _furs.set(locks, f);
+      f.catch(() => _furs.delete(locks));
+    }
+    m = Promise.all([one(`${dir}/${dir}-n`, 4), one(`${dir}/${dir}-c`, 4), f]).then(([n, c, f]) => ({ n, c, f }));
     _maps.set(dir, m);
     m.catch(() => _maps.delete(dir));
   }

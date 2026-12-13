@@ -839,9 +839,9 @@ export function loadBeastFiles(name: string): Promise<BeastFiles> {
   let p = _beasts.get(name);
   if (!p) {
     p = loadBodyFile(name).then(async (file) => {
-      const pelt = file.extras.pelt as { dir: string; levels?: string[] } | undefined;
+      const pelt = file.extras.pelt as { dir: string; fur?: string; levels?: string[] } | undefined;
       if (!pelt) return { kind: beastKind(name), file, more: {} };
-      const [maps, ...levels] = await Promise.all([loadPeltMaps(`${import.meta.env.BASE_URL}bodies/`, pelt.dir), ...(pelt.levels ?? []).map((n) => loadBodyFile(n))]);
+      const [maps, ...levels] = await Promise.all([loadPeltMaps(`${import.meta.env.BASE_URL}bodies/`, pelt.dir, pelt.fur), ...(pelt.levels ?? []).map((n) => loadBodyFile(n))]);
       return { kind: beastKind(name), file, more: { maps, levels } };
     });
     _beasts.set(name, p);
