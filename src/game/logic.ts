@@ -88,6 +88,11 @@ export interface SaveState {
   kills: Record<string, number>;
   blobs: Record<string, unknown>;
   playTime: number;
+  day: number;
+  boardDay: number;
+  boardDone: string[];
+  kept: Record<string, string>;
+  keptUntil: Record<string, number>;
 }
 
 export interface Logic {
@@ -191,8 +196,21 @@ export interface Logic {
   speaker(who: string): string;
 
   // ---- bounties
-  /** The three bounties currently on the board (active ones stay until done). */
+  /**
+   * The board (order 5.7): three jobs dealt each day of the clock from the pool of bounties and everyday jobs
+   * (active ones stay until done). A job done is replaced by one not yet up that day.
+   */
   bountyBoard(): QuestDef[];
+
+  // ---- the days of the clock (orders 5.4, 5.5, 5.7)
+  /** Days of the clock since the game began. */
+  readonly day: number;
+  /** The sky's hour, given each frame: an hour earlier than the last one given is the next day. */
+  clock(hour: number): void;
+  /** Keep a result in the valley for `days` days of the clock (24 hours each) (a call's outcome: the flock whole, the foals out). */
+  keep(key: string, value: string, days?: number): void;
+  /** A result the valley still keeps, or undefined once its days are up. */
+  kept(key: string): string | undefined;
 
   // ---- activities
   /** Best medal won in an activity. */
@@ -304,6 +322,7 @@ function freshState(): SaveState {
     buffs: [], quests: {}, completions: {}, tracked: null, flags: [],
     discovered: POIS.filter((p) => p.known).map((p) => p.id),
     pickups: [], pickupKinds: {}, medals: {}, best: {}, board: [], stock: {}, happenings: {}, kills: {}, blobs: {}, playTime: 0,
+    day: 0, boardDay: -1, boardDone: [], kept: {}, keptUntil: {},
   };
 }
 
@@ -314,6 +333,8 @@ export function createLogic(bus: Bus, world: WorldQuery, storage?: StorageLike, 
   let S: SaveState = freshState();
   let flags = new Set<string>();
   let autosaveIn = AUTOSAVE_EVERY;
+  /** The last hour the clock was given (NaN until the first). */
+  let lastHour = Number.NaN;
   let loading = false;
   let sameWorld = false;
   let samePlace = false;
@@ -652,6 +673,7 @@ export function createLogic(bus: Bus, world: WorldQuery, storage?: StorageLike, 
     bus.emit('quest:done', { quest: q });
     if (q.kind === 'bounty') {
       S.board = S.board.filter((id) => id !== q.id);
+      if (S.boardDay === S.day && !S.boardDone.includes(q.id)) S.boardDone.push(q.id);
       fillBoard(q.id);
     }
     if (S.tracked === q.id) S.tracked = null;
@@ -798,23 +820,50 @@ export function createLogic(bus: Bus, world: WorldQuery, storage?: StorageLike, 
 
   // ---------------------------------------------------------- bounties
 
+  /** A bounty is put up near the rider's level; an everyday job at any level once its chapter is reached. */
+  const onLevel = (q: QuestDef): boolean => DATA.everyday.has(q.id) || (q.level <= S.level + 2 && q.level >= S.level - 4);
+
   function pruneBoard(): void {
-    S.board = S.board.filter((id) => isActive(id) || (QUESTS[id] && QUESTS[id].level >= S.level - 4 && questState(id) === 'available'));
+    S.board = S.board.filter((id) => isActive(id) || (QUESTS[id] && onLevel(QUESTS[id]) && questState(id) === 'available'));
   }
 
   function fillBoard(exclude?: string): void {
+    // a new day of the clock deals a new board: what is taken stays, the rest goes back in the pool
+    if (S.boardDay !== S.day) {
+      S.boardDay = S.day;
+      S.boardDone = [];
+      S.board = S.board.filter((id) => isActive(id));
+    }
     pruneBoard();
     while (S.board.length < 3) {
       const cands = Object.values(QUESTS).filter(
-        (q) => q.kind === 'bounty' && q.id !== exclude && !S.board.includes(q.id) && questState(q.id) === 'available' &&
-          q.level <= S.level + 2 && q.level >= S.level - 4,
+        (q) => q.kind === 'bounty' && q.id !== exclude && !S.board.includes(q.id) && !S.boardDone.includes(q.id) &&
+          questState(q.id) === 'available' && onLevel(q),
       );
       if (!cands.length) break;
-      cands.sort((a, b) => Math.abs(a.level - S.level) - Math.abs(b.level - S.level));
-      const pick = cands[Math.floor(rand() * Math.min(3, cands.length))];
+      // the nearest to his level first (an everyday job counts as two off), a few of them in play
+      const off = (q: QuestDef): number => (DATA.everyday.has(q.id) ? 2 : Math.abs(q.level - S.level));
+      cands.sort((a, b) => off(a) - off(b) || (a.id < b.id ? -1 : 1));
+      const pick = cands[Math.floor(rand() * Math.min(5, cands.length))];
       S.board.push(pick.id);
     }
   }
+
+  // ---------------------------------------------------------- the days of the clock
+
+  function clock(hour: number): void {
+    if (!Number.isFinite(hour)) return;
+    // the hour only runs forward: one read earlier than the last is past midnight (a night slept, a day ridden)
+    if (Number.isFinite(lastHour) && hour < lastHour - 1e-6) {
+      S.day++;
+      
+    }
+    lastHour = hour;
+    for (const [k, until] of Object.entries(S.keptUntil)) if (until < hoursNow()) { delete S.keptUntil[k]; delete S.kept[k]; }
+  }
+
+  /** The clock's hours since the game began. */
+  const hoursNow = (): number => S.day * 24 + (Number.isFinite(lastHour) ? lastHour : 0);
 
   // ---------------------------------------------------------- conversations
 
@@ -1152,6 +1201,13 @@ export function createLogic(bus: Bus, world: WorldQuery, storage?: StorageLike, 
     choose,
     speaker,
 
+    get day() { return S.day; },
+    clock,
+    keep: (key, value, days = 1) => {
+      S.kept[key] = value;
+      S.keptUntil[key] = hoursNow() + 24 * Math.max(0, days);
+    },
+    kept: (key) => (key in S.kept && (S.keptUntil[key] ?? -1) >= hoursNow() ? S.kept[key] : undefined),
     bountyBoard: () => {
       fillBoard();
       return S.board.map((id) => QUESTS[id]);

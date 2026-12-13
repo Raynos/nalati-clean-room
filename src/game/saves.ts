@@ -109,6 +109,14 @@ export interface SavedProgress {
   kills: Record<string, number>;
   blobs: Record<string, unknown>;
   playTime: number;
+  /** Days of the clock since the game began (orders 5.4, 5.5, 5.7). */
+  day: number;
+  /** The day the board was dealt, and the jobs done from it that day. */
+  boardDay: number;
+  boardDone: string[];
+  /** Results the valley keeps (a call's outcome), and the clock's hour (day * 24 + hour) each is kept until. */
+  kept: Record<string, string>;
+  keptUntil: Record<string, number>;
 }
 
 /**
@@ -169,6 +177,11 @@ export function sanitizeProgress(raw: unknown, fresh: SavedProgress, ids: SaveId
     kills: nums(r.kills, () => true, 0),
     blobs: isObj(r.blobs) ? { ...r.blobs } : {},
     playTime: num(r.playTime, 0, 0),
+    day: Math.floor(num(r.day, 0, 0)),
+    boardDay: Math.floor(num(r.boardDay, -1)),
+    boardDone: strs(r.boardDone, (k) => !!ids.quest(k)),
+    kept: isObj(r.kept) ? Object.fromEntries(Object.entries(r.kept).filter((e): e is [string, string] => typeof e[1] === 'string')) : {},
+    keptUntil: nums(r.keptUntil),
   };
 }
 

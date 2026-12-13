@@ -1903,6 +1903,8 @@ export class Game {
     engine.shadowFocus.copy(player.pos);
     combat.present(dt, rawDt);
     this.logic.update(dt);
+    // the days of the clock: the board's deal, what the valley keeps, the rivals' times (orders 5.4, 5.5, 5.7)
+    this.logic.clock(this.world.sky.hour);
     if (input.hit('potion')) this.drink();
     {
       // enemy plates keep out from under the boss bar, the minimap and the menu column
