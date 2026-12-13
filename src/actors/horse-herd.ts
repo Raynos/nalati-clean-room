@@ -349,6 +349,8 @@ export class HorseHerd {
   private from: Int8Array;
   private fadeT: Float32Array;
   private fresh: Uint8Array;
+  /** how much of each horse is drawn, 0..1 (setShare) */
+  private shareOf: Float32Array;
   /**
    * Each horse solved near the lens poses on a skeleton of his own. The solve carries each leg's last poses on (the
    * pace a hoof leaves the ground with, its swing through the air), so one skeleton shared by several horses carried
@@ -386,6 +388,7 @@ export class HorseHerd {
     this.from = new Int8Array(capacity).fill(-1);
     this.fadeT = new Float32Array(capacity).fill(1);
     this.fresh = new Uint8Array(capacity).fill(1);
+    this.shareOf = new Float32Array(capacity).fill(1);
     this.puppetAt = new Float64Array(capacity).fill(-1e9);
     this.solved = new Float32Array(capacity * n * 12);
     this.solvedTex = poseTexture(this.solved, n * 3, capacity);
@@ -459,6 +462,13 @@ export class HorseHerd {
     this.lookOf[i * 4] = whiteMark(look.white ?? 0, seed);
     this.lookOf[i * 4 + 1] = seed;
     this.fresh[i] = 1;
+    this.shareOf[i] = 1;
+  }
+
+  /** How much of horse i is drawn, 0..1: under 1 it thins out through the screen's pattern (a horse of the Host going
+   * out of the world on its run). A slot given a coat is whole again. */
+  setShare(i: number, share: number): void {
+    this.shareOf[i] = share;
   }
 
   /**
@@ -583,9 +593,10 @@ export class HorseHerd {
     for (let j = 0; j < nCast + nSeen; j++) {
       const i = this.order[j];
       // the one coming in is drawn where the screen's pattern is under its share, the one going where it is over
-      const t = this.fadeT[i];
-      this.put(this.level[i], used[this.level[i]]++, i, t, 0);
-      if (t < 1 && this.from[i] >= 0) this.put(this.from[i], used[this.from[i]]++, i, 1 - t, 1);
+      // (a horse going out of the world, setShare, is drawn under its own share of the pattern, at one level)
+      const t = this.fadeT[i], own = this.shareOf[i];
+      this.put(this.level[i], used[this.level[i]]++, i, t * own, 0);
+      if (t < 1 && this.from[i] >= 0 && own >= 1) this.put(this.from[i], used[this.from[i]]++, i, 1 - t, 1);
       if (j === nCast - 1) for (let k = 0; k <= top; k++) this.casting[k] = used[k];
     }
     if (!nCast) this.casting.fill(0);

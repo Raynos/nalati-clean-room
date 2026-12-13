@@ -255,6 +255,20 @@ export class Fx {
     this.dust(x, y - 0.4 * size, z, 1.2 * size);
   }
 
+  /**
+   * A rider of the Host laid in the air over his saddle (7.2): the pale light in him goes out, and what he was goes
+   * up as mist, a metre and a half in under a second.
+   */
+  laid(x: number, y: number, z: number): void {
+    const p = this.particles;
+    p.emit(P.glow, x, y, z, 0, 0.3, 0, 0.4, 0.55, 0.04, 0.7, 1.1, 1.5);
+    for (let i = 0; i < 14; i++) {
+      const up = 1.5 + r01() * 1.3;
+      p.emit(P.glow, x + rnd(0.3), y - 0.5 + r01() * 0.9, z + rnd(0.3), rnd(0.5), up, rnd(0.5), 0.6 + r01() * 0.35, 0.14 + r01() * 0.08, 0.42 + r01() * 0.2, 0.2, 0.34, 0.5, 0, 1.4, r01() * 0.18);
+    }
+    for (let i = 0; i < 8; i++) p.emit(P.glow, x + rnd(0.4), y - 0.3 + r01() * 0.7, z + rnd(0.4), rnd(0.8), 0.6 + r01() * 1.6, rnd(0.8), 0.7 + r01() * 0.5, 0.035, 0.008, 0.6, 1.0, 1.4, -0.5, 1, r01() * 0.3);
+  }
+
   /** Thin wake behind a flying arrow. Call every frame with the two ends. */
   wake(x: number, y: number, z: number, vx: number, vy: number, vz: number, r = 1, g = 0.95, b = 0.8, size = 0.03): void {
     this.particles.emit(P.streak, x, y, z, vx * 0.02, vy * 0.02, vz * 0.02, 0.16, size, size * 0.3, r * 0.5, g * 0.5, b * 0.5, 0, 0);

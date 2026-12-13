@@ -108,6 +108,10 @@ const RANGED_ATTACKS = new Set(['arrow', 'volley', 'parthian', 'spirit']);
  * down in its spring is this long coming down. */
 const RUN_OFF_SECS = 3.4;
 const FALL_SECS = 0.34;
+/** A rider of the Host laid as he is thrown (7.2), s: he is this long coming apart in the air, his horse this long
+ * thinning out of the world on its run. */
+const LAID_SECS = 0.7;
+const LAID_HORSE_SECS = 2;
 const CUT_SECS = 0.32;
 
 interface Pool {
@@ -145,6 +149,8 @@ interface View {
   /** His horse running off after he was thrown (where it is, how long it has run), and his own fall's clock, s. */
   runaway?: { x: number; z: number; yaw: number; t: number; speed: number };
   fallT?: number;
+  /** A rider of the Host laid as he was thrown (7.2): the clock of his coming apart in the air, s. */
+  laidT?: number;
   /** A beast cut down in its spring: the pose it is in and was in, its height off the ground, the fall's clock. */
   poseNow?: string;
   posePrev?: string;
@@ -187,6 +193,8 @@ export class ActorViews {
   readonly group = new THREE.Group();
   /** A hoof or a giant's foot came down (for sound, dust and shake). */
   onStep: ((a: Actor, x: number, y: number, z: number, weight: number) => void) | null = null;
+  /** A rider of the Host came apart over his saddle, there (for the mist he leaves). */
+  onLaid: ((a: Actor, x: number, y: number, z: number) => void) | null = null;
 
   /** On the phone a fighter wears his built body only inside BUILT_NEAR_PHONE of the lens; farther off he is V1's
    * figure (its own draw, not his body's four and their shadows: the load lane's draw budget, 2026-12-13). */
@@ -386,12 +394,16 @@ export class ActorViews {
     an.gait = stride.number;
     an.phase = stride.ridePhase;
     const i = horse.views.indexOf(v);
-    const left = clamp((RUN_OFF_SECS - r.t) / 0.6, 0, 1);
-    horse.quad.place(i, r.x, y, r.z, r.yaw, hs * (0.02 + 0.98 * left * v.fade), pitch, 0);
+    // (the Host's horse, its rider laid: it thins out of the world over LAID_HORSE_SECS and is not there to shrink)
+    const gone = v.laidT !== undefined;
+    const left = gone ? 1 : clamp((RUN_OFF_SECS - r.t) / 0.6, 0, 1);
+    if (gone) horse.quad.setShare(i, clamp(1 - r.t / LAID_HORSE_SECS, 0, 1) ** 1.5);
+    horse.quad.place(i, r.x, y, r.z, r.yaw, hs * (0.02 + 0.98 * left * (gone ? 1 : v.fade)), pitch, 0);
     horse.quad.setStride(i, stride, an, r.speed);
     for (const e of stride.events) if (e.down && e.foot < 2 && e.gait >= 2) this.onStep?.(v.a, e.x, e.y, e.z, stride.number / 4);
-    if (r.t >= RUN_OFF_SECS) {
+    if (r.t >= (gone ? LAID_HORSE_SECS : RUN_OFF_SECS)) {
       v.runaway = undefined;
+      if (gone) horse.quad.setShare(i, 1);
       this.dismount(v);
     }
   }
@@ -442,9 +454,16 @@ export class ActorViews {
       else if (!a.mounted && v.horsePool) {
         // a man thrown from the saddle (4.9a): his horse does not vanish under him, it runs on out of the fight and is
         // gone, and he comes down from the saddle's height (person(), below)
-        if (a.alive && !v.runaway && v.horseGait) {
+        // (a rider of the Host is laid by the blow that throws him, 7.2: he goes over backward off the pale horse
+        // and comes apart in the air, and the horse thins out of the world on its run)
+        const laid = !a.alive && a.def.archetype === 'ghostRider' && v.deadT < 0.25;
+        if ((a.alive || laid) && !v.runaway && v.horseGait) {
           v.runaway = { x: a.x, z: a.z, yaw: a.yaw, t: 0, speed: Math.max(v.speed, 6) };
           v.fallT = 0;
+          if (laid) {
+            v.laidT = 0;
+            this.onLaid?.(a, a.x, a.y + 1.5 * v.scale, a.z);
+          }
         }
         if (!v.runaway) this.dismount(v);
       }
@@ -631,7 +650,8 @@ export class ActorViews {
 
     h.flash(v.flash);
     const ghost = !!h.look.ghost;
-    const op = (ghost ? 0.62 : 1) * v.fade * (v.deadT > 3.4 ? clamp(1 - (v.deadT - 3.4) / 1.4, 0, 1) : 1);
+    const apart = v.laidT !== undefined ? clamp(1 - v.laidT / LAID_SECS, 0, 1) ** 1.6 : 1;
+    const op = (ghost ? 0.62 : 1) * v.fade * apart * (v.deadT > 3.4 ? clamp(1 - (v.deadT - 3.4) / 1.4, 0, 1) : 1);
     if (ghost || v.fade < 0.99 || v.deadT > 3.4) h.setOpacity(op);
     h.root.visible = op > 0.02;
     h.root.scale.setScalar(v.scale);
@@ -674,7 +694,17 @@ export class ActorViews {
       s.ride = damp(s.ride, 0, 8, dt);
       h.root.position.set(a.x, a.y - v.buried * 1.95 * v.scale - this.sink(v), a.z);
       h.root.rotation.set(0, a.yaw, 0);
-      if (v.fallT !== undefined) {
+      if (v.laidT !== undefined) {
+        // laid as he is thrown (7.2): he goes over backward off the horse, slower than a living man falls, and is
+        // gone before he is half way down; nothing lands
+        v.laidT += dt;
+        const k = clamp(v.laidT / LAID_SECS, 0, 1);
+        h.root.position.y += 1.25 * v.scale * (1 - 0.45 * k * k);
+        h.root.position.x -= Math.sin(a.yaw) * 0.5 * k;
+        h.root.position.z -= Math.cos(a.yaw) * 0.5 * k;
+        h.root.rotation.set(-0.25 - 1.15 * k, a.yaw, 0, 'YXZ');
+        v.fallT = undefined;
+      } else if (v.fallT !== undefined) {
         // thrown from the saddle: he comes down from its height in a third of a second, going over backward as he
         // falls, and lands with a thud (the step's sound and dust, where he lands)
         const k0 = v.fallT / FALL_SECS;

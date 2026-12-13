@@ -225,8 +225,9 @@ const ITEMS = `(() => {
       const r = t.rider || t.anchor;
       A.place(r[0], r[1], 0);
       const spawned = (t.spawn || []).map((b) => A.spawn(b.kind, b.x, b.z, { yaw: b.yaw }));
-      // (a take may show a blow, 4.9a: its blow throws its first spawned rider from the saddle, or cuts its first beast
-      // down in its spring, once they stand, and blow.after seconds later the frame is taken)
+      // (a take may show a blow, 4.9a: its blow throws its first spawned rider from the saddle (kind 'throw'; 'lay'
+      // lays him as well, as the Host's are), or cuts its first beast down in its spring, once they stand, and
+      // blow.after seconds later the frame is taken)
       t._blow = t.blow && spawned[0] ? spawned[0] : null;
       // (a camera's stage, for what is yours, 5.8 and 5.11: stage.wear is item ids put on, stage.yurt is where your
       // yurt stands, {x, z, yaw}, and stage.show keeps the rider and his horse in the frame)
@@ -335,8 +336,10 @@ const ITEMS = `(() => {
       hide(A, st.show);
       if (t._blow) {
         const a = t._blow;
-        if (t.blow.kind === 'throw') {
+        if (t.blow.kind === 'throw' || t.blow.kind === 'lay') {
           a.mounted = false; a.mem.thrown = 1; a.mem.spd = 0; a.mem.kbx = 0; a.mem.kbz = 0;
+          // (kind 'lay', 7.2: a rider of the Host is laid by the blow that throws him)
+          if (t.blow.kind === 'lay') { a.hp = 0; a.alive = false; }
         } else {
           a.pose = 'leap'; a.poseT = 0; a.poseDur = 0.5;
           await M.secs(0.12);

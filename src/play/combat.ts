@@ -129,6 +129,8 @@ export class Combat implements EncounterHost {
     this.floaters = new Floaters(ui);
     this.enc = new Encounters(logic, bus, physics, this);
 
+    // a rider of the Host laid over his saddle leaves his mist there (7.2)
+    this.views.onLaid = (_a, x, y, z) => this.fx.laid(x, y, z);
     this.views.onStep = (a, x, y, z, weight) => {
       const d = Math.hypot(x - player.pos.x, z - player.pos.z);
       if (weight >= 2) {
