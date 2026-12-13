@@ -528,7 +528,20 @@ test('full playthrough: arrival to the Sleeper in Gold', () => {
   done('mq_stones');
   assert.equal(L.count('seal_watchers'), 1);
 
-  // 8. The host on the ridge (already night)
+  // 9. Feast of Four Roads (order 7.1; tests/chapter9.test.ts plays its beats): the camps in, the feast, the bout,
+  // the council, down to the field, the match broken off by the Host, his bolt, and Sarybai
+  assert.equal(L.questState('ch9_feast'), 'active', 'chapter 9 is taken up as chapter 8 ends');
+  L.setFlag('feast:in');
+  talk(r, 'shepherd');
+  L.setFlag('feast:bout');
+  talk(r, 'elder');
+  r.world.mounted = true;
+  enter(r, 'kokpar_field');
+  for (const f of ['host', 'round']) L.setFlag('feast:' + f);
+  talk(r, 'elder');
+  done('ch9_feast');
+
+  // 10. The host on the ridge (already night)
   r.world.mounted = true;
   enter(r, 'riders_ridge');
   const bek = DATA.spawns.find((g) => g.id === 'ridge_bek')!;

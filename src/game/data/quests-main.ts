@@ -281,7 +281,7 @@ export const MAIN_QUESTS: QuestDef[] = [
     reward: { xp: 1500, tenge: 120, items: [{ item: 'seal_watchers' }, { item: 'kurt', count: 3 }] },
   },
   {
-    id: 'mq_riders', title: 'The Host on the Ridge', kind: 'main', level: 9, giver: 'elder', requires: ['mq_stones'],
+    id: 'mq_riders', title: 'The Host on the Ridge', kind: 'main', level: 9, giver: 'elder', requires: ['ch9_feast'],
     summary: 'A ghost host rides the Ridge of Riders by night. Meet it from the saddle and take its standard-bearer\'s horn.',
     intro: [
       { who: 'elder', text: 'The children hear hooves at night, up on the Ridge of Riders, where no herd grazes.' },

@@ -108,4 +108,8 @@ export const SPAWNS: SpawnGroup[] = [
   { id: 'gold_wave1', enemy: 'ghost', count: 3, poi: 'barrow_door', radius: 12, respawn: 0, whenStep: 'ch13_gold:3', whenFlag: 'gold:wave1' },
   { id: 'gold_wave2', enemy: 'wight', count: 3, poi: 'barrow_door', radius: 12, respawn: 0, whenStep: 'ch13_gold:3', whenFlag: 'gold:wave2' },
   { id: 'gold_wave3', enemy: 'ghost_lancer', count: 3, poi: 'barrow_door', radius: 12, respawn: 0, whenStep: 'ch13_gold:3', whenFlag: 'gold:wave3' },
+
+  // ---------------------------------------------------------------- the feast, chapter 9 (src/play/feast.ts)
+  // the bout: Qaisar in the ring by the fire at the high camp (feast.ts FEAST.ring), on foot; he yields, and is gone
+  { id: 'feast_champion', enemy: 'champion', count: 1, x: 168, z: -128, radius: 1, respawn: 0, whenStep: 'ch9_feast:2' },
 ];

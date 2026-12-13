@@ -136,6 +136,11 @@ const specs: Record<string, Spec> = {
     // his brand is not dropped: he lives, and hands it over at the parley (chapter 13, order 6.5)
     loot: [{ item: 'spear_red', chance: 1 }, { item: 'stolen_silver', chance: 1, min: 4, max: 6 }, { item: 'beshbarmak', chance: 0.5 }],
   },
+  // the feast's champion (chapter 9, order 7.1): a bout in the ring, on foot; he yields (feast.ts), so he drops nothing
+  champion: {
+    name: 'Qaisar', title: 'Champion of the Naiman', archetype: 'raider', tier: 'elite', level: 7, look: 'brown',
+    loot: [],
+  },
 
   // ---------------------------------------------------------------- leopards 6-8
   leopard: {
