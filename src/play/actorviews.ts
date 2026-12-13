@@ -102,6 +102,11 @@ function gearFor(a: Actor): HumanGear {
 }
 
 const RANGED_ATTACKS = new Set(['arrow', 'volley', 'parthian', 'spirit']);
+/** What a blow looks like (4.9a), s: a thrown rider's horse runs on this long, he is this long falling, and a beast cut
+ * down in its spring is this long coming down. */
+const RUN_OFF_SECS = 3.4;
+const FALL_SECS = 0.34;
+const CUT_SECS = 0.32;
 
 interface Pool {
   quad: QuadMesh;
@@ -135,6 +140,15 @@ interface View {
   horseAnim: QuadAnim;
   /** The horse's stride (the gait model), while he has one. */
   horseGait: Gait | null;
+  /** His horse running off after he was thrown (where it is, how long it has run), and his own fall's clock, s. */
+  runaway?: { x: number; z: number; yaw: number; t: number; speed: number };
+  fallT?: number;
+  /** A beast cut down in its spring: the pose it is in and was in, its height off the ground, the fall's clock. */
+  poseNow?: string;
+  posePrev?: string;
+  airY?: number;
+  cutT?: number;
+  cutY?: number;
   horseCoat: number;
   // shared
   scale: number;
@@ -333,6 +347,47 @@ export class ActorViews {
     v.horseGait = new Gait(horseRig(), { phase: v.seed * 5 });
   }
 
+  /** A thrown rider's horse: on along the way it was going, veering off, about 30 m, then small and gone. View only. */
+  private runOff(v: View, dt: number): void {
+    const r = v.runaway, horse = v.horsePool, stride = v.horseGait;
+    if (!r || !horse || !stride) {
+      v.runaway = undefined;
+      return;
+    }
+    r.t += dt;
+    r.speed = damp(r.speed, 9.5, 2.5, dt);
+    const veer = 0.4 * (v.seed > 0.5 ? 1 : -1);
+    r.yaw += veer * dt;
+    const step = r.speed * dt;
+    const fx = Math.sin(r.yaw), fz = Math.cos(r.yaw);
+    r.x += fx * step;
+    r.z += fz * step;
+    const y = this.heightAt(r.x, r.z);
+    const pitch = clamp(Math.atan2(this.heightAt(r.x + fx, r.z + fz) - this.heightAt(r.x - fx, r.z - fz), 2), -0.45, 0.45);
+    const an = v.horseAnim;
+    an.turn = damp(an.turn, veer * 0.5, 6, dt);
+    // (he throws his head up as the weight leaves his back, then runs with it level)
+    an.head = damp(an.head, r.t < 0.5 ? 0.8 : 0.3, 5, dt);
+    an.rear = damp(an.rear, 0, 7, dt);
+    an.flash = 0;
+    const hs = v.a.def.scale;
+    stride.step({
+      dt, x: r.x, y, z: r.z, yaw: r.yaw, speed: r.speed, dist: step, turn: veer, ground: this.heightAt, pitch, scale: hs,
+      lean: an.turn, rear: an.rear, dead: 0, time: this.time,
+    });
+    an.gait = stride.number;
+    an.phase = stride.ridePhase;
+    const i = horse.views.indexOf(v);
+    const left = clamp((RUN_OFF_SECS - r.t) / 0.6, 0, 1);
+    horse.quad.place(i, r.x, y, r.z, r.yaw, hs * (0.02 + 0.98 * left * v.fade), pitch, 0);
+    horse.quad.setStride(i, stride, an, r.speed);
+    for (const e of stride.events) if (e.down && e.foot < 2 && e.gait >= 2) this.onStep?.(v.a, e.x, e.y, e.z, stride.number / 4);
+    if (r.t >= RUN_OFF_SECS) {
+      v.runaway = undefined;
+      this.dismount(v);
+    }
+  }
+
   private dismount(v: View): void {
     if (!v.horsePool) return;
     const pool = v.horsePool;
@@ -376,7 +431,16 @@ export class ActorViews {
       if (!a.alive) v.deadT += dt;
       v.fade = damp(v.fade, a.hidden ? 0 : 1, 6, dt);
       if (a.mounted && !v.horsePool && v.human) this.mount(v);
-      else if (!a.mounted && v.horsePool) this.dismount(v);
+      else if (!a.mounted && v.horsePool) {
+        // a man thrown from the saddle (4.9a): his horse does not vanish under him, it runs on out of the fight and is
+        // gone, and he comes down from the saddle's height (person(), below)
+        if (a.alive && !v.runaway && v.horseGait) {
+          v.runaway = { x: a.x, z: a.z, yaw: a.yaw, t: 0, speed: Math.max(v.speed, 6) };
+          v.fallT = 0;
+        }
+        if (!v.runaway) this.dismount(v);
+      }
+      if (v.runaway) this.runOff(v, dt);
       if (v.kind) this.beast(v, dt, turn);
       else this.person(v, dt, turn);
     }
@@ -428,6 +492,25 @@ export class ActorViews {
       dt, x: a.x, y: a.y, z: a.z, yaw: a.yaw, ground: this.heightAt, scale: v.scale,
       alert: s.alert, crouch: s.crouch, lie: s.lie, rear: s.rear, act: s.act, snarl: s.snarl, howl: s.howl, dead: s.dead, air,
     });
+    // cut down in its spring (a heavy cut in 'leap' or 'strike' puts it 'down', 4.9a): it does not pop into the grass,
+    // it comes down out of the air over a third of a second and its spring carries it on a little as it falls
+    if (pose !== v.poseNow) {
+      v.posePrev = v.poseNow;
+      v.poseNow = pose;
+      if (pose === 'down' && (v.posePrev === 'leap' || v.posePrev === 'strike')) {
+        v.cutT = 0;
+        v.cutY = Math.max(0.45 * v.scale, v.airY ?? 0);
+      }
+    }
+    if (pose !== 'down') v.airY = a.y - this.heightAt(a.x, a.z);
+    if (v.cutT !== undefined) {
+      v.cutT += dt;
+      const k = clamp(v.cutT / CUT_SECS, 0, 1);
+      body.root.position.y += (v.cutY ?? 0) * (1 - k * k);
+      body.root.position.x += Math.sin(a.yaw) * 0.5 * v.scale * (1 - k) * (1 - k);
+      body.root.position.z += Math.cos(a.yaw) * 0.5 * v.scale * (1 - k) * (1 - k);
+      if (k >= 1) v.cutT = undefined;
+    }
     // the dead settle into the grass and go, as a rider's foes do
     body.root.position.y -= this.sink(v);
     body.show(v.flash, v.fade * (v.deadT > 3.4 ? clamp(1 - (v.deadT - 3.4) / 1.4, 0, 1) : 1));
@@ -583,6 +666,19 @@ export class ActorViews {
       s.ride = damp(s.ride, 0, 8, dt);
       h.root.position.set(a.x, a.y - v.buried * 1.95 * v.scale - this.sink(v), a.z);
       h.root.rotation.set(0, a.yaw, 0);
+      if (v.fallT !== undefined) {
+        // thrown from the saddle: he comes down from its height in a third of a second, going over backward as he
+        // falls, and lands with a thud (the step's sound and dust, where he lands)
+        const k0 = v.fallT / FALL_SECS;
+        v.fallT += dt;
+        const k = clamp(v.fallT / FALL_SECS, 0, 1);
+        h.root.position.y += 1.25 * v.scale * (1 - k * k);
+        h.root.rotation.set(-0.9 * (1 - k), a.yaw, 0, 'YXZ');
+        if (k >= 1) {
+          if (k0 < 1) this.onStep?.(a, a.x, a.y, a.z, 1.9);
+          v.fallT = undefined;
+        }
+      }
     }
     ha.update(dt);
     if (v.figure) {

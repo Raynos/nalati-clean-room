@@ -223,7 +223,10 @@ const ITEMS = `(() => {
       // (a camera with beasts in it keeps the hidden rider somewhere else, out of their sight: its rider)
       const r = t.rider || t.anchor;
       A.place(r[0], r[1], 0);
-      for (const b of t.spawn || []) A.spawn(b.kind, b.x, b.z, { yaw: b.yaw });
+      const spawned = (t.spawn || []).map((b) => A.spawn(b.kind, b.x, b.z, { yaw: b.yaw }));
+      // (a take may show a blow, 4.9a: its blow throws its first spawned rider from the saddle, or cuts its first beast
+      // down in its spring, once they stand, and blow.after seconds later the frame is taken)
+      t._blow = t.blow && spawned[0] ? spawned[0] : null;
       // (the grazing flocks' bodies are asked for at the first take, not when the first sheep comes near the lens,
       // so a frame with a flock in it does not race their files: skyviews.ts)
       A.g.skyViews?.fetchEwes?.();
@@ -236,6 +239,17 @@ const ITEMS = `(() => {
       await M.secs(1.5);
       A.g.engine.resize();
       hide(A);
+      if (t._blow) {
+        const a = t._blow;
+        if (t.blow.kind === 'throw') {
+          a.mounted = false; a.mem.thrown = 1; a.mem.spd = 0; a.mem.kbx = 0; a.mem.kbz = 0;
+        } else {
+          a.pose = 'leap'; a.poseT = 0; a.poseDur = 0.5;
+          await M.secs(0.12);
+        }
+        a.pose = 'down'; a.poseT = 0; a.poseDur = 1.8;
+        await M.secs(t.blow.after || 0.2);
+      }
     },
     each(M, A) { hide(A); },
   }));
@@ -321,7 +335,7 @@ async function main() {
   for (const t of takes) {
     const ts = Date.now();
     const a = anchors[t.c.anchor];
-    const take = { name: t.name, hour: t.h, weather: SPEC.weather || 'clear', anchor: [a.x, a.z], pos: t.c.pos, at: t.c.at, fov: t.c.fov[t.view], rider: t.c.rider, spawn: t.c.spawn };
+    const take = { name: t.name, hour: t.h, weather: SPEC.weather || 'clear', anchor: [a.x, a.z], pos: t.c.pos, at: t.c.at, fov: t.c.fov[t.view], rider: t.c.rider, spawn: t.c.spawn, blow: t.c.blow };
     const before = errors.length;
     const [w, h] = SPEC.frame[t.view];
     let st = '';
