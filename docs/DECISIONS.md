@@ -1032,3 +1032,71 @@ line once written. Approaches are named here before their first try.
   browser test, the type check of this lane's files, and 30 of 31
   tests (the one failing, `tests/horse-walks.test.ts`, is another
   lane's untracked work).
+- 2026-12-13 · 2.8 · The lead's provisional cut, which Jake may
+  overrule: of the plan's routes for the horse's motion, the bake-off
+  tries only two. Route C uses captured or hand-keyed gaits from a
+  free, openly licensed library, retargeted to Horse A. Route E reads
+  motion from film: Muybridge's public domain plates are traced into
+  joint angles frame by frame and fitted to Horse A. The walk comes
+  first. Canter, turn and stop wait for the run-off, and the other
+  gaits after it.
+- 2026-12-13 · 2.8 · Route C's source is Quaternius's "Horse" (CC0),
+  its `Walk` clip, the best of the free libraries in
+  `docs/look/sourcing/horse-motion.md`. One stride of its joints is
+  read off its own skeleton (`tools/horse/motion/library.mjs`). It has
+  no pastern, so the hoof's turn is its lower bone's. It is scaled
+  0.597 m a unit, by the knee's and hock's heights against ours. Its
+  in-place walk slides its feet a little, so its stride reads 2.07 m.
+  Only the place along the swing is taken, so the slide does not
+  reach the game.
+- 2026-12-13 · 2.8 · Route E is plate 574 (a horse walking free, 24
+  frames side-on), traced by hand. The pose model was tried first:
+  ViTPose++ base with AP-10K's keypoints. It lost or doubled the far
+  legs, as the plan warned, so its points were not used. Each point
+  (withers, croup, poll, nose; each leg's knee or hock, fetlock and
+  toe) was set by eye on frames enlarged 1.5 times with a pixel grid.
+  The plate is a little under one stride (a stride is 29 frames by
+  the fit). The walk is taken as the same on both sides half a stride
+  apart, so the two sides fill one stride between them. Each curve is
+  smoothed to six harmonics of the stride, and the trunk's to its
+  second, fourth and sixth. The elbow and stifle are hidden under the
+  skin: each is placed once and carried with the back. The hoof's
+  turn is the fetlock-to-toe line. The sole's middle is carried on
+  the hoof from where it lies when planted.
+- 2026-12-13 · 2.8 · One fitting for both routes
+  (`tools/horse/motion/fit.mjs`), into a new hook of the gait model
+  (`GaitSource`; `setGaitSource`):
+  - The table's footfalls and duty stay 7.1's. The source's trunk is
+    slid, piece by piece, so its four footfalls fall on the table's.
+  - Each swing is taken in its own time, with the source's body travel
+    put back.
+  - The hoof's turn is counted from mid-stance and brought flat over
+    the last third of the swing.
+  - The fold is counted past its mean at lift-off and landing. The
+    body takes it in place of its own fold rule (knee by the hoof's
+    turn, hock by the lift).
+  - A foot is down while its lowest point is within 4 cm of the
+    ground, and the stance is the longest such run. At lift-off, a
+    sole already raised because its hoof rolled over the toe keeps
+    that height.
+  - The trunk's flex stays 0. The neck's swing is given as the nod
+    (V1's neck takes 1.4 of it).
+  Without `?walk=` the game is as it was.
+- 2026-12-13 · 2.8 · The candidates are named by number only. `?walk=1`
+  and `?walk=2` read `public/horse/walk-1.json` and `walk-2.json`.
+  `make.mjs` dealt the numbers at random. The key is kept outside the
+  repo, in `nalati-side/keys/2.8-horse-walk.json`. `make.mjs --check`
+  compares the two files as a set, so the test runs without the key
+  and does not tell which is which.
+- 2026-12-13 · 2.8 · The clips' lens:
+  - Both clips are shot on the dirt track at (160, 0), where tall
+    grass does not hide the hooves (the open lane at (100, 0) does),
+    at 10:30 on a clear day.
+  - Side-on: 8 m off his left side, at 1.1 m, with a 28 degree field
+    of view, landscape. The camera's aspect is held to the page, so
+    he is not stretched as 2.7's first boards were.
+  - Three-quarter: the riding camera itself, carried 135 degrees round
+    him to his front right after it has updated, portrait. Turning the
+    rig's yaw instead turned the horse too, because the stick is read
+    in the camera's frame.
+  - The HUD is hidden.
