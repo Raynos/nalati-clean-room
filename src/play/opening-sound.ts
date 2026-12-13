@@ -43,8 +43,9 @@ export const VOICE: Partial<Record<Archetype, Voice>> = {
   // the man in red: a grunt as he gathers for the blow, a cry when cut, a groan as he falls. No words (V2-BUILD,
   // "Generated voice": people keep text)
   raider: { heard: 'man_grunt', hurt: 'man_hurt', death: 'man_fall' },
-  leopard: { heard: 'leopard_snarl', hurt: 'leopard_snarl' },
-  stone: { heard: 'stone_step' },
+  // the second act's (order 6.9a): the leopard's yowl when cut and as it dies; a stone has no throat, it breaks
+  leopard: { heard: 'leopard_snarl', hurt: 'leopard_yowl', death: 'leopard_yowl' },
+  stone: { heard: 'stone_step', death: 'stone_crumble' },
   giant: { heard: 'giant_step' },
   wight: { heard: 'wight_rattle' },
   wightArcher: { heard: 'wight_rattle' },

@@ -138,9 +138,14 @@ const M_CRY: Motif[] = [
  *   valley   the open valley (stage 5), once the first act is done: the flute leads, long notes and wide leaps, a
  *            phrase in three left silent so the steppe's own air is heard between, and the feet walk down the scale
  *
- * The later acts (the signs, the seals, the gold) add theirs in their stages.
+ *   signs    the second act, "The signs" (chapters 5 to 8; order 6.9a): played while one of its chapters is under
+ *            way. The kobyz's cry is answered low: a motto that falls a fourth and holds, as a thing seen far off on
+ *            the crags; the dombra and the flute share the day, a phrase in six left silent, and the feet go up the
+ *            scale and fall back, the leopard's step
+ *
+ * The later acts (the seals, the gold) add theirs in their stages.
  */
-export type ScoreTheme = 'rider' | 'valley';
+export type ScoreTheme = 'rider' | 'valley' | 'signs';
 
 export interface Theme {
   /** the act's motto: the day's phrases open on it, one in two */
@@ -201,6 +206,30 @@ export const THEMES: Record<ScoreTheme, Theme> = {
       [2, 1, 0, -1],
       [0, 1, 2, 4],
       [2, 1, 0, 0],
+    ],
+  },
+  signs: {
+    motto: [[7, 2], [6, 1], [4, 1], [3, 4]],
+    day: [
+      [[3, 2], [4, 1], [3, 1], [1, 4]],
+      [[0, 2], [3, 2], [4, 4]],
+      [[4, 1], [6, 1], [7, 2], [6, 2], [4, 2]],
+      [[3, 4], [null, 2], [1, 2]],
+      [[1, 1], [0, 1], [1, 2], [3, 4]],
+    ],
+    flute: 0.45,
+    rest: 0.17,
+    bars: [4, 6],
+    cry: [
+      [[7, 2], [8, 2], [7, 2], [4, 6]],
+      [[8, 6], [7, 2], [6, 4], [4, 4]],
+      [[4, 4], [6, 4], [7, 8]],
+    ],
+    kui: [
+      [0, 1, 3, 4],
+      [3, 4, 3, 1],
+      [0, 1, 3, 4],
+      [3, 1, 0, -1],
     ],
   },
 };

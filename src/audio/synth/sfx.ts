@@ -1829,6 +1829,54 @@ export const SFX = {
     },
   },
   crowd_cheer: { ...BIG, db: 0, v: 2, ref: 15, max: 300, duck: 0, r: (r) => crowd(r, 3.2, 30) },
+  // the second act (order 6.9a). The leopard cut: a high torn yowl that breaks into a hiss, a cat's and not a dog's
+  leopard_yowl: {
+    ...CREATURE, db: -4,
+    r: (r) => {
+      const sr = r.sr;
+      const g = r.rng;
+      const d = g.r(0.45, 0.6);
+      const out = buf(r, d + 0.35);
+      const hi = g.r(620, 760);
+      const y = voice(r, d, xp(0, hi * 0.8, d * 0.25, hi * 1.15, d, hi * 0.6), vowel('a', 1.15, 'o', d * 0.4, d), {
+        rough: 0.55, jitter: 0.04, shimmer: 0.25, breath: 0.35, breathF: 2600, tilt: 3000,
+      });
+      env(y, sr, 0, 0, 0.015, 1, d * 0.7, 0.7, d, 0);
+      mix(out, y, sr, 0, 0.9);
+      mix(out, growl(r, d * 0.8, g.r(140, 170), 0.6, 1.1), sr, 0.02, 0.45);
+      mix(out, burst(r, 0.3, 'hp', 3200, 0.6, 0.02), sr, d * 0.85, 0.35);
+      return drive(out, 1.4);
+    },
+  },
+  // a camel of the string: a long, wet, bubbling groan low in the throat, falling, with the lip's flutter on it
+  camel_groan: {
+    ...CREATURE, db: -5, ref: 12, max: 320,
+    r: (r) => {
+      const sr = r.sr;
+      const g = r.rng;
+      const d = g.r(1.1, 1.5);
+      const out = buf(r, d + 0.3);
+      const f = g.r(85, 105);
+      const y = voice(r, d, xp(0, f * 1.25, d * 0.3, f * 1.1, d, f * 0.8), vowel('o', 0.9, 'u', d * 0.5, d), {
+        rough: 0.7, jitter: 0.05, shimmer: 0.3, breath: 0.25, breathF: 900, tilt: 1400,
+      });
+      am(y, sr, () => g.r(9, 14), 0.45);
+      env(y, sr, 0, 0, 0.08, 1, d * 0.75, 0.8, d, 0);
+      mix(out, y, sr, 0, 1);
+      mix(out, growl(r, d * 0.9, f * 0.9, 0.7, 1.2), sr, 0.05, 0.4);
+      return drive(out, 1.3);
+    },
+  },
+  // a load on the string as the beast walks: its ropes and frame creaking, the bells and the pots knocking
+  load_creak: {
+    db: -9, sp: 0.06, v: 4, ref: 6, max: 120, prio: 0, cap: 3,
+    r: (r) => {
+      const g = r.rng;
+      const out = creak(r, 0.5, (t) => 30 + 25 * Math.sin(t * 9 + g.next() * 3) ** 2, WOOD_RES, lin(0, 0.9, 0.5, 0.2));
+      mix(out, jingle(r, g.int(3, 6), 0.25, g.r(1600, 2400)), r.sr, g.r(0.05, 0.2), 0.35);
+      return out;
+    },
+  },
 } satisfies Record<SfxId, SfxDef>;
 
 // unused-import guards for tree-shake friendly linting

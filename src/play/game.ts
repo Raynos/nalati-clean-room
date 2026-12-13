@@ -50,6 +50,7 @@ import type { StagedFlock } from './flock-job.ts';
 import { CornerSound, Hoofbeats, groundOf, warn, type Ground as HoofGround } from './corner-sound.ts';
 import { StorySound, footGround, footSound, swingSound } from './opening-sound.ts';
 import { RideSound, SignSound, VALLEY_BEDS, scoreTheme, signWhere, valleyAir, voiceAnswer } from './valley-sound.ts';
+import { ActSound, actTheme } from './act-sound.ts';
 import { Chat, answerLine, raceDone, type ChatWorld, type RaceDone } from './chat.ts';
 import { layWalks } from './people-days.ts';
 import { Twins, type TwinKind } from '../ui/twins.ts';
@@ -137,6 +138,8 @@ export class Game {
   private story!: StorySound;
   /** the sign of the call that is up, heard from three hundred metres (order 5.13b) */
   private signSound!: SignSound;
+  /** The later acts' chapters heard: their jobs' events and the camp on the move (order 6.9a). */
+  private actSound!: ActSound;
   /** the riders' chat (order 5.2): what is true now, said by the nearest; and the last race he rode to the line */
   private readonly chat = new Chat();
   private lastRace: RaceDone | null = null;
@@ -644,6 +647,7 @@ export class Game {
       const s = said[e];
       if (s) this.hud.banner(s[0], '', s[1], e === 'horn' || e === 'home');
       if (e === 'horn') audio.stinger('dusk');
+      this.actSound.job('mares', e);
     };
     this.maresView = new MaresView(engine, (x, z) => world.ground(x, z));
     engine.scene.add(this.maresView.group);
@@ -659,6 +663,7 @@ export class Game {
       if (e.quest.id === YURT_BEAT && raiseYurt(this.logic)) this.hud.feed('The camp has raised a yurt for you', 'fire');
     });
     this.signSound = new SignSound(audio, ground);
+    this.actSound = new ActSound(audio, ground);
     this.happenings = new Happenings(this.logic, {
       onHappening: (def) => {
         // its sign goes up, seen or heard from three hundred metres (order 5.4); a horn is heard over the land
@@ -1984,6 +1989,7 @@ export class Game {
         else if (e.type === 'brink') this.hud.banner('The brink', 'Easy above the drop: a fright here goes over', '', false);
         else if (e.type === 'behind') this.hud.banner('One behind', 'A ewe is falling back down the road', '', false);
         else if (e.type === 'done') this.hud.banner('The high camp', 'The camp stands on the Sky Meadow', '', true);
+        this.actSound.job('moveUp', e);
       };
       if (!this.moveUpView) {
         this.moveUpView = new MoveUpView((x, z) => world.ground(x, z));
@@ -2002,6 +2008,7 @@ export class Game {
       }
     }
     this.moveUpView?.update(this.moveUp);
+    this.actSound.column(dt, this.moveUp, player.pos.x, player.pos.z);
     // chapter 8's end (order 6.7): your yurt pitched at the high camp; and the Captain is met on foot in his circle
     if (yurtUpHigh(this.logic)) this.hud.banner('When the Stones Wake', '', 'Your yurt stands at the high camp', true);
     const onFoot = captainOnFoot(this.logic);
@@ -2396,8 +2403,9 @@ export class Game {
         : atCamp ? 'camp'
         : phase === 'night' ? 'explore_night' : phase === 'dusk' ? 'explore_dusk' : 'explore_day',
       combat.inCombat ? clamp(1 - combat.calm / 8, 0.3, 1) : this.weather.storm > 0.5 ? this.weather.storm : rush,
-      // the act's score: the first act's until its four chapters are done, then the open valley's
-      scoreTheme((id) => this.logic.questState(id)),
+      // the act's score: the first act's until its four chapters are done, then the open valley's; a later act's
+      // while one of its chapters is under way (act-sound.ts actTheme)
+      actTheme((id) => this.logic.questState(id), scoreTheme((id) => this.logic.questState(id))),
     );
     // the gallop tune takes its beat from the horse's footfalls
     audio.setStride(player.mounted ? steed.strideRate : 0);

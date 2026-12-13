@@ -23,6 +23,7 @@ import { Guards } from './guards.ts';
 import { warn, type TwinSink } from './corner-sound.ts';
 import { ShotViews } from './shotviews.ts';
 import { VOICE, hitLayer, hitSound, strikeSound } from './opening-sound.ts';
+import { cueSound } from './act-sound.ts';
 import { AIM_HOLD, REINS, Reins, STILL, aimSlow, looseShot, onStill, type Shot } from './bow.ts';
 import { MISS, bearing, passForce, passWeapon, strikeSide } from './pass.ts';
 import { WALL, stoneAhead } from './stones.ts';
@@ -64,14 +65,6 @@ export interface SkillBlow {
 }
 
 const _aim = { x: 0, y: 0, z: 0 };
-
-
-const CUE_SFX: Record<string, SfxId> = {
-  howl: 'wolf_howl', wake: 'stone_wake', petrify: 'stone_crumble', slam: 'stone_slam', stomp: 'giant_step', rise: 'wight_moan',
-  warcry: 'khan_roar', wail: 'ghost_wail', horn: 'horn_start', fade: 'spirit_release', appear: 'ghost_wail', dissolve: 'spirit_release',
-  roar: 'giant_roar', kneel: 'giant_slam', phase2: 'khan_roar', phase3: 'khan_laugh', gale: 'thunder_far', lightning: 'lightning_crack',
-  pillar: 'stone_slam', awaken: 'gold_shatter', summon: 'wight_rattle', gold_wave: 'gold_shatter',
-};
 
 export class Combat implements EncounterHost {
   readonly fx: Fx;
@@ -849,11 +842,8 @@ export class Combat implements EncounterHost {
   onCue(a: Actor, name: string, x: number, z: number): void {
     const y = this.world.zone.heightAt(x, z);
     const k = a.def.archetype;
-    let sfx: SfxId | undefined = CUE_SFX[name];
-    if (name === 'roar' && k === 'leopard') sfx = 'leopard_roar';
-    else if (name === 'roar' && k === 'khan') sfx = 'khan_roar';
-    else if (name === 'warcry' && (k === 'raider' || k === 'ghostRider')) sfx = k === 'raider' ? 'horn_start' : 'ghost_wail';
-    else if (name === 'stomp' && k === 'stone') sfx = 'stone_step';
+    // its sound by its body (act-sound.ts cueSound, order 6.9a)
+    const sfx = cueSound(name, k);
     if (sfx) this.audio.play(sfx, { x, y: y + 1, z, vol: 1 });
     const d = Math.hypot(x - this.player.pos.x, z - this.player.pos.z);
     const near = clamp(1 - d / 45, 0, 1);

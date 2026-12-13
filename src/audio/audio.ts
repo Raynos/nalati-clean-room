@@ -35,7 +35,9 @@ export type SfxId =
   | 'splash_big' | 'coin' | 'flask_drink' | 'eat'
   | 'ui_tap' | 'ui_open' | 'ui_close' | 'ui_tab' | 'ui_equip' | 'ui_error' | 'ui_buy' | 'ui_confirm' | 'quest_tick'
   | 'xp_tick' | 'heartbeat' | 'low_stamina'
-  | 'horn_start' | 'checkpoint' | 'finish' | 'countdown' | 'kokpar_grab' | 'kokpar_score' | 'crowd_cheer';
+  | 'horn_start' | 'checkpoint' | 'finish' | 'countdown' | 'kokpar_grab' | 'kokpar_score' | 'crowd_cheer'
+  // the second act (order 6.9a): the leopard's cry, the camel and the loads of the camp on the move
+  | 'leopard_yowl' | 'camel_groan' | 'load_creak';
 
 export type LoopId =
   | 'wind' | 'wind_high' | 'grass_rustle' | 'river' | 'stream' | 'waterfall' | 'rain' | 'storm_rumble' | 'fire'
@@ -71,7 +73,7 @@ export interface PlayOpts {
 export const VOICE_IDS: ReadonlySet<string> = new Set<SfxId>([
   'neigh', 'snort', 'whinny_far', 'horse_rear', 'horse_gallop_breath', 'wolf_growl', 'wolf_howl', 'wolf_yelp',
   'leopard_snarl', 'leopard_roar', 'boar_squeal', 'boar_grunt', 'man_grunt', 'man_hurt', 'man_fall', 'man_call', 'man_greet', 'crow_flock', 'sheep_bleat', 'deer_bark', 'marmot_whistle',
-  'eagle_cry', 'wight_moan', 'ghost_wail', 'giant_roar', 'khan_laugh', 'khan_roar', 'crowd_cheer',
+  'eagle_cry', 'wight_moan', 'ghost_wail', 'giant_roar', 'khan_laugh', 'khan_roar', 'crowd_cheer', 'leopard_yowl', 'camel_groan',
 ]);
 
 export interface AudioEngine {
