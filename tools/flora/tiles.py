@@ -290,12 +290,13 @@ def far_spruce(w, h, far, boughs, hangs, seed):
         b, n = boughs[rng.integers(len(boughs))]
         if f > 0.84:
             continue
-        stamp(cv, b, n, *at(cx, cy), ln * s, ang, depth, tint=shade, flip=rng.random() < 0.5, wide=(width / ln) * max(0.42, facing), tall=max(0.45, seen / ln))
+        stamp(cv, b, n, *at(cx, cy), ln * s, ang, depth, tint=shade * 1.12, flip=rng.random() < 0.5, wide=(width / ln) * max(0.42, facing), tall=max(0.45, seen / ln))
         if ln > 0.7:
             drop = far['drop'](ln)
             span = max(abs(vx) * 0.9, width * facing * 0.8, 0.3)
             size = max(span, drop)
-            stamp(cv, hb, hn, *at(cx, cy - drop * 0.5), size * s, 0.0, depth - 3.0, tint=shade * 0.85, flip=rng.random() < 0.5, wide=span / size, tall=drop / size)
+            # (what hangs under a bough is in its shade: the far tree is lit tops over dark hollows, as the near one is)
+            stamp(cv, hb, hn, *at(cx, cy - drop * 0.5), size * s, 0.0, depth - 3.0, tint=shade * 0.58, flip=rng.random() < 0.5, wide=span / size, tall=drop / size)
     return cv.finish(ao_radius=7.0, ao_k=0.004)
 
 

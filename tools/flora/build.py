@@ -241,6 +241,7 @@ def render_views(kind, builds, info):
     so.rotation_euler = (0.85, 0.0, 0.9)
     scn.collection.objects.link(so)
     cam = bpy.data.cameras.new('cam')
+    cam.sensor_fit = 'HORIZONTAL'
     co = bpy.data.objects.new('cam', cam)
     scn.collection.objects.link(co)
     scn.camera = co

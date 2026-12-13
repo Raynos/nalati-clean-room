@@ -123,7 +123,13 @@ def tube(mesh, br, sides, keep, colour, tint_top, bend, sway, uv_m, around, flar
                 r = r * flare(p[1], a)
             off = (x * np.cos(a) + y * np.sin(a))
             P.append(p + off * r)
-            N.append(off)
+            if flare is not None:
+                # (the outline is not a circle: the normal leans away from each ridge's crest)
+                e = 0.05
+                dr = (flare(p[1], a + e) - flare(p[1], a - e)) / (2 * e) / max(flare(p[1], a), 1e-3)
+                N.append(unit(off - (y * np.cos(a) - x * np.sin(a)) * dr))
+            else:
+                N.append(off)
             UV.append(uv_of(s / sides, t) if uv_of else (s / sides * around, run / uv_m))
             c = colour * (1 - t) + tint_top * t
             C.append((c[0], c[1], c[2], 0.0 if solid else 1.0))
@@ -144,7 +150,7 @@ def rect_uv(atlas, tile):
     return ((x + inset) / ATLAS_W, 1 - (y + h - inset) / ATLAS_H, (x + w - inset) / ATLAS_W, 1 - (y + inset) / ATLAS_H)
 
 
-def card(mesh, o, axis, side, w, h, fold, rect, col, tree_base, tree_tip, normal_of, rows=1, sag=0.0, flip=False, ao_of=None):
+def card(mesh, o, axis, side, w, h, fold, rect, col, tree_base, tree_tip, normal_of, rows=1, sag=0.0, flip=False, ao_of=None, col_tip=None):
     """A card: its stem end at `o`, rising along `axis` by h, w wide along `side`, folded down its middle by
     `fold` (a share of w) and sagging by `sag` (a share of h) at its tip. rows: how many quads along it."""
     n = np.cross(side, axis)
@@ -160,7 +166,8 @@ def card(mesh, o, axis, side, w, h, fold, rect, col, tree_base, tree_tip, normal
             P.append(p)
             N.append(normal_of(p))
             UV.append((u0 + (u1 - u0) * s, v0 + (v1 - v0) * t))
-            C.append((col[0], col[1], col[2], 1.0))
+            cc = col if col_tip is None else col + (col_tip - col) * t
+            C.append((cc[0], cc[1], cc[2], 1.0))
             # the stem end moves with its branch; the free edges flutter
             k = min(1.0, t * 0.7 + abs(s - 0.5) * 0.6)
             T.append((tree_base[0], tree_base[1] + (tree_tip - tree_base[1]) * k, tree_base[2], ao_of(p) if ao_of else tree_base[3] * (0.82 + 0.18 * t)))
@@ -199,14 +206,15 @@ BARK_MEAN = {'poplar': hexcol('#605a4b'), 'spruce': hexcol('#604939')}
 
 BROAD = {
     # Riverside poplars (Populus laurifolia and its kin, real photographs in the reference pack): a thick furrowed
-    # trunk, ascending limbs from a third of the way up, a broad egg of a crown over half the height across.
-    'poplar': dict(height=16.0, crown_from=0.26, crown_r=3.9, trunk_r=0.46, limbs=11, limb_angle=(0.95, 0.5), limb_up=0.55, leader=0.94,
-                   branches=6, card=1.35, cards_per_branch=7, tint=(1.0, 1.0, 1.0), lean=0.03, sweep=0.8),
-    'poplar-b': dict(height=17.0, crown_from=0.3, crown_r=3.5, trunk_r=0.42, limbs=12, limb_angle=(0.85, 0.42), limb_up=0.7, leader=0.96,
-                     branches=6, card=1.3, cards_per_branch=7, tint=(0.96, 1.0, 0.94), lean=0.05, sweep=0.7),
-    # The lone tree of the Wolf Meadows: a short thick bole and great spreading limbs, as wide as it is tall.
-    'elm': dict(height=16.0, crown_from=0.2, crown_r=7.6, trunk_r=0.7, limbs=9, limb_angle=(1.25, 0.7), limb_up=0.35, leader=0.62,
-                branches=8, card=1.6, cards_per_branch=8, tint=(0.8, 0.9, 0.78), lean=0.04, sweep=1.0),
+    # bole that turns as it rises, a few great limbs from a quarter of the way up, and a broad full crown of
+    # separate masses of leaf, two thirds of the height across.
+    'poplar': dict(height=16.0, crown_from=0.24, crown_r=5.0, trunk_r=0.64, limbs=9, limb_angle=(1.05, 0.45), limb_up=0.5, leader=0.9,
+                   branches=5, clump=1.5, tint=(1.0, 1.0, 1.0), lean=0.05, sweep=0.82, twist=0.9),
+    'poplar-b': dict(height=17.0, crown_from=0.28, crown_r=4.4, trunk_r=0.58, limbs=9, limb_angle=(0.95, 0.4), limb_up=0.62, leader=0.93,
+                     branches=5, clump=1.4, tint=(0.96, 1.0, 0.94), lean=0.07, sweep=0.76, twist=-1.1),
+    # The lone tree of the Wolf Meadows: a short thick bole and great spreading limbs, wider than it is tall.
+    'elm': dict(height=16.0, crown_from=0.2, crown_r=6.4, trunk_r=0.95, limbs=9, limb_angle=(1.25, 0.7), limb_up=0.35, leader=0.62,
+                branches=6, clump=2.0, tint=(0.8, 0.9, 0.78), lean=0.05, sweep=1.0, twist=0.7),
 }
 
 
@@ -214,7 +222,7 @@ def broadleaf_skeleton(P, rng):
     H = P['height']
     top = H * P['leader']
     # the trunk: a little lean, a little wander, thick to the first limbs and drawn out above them
-    tp, _ = grow((0, 0, 0), (rng.normal(0, P['lean']), 1.0, rng.normal(0, P['lean'])), top, 1, 1, 14, rng, up=0.35, wobble=0.035)
+    tp, _ = grow((0, 0, 0), (rng.normal(0, P['lean']), 1.0, rng.normal(0, P['lean'])), top, 1, 1, 14, rng, up=0.4, wobble=0.07)
     hf = tp[:, 1] / H
     tr = P['trunk_r'] * np.where(hf < P['crown_from'], 1.0 - 0.3 * hf / P['crown_from'], 0.7 * np.power(np.clip(1.0 - (hf - P['crown_from']) / (P['leader'] - P['crown_from'] + 1e-6), 0, 1), 1.15) + 0.03)
     trunk = Branch(tp, tr, 0)
@@ -233,7 +241,7 @@ def broadleaf_skeleton(P, rng):
         ln = P['crown_r'] * (0.55 + 0.75 * np.sin(np.pi * (0.2 + 0.72 * f)) ** 1.1) * rng.uniform(0.88, 1.12) / max(np.sin(ang), 0.45) * P['sweep']
         ln = min(ln, (H * 1.02 - p[1]) / max(np.cos(ang) + P['limb_up'] * 0.5, 0.3))
         direction = np.array([np.cos(az) * np.sin(ang), np.cos(ang), np.sin(az) * np.sin(ang)])
-        lp, lr = grow(p, direction, ln, min(r * 0.62, 0.24) + 0.03, 0.035, 8, rng, up=P['limb_up'], wobble=0.06)
+        lp, lr = grow(p, direction, ln, min(r * 0.7, 0.36) + 0.03, 0.045, 8, rng, up=P['limb_up'], wobble=0.1)
         limb = Branch(lp, lr, 1, trunk, t, len(limbs))
         limb.phase = rng.uniform(0, 1)
         limbs.append(limb)
@@ -252,7 +260,7 @@ def broadleaf_skeleton(P, rng):
                 sidev = sidev - 2 * np.array([0, sidev[1], 0])
             bdir = unit(bd * 0.75 + unit(sidev) * 0.85)
             bl = ln * (0.52 - 0.26 * bt) * rng.uniform(0.85, 1.15)
-            pp, pr = grow(bp, bdir, bl, min(brr * 0.6, 0.09) + 0.012, 0.014, 4, rng, up=0.3, wobble=0.09)
+            pp, pr = grow(bp, bdir, bl, min(brr * 0.62, 0.13) + 0.015, 0.02, 4, rng, up=0.3, wobble=0.12)
             b = Branch(pp, pr, 2, limb, bt, limb.limb)
             b.phase = rng.uniform(0, 1)
             out.append(b)
@@ -275,6 +283,15 @@ def build_broadleaf(kind, seed):
     sk, limbs = broadleaf_skeleton(P, rng)
     trunk = sk[0]
     crown_lo = H * P['crown_from']
+    # the tree is as tall as it says: its leaves stand a clump's reach over its topmost twig, so the crown's wood
+    # is drawn down to leave them that room
+    twig_top = max(float(br.pts[-1][1]) for br in sk)
+    room = H * 1.04 - P['clump'] * 1.5
+    if twig_top > room:
+        k = (room - crown_lo) / (twig_top - crown_lo)
+        for br in sk:
+            ys = br.pts[:, 1]
+            br.pts[:, 1] = np.where(ys > crown_lo, crown_lo + (ys - crown_lo) * k, ys)
     mean = BARK_MEAN['poplar']
     white = np.array([1.0, 1.0, 1.0])
     leaf_tint = np.array(P['tint'])
@@ -289,58 +306,77 @@ def build_broadleaf(kind, seed):
         return float(min(0.8, base + (0.45 if br.level == 1 else 0.3) * t * t))
 
     def flare(y, a):
-        # the foot spreads into a few root toes over the first metre
-        k = np.exp(-max(y, 0.0) / (0.55 * P['trunk_r'] / 0.46))
-        return 1.0 + k * (0.55 + 0.3 * np.cos(a * 5.0 + 1.3) + 0.12 * np.cos(a * 3.0))
+        # the foot spreads into root toes over the first metre and a half, and the bole above it is fluted: ridges
+        # that turn about it as it rises, so an old tree's trunk is seen to twist
+        tw = P['twist']
+        k = np.exp(-max(y, 0.0) / (0.75 * P['trunk_r'] / 0.46))
+        flute = 0.085 * np.exp(-max(y - crown_lo, 0.0) / 2.0)
+        return 1.0 + k * (0.62 + 0.34 * np.cos(a * 5.0 + 1.3 + tw * y * 0.6) + 0.14 * np.cos(a * 3.0)) + flute * (np.cos(a * 4.0 + tw * y) + 0.5 * np.cos(a * 7.0 - tw * 1.7 * y + 0.8))
 
     def wood_ao(p):
         # wood inside the crown is in the leaves' shade
         return float(np.clip(1.0 - 0.6 * np.clip((p[1] - crown_lo) / (H * 0.2), 0, 1), 0.35, 1.0))
 
-    # ---- where the leaves go: cards on the branches and the limbs' ends
-    spots = []      # (place, the branch's way there, limb index, sway at its stem, phase)
+    # ---- where the leaves go: in clumps, each a mass of its own with a lit top and a shaded underside. A clump
+    # stands at each branch's end and a greater one at each limb's; between them the limbs show and the sky comes
+    # through (the reference frames' trees: big separate masses of leaf that each catch the light)
+    R0 = P['clump']
+    clumps = []     # (middle, radius, limb index, sway at its stem, phase)
     for br in sk:
         if br.level == 2:
-            n = P['cards_per_branch']
-            for k in range(n):
-                t = 0.25 + 0.75 * (k + rng.uniform(0, 0.6)) / n
-                p, d, _ = br.point(t)
-                spots.append((p, d, br.limb, sway(br, t), br.phase))
+            p, d, _ = br.point(1.0)
+            r = R0 * rng.uniform(0.8, 1.1)
+            clumps.append((p + d * r * 0.25, r, br.limb, sway(br, 1.0), br.phase))
         elif br.level == 1:
-            for k in range(4):
-                t = 0.72 + 0.28 * k / 3
-                p, d, _ = br.point(t)
-                spots.append((p, d, br.limb, sway(br, t), br.phase))
+            p, d, _ = br.point(1.0)
+            r = R0 * rng.uniform(1.1, 1.35)
+            clumps.append((p + d * r * 0.2, r, br.limb, sway(br, 1.0), br.phase))
     # the leader's top
-    for k in range(10):
-        t = 0.78 + 0.22 * k / 9
+    for t in (0.86, 1.0):
         p, d, _ = trunk.point(t)
-        spots.append((p, d, -1, 0.3, 0.5))
+        clumps.append((p + d * R0 * 0.2, R0 * (1.25 if t < 1.0 else 1.05), -1, 0.3, 0.5))
 
-    centres = np.array([s[0] for s in spots])
-    # each limb's own mass of leaves: its middle
-    lobe_c = {}
-    for li in set(s[2] for s in spots):
-        lobe_c[li] = np.array([s[0] for s in spots if s[2] == li]).mean(axis=0)
+    centres = np.array([c[0] for c in clumps])
     crown_c = centres.mean(axis=0)
-    crown_top = float(centres[:, 1].max()) + P['card'] * 0.6
-    crown_bot = float(centres[:, 1].min()) - P['card'] * 0.3
-    crown_rad = float(np.percentile(np.hypot(centres[:, 0] - crown_c[0], centres[:, 2] - crown_c[2]), 96)) + P['card'] * 0.5
-    open_sky = sky_open(centres, 5.5)
+    crown_top = float(centres[:, 1].max()) + R0 * 1.1
+    crown_bot = float(centres[:, 1].min()) - R0 * 0.7
+    crown_rad = float(np.percentile(np.hypot(centres[:, 0] - crown_c[0], centres[:, 2] - crown_c[2]), 96)) + R0 * 0.9
+    open_sky = sky_open(centres, 6.5)
+    up = np.array([0.0, 1.0, 0.0])
 
-    def puff(li):
-        lc = lobe_c[li]
-
+    def clump_normal(c):
         def n_of(p):
             ax = crown_axis(trunk, crown_bot + (p[1] - crown_bot) * 0.55)
-            return unit(0.55 * unit(p - lc) + 0.5 * unit(p - ax) + np.array([0.0, 0.18, 0.0]))
+            return unit(0.74 * unit(p - c) + 0.3 * unit(p - ax) + np.array([0.0, 0.16, 0.0]))
         return n_of
+
+    def clump_ao(c, r, open_c):
+        def ao_of(p):
+            # the underside of a clump and its heart are in its own shade; its top is open to the sky
+            v = p - c
+            hgt = float(np.clip(0.5 + 0.5 * v[1] / max(r, 1e-3), 0.0, 1.0))
+            out = float(np.clip(np.linalg.norm(v) / max(r * 1.1, 1e-3), 0.0, 1.0))
+            return float(np.clip(open_c * (0.34 + 0.66 * hgt) * (0.6 + 0.4 * out), 0.1, 1.0))
+        return ao_of
+
+    def clump_dirs(n, c):
+        """n ways out of a clump's middle: spread over its top and sides, fewer underneath, more away from the bole."""
+        ax = crown_axis(trunk, c[1])
+        away = unit(np.array([c[0] - ax[0], 0.0, c[2] - ax[2]]) + np.array([1e-4, 0.0, 0.0]))
+        out = []
+        ph = rng.uniform(0, 6.283)
+        for k in range(n):
+            yv = 1.0 - (k + 0.5) / n * 1.45          # 1 at the top down to -0.45
+            rr = np.sqrt(max(1.0 - yv * yv, 0.0))
+            az = ph + k * 2.399963
+            out.append(unit(np.array([np.cos(az) * rr, yv, np.sin(az) * rr]) + away * 0.3 + rng.normal(0, 0.12, 3)))
+        return out
 
     # ---- the far view's window: a square that holds the crown, from the side
     # (it turns about the bole where the crown begins, so the bole in each card's picture is the one bole)
     pivot = crown_axis(trunk, crown_bot)
-    reach_max = float(np.max(np.hypot(centres[:, 0] - pivot[0], centres[:, 2] - pivot[2]))) + P['card'] * 0.75
-    side_m = max(2.0 * reach_max, crown_top - crown_bot + P['card'] * 0.8)
+    reach_max = float(np.max(np.hypot(centres[:, 0] - pivot[0], centres[:, 2] - pivot[2]))) + R0 * 1.3
+    side_m = max(2.0 * reach_max, crown_top - crown_bot + R0 * 0.6)
     mid_y = (crown_top + crown_bot) / 2
     far = dict(box=(pivot[0] - side_m / 2, mid_y - side_m / 2, pivot[0] + side_m / 2, mid_y + side_m / 2), cards=[], wood=[])
     for br in sk:
@@ -352,7 +388,7 @@ def build_broadleaf(kind, seed):
         wood, leafm = Mesh(), Mesh()
         if level == 0:
             for br in sk:
-                sides = 10 if br.level == 0 else (6 if br.level == 1 else 3)
+                sides = 14 if br.level == 0 else (6 if br.level == 1 else 4)
                 # the old bark at the foot is dark; the young bark up in the crown is pale and smooth
                 c0, c1 = (white * 0.8, white) if br.level == 0 else (white, white)
                 tube(wood, br, sides, 1, c0, c1, bend, sway, 1.9, 3 if br.level == 0 else 1, flare if br.level == 0 else None, False, wood_ao)
@@ -369,39 +405,45 @@ def build_broadleaf(kind, seed):
 
         if level == 0:
             tiles = ['spray0', 'spray1', 'spray2', 'spray3']
-            for i, (p, d, li, sw, ph) in enumerate(spots):
-                # two cards to a spot, turned across each other, each rising outward from its limb's middle
-                outw = unit(p - lobe_c[li])
-                for k in range(2):
-                    axis = unit(d * 0.5 + outw * 0.75 + rng.normal(0, 0.35, 3) + np.array([0.0, 0.12, 0.0]))
+            for i, (c, r, li, sw, ph) in enumerate(clumps):
+                n_of = clump_normal(c)
+                ao_of = clump_ao(c, r, float(open_sky[i]))
+                for u in clump_dirs(9, c):
+                    # a spray: its stem near the clump's middle, its leaves at the clump's skin
+                    axis = unit(u + rng.normal(0, 0.14, 3))
                     x, y = perp(axis)
-                    a = rng.uniform(0, 3.1416) + k * 1.5708
+                    a = rng.uniform(0, 3.1416)
                     side = x * np.cos(a) + y * np.sin(a)
-                    size = P['card'] * rng.uniform(0.85, 1.2)
-                    shade = rng.uniform(0.86, 1.1)
-                    # leaves at the top of the crown are a touch yellower in the sun
-                    tint = leaf_tint * shade * np.array([1.0 + 0.1 * open_sky[i], 1.0 + 0.04 * open_sky[i], 1.0 - 0.05 * open_sky[i]])
-                    tint = np.clip(tint, 0, 1)
-                    base = (bend(p), sw, (ph + rng.uniform(0, 0.25)) % 1.0, float(open_sky[i]))
+                    size = r * 1.22 * rng.uniform(0.88, 1.16)
+                    shade = rng.uniform(0.9, 1.08)
+                    # leaves at the top of a clump and of the crown are a touch yellower in the sun
+                    top = float(open_sky[i]) * float(np.clip(0.5 + 0.5 * u[1], 0, 1))
+                    tint = np.clip(leaf_tint * shade * np.array([1.0 + 0.12 * top, 1.0 + 0.05 * top, 1.0 - 0.06 * top]), 0, 1)
+                    base = (bend(c), sw, (ph + rng.uniform(0, 0.25)) % 1.0, 1.0)
                     ti = int(rng.integers(4))
-                    o = p - axis * size * 0.12
-                    card(leafm, o, axis, side, size, size, rng.uniform(0.12, 0.24), rect_uv('broadleaf', tiles[ti]), tint, base, min(1.0, sw + 0.5), puff(li), rows=1, sag=rng.uniform(0.0, 0.12))
-                    c = o + axis * size * 0.5
-                    far['cards'].append(((c[0], c[1]), (axis[0], axis[1]), size, float(np.mean(tint) * (0.62 + 0.38 * open_sky[i])), ti, float(c[2] - pivot[2])))
+                    o = c + u * r * 0.08
+                    card(leafm, o, axis, side, size, size, rng.uniform(0.14, 0.26), rect_uv('broadleaf', tiles[ti]), tint * 0.84, base, min(1.0, sw + 0.5), n_of, rows=1, sag=rng.uniform(0.0, 0.1), ao_of=ao_of, col_tip=tint)
+                    cc = o + axis * size * 0.5
+                    far['cards'].append(((cc[0], cc[1]), (axis[0], axis[1]), size, float(np.mean(tint) * (0.5 + 0.5 * ao_of(cc))), ti, float(cc[2] - pivot[2])))
         elif level == 1:
-            # one bigger card for about three spots, standing out from its limb's middle
-            order = rng.permutation(len(spots))
-            for i in order[: max(40, len(spots) // 3)]:
-                p, d, li, sw, ph = spots[i]
-                outw = unit(p - lobe_c[li])
-                axis = unit(d * 0.35 + outw * 0.8 + rng.normal(0, 0.25, 3) + np.array([0.0, 0.2, 0.0]))
-                x, y = perp(axis)
-                a = rng.uniform(0, 3.1416)
-                side = x * np.cos(a) + y * np.sin(a)
-                size = P['card'] * 2.05 * rng.uniform(0.85, 1.15)
-                tint = np.clip(leaf_tint * rng.uniform(0.88, 1.08), 0, 1)
-                base = (bend(p), sw, ph, float(open_sky[i]))
-                card(leafm, p - axis * size * 0.3, axis, side, size, size, rng.uniform(0.1, 0.2), rect_uv('broadleaf', 'bough0'), tint, base, min(1.0, sw + 0.4), puff(li), rows=1, flip=rng.random() < 0.5)
+            # the same clumps in four bigger cards each: three standing round its middle and one laid over its top
+            for i, (c, r, li, sw, ph) in enumerate(clumps):
+                n_of = clump_normal(c)
+                ao_of = clump_ao(c, r * 1.15, float(open_sky[i]))
+                tint = np.clip(leaf_tint * rng.uniform(0.9, 1.06), 0, 1)
+                base = (bend(c), sw, ph, 1.0)
+                size = r * 2.25
+                a0 = rng.uniform(0, 3.1416)
+                # (a clump under others has no top to show)
+                for k in range(4 if open_sky[i] > 0.5 else 3):
+                    if k < 3:
+                        a = a0 + k * 2.0944
+                        side = np.array([np.cos(a), 0.0, np.sin(a)])
+                        axis = unit(up + np.cross(side, up) * 0.25 + rng.normal(0, 0.08, 3))
+                    else:
+                        axis = unit(np.array([np.cos(a0), 0.25, np.sin(a0)]))
+                        side = unit(np.cross(axis, up))
+                    card(leafm, c - axis * size * 0.5 + (up * r * 0.35 if k == 3 else 0.0), axis, side, size, size, 0.12, rect_uv('broadleaf', 'bough0'), tint * 0.86, base, min(1.0, sw + 0.4), n_of, rows=1, flip=rng.random() < 0.5, ao_of=ao_of, col_tip=tint)
         else:
             x0, y0, x1, y1 = far['box']
             lit_from = np.array([crown_c[0], crown_bot + (crown_top - crown_bot) * 0.4, crown_c[2]])
@@ -426,14 +468,16 @@ def build_broadleaf(kind, seed):
 # ------------------------------------------------------------------------------------------------ the spruce
 
 SPRUCE = {
-    # Schrenk's spruce (Picea schrenkiana, real photographs in the reference pack): a narrow dark spire, its boughs
-    # in whorls from near the ground, the lower ones long and hanging with upturned tips, dense to its core.
-    'spruce': dict(height=18.0, crown_from=0.1, crown_r=2.45, trunk_r=0.36, whorls=30, per_whorl=5, lean=0.015),
-    'spruce-b': dict(height=18.0, crown_from=0.17, crown_r=2.15, trunk_r=0.33, whorls=27, per_whorl=5, lean=0.02),
-    'spruce-c': dict(height=16.0, crown_from=0.07, crown_r=2.7, trunk_r=0.38, whorls=27, per_whorl=6, lean=0.02),
+    # Schrenk's spruce (Picea schrenkiana, real photographs in the reference pack): a dark spire a third of its
+    # height across at the foot (the photographs' are a quarter to a third; the fuller end is taken), its boughs
+    # in whorls from near the ground, the lower ones long and hanging with upturned tips, dense to its core, on a
+    # thick bole.
+    'spruce': dict(height=18.0, crown_from=0.1, crown_r=3.0, trunk_r=0.5, whorls=26, per_whorl=6, lean=0.015),
+    'spruce-b': dict(height=18.0, crown_from=0.16, crown_r=2.7, trunk_r=0.46, whorls=24, per_whorl=6, lean=0.02),
+    'spruce-c': dict(height=16.0, crown_from=0.07, crown_r=2.9, trunk_r=0.5, whorls=24, per_whorl=6, lean=0.02),
 }
 # the far view's window on a spruce, metres: its foot at the bottom middle (the tile is 341 x 1024)
-SPRUCE_WIN = (6.4, 19.2)
+SPRUCE_WIN = (7.2, 21.6)
 
 
 def build_spruce(kind, seed):
@@ -478,8 +522,8 @@ def build_spruce(kind, seed):
         """A bough's spine: it leaves the trunk a little upward near the top and level lower down, hangs under its
         own weight, and turns up again at its tip."""
         out = np.array([np.cos(a), 0.0, np.sin(a)])
-        rise = 0.5 - 0.8 * (1.0 - f) ** 0.7           # up at the top, down low on the tree
-        droop = 0.6 * (1.0 - f) + 0.08
+        rise = 0.32 - 0.62 * (1.0 - f) ** 0.7         # a little up at the top, down low on the tree
+        droop = 0.6 * (1.0 - f) + 0.2
         pts = []
         for i in range(segs + 1):
             s = i / segs
@@ -513,11 +557,15 @@ def build_spruce(kind, seed):
             s = i / segs
             for c in range(cols):
                 e = c / (cols - 1) - 0.5
-                p = pts[i] + side * (width * e) + np.array([0.0, -abs(e) * width * 0.34, 0.0])
+                # (a bough is narrow where it leaves the trunk, broadest past its middle and comes to a point:
+                # seen from below or the side it is a frond, never a square plate)
+                wk = 0.3 + 0.7 * np.sin(np.pi * min(1.0, s ** 0.8 * 0.9))
+                p = pts[i] + side * (width * wk * e) + np.array([0.0, -abs(e) * width * wk * 0.34, 0.0])
                 Pv.append(p)
                 Nv.append(nf(p))
                 UVv.append((u0 + (u1 - u0) * (e + 0.5), v0 + (v1 - v0) * s))
-                Cv.append((tint[0], tint[1], tint[2], 1.0))
+                k = 0.8 + 0.28 * s
+                Cv.append((min(1.0, tint[0] * k * (1.0 + 0.06 * s)), min(1.0, tint[1] * k), min(1.0, tint[2] * k * (1.0 - 0.08 * s)), 1.0))
                 Tv.append((bend(p), 0.55 * s * s, phase, ao_at(p, f)))
         for i in range(segs):
             for c in range(cols - 1):
@@ -532,15 +580,58 @@ def build_spruce(kind, seed):
         u0, v0, u1, v1 = rect_uv('conifer', 'hang0')
         nf = n_bough(out)
         dn = np.array([0.0, drop, 0.0])
-        Pv = [top0, top1, top0 - dn, top1 - dn * 0.85]
+        Pv = [top0, top1, top0 - dn, top1 - dn * 0.5]
         Tv = [(bend(top0), 0.15 * sway_k, phase, ao_at(top0, f)), (bend(top1), 0.5 * sway_k, phase, ao_at(top1, f)),
               (bend(top0), 0.45 * sway_k, phase, ao_at(top0, f) * 0.75), (bend(top1), 0.85 * sway_k, phase, ao_at(top1, f) * 0.75)]
-        mesh.add(Pv, [nf(p) for p in Pv], [(u0, v1), (u1, v1), (u0, v0), (u1, v0)], [(tint[0] * 0.88, tint[1] * 0.88, tint[2] * 0.88, 1.0)] * 4, Tv, [0, 2, 1, 1, 2, 3])
+        # (what hangs under a bough is in that bough's shade: it looks out and down, and the sky is half shut to it.
+        # The tree is then lit tops over dark hollows, tier by tier, as a spruce is)
+        nh = unit(out * 0.8 + np.array([0.0, -0.3, 0.0]))
+        Tv = [(t[0], t[1], t[2], t[3] * 0.62) for t in Tv]
+        mesh.add(Pv, [unit(nf(p) * 0.45 + nh) for p in Pv], [(u0, v1), (u1, v1), (u0, v0), (u1, v0 + (v1 - v0) * 0.5)], [(tint[0] * 0.8, tint[1] * 0.8, tint[2] * 0.8, 1.0)] * 4, Tv, [0, 2, 1, 1, 2, 3])
+
+    def keel(mesh, pts, width, tile, tint, f, out, phase):
+        """The underside of an upper bough: a fin of the bough's own needles hanging from its spine, so a short
+        bough seen from below or the side is a frond with depth and not a plate."""
+        u0, v0, u1, v1 = rect_uv('conifer', tile)
+        nf = n_bough(out)
+        nh = unit(out * 0.8 + np.array([0.0, -0.3, 0.0]))
+        up = np.array([0.0, 1.0, 0.0])
+        n = len(pts) - 1
+        Pv, UVv, Tv, I = [], [], [], []
+        for i in range(n + 1):
+            s_ = i / n
+            wk = 0.3 + 0.7 * np.sin(np.pi * min(1.0, s_ ** 0.8 * 0.9))
+            top = pts[i]
+            Pv += [top, top - up * (width * wk * 0.55) - out * (width * wk * 0.12)]
+            UVv += [(u0 + (u1 - u0) * 0.5, v0 + (v1 - v0) * s_), (u0 + (u1 - u0) * 0.98, v0 + (v1 - v0) * s_)]
+            a = ao_at(top, f) * 0.7
+            Tv += [(bend(top), 0.55 * s_ * s_, phase, a), (bend(top), 0.7 * s_, phase, a * 0.8)]
+        for i in range(n):
+            q = i * 2
+            I += [q, q + 1, q + 2, q + 1, q + 3, q + 2]
+        mesh.add(Pv, [unit(nf(q) * 0.45 + nh) for q in Pv], UVv, [(tint[0] * 0.82, tint[1] * 0.82, tint[2] * 0.82, 1.0)] * len(Pv), Tv, I)
+
+    def skirt(mesh, mid, side, wide, drop, tint, f, out, phase):
+        """Branchlets hanging across a bough: longest under its spine, short and lower-hung at its edges, so from
+        the side it is a hanging point and not a square."""
+        u0, v0, u1, v1 = rect_uv('conifer', 'hang0')
+        nf = n_bough(out)
+        nh = unit(out * 0.8 + np.array([0.0, -0.3, 0.0]))
+        up = np.array([0.0, 1.0, 0.0])
+        Pv, UVv, Tv = [], [], []
+        for e in (-0.5, 0.0, 0.5):
+            top = mid + side * (wide * e) - up * (abs(e) * wide * 0.4)
+            d = drop * (1.0 - 1.1 * abs(e))
+            Pv += [top, top - up * d]
+            UVv += [(u0 + (u1 - u0) * (e + 0.5), v1), (u0 + (u1 - u0) * (e + 0.5), v1 - (v1 - v0) * (1.0 - 1.1 * abs(e)))]
+            a = ao_at(top, f) * 0.62
+            Tv += [(bend(top), 0.4, phase, a), (bend(top), 0.85, phase, a * 0.75)]
+        mesh.add(Pv, [unit(nf(q) * 0.45 + nh) for q in Pv], UVv, [(tint[0] * 0.8, tint[1] * 0.8, tint[2] * 0.8, 1.0)] * 6, Tv, [0, 1, 2, 2, 1, 3, 2, 3, 4, 4, 3, 5])
 
     # the far view of this tree: what tiles.far_spruce draws
     win_w, win_h = SPRUCE_WIN
     far = dict(box=(-win_w / 2, -0.2, win_w / 2, win_h - 0.2), boughs=[], trunk=([(q[0], q[1]) for q in trunk.pts[:max(2, int(np.searchsorted(trunk.pts[:, 1], lo + 0.8)) + 1)]], float(trunk.rad[0]), float(trunk.rad[0]) * 0.8),
-               core=(lo + 0.3, H * 0.93, reach(0.0) * 0.5), tip=(H * 0.8, H * 1.0, 1.7 * reach(float(np.clip((H * 0.8 - lo) / (H * 0.985 - lo), 0, 1)) ** (1 / 0.92))))
+               core=(lo + 0.3, H * 0.93, reach(0.0) * 0.5), tip=(H * 0.86, H * 1.0, 1.25 * reach(float(np.clip((H * 0.86 - lo) / (H * 0.985 - lo), 0, 1)) ** (1 / 0.92))))
     # (the near tree's leader is slimmer: it has its own short boughs under it)
     tip_near = (H * 0.87, H * 1.0, max(0.45, P['crown_r'] * 0.2))
 
@@ -572,12 +663,13 @@ def build_spruce(kind, seed):
                 t = r / rows
                 for c in range(2):
                     e = c - 0.5
-                    yy = y0 + (y1 - y0) * t
+                    # (the card stops a little over the tree's top: the window's empty sky above it is not drawn)
+                    yy = y0 + (min(y1, H * 1.06) - y0) * t
                     lean = crown_axis(trunk, float(np.clip(yy, 0.0, H)))
                     p = side * (win_w * e) + np.array([lean[0], yy, lean[2]])
                     Pv.append(p)
                     Nv.append(unit(side * (e * 1.5) + np.array([0.0, 0.6, 0.0])))
-                    UVv.append((u0 + (u1 - u0) * c, v0 + (v1 - v0) * t))
+                    UVv.append((u0 + (u1 - u0) * c, v0 + (v1 - v0) * (yy - y0) / (y1 - y0)))
                     Cv.append((1.0, 1.0, 1.0, 1.0))
                     Tv.append((bend(p), 0.15, 0.5 * k, 0.6 + 0.4 * t))
             for r in range(rows):
@@ -635,12 +727,15 @@ def build_spruce(kind, seed):
                 phase = rng.uniform(0, 1)
                 if level == 0:
                     width = max(0.5, ln * 0.95)
-                    pts, side, out = strip(leafm, foot, a, ln, f, 3, width, tile, tint, phase)
-                    if ln > 0.7:
+                    pts, side, out = strip(leafm, foot, a, ln, f, 4, width * 1.15, tile, tint, phase)
+                    if ln > 0.7 and f < 0.55:
                         drop = drop_of(ln) * rng.uniform(0.85, 1.15)
                         # branchlets hang from the spine, and across it two thirds of the way out
-                        curtain(leafm, pts[1], pts[3], drop, tint, f, out, 1.0, phase)
-                        curtain(leafm, pts[2] - side * width * 0.4, pts[2] + side * width * 0.4, drop * 0.9, tint, f, out, 1.0, phase)
+                        curtain(leafm, pts[1], pts[4], drop, tint, f, out, 1.0, phase)
+                        skirt(leafm, pts[2], side, width * 0.8, drop, tint, f, out, phase)
+                    else:
+                        # (the upper boughs are short and stiff: no long branchlets hang from them)
+                        keel(leafm, pts, width * 1.15, tile, tint, f, out, phase)
                     far['boughs'].append((foot.copy(), a, ln, f, width, float(np.mean(tint))))
                 else:
                     # fewer boughs, each two curtains of branchlets crossed: one along its outer part, one across
@@ -653,7 +748,7 @@ def build_spruce(kind, seed):
                         wide = max(0.7, ln * 1.1)
                         curtain(leafm, pts[1] - out * ln * 0.2, pts[2], drop, tint, f, out, 1.0, phase)
                         mid = (pts[1] + pts[2]) / 2
-                        curtain(leafm, mid - side * wide * 0.5, mid + side * wide * 0.5, drop * 0.9, tint, f, out, 1.0, phase)
+                        skirt(leafm, mid, side, wide, drop, tint, f, out, phase)
         else:
             far_cards(leafm, 3, 0.4)
         builds.append({'wood': wood, 'leaf': leafm})

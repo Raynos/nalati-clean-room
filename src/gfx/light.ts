@@ -74,7 +74,8 @@ vec3 lightSurface(Surface s, vec3 wp) {
   if (s.thin > 0.0) {
     float back = saturate((0.25 - ndl) / 1.25);
     float toward = saturate(dot(V, -uSunDir));
-    vec3 through = pow(alb, vec3(0.75)) * vec3(1.0, 1.0, 0.5);
+    // (a channel of exactly 0 is floored: pow of 0 is not sound on every GPU, and gave lone white-hot pixels)
+    vec3 through = pow(max(alb, vec3(0.002)), vec3(0.75)) * vec3(1.0, 1.0, 0.5);
     col += through * uSunColor * (s.thin * back * (0.45 + 0.55 * toward * toward) * s.shadow * mix(0.6, 1.0, s.ao));
   }
 
