@@ -260,3 +260,11 @@ line once written. Approaches are named here before their first try.
   decides it, with Jake's pick. The rule holds for every look choice
   after it: candidates are put in front of the judges as in-engine
   images and video. Targets stay as the aim, not as a candidate.
+- 2026-12-13 · Jake · Spend the week's Fable before the weekly limit:
+  ending the week at 100% weekly with 80–100% Fable is the aim; reaching
+  100% weekly with Fable unspent is waste. At 51% weekly and 33% Fable
+  (2.7 days left), lanes the book gives Opus high (machines, core-fix,
+  build, feel, instrument, sound, words) go to Fable high while Fable
+  lags, and the cap of two Fable sessions at once is lifted to the
+  five-session cap. Sonnet lanes stay Sonnet. The lead reads
+  `python3 ~/.claude/usage-active.py` at each merge and steers by it.
