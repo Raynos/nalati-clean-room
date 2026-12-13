@@ -3,12 +3,19 @@
 // balbals, cairns, road gates. Two merged meshes (solid, cloth that moves in
 // the wind) plus a few moving parts, colliders, and the spots where fires
 // burn and smoke rises.
+//
+// The camp pass (docs/REMASTER-ZONE.md, thing 10): the yurts, the corral's fence, the fold's hurdles, the arba, the
+// balbals, the trough and the hitching rail are pieces built in Blender (src/world/camp-kit.ts), placed here into
+// meshes of their own, one an area so each is culled, on the light that shades by the normal. Their old painted
+// builds still run, into a builder that is thrown away, so the colliders, the smoke and the run of random numbers
+// everything after them draws from stay as they were. Without the kit's file the old builds stand.
 
 import * as THREE from 'three';
 import type { Engine } from '../core/engine.ts';
 import { MeshBuilder, col, paintMaterial } from '../gfx/materials.ts';
 import { CORRAL, DUNGEON_MOUND, FOLD, GREAT_MOUND, MOUNDS, STORM_TABLE, getPoi, type Zone } from './layout.ts';
 import { hash2 } from '../core/math.ts';
+import { CampBuilder, type CampLevel, type CampPalette, campKit, campMaterial, campPalette } from './camp-kit.ts';
 
 export interface PropCollider {
   kind: 'cyl' | 'box' | 'mesh';
@@ -237,14 +244,26 @@ export class Props {
   private zone: Zone;
   private k = new Kit();
   private cloth = new Cloth();
+  /** The Blender pieces, by area (each its own mesh, culled on its own); null without the kit's file. */
+  private camp: Map<string, CampBuilder> | null = null;
+  private campLevel: CampLevel = 'near';
+  private area = 'camp';
+  private scratch = new MeshBuilder();
 
   constructor(zone: Zone, engine: Engine) {
     this.zone = zone;
-    this.camp();
+    if (campKit()) {
+      this.camp = new Map();
+      this.campLevel = engine.quality.tier === 'phone' ? 'lite' : 'near';
+    }
+    this.campPlace();
     this.bridge();
+    this.area = 'kings';
     this.kings();
+    this.area = 'landmarks';
     this.landmarks();
     this.gates();
+    this.area = 'fold';
     this.fold();
 
     const solid = new THREE.Mesh(this.k.b.build(), paintMaterial({ wrap: 0.34, sheen: 0.12, brush: 0.16, brushScale: 1.3, emissive: 2.6 }));
@@ -255,6 +274,15 @@ export class Props {
     cloth.frustumCulled = false;
     this.group.add(cloth);
     engine.castShadow(cloth);
+    if (this.camp) {
+      const mat = campMaterial();
+      for (const cb of this.camp.values()) {
+        if (cb.empty) continue;
+        const m = new THREE.Mesh(cb.build(), mat);
+        this.group.add(m);
+        engine.castShadow(m);
+      }
+    }
 
     // the door slab, on its own so it can move
     const dk = new Kit();
@@ -284,10 +312,50 @@ export class Props {
     this.colliders.push({ kind: 'box', x, y, z, r: 0, hx, hy, hz, yaw });
   }
 
+  /** Run an old painted build into a builder that is thrown away: its colliders and random draws, not its mesh. */
+  private unpainted(fn: () => void): void {
+    const b = this.k.b;
+    this.k.b = this.scratch;
+    try {
+      fn();
+    } finally {
+      this.k.b = b;
+      this.scratch.reset();
+    }
+  }
+  /** Place a Blender piece in this area's mesh. */
+  private piece(name: Parameters<CampBuilder['add']>[0], m: THREE.Matrix4, pal: CampPalette, tone = 1): void {
+    const cs = this.camp!;
+    let cb = cs.get(this.area);
+    if (!cb) cs.set(this.area, (cb = new CampBuilder(this.campLevel)));
+    cb.add(name, m, pal, tone);
+  }
+  /** A matrix that runs a piece's +x from a to b (stretched to the span, sheared up its slope), y up. */
+  private span(ax: number, ay: number, az: number, bx: number, by: number, bz: number, perX = 1): THREE.Matrix4 {
+    const dx = bx - ax;
+    const dz = bz - az;
+    const lh = Math.hypot(dx, dz) || 1;
+    return new THREE.Matrix4().makeBasis(new THREE.Vector3(dx / perX, (by - ay) / perX, dz / perX), new THREE.Vector3(0, 1, 0), new THREE.Vector3(-dz / lh, 0, dx / lh)).setPosition(ax, ay, az);
+  }
+  private at(x: number, y: number, z: number, yaw = 0, sc = 1, sy = sc): THREE.Matrix4 {
+    return new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), yaw), new THREE.Vector3(sc, sy, sc));
+  }
+
   // ------------------------------------------------------------------ pieces
 
-  /** A felt yurt with its door facing `yaw`. */
+  /** A felt yurt with its door facing `yaw`: the Blender yurt, one in three with its felt rolled up for the summer. */
   private yurt(x: number, z: number, yaw: number, r: number, band: number, band2: number, door = RED): void {
+    if (!this.camp) return this.yurtPainted(x, z, yaw, r, band, band2, door);
+    this.unpainted(() => this.yurtPainted(x, z, yaw, r, band, band2, door));
+    const y = this.y(x, z) - 0.06;
+    const s = r / 3;
+    const summer = hash2(Math.round(x * 3), Math.round(z * 3), 17) < 0.34;
+    this.piece(summer ? 'yurt-summer' : 'yurt', this.at(x, y, z, yaw, s), campPalette({ band, band2, door }));
+    // the smoke rises from the Blender yurt's crown
+    this.smokes[this.smokes.length - 1].y = y + 3.44 * s + 0.2;
+  }
+
+  private yurtPainted(x: number, z: number, yaw: number, r: number, band: number, band2: number, door = RED): void {
     const k = this.k;
     const b = k.b;
     const y = this.y(x, z) - 0.06;
@@ -392,6 +460,41 @@ export class Props {
   }
 
   private fenceRing(cx: number, cz: number, rx: number, rz: number, gateA: number, gateW: number): void {
+    if (!this.camp) return this.fenceRingPainted(cx, cz, rx, rz, gateA, gateW);
+    this.unpainted(() => this.fenceRingPainted(cx, cz, rx, rz, gateA, gateW));
+    // hewn posts, three split rails lashed to them, each post and rail its own tone
+    const n = Math.round((Math.PI * (rx + rz)) / 2.3);
+    let px = 0;
+    let py = 0;
+    let pz = 0;
+    let had = false;
+    const pal = campPalette();
+    for (let i = 0; i <= n; i++) {
+      const a = (i / n) * Math.PI * 2;
+      const da = Math.abs(((a - gateA + Math.PI * 3) % (Math.PI * 2)) - Math.PI);
+      const x = cx + Math.sin(a) * rx;
+      const z = cz + Math.cos(a) * rz;
+      const y = this.y(x, z);
+      const gate = da < gateW;
+      if (!gate) {
+        const h = hash2(i, 7, 23);
+        if (i < n) this.piece('post', this.at(x, y, z, h * 6.28, 1, 0.92 + h * 0.08), pal, 0.86 + h * 0.28);
+        if (had) {
+          for (const [j, hh] of [0.45, 0.9, 1.3].entries()) {
+            const t = 0.86 + hash2(i, j, 29) * 0.28;
+            this.piece('rail', this.span(px, py + hh, pz, x, y + hh + (hash2(i, j, 31) - 0.5) * 0.06, z), pal, t);
+            this.piece('lash', this.at(x, y + hh, z, a), pal);
+          }
+        }
+      }
+      had = !gate;
+      px = x;
+      py = y;
+      pz = z;
+    }
+  }
+
+  private fenceRingPainted(cx: number, cz: number, rx: number, rz: number, gateA: number, gateW: number): void {
     const k = this.k;
     const n = Math.round((Math.PI * (rx + rz)) / 2.3);
     let px = 0;
@@ -427,6 +530,26 @@ export class Props {
    * when it is not `solid`: the gate's leaf, stood open against a wing that is).
    */
   private hurdles(ax: number, az: number, bx: number, bz: number, solid = true): void {
+    if (!this.camp) return this.hurdlesPainted(ax, az, bx, bz, solid);
+    this.unpainted(() => this.hurdlesPainted(ax, az, bx, bz, solid));
+    const L = Math.hypot(bx - ax, bz - az);
+    const n = Math.max(1, Math.round(L / 2));
+    const pal = campPalette();
+    for (let i = 0; i < n; i++) {
+      const x0 = ax + ((bx - ax) * i) / n;
+      const z0 = az + ((bz - az) * i) / n;
+      const x1 = ax + ((bx - ax) * (i + 1)) / n;
+      const z1 = az + ((bz - az) * (i + 1)) / n;
+      const y0 = this.y(x0, z0);
+      const y1 = this.y(x1, z1);
+      const h = hash2(Math.round(x0 * 10), Math.round(z0 * 10), 37);
+      this.piece('stake', this.at(x0, y0, z0, h * 6.28, 1, 0.95 + h * 0.1), pal);
+      if (i === n - 1) this.piece('stake', this.at(x1, y1, z1, h * 3.1, 1, 0.97 + h * 0.08), pal);
+      this.piece('hurdle', this.span(x0, y0, z0, x1, y1, z1, 2), pal, 0.88 + h * 0.24);
+    }
+  }
+
+  private hurdlesPainted(ax: number, az: number, bx: number, bz: number, solid = true): void {
     const k = this.k;
     const L = Math.hypot(bx - ax, bz - az);
     const n = Math.max(1, Math.round(L / 2));
@@ -516,6 +639,13 @@ export class Props {
 
   /** A carved stone warrior: a balbal. */
   private balbal(x: number, z: number, yaw: number, s: number): void {
+    if (!this.camp) return this.balbalPainted(x, z, yaw, s);
+    this.unpainted(() => this.balbalPainted(x, z, yaw, s));
+    const t = 0.85 + hash2(Math.round(x * 7), Math.round(z * 7), 41) * 0.3;
+    this.piece('balbal', this.at(x, this.y(x, z), z, yaw, s), campPalette(), t);
+  }
+
+  private balbalPainted(x: number, z: number, yaw: number, s: number): void {
     const k = this.k;
     const y = this.y(x, z);
     const c = k.tone(STONE, 0.1);
@@ -533,7 +663,7 @@ export class Props {
 
   // ------------------------------------------------------------------ places
 
-  private camp(): void {
+  private campPlace(): void {
     const k = this.k;
     const cx = 36;
     const cz = 96;
@@ -682,8 +812,11 @@ export class Props {
     // its gate is on the north, onto the camp road (order 3.2: the flock's second gate)
     this.fenceRing(CORRAL.x, CORRAL.z, CORRAL.rx, CORRAL.rz, CORRAL.gateA, CORRAL.gateW);
     const ty = this.y(co.x - 6, co.z + 3);
-    k.box(co.x - 6, ty + 0.3, co.z + 3, 2.4, 0.5, 0.7, col(WOOD), 0.5);
-    k.box(co.x - 6, ty + 0.5, co.z + 3, 2.2, 0.12, 0.5, col(0x4a7a9a), 0.5);
+    if (this.camp) this.piece('trough', this.at(co.x - 6, ty - 0.04, co.z + 3, 0.5 - Math.PI / 2), campPalette());
+    else {
+      k.box(co.x - 6, ty + 0.3, co.z + 3, 2.4, 0.5, 0.7, col(WOOD), 0.5);
+      k.box(co.x - 6, ty + 0.5, co.z + 3, 2.2, 0.12, 0.5, col(0x4a7a9a), 0.5);
+    }
     for (let i = 0; i < 3; i++) {
       const hx2 = co.x + 4 + i * 1.3;
       const hz2 = co.z - 5 + i * 0.6;
@@ -693,9 +826,16 @@ export class Props {
     const rx = co.x - 13;
     const rz = co.z - 3;
     const ryy = this.y(rx, rz);
-    k.cyl(rx, ryy - 0.2, rz - 1.4, 0.06, 0.07, 1.4, col(WOOD_D), 6);
-    k.cyl(rx, ryy - 0.2, rz + 1.4, 0.06, 0.07, 1.4, col(WOOD_D), 6);
-    k.beam(rx, ryy + 1.1, rz - 1.6, rx, ryy + 1.1, rz + 1.6, 0.055, col(WOOD), 6);
+    if (this.camp) {
+      const pal = campPalette();
+      for (const o of [-1.4, 1.4]) this.piece('post', this.at(rx, this.y(rx, rz + o) + 0.1, rz + o, o, 0.9, 0.62), pal, 0.8);
+      this.piece('rail', this.span(rx, ryy + 1.1, rz - 1.6, rx, ryy + 1.1, rz + 1.6), pal);
+      for (const o of [-1.4, 1.4]) this.piece('lash', this.at(rx, ryy + 1.1, rz + o), pal);
+    } else {
+      k.cyl(rx, ryy - 0.2, rz - 1.4, 0.06, 0.07, 1.4, col(WOOD_D), 6);
+      k.cyl(rx, ryy - 0.2, rz + 1.4, 0.06, 0.07, 1.4, col(WOOD_D), 6);
+      k.beam(rx, ryy + 1.1, rz - 1.6, rx, ryy + 1.1, rz + 1.6, 0.055, col(WOOD), 6);
+    }
     for (const o of [-0.7, 0.5]) {
       k.box(rx, ryy + 1.22, rz + o, 0.5, 0.16, 0.42, col(0x7a3a22));
       k.box(rx, ryy + 1.12, rz + o, 0.62, 0.05, 0.6, col(o < 0 ? RED : BLUE));
@@ -706,15 +846,18 @@ export class Props {
     const ax = 50;
     const az = 104;
     const ay = this.y(ax, az);
-    k.b.push().translate(ax, ay, az).rotate(0, 0.7, 0);
-    k.box(0, 0.78, 0, 1.3, 0.1, 2.3, col(WOOD_L));
-    for (const s of [-1, 1]) {
-      k.box(s * 0.65, 1.02, 0, 0.06, 0.42, 2.3, col(WOOD));
-      k.b.push().translate(s * 0.82, 0.62, 0.1).rotate(0, 0, Math.PI / 2).add(new THREE.TorusGeometry(0.6, 0.05, 5, 16), col(WOOD_D)).pop();
-      for (let i = 0; i < 4; i++) k.box(s * 0.82, 0.62, 0.1, 0.04, 1.18, 0.05, col(WOOD), 0, (i / 4) * Math.PI);
-      k.beam(s * 0.5, 0.75, 1.1, s * 0.4, 0.42, 2.9, 0.04, col(WOOD), 5);
+    if (this.camp) this.piece('arba', this.at(ax, ay, az, 0.7), campPalette());
+    else {
+      k.b.push().translate(ax, ay, az).rotate(0, 0.7, 0);
+      k.box(0, 0.78, 0, 1.3, 0.1, 2.3, col(WOOD_L));
+      for (const s of [-1, 1]) {
+        k.box(s * 0.65, 1.02, 0, 0.06, 0.42, 2.3, col(WOOD));
+        k.b.push().translate(s * 0.82, 0.62, 0.1).rotate(0, 0, Math.PI / 2).add(new THREE.TorusGeometry(0.6, 0.05, 5, 16), col(WOOD_D)).pop();
+        for (let i = 0; i < 4; i++) k.box(s * 0.82, 0.62, 0.1, 0.04, 1.18, 0.05, col(WOOD), 0, (i / 4) * Math.PI);
+        k.beam(s * 0.5, 0.75, 1.1, s * 0.4, 0.42, 2.9, 0.04, col(WOOD), 5);
+      }
+      k.b.pop();
     }
-    k.b.pop();
     this.boxCol(ax, ay + 0.6, az, 0.85, 0.6, 1.3, 0.7);
     // drying line between two posts, with felt and cloth
     const l0: [number, number] = [26, 84];
