@@ -435,7 +435,7 @@ export const SKIN_TACK = `
 
 .qh[data-screen="3"][data-layout="portrait"] .q-way, .qh[data-screen="3"][data-layout="landscape"] .q-way { left: calc(var(--sl) + 12px); bottom: calc(var(--sb) + 14px); max-width: 158px; }
 .qh[data-screen="3"][data-layout="landscape"] .q-way { max-width: 240px; }
-.qh[data-screen="3"][data-layout="portrait"] .q-way { width: 158px; }
+.qh[data-screen="3"][data-layout="portrait"] .q-way { width: 146px; max-width: 146px; padding-right: 10px; }
 .qh[data-screen="3"][data-layout="portrait"] .q-way .q-wt { flex: 1 1 0; min-width: 0; }
 .qh[data-screen="3"][data-layout="portrait"] .q-way .q-title { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font-size: 13px; }
 .qh[data-screen="3"][data-layout="portrait"] .q-me, .qh[data-screen="3"][data-layout="landscape"] .q-me { left: calc(var(--sl) + 16px); bottom: calc(var(--sb) + 74px); }
