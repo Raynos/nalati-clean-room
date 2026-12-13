@@ -3369,3 +3369,64 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
     - No sound for the people at their work.
     - Their walks do not step round each other or the riders.
     - 7.9's board and save parts are not part of this order.
+- 2026-12-13 · 5.8, 5.11, 4.7b · Your name and your yurt as systems,
+  tack, and photo mode (36dce97, c554825; load lane). The looks are
+  the Fable lane's, specced in its notes.
+  - The names, in src/game/home.ts:
+    - You arrive as Kenzhe's child.
+    - The One Who Stayed On, when chapter 3 (the stallion) is done.
+    - Bringer of the Mares, when chapter 6 is done. Chapter 7, which
+      brings the mares home, isn't built, so 6 stands in for it.
+    - Storm-Rider, when chapter 12 is done.
+    - Each name is a flag, name:1 to name:3. A later beat gives every
+      name before it. On load, a save from before the names comes up
+      to where its chapters stand.
+    - The names are mine, written in the game's voice. The words
+      people can change them.
+  - What each name opens:
+    - The first: the elder offers "Sit at the elder's fire", the rest
+      the bard already gave.
+    - The second: the feast (chapter 9, not built yet). opens('feast')
+      is ready for it.
+    - The third: the smith sells the Silver-Bossed Saddle. Vendor
+      entries now take a flag, and an entry with one stays out of
+      stock until the rider has that flag.
+    - The horn at the end (not built) gets 3, 5, 8 or 12 riders, by
+      the name's rank.
+  - The yurt:
+    - It is raised when chapter 6 is done (7 when it exists), at home
+      at (26, 116) in the camp's ring, its door toward the fire.
+    - It is one save blob, 'yurt': raised; where it stands, or null
+      while struck; the chest (anything but quest items); the rack
+      (tack only); the wall (trophies only).
+    - On foot beside it the prompt "Your yurt" opens its panel: sleep
+      until dusk, night or dawn (the game's rest), the chest, the rack,
+      the wall, and striking it.
+    - Struck, it is pitched again from the bag where the rider stands.
+      The ground has to be dry, under 0.2 rad, and clear of the camp's
+      seven yurts.
+    - Nothing is drawn yet: the bodies are the Fable lane's.
+  - Tack: each piece changes one number, by 0.02 (common) to 0.05
+    (epic).
+    - A saddle changes his wind, a bridle his speed, a blanket how
+      fast his wind comes back. The blanket's horseRecover is new.
+    - This replaces V1's two numbers a piece, which ran up to +11%
+      speed and +20% wind. With full epic tack he is now 5% faster,
+      not 27%, so the races lean on riding more.
+  - Photo mode:
+    - The world stands still. Its sky follows the hour chosen, and the
+      hour is put back on leaving.
+    - The lens turns round a point that can walk up to 12 m from the
+      rider. It is kept out of rock, trunks and the ground by a sphere
+      cast, and out of the rider, both ends of his horse and every live
+      foe by balls.
+    - Not covered by the balls: the herd, the wildlife and the ten
+      riders. The lens assert passes at a gallop on the Wolf Road and
+      among three wolves. A herd close by is the case not yet tested.
+    - The picture is a PNG of the canvas, with the bar lifted while it
+      is taken.
+  - Proof:
+    - tests/home.test.ts (9).
+    - lens/photo-gallop and lens/photo-fight, both clean.
+    - In the built game: the yurt's prompt, panel, wall, strike and
+      pitch, and photo mode's drag, wheel, hour, save and hide.
