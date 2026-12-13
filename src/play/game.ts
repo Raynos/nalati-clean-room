@@ -52,7 +52,7 @@ import type { MoveSave } from '../game/move.ts';
 import { CornerSound, Hoofbeats, groundOf, warn, type Ground as HoofGround } from './corner-sound.ts';
 import { StorySound, footGround, footSound, swingSound } from './opening-sound.ts';
 import { RideSound, SignSound, VALLEY_BEDS, scoreTheme, signWhere, valleyAir, voiceAnswer } from './valley-sound.ts';
-import { ActSound, actTheme, herdThunder } from './act-sound.ts';
+import { ActSound, actTheme, herdThunder, lastChase, puzzleSound } from './act-sound.ts';
 import { Chat, answerLine, raceDone, type ChatWorld, type RaceDone } from './chat.ts';
 import { layWalks } from './people-days.ts';
 import { Twins, type TwinKind } from '../ui/twins.ts';
@@ -443,7 +443,8 @@ export class Game {
       onDoor: (id) => {
         if (id === 'barrow_door') world.props.setBarrowOpen(true);
         else if (id === 'gold_door') this.barrow.setGoldOpen(true);
-        audio.play('stone_slam', { vol: 0.9 });
+        // the barrow's air (order 8.9a): the slab of the door grinding back
+        audio.play('door_stone', { vol: 1 });
         this.rig.shake(0.5);
       },
       onPickup: (p) => {
@@ -763,6 +764,7 @@ export class Game {
       hour: () => world.sky.hour, wind: () => this.weather.field,
       setFlag: (f) => this.logic.setFlag(f), hasFlag: (f) => this.logic.hasFlag(f), give: (it) => this.logic.add(it, 1),
       banner: (t, l) => this.hud.banner(t, '', l, true), getBlob: (k) => this.logic.getBlob(k), setBlob: (k, v) => this.logic.setBlob(k, v),
+      sound: (id, what) => puzzleSound(id, what).forEach((s) => audio.play(s, { vol: 0.9 })),
     }, engine.scene);
     engine.scene.add(this.skyViews.group);
     this.worldViews = new WorldViews(engine, physics, this.director, this.combat.fx);
@@ -2209,7 +2211,7 @@ export class Game {
         fx.erupt(b.x, b.y, b.z, 1.3);
         rig.shake(1);
         engine.fx.flash.setRGB(1.8, 1.4, 0.8);
-        audio.play('giant_slam', { x: b.x, y: b.y, z: b.z, vol: 1 });
+        audio.play('mound_burst', { x: b.x, y: b.y, z: b.z, vol: 1 });
         audio.play('khan_roar', { x: b.x, y: b.y, z: b.z, vol: 1 });
         if (this.logic.hasFlag('unlock:horse') && !player.mounted && player.room === '') {
           const yaw = player.yaw;
@@ -2498,6 +2500,8 @@ export class Game {
     audio.setMusic(
       this.front.open === 'title' ? 'title'
         : this.front.open === 'end' || this.fallenT > 0 ? 'victory'
+        // the last chase runs to the tune Saule plays at the fire (order 8.9a): the gallop's, the Khan or no
+        : lastChase(this.endgame.sunrise.beat) ? 'gallop'
         : boss ? 'boss'
         : combat.inCombat ? 'combat'
         : below ? 'dungeon'
@@ -2505,7 +2509,7 @@ export class Game {
         : player.mounted && rush > 0.3 ? 'gallop'
         : atCamp ? 'camp'
         : phase === 'night' ? 'explore_night' : phase === 'dusk' ? 'explore_dusk' : 'explore_day',
-      combat.inCombat ? clamp(1 - combat.calm / 8, 0.3, 1) : this.weather.storm > 0.5 ? this.weather.storm : rush,
+      lastChase(this.endgame.sunrise.beat) ? 1 : combat.inCombat ? clamp(1 - combat.calm / 8, 0.3, 1) : this.weather.storm > 0.5 ? this.weather.storm : rush,
       // the act's score: the first act's until its four chapters are done, then the open valley's; a later act's
       // while one of its chapters is under way (act-sound.ts actTheme)
       actTheme((id) => this.logic.questState(id), scoreTheme((id) => this.logic.questState(id))),

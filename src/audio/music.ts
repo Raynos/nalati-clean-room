@@ -147,9 +147,44 @@ const M_CRY: Motif[] = [
  *            The kobyz leads by night and the flute by day on a motto that climbs a fifth and comes back by step, a
  *            verse's shape; long phrases, few silences, and the feet keep a slow even round, a song at the fire
  *
- * The last act (the gold) adds its own in its stage.
+ *   gold     the last act, "The gold" (chapters 13 to 16; order 8.9a): the gold taken back, the empty meadow, the
+ *            barrow and the Sleeper. Its tune is the one Saule plays at the fire (FIRE_TUNE, heard in camp in every
+ *            act): its motto, its cry, and its feet, which pick it out four notes a stride. The last chase runs to it
+ *            on the gallop's strum, in order (the game holds the gallop through the last ride, sunrise.ts)
  */
-export type ScoreTheme = 'rider' | 'valley' | 'signs' | 'seals';
+export type ScoreTheme = 'rider' | 'valley' | 'signs' | 'seals' | 'gold';
+
+/**
+ * The tune Saule plays at the fire (V2-PLAN, "The sound": the one the last chase runs to): sixteen notes, four a
+ * bar, degrees of the scale, each bar long-short as a horse's stride: two quick, two held (1, 1, 2, 2 of 6).
+ */
+export const FIRE_TUNE: ReadonlyArray<readonly [number, number, number, number]> = [
+  [0, 2, 4, 5],
+  [4, 2, 0, 2],
+  [4, 5, 7, 5],
+  [4, 2, -1, 0],
+];
+const FIRE_LENS = [1, 1, 2, 2];
+
+/** The fire tune laid out whole over four bars of `stepsPerBar` (a multiple of 6), as a phrase. */
+export function fireTune(stepsPerBar: number): PhraseNote[] {
+  const u = stepsPerBar / 6;
+  const out: PhraseNote[] = [];
+  FIRE_TUNE.forEach((row, b) => {
+    let s = b * stepsPerBar;
+    row.forEach((d, k) => {
+      out.push({ step: s, d, len: FIRE_LENS[k] * u });
+      s += FIRE_LENS[k] * u;
+    });
+  });
+  return out;
+}
+
+/** The fire tune on the gallop's six steps a bar: each note for its length (1, 1, 2, 2). */
+export const GALLOP_FIRE: number[][] = FIRE_TUNE.map((row) => row.flatMap((d, k) => Array<number>(FIRE_LENS[k]).fill(d)));
+
+/** The fire tune as a motif (its notes and lengths, in sixths of a bar). */
+const M_FIRE: Motif = FIRE_TUNE.flatMap((row) => row.map((d, k) => [d, FIRE_LENS[k]] as const));
 
 export interface Theme {
   /** the act's motto: the day's phrases open on it, one in two */
@@ -258,6 +293,17 @@ export const THEMES: Record<ScoreTheme, Theme> = {
       [4, 2, 0, 2],
       [1, 0, -1, 0],
     ],
+  },
+  gold: {
+    // the fire tune's first two bars open the day, one phrase in two; the day's phrases are its bars
+    motto: M_FIRE.slice(0, 8),
+    day: FIRE_TUNE.map((row) => row.map((d, k) => [d, FIRE_LENS[k]] as const)),
+    flute: 0.35,
+    rest: 0.12,
+    bars: [4, 8],
+    // the kobyz cries the tune's bars, at half the dombra's pace (a bar of the gallop's twelve steps each)
+    cry: FIRE_TUNE.map((row) => row.map((d, k) => [d, FIRE_LENS[k] * 2] as const)),
+    kui: FIRE_TUNE,
   },
 };
 
@@ -501,6 +547,8 @@ const DEFS: Record<Exclude<MusicState, 'none'>, StateDef> = {
       else if (k === 2 || k === 4) strum(s, t, hi, lo, 0.4, false);
       else if (s.rng.chance(0.3)) strum(s, t, hi, lo, 0.25, false);
       s.melody(i, t, s.stepDur(), () => {
+        // Saule's tune at the fire (FIRE_TUNE), on her dombra, one phrase in two; the last chase runs to it
+        if (s.rng.chance(0.5)) return { notes: fireTune(spb), inst: 'dombra', bars: 4 };
         const flute = bar % 16 >= 8 && s.rng.chance(0.6);
         return { notes: phrase(s.rng, M_CAMP, 4, spb, [0, 4]), inst: flute ? 'flute' : 'dombra', bars: 4 };
       }, 0.85);
@@ -554,10 +602,13 @@ const DEFS: Record<Exclude<MusicState, 'none'>, StateDef> = {
         s.mem.kui = [s.rng.pick(M_KUI), s.rng.pick(M_KUI), s.rng.pick(M_KUI), s.rng.pick(M_KUI)];
         s.mem.tr = s.rng.pick([0, 0, 1, -1]);
       }
-      const kui = (s.mem.kui as number[][] | undefined) ?? [M_KUI[0], M_KUI[1], M_KUI[0], M_KUI[3]];
-      const tr = (s.mem.tr as number) ?? 0;
+      // the last act's gallop is the fire tune, in order and as it is (order 8.9a: the last chase runs to it), its
+      // bars' two quick notes and two held on the strum's six steps
+      const fire = s.dir.theme === 'gold';
+      const kui = fire ? GALLOP_FIRE : (s.mem.kui as number[][] | undefined) ?? [M_KUI[0], M_KUI[1], M_KUI[0], M_KUI[3]];
+      const tr = fire ? 0 : (s.mem.tr as number) ?? 0;
       const row = kui[bar % 4];
-      const fill = bar % 8 === 7 && k >= 3;
+      const fill = !fire && bar % 8 === 7 && k >= 3;
       const mel = s.d(row[k] + tr + (fill ? 1 : 0));
       const open = k < 3 ? 50 : 57;
       const accent = k === 0 || k === 3;

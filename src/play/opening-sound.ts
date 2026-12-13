@@ -48,8 +48,14 @@ export const VOICE: Partial<Record<Archetype, Voice>> = {
   stone: { heard: 'stone_step', death: 'stone_crumble' },
   // the third act's (order 7.9a): the Storm Walker goes down with the ground's blow; a rider of the Host comes apart
   giant: { heard: 'giant_step', death: 'giant_slam' },
-  wight: { heard: 'wight_rattle' },
-  wightArcher: { heard: 'wight_rattle' },
+  // the last act's (order 8.9a): the dead of the barrow rattle as they come and when cut, and moan as they go down;
+  // the Guardian heaves his breath before the gore and lets the dead's last go; the Khan roars before a blow and as
+  // he falls (the game adds his gold shattering and the victory's stinger there: game.ts 'enemy:killed'). Their
+  // blows ring on bone and gilt (hitSound: hit_bone, hit_armor)
+  wight: { heard: 'wight_rattle', hurt: 'wight_rattle', death: 'wight_moan' },
+  wightArcher: { heard: 'wight_rattle', hurt: 'wight_rattle', death: 'wight_moan' },
+  guardian: { heard: 'snort', death: 'spirit_release' },
+  khan: { heard: 'khan_roar', death: 'khan_roar' },
   ghostRider: { heard: 'ghost_wail', death: 'spirit_release' },
 };
 

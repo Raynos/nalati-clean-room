@@ -27,6 +27,8 @@ export const ACTS: Partial<Record<ScoreTheme, readonly string[]>> = {
   signs: ['mq_courier', 'mq_eagle', 'ch7_mares', 'mq_stones'],
   // 9 Feast of Four Roads, 10 The Host on the Ridge, 11 The Verse No One Sings, 12 Tengri's Table (order 7.9a)
   seals: ['ch9_feast', 'mq_riders', 'ch11_verse', 'mq_storm'],
+  // 13 What Was Taken, 14 The Empty Meadow, 15 The Barrow of the Forty, 16 The Sleeper in Gold (order 8.9a)
+  gold: ['ch13_gold', 'ch14_meadow', 'mq_barrow', 'mq_khan'],
 };
 
 /**
@@ -187,7 +189,8 @@ export const JOB_SOUND: Record<string, Record<string, ActSoundDef>> = {
     ford: { sfx: 'splash_big', vol: 0.9 },
     miss: { sfx: 'khan_laugh', vol: 0.9 },
     turned: { sfx: 'horse_rear', vol: 1 },
-    unload: { sfx: 'crowd_cheer', vol: 0.8 },
+    // the sun clears the snow range (order 8.9a: the sunrise): the dawn's stinger over the camp's cheer
+    unload: { sfx: 'crowd_cheer', vol: 0.8, stinger: 'dawn' },
   },
   // the Forty (order 8.5, forty.ts): a hoard's gold back in its mound lays its riders to rest
   forty: {
@@ -218,6 +221,24 @@ export const COLUMN = {
   loads: 6,
   near: 120,
 };
+
+/**
+ * The last chase (order 8.9a): from the last ride's start until the Khan is broken (sunrise.ts beats), the score is
+ * the gallop's whatever else is on (the Khan is a boss), and the gold's gallop is the fire tune.
+ */
+export function lastChase(beat: string): boolean {
+  return beat === 'chase' || beat === 'ford' || beat === 'again' || beat === 'bay';
+}
+
+/**
+ * The puzzles worked and solved (order 8.9a, the barrow's air): a stone of the ossuary set down on the Forty's marks,
+ * then the grille's catch drawn and the niche's slab grinding open. The four puzzles of the valley (6.1a) are heard
+ * as they are solved.
+ */
+export function puzzleSound(id: string, what: 'work' | 'solved'): SfxId[] {
+  if (id === 'barrow') return what === 'work' ? ['stone_step'] : ['lever', 'door_stone'];
+  return what === 'work' ? [] : ['quest_tick'];
+}
 
 /**
  * The third act's running sounds (order 7.9a): the Host heard riding, a far gallop of the dead from the nearest of

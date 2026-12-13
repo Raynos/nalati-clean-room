@@ -23,6 +23,8 @@ export interface PuzzleGame {
   banner(title: string, line: string): void;
   getBlob<T>(key: string): T | undefined;
   setBlob(key: string, value: unknown): void;
+  /** a part worked, a puzzle solved: heard (act-sound.ts puzzleSound) */
+  sound?(id: string, what: 'work' | 'solved'): void;
 }
 
 type Id = keyof Puzzles;
@@ -112,6 +114,7 @@ export class PuzzleRoom {
     const P = this.player;
     if (id === 'barrow') this.all.barrow.act(i, P.pos.x, P.pos.z);
     else this.all[id].act(i);
+    this.game.sound?.(id, 'work');
     this.saveT = 0.01;
   }
 
@@ -127,6 +130,7 @@ export class PuzzleRoom {
         this.game.setFlag(pr.flag);
         this.game.give(pr.item);
         this.game.banner(pr.title, pr.line);
+        this.game.sound?.(id, 'solved');
         this.paid.push(id);
         this.saveT = 0.01;
       }
