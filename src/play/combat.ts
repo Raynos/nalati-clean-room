@@ -25,7 +25,7 @@ import { ShotViews } from './shotviews.ts';
 import { VOICE, hitLayer, hitSound, strikeSound } from './opening-sound.ts';
 import { cueSound } from './act-sound.ts';
 import { AIM_HOLD, REINS, Reins, STILL, aimSlow, looseShot, onStill, type Shot } from './bow.ts';
-import { MISS, bearing, passForce, passWeapon, strikeSide } from './pass.ts';
+import { MISS, bearing, javelinForce, passForce, passWeapon, strikeSide } from './pass.ts';
 import { WALL, stoneAhead } from './stones.ts';
 import { FIGHT_BODY, HIT_STOP, hitStopFor } from '../game/fight-body.ts';
 import { Encounters } from './encounters.ts';
@@ -582,10 +582,18 @@ export class Combat implements EncounterHost {
       _b.x = bx;
     }
     const k = still ? STILL.power : 1;
+    let force = o?.force ? o.force * (still ? STILL.force : 1) : sh.force;
+    if (!bow && p.mounted && !o?.force) {
+      // the javelin's pass (order 7.2, pass.ts): from the saddle it carries his speed along the throw, and a rider
+      // charging at it brings his own; thrown ahead at a gallop or into a charge it throws a rider from his horse
+      const fl = Math.hypot(_b.x, _b.z) || 1;
+      const toward = target ? Math.max(0, -(target.vx * _b.x + target.vz * _b.z) / fl) : 0;
+      force = javelinForce(Math.abs(p.speed) + toward, bearing(p.yaw, _b.x, _b.z));
+    }
     this.enc.fire({
       kind: bow ? 'arrow' : 'javelin', x: ox, y: oy, z: oz, dx: _b.x, dy: _b.y, dz: _b.z, speed: sh.speed, gravity: sh.gravity,
       hit: { weaponClass: cls, power: (o?.power ? o.power * k : sh.power) * this.powerMul, mounted: p.mounted, gallop: p.mounted ? clamp(p.speed / 14.8, 0, 1) : 0, still },
-      force: o?.force ? o.force * (still ? STILL.force : 1) : sh.force,
+      force,
       radius: o?.blast ?? 0,
       pierce: o?.pierce ?? 0,
     });

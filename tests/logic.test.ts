@@ -541,9 +541,12 @@ test('full playthrough: arrival to the Sleeper in Gold', () => {
   talk(r, 'elder');
   done('ch9_feast');
 
-  // 10. The host on the ridge (already night)
+  // 10. The host on the ridge (already night); the Host rides past and he stands (order 7.2; tests/chapter10.test.ts
+  // plays the beat), then the fight
   r.world.mounted = true;
   enter(r, 'riders_ridge');
+  L.setFlag('riders:beside');
+  assert.ok(L.hasFlag('first:dead'), 'his first, before the fight');
   const bek = DATA.spawns.find((g) => g.id === 'ridge_bek')!;
   assert.ok(!L.spawnActive(bek), 'Kara Bek waits until the host is broken');
   killGroup(r, 'ridge_host', 3, { mounted: true });

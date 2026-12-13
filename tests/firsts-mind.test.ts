@@ -1,6 +1,6 @@
 // His firsts that change his mind (order 5.10a; V2-PLAN 3, "What he learns"): for each of the three, the behaviour
 // is there before its chapter and gone after it, for good, and the song has its line.
-//  - chapter 10 (mq_riders, the Host fought from the saddle): before, a rider of the Host going by within 30 m makes
+//  - chapter 10 (mq_riders, the Host riding past him on the ridge, order 7.2): before, a rider of the Host going by within 30 m makes
 //    him shy, under the rider and loose; after, he stands for them, his ears and head on them;
 //  - chapter 12 (mq_storm, the Storm Walker brought down): before, thunder close makes him shy; after, he stands;
 //  - chapter 14 (The Empty Meadow; not built yet, so its flag): before, whistled with the wild herd 30 m off, he goes
@@ -94,7 +94,7 @@ function playTo(L: ReturnType<typeof logic>['L'], quest: string, step: number): 
 
 const GREEN = { dead: false, thunder: false, herd: false };
 
-test('chapter 10: before, he shies from the Host riding by; after the Host is fought from the saddle, he stands for them', () => {
+test('chapter 10: before, he shies from the Host riding by; after it has ridden past him on the ridge, he stands for them', () => {
   const { L, bus, song } = logic();
   void bus;
   // a rider of the Host coming past 12 m off, at a canter
@@ -104,12 +104,12 @@ test('chapter 10: before, he shies from the Host riding by; after the Host is fo
     return [{ kind: 'dead', x: -40 + 9 * t, z: 12 }];
   };
   playTo(L, 'mq_riders', 2);
-  assert.ok(!learned(L, 'dead'), 'not yet learned at the fight');
+  assert.ok(!learned(L, 'dead'), 'not yet learned as the Host rides past');
   t = 0;
   const before = ridden({ ...GREEN, dead: learned(L, 'dead') }, 8, host);
   assert.ok(before.shied, 'green, he shies from the dead');
   L.debugStep('mq_riders');
-  assert.ok(learned(L, 'dead'), 'the fight done, he has learned it');
+  assert.ok(learned(L, 'dead'), 'the Host gone by, he has learned it, before the fight');
   t = 0;
   const after = ridden({ ...GREEN, dead: learned(L, 'dead') }, 8, host);
   assert.ok(!after.shied, 'learned, he does not shy');

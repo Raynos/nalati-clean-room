@@ -295,10 +295,16 @@ export const MAIN_QUESTS: QuestDef[] = [
         marker: 'riders_ridge',
       },
       {
-        text: 'Fight the ghost host from the saddle', objectives: [{ type: 'kill', archetype: 'ghostRider', mounted: true, count: 5, text: 'Ghost riders unhorsed' }],
+        // order 7.2 (play/host-ridge.ts): the Host rides past along the ridge and does not turn on you; his first, before
+        // the fight (play/firsts.ts): he shies from the dead, and then he stands
+        text: 'The Host rides past along the ridge: hold him beside it', objectives: [{ type: 'flag', flag: 'riders:beside', text: 'He stands while the dead ride past' }],
         marker: 'riders_ridge',
-        // his first (order 5.10a; play/firsts.ts): through the Host he learns to stand when the dead ride past
         setOnDone: ['first:dead'],
+        outro: [{ who: 'player', text: 'He shied at the first of them, and at the second. By the last he stood, and let them go by at a hand\'s length.' }],
+      },
+      {
+        text: 'The Host turns: meet it from the saddle, in passes at a gallop', objectives: [{ type: 'kill', archetype: 'ghostRider', mounted: true, count: 5, text: 'Ghost riders unhorsed' }],
+        marker: 'riders_ridge',
       },
       {
         text: 'Bring down Kara Bek, the Host\'s standard-bearer', objectives: [{ type: 'kill', enemy: 'ghost_bek', count: 1 }], marker: 'ridge_bek',

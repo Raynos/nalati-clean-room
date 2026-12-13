@@ -333,6 +333,8 @@ const STEPS_ADDED: Record<string, { at: number; n: number; flag: string; past: s
   // Temirkhan's axe, before dusk (order 6.7; V1's wait for dusk is the circle's step now, which opens at dusk). The
   // move up and your yurt come after the last of V1's steps, so they move no save.
   mq_stones: { at: 0, n: 1, flag: 'steps:mq_stones:6.7', past: [] },
+  // the Host riding past, before the fight (order 7.2): a save at the fight or past it has his first
+  mq_riders: { at: 2, n: 1, flag: 'steps:mq_riders:7.2', past: ['first:dead'] },
 };
 
 function freshState(): SaveState {

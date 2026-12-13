@@ -325,8 +325,8 @@
    "kind": "door",
    "what": "fight",
    "title": "The ghost host, from the saddle",
-   "source": "mq_riders:2; spawns ridge_host, ridge_lancers",
-   "step": "mq_riders:2",
+   "source": "mq_riders:3; spawns ridge_host, ridge_lancers",
+   "step": "mq_riders:3",
    "ground": {
     "place": "Ridge of Riders",
     "x": -140,
@@ -355,7 +355,7 @@
     "event": "quest:step",
     "match": {
      "quest": "mq_riders",
-     "step": 3
+     "step": 4
     },
     "text": "the fifth ghost rider unhorsed"
    }
@@ -365,8 +365,8 @@
    "kind": "door",
    "what": "fight",
    "title": "Kara Bek, the standard-bearer",
-   "source": "mq_riders:3; spawn ridge_bek",
-   "step": "mq_riders:3",
+   "source": "mq_riders:4; spawn ridge_bek",
+   "step": "mq_riders:4",
    "ground": {
     "place": "Ridge of Riders",
     "x": -138,
@@ -1616,8 +1616,8 @@
    "kind": "door",
    "what": "set piece",
    "title": "The host on the ridge",
-   "source": "mq_riders:1, night; spawn ridge_host",
-   "step": "mq_riders:1",
+   "source": "mq_riders:3, night (the Host turned, order 7.2); spawn ridge_host",
+   "step": "mq_riders:3",
    "ground": {
     "place": "Below the Ridge of Riders",
     "x": -124,

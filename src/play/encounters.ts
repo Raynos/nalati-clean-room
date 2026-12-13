@@ -1564,6 +1564,16 @@ export class Encounters {
       hit.killed = true;
       this.host.onActorHit?.(hit);
       this.kill(rec, hit);
+    } else if (a.def.archetype === 'ghostRider' && a.mounted) {
+      // the dead unhorsed are laid (order 7.2): a rider of the Host thrown from the saddle by a pass (riders.ts
+      // throwOff) comes apart where he falls, and counts as brought down
+      this.withActor(a, () => rec.brain.onHit(a, this.world, ev));
+      if (!a.mounted && a.alive) {
+        a.hp = 0;
+        hit.killed = true;
+      }
+      this.host.onActorHit?.(hit);
+      if (hit.killed) this.kill(rec, hit);
     } else {
       this.host.onActorHit?.(hit);
       this.withActor(a, () => rec.brain.onHit(a, this.world, ev));

@@ -63,6 +63,16 @@ export function passForce(w: PassWeapon, speed: number, b: number): number {
   return (P.base + P.speed * v) * (0.4 + 0.6 * lineFit(w, b));
 }
 
+/**
+ * The javelin's pass (order 7.2; V2-PLAN 4: "thrown ahead from close in, to stop a charge"). Thrown from the saddle
+ * it carries the horse's speed, and a rider charging at it brings his own: `closing` is what closes the thrower and
+ * the mark along the throw, m/s, and `b` where the throw goes off the horse's heading. Thrown ahead at a gallop, or
+ * into a charge, it throws a rider; thrown abeam or from a stand it is only the arm's.
+ */
+export function javelinForce(closing: number, b: number): number {
+  return passForce('javelin', closing, b);
+}
+
 /** Does a blow of this force throw a rider? */
 export const throws = (force: number): boolean => force >= THROW;
 

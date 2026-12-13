@@ -641,6 +641,36 @@ function* boltRound() {
   }
 }
 
+/**
+ * Chapter 10's ride past (order 7.2): in the saddle by the Host's line, not striking, until he stands for them. It
+ * stays about 12 m off the nearest rider of the Host on its line, and lets the file go by.
+ */
+function* hostBeside() {
+  const key = keyNow();
+  if (g.world.sky.phase !== 'night') yield* restUntil('night');
+  for (let k = 0; k < 60 * 400 && keyNow() === key; k++) {
+    if (!g.player.mounted) {
+      yield* mountUp();
+      continue;
+    }
+    let best = null;
+    let bd = 1e9;
+    for (const a of enemies()) {
+      if (!a.alive || a.hidden || a.def.archetype !== 'ghostRider' || a.def.tier === 'elite') continue;
+      const d = dist(a.x, a.z);
+      if (d < bd) {
+        bd = d;
+        best = a;
+      }
+    }
+    B.doing = `beside the Host: ${g.seals.ridge.heldT.toFixed(1)} s, nearest ${best ? bd.toFixed(0) + ' m' : 'none'}`;
+    if (!best) steerDir(-150 - P().x, -74 - P().z, dist(-150, -74) > 8 ? 0.6 : 0);
+    else if (bd > 16) steerDir(best.x - P().x, best.z - P().z, bd > 40 ? 1 : 0.4);
+    else C.my = 0;
+    yield;
+  }
+}
+
 function* dismount() {
   B.doing = 'dismounting';
   let away = 0;
@@ -2354,8 +2384,10 @@ function planFor(key) {
       if (!g.player.mounted) yield* mountUp();
       yield* wait(1);
     })();
-    case 'mq_riders:2': return hunt(first, [{ x: -150, z: -62, r: 24 }, { x: -196, z: -80, r: 18 }], { mounted: true, phases: ['night'] });
-    case 'mq_riders:3': return hunt(first, [{ x: -150, z: -62, r: 6 }], { mounted: true, phases: ['night'] });
+    // chapter 10 (order 7.2): the Host rides past and he stands; then passes at a gallop; Kara Bek
+    case 'mq_riders:2': return hostBeside();
+    case 'mq_riders:3': return hunt(first, [{ x: -150, z: -62, r: 24 }, { x: -196, z: -80, r: 18 }], { mounted: true, phases: ['night'] });
+    case 'mq_riders:4': return hunt(first, [{ x: -150, z: -62, r: 6 }], { mounted: true, phases: ['night'] });
     case 'mq_storm:1': return (function* () {
       yield* travelTo(poi('storm_ground').x, poi('storm_ground').z, { tol: 25, mount: 'yes' });
     })();

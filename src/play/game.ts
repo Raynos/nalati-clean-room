@@ -75,6 +75,7 @@ import { EagleGuide, guides, showsArrow } from './eagle-guide.ts';
 import { campPoi, currentSite } from '../game/site.ts';
 import { MaresView } from './mares-view.ts';
 import { EndgameJob } from './endgame-job.ts';
+import { SealsJob } from './seals-job.ts';
 import CREDITS_MD from '../ui/credits-md.ts';
 import { creditsHtml } from '../ui/screen/credits.ts';
 import type { MoveUp } from '../game/move-up.ts';
@@ -209,6 +210,8 @@ export class Game {
   readonly feast: Feast;
   /** The gold's chapters (stage 8): chapter 13's beats, and the companions who ride them with you. */
   readonly endgame: EndgameJob;
+  /** The seals' chapters (stage 7): chapter 10's Host on the ridge, and on. */
+  readonly seals: SealsJob;
   /** the move up (order 6.6): under way from the Captain's fall until the camp stands at the high camp */
   private moveUp: MoveUp | null = null;
   private moveUpView: MoveUpView | null = null;
@@ -703,6 +706,8 @@ export class Game {
     };
     // the gold's chapters (stage 8): their beats, said and staged (endgame-job.ts)
     this.endgame = new EndgameJob({ logic: this.logic, bus: this.bus, hud: this.hud, audio, sky: world.sky, enc: this.combat.enc, cast: () => this.cast, engine, ground: (x, z) => world.ground(x, z) });
+    // the seals' chapters (stage 7): their beats, said and staged (seals-job.ts)
+    this.seals = new SealsJob({ logic: this.logic, hud: this.hud, audio, sky: world.sky, enc: this.combat.enc });
     // your name and your yurt (order 5.8): a chapter's end may give a name, and the mares home raise the yurt
     this.bus.on('quest:done', (e) => {
       const n = giveName(this.logic, e.quest.id);
@@ -2034,6 +2039,7 @@ export class Game {
       steed.yaw += Math.sign(off) * Math.min(Math.abs(off), dt * FEAST.pull);
     }
     this.endgame.update(dt, sr);
+    this.seals.update(dt, sr);
     this.wildlife.update(dt, this.time, sr, combat.enc.actors);
     this.birds.update(dt, this.time, sr);
     let nw = 0;

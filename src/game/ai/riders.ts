@@ -504,6 +504,14 @@ function ghostSpecial(a: Actor, w: AiWorld, dt: number): void {
  */
 const DUEL = { until: -1e9, x: 0, z: 0 };
 
+/**
+ * Chapter 10 (order 7.2; src/play/host-ridge.ts): while the Host rides past you on the ridge it keeps its line, as it
+ * does round the standard-bearer's duel: it does not turn on a rider who has not struck it. The chapter sets
+ * `passing` while that beat lasts; then the Host turns on you, and the fight is passes at a gallop. Only the riders
+ * within `r` m of the ridge (x, z) keep their line (the Procession on the Rim is its own).
+ */
+export const HOST = { passing: false, x: -150, z: -62, r: 120 };
+
 export const ghostRider: Arch = {
   armor: false,
   turn: 2.2,
@@ -517,6 +525,11 @@ export const ghostRider: Arch = {
     fill(m, 'summoned', 0);
     fill(m, 'fray', 0);
     m.useAnc = 1;
+  },
+  // a heavy pass throws a rider of the Host from his horse as it throws a man in red (order 7.2): the dead unhorsed
+  // are laid (encounters.ts hurt), so the Host is fought with passes at a gallop
+  hit(a, w, h) {
+    throwOff(a, w, h);
   },
   think(a, w, dt) {
     const m = a.mem;
@@ -545,7 +558,7 @@ export const ghostRider: Arch = {
       riderAction(a, w, dt, GHOST);
       return;
     }
-    const duel = !bek && !a.group.endsWith('+') && w.time < DUEL.until && w.time > DUEL.until - 3 && Math.hypot(a.x - DUEL.x, a.z - DUEL.z) < 130;
+    const duel = (!bek && !a.group.endsWith('+') && w.time < DUEL.until && w.time > DUEL.until - 3 && Math.hypot(a.x - DUEL.x, a.z - DUEL.z) < 130) || (HOST.passing && !bek && Math.hypot(a.x - HOST.x, a.z - HOST.z) < HOST.r);
     if (duel && m.mode !== MODE.idle && !m.fray) {
       m.mode = MODE.idle;
       m.provoked = 0;
