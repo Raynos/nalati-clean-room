@@ -199,6 +199,10 @@ or the order that builds it), its comparison and its references.
 - Refs: none; not a picture (INDEX).
 
 **B14** Two players win one fight two ways (Pair)
+- 2026-12-13: gate 2 was folded into one final gate (PUSH-24H), so
+  nothing filed the four as carrying over; 6.8 (the axe) and 7.8 (bow,
+  javelin) are skipped by their own rule and keep V1's two skills. If
+  the final gate files B14 as carrying over, both orders come back.
 - Machine: 7.5's test; 3.3's (never two attacks in the air); 3.6's
   bot from the horn to the mares' return.
 - Compare: a play job at gate 2: each takes the stolen mares' fight
