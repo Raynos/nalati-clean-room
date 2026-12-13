@@ -1,6 +1,6 @@
 # Nalati V2: state
 
-Stages 0 and 1, the instrument. Read `docs/V2-BUILD.md` section 2 first.
+Stage 0 shipped; stage 1 shipping; stage 2, the corner, begun. Read `docs/V2-BUILD.md` section 2 first.
 Each done order's command and last line is in its merge commit; the
 short form is here.
 
@@ -33,16 +33,22 @@ short form is here.
 - 1.12 V1 fails by name: `pnpm gate` "pass: 22 checks, red exactly as
   expected-red.json (13)"; `--control` "pass: 18 checks, red exactly as
   v1-red.json (13)". Swarm: V1 and main 1/5, same to the 0.01 s.
+- 1.10a first load: gate "title 2.8 s, riding 3.8 s on 10 Mbit/s"; V1's
+  memory 1021 MB over 600 is red (first-load-memory).
+- 2.4 gait model: `node tests/gait.test.ts` all ok, feet held 0.20 cm.
+- 2.1a A13 and 2.1b A14 fixed: gate "pass: 26 checks, red exactly as
+  expected-red.json (12)".
 
 ## In hand
 
-- 1.10a first load.
-- 2.4 gait model (horse lane, beside stage 1; see DECISIONS).
+- 1.13 ship 1 (with 2.1a's media re-shoot).
+- 2.7 horse body, two candidates (horse lane).
+- 2.1d A6 talk camera.
 
 ## Next
 
-0.10 ship 0 (now); 1.13 ship 1 after 1.10a; stage 2 (2.1 the seven
-faults, 2.1a A13 first).
+2.1e A5, 2.1f A16, 2.1g A17; 2.2 ford and fold; 2.3 the job;
+2.5 line and gait; 2.6 camera; 2.8 bake-off after 2.7's choice.
 
 ## Blocked
 
