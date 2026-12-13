@@ -3,6 +3,7 @@
 // Plain DOM over the canvas; the game decides when each one shows.
 
 import { TITLE_CSS, titleHtml } from './screen/title.ts';
+import { CREDITS_CSS } from './screen/credits.ts';
 
 const CSS = `
 .fr { position: absolute; inset: 0; pointer-events: none; color: #f6efe0; overflow: hidden; -webkit-font-smoothing: antialiased;
@@ -64,7 +65,10 @@ const esc = (s: string): string => s.replace(/[&<>"]/g, (c) => (c === '&' ? '&am
 
 export class Front {
   /** Which full card is up ('' = none). The game hides the HUD and holds input while one is. */
-  open: '' | 'title' | 'end' = '';
+  open: '' | 'title' | 'end' | 'credits' = '';
+  /** The credits roll's insides (order 8.4a: Saule's song and every line of docs/CREDITS.md), set by the game. */
+  creditsOf: (() => string) | null = null;
+  private readonly creditsEl: HTMLDivElement;
   private readonly title: HTMLDivElement;
   private readonly dead: HTMLDivElement;
   private readonly end: HTMLDivElement;
@@ -73,18 +77,20 @@ export class Front {
 
   constructor(parent: HTMLElement) {
     const style = document.createElement('style');
-    style.textContent = CSS + TITLE_CSS;
+    style.textContent = CSS + TITLE_CSS + CREDITS_CSS;
     document.head.appendChild(style);
     const root = document.createElement('div');
     root.className = 'fr';
-    root.innerHTML = '<div class="fr-title"></div><div class="fr-dead"></div><div class="fr-end"></div><div class="fr-black"></div>';
+    root.innerHTML = '<div class="fr-title"></div><div class="fr-dead"></div><div class="fr-end"></div><div class="fr-credits"></div><div class="fr-black"></div>';
     parent.appendChild(root);
     this.title = root.children[0] as HTMLDivElement;
     // the title is brass (order 2.12, src/ui/screen/title.ts)
     this.title.className += ' tt';
     this.dead = root.children[1] as HTMLDivElement;
     this.end = root.children[2] as HTMLDivElement;
-    this.blackEl = root.children[3] as HTMLDivElement;
+    // the credits roll sits under the curtain, as the other cards do
+    this.creditsEl = root.children[3] as HTMLDivElement;
+    this.blackEl = root.children[4] as HTMLDivElement;
     this.dead.innerHTML = '<div class="kick">The steppe takes</div><h1>You have fallen</h1><div class="rule"></div><p>The grass closes over the place. The wind does not stop for it.</p>';
   }
 
@@ -97,6 +103,13 @@ export class Front {
     t.onclick = (ev) => {
       const b = (ev.target as HTMLElement).closest('button');
       if (!b) return;
+      if (b.dataset.a === 'credits') {
+        // the credits, opened again from the title, over it
+        this.showCredits(() => {
+          this.open = 'title';
+        });
+        return;
+      }
       if (b.dataset.a === 'new') {
         // one more tap to throw a journey away
         if (!asked) {
@@ -132,6 +145,27 @@ export class Front {
     this.deadOn = on;
     this.dead.classList.toggle('on', on);
     this.dead.style.pointerEvents = 'none';
+  }
+
+  /** The credits roll over everything; Back closes it. */
+  showCredits(onClose: () => void): void {
+    const c = this.creditsEl;
+    if (!this.creditsOf) {
+      onClose();
+      return;
+    }
+    this.open = 'credits';
+    c.innerHTML = this.creditsOf();
+    c.scrollTop = 0;
+    c.onclick = (ev) => {
+      if (!(ev.target as HTMLElement).closest('button')) return;
+      c.onclick = null;
+      c.classList.remove('on');
+      this.open = '';
+      onClose();
+    };
+    void c.offsetWidth;
+    c.classList.add('on');
   }
 
   /** The last card: what the journey came to. */

@@ -32,7 +32,7 @@ import { type Ground, type Spot as GroundSpot, barrowGround, nearestOpen, openAt
 import { HorseSense, senseGround } from './horse-sense.ts';
 import { type Rescue, Unstuck, campWake, leaveRide } from './unstuck.ts';
 import { SETTINGS_KEY, clearOwnSaves, nukeLegacySaves, readWhere } from '../game/saves.ts';
-import { YURT_BEAT, atYurt, giveName, pitchWhy, raiseYurt, settleNames } from '../game/home.ts';
+import { YURT_BEAT, atYurt, calledName, giveName, hornRiders, pitchWhy, raiseYurt, settleNames } from '../game/home.ts';
 import { WATER_Y } from '../world/layout.ts';
 import { PhotoMode, type Ball } from './photo.ts';
 import { People } from './people.ts';
@@ -73,6 +73,8 @@ import { EagleGuide, guides, showsArrow } from './eagle-guide.ts';
 import { campPoi, currentSite } from '../game/site.ts';
 import { MaresView } from './mares-view.ts';
 import { EndgameJob } from './endgame-job.ts';
+import CREDITS_MD from '../ui/credits-md.ts';
+import { creditsHtml } from '../ui/screen/credits.ts';
 import type { MoveUp } from '../game/move-up.ts';
 import { finishMoveUp, keepMoveUp, moveUpDue, resumeMoveUp, yurtUpHigh } from './move-up-job.ts';
 import { CIRCLE, captainOnFoot, circleShut } from './stones.ts';
@@ -924,6 +926,8 @@ export class Game {
 
     // ---- title, death and ending cards
     this.front = new Front(ui);
+    // the credits roll (order 8.4a): Saule's song as it stands, and every line of docs/CREDITS.md
+    this.front.creditsOf = () => creditsHtml(CREDITS_MD, this.song.verses());
     this.bus.on('flag:set', (e) => {
       if (e.flag === 'game:complete') this.endPending = true;
     });
@@ -2228,8 +2232,13 @@ export class Game {
       let found = 0;
       for (const k of kinds) found += L.pickupCount(k);
       audio.stinger('victory');
-      this.front.showEnd(steed.name || 'his horse', [['Level', String(L.level)], ['Tales told', String(quests)], ['Places found', String(L.discovered().length)], ['Keepsakes', String(found)]], () => {
+      // the summer's tally (order 8.4a): V1's four, and what the valley calls you and how many answered the horn
+      const tally: Array<[string, string]> = [['Level', String(L.level)], ['Tales told', String(quests)], ['Places found', String(L.discovered().length)], ['Keepsakes', String(found)]];
+      tally.push(['Your name', calledName(L)], ['Riders at the horn', String(hornRiders(L))]);
+      this.front.showEnd(steed.name || 'his horse', tally, () => {
         audio.play('ui_close');
+        // then the credits, over Saule's song
+        this.front.showCredits(() => audio.play('ui_close'));
       });
     }
     this.front.death(this.deadT > 0.7 && this.deadT < 3.2);

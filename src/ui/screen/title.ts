@@ -10,7 +10,8 @@ export function titleHtml(saved: { level: number; where: string } | null): strin
   return `<div class="tt-head"><div class="kick">A tale of the high steppe</div><h1>Nalati</h1><h2>Grasslands</h2>
       <div class="tag">A herder, a horse and an eagle.<br/>A king who sleeps in gold under the hill.</div></div>
     <div class="tt-foot"><button class="go" data-a="ride">${saved ? 'Ride on' : 'Ride out'}</button>
-      ${saved ? `<button class="quiet" data-a="new">Begin a new journey</button><div class="hint">Level ${saved.level} · ${esc(saved.where)}</div>` : '<div class="hint">Best with sound on</div>'}</div>`;
+      ${saved ? `<button class="quiet" data-a="new">Begin a new journey</button><div class="hint">Level ${saved.level} · ${esc(saved.where)}</div>` : '<div class="hint">Best with sound on</div>'}
+      <button class="quiet" data-a="credits">Credits</button></div>`;
 }
 
 export const TITLE_CSS = `
