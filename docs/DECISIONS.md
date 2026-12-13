@@ -4359,3 +4359,28 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
   - Not done: a real inside; the struck yurt's roll behind the saddle;
     the forms are plain and built in code, not in Blender; pitched in
     tall grass the chest's foot is hidden; phone cost not measured.
+- 2026-12-13, order 7.3 (chapter 11, The Verse No One Sings; story lane; f4f1868): Saule across, the Veil, the verse.
+  - ch11_verse is a main chapter between mq_riders and mq_storm (CHAIN_INSERTS, quests.ts INSERTED), with no giver:
+    Saule's intro is said as chapter 10 ends, and mq_storm requires it. Her V1 line "Go up to Tengri's Table" moves
+    from mq_riders' end to its end. Steps: nightfall; Saule to the Veil (verse:across); the climb behind the fall
+    (climb:veil); the verse read (verse:read); back down to her (verse:sung). Reward 500 xp, so chapter 12 is still
+    met at level 13 in the full playthrough (order 8.8 sets the curve).
+  - The escort (src/play/verse.ts, staged in seals-job.ts): she waits by the camp's fire until you come within
+    10 m, then rides 5 m behind you at up to 11 m/s. A third of the way, three Riders of the Host (group
+    verse_outriders) are spawned 45 m ahead of her and provoked. One within 3.5 m of her for 1 s throws her, and
+    the escort starts again from the fire. They ride at the rider, not at her (the brain has one target): she is
+    reached when they reach the two of you.
+  - The climb: a 'veil' route in climbs.ts, 12 lips laid at the face's own contour behind the fall (x -140.9 to
+    -139.1), from the cave floor (45.3) to the shelf's edge (70.2). climb.ts Ledge.gust and WATER.parted: the first
+    hold of each reach (veil-1, 5, 9) is taken (grab, leap, or the Climb prompt) only while the wind's gust at the
+    Veil is over 0.3. The gust front depends only on the wind's angle and clock, so this holds in game: about
+    every 14 s for 3.7 s, never shut over about 30 s. Hanging below a shut hold, wayUp waits.
+  - The verse (CUT_VERSE) is read on foot at the stone at the top for 2 s, and song.ts sings its four lines into
+    chapter 11. The way down is east along the shelf and down a slope of at most 42 degrees (VERSE.down).
+  - Saule's body is a placeholder: the cast's bard on a cast horse, so there are two of her during the escort. The
+    water parting, the stone and the path are specs in notes-for-fable.
+  - Proof: tests/chapter11.test.ts (8 tests) covers the chain; a node bot of the beats with the outriders met;
+    her throw and the restart; the gust gate and the real climb to the top waiting for gusts, both on the real
+    Player and solid world; the wind's gust duty; V1 saves past it and before it; and 23 fixtures played to the
+    end. The logic.test playthrough and data.test MAIN are updated. The browser bot played ch11_verse:0 to
+    mq_storm:0 in 142 s game time with 0 deaths, 3 outriders laid and Saule never thrown.
