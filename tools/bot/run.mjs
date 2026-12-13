@@ -4,12 +4,13 @@
 // the final report into tools/bot/out/, and always closes the browser.
 //
 // usage: node tools/bot/run.mjs [--skip] [--speed N] [--timeout S] [--minutes M]
-//                               [--resume] [--url http://localhost:26183]
+//                               [--resume] [--load FILE] [--url http://localhost:26183]
 //   --skip      on a stalled step: log BLOCKED, screenshot, logic.debugStep(), go on
 //   --speed     simulation frames per animation frame (default 16)
 //   --timeout   game seconds without quest progress before BLOCKED (default 900)
 //   --minutes   wall-clock limit for the whole run (default 60)
 //   --resume    keep the save in this session's browser (default: ?fresh)
+//   --load F    carry on from the saves in F (each run ends by writing its saves to out/save-*.json)
 //   --from      test setup: debugStep to this main step first (e.g. mq_bow:2)
 //   --hour      test setup: set the sky hour
 //   --place x,z test setup: stand the rider at x,z mounted (no settling: in the river too)
@@ -144,7 +145,17 @@ async function main() {
   } catch (e) {
     say('could not block the Vite client: ' + e.message);
   }
-  await inject(!flag('--resume'));
+  // --load FILE: the game's saves (a save-*.json this runner wrote at a run's end) put in the browser before the game
+  // loads, so a run carries on from where another stopped (as --resume does in a browser that was never closed)
+  const loadFile = val('--load', '');
+  if (loadFile) {
+    let saves = JSON.parse(readFileSync(loadFile, 'utf8'));
+    if (typeof saves === 'string') saves = JSON.parse(saves);
+    // a page of the same origin that is not the game, so nothing saves over them before the game reads them
+    ab('open', `${base}/tools/bot/run.sh`);
+    say(`loaded saves from ${loadFile}: ${evalJs(`(() => { const s = ${JSON.stringify(saves)}; for (const k of Object.keys(s)) localStorage.setItem(k, s[k]); return Object.keys(s).join(', '); })()`)}`);
+  }
+  await inject(!flag('--resume') && !loadFile);
   const t0 = Date.now();
   let last = null;
   let reloads = 0;
@@ -229,6 +240,17 @@ async function main() {
 main()
   .catch((e) => say('runner error: ' + (e.stack || e)))
   .finally(() => {
+    try {
+      // the game's saves as the run left them, for a later run's --load
+      const s = evalJs('JSON.stringify(Object.fromEntries(Object.keys(localStorage).filter((k) => k.startsWith("nalati.")).map((k) => [k, localStorage.getItem(k)])))');
+      if (s && s !== '{}') {
+        const f = join(OUT, `save-${stamp}.json`);
+        writeFileSync(f, typeof s === 'string' ? s : JSON.stringify(s));
+        say('saves kept: ' + f);
+      }
+    } catch (e) {
+      say('saves not kept: ' + e.message);
+    }
     try {
       ab('close');
     } catch {

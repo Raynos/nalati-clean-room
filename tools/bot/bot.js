@@ -25,6 +25,9 @@ import { SHADOW_HOUR } from '/src/game/puzzles.ts';
 import { SITE } from '/src/game/site.ts';
 import { CIRCLE } from '/src/play/stones.ts';
 import { FEAST } from '/src/play/feast.ts';
+import { MARES_AT, MARES_TUNE } from '/src/play/mares.ts';
+import { GOLD_AT } from '/src/play/gold.ts';
+import { MEADOW_AT, MEADOW_TUNE } from '/src/play/meadow.ts';
 import { buildSurface, buildBarrow } from './nav.js';
 import { sidePlan, sideStart, sideObserve, sideKey, sideSummary } from './side.js';
 import { makeTouch } from './touch.js';
@@ -641,6 +644,276 @@ function* boltRound() {
     C.yaw = yawTo(Math.sin(by), Math.cos(by));
     C.my = 1;
     yield;
+  }
+}
+
+// ------------------------------------------------------------------ chapters 7, 13 and 14 (the drives, the gold)
+
+/** One frame in the saddle toward (tx, tz) at about `pace` m/s: the gallop at 12 and over, else the stick eased to it. */
+function paceFrame(tx, tz, pace, st) {
+  const d = dist(tx, tz);
+  if (d > 1) C.yaw = yawTo(tx - P().x, tz - P().z);
+  if (pace >= 12) {
+    C.my = 1;
+    C.hold.add('sprint');
+    return d;
+  }
+  const sp = Math.abs(g.steed.speed);
+  st.thr = clamp(st.thr + (sp < pace ? 0.02 : -0.02), 0.05, 1);
+  C.my = d < 1 ? 0 : st.thr;
+  return d;
+}
+
+/** Ride a planned path to (x, z) at the pace `paceFn` gives (the mares home behind him). */
+function* paceRide(x, z, paceFn, o = {}) {
+  const st = { thr: 0.3 };
+  let path = null, idx = 0, replan = 0;
+  let lastX = P().x, lastZ = P().z, stillT = 0;
+  for (let k = 0; k < 60 * 60 * 20; k++) {
+    if (o.until && o.until()) return true;
+    if (!g.player.alive) {
+      yield;
+      continue;
+    }
+    if (!g.player.mounted) {
+      if (g.player.canRide && !g.player.room) yield* mountUp();
+      else yield;
+      path = null;
+      continue;
+    }
+    if (dist(x, z) < (o.tol ?? 4)) return true;
+    if (!path || B.t > replan) {
+      const grid = gridFor();
+      path = (grid && grid.path(P().x, P().z, x, z)) || [{ x, z }];
+      idx = 0;
+      replan = B.t + 8;
+    }
+    while (idx < path.length - 1 && hyp(path[idx].x - P().x, path[idx].z - P().z) < 5) idx++;
+    paceFrame(path[idx].x, path[idx].z, paceFn(), st);
+    // wedged: a moment's turn aside and a new plan
+    stillT += DT;
+    if (stillT > 3) {
+      if (hyp(P().x - lastX, P().z - lastZ) < 1 && paceFn() > 0.5) {
+        const grid = gridFor();
+        const w = path[idx];
+        const l = hyp(w.x - P().x, w.z - P().z) || 1;
+        if (grid) grid.block(P().x + ((w.x - P().x) / l) * 2, P().z + ((w.z - P().z) / l) * 2, grid.cs * 0.8, 60);
+        path = null;
+        for (let j = 0; j < 40; j++) {
+          C.my = 0.6;
+          C.mx = 1;
+          yield;
+        }
+      }
+      lastX = P().x;
+      lastZ = P().z;
+      stillT = 0;
+    }
+    yield;
+  }
+  return false;
+}
+
+/**
+ * A drive in the pressure field (chapter 7's mares, chapter 14's herd), as the node tests' bots play it: ride wide
+ * round to the head of the drive at the gallop, then come back at it through its middle at a canter, past its riders,
+ * and again. `job` has beat and middle(); `ahead()` the animals still driven; `riders()` those behind them.
+ */
+function* drivePasses(job, beat, ahead, riders, off, behind, what) {
+  let phase = 'round';
+  const st = { thr: 0.6 };
+  for (let k = 0; k < 60 * 60 * 30 && job.beat === beat; k++) {
+    if (!g.player.alive) {
+      yield;
+      continue;
+    }
+    if (!g.player.mounted) {
+      yield* mountUp();
+      continue;
+    }
+    const left = ahead();
+    const rs = riders();
+    if (!left.length || !rs.length) {
+      yield;
+      continue;
+    }
+    const mid = job.middle();
+    const rx = rs.reduce((s, q) => s + q.x, 0) / rs.length, rz = rs.reduce((s, q) => s + q.z, 0) / rs.length;
+    const hd = hyp(mid.x - rx, mid.z - rz) || 1, fx = (mid.x - rx) / hd, fz = (mid.z - rz) / hd;
+    const along = (P().x - mid.x) * fx + (P().z - mid.z) * fz, across = (P().x - mid.x) * -fz + (P().z - mid.z) * fx;
+    if (phase === 'round') {
+      const side = across >= 0 ? 1 : -1;
+      const tx = mid.x + fx * 22 + -fz * off * side, tz = mid.z + fz * 22 + fx * off * side;
+      if (paceFrame(tx, tz, 15, st) < 5 || (along > 18 && Math.abs(across) < off + 4)) phase = 'at';
+    } else {
+      let near = left[0];
+      for (const m of left) if (dist(m.x, m.z) < dist(near.x, near.z)) near = m;
+      paceFrame(near.x - fx * 4, near.z - fz * 4, 8.6, st);
+      if (along < -behind - 8) phase = 'round';
+    }
+    B.doing = `${what}: ${phase}, ${left.length} still driven`;
+    yield;
+  }
+}
+
+/** Tap interact on foot near (x, z) until `ok()` (the beat moved on), coming at it from a few sides. */
+function* actAt(x, z, ok, what) {
+  const sides = [[0, 1.4], [1.4, 0], [0, -1.4], [-1.4, 0], [1, 1], [-1, -1]];
+  for (let i = 0; i < sides.length * 2 && !ok(); i++) {
+    const [ox, oz] = sides[i % sides.length];
+    B.doing = what;
+    yield* travelTo(x + ox, z + oz, { tol: 0.8, foot: true, mount: 'no' });
+    if (g.player.mounted) yield* dismount();
+    for (let k = 0; k < 30 && !ok(); k++) {
+      if (k % 10 === 0) C.tap.add('interact');
+      yield;
+    }
+  }
+  if (!ok()) note(`${what}: never took at ${P().x.toFixed(1)},${P().z.toFixed(1)}`);
+}
+
+/** Chapter 7 (order 6.5): the stolen mares, beat by beat (src/play/mares.ts). */
+function* maresBeat(first) {
+  const M = g.mares;
+  const key = keyNow();
+  const beat = M.beat;
+  switch (beat) {
+    case 'night':
+      yield* restUntil('night');
+      for (let k = 0; k < 60 * 30 && keyNow() === key; k++) yield;
+      return;
+    case 'chase':
+      // east along the floor to the drive, planned again as it moves
+      while (M.beat === 'chase') {
+        const mid = M.middle();
+        B.doing = `the chase: ${dist(mid.x, mid.z).toFixed(0)} m to the drive`;
+        yield* travelTo(mid.x, mid.z, { tol: MARES_TUNE.catchR - 10, mount: 'yes', timeout: 3, until: () => M.beat !== 'chase' });
+      }
+      return;
+    case 'drive': {
+      const t0 = B.t;
+      yield* drivePasses(M, 'drive', () => M.mares.filter((m) => m.state === 'driven'), () => M.raiders, 30, MARES_TUNE.behind, 'the drive');
+      log(`the drive: ${M.turned} turned, ${M.kept} kept, try ${M.tries}, ${Math.round(B.t - t0)} s`);
+      return;
+    }
+    case 'follow':
+      yield* travelTo(MARES_AT.camp.x, MARES_AT.camp.z, { tol: MARES_AT.campR - 6, until: () => M.beat !== 'follow' });
+      return;
+    case 'picket': {
+      // the wolves first, then each mare cut loose on foot
+      if (first && first.type === 'kill') yield* hunt(first, [{ x: 196, z: -6, r: 8 }, { x: MARES_AT.picket.x, z: MARES_AT.picket.z, r: 6 }]);
+      for (let n = 0; n < 20 && M.beat === 'picket'; n++) {
+        const tied = M.mares.filter((m) => m.state === 'tied').sort((a, b) => dist(a.x, a.z) - dist(b.x, b.z));
+        if (!tied.length) {
+          // all loose: the wolves are what is left
+          yield* hunt({ type: 'kill', group: 'mares_wolves' }, [{ x: 196, z: -6, r: 8 }], { until: () => M.beat !== 'picket' });
+          break;
+        }
+        const m = tied[0];
+        const n0 = tied.length;
+        yield* actAt(m.x, m.z, () => M.mares.filter((q) => q.state === 'tied').length < n0 || M.beat !== 'picket', `the picket: cutting ${m.name} loose`);
+      }
+      return;
+    }
+    case 'karabas':
+      // he comes at you on his horse (a raider is a rider): meet him in the saddle; on foot he keeps out of reach
+      yield* hunt({ type: 'kill', group: 'mares_karabas' }, [{ x: 180, z: -14, r: 6 }], { mounted: true });
+      return;
+    case 'tent':
+      yield* actAt(MARES_AT.tent.x, MARES_AT.tent.z, () => M.beat !== 'tent', 'searching his tent');
+      return;
+    case 'home': {
+      // in the saddle: a loose mare follows a rider who comes within MARES_TUNE.followR. Ride by each one not yet
+      // with him (along the picket line too), then home at a trot, and back for any that falls behind
+      const C0 = MARES_AT.corral;
+      const out = () => M.mares.filter((m) => m.state === 'loose' && hyp(m.x - C0.x, m.z - C0.z) > MARES_AT.homeR - 3);
+      const reachR = MARES_TUNE.followR - 4;
+      for (let k = 0; k < 400 && M.beat === 'home'; k++) {
+        if (!g.player.mounted) {
+          yield* mountUp();
+          continue;
+        }
+        const far = out().filter((m) => dist(m.x, m.z) > reachR).sort((a, b) => dist(a.x, a.z) - dist(b.x, b.z));
+        if (far.length) {
+          const m = far[0];
+          B.doing = `the mares home: back for ${m.name} (${out().length} out)`;
+          yield* paceRide(m.x, m.z, () => (dist(m.x, m.z) > 30 ? 8 : 3), { tol: reachR - 6, until: () => M.beat !== 'home' || dist(m.x, m.z) < reachR - 6 });
+        } else {
+          B.doing = `the mares home: ${out().length} behind him`;
+          // the slowest pace that still draws them, so none is left on a turn
+          yield* paceRide(C0.x, C0.z, () => 3.5, { tol: 4, until: () => M.beat !== 'home' || out().some((q) => dist(q.x, q.z) > reachR) });
+        }
+        yield;
+      }
+      return;
+    }
+    default:
+      B.doing = 'chapter 7: beat ' + beat;
+      yield;
+  }
+}
+
+/** Chapter 13 (order 8.1): the gold, beat by beat (src/play/gold.ts, staged by endgame-job.ts). */
+function* goldBeat() {
+  const G = g.endgame.gold;
+  const beat = G.beat;
+  switch (beat) {
+    case 'ride':
+      yield* travelTo(GOLD_AT.camp.x, GOLD_AT.camp.z, { tol: GOLD_AT.campR - 6, mount: 'yes', until: () => G.beat !== 'ride' });
+      return;
+    case 'parley':
+      yield* actAt(GOLD_AT.karabas.x + 3, GOLD_AT.karabas.z + 3, () => G.beat !== 'parley' || !!g.director.dialogue, 'the parley: speaking with Karabas');
+      for (let k = 0; k < 60 * 60 && (g.director.dialogue || G.beat === 'parley'); k++) yield;
+      return;
+    case 'carry':
+      yield* travelTo(GOLD_AT.door.x, GOLD_AT.door.z + 8, { tol: GOLD_AT.carryR - 6, mount: 'yes', until: () => G.beat !== 'carry' });
+      return;
+    case 'door':
+      // on foot at the door: the dead come three times
+      if (g.player.mounted) yield* dismount();
+      yield* hunt({ pred: (a) => a.group.startsWith('gold_wave') }, [{ x: GOLD_AT.door.x, z: GOLD_AT.door.z + 6, r: 6 }]);
+      return;
+    case 'ridge':
+      yield* waitBeat(keyNow(), 'watching the ridge');
+      return;
+    default:
+      B.doing = 'chapter 13: beat ' + beat;
+      yield;
+  }
+}
+
+/** Chapter 14 (order 8.2): the empty meadow, beat by beat (src/play/meadow.ts, staged by endgame-job.ts). */
+function* meadowBeat() {
+  const M = g.endgame.meadow;
+  const beat = M.beat;
+  switch (beat) {
+    case 'night':
+      yield* restUntil('night');
+      for (let k = 0; k < 60 * 30 && M.beat === 'night'; k++) yield;
+      return;
+    case 'up':
+      while (M.beat === 'up') {
+        const mid = M.middle();
+        B.doing = `up to the herd: ${dist(mid.x, mid.z).toFixed(0)} m`;
+        yield* travelTo(mid.x, mid.z, { tol: MEADOW_AT.upR - 15, mount: 'yes', timeout: 5, until: () => M.beat !== 'up' });
+      }
+      return;
+    case 'drive': {
+      const t0 = B.t;
+      yield* drivePasses(M, 'drive', () => M.herd.filter((h) => h.state === 'herd' && h.kind !== 'stallion'), () => M.host, 16, MEADOW_TUNE.behind, 'the herd');
+      log(`the herd: ${M.counts().turned} of ${M.counts().all} turned, try ${M.tries}, ${Math.round(B.t - t0)} s`);
+      return;
+    }
+    case 'door':
+      yield* travelTo(MEADOW_AT.door.x, MEADOW_AT.door.z + 20, { tol: 6, mount: 'yes', until: () => M.beat !== 'door' });
+      for (let k = 0; k < 60 * 30 && M.beat === 'door'; k++) {
+        B.doing = 'at the mound door';
+        yield;
+      }
+      return;
+    default:
+      B.doing = 'chapter 14: beat ' + beat;
+      yield;
   }
 }
 
@@ -2593,6 +2866,10 @@ function planFor(key) {
   const step = Number(s);
   const o = objectives();
   const first = o[0] ? o[0].o : null;
+  // chapters 7, 13 and 14 have a job each whose beat is the step: played beat by beat (the talk at 14's end is a talk)
+  if (id === 'ch7_mares') return maresBeat(first);
+  if (id === 'ch13_gold') return goldBeat();
+  if (id === 'ch14_meadow' && !(first && first.type === 'talk')) return meadowBeat();
   switch (key) {
     case 'mq_arrival:0': return (function* () {
       yield* travelTo(poi('camp').x, poi('camp').z + 20, { tol: 6 });
