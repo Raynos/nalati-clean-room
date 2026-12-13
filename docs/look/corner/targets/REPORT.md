@@ -402,3 +402,79 @@ Trace the plate's edges in place before painting. Preserve the silhouette of eve
 
 The last edit still exposed the lower part of the near trunk and changed the openings below the bridge and the distant ridge notches: trace those exact edges from the original screenshot, including the grass blades that overlap the trunk and interrupt the gravel and water. Keep the original grass height and density across each part of the frame, with its mostly upright lean, straw-yellow masses and green streaks at the upper left, and use soft gouache strokes inside that outline.
 ```
+
+## Order 2.10 · A1 made again from the game's own capture
+
+Order 2.2 laid the drove road down A1's bank, so the A1 target above (painted
+over V1's frame) no longer lay over its capture. It was made again on
+2026-12-13 by a Codex worker (`codex exec`, gpt-6.2-astra, its built-in image
+generator) from the hand's own capture at A1 (build a3cc1f9, 13:00, HUD off),
+with the bible's prompt (11.9) and anchors read off the capture, and flipped
+against it. C1 and D1 keep their first targets: their cameras did not move
+(C by 3 cm) and their captures still lie under them.
+
+Selected **try 3**. The narrow gravel tongue is visible between two channels of shallow water behind the left trunks. The dark spruce, bridge gate, four white yurts and two named mountain peaks line up closely with the capture. The road stays sunlit across its width. I saw no added people, animals, buildings, paths or sheep-sized rocks.
+
+Try 1 lowered the upper-right snow range enough to show sky above summits that the capture crops. Try 2 recovered more of the high snow mass but merged the two left water channels. Try 3 gives the closest river outline of the three. Registration is still approximate along the upper-right snow skyline, and the spruce has more distinct, spreading lower branches. The cascade also has brighter horizontal bands.
+
+### A1 landmarks
+
+Visual estimates from the two registered 1280 × 720 halves of the board. Coordinates are percentages of each half, measured from its upper-left corner and rounded to roughly half a percentage point. Trunk positions use the visible grass contact. For the peaks, the measurement uses the tip. The road measurement uses its first continuous exposed span at the crest. These positions were read from the images, so some differ from the approximate guides in the edit prompt.
+
+| Landmark | Capture (x%, y%) | Target (x%, y%) |
+| --- | --- | --- |
+| Thick left poplar base | 12, 59.5 | 12, 59.5 |
+| Dark spruce base | 24.5, 58 | 24.5, 58 |
+| Three other poplar bases, left to right | (32, 55.5), (42.5, 54), (55.5, 56) | (32, 55.5), (42.5, 54.5), (55.5, 56) |
+| Tops of the two bridge gate poles | (45, 46.5), (49.5, 46.5) | (45, 46.5), (49.5, 46.5) |
+| Side cascade, midpoint | 20, 48.5 | 20, 48.5 |
+| Four-yurt row, outer span at wall height | 68–80.5, 40.5 | 68–80.5, 40.5 |
+| Exposed road crest, approximate span | 47–66, 57 | 48–66, 57 |
+| Road at bottom edge | 0–100, 100 | 0–100, 100 |
+| Central pale summit | 49.5, 4.5 | 49.5, 5 |
+| Dark triangular peak | 81.5, 6 | 81.5, 6.5 |
+| Left gravel tongue, upstream image-left tip | 4.5, 55 | 4.5, 55 |
+
+### A1 exact edit prompts
+
+Each try used the original the capture as its sole reference image.
+
+#### A1 try 1
+
+```text
+Edit the single supplied game screenshot directly. Use it as a registered layout plate, like replacing shaders and meshes over the same depth buffer. Preserve this exact lens, perspective, crop, horizon, subject scale, pose, overlap, and screen positions of all major trunks, terrain contours, props and architecture. Do not redesign, reframe, zoom, populate, add paths or buildings, or move the viewpoint to make it more cinematic. Spend the detail budget inside the existing silhouettes.
+
+Nalati, Xinjiang, in summer; a living gouache, painted not photographic; warm sun and cool sky; shadows that go blue and violet; haze layering the far hills; the snow range pale behind; grass in clumps that share a height, a lean and a colour, with wind in it; finish, weight and life of the best current console games, but the painted style kept.
+
+13:00. South bank, looking north down a dirt drove road to the river and a wooden bridge. Register these landmarks, measured from the upper left: the thick left poplar's trunk meets the grass at (12%, 58%). A dark spruce stands at x 24.5%, its trunk meeting the grass at (24.5%, 56%); keep it a dark spruce. Poplar trunks meet the grass at (32%, 54%), (42.5%, 53%) and (55.5%, 55%). The bridge's two gate poles stand at (45%, 49%) and (49.5%, 49%). The side stream's cascade is at (20%, 48%). A row of white yurts sits at (69% to 80%, 40%). The dirt road fills the bottom of the frame from x 22% to the right edge and narrows to x 47% to 57% at y 56%. The central pale summit is at (49.5%, 8%) and a dark triangular rock peak at (81%, 10%). The sun is high and behind the camera: there are no tree shadows across the road; do not add any. The far bank beyond the grass is a flat bar of pale river gravel with still, shallow water at its left; keep it a flat gravel bar and do not turn it into a row of boulders or a rocky shore, and do not add rapids or white water.
+
+Trace the plate's edges in place before painting. Preserve the silhouette of every visible ridge, the entire waterline, and the exact widths of the existing river, gravel bars, road, bridge, fences and foliage masses. Confine brushwork and material detail to their existing shapes. Full-bleed 16:9. HUD off. No people or animals added.
+```
+
+#### A1 try 2
+
+```text
+Edit the single supplied game screenshot directly. Use it as a registered layout plate, like replacing shaders and meshes over the same depth buffer. Preserve this exact lens, perspective, crop, horizon, subject scale, pose, overlap, and screen positions of all major trunks, terrain contours, props and architecture. Do not redesign, reframe, zoom, populate, add paths or buildings, or move the viewpoint to make it more cinematic. Spend the detail budget inside the existing silhouettes.
+
+Nalati, Xinjiang, in summer; a living gouache, painted not photographic; warm sun and cool sky; shadows that go blue and violet; haze layering the far hills; the snow range pale behind; grass in clumps that share a height, a lean and a colour, with wind in it; finish, weight and life of the best current console games, but the painted style kept.
+
+13:00. South bank, looking north down a dirt drove road to the river and a wooden bridge. Register these landmarks, measured from the upper left: the thick left poplar's trunk meets the grass at (12%, 58%). A dark spruce stands at x 24.5%, its trunk meeting the grass at (24.5%, 56%); keep it a dark spruce. Poplar trunks meet the grass at (32%, 54%), (42.5%, 53%) and (55.5%, 55%). The bridge's two gate poles stand at (45%, 49%) and (49.5%, 49%). The side stream's cascade is at (20%, 48%). A row of white yurts sits at (69% to 80%, 40%). The dirt road fills the bottom of the frame from x 22% to the right edge and narrows to x 47% to 57% at y 56%. The central pale summit is at (49.5%, 8%) and a dark triangular rock peak at (81%, 10%). The sun is high and behind the camera: there are no tree shadows across the road; do not add any. The far bank beyond the grass is a flat bar of pale river gravel with still, shallow water at its left; keep it a flat gravel bar and do not turn it into a row of boulders or a rocky shore, and do not add rapids or white water.
+
+Trace the plate's edges in place before painting. Preserve the silhouette of every visible ridge, the entire waterline, and the exact widths of the existing river, gravel bars, road, bridge, fences and foliage masses. Confine brushwork and material detail to their existing shapes. Full-bleed 16:9. HUD off. No people or animals added.
+
+At the upper right, trace the snow-range outline from the capture: its high summits are cut off by the top edge, so do not lower them into view or open a band of blue sky above them. Paint the far gravel bar as one level, fine-grained pale strip, keeping every existing opening of still water at the same width and adding no large rocks.
+```
+
+#### A1 try 3
+
+```text
+Edit the single supplied game screenshot directly. Use it as a registered layout plate, like replacing shaders and meshes over the same depth buffer. Preserve this exact lens, perspective, crop, horizon, subject scale, pose, overlap, and screen positions of all major trunks, terrain contours, props and architecture. Do not redesign, reframe, zoom, populate, add paths or buildings, or move the viewpoint to make it more cinematic. Spend the detail budget inside the existing silhouettes.
+
+Nalati, Xinjiang, in summer; a living gouache, painted not photographic; warm sun and cool sky; shadows that go blue and violet; haze layering the far hills; the snow range pale behind; grass in clumps that share a height, a lean and a colour, with wind in it; finish, weight and life of the best current console games, but the painted style kept.
+
+13:00. South bank, looking north down a dirt drove road to the river and a wooden bridge. Register these landmarks, measured from the upper left: the thick left poplar's trunk meets the grass at (12%, 58%). A dark spruce stands at x 24.5%, its trunk meeting the grass at (24.5%, 56%); keep it a dark spruce. Poplar trunks meet the grass at (32%, 54%), (42.5%, 53%) and (55.5%, 55%). The bridge's two gate poles stand at (45%, 49%) and (49.5%, 49%). The side stream's cascade is at (20%, 48%). A row of white yurts sits at (69% to 80%, 40%). The dirt road fills the bottom of the frame from x 22% to the right edge and narrows to x 47% to 57% at y 56%. The central pale summit is at (49.5%, 8%) and a dark triangular rock peak at (81%, 10%). The sun is high and behind the camera: there are no tree shadows across the road; do not add any. The far bank beyond the grass is a flat bar of pale river gravel with still, shallow water at its left; keep it a flat gravel bar and do not turn it into a row of boulders or a rocky shore, and do not add rapids or white water.
+
+Trace the plate's edges in place before painting. Preserve the silhouette of every visible ridge, the entire waterline, and the exact widths of the existing river, gravel bars, road, bridge, fences and foliage masses. Confine brushwork and material detail to their existing shapes. Full-bleed 16:9. HUD off. No people or animals added.
+
+Trace the upper-right snow-range silhouette from the plate, including exactly where the frame crops through the snow, and retain the muted, low-contrast layers behind the green hills. In the left river reach, trace the long flat pale gravel tongue that splits the shallow blue water behind the first two trunks, preserving both slim water channels and all their edges; keep the rest of the gravel bar flat, pale and fine-grained.
+```
