@@ -2944,3 +2944,33 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
     (2.11, tests/corner-sound.test.ts). No sound is recorded or
     generated, so nothing needs a credit. Nobody has heard the new
     voices; Jake can overrule them on the listening page.
+
+- 2026-12-13 · 4.4 · Chapter 3: choosing him, the whistle, the framed
+  view (4ea02ff, e5ad856).
+  - Three stallions run in the herd: Kara, the dark bay with the blaze
+    (bold); Boz, the grey (proud); and Sary, the dun with the dark
+    stripe (shy). Each has his own manner: how wary he is, his pace,
+    and how long he looks back. A stallion looks back and stands while
+    you are on foot 4 to 45 m off. You choose one by leaping onto him.
+    The other two bolt and are gone. The one you chose wears his coat
+    for the rest of the game (flag horse:coat:<id>). An old save is the
+    bay.
+  - The horse chapter has a new last step. You walk away from him,
+    whistle, and swing up as he comes. Coming to the whistle, he can be
+    taken from 5 m at more than a walk (3.2 m standing). He keeps his
+    pace for 1.5 s, and a gallop stays held, so he never stops. The
+    objective is mount with run: it needs him moving faster than
+    2 m/s.
+  - The first time you reach a vista, the camera holds for 6.5 s over
+    the land it is for. The rider stands at the foot of the frame, and
+    the lens stands on a side clear of trees. Walking 4 m ends the shot
+    early (src/play/vista.ts). This replaces V1's banner.
+  - Proof: tests/riding.test.ts has three stallions looking back, two
+    of them chosen, broken and coated. tests/logic.test.ts walks the
+    chapter. A bot run from mq_horse:0 to mq_bow:0 had every step done
+    and 0 deaths; the whistle took 21 s. The A3 and A4 machines passed
+    on a scratch build. tools/clips/whistle.mjs timed his neigh at
+    1.2 s, saw him at 2.9 s and mounted on the run at 7.1 s.
+  - Not done: the three coats use the existing horse body and its
+    coat colours; Fable builds any new look. The other four vistas'
+    look points are set but not shot.
