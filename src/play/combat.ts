@@ -404,6 +404,9 @@ export class Combat implements EncounterHost {
   private playerMelee(s: MeleeSwing): void {
     const p = this.player;
     const fx = this.fx;
+    // the couched lance is held on the line a while (order 6.4b): drawn once, struck each frame until it meets one
+    const draw = !s.drawn;
+    s.drawn = true;
     // the pass (order 4.5a, pass.ts): in the saddle the blow goes to the side the nearest foe is on, and its
     // force is the speed of the pass and how well the line fits the weapon
     const pw = s.mounted ? passWeapon(s.cls, p.speed) : null;
@@ -416,7 +419,9 @@ export class Combat implements EncounterHost {
     const fzd = Math.cos(yaw);
     const cy = p.pos.y + (s.mounted ? 2.0 : 1.2);
     const heavy = s.step >= 3;
-    if (s.cls === 'spear' && s.arc < 1.2) {
+    if (!draw) {
+      // held: drawn on its first frame
+    } else if (s.cls === 'spear' && s.arc < 1.2) {
       // a thrust: a line of light down the shaft
       for (let i = 0; i < 6; i++) {
         const d = 0.8 + (i / 5) * (s.range - 0.8);
@@ -431,7 +436,7 @@ export class Combat implements EncounterHost {
     const sx = p.pos.x + fxd * s.range * 0.6;
     const sz = p.pos.z + fzd * s.range * 0.6;
     const surf = this.world.surface(sx, sz);
-    if (!s.mounted && surf.tall > 0.3) fx.cuttings(sx, this.world.zone.heightAt(sx, sz) + 0.3, sz, heavy ? 16 : 9, fxd * 4, fzd * 4);
+    if (draw && !s.mounted && surf.tall > 0.3) fx.cuttings(sx, this.world.zone.heightAt(sx, sz) + 0.3, sz, heavy ? 16 : 9, fxd * 4, fzd * 4);
 
     const lance = s.mounted && s.cls === 'spear' && s.gallop > 0.6;
     const force = pw ? clamp(passF + (s.power - 1) * 0.4, 0.3, 1) : clamp(0.32 + (s.power - 1) * 0.7 + s.gallop * 0.45, 0.3, 1);
@@ -444,8 +449,9 @@ export class Combat implements EncounterHost {
       max: k ? k.max : undefined, push: k ? k.push : undefined, stance: st,
     });
     // a pass that strikes nothing at a canter or more costs the turn: he is carried on past (pass.ts MISS)
-    if (hits.length === 0 && pw && Math.abs(p.speed) >= MISS.speed) p.passMissT = MISS.secs;
+    if (hits.length === 0 && pw && Math.abs(p.speed) >= MISS.speed && (!s.couched || s.final)) p.passMissT = MISS.secs;
     if (hits.length === 0) return;
+    s.landed = true;
     let killed = false;
     let crit = false;
     for (const h of hits) {

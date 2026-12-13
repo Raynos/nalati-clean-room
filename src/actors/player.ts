@@ -28,7 +28,19 @@ export interface MeleeSwing {
   arc: number;
   mounted: boolean;
   gallop: number;
+  /**
+   * The lance couched at a gallop (order 6.4b): held on the line through COUCH of the thrust, it strikes on the first
+   * frame it meets a foe. `landed` is set when it has; `final` on the last frame of the hold.
+   */
+  couched?: boolean;
+  landed?: boolean;
+  final?: boolean;
+  /** its trail has been drawn (once a blow) */
+  drawn?: boolean;
 }
+
+/** The couched lance's hold, as parts of the thrust: from, to. */
+export const COUCH = { from: 0.3, to: 0.9 };
 
 export interface PlayerEnv {
   /** 0..1 tall grass cover. */
@@ -671,9 +683,15 @@ export class Player {
     if (this.act) {
       this.actT += dt;
       const u = this.actT / this.actDur;
-      if (!this.struck && u >= 0.46 && this.swingInfo) {
+      const sw = this.swingInfo;
+      if (sw?.couched && !this.struck && u >= COUCH.from) {
+        // the couched lance is held on the line: it strikes the first frame it meets a foe (order 6.4b)
+        sw.final = u >= COUCH.to;
+        this.onMelee?.(sw);
+        if (sw.landed || sw.final) this.struck = true;
+      } else if (!this.struck && u >= 0.46 && sw) {
         this.struck = true;
-        this.onMelee?.(this.swingInfo);
+        this.onMelee?.(sw);
       }
       if (u >= 1 || (this.queued && u > 0.74 && this.swingInfo)) {
         const again = this.queued && !!this.swingInfo;
@@ -816,7 +834,7 @@ export class Player {
     const lance = this.mounted && cls === 'spear';
     const st = lance ? list[0] : step;
     this.startAct(st.clip, st.dur * (this.mounted ? 0.92 : 1));
-    this.swingInfo = { cls, step: (this.combo % list.length) + 1, power: st.power, range: st.range + (this.mounted ? 0.9 : 0), arc: this.mounted ? Math.max(st.arc, 2.6) : st.arc, mounted: this.mounted, gallop };
+    this.swingInfo = { cls, step: (this.combo % list.length) + 1, power: st.power, range: st.range + (this.mounted ? 0.9 : 0), arc: this.mounted ? Math.max(st.arc, 2.6) : st.arc, mounted: this.mounted, gallop, couched: lance && gallop > 0.6 };
     this.lunge = st.lunge;
     this.combo++;
     this.comboReset = st.dur + 0.55;

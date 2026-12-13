@@ -7,7 +7,7 @@ import type { P2 } from '../../core/math.ts';
 import { GHOST_PATHS } from '../../world/layout.ts';
 import {
   type Arch, MODE, P, at, begin, board, fill, idHash, isBusy, loco, pDist, pYaw, predict, ride, rideOn, rr, senses,
-  setPose, shootAtPlayer, strike, strikeAt, summonAdd, telegraph, poseDone, dropToken, face, steer, stop,
+  setPose, shootAtPlayer, strike, strikeAt, summonAdd, telegraph, poseDone, dropToken, face, steer, stop, windup, takeToken,
 } from './common.ts';
 import type { Actor, AiWorld, HitEvent } from './types.ts';
 import { FIGHT_BODY } from '../fight-body.ts';
@@ -30,6 +30,36 @@ interface RiderStyle {
 
 const RAIDER: RiderStyle = { pass: 'lance', passKind: 'thrust', ranged: 'arrow', canter: 7.5, passPower: 1.3, ghost: false };
 const GHOST: RiderStyle = { pass: 'charge', passKind: 'charge', ranged: 'spirit', canter: 8, passPower: 1.2, ghost: true };
+
+/**
+ * Riders against riders (order 6.4b; V2-PLAN 4, "The pass"): a man in red meets a rider who comes straight at him
+ * with a line of his own, the lance lowered head on. A rider in the saddle is coming at him when he is `speed` m/s or
+ * more, `near` to `far` m off, his horse's line within `cone` rad of him. The lance's pass throws the rider it meets
+ * when what closes them along the line (his own gallop and what the rider brings toward him) is over `throws` m/s:
+ * ride straight at it and strike first, or be thrown. Met standing, at a walk, or ridden across, it does not.
+ */
+export const MEET = { speed: 6, near: 9, far: 40, cone: 0.35, throws: 14 };
+
+/** The rider is coming straight at him on a horse at speed. */
+export function ridesAt(a: Actor, w: AiWorld, d: number): boolean {
+  const p = w.player;
+  if (!p.mounted || p.speed < MEET.speed || d < MEET.near || d > MEET.far) return false;
+  return Math.abs(angleDelta(Math.atan2(p.vx, p.vz), Math.atan2(a.x - p.x, a.z - p.z))) < MEET.cone;
+}
+
+/** What closes the rider and him along the line: his own speed and the rider's toward him, m/s. */
+export function closing(a: Actor, w: AiWorld): number {
+  const p = w.player;
+  const d = Math.hypot(a.x - p.x, a.z - p.z) || 1;
+  return Math.max(0, a.mem.spd) + Math.max(0, (p.vx * (a.x - p.x) + p.vz * (a.z - p.z)) / d);
+}
+
+/** Meet his line: the lance lowered at once, turned onto him. */
+function meet(a: Actor, w: AiWorld, st: RiderStyle, d: number): void {
+  windup(a, w, 0.45, st.pass);
+  a.mem.meet = 1;
+  telegraph(a, w, 'line', a.x, a.z, pYaw(a, w), d + 10, 2.2, 0.8);
+}
 
 const cadence = (a: Actor): number => (a.def.tier === 'elite' ? 0.65 : a.def.tier === 'rare' ? 0.8 : 1);
 
@@ -89,6 +119,11 @@ function riderAction(a: Actor, w: AiWorld, dt: number, st: RiderStyle): void {
       return;
     case 'run':
       if (a.attack === st.pass) {
+        // a rider coming straight at him: meet the line now (order 6.4b)
+        if (!st.ghost && ridesAt(a, w, d)) {
+          meet(a, w, st, d);
+          return;
+        }
         // lining up a pass: get some room, then turn onto the player
         const py = pYaw(a, w);
         if (d < 10) ride(a, w, a.x + Math.sin(m.hd) * 20, a.z + Math.cos(m.hd) * 20, st.canter, dt);
@@ -104,7 +139,8 @@ function riderAction(a: Actor, w: AiWorld, dt: number, st: RiderStyle): void {
       }
       return;
     case 'windup':
-      if (a.attack === st.pass) rideOn(a, gallop * 0.85, dt);
+      if (a.attack === st.pass && m.meet) ride(a, w, p.x + p.vx * 0.4, p.z + p.vz * 0.4, gallop * 0.85, dt, 9);
+      else if (a.attack === st.pass) rideOn(a, gallop * 0.85, dt);
       else if (m.sub === SUB_ALONG) alongside(a, w, dt, gallop * 1.05);
       else rideOn(a, m.spd, dt);
       if (poseDone(a)) {
@@ -115,14 +151,21 @@ function riderAction(a: Actor, w: AiWorld, dt: number, st: RiderStyle): void {
       }
       return;
     case 'charge': {
-      rideOn(a, gallop, dt);
+      // meeting a rider's line, he holds his lance on him until they close (order 6.4b)
+      frame(a, w);
+      if (m.meet && F.along > 7) ride(a, w, p.x + p.vx * 0.3, p.z + p.vz * 0.3, gallop, dt, 9);
+      else rideOn(a, gallop, dt);
       frame(a, w);
       if (!m.chit && F.along > -0.5 && F.along < 3.2 && Math.abs(F.lat) < 2.4) {
         m.chit = 1;
-        const unhorse = p.mounted && w.rand() < (a.def.tier === 'normal' ? 0.35 : 0.5);
+        // the lance throws the rider it meets at the closing speed of a head-on pass; the host's charge as before
+        const unhorse = p.mounted && (st.ghost ? w.rand() < (a.def.tier === 'normal' ? 0.35 : 0.5) : closing(a, w) >= MEET.throws);
         strike(a, w, st.passKind, 3.4, 1.4, st.passPower, 6, unhorse);
       }
-      if (F.along < -6 || poseDone(a)) setPose(a, 'recover', 0.7, a.attack);
+      if (F.along < -6 || poseDone(a)) {
+        m.meet = 0;
+        setPose(a, 'recover', 0.7, a.attack);
+      }
       return;
     }
     case 'aim':
@@ -194,6 +237,12 @@ function riderCombat(a: Actor, w: AiWorld, dt: number, st: RiderStyle): void {
     return;
   }
 
+  // a rider coming straight at him: he meets the line with one of his own (order 6.4b)
+  if (!st.ghost && ridesAt(a, w, d) && (m.solo || takeToken(a, w))) {
+    m.sub = SUB_SETUP;
+    meet(a, w, st, d);
+    return;
+  }
   if (p.mounted && p.speed > 5 && d < 25) {
     m.sub = SUB_ALONG;
     alongside(a, w, dt, gallop * 1.05);
@@ -241,6 +290,7 @@ function riderInit(a: Actor, w: AiWorld): void {
   fill(m, 'dir', idHash(a, 1) < 0.5 ? -1 : 1);
   fill(m, 'ring', 10 + 6 * idHash(a, 2));
   fill(m, 'chit', 0);
+  fill(m, 'meet', 0);
   fill(m, 'thrown', 0);
   fill(m, 'pang', idHash(a) * Math.PI * 2);
   fill(m, 'tx', a.x);
