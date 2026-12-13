@@ -78,6 +78,8 @@ export interface CharacterBody {
   grounded: boolean;
   /** Ground normal under the feet when grounded. */
   readonly groundNormal: Vector3;
+  /** Grounded on ground steeper than maxSlope: too steep to stand on. The body is to slide down it (V2-BUILD 7.17). */
+  readonly steep: boolean;
   /** Times the terrain safety net had to lift the body back above the heightfield (debug). */
   readonly lifts: number;
   /** Try to move by this displacement (metres, already multiplied by dt); collides, steps, slides. Returns the displacement actually applied (same reused vector). */
@@ -381,6 +383,66 @@ export class Physics {
     return h ? Math.min(h.time_of_impact, maxDist) : maxDist;
   }
 
+  /**
+   * How far a ball is inside the nearest solid in `mask`: writes the push (metres) that frees it from that solid
+   * to `out` and returns its length. 0, and `out` untouched, when the ball touches nothing.
+   */
+  ballPush(x: number, y: number, z: number, radius: number, mask: number, out: { x: number; y: number; z: number }): number {
+    this.flush();
+    this.pos.x = x;
+    this.pos.y = y;
+    this.pos.z = z;
+    // hollow: a middle inside the solid is projected on its skin, and the way out is through it
+    const p = this.world.projectPoint(this.pos, false, queryFlags(mask), queryGroups(mask));
+    if (!p) return 0;
+    const dx = x - p.point.x;
+    const dy = y - p.point.y;
+    const dz = z - p.point.z;
+    const d = Math.hypot(dx, dy, dz);
+    const depth = p.isInside ? radius + d : radius - d;
+    if (depth <= 0 || d < 1e-6) return 0;
+    const k = (p.isInside ? -depth : depth) / d;
+    out.x = dx * k;
+    out.y = dy * k;
+    out.z = dz * k;
+    return depth;
+  }
+
+  /**
+   * Sweep a ball and say what it met: returns the distance travelled before contact, and writes the way off what
+   * it touched there (unit, from that solid to the ball's middle) to `out`. Returns maxDist, and leaves `out`
+   * alone, when the way is clear. A solid the ball starts inside of and is leaving is not met.
+   */
+  ballCast(ox: number, oy: number, oz: number, dx: number, dy: number, dz: number, radius: number, maxDist: number, mask: number, out: { x: number; y: number; z: number }): number {
+    const t = this.sphereCast(ox, oy, oz, dx, dy, dz, radius, maxDist, mask);
+    if (t >= maxDist) return maxDist;
+    const len = Math.hypot(dx, dy, dz);
+    this.pos.x = ox + (dx / len) * t;
+    this.pos.y = oy + (dy / len) * t;
+    this.pos.z = oz + (dz / len) * t;
+    const p = this.world.projectPoint(this.pos, false, queryFlags(mask), queryGroups(mask));
+    if (!p) return maxDist;
+    let nx = this.pos.x - p.point.x;
+    let ny = this.pos.y - p.point.y;
+    let nz = this.pos.z - p.point.z;
+    const d = Math.hypot(nx, ny, nz);
+    if (d < 1e-6) {
+      // met at its very middle (it began inside): the way off is the way back
+      nx = -dx / len;
+      ny = -dy / len;
+      nz = -dz / len;
+    } else {
+      const k = (p.isInside ? -1 : 1) / d;
+      nx *= k;
+      ny *= k;
+      nz *= k;
+    }
+    out.x = nx;
+    out.y = ny;
+    out.z = nz;
+    return t;
+  }
+
   /** Call fn for the user value of every collider in `mask` that overlaps the sphere (terrain passes null; colliders added without a user pass undefined). */
   overlapSphere(x: number, y: number, z: number, radius: number, mask: number, fn: (user: unknown) => void): void {
     this.flush();
@@ -560,6 +622,7 @@ class Character implements CharacterBody {
   readonly position = new Vector3();
   grounded = false;
   readonly groundNormal = new Vector3(0, 1, 0);
+  steep = false;
   lifts = 0;
   private readonly ph: Physics;
   private readonly col: Collider;
@@ -649,13 +712,15 @@ class Character implements CharacterBody {
     this.sync();
     this.applied.set(p.x - x0, p.y - y0, p.z - z0);
 
-    // ground normal from a short ray under the feet
+    // ground normal from a short ray under the feet. On a slope the capsule rests on its uphill side, and the
+    // ground under its middle lies lower by up to its radius at 60 degrees: the ray reaches that far
     this.groundNormal.set(0, 1, 0);
     if (this.grounded) {
-      const reach = 0.3 + this.snap + OFFSET + 0.1;
+      const reach = 0.3 + this.snap + OFFSET + 0.1 + this.radius;
       const hit = ph.raycast(p.x, p.y + 0.3, p.z, 0, -1, 0, reach, this.mask);
       if (hit) this.groundNormal.set(hit.nx, hit.ny, hit.nz);
     }
+    this.steep = this.grounded && this.groundNormal.y < Math.cos(this.maxSlope);
     return this.applied;
   }
 
@@ -663,6 +728,7 @@ class Character implements CharacterBody {
     if (!this.alive) return;
     this.position.set(x, y, z);
     this.grounded = false;
+    this.steep = false;
     this.groundNormal.set(0, 1, 0);
     this.sync();
     this.ph.markDirty();

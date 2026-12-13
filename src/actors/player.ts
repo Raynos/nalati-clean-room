@@ -37,6 +37,52 @@ const FOOT = { r: 0.32, h: 1.76 };
 const RIDE = { r: 0.62, h: 2.5 };
 /** How far ahead (m) the horse looks for a brink. */
 const BRINK = [2.5, 4, 6];
+/**
+ * The slide down ground too steep to stand on (V2-BUILD 7.17): along the slope it gathers at `gain` m/s2 to
+ * `top` m/s, and is lost at `lose` m/s2 once the feet are on footing again.
+ */
+const SLIDE = { gain: 14, top: 9, lose: 36 };
+/**
+ * A slide held by something below it (a trunk, a rock) slips along the slope and round: after `held` s going
+ * nowhere it goes sideways for `slip` s, and to the other side once that way has gone nowhere as long. Shut in on
+ * both sides, it is in a pocket between the slope and a trunk: the trunk parts for it for `part` s (and for as
+ * long after as the body is still inside one), as trunks part for a wedged horse.
+ */
+const SLIP = { held: 0.1, slip: 0.35, part: 0.6 };
+/** Ground steeper than this (the y of its normal) is not stood on: the controller's maxSlope. */
+const STEEP_Y = Math.cos(0.95);
+/**
+ * The horse's shape with a rider up (V2-BUILD 7.11). The body's capsule (RIDE) is his barrel and the rider's
+ * knees; his chest and his croup are balls `r` wide, `half` ahead of and behind his middle and `up` above his
+ * feet (over what he steps across). He is as long as that, and it turns with him.
+ */
+const LONG = { half: 0.8, r: 0.4, up: 1.0 };
+/** His nose is this far ahead of his body's capsule: he holds it off what he will not go into. */
+const NOSE = LONG.half + LONG.r - RIDE.r;
+/** What he looks ahead for, and what his length is kept out of: walls, rocks, rails, carts. Trees part for him and ground is footing. */
+const LOOK_MASK = GROUP.STATIC | GROUP.EDGE;
+const LOOK = {
+  /** his width as the controller needs it: the capsule and its skin */
+  r: RIDE.r + 0.02,
+  /** the look runs this far above his feet: over what he steps across */
+  up: 0.45,
+  /** how fast he loses his pace when he holds (1/s; the brink's) */
+  check: 14,
+  /** met this square on (the cosine), there is nothing to turn along */
+  square: 0.94,
+  /** a way round is this much room (m) along what he met */
+  round: 0.6,
+  /** what he meets facing up this much (the y of its normal) is under his feet, not in his way */
+  floor: 0.5,
+  /** how far ahead of his middle (m) he feels for a rise he cannot stand on */
+  rise: 0.9,
+  /** how fast (m/s) his length is pushed off what its ends meet */
+  push: 5,
+};
+/** A horse this far (m) inside a trunk is among the trees already: they part for him at once. */
+const IN_TRUNK = 0.03;
+const SURFACE_MASK = GROUP.TERRAIN | GROUP.STATIC | GROUP.TRUNK | GROUP.EDGE | GROUP.ACTOR | GROUP.DUNGEON;
+const BARROW_MASK = GROUP.STATIC | GROUP.ACTOR | GROUP.DUNGEON;
 const COMBO: Record<string, Array<{ clip: string; dur: number; power: number; range: number; arc: number; lunge: number }>> = {
   sabre: [
     { clip: 'slash1', dur: 0.42, power: 1, range: 2.3, arc: 2.2, lunge: 2.6 },
@@ -59,6 +105,7 @@ const _v = new THREE.Vector3();
 const _w = new THREE.Vector3();
 const _q = new THREE.Quaternion();
 const _m = new THREE.Vector3();
+const _n = new THREE.Vector3();
 
 export class Player {
   readonly human: Human;
@@ -96,6 +143,21 @@ export class Player {
   blocking = false;
   private wedgeT = 0;
   private threadT = 0;
+  /** Under the mounds (the barrow's mask). */
+  private under = false;
+  /** The slide down ground too steep to stand on: its speed along the slope (m/s), its way (level, unit) and how much of it is level. */
+  private slideV = 0;
+  private readonly slideDir = new THREE.Vector3();
+  private slideLevel = 1;
+  /** Seconds the slide has gone nowhere, seconds of slipping sideways left, and the side. */
+  private slideHeld = 0;
+  private slipT = 0;
+  private slipSide = 1;
+  /** Sides a held slide has found shut, and seconds the trunks still part for it. */
+  private slipShut = 0;
+  private partT = 0;
+  /** The horse is holding at what he sees ahead (a rise he cannot stand on, a gap under his width, a wall). */
+  refusing = false;
   private balkT = 0;
   private balkCd = 0;
   /** Seconds since block started (parry window). */
@@ -189,6 +251,12 @@ export class Player {
     this.yaw = yaw;
     this.vel.set(0, 0, 0);
     this.vy = 0;
+    this.endSlide();
+  }
+
+  /** Sliding down ground too steep to stand on. */
+  get sliding(): boolean {
+    return this.slideV > 0;
   }
 
   get speed(): number {
@@ -314,7 +382,14 @@ export class Player {
     this.crouching = false;
     this.endAct();
     this.body.setSize(RIDE.r, RIDE.h);
-    this.body.teleport(s.x, s.y + 0.05, s.z);
+    // he is mounted where his body fits: his free walk passes through solids, and a wake can stand him in one
+    const fit = this.bronc ? null : this.rideAt?.(s.x, s.z);
+    if (fit) {
+      s.x = fit.x;
+      s.y = fit.y;
+      s.z = fit.z;
+    }
+    this.teleport(s.x, s.y + 0.05, s.z);
     this.rideYaw = s.yaw;
     this.vel.set(0, 0, 0);
     this.vy = 0;
@@ -326,13 +401,19 @@ export class Player {
    * wires it to safe-ground). Null keeps the step as it is.
    */
   footAt: ((x: number, z: number, fromX: number, fromZ: number) => { x: number; y: number; z: number } | null) | null = null;
+  /**
+   * Where the horse's body fits nearest to (x, z), on open ground (the game wires it to safe-ground): he is mounted
+   * there. Null keeps him where he stands.
+   */
+  rideAt: ((x: number, z: number) => { x: number; y: number; z: number } | null) | null = null;
 
   dismount(thrown = false): void {
     // off the horse the trees are trees again
-    if (this.threadT > 0) this.setUnderground(this.room !== '');
+    if (this.threadT > 0) this.setUnderground(this.under);
     const s = this.steed;
     if (!s || !this.mounted) return;
     this.mounted = false;
+    this.endSlide();
     this.body.setSize(FOOT.r, FOOT.h);
     // step down on the near side
     const sx = Math.cos(s.yaw) * 1.25;
@@ -677,9 +758,10 @@ export class Player {
     this.vy -= 22 * dt;
     if (grounded && this.vy < 0) this.vy = -3;
     this.knock.multiplyScalar(Math.exp(-dt * 7));
-    const moved = body.move((this.vel.x + ax + this.knock.x) * dt, this.vy * dt, (this.vel.z + az + this.knock.z) * dt);
+    const d = _m.set((this.vel.x + ax + this.knock.x) * dt, 0, (this.vel.z + az + this.knock.z) * dt);
+    this.slide(dt, d);
+    this.slid(dt, body.move(d.x, this.drop(dt), d.z));
     if (wasAir && body.grounded && fallSpeed < -6) this.onLand?.(-fallSpeed);
-    void moved;
 
     const s = this.anim.s;
     const sp = Math.hypot(this.vel.x, this.vel.z);
@@ -721,7 +803,9 @@ export class Player {
     // (terrain against terrain, so a bridge deck over a river is not a brink)
     this.brinkCd = Math.max(0, this.brinkCd - dt);
     const push = Math.hypot(d.x, d.z);
-    if (this.groundAt && this.room === '' && push > 1e-4) {
+    let held = false;
+    // (on ground he cannot stand on he is sliding already: the way down is the only way)
+    if (this.groundAt && this.room === '' && push > 1e-4 && !this.body.steep) {
       const here = this.groundAt(this.pos.x, this.pos.z);
       for (const far of BRINK) {
         const fall = here - this.groundAt(this.pos.x + (d.x / push) * far, this.pos.z + (d.z / push) * far);
@@ -734,16 +818,27 @@ export class Player {
         steed.speed *= Math.exp(-dt * 14);
         d.x = 0;
         d.z = 0;
+        held = true;
         break;
       }
     }
+    // and he looks ahead by his length: a rise he cannot stand on, a gap under his width, a wall square on
+    this.refusing = this.room === '' && !this.body.steep && Math.hypot(d.x, d.z) > 1e-4 && this.lookAhead(dt, d);
+    // ground too steep to stand on carries him down it, whatever he is asked
+    this.slide(dt, d);
     const before = _w.copy(this.pos);
-    this.body.move(d.x, this.vy * dt, d.z);
+    this.slid(dt, this.body.move(d.x, this.drop(dt), d.z));
+    this.longShape(dt);
     // blocked by a tree or a cliff: the horse checks instead of grinding on
     const got = Math.hypot(this.pos.x - before.x, this.pos.z - before.z);
     const asked = Math.hypot(d.x, d.z);
     if (asked > 0.02 && got < asked * 0.45) {
       steed.speed *= Math.exp(-dt * 9);
+      this.wedgeT += dt;
+    } else if (throttle > 0.3 && got < dt * 0.3 && !held && !this.refusing) {
+      // asked by the rein and going nowhere, though not holding of his own will: that is wedged too. (Held from
+      // rest he makes about a metre a second, a step under the 2 cm the check above asks for at 60 frames a
+      // second: he never came to shoulder through, and stood among trees for good.)
       this.wedgeT += dt;
     } else {
       this.wedgeT = Math.max(0, this.wedgeT - dt * 2);
@@ -761,13 +856,19 @@ export class Player {
       }
     }
     // wedged between trunks: after a moment of pushing the horse shoulders through the stand (trees stop meaning anything for a breath)
-    if (this.wedgeT > 0.6 && this.threadT <= 0 && this.room === '') {
+    // (and at once when he is held inside a trunk: his free walk passes through them, and a thread can end in one)
+    if (this.threadT <= 0 && this.room === '' && (this.wedgeT > 0.6 || (this.wedgeT > 0 && this.inTrunk()))) {
       this.threadT = 1.5;
-      this.body.setMask(GROUP.TERRAIN | GROUP.STATIC | GROUP.EDGE | GROUP.ACTOR | GROUP.DUNGEON);
+      this.applyMask();
     }
     if (this.threadT > 0 && (this.threadT -= dt) <= 0) {
-      this.wedgeT = 0;
-      this.setUnderground(this.room !== '');
+      // the trees are trees again once he is out from among them
+      if (this.inTrunk()) this.threadT = 0.25;
+      else {
+        this.wedgeT = 0;
+        this.threadT = 0;
+        this.applyMask();
+      }
     }
     steed.x = this.pos.x;
     steed.z = this.pos.z;
@@ -780,8 +881,206 @@ export class Player {
 
   /** Mask switch for the barrow under the mounds. */
   setUnderground(on: boolean): void {
-    this.body.setMask(on ? GROUP.STATIC | GROUP.ACTOR | GROUP.DUNGEON : GROUP.TERRAIN | GROUP.STATIC | GROUP.TRUNK | GROUP.EDGE | GROUP.ACTOR | GROUP.DUNGEON);
+    this.under = on;
     this.threadT = 0;
-    void this.physics;
+    this.applyMask();
+  }
+
+  /** What the body collides with now: the world, less the trunks a threading horse shoulders through, less the bodies a slide passes. */
+  private applyMask(): void {
+    let mask: number = this.under ? BARROW_MASK : SURFACE_MASK;
+    if (this.threadT > 0 || this.partT > 0) mask &= ~GROUP.TRUNK;
+    if (this.slideV > 0) mask &= ~GROUP.ACTOR;
+    this.body.setMask(mask);
+  }
+
+  /** The body is inside a trunk (not merely against one). */
+  private inTrunk(): boolean {
+    const b = this.mounted ? RIDE : FOOT;
+    return this.physics.overlapsCapsule(this.pos.x, this.pos.y, this.pos.z, b.r - IN_TRUNK, b.h, GROUP.TRUNK);
+  }
+
+  /**
+   * Ground too steep to stand on slides the body down it (V2-BUILD 7.17), on foot and in the saddle. `d` is the
+   * step wanted (x, z): the part of it that pushes up the slope is taken off, and the slide's own step is added.
+   * Only the world holds a sliding body. An enemy's body does not: a rider pressed on a steep face is carried
+   * off it, never pinned against it.
+   */
+  private slide(dt: number, d: THREE.Vector3): void {
+    const b = this.body;
+    // the trunks that parted for a slide shut in on both sides are trunks again once it is out from among them
+    if (this.partT > 0 && (this.partT -= dt) <= 0) {
+      if (this.inTrunk()) this.partT = 0.25;
+      else {
+        this.partT = 0;
+        this.applyMask();
+      }
+    }
+    const was = this.slideV > 0;
+    if (b.steep) {
+      const n = b.groundNormal;
+      const l = Math.hypot(n.x, n.z);
+      if (l > 1e-4) this.slideDir.set(n.x / l, 0, n.z / l);
+      // (a face near sheer is fallen down, not slid: the level part of the slide never drops under a walk)
+      this.slideLevel = Math.max(0.25, n.y);
+      this.slideV = Math.min(SLIDE.top, this.slideV + SLIDE.gain * dt);
+    } else this.slideV = Math.max(0, this.slideV - SLIDE.lose * dt);
+    const on = this.slideV > 0;
+    if (on !== was) this.applyMask();
+    if (!on) return;
+    const f = this.slideDir;
+    // the stick cannot push up the slope
+    const up = d.x * f.x + d.z * f.z;
+    if (up < 0) {
+      d.x -= f.x * up;
+      d.z -= f.z * up;
+    }
+    const step = this.slideV * this.slideLevel * dt;
+    if (this.slipT > 0) {
+      // held from below: along the slope, round what holds it (and the stick cannot push back into it)
+      const sx = -f.z * this.slipSide;
+      const sz = f.x * this.slipSide;
+      const back = d.x * sx + d.z * sz;
+      if (back < 0) {
+        d.x -= sx * back;
+        d.z -= sz * back;
+      }
+      d.x += sx * step;
+      d.z += sz * step;
+    } else {
+      d.x += f.x * step;
+      d.z += f.z * step;
+    }
+  }
+
+  /**
+   * The step down this frame. A sliding body on the ground is carried by its slide and kept down by the
+   * controller's snap: pressed down as well, it is driven into whatever stands below it on the slope and held there.
+   */
+  private drop(dt: number): number {
+    return this.slideV > 0 && this.body.grounded && this.vy < 0 ? 0 : this.vy * dt;
+  }
+
+  /** After the move: a slide that went nowhere is held by something below it, and slips round it. `moved` is the step the body made. */
+  private slid(dt: number, moved: THREE.Vector3): void {
+    if (this.slideV <= 0 || !this.body.steep) {
+      this.slideHeld = 0;
+      this.slipT = 0;
+      this.slipShut = 0;
+      return;
+    }
+    const went = moved.length() >= this.slideV * this.slideLevel * dt * 0.3;
+    if (this.slipT > 0) {
+      this.slipT -= dt;
+      if (went) {
+        this.slideHeld = 0;
+        this.slipShut = 0;
+      } else if ((this.slideHeld += dt) >= SLIP.held) {
+        this.slideHeld = 0;
+        if (++this.slipShut < 2) {
+          // that side is shut too: the other
+          this.slipSide = -this.slipSide;
+          this.slipT = SLIP.slip;
+        } else {
+          // both are: the trunk below parts
+          this.slipShut = 0;
+          this.slipT = 0;
+          this.partT = SLIP.part;
+          this.applyMask();
+        }
+      }
+      if (this.slipT <= 0) this.slideHeld = 0;
+    } else if (went) this.slideHeld = 0;
+    else if ((this.slideHeld += dt) >= SLIP.held) {
+      this.slideHeld = 0;
+      this.slipT = SLIP.slip;
+    }
+  }
+
+  /**
+   * The horse looks ahead by his length (V2-BUILD 7.11) along the step `d` he is asked for, and holds, as he does at
+   * a brink, at what he would only push against: ground rising ahead that he cannot stand on, and, with his width
+   * swept from his middle to a nose past where he can stop, a wall square on or a gap he does not fit. What he can
+   * turn along (a wall met aslant, a rock with room beside it) he is left to slide past. True when he holds.
+   */
+  private lookAhead(dt: number, d: THREE.Vector3): boolean {
+    const steed = this.steed!;
+    const ph = this.physics;
+    const p = this.pos;
+    const push = Math.hypot(d.x, d.z);
+    const fx = d.x / push;
+    const fz = d.z / push;
+    // the room he needs to lose his pace
+    const stop = Math.abs(steed.speed) / LOOK.check + push;
+    let room = Infinity;
+    // a rise he cannot stand on, under his chest
+    const a = LOOK.rise + stop;
+    const g = ph.raycast(p.x + fx * a, p.y + 2.5, p.z + fz * a, 0, -1, 0, 4, GROUP.TERRAIN);
+    if (g && g.ny < STEEP_Y && g.y > p.y + 0.2) room = 0;
+    else {
+      // his width, from his middle to his nose and the room to stop in
+      const y = p.y + LOOK.up + LOOK.r;
+      const reach = NOSE + stop;
+      const t = ph.ballCast(p.x, y, p.z, fx, 0, fz, LOOK.r, reach, LOOK_MASK, _n);
+      if (t < reach && Math.abs(_n.y) < LOOK.floor) {
+        const nl = Math.hypot(_n.x, _n.z);
+        const nx = _n.x / nl;
+        const nz = _n.z / nl;
+        const square = -(fx * nx + fz * nz);
+        let shut = true;
+        if (square < LOOK.square) {
+          // met aslant: is there room to turn along it?
+          let sx = fx + nx * square;
+          let sz = fz + nz * square;
+          const sl = Math.hypot(sx, sz) || 1;
+          sx /= sl;
+          sz /= sl;
+          shut = ph.sphereCast(p.x + fx * t + nx * 0.02, y, p.z + fz * t + nz * 0.02, sx, 0, sz, LOOK.r, LOOK.round, LOOK_MASK) < LOOK.round;
+        }
+        if (shut) room = Math.max(0, t - NOSE);
+      }
+    }
+    if (room > stop) return false;
+    // he checks: the pace he keeps is the pace he can still lose in the room he has, and none when he has none
+    const cap = room * LOOK.check;
+    if (Math.abs(steed.speed) > cap) steed.speed = Math.sign(steed.speed) * cap;
+    const k = Math.min(1, (cap * dt) / push);
+    d.x *= k;
+    d.z *= k;
+    return true;
+  }
+
+  /**
+   * His length turns with him: where his chest or his croup has swung into a wall, a rock or a rail, his middle is
+   * pushed off it (through the controller, so never into something else).
+   */
+  private longShape(dt: number): void {
+    if (this.room !== '') return;
+    const steed = this.steed!;
+    const ph = this.physics;
+    const p = this.pos;
+    const fx = Math.sin(steed.yaw) * LONG.half;
+    const fz = Math.cos(steed.yaw) * LONG.half;
+    let px = 0;
+    let pz = 0;
+    for (const end of [1, -1]) {
+      if (ph.ballPush(p.x + fx * end, p.y + LONG.up, p.z + fz * end, LONG.r, LOOK_MASK, _n) <= 0) continue;
+      px += _n.x;
+      pz += _n.z;
+    }
+    const l = Math.hypot(px, pz);
+    if (l < 1e-3) return;
+    const k = Math.min(1, (LOOK.push * dt) / l);
+    this.body.move(px * k, 0, pz * k);
+  }
+
+  private endSlide(): void {
+    this.slideHeld = 0;
+    this.slipT = 0;
+    this.slipShut = 0;
+    if (this.slideV <= 0 && this.partT <= 0) return;
+    this.slideV = 0;
+    this.partT = 0;
+    this.applyMask();
   }
 }
