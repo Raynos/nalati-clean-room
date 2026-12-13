@@ -165,7 +165,12 @@ export const MAIN_QUESTS: QuestDef[] = [
       {
         text: 'Carry the elder\'s knot to the eagle hunter\'s hut: ride hard', objectives: [{ type: 'activity', activity: 'courier_lotus', text: 'Knot delivered' }],
         marker: 'eagle_hut',
-        outro: [{ who: 'player', text: 'Hoofbeats behind me. Riders in red, coming up the valley fast. They followed me from the crossroads.' }],
+        // his first (order 6.2; play/firsts.ts): on the ride up the valley he takes the stream and the steep path
+        setOnDone: ['first:water'],
+        outro: [
+          { who: 'player', text: 'He checked at the stream and went in, and checked once on the steep path, and not again. He takes water now.' },
+          { who: 'player', text: 'Hoofbeats behind me. Riders in red, coming up the valley fast. They followed me from the crossroads.' },
+        ],
       },
       {
         text: 'Ride down the raiders at the mouth of Snow Lotus Valley',

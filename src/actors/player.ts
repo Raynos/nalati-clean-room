@@ -292,6 +292,14 @@ export class Player {
   private env: PlayerEnv;
   /** Depth of water at the feet, metres. */
   wade = 0;
+  /**
+   * Green at water and the steep path (the game sets it until chapter 5's first, play/firsts.ts; null once learned):
+   * in water deeper than `water` m, or on ground steeper than `grade` over the run, he picks his way at a walk.
+   */
+  green: { water: number; grade: number } | null = null;
+  /** The ground's rise over the run he last covered in the saddle (+ up), and where that run began. */
+  grade = 0;
+  private gradeAt = { x: 0, y: 0, z: 0 };
 
   constructor(engine: Engine, physics: Physics, look: string, env: PlayerEnv) {
     this.physics = physics;
@@ -1071,6 +1079,16 @@ export class Player {
       steed.holding = false;
       steed.burstT = 0;
     } else top *= wadeShare(this.wade, true);
+    // green at water and the steep path until chapter 5's first (order 6.2): he picks his way through at a walk
+    const run = Math.hypot(this.pos.x - this.gradeAt.x, this.pos.z - this.gradeAt.z);
+    if (run > 1.5 || run < 1e-6) {
+      if (run > 1.5 && run < 6 && this.body.grounded) this.grade = (this.pos.y - this.gradeAt.y) / run;
+      this.gradeAt.x = this.pos.x;
+      this.gradeAt.y = this.pos.y;
+      this.gradeAt.z = this.pos.z;
+    }
+    const green = this.green;
+    if (green && !swim && (this.wade > green.water || Math.abs(this.grade) > green.grade)) top = Math.min(top, GAITS.walk);
     const d = steed.drive(dt, throttle, want, top, _m, surge ? BURST.gather : 0, steed.holding && steed.windWait > 0 ? BURST.settle : 0);
     // he jumps what is asked of him, and by himself what is under a metre and lined up for him (V2-BUILD 7.2)
     if (live && !swim && (input.hit('jump') || this.jumpAhead(d)) && steed.jump()) this.onJump?.();

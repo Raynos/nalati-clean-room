@@ -62,6 +62,7 @@ import { RidingViews } from './ridingviews.ts';
 import { Birds, EAGLE, Eagle, Happenings, Weather, Wildlife } from './skylife.ts';
 import { Calls, SIGN_RANGE } from './calls.ts';
 import { Mares } from './mares.ts';
+import { GREEN, learned } from './firsts.ts';
 import { MaresView } from './mares-view.ts';
 import { wakeAt } from './falling.ts';
 import { SkyViews } from './skyviews.ts';
@@ -1787,6 +1788,8 @@ export class Game {
         steed.body.attend = st.looking && !player.bronc ? at : null;
       }
     }
+    // green at water and the steep path until chapter 5's first (order 6.2, firsts.ts)
+    player.green = learned(this.logic, 'water') ? null : GREEN;
     player.update(dt, input, rig);
     // ---- never stuck: buried, wedged, in a crease, out of or under the world (docs/SAVES.md); deep water is swum (7.17)
     if (player.alive && !player.frozen && !player.bronc && !this.frozen && !this.fading && !director.dialogue && this.front.open === '' && dt > 0) {

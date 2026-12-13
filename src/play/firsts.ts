@@ -1,0 +1,49 @@
+// His firsts (V2-PLAN 3, "What he learns"): no bond meter and no horse levels; he changes at seven firsts, each in a
+// chapter, and each changes how he behaves for good. Each is a flag (`first:<id>`), set by its chapter's step, so it
+// is in the save as every flag is. The journal says them in a herder's words. Pure: the tests run it under node.
+//
+// Chapter 5's first (order 6.2): he takes water and the steep path. Until then he is green at both: in water over
+// half his knee, or on ground steeper than GREEN.grade, he picks his way at a walk however he is asked. On the Lotus
+// Ride, up the valley and through its stream, he learns it (mq_courier's ride sets first:water), and after that he
+// takes both at the pace he is asked for.
+
+import type { Logic } from '../game/logic.ts';
+
+export interface First {
+  id: string;
+  /** the chapter's quest that gives it */
+  quest: string;
+  /** the step of that quest whose end sets it */
+  step: number;
+  /** the journal's words */
+  words: string;
+}
+
+export const FIRSTS: readonly First[] = [
+  { id: 'whistle', quest: 'mq_horse', step: 4, words: 'He comes to the whistle now.' },
+  { id: 'reins', quest: 'mq_bow', step: 2, words: 'He holds his line with the reins dropped.' },
+  { id: 'water', quest: 'mq_courier', step: 1, words: 'He takes water now, and the steep path.' },
+];
+
+/** Whether he has learned a first: its flag, or (a save from before the flag) his chapter past that step. */
+export function learned(L: Logic, id: string): boolean {
+  if (L.hasFlag('first:' + id)) return true;
+  const f = FIRSTS.find((x) => x.id === id);
+  if (!f) return false;
+  if (L.completions(f.quest) > 0) return true;
+  const p = L.progress(f.quest);
+  return !!p && !p.done && p.step > f.step;
+}
+
+/** Green at water and the steep path (before chapter 5's first). */
+export const GREEN = {
+  /** water deeper than this, m (half the knee of RIDE_WATER), he picks his way through */
+  water: 0.25,
+  /** ground rising or falling more than this over the run (about 17 degrees) he picks his way over */
+  grade: 0.3,
+};
+
+/** Whether a green horse picks his way here, at a walk: water over GREEN.water, or ground steeper than GREEN.grade. */
+export function picksHisWay(green: boolean, wade: number, grade: number): boolean {
+  return green && (wade > GREEN.water || Math.abs(grade) > GREEN.grade);
+}
