@@ -1425,3 +1425,8 @@ line once written. Approaches are named here before their first try.
   its shade value, far fir belts kept to their spurs with lower
   teeth. Stones (S4): the big stone on the bar's crest under the
   rail, cobbles fewer, the shallows a waterline.
+- 2026-12-13 · people · The player's rider may use up to 28,000
+  triangles at LOD 0 (he is always close; the rider clean room needs
+  about 27,600 for a face and coat that hold at 0.8 m). LOD 1 and every
+  other person stay under 14,000. tests/bodies.test.ts takes the rider's
+  cap when his build is ported.
