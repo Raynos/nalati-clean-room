@@ -3859,3 +3859,19 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
   - Not done: flowers are still one flat head on a stalk (no spikes or
     umbels); no moss on the meadow's boulders beyond the rocks' own; no
     ferns outside the woods; the far ground is unchanged.
+
+- 2026-12-13, order 8.1 (chapter 13, What Was Taken; endgame lane): ch13_gold is a main chapter between mq_storm
+  and mq_barrow (CHAIN_INSERTS; quests.ts INSERTED). Beats in src/play/gold.ts, staged by src/play/endgame-job.ts;
+  bot: tests/chapter13.test.ts.
+  - No giver: taken up as chapter 12 ends. Level 12 (between 11 and 13); order 8.8 sets the final 16.
+  - mq_storm's last line no longer sends you to the barrow; it sends you for the gold.
+  - The parley's words are built from the save: the move down's blob `move` (phase done, `mares`). With no move
+    in the save all eight of the camp's mares count as come down. The four offered are not taken out of the
+    camp's herd (nothing reads a herd count yet).
+  - The hour is set to dusk as the carry begins (the parley "went on until the sun was low"), so no wait.
+  - The door: the first wave comes only once he is on foot within 16 m; each wave is let in by a flag when the
+    last is dead. Karabas strikes the nearest of them within 3.5 m every 1.8 s for a third of its strength.
+  - The riders in red ride with the valley: flag red:valley. The mound robbers (raider_robber) stop then. The
+    generic road raiders (barymta) stay; they are not the riders in red.
+  - Not done: the lights on the ridge are a banner; Karabas has no walk or fight clip on foot (the cast's person
+    is placed); the gold on the saddles and Sarybai laying it down are not drawn (notes-for-fable).
