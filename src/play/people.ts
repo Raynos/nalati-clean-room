@@ -19,6 +19,7 @@ import type { Interactable } from './director-types.ts';
 import type { TagInfo } from '../ui/floaters.ts';
 import { damp, wrapAngle } from '../core/math.ts';
 import { WALK, personAt, walkTo, type OpenFn, type PersonNow, type Way } from './people-days.ts';
+import { CAMP_POIS, type SiteId, currentSite, onSite } from '../game/site.ts';
 
 /** A person walks to a place their day did not take them (a storm, the story) a little faster than a walk. */
 const HURRY = WALK * 1.6;
@@ -57,6 +58,8 @@ interface Person {
   inside: boolean;
   /** the story waits on them: they keep to their post, awake */
   wanted: boolean;
+  /** one of the camp's own, by the camp POI they keep to ('' for none): their day is lived where the camp stands now (order 6.4) */
+  camp: string;
 }
 
 /** Whose built body each wears (public/bodies/<name>.glb), by the id in src/game/data/npcs.ts. */
@@ -80,6 +83,8 @@ export class People {
   /** Filled each update for the floaters. */
   readonly tags: TagInfo[] = [];
   private logic: Logic;
+  /** where the camp stands (order 6.4) */
+  private site: SiteId = 'river';
   private director: Director;
   private markT = 0;
   private tagPool: TagInfo[] = [];
@@ -104,7 +109,7 @@ export class People {
       anim.s.loop = habit;
       this.list.push({
         id: def.id, name: def.name, title: def.title, human, anim, x: it.x, y: it.y, z: it.z, home: it.yaw, yaw: it.yaw, mark: '', top: 1.95 * (human.look.height ?? 1), habit, shown: true, body: null, asked: false,
-        post: { x: it.x, z: it.z, yaw: it.yaw }, it, now: { x: it.x, z: it.z, yaw: it.yaw, doing: 'work', habit, speed: 0, seen: true }, way: null, wayD: 0, inside: false, wanted: false,
+        post: { x: it.x, z: it.z, yaw: it.yaw }, it, now: { x: it.x, z: it.z, yaw: it.yaw, doing: 'work', habit, speed: 0, seen: true }, way: null, wayD: 0, inside: false, wanted: false, camp: CAMP_POIS.has(def.poi) ? def.poi : '',
       });
     }
   }
@@ -173,6 +178,12 @@ export class People {
       n.speed = 0;
       n.seen = true;
     } else personAt(p.id, hour, this.stormAt(p.post.x, p.post.z), n);
+    // the camp's people live their day where the camp stands now: the river camp's day, laid round the current site
+    if (!mine && p.camp && this.site !== 'river') {
+      const q = onSite(this.site, n.x, n.z, p.camp);
+      n.x = q.x;
+      n.z = q.z;
+    }
     const gap = Math.hypot(n.x - p.x, n.z - p.z);
     let walking = 0;
     if (gap > SNAP || (gap < 2.5 && !p.way)) {
@@ -260,6 +271,7 @@ export class People {
 
   /** `hour`: the sky's (people-days.ts: their days); none (-1), each stands at their post as V1 stood them. */
   update(dt: number, px: number, py: number, pz: number, cam: THREE.Vector3, hour = -1): void {
+    this.site = currentSite(this.logic);
     this.markT -= dt;
     if (this.markT <= 0) {
       this.markT = 0.7;

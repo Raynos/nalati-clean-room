@@ -67,6 +67,7 @@ import { Calls, SIGN_RANGE } from './calls.ts';
 import { Mares } from './mares.ts';
 import { GREEN, learned } from './firsts.ts';
 import { EagleGuide, guides, showsArrow } from './eagle-guide.ts';
+import { campPoi, currentSite } from '../game/site.ts';
 import { MaresView } from './mares-view.ts';
 import { wakeAt } from './falling.ts';
 import { SkyViews } from './skyviews.ts';
@@ -1049,7 +1050,8 @@ export class Game {
   /** Where a quest marker id (a place or a spawn group) is in the world. */
   private markerPos(id: string): { x: number; z: number } | null {
     const p = POIS.find((q) => q.id === id);
-    if (p) return p;
+    // a mark that points at the camp points where the camp stands now (order 6.4)
+    if (p) return campPoi(currentSite(this.logic), p) ?? p;
     const g = this.logic.data.spawns.find((q) => q.id === id);
     if (!g) return null;
     if (g.poi) return POIS.find((q) => q.id === g.poi) ?? null;
@@ -1311,7 +1313,7 @@ export class Game {
 
   /** The designed respawn on the surface: the camp fire once the rider has arrived, the road in before that. */
   private homeSpot(): { x: number; z: number } {
-    return this.logic.completions('mq_arrival') > 0 ? campWake() : getPoi('start');
+    return this.logic.completions('mq_arrival') > 0 ? campWake(currentSite(this.logic)) : getPoi('start');
   }
 
   /** Put a stuck rider down where the unstuck facility says, on foot, his horse beside him. */
@@ -2126,7 +2128,7 @@ export class Game {
         const near = (p: { x: number; z: number }): number => Math.hypot(p.x - player.pos.x, p.z - player.pos.z);
         // on the surface he wakes at the nearest fire, the camp's or a herders', his horse beside him (order 5.12)
         const wake = this.logic.completions('mq_arrival') > 0
-          ? wakeAt(player.pos.x, player.pos.z, campWake(), road, true)
+          ? wakeAt(player.pos.x, player.pos.z, campWake(currentSite(this.logic)), road, true)
           : near(camp) < near(road) + 60 ? { ...campWake(), name: 'the fire' } : { x: road.x, z: road.z, name: 'the road in' };
         const home = deep ? SURFACE_OUT : wake;
         combat.enc.clear();

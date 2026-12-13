@@ -8,6 +8,7 @@ import { CHASM } from './dungeon-plan.ts';
 import { GROUP } from '../core/physics.ts';
 import { NoProgressWatch } from '../core/unstuck.ts';
 import { HALF, getPoi } from '../world/layout.ts';
+import { type SiteId, onSite } from '../game/site.ts';
 
 // (V1's rescue from deep water is gone: deeper than the chest, rider and horse swim, V2-BUILD 7.17)
 export type StuckKind = 'nan' | 'bounds' | 'fell' | 'buried' | 'wedged' | 'crease' | 'trapped';
@@ -232,10 +233,13 @@ export class Unstuck {
   }
 }
 
-/** Where a rider wakes by the camp fire (beside it, not in it): the death respawn and the designed home. */
-export function campWake(): { x: number; z: number } {
+/**
+ * Where a rider wakes by the camp fire (beside it, not in it): the death respawn and the designed home. At the camp's
+ * current site (order 6.4); the river camp when none is given.
+ */
+export function campWake(site: SiteId = 'river'): { x: number; z: number } {
   const camp = getPoi('camp');
-  return { x: camp.x - 4, z: camp.z + 5 };
+  return onSite(site, camp.x - 4, camp.z + 5, 'campfire');
 }
 
 /**
