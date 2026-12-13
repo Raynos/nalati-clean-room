@@ -238,3 +238,49 @@ line once written. Approaches are named here before their first try.
   without) and alone, after every other lane (`alone` in gate.mjs): beside the
   stuck scan V1's title read 4.9 s, alone 3.0-3.7 s. So the title is not V1's
   red; uncompressed (tools/media/serve.mjs) it reads 7.1-7.7 s.
+- 2026-12-12 · 2.7 · The horse's body, first half. Both routes build
+  the same horse on one skeleton (`tools/horse/skeleton.json`, 45
+  bones as 7.2 lists them, the 45th a rib bone for his breath), a
+  Kazakh horse of 1.44 m at the withers, and each ends as a GLB of
+  one layout written by `tools/horse/pack.mjs`, so the game loads
+  either by one loader and the file does not say which route made it.
+- 2026-12-12 · 2.7 · Blender route, approach 1: his masses laid in as
+  solids by script (ribcage, shoulder, haunch, neck, jowl, each leg's
+  muscles and joints), joined by a voxel remesh, smoothed, cut to the
+  triangle count, weighted by Blender's bone heat; hooves, eyes, ears,
+  mane and tail are separate crisp shells.
+- 2026-12-12 · 2.7 · Code route, approach 1: lofted rings in three.js
+  geometry (`tools/horse/code/`): one loft from croup to muzzle, a
+  loft a leg whose top spreads into the shoulder or the haunch and
+  lies on the trunk, weights worked out from the rings.
+- 2026-12-12 · 2.7 · The body takes the gait model's pose as the
+  model's footfalls: where each sole is, down or up, and how the hoof
+  is turned, with the trunk's bounce, pitch, flex and nod. Each leg
+  reaches that by its own joints: the shoulder blade turns and glides
+  on the ribs (the hip bone on the croup), the heel leaves the ground
+  late in the stance, and no bone lengthens. The gait model is given
+  a rig made from the new body's joints.
+- 2026-12-12 · 2.7 · Vertex colour is not a colour: red is coat,
+  green the points, blue white, alpha the kind (coat, long hair,
+  horn, eye, leather, cloth), so one body takes any coat. The boards
+  are shot in V1's bay.
+- 2026-12-12 · 2.7 · The two candidates are named A and B. The letters
+  were dealt at random by `tools/horse/make.mjs --key <file>`; the key
+  is outside the repo and nothing in it, or in a candidate's folder,
+  file or commit, says which route made which. `?horse=a` or `b` wears
+  one (`Steed.wearBody`); without it the game is as it was.
+- 2026-12-12 · 2.7 · A hoof just off the ground (under 10 cm) may
+  still be rolled over its toe to reach where the model has it, as a
+  planted one may: at toe-off the model's foot is behind the leg's
+  reach for a few frames, and a real hoof is on its toe then.
+- 2026-12-12 · 2.7 · The turntable takes `--variant` (a candidate's
+  letter) and `--session`; a body's setup may be awaited. The body
+  file `horse-body` seats a stand-in rider on the candidate (the
+  player stands at the lens), dressed as the player, in the game's
+  riding pose.
+- 2026-12-12 · 2.7 · `tests/horse-body.test.ts` holds each candidate
+  to the shared skeleton, to 14,000 triangles, and to the walk: every
+  leg reaches its footfall and a planted sole stays within 45 mm of
+  it (the roll onto the toe moves the sole's middle that much). The
+  canter and gallop are not held yet: there the legs fall short by
+  up to 16 cm, which is the second half's work.
