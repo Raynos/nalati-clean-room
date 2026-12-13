@@ -31,6 +31,8 @@ import {
 import {
   BOARD, BUTTS, BUTT_Y, CAMPFIRE, LANE_MARKS, MARKS, NPC_SPOTS, PICKUPS, PICKUP_QUEST, PICKUP_TEXT, RIBBON_POLE, VISTAS,
 } from './placements.ts';
+import { CAMP_POIS, type SiteId, currentSite, onSite } from '../game/site.ts';
+import { FINDS_LOW_SUN, FINDS_SADDLE, lowSun } from '../game/data/finds.ts';
 
 const PHASES: TimePhase[] = ['dawn', 'day', 'dusk', 'night'];
 const PHASE_TEXT: Record<TimePhase, string> = { dawn: 'Rest until dawn', day: 'Rest until midday', dusk: 'Rest until dusk', night: 'Rest until nightfall' };
@@ -61,6 +63,10 @@ export class Director {
   shop: ShopView | null = null;
   /** The bounty board is open; the UI lists logic.bountyBoard() and calls logic.accept. */
   board = false;
+  /** Where the camp stands now (order 6.4): its fire, board, pole and people are there. */
+  site: SiteId = 'river';
+  /** The camp's own interactables, at the river camp: moved round the current site. */
+  private readonly riverAt = new Map<string, { x: number; z: number; a: string }>();
   /** Name of where the player is (smallest POI around them, or the barrow room). */
   place = '';
   /** Every interactable in the zone and the barrow. Stable. */
@@ -83,6 +89,8 @@ export class Director {
   private readonly byId = new Map<string, Interactable>();
   private readonly talkText = new Map<string, string>();
   private readonly pickupById = new Map<string, PickupState>();
+  /** finds seen only from the saddle, or only in the low sun (order 5.9): shown again each frame */
+  private readonly gated: PickupState[] = [];
   private readonly inside: boolean[] = POIS.map(() => false);
   private readonly promptObj: Prompt = { id: '', icon: 'talk', text: '' };
   private readonly view: DialogueView = {
@@ -153,11 +161,13 @@ export class Director {
         s = { npc: n.id, x, z, yaw: Math.atan2(p.x - x, p.z - z) };
       }
       this.add({ id: n.id, kind: 'npc', x: s.x, z: s.z, radius: 2.6, room: null, yaw: s.yaw, foot: false, ref: n.id });
+      if (CAMP_POIS.has(n.poi)) this.riverAt.set(n.id, { x: s.x, z: s.z, a: n.poi });
       this.talkText.set(n.id, `Talk to ${n.name}`);
     }
     this.add({ id: 'campfire', kind: 'rest', x: CAMPFIRE.x, z: CAMPFIRE.z, radius: 2.8, room: null, yaw: 0, foot: true, ref: 'campfire' });
     this.add({ id: 'bounty_board', kind: 'board', x: BOARD.x, z: BOARD.z, radius: 2.4, room: null, yaw: BOARD.yaw, foot: true, ref: 'bounty_board' });
     this.add({ id: 'ribbon_pole', kind: 'pole', x: RIBBON_POLE.x, z: RIBBON_POLE.z, radius: 2.4, room: null, yaw: 0, foot: true, ref: 'ribbon_pole' });
+    for (const id of ['campfire', 'bounty_board', 'ribbon_pole']) this.riverAt.set(id, { x: this.byId.get(id)!.x, z: this.byId.get(id)!.z, a: id });
     this.add({ id: 'barrow_door', kind: 'door', x: BARROW_DOOR.x, z: BARROW_DOOR.z, radius: 3, room: null, yaw: BARROW_DOOR.yaw, foot: true, ref: 'barrow_door' });
     this.add({ id: 'gold_door', kind: 'door', x: GOLD_DOOR.x, y: GOLD_DOOR.y, z: GOLD_DOOR.z - 0.8, radius: 3, room: 'guardian_vault', yaw: GOLD_DOOR.yaw, foot: true, ref: 'gold_door' });
     this.add({ id: 'barrow_exit', kind: 'exit', x: EXIT_AT.x, y: floorAt(EXIT_AT.x, EXIT_AT.z, 'antechamber'), z: EXIT_AT.z, radius: 2.4, room: 'antechamber', yaw: 0, foot: true, ref: 'barrow_exit' });
@@ -166,10 +176,25 @@ export class Director {
       const ps: PickupState = { ...p, y: this.ground(p.x, p.z), taken: false, shown: false };
       this.pickups.push(ps);
       this.pickupById.set(p.id, ps);
+      if (FINDS_SADDLE.has(p.id) || FINDS_LOW_SUN.has(p.id)) this.gated.push(ps);
       this.add({ id: p.id, kind: 'pickup', x: p.x, y: ps.y, z: p.z, radius: 1.8, room: null, yaw: 0, foot: true, ref: p.kind });
     }
     for (const b of BUTTS) this.targets.push({ x: b.x, y: this.ground(b.x, b.z) + BUTT_Y, z: b.z, yaw: b.yaw, r: b.r });
     for (const b of LANE_MARKS) this.targets.push({ x: b.x, y: this.ground(b.x, b.z) + BUTT_Y, z: b.z, yaw: b.yaw, r: b.r, lane: true });
+  }
+
+  /** Stand the camp at this site (order 6.4): the fire, the board, the pole and the camp's people. */
+  setSite(site: SiteId): void {
+    if (site === this.site) return;
+    this.site = site;
+    for (const [id, at] of this.riverAt) {
+      const it = this.byId.get(id);
+      if (!it) continue;
+      const p = onSite(site, at.x, at.z, at.a);
+      it.x = p.x;
+      it.z = p.z;
+      it.y = this.ground(p.x, p.z);
+    }
   }
 
   /** Recompute which pickups are taken / offered (called on quest and pickup events; cheap). */
@@ -177,8 +202,15 @@ export class Director {
     const L = this.logic;
     for (const p of this.pickups) {
       p.taken = L.pickedUp(p.id);
-      p.shown = !p.taken && this.wanted(p.kind);
+      p.shown = !p.taken && this.wanted(p.kind) && this.visible(p);
     }
+  }
+
+  /** A find seen only from the saddle is hidden from a rider on foot; one cut for the low sun is read only in it. */
+  private visible(p: PickupState): boolean {
+    if (FINDS_SADDLE.has(p.id) && !this.player.mounted) return false;
+    if (FINDS_LOW_SUN.has(p.id) && !lowSun(this.player.hour ?? 12)) return false;
+    return true;
   }
 
   private wanted(kind: string): boolean {
@@ -229,6 +261,7 @@ export class Director {
   // ---------------------------------------------------------------- the frame
 
   update(dt: number, player: DirectorPlayer): void {
+    this.setSite(currentSite(this.logic));
     const P = this.player;
     P.x = player.x;
     P.y = player.y;
@@ -237,6 +270,8 @@ export class Director {
     P.mounted = player.mounted;
     P.room = player.room ? player.room : null;
     P.alive = player.alive;
+    P.hour = player.hour;
+    for (const g of this.gated) g.shown = !g.taken && this.wanted(g.kind) && this.visible(g);
     this.underground = P.room !== null;
 
     if (!P.alive) {

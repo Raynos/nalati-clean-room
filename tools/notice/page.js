@@ -57,6 +57,10 @@
     lamb: { cls: 'find', range: 40, h: 0.7 },
     feather: { cls: 'find', range: 25, h: 0.4 },
     snow_lotus: { cls: 'find', range: 25, h: 0.4 },
+    // order 5.9's two new kinds: a thing for the yurt's wall (a bridle, a pot, a horn cup in the grass), and a tune:
+    // a herder's flute heard from a stone he sits on, picked out as far as he is
+    wall: { cls: 'find', range: 50, h: 0.6 },
+    tune: { cls: 'find', range: 80, h: 1.5 },
     vista: { cls: 'view', range: 220, h: 4 },
     sight: { cls: 'view', range: 250, h: 4 },
     person: { cls: 'creature', range: 80, h: 1.75 },

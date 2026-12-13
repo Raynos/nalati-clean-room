@@ -9,7 +9,7 @@
 export interface Pickup {
   /** Unique id, passed to Logic as the 'world:pickup' id. */
   id: string;
-  /** Pickup kind counted by quests: lamb, ribbon, petroglyph, cache, snow_lotus, feather. */
+  /** Pickup kind counted by quests: lamb, ribbon, petroglyph, cache, snow_lotus, feather; and wall, tune (5.9). */
   kind: string;
   x: number;
   z: number;
@@ -24,6 +24,9 @@ export const PICKUP_QUEST: Record<string, string | undefined> = {
   snow_lotus: 'sq_lotus',
   feather: undefined,
   cache: undefined,
+  // order 5.9's two new kinds are open to everyone, as caches are
+  wall: undefined,
+  tune: undefined,
 };
 
 export const PICKUP_TEXT: Record<string, { icon: 'hand' | 'pick' | 'eye'; text: string }> = {
@@ -33,6 +36,8 @@ export const PICKUP_TEXT: Record<string, { icon: 'hand' | 'pick' | 'eye'; text: 
   cache: { icon: 'hand', text: 'Search the raider hoard' },
   snow_lotus: { icon: 'pick', text: 'Gather snow lotus' },
   feather: { icon: 'pick', text: 'Take the eagle feather' },
+  wall: { icon: 'pick', text: 'Take it for your wall' },
+  tune: { icon: 'eye', text: 'Listen to the tune' },
 };
 
 const list = (kind: string, pts: Array<[number, number]>): Pickup[] =>
@@ -55,6 +60,11 @@ export const PICKUPS: Pickup[] = [
   ...list('snow_lotus', [[-133, -165], [-142, -168], [-160, -160], [-176, -161], [-199, -183], [-150, -200], [-130, -179], [-167, -205]]),
   // moulted flight feathers on the high rocks (need 5)
   ...list('feather', [[-96, -204], [-119, -189], [230, -82], [116, -87], [-226, -85], [-214, -155]]),
+  // order 5.9's new kinds, placed where a ride along a road went longest with nothing to notice (tools/notice/roads.mjs):
+  // things for the wall of your yurt, a few metres off the road in the grass (a bridle, a pot, a horn cup) ...
+  ...list('wall', [[14, -40], [-18, -100], [-60, -9], [-170, 8], [70, 8], [170, 6], [-60, 80], [120, 60]]),
+  // ... and tunes: a herder on a stone with a flute, at the far ends of the roads and up the climbs
+  ...list('tune', [[10, -200], [-232, 6], [232, 8], [90, -90], [-104, -126], [199, -51], [172, -150]]),
 ];
 
 // ------------------------------------------------------------ vistas

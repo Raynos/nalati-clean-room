@@ -28,6 +28,8 @@ export interface DirectorPlayer {
   /** Barrow room id (see dungeon-plan roomAt), null or '' on the surface. */
   room: string | null;
   alive: boolean;
+  /** The sky's hour (0..24): some finds are readable only in the low sun (order 5.9). Optional. */
+  hour?: number;
 }
 
 export type InteractKind =

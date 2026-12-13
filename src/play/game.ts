@@ -56,10 +56,13 @@ import { Twins, type TwinKind } from '../ui/twins.ts';
 import { stanceFor } from '../game/data/stances.ts';
 import { waymark } from './waymark.ts';
 import { Barrow } from '../world/barrow.ts';
-import { Riding, STALLIONS, snatchLamb } from './riding.ts';
+import { Riding, STALLIONS } from './riding.ts';
+import { FindSense, eagleMarks, snatchFind } from './finds.ts';
+import { FIND_KINDS } from '../game/data/finds.ts';
+import { PICKUPS } from './placements.ts';
 import { VISTA_LOOK, VISTA_SHOT, vistaShot, vistaSide } from './vista.ts';
 import { RidingViews } from './ridingviews.ts';
-import { Birds, EAGLE, Eagle, Happenings, Weather, Wildlife } from './skylife.ts';
+import { Birds, EAGLE, Eagle, Happenings, WAKING_STONES, Weather, Wildlife } from './skylife.ts';
 import { Calls, SIGN_RANGE } from './calls.ts';
 import { Mares } from './mares.ts';
 import { GREEN, learned } from './firsts.ts';
@@ -211,6 +214,8 @@ export class Game {
   /** the enemy the rider has picked with "next enemy" (V2-BUILD 7.16), while it is still in the fight */
   private focus: unknown = null;
   private nextFoe = false;
+  /** the horse notices a find as they pass it (order 5.9, finds.ts) */
+  private readonly findSense = new FindSense();
   /** which of the weapon's two moves is on the arc (the badge's tap; V1's two skills stand for the two stances) */
   stance = 0;
   /** the game time of the last whistle (a probe reads it: in the saddle a whistle is heard, and nothing else yet) */
@@ -246,7 +251,7 @@ export class Game {
   private jobLines: ObjectiveLine[] = [{ text: '', have: 0, need: 0, done: false }];
   private talkWith = '';
   private talkCam = { pos: new THREE.Vector3(), look: new THREE.Vector3(), fov: 40, blend: 1 };
-  private dp = { x: 0, y: 0, z: 0, yaw: 0, mounted: false, room: null as string | null, alive: true };
+  private dp = { x: 0, y: 0, z: 0, yaw: 0, mounted: false, room: null as string | null, alive: true, hour: 12 };
 
   private constructor(engine: Engine, world: World, physics: Physics, input: Input, audio: AudioEngine) {
     this.engine = engine;
@@ -394,6 +399,9 @@ export class Game {
       onPickup: (p) => {
         audio.play('quest_tick');
         this.combat.fx.sparkle(p.x, p.y + 0.6, p.z);
+        // the first of a kind says what it means (order 5.9)
+        const f = FIND_KINDS[p.kind];
+        if (f && this.logic.pickupCount(p.kind) === 1) this.hud.banner(f.name, '', f.meaning, false);
       },
       onFall: (respawn, damage) => {
         this.player.hp = Math.max(1, this.player.hp - damage * this.player.maxHp);
@@ -557,7 +565,7 @@ export class Game {
         this.hud.banner('The eagle sees', 'Marked', '', false);
       },
       onReveal: () => audio.play('ui_tap', { vol: 0.5 }),
-    });
+    }, [...WAKING_STONES, ...eagleMarks(PICKUPS)]);
     this.eagle.load(this.logic.getBlob('eagle'));
     this.weather = new Weather(this.logic, this.bus, {
       onBolt: (x, z) => {
@@ -1882,10 +1890,13 @@ export class Game {
     }
     riding.setWolves(this.wolfXZ, nw);
     if (!player.room) riding.update(dt, rd, this.rin);
-    // a lost lamb in the grass is snatched up from the saddle at a canter, by kokpar's snatch (order 5.6)
+    // a lost lamb, a ribbon, a feather or a thing for the wall is snatched up from the saddle at a canter, by
+    // kokpar's snatch (orders 5.6, 5.9); and the horse turns his head to a find he knows as they pass it
     if (!player.room && rd.mounted && !riding.busy) {
-      const lamb = snatchLamb(director.pickups, rd);
-      if (lamb) director.snatch(lamb.id);
+      const got = snatchFind(director.pickups, rd);
+      if (got) director.snatch(got.id);
+      const seen = this.findSense.update(director.pickups, rd);
+      if (seen) this.hud.say(steed.name || 'Your horse', 'turns his head: ' + (FIND_KINDS[seen.kind]?.name ?? 'something').toLowerCase() + ', there.');
     }
     this.rideViews.update(rawDt, player.pos.x, player.pos.z);
     this.maresView.update(rawDt, this.mares);
@@ -1898,6 +1909,7 @@ export class Game {
     this.dp.mounted = player.mounted;
     this.dp.room = player.room || null;
     this.dp.alive = player.alive;
+    this.dp.hour = this.world.sky.hour;
     director.update(dt, this.dp);
     // a conversation frames the speaker over the rider's shoulder
     const dv = director.dialogue;
