@@ -2912,3 +2912,35 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
     three seeds each.
   - Not done: the riders reading the board do not take its jobs. The
     board's screen is the existing one, unchanged.
+- 2026-12-13 · 4.9b · The sound of the opening is one table,
+  src/play/opening-sound.ts, that combat.ts and game.ts play from. For
+  each body (wolf, boar, man) it holds the warning, the cry and the
+  last sound. It also holds the blow on each body, each enemy blow,
+  the foot on each ground (snow added), the camp by the hour, the
+  screens, and what the story tells the player.
+  - The man in red has a voice, made in code with no words: man_grunt
+    as he gathers for a blow (it was the rustle of cloth), man_hurt,
+    and man_fall. All three are in VOICE_IDS, so the voices setting
+    sets them.
+  - A boar's hide takes every cut as the heavy one. A man's coat lays
+    cloth under the cut. A blow on a man's guard is steel on steel
+    (it was a flesh hit).
+  - The camp has its own bed, camp_life: voices too far to make out, a
+    churn and an axe. It plays 0.35 at dawn, 0.7 by day, 0.55 at dusk
+    and 0.12 at night, among the yurts and to 40 m past them. The
+    steppe's birds and crickets stay under it everywhere.
+  - Nothing played a sound for a quest begun after the first, a quest
+    step, a quest done, an item or money gained. StorySound now plays
+    one: a stinger holds the next 1.2 s and a small sound 0.25 s, so a
+    quest's reward is not heard over its stinger.
+  - Proof: tests/opening-sound.test.ts walks 14 enemies, the sabre and
+    the bow, 7 strike kinds read from the minds' files, 7 grounds, 4
+    hours, the screens and the story's events on a real bus. It renders
+    the four new sounds: each peaks under -1 dBFS and the loop has no
+    step at its seam. tools/gate/listen.mjs on the build passes with
+    all 175 heard.
+  - Not done: no score was written for the first act. The opening plays
+    the director's existing states, and the ride is the dombra's beat
+    (2.11, tests/corner-sound.test.ts). No sound is recorded or
+    generated, so nothing needs a credit. Nobody has heard the new
+    voices; Jake can overrule them on the listening page.
