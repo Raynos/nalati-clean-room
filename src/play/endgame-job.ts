@@ -17,7 +17,8 @@ import { MeadowView } from './meadow-view.ts';
 import { saddleBags } from './pack-loads.ts';
 import { RidgeLights } from './ridge-lights.ts';
 import { Sunrise } from './sunrise.ts';
-import { Forty, fortyRiders } from './forty.ts';
+import { Forty, fortyRiders, moundOf } from './forty.ts';
+import { FortyView, type FortyWorld } from './forty-view.ts';
 import { Snow } from './snow.ts';
 import type { AudioEngine } from '../audio/audio.ts';
 import { ActSound } from './act-sound.ts';
@@ -34,6 +35,8 @@ export interface EndgameHost {
   enc: { actors: readonly Actor[]; damage(a: Actor, amount: number, weaponClass: WeaponClass, fromX: number, fromZ: number, force: number): unknown };
   /** the cast, when the game has made it */
   cast(): Cast;
+  /** the particles and the grass, for what is seen at a mound when its gold goes back (order 8.5) */
+  land?: Pick<FortyWorld, 'fx' | 'push' | 'press'>;
 }
 
 export interface EndgameRider { x: number; z: number; speed: number; mounted: boolean }
@@ -136,6 +139,8 @@ export class EndgameJob {
   private readonly meadowView: MeadowView;
   readonly sunrise: Sunrise;
   readonly forty: Forty;
+  private readonly fortyView: FortyView | null = null;
+  private mounted = false;
   readonly snow: Snow;
   /** the jobs' events, heard */
   readonly sound: ActSound;
@@ -198,9 +203,15 @@ export class EndgameJob {
     this.forty = new Forty(host.logic);
     this.forty.onEvent = (e) => {
       this.sound.job('forty', e);
+      // the gold goes into the earth before him, and one of the Forty is seen on the mound, and goes (forty-view.ts)
+      this.fortyView?.begin(moundOf(e.slice(e.indexOf(':') + 1)), { ...this.lastAt, mounted: this.mounted });
       const n = fortyRiders(host.logic);
       host.hud.banner('The Forty', 'The gold is back in its mound', n ? `${n} of the Forty still ride with him` : 'None of the Forty will ride with him', false);
     };
+    if (host.land) {
+      this.fortyView = new FortyView(host.engine, { ground: (x, z) => host.ground(x, z), ...host.land });
+      host.engine.scene.add(this.fortyView.group);
+    }
     // The Leopard and the Snow (order 8.6): the crown of the Snow Crag, its view and its flower
     this.snow = new Snow(host.logic);
     this.snow.onEvent = (e) => {
@@ -244,6 +255,8 @@ export class EndgameJob {
     this.meadowView.update(dt, this.meadow);
     this.sunrise.update(dt, r, this.khan());
     this.forty.update(this.khan());
+    this.mounted = r.mounted;
+    this.fortyView?.update(dt);
     this.snow.update(r);
     this.snowView.update(this.snow.growing);
     const on = this.sunrise.beat === 'ford' || this.sunrise.beat === 'again' || this.sunrise.beat === 'bay';

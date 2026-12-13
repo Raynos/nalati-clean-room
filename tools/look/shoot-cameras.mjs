@@ -347,6 +347,19 @@ const ITEMS = `(() => {
         a.pose = 'down'; a.poseT = 0; a.poseDur = 1.8;
         await M.secs(t.blow.after || 0.2);
       }
+      // (stage.forty: a hoard's gold put back in the mound the rider stands at, 8.5, and the frame taken
+      // stage.forty.after seconds into what is seen there: every hoard is read as found)
+      if (st.forty) {
+        const L = A.g.logic, E = A.g.endgame, p = A.g.player.pos, V = E.fortyView;
+        L.pickedUp = () => true;
+        // (a take before this one may have put this mound's gold back already)
+        if (!L.__forty) { const hf = L.hasFlag.bind(L); L.hasFlag = (f) => (String(f).startsWith('forty:') ? false : hf(f)); L.__forty = true; }
+        if (V && !V.made) { V.make(); for (let i = 0; i < 40 && !V.figure; i++) await M.secs(0.1); }
+        E.mounted = !!A.g.player.mounted;
+        E.lastAt = { x: p.x, z: p.z };
+        E.forty.press({ x: p.x, z: p.z });
+        await M.secs(st.forty.after || 1);
+      }
     },
     each(M, A) { hide(A, t.stage && t.stage.show); },
   }));

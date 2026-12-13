@@ -738,7 +738,7 @@ export class Game {
       this.actSound.job('feast', e);
     };
     // the gold's chapters (stage 8): their beats, said and staged (endgame-job.ts)
-    this.endgame = new EndgameJob({ logic: this.logic, bus: this.bus, hud: this.hud, audio, sky: world.sky, enc: this.combat.enc, cast: () => this.cast, engine, ground: (x, z) => world.ground(x, z) });
+    this.endgame = new EndgameJob({ logic: this.logic, bus: this.bus, hud: this.hud, audio, sky: world.sky, enc: this.combat.enc, cast: () => this.cast, engine, ground: (x, z) => world.ground(x, z), land: { fx: this.combat.fx, push: (x, y, z, r) => world.push(x, y, z, r), press: (x, z, r, dx, dz, k) => world.press(x, z, r, dx, dz, k) } });
     // the seals' chapters (stage 7): their beats, said and staged (seals-job.ts)
     this.seals = new SealsJob({ logic: this.logic, hud: this.hud, audio, sky: world.sky, enc: this.combat.enc, gust: (x, z) => this.weather.field.gust(x, z), cast: () => this.cast });
     // your name and your yurt (order 5.8): a chapter's end may give a name, and the mares home raise the yurt
