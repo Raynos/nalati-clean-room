@@ -5,7 +5,8 @@ import * as THREE from 'three';
 import { G, GLSL_COMMON, GLSL_GROUND, GLSL_LIGHT, GLSL_SHADOW, globalUniforms } from '../gfx/globals.ts';
 import { HAND, handGrass } from '../gfx/hand.ts';
 import { HAND_TERRAIN_VERT, groundMaps, handTerrainFrag, makeRoadTexture, makeSoilTexture } from './ground-paint.ts';
-import { handBackFrag } from './ranges.ts';
+import { farCrag, rangesFrag } from './ranges.ts';
+import { smoothstep } from '../core/math.ts';
 import { CELL, GRID_MIN, GRID_N, type Zone, baseHeight, farForest, farGully, newSurface } from './layout.ts';
 
 export const MASK_N = 416;
@@ -228,68 +229,19 @@ void main() {
 const BACK_VERT = /* glsl */ `
 attribute float aForest;
 attribute float aGully;
+attribute float aSky;
 varying vec3 vWorld;
 varying vec3 vNormal;
 varying float vForest;
 varying float vGully;
+varying float vSky;
 void main() {
   vWorld = position;
   vNormal = normal;
   vForest = aForest;
   vGully = aGully;
+  vSky = aSky;
   gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.0);
-}`;
-
-const BACK_FRAG = /* glsl */ `
-${GLSL_COMMON}
-${GLSL_LIGHT}
-varying vec3 vWorld;
-varying vec3 vNormal;
-varying float vForest;
-void main() {
-  vec2 xz = vWorld.xz;
-  vec3 N = normalize(vNormal);
-  float nBig = texture2D(uNoiseTex, xz * 0.0009).r;
-  float nMid = texture2D(uNoiseTex, xz * 0.0047).g;
-  float nFine = texture2D(uNoiseTex, xz * 0.021).g;
-  float y = vWorld.y;
-  vec3 grass = mix(hex(74., 138., 46.), hex(128., 176., 58.), nBig * 0.6 + nMid * 0.4);
-  grass = mix(grass, hex(96., 160., 74.), nBig * 0.5);
-  grass = mix(grass, hex(150., 164., 84.), smoothstep(230., 330., y)); // high pasture goes tawny
-  // meadows of ripe grass lie across the foothills in long drifts, as they do in the valley
-  float ripe = texture2D(uNoiseTex, xz * 0.0013 + 0.37).b;
-  grass = mix(grass, hex(186., 182., 100.), smoothstep(0.5, 0.8, ripe + (nBig - 0.5) * 0.3) * 0.42 * (1.0 - smoothstep(150., 260., y)));
-  // spruce stands (laid out with the far trees that stand in them), the edge ragged so it reads as trees
-  float rag = texture2D(uNoiseTex, xz * 0.0127 + 0.2).r;
-  // crowns: a stipple the size of a tree, lit tops over dark gaps, and it frays the edge of the stand
-  float tops = texture2D(uNoiseTex, xz * 0.043 + 0.5).r;
-  float forest = smoothstep(0.26, 0.46, vForest + (rag - 0.5) * 0.3 + (nFine - 0.5) * 0.2 + (tops - 0.5) * 0.22);
-  // far off the single crowns blur away: there the stand is painted in clumps of trees, lit shoulders over dark hollows
-  float clump = texture2D(uNoiseTex, xz * 0.0105 + 0.77).r;
-  float crown = mix(smoothstep(0.3, 0.72, tops), smoothstep(0.34, 0.66, clump), smoothstep(350., 1000., distance(xz, cameraPosition.xz)));
-  vec3 col = mix(grass, mix(hex(22., 50., 42.), hex(56., 98., 66.), crown * 0.75 + nFine * 0.25), forest);
-  float blot = texture2D(uNoiseTex, xz * 0.003 + y * 0.004).r;
-  float nEdge = texture2D(uNoiseTex, xz * 0.011).b;
-  float rockLine = 330. + (nBig - 0.5) * 120. + (nEdge - 0.5) * 60.;
-  float rockW = max(smoothstep(0.66, 0.52, N.y + (nMid - 0.5) * 0.16), smoothstep(-14., 14., y - rockLine));
-  vec3 rock = mix(hex(104., 98., 128.), hex(162., 150., 150.), blot * 0.6 + nFine * 0.4);
-  col = mix(col, rock, rockW);
-  // snow sits in crisp painted shapes: full on the gentle faces, streaks down the gullies
-  float snowLine = 372. + (nBig - 0.5) * 110. + (nEdge - 0.5) * 70.;
-  float snowW = smoothstep(-10., 10., y - snowLine) * smoothstep(0.34, 0.46, N.y + (nEdge - 0.5) * 0.3);
-  snowW = max(snowW, smoothstep(-12., 12., y - snowLine - 110.) * smoothstep(0.12, 0.24, N.y + (nEdge - 0.5) * 0.2));
-  col = mix(col, hex(246., 249., 255.), snowW);
-  Paint s;
-  s.albedo = col;
-  s.N = normalize(N + vec3(nFine - 0.5, 0.0, nMid - 0.5) * 0.3 * rockW + vec3(clump - 0.5, 0.0, rag - 0.5) * 0.45 * forest * (1.0 - rockW));
-  s.shadow = cloudShadow(vWorld);
-  s.ao = 1.0 - forest * 0.3;
-  s.wrap = mix(0.5, 0.1, rockW);
-  s.wrap = mix(s.wrap, 0.3, snowW);
-  s.sheen = 0.0;
-  s.gloss = 0.0;
-  vec3 lit = paintLight(s, vWorld);
-  gl_FragColor = vec4(applyHaze(lit, vWorld), 1.0);
 }`;
 
 export function buildTerrain(zone: Zone, grassRange: number): TerrainBuild {
@@ -385,8 +337,9 @@ export function buildTerrain(zone: Zone, grassRange: number): TerrainBuild {
       else { x = -sz; z = -t * sz; }
       const o = (r * loop + k) * 3;
       bp[o] = x;
-      // first ring tucks under the zone mesh edge
-      const y = r === 0 ? zone.heightAt(x, z) : baseHeight(x, z);
+      // first ring tucks under the zone mesh edge; out on the ranges the crests take crags (ranges.ts)
+      const yb = r === 0 ? zone.heightAt(x, z) : baseHeight(x, z);
+      const y = r < 3 ? yb : yb + farCrag(x, z, yb) * smoothstep(3, 6, r);
       bp[o + 1] = y - (r === 0 ? 0.8 : r === 1 ? 0.3 : 0);
       bf[r * loop + k] = farForest(x, z, y);
       bgl[r * loop + k] = farGully(x, z);
@@ -405,13 +358,30 @@ export function buildTerrain(zone: Zone, grassRange: number): TerrainBuild {
       bi[q++] = b; bi[q++] = d; bi[q++] = cc;
     }
   }
+  // how open each place is to the sky: over the mean of its four neighbours it is a crest, under it a hollow (the
+  // bible 5.1: 0.8 + rise x 0.045 a metre at 26 m, here scaled to the neighbours' own distance)
+  const bs = new Float32Array(rings.length * loop);
+  for (let r = 0; r < rings.length; r++) {
+    for (let k = 0; k < loop; k++) {
+      const i = r * loop + k;
+      const nb = [r * loop + ((k + 1) % loop), r * loop + ((k + loop - 1) % loop), Math.max(0, r - 1) * loop + k, Math.min(rings.length - 1, r + 1) * loop + k];
+      let mean = 0;
+      let dist = 0;
+      for (const j of nb) {
+        mean += bp[j * 3 + 1] / 4;
+        dist += Math.hypot(bp[j * 3] - bp[i * 3], bp[j * 3 + 2] - bp[i * 3 + 2]) / 4;
+      }
+      bs[i] = Math.min(1.12, Math.max(0.5, 0.8 + (bp[i * 3 + 1] - mean) * 0.045 * (26 / Math.max(dist, 1))));
+    }
+  }
   const bgeo = new THREE.BufferGeometry();
   bgeo.setAttribute('position', new THREE.BufferAttribute(bp, 3));
+  bgeo.setAttribute('aSky', new THREE.BufferAttribute(bs, 1));
   bgeo.setAttribute('aForest', new THREE.BufferAttribute(bf, 1));
   bgeo.setAttribute('aGully', new THREE.BufferAttribute(bgl, 1));
   bgeo.setIndex(new THREE.BufferAttribute(bi, 1));
   bgeo.computeVertexNormals();
-  const bmat = new THREE.ShaderMaterial({ uniforms: globalUniforms(), vertexShader: BACK_VERT, fragmentShader: HAND ? handBackFrag(GLSL_COMMON, GLSL_LIGHT) : BACK_FRAG });
+  const bmat = new THREE.ShaderMaterial({ uniforms: globalUniforms(), vertexShader: BACK_VERT, fragmentShader: rangesFrag(GLSL_COMMON, GLSL_LIGHT) });
   const backdrop = new THREE.Mesh(bgeo, bmat);
   backdrop.frustumCulled = false;
   backdrop.matrixAutoUpdate = false;
