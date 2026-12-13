@@ -2452,3 +2452,20 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
     horse put there with nowhere better found.
   - The staged lens of the boards turns the near dissolve off (game.ts),
     so no board shows it. Not photographed.
+
+- 2026-12-13 · zone 8 · The rider's window, narrow (faeb4ce; the picture
+  docs/look/horse/rider-window.jpg). The lead's rule: a small hole on the
+  rider beats losing him behind a herd horse.
+  - A cone from the lens to the rider, 0.6 m wide and 0.9 m tall where he
+    is (his head and trunk), so the hole is his own size on the screen
+    and smaller in the body it cuts. Open in its middle, soft over the
+    outer 45 percent.
+  - It opens only in what covers him, never within 1.7 m of him (his own
+    horse), and never in a staged shot (it is gated by uNearFade, which
+    game.ts sets to 0 when the lens is staged).
+  - The horse, the herd and the pelt (wolf, boar, leopard) share the rule.
+    The pelt holds its own copy of the code, kept alike by hand.
+  - From the saddle the game's lens looks over a herd horse's back, so a
+    horse on level ground covers only the legs of his own horse and no
+    window opens. It opens on foot with the lens low, or on a slope.
+  - People and trees keep V1's wide window: other lanes' files.
