@@ -940,3 +940,24 @@ line once written. Approaches are named here before their first try.
   skin they continue. Hats are fitted to the skull by the same field.
   Expressions are bones (two brows, two mouth corners, the lid, the
   jaw). No mesh is read from anywhere. Boards under `?hand=p`.
+- 2026-12-13 · 2.12 · At a phone's insets (checked at an iPhone 16 Pro's,
+  `--safe`), the insets eat the thumb table's own margin before they
+  lift it: the table is laid out in px from the insets `relayout`
+  measures through env(), so the gait's word ends on the inset's edge.
+  Upright, the column over the strike is then drawn a little smaller
+  (0.935 at a 34 px foot) when it would reach the middle third. On its
+  side, the outer button on the foot rises 14 px and its word stands
+  over it, so no word reaches the middle third when 62 px side insets
+  move the arc in. The plates' left edges take max(inset, margin), and
+  a phone's fight plate is 170 px wide (the enemy's line 32% on its
+  side), so the two stand 65 px apart at the insets.
+- 2026-12-13 · 2.12 · The polish: the loading screen's picture and
+  caption are one group, centred upright in what the insets leave; the
+  title's rule stops short of the rider (48 px from the middle on a
+  phone on its side, 90 px on a desktop); the bare loading screen in
+  index.html, the page's colour, theme-color and the manifest wear
+  Brass's indigo (#131935) with the name in brass capitals.
+- 2026-12-13 · 2.12 · Left as it is: upright, the rider's fight plate
+  (low left, above the stick) can cross the rider's body when the lens
+  stands to his side. Lower would put it under the left thumb, and the
+  top would put it beside the enemy's. Gate 1's reviewers may judge it.
