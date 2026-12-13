@@ -70,6 +70,8 @@ function lookFor(a: Actor): string {
  * is V1's figure until his body is read, and then that body follows the figure joint for joint. The stone warriors
  * and the Storm Walker are not people: they stay V1's.
  */
+/** The phone's edge for a built body, m (ActorViews.builtNear). */
+const BUILT_NEAR_PHONE = 25;
 const BUILT_BODY: Record<string, [file: string, cloth?: string]> = {
   raider_brown: ['raider'], raider_red: ['raider', 'raider_red'], raider_wolfskin: ['raider', 'raider_wolfskin'],
   raider_black: ['raider-hood'], raider_dust: ['raider-hood', 'raider_dust'], raider_scar: ['raider-helm'],
@@ -186,9 +188,15 @@ export class ActorViews {
   /** A hoof or a giant's foot came down (for sound, dust and shake). */
   onStep: ((a: Actor, x: number, y: number, z: number, weight: number) => void) | null = null;
 
+  /** On the phone a fighter wears his built body only inside BUILT_NEAR_PHONE of the lens; farther off he is V1's
+   * figure (its own draw, not his body's four and their shadows: the load lane's draw budget, 2026-12-13). */
+  private readonly builtNear: number;
+  private readonly farOff = new WeakSet<View>();
+
   constructor(engine: Engine, heightAt: (x: number, z: number) => number) {
     this.engine = engine;
     this.heightAt = heightAt;
+    this.builtNear = engine.quality?.tier === 'phone' ? BUILT_NEAR_PHONE : Infinity;
     engine.scene.add(this.group);
   }
 
@@ -682,9 +690,24 @@ export class ActorViews {
     }
     ha.update(dt);
     if (v.figure) {
-      // his built body goes where his figure went, at his size (V1's, and the height his own file names)
-      v.figure.pose({ dt });
-      v.figure.root.scale.setScalar(v.scale * v.figure.scale);
+      // far off on the phone he is V1's figure (his built body let go of him, its gear back in his hands)
+      const cam = this.engine.camera.position;
+      const far = Math.hypot(a.x - cam.x, a.z - cam.z) > this.builtNear * (this.farOff.has(v) ? 0.92 : 1);
+      if (far !== this.farOff.has(v)) {
+        if (far) {
+          this.farOff.add(v);
+          v.figure.follow(null);
+          v.figure.root.visible = false;
+        } else {
+          this.farOff.delete(v);
+          v.figure.follow(h);
+        }
+      }
+      if (!far) {
+        // his built body goes where his figure went, at his size (V1's, and the height his own file names)
+        v.figure.pose({ dt });
+        v.figure.root.scale.setScalar(v.scale * v.figure.scale);
+      }
     }
     if (ha.step && v.scale > 2.5 && s.speed > 0.2) this.onStep?.(a, a.x, a.y, a.z, 2);
   }

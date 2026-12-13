@@ -613,8 +613,9 @@ const CHUNKS = 8;
 // far build is a few dozen triangles: what the fine grid saved in triangles out of view it paid for in draws, a
 // chunk in view a kind (the corner on the phone: 100 draws for 75k triangles of far spruce and rocks). Measured
 // on the zone's cameras at 2, 3, 4 and 8 across: 4 has the fewest triangles and 50 fewer draws than 8 at the
-// corner; 2 has 35 fewer draws again and 35k to 55k more triangles, which the rim and the lake have no room for
-const CHUNKS_PHONE = 4;
+// corner; 2 has 35 fewer draws again and 35k to 55k more triangles, which the rim and the lake have no room for.
+// 3 since 2026-12-13 (the load lane): at 4 the river camp drew 212 a frame on the phone, over its 200
+const CHUNKS_PHONE = 3;
 
 const _m = new THREE.Matrix4();
 const _q = new THREE.Quaternion();

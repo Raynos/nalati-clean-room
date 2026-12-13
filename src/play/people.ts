@@ -72,7 +72,7 @@ const FETCH_WITHIN = 36;
 const LET_GO_PAST = 70;
 // (a body's maps are about 26 MB on the card: at most this many are held at once, fewer on a phone. docs/FEEL.md,
 // the load budget)
-const MOST_HELD = 5, MOST_HELD_PHONE = 3;
+const MOST_HELD = 5, MOST_HELD_PHONE = 2;
 /**
  * How far a person is drawn, m. On the phone 80 (a figure there is a few pixels tall on its screen): each of the
  * thirteen costs one to three draws, and the phone tier's worst zone camera was over its 200 with them all drawn.
