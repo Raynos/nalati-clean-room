@@ -246,6 +246,13 @@ const ITEMS = `(() => {
       if (st.coat) A.g.steed.setCoat(st.coat);
       // (stage.mark: what the eagle has found is held lit at [x, z], as seen from stage.markDist metres, 6.3)
       if (st.mark) A.g.goalMark.held = { x: st.mark[0], z: st.mark[1], dist: st.markDist || 60 };
+      // (stage.moveUp: the move up begun, 6.6: the save is read as if chapter 8's stones were done, and the flock, the
+      // string and the two riders stand gathered on the road out of the river camp)
+      if (st.moveUp) {
+        const L = A.g.logic, c = L.completions.bind(L);
+        L.completions = (id) => (id === 'mq_stones' ? 1 : c(id));
+        await M.secs(st.moveUpWait || 6);
+      }
       // (stage.bow: the first-person hands held up for the frame, 4.5: {cls: 'bow' | 'javelin', draw: 0..1, held: s})
       if (st.bow) {
         const v = A.g.view, u = v.update.bind(v), t0 = performance.now();

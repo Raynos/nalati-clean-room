@@ -2087,7 +2087,7 @@ export class Game {
         this.actSound.job('moveUp', e);
       };
       if (!this.moveUpView) {
-        this.moveUpView = new MoveUpView((x, z) => world.ground(x, z));
+        this.moveUpView = new MoveUpView((x, z) => world.ground(x, z), engine);
         engine.scene.add(this.moveUpView.group);
       }
     }
