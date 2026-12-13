@@ -4062,3 +4062,17 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
     runs, so only his runs and winded stands are worth cutting. Left so; the reviewers' hands are the test.
   - ai.test no longer asks for the whirl from its circling player (who never hugs him in phase 2);
     chapter15.test sees every move.
+- 2026-12-13, order 8.4 (chapter 16's end; endgame lane; c81553e): src/play/sunrise.ts, staged by endgame-job.ts; the
+  Khan's brain gains the South Road (bosses.ts KHAN_SOUTH, khanToFord / khanWheel / khanAtBay). Bot:
+  tests/chapter16.test.ts.
+  - The horn is the act button, mounted, in mq_khan's last ride, with horn_host in the bag. Its riders are
+    hornRiders(L) (3, 5, 8, 12 by your name's rank): Karabas and one in red first if red:valley, then RIDERS.
+  - The freed herd (10 mares, 4 stallions) stands on the river flats at (-42, 128). Placed, not steered, the
+    riders hold its flanks; when you are within 24 m of it they close round it and it goes to the ford
+    (pressure-field Animal.to), so it is the player who brings it. Six of fourteen within 13 m of the ford's end
+    of his run (-3, 160) turn him.
+  - He decides within 16 m of it. Missed: he wheels back onto the loop at its nearest point and is sent again 16 s
+    later. Turned: he circles at bay at (-3, 150), r 7, at 55% pace, to be broken at the gallop as before.
+  - When khan:fallen comes after the horn, flag camp:stays is set: the camp unloads. Nothing draws it yet (the
+    road camp's loads are the load lane's move-job view); specced for the Fable lane and named for the load lane.
+  - The herd and the riders are placeholder HorseHerd bodies (MeadowView.show).
