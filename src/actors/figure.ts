@@ -548,3 +548,28 @@ const _m = new THREE.Matrix4();
 export async function loadFigure(name: string, engine: Engine | null, coat?: BodyCoat, seed = 0): Promise<Figure> {
   return new Figure(await loadBodyFile(name), engine, coat, seed);
 }
+
+/**
+ * Put a built body on a V1 figure the game already moves (a raider, a rival rider): its file is fetched, the body
+ * is added to `parent` and follows him joint for joint, and his own mesh is hidden. `look`: the cloth it wears, if
+ * its file has a map for it (SkinBody.wear). `alive` is asked once the file is read: false, and no body is made
+ * (he left the game meanwhile). Answers the body, or null if there is none: V1's figure stays. Whoever asked poses
+ * it every frame after the figure's own animator, and disposes it with him.
+ */
+export async function dress(human: Human, name: string, engine: Engine | null, parent: THREE.Object3D, o: { seed?: number; look?: string; alive?: () => boolean } = {}): Promise<Figure | null> {
+  try {
+    const body = await loadFigure(name, engine, undefined, o.seed ?? 0);
+    if (o.look) await body.wear(o.look).catch(() => false);
+    if (o.alive && !o.alive()) {
+      body.dispose();
+      return null;
+    }
+    parent.add(body.root);
+    body.follow(human);
+    body.pose({ dt: 0 });
+    return body;
+  } catch (e) {
+    console.warn(`the body ${name} could not be read: the game's own figure stays`, e);
+    return null;
+  }
+}

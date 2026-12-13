@@ -12,11 +12,20 @@ import { HORSE_COATS, newAnim, type QuadAnim } from '../actors/quadruped.ts';
 import { horseRig } from '../actors/horse-body.ts';
 import { HorseHerd } from '../actors/horse-herd.ts';
 import { Human } from '../actors/humanoid.ts';
+import { dress, type Figure } from '../actors/figure.ts';
 import { HumanAnimator } from '../actors/animator.ts';
 import type { Riding } from './riding.ts';
 import type { FinishResult, RivalView } from './riding-types.ts';
 
 const RIVAL_LOOK: Record<string, string> = { red: 'kokpar', blue: 'coat_blue', white: 'herder', black: 'raider_black', gold: 'steward' };
+/**
+ * The rivals' bodies, built in Blender by script (docs/look/people/README.md): the file of public/bodies/ each
+ * rides in, and the cloth of that file he wears (its own when none is named). He is V1's figure until his body is
+ * read, and then that body follows the figure joint for joint.
+ */
+const RIVAL_BODY: Record<string, [file: string, cloth?: string]> = {
+  red: ['kokpar'], blue: ['racer'], white: ['racer', 'coat_white'], black: ['raider-hood'], gold: ['steward'],
+};
 const RIVAL_COAT: Record<string, number> = { red: 1, blue: 3, white: 6, black: 2, gold: 5 };
 
 const _p = new THREE.Vector3();
@@ -92,6 +101,8 @@ function beamMaterial(hex: number): THREE.ShaderMaterial {
 
 interface RivalBody {
   human: Human;
+  /** his built body, once read: it is drawn in the figure's place and follows it */
+  figure: Figure | null;
   anim: HumanAnimator;
   horse: QuadAnim;
   /** The horse's stride (the gait model). */
@@ -234,12 +245,15 @@ export class RidingViews {
   private rider(i: number, r: RivalView, dt: number): void {
     let body = this.rivals[i];
     if (!body || body.look !== r.look) {
+      body?.figure?.dispose();
       body?.human.dispose();
       if (body) this.group.remove(body.human.root);
       const human = new Human(RIVAL_LOOK[r.look] ?? 'herder', this.engine);
-      body = { human, anim: new HumanAnimator(human), horse: newAnim(), stride: new Gait(horseRig(), { phase: i * 0.37 }), look: r.look, px: r.x, pz: r.z, pyaw: r.yaw };
+      body = { human, figure: null, anim: new HumanAnimator(human), horse: newAnim(), stride: new Gait(horseRig(), { phase: i * 0.37 }), look: r.look, px: r.x, pz: r.z, pyaw: r.yaw };
       this.rivals[i] = body;
       this.group.add(human.root);
+      const built = RIVAL_BODY[r.look], mine = body;
+      if (built) void dress(human, built[0], this.engine, this.group, { seed: i, look: built[1], alive: () => this.rivals[i] === mine }).then((f) => (mine.figure = f));
       this.rivalHorses.setCoat(i, HORSE_COATS[RIVAL_COAT[r.look] ?? 0], 0.2 + i * 0.17);
     }
     const an = body.horse;
@@ -275,6 +289,7 @@ export class RidingViews {
     s.speed = 0;
     s.lean = an.turn;
     body.anim.update(dt);
+    body.figure?.pose({ dt });
   }
 
   update(dt: number, px: number, pz: number): void {
@@ -336,7 +351,11 @@ export class RidingViews {
     const kok = R.kokpar;
     const rivals = kok ? kok.rivals : race ? R.rivals : [];
     for (let i = 0; i < rivals.length && i < 6; i++) this.rider(i, rivals[i], dt);
-    for (let i = rivals.length; i < this.rivals.length; i++) if (this.rivals[i]) this.rivals[i].human.root.visible = false;
+    for (let i = rivals.length; i < this.rivals.length; i++) if (this.rivals[i]) {
+      this.rivals[i].human.root.visible = false;
+      const f = this.rivals[i].figure;
+      if (f) f.root.visible = false;
+    }
     this.rivalHorses.count = Math.min(6, rivals.length);
     if (rivals.length) this.rivalHorses.commit();
 

@@ -19,7 +19,7 @@ import { countsOf, writeBodyGlb } from './kit.mjs';
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 
 /** bodies that come from elsewhere now, which a run without names must not write over */
-export const PORTED = ['rider', 'wolf'];
+export const PORTED = ['rider', 'marat', 'far-rider', 'wolf'];
 
 /** every body: its name and how it is built ({ model, skeleton, extras }) */
 export const MAKERS = {

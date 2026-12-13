@@ -12,6 +12,7 @@ import { BEAST_COATS, BOAR, HORSE_COATS, LEOPARD, QuadMesh, WOLF, gaitForSpeed, 
 import { horseRig } from '../actors/horse-body.ts';
 import { HorseHerd } from '../actors/horse-herd.ts';
 import { Human, LOOKS, type HumanGear } from '../actors/humanoid.ts';
+import type { Figure } from '../actors/figure.ts';
 import { WOLF_COATS, loadBeastFiles, makeBeast, type BeastBody, type BeastFiles } from '../actors/beast-body.ts';
 import type { PeltCoat } from '../actors/pelt-material.ts';
 import { HumanAnimator, hasClip, type Stance } from '../actors/animator.ts';
@@ -61,6 +62,16 @@ function lookFor(a: Actor): string {
   return k === 'stone' ? 'stone_grey' : k === 'raider' ? 'raider_brown' : k === 'ghostRider' ? 'ghost_pale' : 'wight_bone';
 }
 
+/**
+ * The raiders' bodies, built in Blender by script (docs/look/people/README.md): the file of public/bodies/ each
+ * look wears, and the cloth of that file it wears (its own when none is named). A raider is V1's figure until his
+ * body is read, and then that body follows the figure joint for joint.
+ */
+const RAIDER_BODY: Record<string, [file: string, cloth?: string]> = {
+  raider_brown: ['raider'], raider_red: ['raider', 'raider_red'], raider_wolfskin: ['raider', 'raider_wolfskin'],
+  raider_black: ['raider-hood'], raider_dust: ['raider-hood', 'raider_dust'], raider_scar: ['raider-helm'],
+};
+
 function gearFor(a: Actor): HumanGear {
   const id = a.def.id;
   switch (a.def.archetype) {
@@ -106,6 +117,8 @@ interface View {
   anim: QuadAnim;
   // person
   human: Human | null;
+  /** a raider's built body, once read: it is drawn in his figure's place and follows it */
+  figure: Figure | null;
   ha: HumanAnimator | null;
   stance: Stance;
   hasRanged: boolean;
@@ -214,7 +227,7 @@ export class ActorViews {
     const kind = BEASTS[arch] ?? null;
     const seed = ((a.id * 0.6180339) % 1) + 0.01;
     const v: View = {
-      a, pool: null, kind, body: null, show: { alert: 0, crouch: 0, lie: 0, rear: 0, act: 0, snarl: 0, howl: 0, dead: 0 }, anim: newAnim(), human: null, ha: null, stance: 'none', hasRanged: false, hasMelee: false,
+      a, pool: null, kind, body: null, show: { alert: 0, crouch: 0, lie: 0, rear: 0, act: 0, snarl: 0, howl: 0, dead: 0 }, anim: newAnim(), human: null, figure: null, ha: null, stance: 'none', hasRanged: false, hasMelee: false,
       horsePool: null, horseAnim: newAnim(), horseGait: null, horseCoat: Math.floor(seed * 97) % HORSE_COATS.length,
       scale: a.def.scale * (BUILD[arch] ?? 1), px: a.x, pz: a.z, pyaw: a.yaw, speed: 0, moved: 0, yawRate: 0, flash: 0, flinch: 0, deadT: 0, buried: 0, fade: a.hidden ? 0 : 1, seed,
     };
@@ -241,9 +254,17 @@ export class ActorViews {
       v.ha = new HumanAnimator(h, seed);
       v.scale *= h.scale;
       this.group.add(h.root);
+      const built = a.def.archetype === 'raider' ? RAIDER_BODY[lookFor(a)] : undefined;
+      if (built) void this.dress(v, h, built[0], built[1]);
       if (a.def.archetype === 'wight' || a.def.archetype === 'wightArcher') v.buried = a.pose === 'sleep' ? 1 : 0;
     }
     this.views.set(a.id, v);
+  }
+
+  /** Fetch a raider's built body and put it on his figure (he may be gone by the time it is read). */
+  private async dress(v: View, h: Human, file: string, cloth?: string): Promise<void> {
+    const { dress } = await import('../actors/figure.ts');
+    v.figure = await dress(h, file, this.engine, this.group, { seed: v.seed, look: cloth, alive: () => this.views.get(v.a.id) === v });
   }
 
   private freeFrom(pool: { views: View[] }, v: View, coatOf: (o: View) => void): void {
@@ -267,6 +288,8 @@ export class ActorViews {
     v.body?.dispose();
     v.body = null;
     this.dismount(v);
+    v.figure?.dispose();
+    v.figure = null;
     v.human?.dispose();
   }
 
@@ -540,6 +563,11 @@ export class ActorViews {
       h.root.rotation.set(0, a.yaw, 0);
     }
     ha.update(dt);
+    if (v.figure) {
+      // his built body goes where his figure went, at his size (the figure's own height is in the body's)
+      v.figure.pose({ dt });
+      v.figure.root.scale.setScalar((v.scale / h.scale) * v.figure.scale);
+    }
     if (ha.step && v.scale > 2.5 && s.speed > 0.2) this.onStep?.(a, a.x, a.y, a.z, 2);
   }
 }

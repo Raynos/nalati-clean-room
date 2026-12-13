@@ -6,6 +6,8 @@
 //     weight, or a bone its mover needs is missing;
 //   - a person's first eighteen bones are not V1's, in V1's order and at V1's
 //     places (the game's animator moves the body by them);
+//   - one of the valley's people (src/play/people.ts, BODY_OF) has no body, or
+//     theirs is not as the two lines above say, or cannot be walked;
 //   - the sheep or the wolf, moved over level ground at a stand, a walk and a
 //     run, leaves a planted foot off the ground or a leg short of its
 //     footfall; or the wolf lying is not down in the grass;
@@ -30,6 +32,7 @@ import { GAIT_TABLE, Gait } from '../src/actors/gait.ts';
 import { HorseBody } from '../src/actors/horse-body.ts';
 import { Figure, STAND_HANDS, type Mount } from '../src/actors/figure.ts';
 import { BONE, BONE_COUNT, REST } from '../src/actors/humanoid.ts';
+import { BODY_OF } from '../src/play/people.ts';
 import { parseBody, type BodyFile } from '../src/actors/skin-body.ts';
 import { G } from '../src/gfx/globals.ts';
 import { horseFromDisk } from './horse-fixture.ts';
@@ -114,14 +117,36 @@ const saddle = (): Mount => ({
   stirrup(side, out) { return out.set(side === 0 ? 0.36 : -0.36, 0.8, 0.24); },
   rein(side, out) { return out.set(side === 0 ? 0.08 : -0.08, 1.66, 0.37); },
 });
-for (const name of ['rider', 'marat', 'far-rider'] as const) {
+/** a person's file, its first eighteen bones V1's */
+const person = (name: string): BodyFile => {
   const file = read(name);
-  const glb = file.glb;
   assert.equal(V1.length, BONE_COUNT);
   V1.forEach((n, i) => {
-    assert.equal(glb.bones[i].name, n, `${name}: bone ${i} is V1's ${n}`);
-    for (let k = 0; k < 3; k++) assert.ok(Math.abs(glb.bones[i].head[k] - REST[i][k]) < 1e-4, `${name}: ${n} is where V1 has it`);
+    assert.equal(file.glb.bones[i].name, n, `${name}: bone ${i} is V1's ${n}`);
+    for (let k = 0; k < 3; k++) assert.ok(Math.abs(file.glb.bones[i].head[k] - REST[i][k]) < 1e-4, `${name}: ${n} is where V1 has it`);
   });
+  return file;
+};
+// ---- the valley's people, the riders he races (src/play/ridingviews.ts, RIVAL_BODY) and the raiders
+// (src/play/actorviews.ts, RAIDER_BODY): each has a body, and it can be walked
+{
+  const said: string[] = [];
+  for (const name of [...new Set([...Object.values(BODY_OF), 'racer', 'raider', 'raider-hood', 'raider-helm'])].sort()) {
+    const file = person(name);
+    const body = new Figure(file, null);
+    let z = 0;
+    for (let i = 0; i < 60 * 3; i++) {
+      z += 1.2 * body.scale * dt;
+      body.pose({ dt, x: 0, y: 0, z, yaw: 0, talk: 1 });
+    }
+    finite(body, `${name} walking`);
+    said.push(`${name} ${file.glb.index.length / 3}`);
+  }
+  console.log(`ok   the valley's people, the rival riders and the raiders, V1's eighteen bones first, each walked: ${said.join(', ')} triangles`);
+}
+for (const name of ['rider', 'marat', 'far-rider'] as const) {
+  const file = person(name);
+  const glb = file.glb;
   const body = new Figure(file, null);
   // on foot: a walk
   let z = 0;

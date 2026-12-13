@@ -1,12 +1,19 @@
 // The people of the zone: every NPC the director knows about gets a body at
 // their spot, an idle habit, a head that follows you, and a name tag with a
 // quest mark. Bodies far from the camera are not animated.
+//
+// Each has a body of their own, built in Blender by script (public/bodies/,
+// docs/look/people/README.md): it is fetched when you come within 36 m, wears
+// the V1 figure joint for joint (so the habits, the turn to you and the talk
+// are the game's own), and is let go again past 190 m. Until it is read, and
+// if it cannot be, V1's figure is drawn.
 
 import * as THREE from 'three';
 import type { Engine } from '../core/engine.ts';
 import type { Logic } from '../game/logic.ts';
 import { Human } from '../actors/humanoid.ts';
 import { HumanAnimator, type LoopPose } from '../actors/animator.ts';
+import type { Figure } from '../actors/figure.ts';
 import type { Director } from './director.ts';
 import type { TagInfo } from '../ui/floaters.ts';
 import { damp, wrapAngle } from '../core/math.ts';
@@ -26,7 +33,20 @@ interface Person {
   top: number;
   habit: LoopPose;
   shown: boolean;
+  /** the body built for them, once read; `asked`: it is being fetched, or could not be */
+  body: Figure | null;
+  asked: boolean;
 }
+
+/** Whose built body each wears (public/bodies/<name>.glb), by the id in src/game/data/npcs.ts. */
+export const BODY_OF: Record<string, string> = {
+  elder: 'elder', smith: 'smith', healer: 'healer', hunter: 'hunter', bard: 'bard', trader: 'trader', shepherd: 'marat',
+  child_aruzhan: 'aruzhan', child_timur: 'timur', kokpar_master: 'kokpar', race_steward: 'steward', horsemaster: 'horsemaster',
+  eagle_hunter: 'berkutchi',
+};
+const FETCH_WITHIN = 36;
+const LET_GO_PAST = 190;
+const _look = { x: 0, y: 0, z: 0 };
 
 const HABITS: Record<string, LoopPose> = { smith: 'hammer', bard: 'sit', healer: 'stir', child: 'idle', elder: 'idle', steward: 'guard', kokpar: 'guard' };
 
@@ -39,8 +59,12 @@ export class People {
   private director: Director;
   private markT = 0;
   private tagPool: TagInfo[] = [];
+  private engine: Engine;
+  /** one body is fetched at a time, so a village come upon does not arrive in one frame */
+  private fetching = false;
 
   constructor(engine: Engine, logic: Logic, director: Director) {
+    this.engine = engine;
     this.logic = logic;
     this.director = director;
     for (const it of director.interactables) {
@@ -54,7 +78,7 @@ export class People {
       this.group.add(human.root);
       const habit = HABITS[def.look] ?? 'idle';
       anim.s.loop = habit;
-      this.list.push({ id: def.id, name: def.name, title: def.title, human, anim, x: it.x, y: it.y, z: it.z, home: it.yaw, yaw: it.yaw, mark: '', top: 1.95 * (human.look.height ?? 1), habit, shown: true });
+      this.list.push({ id: def.id, name: def.name, title: def.title, human, anim, x: it.x, y: it.y, z: it.z, home: it.yaw, yaw: it.yaw, mark: '', top: 1.95 * (human.look.height ?? 1), habit, shown: true, body: null, asked: false });
     }
   }
 
@@ -86,6 +110,34 @@ export class People {
     return this.list.find((p) => p.id === id);
   }
 
+  /** Fetch a person's built body and put it on their figure. */
+  private async dress(p: Person, name: string): Promise<void> {
+    p.asked = true;
+    this.fetching = true;
+    try {
+      const { loadFigure } = await import('../actors/figure.ts');
+      const body = await loadFigure(name, this.engine, undefined, (this.list.indexOf(p) * 0.213) % 1);
+      this.group.add(body.root);
+      body.follow(p.human);
+      body.pose({ dt: 0 });
+      p.body = body;
+    } catch (e) {
+      console.warn(`the body of ${p.id} could not be read: the game's own figure stays`, e);
+    }
+    this.fetching = false;
+  }
+
+  /** Let a far person's built body go: V1's figure is theirs again (it is not drawn at that range either). */
+  private async undress(p: Person, name: string): Promise<void> {
+    const body = p.body;
+    if (!body) return;
+    p.body = null;
+    p.asked = false;
+    body.dispose();
+    const { releaseBodyFile } = await import('../actors/skin-body.ts');
+    releaseBodyFile(name);
+  }
+
   update(dt: number, px: number, py: number, pz: number, cam: THREE.Vector3): void {
     this.markT -= dt;
     if (this.markT <= 0) {
@@ -101,6 +153,12 @@ export class People {
       if (show !== p.shown) {
         p.shown = show;
         p.human.root.visible = show;
+        if (p.body) p.body.root.visible = show;
+      }
+      const wears = BODY_OF[p.id];
+      if (wears) {
+        if (!p.asked && !this.fetching && dc < FETCH_WITHIN) void this.dress(p, wears);
+        else if (p.body && dc > LET_GO_PAST) void this.undress(p, wears);
       }
       if (!show) continue;
       const dx = px - p.x;
@@ -117,6 +175,13 @@ export class People {
       s.lookYaw = damp(s.lookYaw, look * 0.8, 5, dt);
       s.loop = mine ? 'talk' : d < 3.2 && p.habit !== 'sit' ? 'idle' : p.habit;
       if (dc < 60) p.anim.update(dt);
+      if (p.body && dc < 60) {
+        // their eyes go to you when you are near; they speak while the talk is theirs
+        _look.x = px;
+        _look.y = py + 1.55;
+        _look.z = pz;
+        p.body.pose({ dt, look: d < 7 ? _look : null, talk: mine ? 1 : 0, mood: mine ? 'warm' : 'calm' });
+      }
       if (dc < 42) {
         const t = this.tagPool.pop() ?? { key: '', name: '', title: '', mark: '', x: 0, y: 0, z: 0, near: false };
         t.key = p.id;

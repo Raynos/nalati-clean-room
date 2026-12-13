@@ -181,6 +181,10 @@ void main() {
   // the lids keep the sky and the sun off the ball's edges
   s.ao = ao * socket;
   s.shadow = shadow * mix(1.0, socket, 0.85);
+#if FIG_KIND != CLOTH
+  // (the shade side's edge in his own colour: the sky's is a blue line under a nose and a violet braid)
+  s.edge = 0.8;
+#endif
 #if FIG_KIND == SKIN
   s.wrap = 0.35;
   s.sheen = 0.1;
@@ -205,15 +209,6 @@ void main() {
   vec3 H = normalize(V + uSunDir);
 
   // ---- what is a person's own, after the light
-#if FIG_KIND != CLOTH
-  {
-    // the light draws an edge of sky on every form's shade side. On a face that edge is a blue line under the nose,
-    // at the mouth's corners and along the jaw, and it turns black hair violet: skin, hair and the eye keep most of
-    // that edge in their own colour (the same edge, by the same dial)
-    float e = pow(1.0 - saturate(dot(Np, V)), 4.0) * 0.2 * (1.0 - key) * s.ao * uLightK.z;
-    col += (alb * (luma(uAmbSky) * 1.5) - uAmbSky) * (e * 0.8);
-  }
-#endif
 #if FIG_KIND == SKIN
   {
     // what a face's own shape shades goes red, never grey (the blood shows where the light is least)
@@ -223,6 +218,9 @@ void main() {
     // what faces down on him is lit by his own coat and chest in the sun, which the land's bounce does not know:
     // under the nose and the jaw is a soft warm shade, never a dark smudge
     col += alb * uSunColor * vec3(0.2, 0.135, 0.1) * (smoothstep(0.3, -0.4, Np.y) * 0.9 * cloudShadow(vWorld) * mix(1.0, s.ao, 0.5));
+    // skin in shade is not flat: the sunlit ground before him and his own lit clothes throw a warm light back into
+    // it, most when the sun is behind him, and the blood in it shows
+    col += alb * uSunColor * vec3(0.17, 0.105, 0.07) * ((1.0 - key) * cloudShadow(vWorld) * mix(0.55, 1.0, s.ao) * (0.6 + 0.4 * saturate(-Np.y + 0.3)));
     // the red at the edge of the light, where the key is going round him
     float join = smoothstep(0.0, 0.22, key) * (1.0 - smoothstep(0.22, 0.6, key));
     col += alb * uSunColor * vec3(0.36, 0.085, 0.035) * join;
@@ -236,8 +234,9 @@ void main() {
     // wider band than the light's sheen, on what still turns toward the sun (cards and fur shells have no edge
     // of their own to catch it)
     float back = saturate(dot(-V, uSunDir) * 0.5 + 0.5);
-    float rimB = pow(1.0 - saturate(dot(Np, V)), 1.8) * back * back * back * smoothstep(-0.75, 0.05, ndl);
-    col += alb * uSunColor * (rimB * 1.25 * s.shadow * s.ao);
+    float rimB = pow(1.0 - saturate(dot(Np, V)), 1.6) * back * back * smoothstep(-0.55, 0.15, ndl);
+    // (the cast shadow is held to a half here: at a grazing edge the shadow map shades the very rim it should light)
+    col += mix(alb, vec3(1.0), 0.2) * uSunColor * (rimB * 3.0 * cloudShadow(vWorld) * mix(1.0, s.shadow, 0.5) * s.ao);
   }
 #else
   {
