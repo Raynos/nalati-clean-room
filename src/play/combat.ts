@@ -106,7 +106,7 @@ export class Combat implements EncounterHost {
     this.rig = rig;
     this.audio = audio;
     this.input = input;
-    this.fx = new Fx(engine.quality.grassRange > 60 ? 2048 : 1280);
+    this.fx = new Fx(engine.quality.grassRange > 60 ? engine.quality.fx : 1280);
     engine.scene.add(this.fx.group);
     this.views = new ActorViews(engine, (x, z) => world.ground(x, z));
     this.shots = new ShotViews(engine, this.fx);
