@@ -1460,3 +1460,32 @@ line once written. Approaches are named here before their first try.
 - 2026-12-13 · horse · Jake on the clean room's round-3 horse: "that
   horse is beter lets go". Two rounds on the head, neck, coat, hair
   and tack, then it is ported into the game.
+- 2026-12-13 · 2.10 · Round 6 of the look loop is filed: the Codex
+  worker counts 4 of 23 cleared (the fall's one sheet, the stones
+  under the rail, the foliage either side of E1's cropped fork, the
+  gravel strip to the deck), so the loop's clock is back at nought.
+  Six of its 22 items are one fault, a patch that ends in a square
+  corner; two rounds of bending a dab's sides did not clear them, so
+  that approach is dropped. Approaches named for round 7. Dab (D5):
+  a long dab is a lozenge, its rows laid like bricks, so a patch
+  tapers into the next. Crown (T5): three low bunches close about a
+  poplar's fork, longer than wide, come up under the leader's first
+  lobe. Bark (K5): one face in two swells round the bend and is drawn
+  in toward the fork. Fir (F5): the crown starts over a quarter of
+  the way up and the lowest boughs do not fold down over the shaft.
+  Leaf (G5): no blade splays against the wind; a blade's colour runs
+  down its middle to its root and a fan's roots stand closer; no
+  blade is an ear; a seed stalk bows and its head hangs from the tip,
+  stepped on its outer side. Drove (V5): the drove way to the ford is
+  bare earth down its trodden middle and the fans beside it stand
+  low. Bank (B5): no rock on the cut bank's face, and the gravel's
+  top edge on it wanders. Shallows (W5): the bed's depth is read a
+  little wide, so the shallows' edge rounds the bed's facets. Range
+  (R5): the massif narrower and lower, the side ranges lower where
+  the river's valley runs out, the far country's rings close to
+  3.6 km, a far rock face two tones either side of its fold, fir
+  belts' teeth lower at a belt's edge. Post and pennant (P5): a
+  post's faces alternate in tone and narrow more to the top; a
+  pennant's fold runs obliquely and its point hangs out of the
+  cord's plane. And the two quiet flags leave the build with this
+  round's code, at the lead's word: the comparison was a tie.
