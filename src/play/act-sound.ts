@@ -75,6 +75,8 @@ export interface ActSoundDef {
  * Each chapter job's events (the name before any ':'), and their sound. Jobs and the chapter they belong to:
  *   mares   chapter 7, the stolen mares (mares.ts)
  *   moveUp  the camp on the move (order 6.6, move-up.ts UpEvent)
+ *   gold    chapter 13 (gold.ts); meadow  chapter 14 (meadow.ts); sunrise  chapter 16's end (sunrise.ts);
+ *   forty   the Forty (forty.ts); snow  The Leopard and the Snow (snow.ts): all handed over by endgame-job.ts
  */
 export const JOB_SOUND: Record<string, Record<string, ActSoundDef>> = {
   mares: {
@@ -100,6 +102,64 @@ export const JOB_SOUND: Record<string, Record<string, ActSoundDef>> = {
     lost: { sfx: 'sheep_bleat', vol: 0.6 },
     arrived: { sfx: 'sheep_bleat', vol: 0.5 },
     done: { stinger: 'discover' },
+  },
+  // ---- the gold (stage 8; endgame-job.ts hands each job's events over). A beat's name is said as it begins;
+  // 'done:<what>' as a beat is done. The stingers endgame-job.ts already plays with a banner are not doubled here.
+  gold: {
+    // chapter 13, What Was Taken (gold.ts): Sarybai rides with you to the red camp
+    ride: { sfx: 'whinny_far', vol: 0.7 },
+    'done:camp': { sfx: 'man_call', vol: 0.9 },
+    parley: { sfx: 'man_greet', vol: 0.9 },
+    // the brand handed over
+    'done:parley': { sfx: 'tack_jingle', vol: 1 },
+    // the gold on your saddle, and the dead riding over the Field
+    carry: { sfx: 'ghost_gallop_far', vol: 0.8 },
+    mount: { sfx: 'neigh', vol: 0.8 },
+    'done:carried': { sfx: 'coin', vol: 1 },
+    door: { sfx: 'door_stone', vol: 0.8 },
+    getdown: { sfx: 'man_call', vol: 1 },
+    wave1: { sfx: 'wight_moan', vol: 1 },
+    wave2: { sfx: 'wight_moan', vol: 1 },
+    wave3: { sfx: 'wight_moan', vol: 1 },
+    laid1: { sfx: 'coin', vol: 0.9 },
+    laid2: { sfx: 'coin', vol: 0.9 },
+    laid3: { sfx: 'spirit_release', vol: 0.9 },
+    ridge: { sfx: 'ghost_wail', vol: 0.5 },
+    'done:lights': { sfx: 'spirit_release', vol: 0.7 },
+  },
+  meadow: {
+    // chapter 14, The Empty Meadow (meadow.ts): waiting for the night, then the horn from the Sky Meadow
+    night: { sfx: 'whinny_far', vol: 0.5 },
+    'done:horn': { sfx: 'horn_start', vol: 1 },
+    up: { sfx: 'ghost_gallop_far', vol: 0.9 },
+    'done:up': { sfx: 'man_call', vol: 1 },
+    drive: { sfx: 'man_call', vol: 0.9 },
+    place: { sfx: 'man_call', vol: 0.8 },
+    turned: { sfx: 'neigh', vol: 0.7 },
+    again: { sfx: 'ghost_wail', vol: 0.8 },
+    'done:turned': { sfx: 'whistle', vol: 1 },
+    door: { sfx: 'ghost_gallop_far', vol: 0.7 },
+    under: { sfx: 'mound_burst', vol: 0.9 },
+    stops: { sfx: 'snort', vol: 1 },
+    'done:stays': { sfx: 'whinny_far', vol: 0.9 },
+    camp: { sfx: 'campfire_pop', vol: 0.8 },
+  },
+  sunrise: {
+    // chapter 16's end (sunrise.ts): the Host's horn, the herd at the ford, the Khan turned, the camp unloading
+    horn: { sfx: 'horn_start', vol: 1 },
+    ford: { sfx: 'splash_big', vol: 0.9 },
+    miss: { sfx: 'khan_laugh', vol: 0.9 },
+    turned: { sfx: 'horse_rear', vol: 1 },
+    unload: { sfx: 'crowd_cheer', vol: 0.8 },
+  },
+  // the Forty (order 8.5, forty.ts): a hoard's gold back in its mound lays its riders to rest
+  forty: {
+    returned: { sfx: 'spirit_release', vol: 0.9 },
+  },
+  // The Leopard and the Snow (order 8.6, snow.ts): up on the crown, the eagle over the valley; the lotus picked
+  snow: {
+    top: { sfx: 'eagle_cry', vol: 0.7 },
+    lotus: { sfx: 'pickup_rare', vol: 1 },
   },
 };
 
@@ -143,7 +203,9 @@ export class ActSound {
 
   /** A job's event: its sound, where the rider is (or at `at`). */
   job(job: string, e: string | UpEvent, at?: { x: number; z: number }): void {
-    const name = eventName(e);
+    // a whole event first ('done:camp'), then its name ('turned' of 'turned:m3')
+    const whole = typeof e === 'string' && JOB_SOUND[job]?.[e] ? e : '';
+    const name = whole || eventName(e);
     const s = JOB_SOUND[job]?.[name];
     if (!s) return;
     if (s.sfx) {

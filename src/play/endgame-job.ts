@@ -16,13 +16,15 @@ import { MeadowView } from './meadow-view.ts';
 import { Sunrise } from './sunrise.ts';
 import { Forty, fortyRiders } from './forty.ts';
 import { Snow } from './snow.ts';
+import type { AudioEngine } from '../audio/audio.ts';
+import { ActSound } from './act-sound.ts';
 import { SnowView } from './snow-view.ts';
 
 export interface EndgameHost {
   logic: Logic;
   bus: Emitter<GameEvents>;
   hud: { banner(kind: string, text: string, sub?: string, big?: boolean): void; say(who: string, text: string): void };
-  audio: { stinger(id: 'quest_start' | 'quest_done' | 'dusk' | 'dawn' | 'victory' | 'boss_intro'): void };
+  audio: Pick<AudioEngine, 'play' | 'stinger'>;
   sky: { hour: number; phase: string };
   engine: Engine;
   ground(x: number, z: number): number;
@@ -121,6 +123,8 @@ export class EndgameJob {
   readonly sunrise: Sunrise;
   readonly forty: Forty;
   readonly snow: Snow;
+  /** the jobs' events, heard */
+  readonly sound: ActSound;
   private readonly snowView: SnowView;
   private lastAt = { x: 0, z: 0 };
   private readonly sunriseView: MeadowView;
@@ -134,7 +138,10 @@ export class EndgameJob {
     this.gold = new Gold(host.logic);
     this.sarybai = new Body(() => host.cast(), 'elder');
     this.karabas = new Body(() => host.cast(), 'raider');
+    // every event of the gold's jobs is heard (act-sound.ts JOB_SOUND; tests/gold-sound.test.ts)
+    this.sound = new ActSound(host.audio, (x, z) => host.ground(x, z));
     this.gold.onEvent = (e) => {
+      this.sound.job('gold', e);
       const s = GOLD_SAID[e];
       if (s) host.hud.banner(s[0], '', s[1], e === 'ride' || e === 'done:lights');
       if (e === 'carry' && host.sky.hour > 5 && host.sky.hour < 18.5) {
@@ -149,6 +156,7 @@ export class EndgameJob {
     // chapter 14: the herd, the Host and the riders on the flanks
     this.meadow = new Meadow(host.logic, { cover: () => 0, scent: () => 1, light: () => (host.sky.phase === 'night' ? 0.7 : 1) });
     this.meadow.onEvent = (e) => {
+      this.sound.job('meadow', e);
       const at = e.startsWith('place:') ? Number(e.slice(6)) : -1;
       if (at >= 0) host.hud.banner('The drive', MEADOW_AT.places[at], `Turn them here. The riders on this stretch can take ${MEADOW_TUNE.perPlace}`, false);
       else if (e.startsWith('turned:')) host.hud.banner('The drive', '', `${this.meadow.counts().turned} of ${this.meadow.counts().all} turned`, false);
@@ -162,6 +170,7 @@ export class EndgameJob {
     // chapter 16's end: the horn, the herd at the ford, the camp unloading
     this.sunrise = new Sunrise(host.logic, { cover: () => 0, scent: () => 1, light: () => 1 });
     this.sunrise.onEvent = (e) => {
+      this.sound.job('sunrise', e);
       const s = SUNRISE_SAID[e];
       if (s) host.hud.banner(s[0], '', e === 'horn' ? `${s[1]} (${this.sunrise.riders.length} riders)` : s[1], e === 'horn' || e === 'unload');
       if (e === 'horn') host.audio.stinger('boss_intro');
@@ -169,13 +178,15 @@ export class EndgameJob {
     };
     // the Forty (order 8.5): the hoards' gold put back in its mounds
     this.forty = new Forty(host.logic);
-    this.forty.onEvent = () => {
+    this.forty.onEvent = (e) => {
+      this.sound.job('forty', e);
       const n = fortyRiders(host.logic);
       host.hud.banner('The Forty', 'The gold is back in its mound', n ? `${n} of the Forty still ride with him` : 'None of the Forty will ride with him', false);
     };
     // The Leopard and the Snow (order 8.6): the crown of the Snow Crag, its view and its flower
     this.snow = new Snow(host.logic);
     this.snow.onEvent = (e) => {
+      this.sound.job('snow', e);
       if (e === 'top') host.hud.banner('The Snow Crag', 'The highest place in the valley', 'The snow at your feet; below, the lake, the camp\'s smoke, the river and the Field of Kings', true);
       else host.hud.banner('The Leopard and the Snow', 'The snow lotus', 'Bring it down to Apa Gulzhan', false);
       host.audio.stinger(e === 'top' ? 'dawn' : 'quest_done');
