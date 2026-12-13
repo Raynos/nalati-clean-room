@@ -4407,6 +4407,34 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
   - Board: docs/look/zone/lane-marks1/board.jpg.
   - Not done: the pennant does not move in the wind; at 45 m the
     mark is still small on the screen; built in code, not in Blender.
+- 2026-12-13 · load lane · The body warmed before it is drawn (2458d90).
+  - The 567-650 ms stall after Ride out was the rider's own body. All
+    its maps went to the GPU in one frame when it was first drawn, and
+    its shader compiled in the same frame. The coat_white fetch was
+    only the last load in flight.
+  - Every body the cast adds (the rider, cast.person, dress) now sends
+    one map per frame, then compileAsync, before it joins the scene.
+  - Slow line: stall 0-50 ms. Gate owed.
+- 2026-12-13 · load lane · camp:stays (e3b5c4c): when the move is done
+  and the flag is set, the road camp's pack horses lose their tack
+  (placeholder) and the site is the road. Visuals: notes-for-fable.
+- 2026-12-13 · load lane · 7.4 the run (de696f6).
+  - The wild herd is 160 everywhere, every one drawn (it was V1's 300
+    with 120 drawn on the phone). ?run=N still sets it.
+  - The Stampede call drives the real herd: each frame it gallops to
+    22 m ahead of the front. Turned, it turns; when the call ends it
+    is let go and settles by its own rules.
+  - The camera opens on the herd's shape when 12 or more run within
+    150 m. The dust is 3.1's stand-in, now always on; ?rundust=0 cuts
+    it. The thunder bed is the sound lane's (act-sound.ts).
+  - Phone triangle budget for the herd: 420k a frame with shadows.
+    Over it, the level edges come in by a quarter the next frame;
+    well under, they ease back out. 550k was tried and peaked at
+    1.57 M in the scene.
+  - Figure (proxy, storm, 10 min): fewest 48 a second, max 199
+    draws, max 1.35 M triangles, 1,054 MB. FEEL.md.
+  - The run is a clip (clips.json `run`): the call goes up on camera
+    (a new `happening` drive).
 - 2026-12-13 · endgame lane · The sound and score of the gold, order 8.9a
   (f541935). Chapters 13 to 16 meet 4.9b's bar.
   - The fire tune (music.ts FIRE_TUNE): sixteen notes, four a bar, two
