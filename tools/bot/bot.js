@@ -16,6 +16,8 @@ import { NPC_SPOTS, BUTTS, BUTT_Y, SHOOTING_LINE, CAMPFIRE, LANE, LANE_MARKS } f
 import { CHASM, GOLD_DOOR, BARROW_DOOR } from '/src/play/dungeon-plan.ts';
 import { gearScore } from '/src/game/progression.ts';
 import { WAKING_STONES } from '/src/play/skylife.ts';
+import { lipAt, wayUp } from '/src/game/climb.ts';
+import { EYRIE } from '/src/game/data/climbs.ts';
 import { buildSurface, buildBarrow } from './nav.js';
 import { sidePlan, sideStart, sideObserve, sideKey, sideSummary } from './side.js';
 import { makeTouch } from './touch.js';
@@ -444,6 +446,36 @@ function* mountUp() {
     yield;
   }
   note('horse never came to the whistle');
+}
+
+/**
+ * Chapter 6's climb (order 6.1): to the eyrie's foot, on foot; walk at the crag and jump at the low lip, then the
+ * way up (climb.ts wayUp) on the stick and jump until he stands on top (tests/climb.test.ts's bot, on the page).
+ */
+function* climbEyrie() {
+  yield* travelTo(EYRIE.x + 6, EYRIE.z + 5, { tol: 3 });
+  yield* dismount();
+  B.doing = 'climbing to the eyrie';
+  const c = g.climbing.climber;
+  for (let k = 0; k < 60 * 90 && !g.logic.hasFlag('climb:eyrie'); k++) {
+    C.mx = C.my = 0;
+    if (c.on) {
+      if (c.mode === 'hang' && c.hold) {
+        const w = wayUp(c.hold);
+        const p = lipAt(c.hold.ledge, c.hold.s);
+        const along = Math.cos(g.rig.yaw) * p.tx - Math.sin(g.rig.yaw) * p.tz;
+        C.mx = w.side * (along < 0 ? -1 : 1);
+        C.my = w.up;
+        C.yaw = g.rig.yaw;
+        if (w.jump) C.tap.add('jump');
+      }
+    } else {
+      const d = dist(EYRIE.x, EYRIE.z);
+      steerDir(EYRIE.x - P().x, EYRIE.z - P().z, 0.6);
+      if (d < EYRIE.r + 0.9 && g.player.body.grounded) C.tap.add('jump');
+    }
+    yield;
+  }
 }
 
 function* dismount() {
@@ -2136,9 +2168,7 @@ function planFor(key) {
     })();
     case 'mq_courier:1': return courier();
     case 'mq_courier:2': return hunt(first, [{ x: poi('lotus_mouth').x, z: poi('lotus_mouth').z, r: 14 }], { mounted: true });
-    case 'mq_eagle:0': return (function* () {
-      yield* travelTo(poi('leopard_crags').x, poi('leopard_crags').z, { tol: 20 });
-    })();
+    case 'mq_eagle:0': return climbEyrie();
     case 'mq_eagle:1': return hunt(first, [{ x: -104, z: -196, r: 16 }, { x: -128, z: -214, r: 10 }, { x: -84, z: -220, r: 8 }]);
     case 'mq_eagle:3': return eagleMarks();
     case 'mq_stones:0': return restUntil('dusk');

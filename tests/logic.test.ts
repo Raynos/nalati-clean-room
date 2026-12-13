@@ -461,6 +461,8 @@ test('full playthrough: arrival to the Sleeper in Gold', () => {
   enter(r, 'lotus_mouth');
   killGroup(r, 'wolfroad_raiders', 2, { mounted: true });
   enter(r, 'leopard_crags');
+  // the climb (order 6.1): on top of the eyrie
+  L.setFlag('climb:eyrie');
   r.world.mounted = false;
   killGroup(r, 'crag_leopards', 3);
   killGroup(r, 'crag_snow', 2);

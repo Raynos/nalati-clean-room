@@ -197,7 +197,8 @@ export const MAIN_QUESTS: QuestDef[] = [
       { who: 'eagle_hunter', text: 'Climb up and drive them off. Then we will see if she will have you.' },
     ],
     steps: [
-      { text: 'Climb to the eyrie on the Leopard Crags', objectives: [{ type: 'reach', poi: 'leopard_crags' }], marker: 'leopard_crags' },
+      // the climb (order 6.1, src/game/data/climbs.ts): standing on top of the eyrie's crag sets climb:eyrie
+      { text: 'Climb to the eyrie on the Leopard Crags', objectives: [{ type: 'flag', flag: 'climb:eyrie', text: 'Up the eyrie\'s ledges' }], marker: 'leopard_crags' },
       {
         text: 'Drive off the leopards stalking the eyrie', objectives: [{ type: 'kill', archetype: 'leopard', count: 4, text: 'Leopards driven off' }],
         marker: 'leopard_crags',
