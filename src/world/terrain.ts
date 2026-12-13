@@ -3,6 +3,7 @@
 
 import * as THREE from 'three';
 import { G, GLSL_COMMON, GLSL_GROUND, GLSL_LIGHT, GLSL_SHADOW, globalUniforms } from '../gfx/globals.ts';
+import { HAND, HAND_TERRAIN_VERT, handBackFrag, handGrass, handTerrainFrag } from '../gfx/hand.ts';
 import { CELL, GRID_MIN, GRID_N, type Zone, baseHeight, farForest, newSurface } from './layout.ts';
 
 export const MASK_N = 416;
@@ -326,12 +327,13 @@ export function buildTerrain(zone: Zone, grassRange: number): TerrainBuild {
   const material = new THREE.ShaderMaterial({
     uniforms: {
       ...globalUniforms(),
-      uGrassRange: { value: grassRange },
+      // under a hand the ground counts as under blades only as far as that hand's blades go (src/gfx/hand.ts)
+      uGrassRange: { value: handGrass()?.range ?? grassRange },
       uHoleA: { value: new THREE.Vector4(9999, 9999, 0, 0) },
       uHoleB: { value: new THREE.Vector4(9999, 9999, 0, 0) },
     },
-    vertexShader: TERRAIN_VERT,
-    fragmentShader: TERRAIN_FRAG,
+    vertexShader: HAND ? HAND_TERRAIN_VERT : TERRAIN_VERT,
+    fragmentShader: HAND ? handTerrainFrag(GLSL_COMMON, GLSL_SHADOW, GLSL_LIGHT, GLSL_GROUND) : TERRAIN_FRAG,
   });
   const mesh = new THREE.Mesh(geo, material);
   mesh.frustumCulled = false;
@@ -385,7 +387,7 @@ export function buildTerrain(zone: Zone, grassRange: number): TerrainBuild {
   bgeo.setAttribute('aForest', new THREE.BufferAttribute(bf, 1));
   bgeo.setIndex(new THREE.BufferAttribute(bi, 1));
   bgeo.computeVertexNormals();
-  const bmat = new THREE.ShaderMaterial({ uniforms: globalUniforms(), vertexShader: BACK_VERT, fragmentShader: BACK_FRAG });
+  const bmat = new THREE.ShaderMaterial({ uniforms: globalUniforms(), vertexShader: BACK_VERT, fragmentShader: HAND ? handBackFrag(GLSL_COMMON, GLSL_LIGHT) : BACK_FRAG });
   const backdrop = new THREE.Mesh(bgeo, bmat);
   backdrop.frustumCulled = false;
   backdrop.matrixAutoUpdate = false;

@@ -8,6 +8,7 @@
 
 import * as THREE from 'three';
 import { WIND_GLSL } from '../core/wind.ts';
+import { HAND_FRAG, HAND_LIGHT_CALL, HAND_LIGHT_FN } from './hand.ts';
 
 export const G = {
   uTime: { value: 0 },
@@ -169,7 +170,7 @@ float sunShadow(vec3 wp, float ndl) {
 
 // The gouache light model. Wide soft terminator pushed around by brush noise,
 // warm key, cool violet fill, no grey anywhere.
-export const GLSL_LIGHT = /* glsl */ `
+export const GLSL_LIGHT = /* glsl */ `${HAND_FRAG}
 struct Paint {
   vec3 albedo;
   vec3 N;
@@ -185,8 +186,8 @@ vec3 moonRim(vec3 albedo, vec3 N, vec3 wp) {
   float rim = pow(1.0 - saturate(dot(N, V)), 2.4);
   float up = N.y * 0.5 + 0.5;
   return (albedo * 0.7 + 0.1) * vec3(0.4, 0.54, 0.95) * (rim * 0.6 + up * 0.07) * uWeather.z;
-}
-vec3 paintLight(Paint s, vec3 wp) {
+}${HAND_LIGHT_FN}
+vec3 paintLight(Paint s, vec3 wp) {${HAND_LIGHT_CALL}
   vec3 V = normalize(uCamPos - wp);
   float brush = texture2D(uNoiseTex, wp.xz * 0.037 + wp.y * 0.021).g - 0.5;
   float ndl = dot(s.N, uSunDir);
