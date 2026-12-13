@@ -13,7 +13,10 @@
 //     or standing in the stirrups; or standing does not lift his seat;
 //   - a rider put on the horse's own body (order 2.7) is not on its saddle,
 //     a boot is off the tread of its iron or a fist off the end of its rein
-//     (7.2: within 3 cm), at a stand and at every gait, seated and standing.
+//     (7.2: within 3 cm), at a stand and at every gait, seated and standing;
+//   - the mare, given a place to heed, does not turn her ears to it before
+//     her head, her head does not come round to it, her reins leave her bit,
+//     or she does not let it go again.
 // Run: node tests/bodies.test.ts
 
 import assert from 'node:assert/strict';
@@ -223,4 +226,55 @@ for (const name of ['rider', 'marat', 'far-rider'] as const) {
     assert.ok(lift > 0.08, `${name}: standing in the irons at a trot lifts his seat (${(lift * 100).toFixed(0)} cm)`);
     console.log(`ok   ${name} on the horse's own saddle, at a stand and at every gait, seated and standing: boots on the treads (${(boots * 100).toFixed(1)} cm), fists on the reins' ends (${(fists * 1000).toFixed(1)} mm), nothing short (${(reach * 100).toFixed(1)} cm); his hips ${(sitLow * 100).toFixed(0)} to ${(sitHigh * 100).toFixed(0)} cm over the saddle, ${(lift * 100).toFixed(0)} cm more standing at a trot`);
   }
+}
+
+// ---- the mare heeds: her ears to the place at once, her head after, by her body's own pose
+{
+  const files = horseFromDisk();
+  const horse = new HorseBody(files, null);
+  horse.setTack(true);
+  const g = new Gait(horse.rig);
+  const p = new THREE.Vector3(), q = new THREE.Vector3(), w = new THREE.Vector3();
+  const pos = horse.reins.geometry.attributes.position as THREE.BufferAttribute;
+  const head = horse.bones.find((b) => b.name === 'head')!;
+  const nose = (out: THREE.Vector3): THREE.Vector3 => out.set(0, 0, 1).transformDirection(head.matrixWorld);
+  const earOf = (side: number): THREE.Euler => horse.bones.find((b) => b.name === (side === 0 ? 'ear_L' : 'ear_R'))!.rotation;
+  G.uCamPos.value.set(3, 1.6, 0);
+  const frame = (): void => {
+    g.step({ dt, x: 0, y: 0, z: 0, yaw: 0, speed: 0, dist: 0, turn: 0 });
+    horse.pose(g, { dt, x: 0, y: 0, z: 0, yaw: 0, pitch: 0 });
+  };
+  for (let i = 0; i < 60; i++) frame();
+  const ahead = nose(new THREE.Vector3()).x;
+  assert.ok(horse.heed === 0 && horse.prick === 0, 'with nothing to heed, her ears and head are her own');
+  // a wolf in the grass, ahead of her and to her left
+  const wolf = { x: 6, y: 0.5, z: 7 };
+  const bearing = Math.atan2(wolf.x, wolf.z - files[0].bones.find((b) => b.name === 'head')!.head[2]);
+  horse.attend = wolf;
+  let earsAt = -1, headAt = -1;
+  for (let i = 0; i < 240; i++) {
+    frame();
+    if (earsAt < 0 && horse.prick > 0.5 && Math.abs(horse.ears[0] - bearing) < 0.5) earsAt = i;
+    if (headAt < 0 && nose(p).x - ahead > 0.3) headAt = i;
+  }
+  finite(horse, 'the mare heeding');
+  assert.ok(earsAt >= 0 && earsAt < 20, `her ears turn to it at once (${earsAt} frames)`);
+  assert.ok(headAt > earsAt + 10, `her head comes round after her ears (${headAt} frames, her ears ${earsAt})`);
+  const turned = Math.asin(nose(p).x) - Math.asin(ahead);
+  assert.ok(turned > 0.5 && turned < bearing + 0.05, `her head has come round toward it (${turned.toFixed(2)} rad of a bearing of ${bearing.toFixed(2)})`);
+  for (let side = 0; side < 2; side++) {
+    assert.ok(Math.abs(turned + earOf(side).y - bearing) < 0.25, `ear ${side} is turned the rest of the way to it`);
+    assert.ok(earOf(side).x > 0.25, `ear ${side} is pricked forward`);
+    // the rein still leaves the bit, which has gone round with her head
+    const bit = files[0].marks!.bit!, hd = files[0].bones.find((b) => b.name === 'head')!.head;
+    p.set((side === 0 ? bit[0] : -bit[0]) - hd[0], bit[1] - hd[1], bit[2] - hd[2]).applyMatrix4(head.matrixWorld);
+    q.set(0, 0, 0);
+    for (let c = 0; c < 4; c++) q.add(w.fromBufferAttribute(pos, side * (pos.count / 2) + c));
+    q.multiplyScalar(0.25).applyMatrix4(horse.root.matrixWorld);
+    assert.ok(p.distanceTo(q) < 0.005, `rein ${side} leaves her bit where her head has taken it (${(p.distanceTo(q) * 1000).toFixed(1)} mm)`);
+  }
+  horse.attend = null;
+  for (let i = 0; i < 300; i++) frame();
+  assert.ok(horse.heed === 0 && horse.prick === 0 && Math.abs(nose(p).x - ahead) < 0.01, 'and she lets it go: her head and ears are her own again');
+  console.log(`ok   the mare heeds a place ${bearing.toFixed(2)} rad to her left: her ears are on it in ${earsAt} frames, her head comes ${turned.toFixed(2)} rad round after them (${headAt} frames), her reins stay on her bit, and she lets it go`);
 }

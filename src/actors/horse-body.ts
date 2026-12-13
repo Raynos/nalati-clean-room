@@ -21,7 +21,8 @@
 //   - last, the leg's long bones lengthen, by a few parts in a hundred at a
 //     canter or a gallop (REACH.stretch is the most).
 //
-// The small bones are alive: the ears turn and flick, the jaw works when he
+// The small bones are alive: the ears turn and flick, and go to what he
+// heeds with his head after them (`attend`), the jaw works when he
 // grazes, the ribs breathe (with the stride at a canter and a gallop), and
 // the long hair of the mane and tail streams in the vertex shader. His tack
 // follows the body in each file, so a bare horse leaves it undrawn. The
@@ -199,6 +200,13 @@ export interface HorsePose {
  * its iron: the tread is the bar at its foot (a hoop of 62 mm in 8 mm bar). A hand holds its rein off the middle,
  * above and ahead of the pommel's top.
  */
+/**
+ * Heeding (order 2.9's numbers, tuned on the wolf-and-mare clip so the turn is seen from behind her): the rates
+ * his head comes round and goes back, his ears prick and turn, 1/s; how far the neck turns of the bearing, and
+ * the most, rad; how it is shared from the root of the neck to the poll, and lifts; the ears' forward tip and
+ * most turn, rad.
+ */
+const HEED = { head: 1.6, away: 2.5, prick: 9, ear: 11, neck: 0.85, neckMax: 1.1, share: [0.2, 0.25, 0.25, 0.3], lift: 0.14, forward: 0.32, earMax: 2.3 };
 const IRON_TREAD = 0.062 - 0.008;
 const HOLD = { x: 0.08, up: 0.11, ahead: 0.13 };
 
@@ -231,6 +239,18 @@ export class HorseBody {
   gait = 0;
   phase = 0;
   lean = 0;
+  /**
+   * What he heeds, a place in the world (order 2.9: the mare and the wolf in the grass): his ears go to it at
+   * once and his head after. Null, he heeds nothing and his ears are his own. A herd's horse, posed on a clock
+   * of its own, heeds nothing.
+   */
+  attend: { x: number; y: number; z: number } | null = null;
+  /** How far his head has come round to what he heeds, 0..1, and how far his ears are pricked at it, 0..1. */
+  heed = 0;
+  prick = 0;
+  /** Each ear's turn to what he heeds, rad about its own length: left, right. */
+  readonly ears: [number, number] = [0, 0];
+  private bearing = 0;
   /** The body at each level, nearest first; `mesh` is the nearest. Which is drawn follows the lens (level). */
   readonly meshes: THREE.SkinnedMesh[] = [];
   readonly materials: THREE.ShaderMaterial[] = [];
@@ -512,6 +532,7 @@ export class HorseBody {
       const side = e === 0 ? 1 : -1;
       B[this.iEars[e]].rotation.set(0.5 * gal + 0.35 * Math.max(rear, 0) - 0.12 * carry + 0.1 * graze, side * (0.35 * flick - 0.25 * gal), side * (0.12 * graze + 0.1 * flick), 'YXZ');
     }
+    if (!own) this.heedTo(o);
     // the jaw works as he grazes, and hangs a little open in a gallop's breath
     B[this.iJaw].rotation.x = graze * (0.07 + 0.06 * Math.sin(t * IDLE_TURN * 7)) + gal * 0.035 * (0.5 + 0.5 * Math.sin(g.ridePhase * Math.PI * 2));
     // the ribs: a slow breath standing, one breath a stride at a canter and a gallop
@@ -545,6 +566,40 @@ export class HorseBody {
       this.stretch[f] = this.stretched;
     }
     this.root.updateMatrixWorld(true);
+  }
+
+  /**
+   * His ears and his head to what he heeds (`attend`), over the pose his neck and ears already have: the ears at
+   * once, pricked and both turned to it; the head after, as far as his neck brings it, lifted a little. With
+   * nothing to heed they ease back to his own.
+   */
+  private heedTo(o: HorsePose): void {
+    const at = this.attend;
+    if (!at && this.heed < 1e-3 && this.prick < 1e-3) {
+      this.heed = this.prick = this.ears[0] = this.ears[1] = 0;
+      return;
+    }
+    if (at) {
+      // its bearing from his poll, in his own frame (x his left, z his nose)
+      const cy = Math.cos(o.yaw), sy = Math.sin(o.yaw), poll = this.rest[this.iHead].z;
+      const dx = at.x - (o.x + sy * poll), dz = at.z - (o.z + cy * poll);
+      this.bearing = Math.atan2(dx * cy - dz * sy, dx * sy + dz * cy);
+    }
+    const up = at ? 1 : 0, B = this.bones;
+    this.heed += (up - this.heed) * Math.min(1, o.dt * (up ? HEED.head : HEED.away));
+    this.prick += (up - this.prick) * Math.min(1, o.dt * HEED.prick);
+    const turn = clamp(this.bearing, -HEED.neckMax, HEED.neckMax) * HEED.neck * this.heed * this.heed;
+    for (let e = 0; e < 2; e++) {
+      // both ears to the thing, less what the head has already turned toward it
+      this.ears[e] += ((at ? clamp(this.bearing - turn, -HEED.earMax, HEED.earMax) : 0) - this.ears[e]) * Math.min(1, o.dt * HEED.ear);
+      const ear = B[this.iEars[e]].rotation;
+      ear.set(ear.x + HEED.forward * this.prick, lerp(ear.y, this.ears[e], this.prick), ear.z * (1 - this.prick), 'YXZ');
+    }
+    for (let i = 0; i < 4; i++) {
+      const n = B[this.neck[i]].rotation;
+      n.y += turn * HEED.share[i];
+      n.x -= this.heed * HEED.lift * HEED.share[i];
+    }
   }
 
   /** A rider takes the reins: both hands, or the left hand alone when the right is armed. Call after the rider is posed. */

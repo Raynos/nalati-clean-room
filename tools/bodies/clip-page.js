@@ -104,7 +104,7 @@
     step,
     /** what can be seen this frame, in numbers */
     where() {
-      const G = g(), m = corner.mare;
+      const G = g(), m = corner.mare.body;
       return {
         k: H.frame - f0, wolf: corner.wolfState, lie: +corner.wolf.lie.toFixed(2), heed: +m.heed.toFixed(2), ears: m.ears.map((e) => +e.toFixed(2)), prick: +m.prick.toFixed(2),
         d: +Math.hypot(G.steed.x - corner.wolf.x, G.steed.z - corner.wolf.z).toFixed(1), yaw: +G.steed.yaw.toFixed(2), speed: +G.steed.speed.toFixed(2), mounted: G.player.mounted,
