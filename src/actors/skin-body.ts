@@ -19,7 +19,13 @@ export interface BodyExtras {
    * A body that carries maps (figure-material.ts): public/bodies/<dir>/<kind>_{base,normal,orm}.webp for each of
    * `kinds`. Its file names a material for each part of the mesh, and has no vertex colours.
    */
-  maps?: { dir: string; kinds: string[] };
+  maps?: {
+    dir: string;
+    kinds: string[];
+    /** the coat its own cloth map is (a look of items.ts), and the other coats it has a cloth map for: <dir>/cloth_base.<look>.webp */
+    coat?: string;
+    coats?: string[];
+  };
   [key: string]: unknown;
 }
 
@@ -30,6 +36,8 @@ export interface BodyFile {
   geometry: THREE.BufferGeometry | null;
   /** the maps of a body that carries them, by kind, once fetched (none under plain node) */
   maps?: Record<string, FigureMaps>;
+  /** how many bodies made from this file are still in the game */
+  users?: number;
 }
 
 export function parseBody(buf: ArrayBuffer): BodyFile {
@@ -50,16 +58,7 @@ export function loadBodyFile(name: string): Promise<BodyFile> {
       if (maps) {
         // the maps are fetched and decoded off the frame; he is not shown until he has them all
         const dir = `${import.meta.env.BASE_URL}bodies/${maps.dir}/`;
-        const loader = new THREE.ImageBitmapLoader();
-        loader.setOptions({ premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
-        const one = async (kind: string, map: string): Promise<THREE.Texture> => {
-          const t = new THREE.Texture(await loader.loadAsync(`${dir}${kind}_${map}.webp`));
-          t.flipY = false;
-          t.colorSpace = map === 'base' ? THREE.SRGBColorSpace : THREE.NoColorSpace;
-          t.anisotropy = 8;
-          t.needsUpdate = true;
-          return t;
-        };
+        const one = (kind: string, map: string): Promise<THREE.Texture> => loadMap(`${dir}${kind}_${map}.webp`, map === 'base');
         file.maps = {};
         await Promise.all(maps.kinds.map(async (kind) => {
           const [base, normal, orm] = await Promise.all([one(kind, 'base'), one(kind, 'normal'), one(kind, 'orm')]);
@@ -69,8 +68,41 @@ export function loadBodyFile(name: string): Promise<BodyFile> {
       return file;
     });
     _files.set(name, f);
+    f.then((file) => _read.set(name, file), () => _files.delete(name));
   }
   return f;
+}
+/** One map of a body, fetched and decoded off the frame. It is named by its file. */
+async function loadMap(url: string, colour: boolean): Promise<THREE.Texture> {
+  const loader = new THREE.ImageBitmapLoader();
+  loader.setOptions({ premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
+  const t = new THREE.Texture(await loader.loadAsync(url));
+  t.name = url.slice(url.lastIndexOf('/bodies/') + 8);
+  t.flipY = false;
+  t.colorSpace = colour ? THREE.SRGBColorSpace : THREE.NoColorSpace;
+  t.anisotropy = 8;
+  t.needsUpdate = true;
+  return t;
+}
+const _read = new Map<string, BodyFile>();
+/**
+ * Let a body's file go once no body made from it is left (SkinBody.dispose): its geometry and its maps leave the
+ * card, and it is fetched again if it is wanted again. A file still worn stays. Returns whether it went.
+ */
+export function releaseBodyFile(name: string): boolean {
+  const file = _read.get(name);
+  if (!file || (file.users ?? 0) > 0) return false;
+  file.geometry?.dispose();
+  file.geometry = null;
+  for (const kind in file.maps) {
+    const m = file.maps[kind];
+    m.base?.dispose();
+    m.normal?.dispose();
+    m.orm?.dispose();
+  }
+  _read.delete(name);
+  _files.delete(name);
+  return true;
 }
 
 export class SkinBody {
@@ -86,11 +118,19 @@ export class SkinBody {
   readonly triangles: number;
   protected byName = new Map<string, number>();
   protected engine: Engine | null;
+  private file: BodyFile | null;
+  /** The coat on him, by its look (items.ts): '' on a body whose file names none. */
+  coat: string;
+  private coatAsked: string;
+  private coatMap: THREE.Texture | null = null;
 
   constructor(file: BodyFile, engine: Engine | null, coat?: BodyCoat, hole = true) {
     const glb = file.glb;
     this.extras = file.extras;
     this.engine = engine;
+    this.file = file;
+    file.users = (file.users ?? 0) + 1;
+    this.coat = this.coatAsked = file.extras.maps?.coat ?? '';
     this.triangles = glb.index.length / 3;
     glb.bones.forEach((b, i) => {
       const bone = new THREE.Bone();
@@ -174,9 +214,39 @@ export class SkinBody {
     (this.material.uniforms.uPoints.value as THREE.Color).set(coat.points);
     if (coat.white !== undefined) (this.material.uniforms.uWhite.value as THREE.Color).set(coat.white);
   }
+  /**
+   * Put a coat on him by its look: the cloth's colour map becomes the one painted for that coat, if his file has
+   * one (`maps.coats`, or `maps.coat`, the coat his own map is). A look it has none for leaves him as he is.
+   * Answers once the coat is on (or was not put on: another was asked for meanwhile, or there is none).
+   */
+  async wear(look: string): Promise<boolean> {
+    const maps = this.extras.maps, cloth = this.materials.find((m) => m.name === 'cloth'), own = this.file?.maps?.cloth?.base;
+    if (!maps || !cloth || !own) return false;
+    const his = look === maps.coat;
+    if (!his && !maps.coats?.includes(look)) return false;
+    if (look === this.coatAsked) return look === this.coat;
+    this.coatAsked = look;
+    let map: THREE.Texture | null = null;
+    if (!his) {
+      map = await loadMap(`${import.meta.env.BASE_URL}bodies/${maps.dir}/cloth_base.${look}.webp`, true);
+      if (this.coatAsked !== look || !this.file) {
+        map.dispose();
+        return false;
+      }
+    }
+    cloth.uniforms.uBase.value = map ?? own;
+    this.coatMap?.dispose();
+    this.coatMap = map;
+    this.coat = look;
+    return true;
+  }
   dispose(): void {
+    this.coatMap?.dispose();
+    this.coatMap = null;
     this.engine?.removeShadow(this.mesh);
     this.root.removeFromParent();
     for (const m of this.materials) m.dispose();
+    if (this.file) this.file.users = Math.max(0, (this.file.users ?? 1) - 1);
+    this.file = null;
   }
 }

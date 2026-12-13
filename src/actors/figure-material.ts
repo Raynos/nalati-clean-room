@@ -1,9 +1,11 @@
 // The light on a person who carries maps (the rider built in Blender by script: docs/look/rider/README.md).
-// It is the body material's light (body-material.ts: lit and shade with a soft join, the sky's fill, the warm
-// join on skin, a thin found edge, one accent, the eye), fed by maps where that one reads vertex colours:
+// It is the zone's one light (src/gfx/light.ts, docs/look/LIGHT.md: a Surface filled here and shaded there), fed
+// by maps, with a person's own terms after it (skin's red in its shade and at the edge of the light, the sun
+// through an ear, a rim against the sun, a strand's highlight, the eye in its socket and its glint):
 //   <kind>_base    colour (sRGB); the hair's alpha is its coverage (cards and the hat's fur shells)
 //   <kind>_normal  the fine relief, in the frame the fragment's own derivatives give (+y up the image)
-//   <kind>_orm     r occlusion, g roughness, b thin (an ear, which the sun comes through)
+//   <kind>_orm     r occlusion, g roughness, b thin (1 an ear, which the sun comes through; a half is the
+//                  upper lid's skin, whose normal is taken from the surface as it lies when the lid is down)
 // The body's file names a material for each part of the mesh; the kinds are below. 'wet' is the cornea: a clear
 // shell over the eye that adds what it throws back (the sun's glint, a window of sky) and nothing of its own.
 // Whether a body under the hand keeps its maps is the lead's call (2026-12-13: it does, for now).
@@ -56,23 +58,14 @@ uniform float uOpacity;
 uniform mat4 uHeadInv;
 uniform vec4 uEye;
 uniform vec4 uEyeOpen;
+// how far the upper lids are down, 0..1
+uniform float uLid;
 #define CLOTH 0
 #define SKIN 1
 #define HAIR 2
 #define EYE 3
 #define WET 4
 
-// a map's normal into the world, by the fragment's own derivatives (no tangents in the file)
-vec3 figNormal(vec3 N, vec3 P, vec2 uv, vec3 m) {
-  vec3 q0 = dFdx(P), q1 = dFdy(P);
-  vec2 s0 = dFdx(uv), s1 = dFdy(uv);
-  vec3 q1p = cross(q1, N), q0p = cross(N, q0);
-  vec3 T = q1p * s0.x + q0p * s1.x;
-  vec3 B = q1p * s0.y + q0p * s1.y;
-  float det = max(dot(T, T), dot(B, B));
-  float sc = det == 0.0 ? 0.0 : inversesqrt(det);
-  return normalize(T * (m.x * sc) + B * (m.y * sc) + N * m.z);
-}
 // the way a card's strands run (down its chart)
 vec3 figStrand(vec3 N, vec3 P, vec2 uv) {
   vec3 q0 = dFdx(P), q1 = dFdy(P);
@@ -96,6 +89,25 @@ void main() {
   vec3 Ng = normalize(vNormal);
   if (!gl_FrontFacing) Ng = -Ng;
   vec3 V = normalize(uCamPos - vWorld);
+  float lidz = 0.0;
+#if FIG_KIND == SKIN
+  {
+    // a lid that comes down draws its skin out of the fold under the brow: the bones turn that skin's normal,
+    // they do not know it now lies flat over the eye, and it would be lit as the fold was (dark, from below).
+    // The fold's own relief and shade, in the maps, are let go of the same way
+    float lz = texture2D(uOrm, vUv).b;
+    vec3 hp = (uHeadInv * vec4(vWorld, 1.0)).xyz;
+    vec3 fromEye = hp - vec3(sign(hp.x) * uEye.x, uEye.y, uEye.z);
+    // (the mark fades at its rim, and only about the eye is it the lid's: an ear's edge passes through a half too)
+    lz = saturate(lz * 2.0) * (1.0 - smoothstep(0.55, 0.7, lz)) * (1.0 - smoothstep(0.03, 0.04, length(fromEye))) * uLid;
+    lidz = lz;
+    vec3 fn = normalize(cross(dFdx(vWorld), dFdy(vWorld)));
+    if (dot(fn, V) < 0.0) fn = -fn;
+    // (round, as the ball under it is: the surface's own facets would show)
+    vec3 ball = normalize(transpose(mat3(uHeadInv)) * fromEye);
+    Ng = normalize(mix(Ng, normalize(mix(fn, ball, 0.8)), lz));
+  }
+#endif
   float shadow = cloudShadow(vWorld) * sunShadow(vWorld + Ng * 0.05, dot(Ng, uSunDir));
 
   // the eye sits in its socket: the lids keep the sky off its edges, the upper lid most
@@ -109,7 +121,8 @@ void main() {
     float ey = sy / (sy > 0.0 ? uEyeOpen.z : uEyeOpen.w);
     float d = length(vec2(ex * 0.9, ey));
     float near = step(abs(sy), 0.02) * step(0.045, hp.z);
-    socket = mix(1.0, mix(1.0, 0.3, smoothstep(0.3, 1.05, d)) * mix(1.0, 0.5, smoothstep(-0.3, 0.9, ey)), near);
+    // (a soft shade: the white must still read as white from across a yard)
+    socket = mix(1.0, mix(1.0, 0.5, smoothstep(0.5, 1.1, d)) * mix(1.0, 0.68, smoothstep(-0.2, 0.95, ey)), near);
   }
 #endif
 
@@ -119,15 +132,21 @@ void main() {
     vec3 R = reflect(-V, Ng);
     vec3 H = normalize(V + uSunDir);
     float fres = 0.03 + 0.97 * pow(1.0 - saturate(dot(Ng, V)), 5.0);
-    vec3 col = uSunColor * pow(saturate(dot(Ng, H)), 900.0) * 2.5 * shadow;
+    // (the glint is the key's: it goes with the key's share on the ball, and with its shadow)
+    Surface ball = surface(vec3(0.0), Ng);
+    ball.shadow = shadow;
+    vec3 col = uSunColor * pow(saturate(dot(Ng, H)), 520.0) * 3.2 * saturate(lightKey(ball) * 4.0);
     // a soft window of light beside the sun, and the sky above
     vec3 Lw = normalize(uSunDir + vec3(-0.25, 0.2, 0.1));
     vec3 rx = normalize(cross(vec3(0.0, 1.0, 0.0), Lw)), ry = cross(Lw, rx);
     vec2 w = vec2(dot(R, rx), dot(R, ry)) / max(dot(R, Lw), 0.001);
     float box = (1.0 - smoothstep(0.1, 0.16, abs(w.x))) * (1.0 - smoothstep(0.16, 0.24, abs(w.y))) * step(0.0, dot(R, Lw));
-    col += (uSunColor * 0.25 + uAmbSky * 0.9) * box * mix(0.6, 1.0, shadow);
-    col += uAmbSky * fres * smoothstep(-0.1, 0.7, R.y) * 1.2;
-    col *= socket * (1.0 - uTint.w);
+    // (held back: across a yard the eye must still be a dark iris in a white, not a pale glare)
+    col += (uSunColor * 0.25 + uAmbSky * 0.9) * box * mix(0.6, 1.0, shadow) * 0.4;
+    col += uAmbSky * fres * smoothstep(-0.1, 0.7, R.y) * 0.4;
+    // (from across the camp the shell is smaller than a pixel, and what it throws back would wash the whole eye
+    // pale: there the eye is the dark of its iris and lashes)
+    col *= socket * (1.0 - uTint.w) * (1.0 - 0.85 * smoothstep(1.4, 3.0, length(uCamPos - vWorld)));
     gl_FragColor = vec4(col, 1.0);
     return;
   }
@@ -140,61 +159,97 @@ void main() {
   vec3 m = texture2D(uNormalMap, vUv).xyz * 2.0 - 1.0;
   m.y = -m.y;
   float alpha = 1.0;
-  float isSkin = 0.0, isHair = 0.0, isEye = 0.0;
+  float isHair = 0.0;
 #if FIG_KIND == SKIN
-  isSkin = 1.0;
-  m.xy *= 0.8;
+  m.xy *= 0.8 * (1.0 - lidz);
+  ao = mix(ao, 1.0, lidz);
+  thin = smoothstep(0.75, 1.0, thin);
 #elif FIG_KIND == HAIR
   isHair = 1.0;
   ao = 1.0;
   // coverage, not sharpened when a hair is smaller than a pixel: the fur's edge stays soft
   alpha = saturate((bt.a - 0.5) / max(fwidth(bt.a) * 2.0, 0.3) + 0.5);
   if (alpha < 0.3) discard;
-#elif FIG_KIND == EYE
-  isEye = 1.0;
 #endif
-  vec3 N = figNormal(Ng, vWorld, vUv, normalize(m));
+  vec3 N = nrmMap(Ng, vWorld, vUv, normalize(m));
 
-  // ---- the body material's light (body-material.ts), with the maps' occlusion and roughness
-  float soft = isHair;
-  vec3 Np = normalize(mix(N, vec3(N.x * 0.5, abs(N.y) * 0.6 + 0.55, N.z * 0.5), soft * 0.8));
-  float ndl = dot(Np, uSunDir);
-  float lit = smoothstep(-0.2, 0.44, ndl) * shadow;
-  // the lids keep the sun off the ball's edges too
-  lit *= mix(1.0, socket, 0.85);
-  float up = Np.y * 0.5 + 0.5;
-  vec3 amb = mix(uAmbGround, uAmbSky, up) * mix(0.6, 1.0, smoothstep(-0.9, 0.15, Np.y));
-  amb += uSunColor * 0.06 * (1.0 - up) * shadow;
+  // ---- the zone's one light (src/gfx/light.ts, docs/look/LIGHT.md), fed by the maps
+  // (cards and fur shells are lit as the mass they stand for: their normals lean up and out of it)
+  vec3 Np = normalize(mix(N, vec3(N.x * 0.5, abs(N.y) * 0.6 + 0.55, N.z * 0.5), isHair * 0.8));
+  Surface s = surface(alb, Np);
+  s.rough = rough;
+  // the lids keep the sky and the sun off the ball's edges
+  s.ao = ao * socket;
+  s.shadow = shadow * mix(1.0, socket, 0.85);
 #if FIG_KIND == SKIN
-  // what faces down on him is lit by his own coat and the ground in the sun, not by the sky: warm, not blue
-  amb = mix(amb, amb * 0.5 + uSunColor * vec3(0.055, 0.04, 0.03) * cloudShadow(vWorld), smoothstep(0.3, -0.4, Np.y) * 0.9);
+  s.wrap = 0.35;
+  s.sheen = 0.1;
+#elif FIG_KIND == HAIR
+  s.wrap = 0.3;
+  s.sheen = 0.15;
+  // (a strand's shine is its own term, below: as a smooth surface, black hair would mirror the sky and go blue)
+  s.rough = max(rough, 0.72);
+#elif FIG_KIND == EYE
+  // (soft, so its fill is the light's grey, and held back: the white of an eye in shade is no bluer or brighter
+  // than the skin about it)
+  s.wrap = 0.5;
+  s.rough = 0.4;
+  s.ao *= 0.55;
+#else
+  s.wrap = 0.2;
+  s.sheen = 0.1;
 #endif
-  amb *= ao * socket;
-  vec3 col = alb * (amb + uSunColor * lit * mix(1.0, ao, 0.5));
-  float join = smoothstep(-0.25, 0.1, ndl) * (1.0 - smoothstep(0.1, 0.5, ndl));
-  col += alb * uSunColor * vec3(0.3, 0.07, 0.03) * join * isSkin * shadow;
-  // light through what is thin: the ear against the sun
-  col += alb * uSunColor * vec3(0.5, 0.1, 0.05) * thin * saturate(-ndl) * 0.2 * isSkin;
-  float rim = pow(1.0 - saturate(dot(Np, V)), 3.0);
-  float back = saturate(dot(-V, uSunDir) * 0.5 + 0.5);
-  float sheen = mix(0.3, 0.12, soft);
-  // (cards and fur shells have no edge of their own to catch a rim)
-  col += alb * uSunColor * rim * sheen * (0.25 + back) * shadow * ao * (1.0 - isHair);
-  // (on skin the edge found in shade is his own warm, not the sky's blue: the line under a jaw)
-  col += mix(uAmbSky, alb * uSunColor * 0.5, isSkin) * rim * 0.2 * (1.0 - lit) * ao * socket * (1.0 - isHair);
-  float gloss = 0.05 + isEye * 0.3 + isSkin * 0.02 - soft * 0.05 + (1.0 - rough) * mix(0.42, 0.06, isSkin) * (1.0 - isEye) * smoothstep(0.9, 0.6, rough) + uWeather.x * 0.3;
+  vec3 col = lightSurface(s, vWorld);
+  float key = lightKey(s);
+  float ndl = dot(Np, uSunDir);
   vec3 H = normalize(V + uSunDir);
-  float sp = pow(saturate(dot(N, H)), mix(24.0, 180.0, gloss));
-  col += uSunColor * sp * gloss * 1.4 * shadow * ao;
-#if FIG_KIND == HAIR
+
+  // ---- what is a person's own, after the light
+#if FIG_KIND != CLOTH
+  {
+    // the light draws an edge of sky on every form's shade side. On a face that edge is a blue line under the nose,
+    // at the mouth's corners and along the jaw, and it turns black hair violet: skin, hair and the eye keep most of
+    // that edge in their own colour (the same edge, by the same dial)
+    float e = pow(1.0 - saturate(dot(Np, V)), 4.0) * 0.2 * (1.0 - key) * s.ao * uLightK.z;
+    col += (alb * (luma(uAmbSky) * 1.5) - uAmbSky) * (e * 0.8);
+  }
+#endif
+#if FIG_KIND == SKIN
+  {
+    // what a face's own shape shades goes red, never grey (the blood shows where the light is least)
+    Surface open = s;
+    open.ao = 1.0;
+    col += alb * (lightFill(open) + uSunColor * key * 0.5) * vec3(0.52, 0.27, 0.22) * (1.0 - s.ao);
+    // what faces down on him is lit by his own coat and chest in the sun, which the land's bounce does not know:
+    // under the nose and the jaw is a soft warm shade, never a dark smudge
+    col += alb * uSunColor * vec3(0.2, 0.135, 0.1) * (smoothstep(0.3, -0.4, Np.y) * 0.9 * cloudShadow(vWorld) * mix(1.0, s.ao, 0.5));
+    // the red at the edge of the light, where the key is going round him
+    float join = smoothstep(0.0, 0.22, key) * (1.0 - smoothstep(0.22, 0.6, key));
+    col += alb * uSunColor * vec3(0.36, 0.085, 0.035) * join;
+    // the sun through an ear is red (the light's own way through a thin thing is a leaf's yellow)
+    col += alb * uSunColor * vec3(0.5, 0.1, 0.05) * (thin * saturate(-ndl) * 0.2 * cloudShadow(vWorld));
+  }
+#endif
+#if FIG_KIND != HAIR
+  {
+    // with the sun behind him its light runs round his edge: a rim on the cheek, the jaw and the shoulder, a
+    // wider band than the light's sheen, on what still turns toward the sun (cards and fur shells have no edge
+    // of their own to catch it)
+    float back = saturate(dot(-V, uSunDir) * 0.5 + 0.5);
+    float rimB = pow(1.0 - saturate(dot(Np, V)), 1.8) * back * back * back * smoothstep(-0.75, 0.05, ndl);
+    col += alb * uSunColor * (rimB * 1.25 * s.shadow * s.ao);
+  }
+#else
   {
     vec3 T = figStrand(Ng, vWorld, vUv);
     float th = dot(T, H);
-    col += alb * uSunColor * pow(sqrt(max(1.0 - th * th, 0.0)), 60.0) * 1.6 * shadow;
+    col += min(alb, vec3(0.1)) * uSunColor * (pow(sqrt(max(1.0 - th * th, 0.0)), 60.0) * 1.6 * smoothstep(0.0, 0.3, key));
   }
 #endif
-  col += alb * fireLight(vWorld, N, 0.2);
-  col += alb * vec3(0.75, 0.82, 1.0) * uWeather.y * 2.2 * (0.4 + 0.6 * up);
+#if FIG_KIND == EYE
+  // (and at play distance an eye is a few pixels: it reads as the dark of the iris and the lashes, not as a white)
+  col *= mix(1.0, 0.6, smoothstep(1.4, 3.0, length(uCamPos - vWorld)));
+#endif
   col += moonRim(alb, N, vWorld) * (1.0 - isHair * 0.7);
   col = mix(col, uTint.rgb, uTint.w);
   gl_FragColor = vec4(applyHaze(col, vWorld), alpha);
@@ -216,6 +271,7 @@ export function figureMaterial(kind: FigureKind, maps: FigureMaps | null, hole =
       uHeadInv: { value: new THREE.Matrix4() },
       uEye: { value: new THREE.Vector4(0.032, 1.695, 0.0665, 0.0127) },
       uEyeOpen: { value: new THREE.Vector4(0.0176, 0.014, 0.0056, 0.0054) },
+      uLid: { value: 0 },
     },
     vertexShader: VERT,
     fragmentShader: FRAG,

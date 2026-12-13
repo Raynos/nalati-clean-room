@@ -190,6 +190,8 @@ export class Figure extends SkinBody {
     this.scale = typeof file.extras.height === 'number' ? file.extras.height : 1;
     this.root.scale.setScalar(this.scale);
     this.stoop = typeof file.extras.stoop === 'number' ? file.extras.stoop : 0;
+    // a child's head is larger for the body than a grown head (his file says by how much)
+    if (typeof file.extras.head === 'number') this.bones[BONE.head].scale.setScalar(file.extras.head);
     this.time = seed * 40;
     const opt = (n: string): number => (this.has(n) ? this.at(n) : -1);
     this.iJaw = this.at('jaw');
@@ -243,8 +245,8 @@ export class Figure extends SkinBody {
   }
 
   /**
-   * What the followed figure carries (the weapon in his fist, the bow and quiver on his back, the blade at his hip,
-   * a shield on his arm) hangs from the same joint of this body ('mine'), or goes back to his own ('his'): in the
+   * What the followed figure carries (the weapon in his fist, the blade in its scabbard and the bow in its case at
+   * his left hip, the quiver at his right, a shield on his arm) hangs from the same joint of this body ('mine'), or goes back to his own ('his'): in the
    * saddle this body's hands and seat are its own, and what he holds must go with them.
    */
   private gear(on: 'mine' | 'his'): void {
@@ -290,6 +292,11 @@ export class Figure extends SkinBody {
       B[BONE.hips].position.copy(pup.bones[BONE.hips].position);
       cloth = pup.material.uniforms.uCloth.value as THREE.Vector3;
       shut = (pup.lid.scale.y - LID_OPEN) / (1 - LID_OPEN);
+      if (this.stoop) {
+        B[BONE.spine].rotation.x += this.stoop;
+        B[BONE.chest].rotation.x += this.stoop * 0.6;
+        B[BONE.head].rotation.x -= this.stoop * 0.9;
+      }
     } else {
       const s = this.s;
       if (mount) {
@@ -497,6 +504,9 @@ export class Figure extends SkinBody {
     const sh = clamp(Math.max(shut, o.shut ?? 0), 0, 1);
     B[this.iLid].rotation.x = sh * this.lidShut * 0.9 + ex * 0.55 + squint * 0.03;
     B[this.iLidLow].rotation.x = -(sh * 0.1 + squint * 0.11) * this.lidLow + ex * 0.3;
+    // (the light is told how far the lid is down: figure-material.ts takes the drawn-out skin's normal as it lies)
+    const lidDown = clamp(B[this.iLid].rotation.x / (this.lidShut * 0.9), 0, 1);
+    for (const m of this.socketed) m.uniforms.uLid.value = lidDown;
     for (let k = 0; k < 2; k++) {
       const sd = k === 0 ? 1 : -1;
       const ib = this.iBrow[k], ic = this.iCorner[k];
@@ -535,6 +545,6 @@ const _eul = new THREE.Euler();
 const _m = new THREE.Matrix4();
 
 /** A person of order 2.9 by name: public/bodies/<name>.glb. */
-export async function loadFigure(name: 'rider' | 'marat' | 'far-rider', engine: Engine | null, coat?: BodyCoat, seed = 0): Promise<Figure> {
+export async function loadFigure(name: string, engine: Engine | null, coat?: BodyCoat, seed = 0): Promise<Figure> {
   return new Figure(await loadBodyFile(name), engine, coat, seed);
 }

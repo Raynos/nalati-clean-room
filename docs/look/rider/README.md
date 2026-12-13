@@ -18,19 +18,22 @@ of this checkout, by
 
 ## What is in the game
 
-- `public/bodies/rider.glb`: 27,810 triangles (the lead's budget for the
+- `public/bodies/rider.glb`: 27,938 triangles (the lead's budget for the
   player's rider alone is 28,000; `tests/bodies.test.ts` holds everyone else
   to 14,000), 66 joints. The first eighteen are V1's, in V1's order and at
   V1's places, so the game's animator and the figure he follows move him
   joint for joint. No joint is turned at rest.
 - `public/bodies/rider/<kind>_{base,normal,orm}.webp`: his maps, 1024 px
-  (the eye's 512 px), for skin, cloth, hair and eye. 0.6 MB together; the
-  body and its maps are 1.7 MB, fetched only when he is put in the cast.
-- `src/actors/figure-material.ts`: the body material's light (lit and shade
-  with a soft join, the sky's fill, the warm join on skin, the rim, one
-  accent, the eye) fed by maps in place of vertex colours, a kind a
+  (the eye's 512 px), for skin, cloth, hair and eye, and the cloth's colour
+  again for each of five coats (`cloth_base.<coat>.webp`). 0.9 MB together;
+  the body and its maps are 1.9 MB, fetched only when he is put in the cast.
+- `src/actors/figure-material.ts`: the zone's one light
+  (`src/gfx/light.ts`, `docs/look/LIGHT.md`) fed by his maps, a kind a
   material: cloth, skin, hair (alpha is coverage), eye, and `wet`, the
-  cornea. He keeps his maps under the hand for now (the lead's call).
+  cornea. A person's own terms come after the light: red in skin's shade
+  and at the edge of the key, the sun through an ear, a rim against the
+  sun, a strand's highlight, the eye in its socket and its glint. He
+  keeps his maps under the hand for now (the lead's call).
 - `src/actors/skin-body.ts` draws a body whose file says `maps` a kind at a
   time; every other body is drawn as before.
 - `src/actors/figure.ts` reads from the file how far his lids and jaw turn
@@ -48,23 +51,42 @@ game must know in `asset.extras.body`, and the maps as WebP.
 `node tools/bodies/make.mjs` with no names leaves him be; naming `rider`
 writes the old body built in code over him.
 
-## The face pass (2026-12-13, one pass)
+## The face pass (2026-12-13)
 
-![his moods](moods.jpg)
+![his face at 1 m, in side and back light, at 3 m, and beside the Pine Hollow hunter](face.jpg)
 
-- The mouth: the lower lip rolls out over a shelf with the chin's pad under
-  the groove, the upper lip has its middle, the corners sit in a pit, and
-  the upper lip has its groove and ridges.
-- The lids are thicker and keep the sun as well as the sky off the ball's
-  edges, so the eye sits in its socket front-on.
-- A fold runs from the nose's wing toward the mouth's corner, a trough under
-  the eye, and the two sides of his face differ a little (a brow, the lean
-  of the nose, a corner of the mouth, the jaw).
-- Skin that faces down takes warm light from his coat and the ground in
-  place of the sky's fill, and the edge found in shade on skin is his own
-  warm: the blue under the jaw is gone.
-- Under the jaw the floor of the mouth runs back to the throat, so the jaw
-  to the neck is a turn. A shadow still lies under the jaw in front light.
+The road is the one Jake named: real proportions, a painted finish, strong
+light. The board is shot in the game on the turntable's stage (10:30, clear
+sky): 1 m through the talk camera's lens; the lens brought round him so the
+sun is at his side and then behind him; 3 m on the phone's wide frame, and
+its middle three times over; and his face beside the Pine Hollow hunter's.
+
+Borrowed from Pine Hollow (techniques and measured values, no code; the list
+is in `docs/DECISIONS.md`): skin brought toward its own rose-grey, shade in
+skin red and never grey, painted nostrils, a dark lash line, whites held
+under white with a dark iris and a small hard glint, and its proportions as a
+check on the sculpt.
+
+- Sculpt: a wider jaw and chin, a fuller cheek under the eye, a broader foot
+  to the nose (the crease beside it is gone), lips that overlap at rest (the
+  white line between them was teeth), brows a little higher, and the hat's
+  fur lifted off the brow.
+- Eyes: the lining under the upper lid's edge is the dark lash line; the
+  whites are a warm grey and the iris dark brown; the cornea's glint is small
+  and hard. Past 1.4 m the cornea's reflections fade and the ball darkens, so
+  at play distance an eye is a dark mark and not a pale one.
+- Lids shut: the lid's skin is drawn out of the fold under the brow by one
+  bone. The bake marks that skin, and the shader lets go of the fold's baked
+  shade and takes the ball's normal as far as the lid is down. A shut eye is
+  a closed lid with its lashes, not a dark lens.
+- Skin: 30 % toward its own rose-grey, with the forehead paler, the cheeks
+  and nose ruddier and the jaw and temples cooler. Under the nose the bake
+  keeps the mesh's own turn, with no shade and no gloss, and the nostrils are
+  two small painted openings. The skin takes a warm bounce from his own coat
+  on what faces down.
+- Light: on the zone's one light. In side light he has a warm key, a red
+  join and a quiet shade; with the sun behind him the face is in a grey-brown
+  shade with lit ears.
 - Smile and speech are still by bones (the game's reader has no shape keys).
 
 ## What he carries (2026-12-13)
@@ -93,9 +115,16 @@ is the game's first-person view, so the board has no third-person draw.
 ## Known gaps (2026-12-13)
 
 - He is the everyday player (`src/main.ts` asks the cast to wear him), with
-  his sabre, bow and quiver on him. A bought coat still does not change
-  him: the coat check stays an expected red.
-- Front-on in flat light the face is still smooth; lids shut show a dark
-  band of lash roots; the nostrils read heavy.
+  his sabre, bow and quiver on him. A coat bought and put on is on him: the
+  cloth's colour map is swapped for the one painted for that coat
+  (`SkinBody.wear`; white felt, blue quilted, brown lamellar, snow, bronze
+  and gold). The coat check reads the map's file and passes on a build of
+  this tree; `tools/gate/expected-red.json` still lists it (the lead's file).
+  A fresh save starts in the white felt coat, so the everyday rider is white
+  until he buys the blue.
+- The face, after its pass: with the sun behind him there is little rim on
+  the cheek and jaw (the hat shades them); a thin outline shows round the
+  shut lid at 0.4 m; the zone light's sky edge is a cool line along the
+  temple and jaw in front light.
 - One level of detail is ported. The room has a 13,772 and a 6,135 triangle
   level for anyone else who wears his build.

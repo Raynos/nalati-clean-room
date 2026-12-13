@@ -4,10 +4,17 @@
 // is filled first, from outside, as staging) and put on through its own
 // equip(), one after the other, at level 8 (V1's ?level). After each, the
 // rider's body is read from the scene: every mesh under the player's body, its
-// vertex colours summed and its material's own colours (a tint). A coat on the body changes
+// vertex colours summed, its material's own colours (a tint) and the colour
+// map it is drawn with, by its file. A coat on the body changes
 // the body, so the two must read as two different bodies. V1 builds the
 // rider once in a blue coat and never looks at the coat slot again
 // (src/play/game.ts:161,625-628, src/actors/humanoid.ts:814).
+//
+// The player's body is the one the game draws him with: V1's figure, and since
+// 2026-12-13 the rider built in Blender that wears it (src/play/cast.ts, wear),
+// whose coat is the cloth's colour map (src/actors/skin-body.ts, wear). Both
+// are read. A coat's map is fetched when it is put on, so the body is read
+// once the cast says it is dressed (cast.dressing), or after ten seconds.
 //
 // The stand-in (--stand-in): on each change of gear, the body's mesh is given
 // the colours of the game's own body built for the coat's look, from outside.
@@ -46,24 +53,32 @@ const STAND_IN = `(() => {
   });
 })(); 0`;
 
-/** the rider's body as the scene draws it: vertex colours and material colours of every mesh under it */
+/** the rider's body as the scene draws it: vertex colours, material colours and colour maps of every mesh under it */
 const BODY = `(() => {
   const out = [];
-  const root = __game.player.human.root;
-  root.traverse((o) => {
+  const roots = [__game.player.human.root];
+  const worn = __game.cast && __game.cast.worn;
+  if (worn && worn.body && worn.body.root) roots.push(worn.body.root);
+  for (const root of roots) root.traverse((o) => {
     if (!o.isMesh || !o.visible) return;
     const at = (o.geometry && o.geometry.attributes) || {};
     const c = at.color || at.aColor || Object.entries(at).find(([k]) => /colou?r/i.test(k))?.[1];
     let r = 0, g = 0, b = 0;
     if (c) for (let i = 0; i < c.count; i++) { r += c.getX(i); g += c.getY(i); b += c.getZ(i); }
     const mats = [];
-    const m = o.material;
-    if (m) {
+    // (a mesh drawn a part at a time has a material for each)
+    for (const m of Array.isArray(o.material) ? o.material : o.material ? [o.material] : []) {
       if (m.color) mats.push(m.color.getHexString());
-      // its own colours (a tint, a colour), not the sky's and fog's it shares with every surface
       if (m.uniforms) for (const [k, u] of Object.entries(m.uniforms)) {
-        if (!/tint|colou?r/i.test(k) || /sun|amb|fog|sky/i.test(k) || !u || !u.value) continue;
+        if (!u || !u.value) continue;
         const v = u.value;
+        // the map that colours it, by the file it was read from
+        if (v.isTexture) {
+          if (/^u?(base|map|albedo)$/i.test(k)) mats.push(k + ':' + (v.name || 'a map'));
+          continue;
+        }
+        // its own colours (a tint, a colour), not the sky's and fog's it shares with every surface
+        if (!/tint|colou?r/i.test(k) || /sun|amb|fog|sky/i.test(k)) continue;
         mats.push(k + ':' + (v.isColor ? v.getHexString() : v.toArray ? v.toArray().map((x) => x.toFixed(3)).join(',') : String(v)));
       }
     }
@@ -72,28 +87,37 @@ const BODY = `(() => {
   return out.sort().join(' | ');
 })()`;
 
+/** On an open page (query 'fresh&level=8'): buy each coat and put it on, and read the body after each. */
+export async function observe(page, log) {
+  await page.ev('PROBE.start()');
+  // the body he is drawn with is read from its file as the game opens: wait for it (ten seconds at most)
+  await page.ev('(async () => { for (let i = 0; i < 100 && __game.cast && __game.cast.dressing; i++) await new Promise((r) => setTimeout(r, 100)); return 0; })()');
+  const obs = [];
+  for (const [vendor, coat] of COATS) {
+    const o = await page.ev(`(async () => {
+      const L = __game.logic;
+      if (L.tenge < 3000) L.addTenge(3000 - L.tenge);
+      const r = L.buy('${vendor}', '${coat}');
+      const bought = !!(r && r.ok) || L.count('${coat}') > 0;
+      if (bought) L.equip('${coat}');
+      await PROBE.frames(20);
+      for (let i = 0; i < 100 && __game.cast && __game.cast.dressing; i++) await new Promise((r) => setTimeout(r, 100));
+      await PROBE.frames(4);
+      const worn = (L.equipped('coat') || {}).id === '${coat}' || L.equipped('coat') === L.data.items['${coat}'];
+      return { coat: '${coat}', bought, worn, why: r && r.reason, body: ${BODY} };
+    })()`);
+    log?.(`${coat}: bought ${o.bought} worn ${o.worn} ${o.why || ''} body ${o.body.slice(0, 300)}`);
+    obs.push(o);
+  }
+  return obs;
+}
+
 export async function run(ctx) {
   const url = await ctx.serve();
   const page = await openGame(url, { session: sessionName('coat'), view: VIEWS.p, query: 'fresh&level=8' });
   try {
     if (ctx.standIn) await page.P.eval(STAND_IN);
-    await page.ev('PROBE.start()');
-    const obs = [];
-    for (const [vendor, coat] of COATS) {
-      const o = await page.ev(`(async () => {
-        const L = __game.logic;
-        if (L.tenge < 3000) L.addTenge(3000 - L.tenge);
-        const r = L.buy('${vendor}', '${coat}');
-        const bought = !!(r && r.ok) || L.count('${coat}') > 0;
-        if (bought) L.equip('${coat}');
-        await PROBE.frames(20);
-        const worn = (L.equipped('coat') || {}).id === '${coat}' || L.equipped('coat') === L.data.items['${coat}'];
-        return { coat: '${coat}', bought, worn, why: r && r.reason, body: ${BODY} };
-      })()`);
-      ctx.log?.(`${coat}: bought ${o.bought} worn ${o.worn} ${o.why || ''} body ${o.body.slice(0, 300)}`);
-      obs.push(o);
-    }
-    return judge(obs);
+    return judge(await observe(page, ctx.log));
   } finally {
     await page.close();
   }
