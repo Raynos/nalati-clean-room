@@ -49,12 +49,13 @@
 // is the stuck scan's time, not the game's.
 
 import { spawn, execFileSync } from 'node:child_process';
-import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, unlinkSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { createServer } from 'node:net';
 import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
-const T0 = Date.now();
+let T0 = Date.now();
 const LIMIT_MS = 10 * 60 * 1000;
 /** seconds a machine may take unless it says */
 const CHECK_SECS = 420;
@@ -80,6 +81,28 @@ const say = (s) => process.stdout.write(s + '\n');
 const die = (s) => { say('gate: ' + s); process.exit(2); };
 
 if (record && !control) die('--record works only with --control');
+
+// One gate at a time on this machine: lanes share the checkout, and two gates
+// side by side (each with an 8-worker stuck scan and its own browsers) doubled
+// the load and skewed each other's clocks. A gate waits for the one running,
+// then starts its own clock. A lock whose pid is gone is taken over.
+if (!flag('self-test')) {
+  const LOCK = join(tmpdir(), 'nalati-gate.lock');
+  const alive = (pid) => { try { process.kill(pid, 0); return true; } catch { return false; } };
+  const nap = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
+  let told = false;
+  for (;;) {
+    try { writeFileSync(LOCK, String(process.pid), { flag: 'wx' }); break; } catch {}
+    const holder = Number(readFileSync(LOCK, 'utf8')) || 0;
+    if (!holder || !alive(holder)) { try { unlinkSync(LOCK); } catch {} continue; }
+    if (!told) { say(`gate: waiting for the gate already running (pid ${holder})`); told = true; }
+    nap(5000);
+  }
+  const free = () => { try { if (readFileSync(LOCK, 'utf8') === String(process.pid)) unlinkSync(LOCK); } catch {} };
+  process.on('exit', free);
+  // a gate killed outright leaves its pid in the lock; the next gate sees it gone
+  T0 = Date.now();
+}
 
 // The main repo's root, so a worktree finds the one .control folder.
 const mainRoot = dirname(
