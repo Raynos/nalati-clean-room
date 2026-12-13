@@ -3712,3 +3712,29 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
     - The words session for his lines (with chapter 13's) is not run; the lines stay 3.6's.
     - The brand's handover waits for chapter 13.
     - The red camp's tents and the opened mound at (176, 22) are specced for Fable.
+- 2026-12-13 · 6.1 · Climbing on marked ledges (ee3972a).
+  - A new system: src/game/climb.ts (pure), src/play/climbing.ts (the
+    body, the marks, the lens, the step), routes in
+    src/game/data/climbs.ts. Player.climb is a hook: on the wall the
+    climb places the body; nothing else in player.ts moves.
+  - Only the routes' ledges can be held (findGrab reads only them).
+  - The verbs: jump to a lip, edge along it, leap to the hold the
+    stick points at (2.6 m, 0.42 s), pull up over a lip with a top
+    (0.9 s). Crouch or dodge lets go. The prompt's button is the jump
+    on the wall and springs him to a lip above him.
+  - The lens: square to the wall, him and the next hold in a box at
+    least 0.62 as wide as tall, fitted to the lens (climbFrame).
+  - The step (7.14): paid once on the top (flag climb:eyrie, for
+    chapter 6's step to wait on); a fall over 2.5 m fails it; the
+    retry, 2.5 s on, puts him where he last stood, as he was.
+  - The first route is the eyrie crag on the Leopard Crags, its glade
+    side. Its solid now reaches 4 m into the slope (props.ts).
+  - Proof: tests/climb.test.ts (8); the stuck scan's ledge pass (14
+    holds on 4 ledges and the top, 0 traps).
+  - Not done:
+    - The crag's drawn blocks do not match its solid: he hangs half
+      inside them. The marks and pose are stand-ins. All specced for
+      Fable.
+    - A blow does not knock him off the wall.
+    - Chapter 6's step still says reach; the story lane can wait on
+      the flag.
