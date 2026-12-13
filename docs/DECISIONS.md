@@ -361,3 +361,13 @@ line once written. Approaches are named here before their first try.
   `src/core/unstuck.ts` is untouched. One game commit holds the slide,
   the look ahead and the long shape together, since they share the
   mounted step in one file.
+- 2026-12-13 · 2.7 · The turntable drew the candidate boards 2.17
+  times too wide (aspect 1 on an 874 by 402 frame); the stage is
+  fixed and the final boards are true. A and B were stretched alike,
+  so the choice stands; "the long face" was partly the stretch. V1's
+  old turntable boards stay stretched and are not reshot (never shown).
+- 2026-12-13 · 2.7, 2.9 · Two tacks: 2.9 hung stand-in tack and the
+  mare's ear turn on the horse from outside (src/actors/tack.ts,
+  src/play/cast.ts); 2.7's finished body brings its own tack. 2.9 is
+  merged after 2.7 by a reconciling lane that drops the stand-in tack
+  for the body's own and keeps the riders' seat IK on it.
