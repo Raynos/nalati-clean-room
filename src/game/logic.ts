@@ -1279,7 +1279,7 @@ export function createLogic(bus: Bus, world: WorldQuery, storage?: StorageLike, 
     for (const it of loot.items) add(it.item, it.count);
     progressWhere((o) =>
       o.type === 'kill' &&
-      (!o.enemy || o.enemy === def.id) &&
+      (!o.enemy || o.enemy === def.id || o.enemy === def.of) &&
       (!o.archetype || o.archetype === def.archetype) &&
       (!o.tier || o.tier === def.tier) &&
       (!o.group || o.group === ev.group) &&

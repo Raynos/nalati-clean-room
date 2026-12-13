@@ -99,6 +99,8 @@ export interface LootEntry {
 
 export interface EnemyDef {
   id: string;
+  /** the enemy this one is a twin of (the barrow's dead at level 20 after the Khan): a kill of it counts as one of that */
+  of?: string;
   name: string;
   archetype: Archetype;
   tier: Tier;

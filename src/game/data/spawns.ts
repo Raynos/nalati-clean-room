@@ -120,3 +120,14 @@ export const SPAWNS: SpawnGroup[] = [
   // the bout: Qaisar in the ring on the Table above the high camp (feast.ts FEAST.ring), on foot; he yields, and is gone
   { id: 'feast_champion', enemy: 'champion', count: 1, x: 184, z: -193, radius: 1, respawn: 0, whenStep: 'ch9_feast:2' },
 ];
+
+// The summer after the Khan (order 8.7): the barrow can be entered again, and its dead are at level 20. Each of its
+// rooms' groups gives way to a twin of itself on the dead's level-20 twins (enemies.ts BARROW_DEAD) once khan:fallen
+// is set; the Guardian and the Khan stay down.
+const BARROW_ROOMS = ['b_ante', 'b_hall', 'b_ossuary', 'b_tolagai', 'b_chasm', 'b_zhebe'];
+for (const id of BARROW_ROOMS) {
+  const g = SPAWNS.find((s) => s.id === id);
+  if (!g || g.unlessFlag || g.whenFlag) throw new Error(`the barrow's group ${id} is not as the summer reads it`);
+  g.unlessFlag = 'khan:fallen';
+  SPAWNS.push({ ...g, id: id + '_20', enemy: g.enemy + '_20', unlessFlag: undefined, whenFlag: 'khan:fallen' });
+}

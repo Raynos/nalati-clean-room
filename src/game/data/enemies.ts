@@ -253,3 +253,11 @@ const specs: Record<string, Spec> = {
 export const ENEMIES: Record<string, EnemyDef> = Object.fromEntries(
   Object.entries(specs).map(([id, s]) => [id, build(id, s)]),
 );
+
+/**
+ * The barrow's dead after the Khan (order 8.7, "The summer goes on"): the barrow can be entered again and its dead
+ * stand at level 20. Each is a twin of its own (`<id>_20`, `of` its id: a quest that asks for the one counts the
+ * other), on the curve at 20 by the same build, with the same loot. spawns.ts puts them in once khan:fallen is set.
+ */
+export const BARROW_DEAD = ['wight', 'grave_hound', 'wight_archer', 'wight_gilded', 'wight_archer_gilded', 'wight_rare', 'wight_archer_rare'];
+for (const id of BARROW_DEAD) ENEMIES[id + '_20'] = { ...build(id + '_20', { ...specs[id], level: 20 }), of: id };

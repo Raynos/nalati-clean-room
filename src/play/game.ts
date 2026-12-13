@@ -71,6 +71,7 @@ import { Calls, SIGN_RANGE } from './calls.ts';
 import { HerdRun, RUN } from './herd-run.ts';
 import { Mares } from './mares.ts';
 import { FEAST, Feast, herdPasture } from './feast.ts';
+import { summerPasture } from '../game/summer.ts';
 import { FeastView } from './feast-view.ts';
 import { GREEN, learned } from './firsts.ts';
 import { EagleGuide, guides, showsArrow } from './eagle-guide.ts';
@@ -2061,7 +2062,8 @@ export class Game {
     this.feast.update(dt, { x: player.pos.x, z: player.pos.z, yaw: player.mounted ? steed.yaw : player.yaw, mounted: player.mounted });
     // (and while it is on, the Running Ground's herd grazes off away from the ring: feast.ts herdPasture)
     {
-      const h = this.riding.herd, home = herdPasture(this.logic) ?? getPoi('herd_range');
+      // (after the Khan it moves pasture with the hour: summer.ts, order 8.7)
+      const h = this.riding.herd, home = herdPasture(this.logic) ?? summerPasture(this.logic, world.sky.hour) ?? getPoi('herd_range');
       if (h.homeX !== home.x || h.homeZ !== home.z) {
         h.homeX = h.rangeX = home.x;
         h.homeZ = h.rangeZ = home.z;

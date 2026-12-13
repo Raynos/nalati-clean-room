@@ -78,7 +78,9 @@ const band: Partial<Record<Archetype, [number, number]>> = {
 for (const e of Object.values(enemies)) {
   const b = band[e.archetype];
   // the barrow's hounds are wolves of the dead's level (order 8.3)
-  if (b && e.id !== 'grave_hound') ok(e.level >= b[0] && e.level <= b[1], `${e.id} level ${e.level} outside band ${b}`);
+  // (and the barrow's dead after the Khan are their own twins at 20, order 8.7)
+  if (e.of) ok(e.level === 20 && enemies[e.of] !== undefined, `${e.id} a twin at 20 of ${e.of}`);
+  else if (b && e.id !== 'grave_hound') ok(e.level >= b[0] && e.level <= b[1], `${e.id} level ${e.level} outside band ${b}`);
 }
 
 // ------------------------------------------------------------ spawns
@@ -104,7 +106,9 @@ for (const ph of PHASES) {
   caps.push(`${ph} ${base}+${extra}`);
   ok(base + extra <= 46, `too many live enemies at ${ph}: ${base}+${extra}`);
 }
-const barrow = spawns.filter((g) => g.room).reduce((s, g) => s + g.count, 0);
+// (before the Khan falls: the summer's twins, order 8.7, stand in their places after it)
+const barrow = spawns.filter((g) => g.room && g.whenFlag !== 'khan:fallen').reduce((s, g) => s + g.count, 0);
+ok(spawns.filter((g) => g.room && g.whenFlag === 'khan:fallen').reduce((s, g) => s + g.count, 0) <= 24, 'the barrow after the Khan');
 ok(barrow <= 24, `barrow population ${barrow}`);
 // every area has enemies
 for (const poi of ['wolf_meadows', 'reed_marsh', 'poplar_grove', 'leopard_crags', 'lotus_ledge', 'kurgan_field', 'stone_ring', 'riders_ridge', 'wolf_den', 'storm_ground']) {
