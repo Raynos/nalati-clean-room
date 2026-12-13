@@ -1,0 +1,87 @@
+{
+ "body": "cast",
+ "variant": "sheep",
+ "label": "the sheep (order 2.9), built in code",
+ "build": "head",
+ "rev": "e7db960+",
+ "gait": "gallop",
+ "dists": [
+  3
+ ],
+ "secs": 6,
+ "fps": 20,
+ "view": [
+  874,
+  402,
+  2
+ ],
+ "fov": 50,
+ "eye": 1.6,
+ "hour": 10.5,
+ "weather": "clear",
+ "spot": {
+  "x": 185,
+  "z": -180,
+  "y": 52.03207206726074,
+  "bearing": 0.5235987755982988,
+  "sunScore": 0.999,
+  "clearBearings": 72,
+  "half": 27
+ },
+ "sun": [
+  0.39794197700913303,
+  0.6649870797842746,
+  0.6320082014135936
+ ],
+ "made": [
+  {
+   "name": "turn-3m",
+   "kind": "turn",
+   "d": 3,
+   "gait": "stand",
+   "frames": 120,
+   "secs": 6,
+   "fps": 20,
+   "mp4": "turn-3m.mp4",
+   "jpg": "turn-3m.jpg",
+   "bytes": 2722665,
+   "crf": 22,
+   "width": 1748,
+   "lens": [
+    186.5,
+    53.61,
+    -177.4
+   ]
+  },
+  {
+   "name": "pass-gallop-3m",
+   "kind": "walk",
+   "d": 3,
+   "gait": "gallop",
+   "frames": 120,
+   "secs": 6,
+   "fps": 20,
+   "mp4": "pass-gallop-3m.mp4",
+   "jpg": "pass-gallop-3m.jpg",
+   "bytes": 3205700,
+   "crf": 25,
+   "width": 1748,
+   "lens": [
+    186.5,
+    53.61,
+    -177.4
+   ],
+   "path": [
+    [
+     161.62,
+     -166.5
+    ],
+    [
+     200.59,
+     -189
+    ]
+   ]
+  }
+ ],
+ "date": "2026-12-13"
+}

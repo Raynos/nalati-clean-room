@@ -194,6 +194,14 @@ export interface HorsePose {
   clock?: number;
 }
 
+/**
+ * The tack as tools/horse/code/build.mjs hangs it, for a rider's boots and hands. A stirrup's mark is the middle of
+ * its iron: the tread is the bar at its foot (a hoop of 62 mm in 8 mm bar). A hand holds its rein off the middle,
+ * above and ahead of the pommel's top.
+ */
+const IRON_TREAD = 0.062 - 0.008;
+const HOLD = { x: 0.08, up: 0.11, ahead: 0.13 };
+
 /** Standing, the small bones' motion comes round every IDLE_SECS (the herd's table of standing poses is one such round). */
 export const IDLE_SECS = 6.4;
 const IDLE_TURN = (Math.PI * 2) / IDLE_SECS;
@@ -216,6 +224,13 @@ export class HorseBody {
   readonly stretch = new Float32Array(4);
   /** A rider of the body's own (the turntable's), when one is seated. */
   rider: { human: Human; anim: HumanAnimator } | null = null;
+  /**
+   * The stride he was last posed in, for a rider who is placed on him and not posed (figure.ts `Mount`: this body
+   * is one): his gait number, the phase a rider moves by, and his lean into a turn.
+   */
+  gait = 0;
+  phase = 0;
+  lean = 0;
   /** The body at each level, nearest first; `mesh` is the nearest. Which is drawn follows the lens (level). */
   readonly meshes: THREE.SkinnedMesh[] = [];
   readonly materials: THREE.ShaderMaterial[] = [];
@@ -396,6 +411,9 @@ export class HorseBody {
    */
   pose(g: Gait, o: HorsePose): void {
     this.poseBones(g, o);
+    this.gait = g.number;
+    this.phase = g.ridePhase;
+    this.lean = o.lean ?? 0;
     // ---- the level, and the long hair: it streams back with his speed, lags his bounce, and stirs in the wind
     const U = this.material.uniforms;
     const cam = U.uCamPos.value as THREE.Vector3;
@@ -805,6 +823,27 @@ export class HorseBody {
     bone.matrixWorld.decompose(_v, quat, _s);
     bone4.matrixWorld.decompose(_v, _q, _s);
     quat.slerp(_q, share);
+  }
+
+  /**
+   * The tread of a stirrup as the body is drawn, in the world: 0 his left, 1 his right. The iron hangs from the
+   * saddle (spine3 alone carries it), and a boot goes to it; it does not come to the boot.
+   */
+  stirrup(side: number, out: THREE.Vector3): THREE.Vector3 {
+    const st = this.marks.stirrup, r = this.rest[this.iSeat];
+    if (!st) throw new Error('the body has no stirrup (make it with tools/horse/code/build.mjs)');
+    return out.set((side === 0 ? st[0] : -st[0]) - r.x, st[1] - IRON_TREAD - r.y, st[2] - r.z).applyMatrix4(this.bones[this.iSeat].matrixWorld);
+  }
+
+  /**
+   * Where a seated rider's hand holds its rein, in the world: 0 his left, 1 his right. Over the withers, ahead of
+   * the pommel and carried by its bone; it gives a little to the head's nod (twice a stride at a trot).
+   */
+  rein(side: number, out: THREE.Vector3): THREE.Vector3 {
+    const pm = this.marks.pommel, r = this.rest[this.iSpine4];
+    if (!pm) throw new Error('the body has no pommel (make it with tools/horse/code/build.mjs)');
+    const nod = Math.sin(this.phase * Math.PI * 2 * (this.gait > 1.5 && this.gait < 2.5 ? 2 : 1)) * 0.012 * Math.min(1, this.gait);
+    return out.set((side === 0 ? HOLD.x : -HOLD.x) - r.x, pm[1] + HOLD.up - r.y, pm[2] + HOLD.ahead + nod - r.z).applyMatrix4(this.bones[this.iSpine4].matrixWorld);
   }
 
   /** The toe of foot f's hoof as the body is drawn, in the world: the point the hoof rolls over late in its stance. */

@@ -1,0 +1,136 @@
+{
+ "body": "cast",
+ "variant": "rider-stand",
+ "label": "the rider (order 2.9), standing in the stirrups",
+ "build": "head",
+ "rev": "e7db960+",
+ "gait": "trot",
+ "dists": [
+  3,
+  20
+ ],
+ "secs": 6,
+ "fps": 20,
+ "view": [
+  874,
+  402,
+  2
+ ],
+ "fov": 50,
+ "eye": 1.6,
+ "hour": 10.5,
+ "weather": "clear",
+ "spot": {
+  "x": 185,
+  "z": -180,
+  "y": 52.03207206726074,
+  "bearing": 0.5235987755982988,
+  "sunScore": 0.999,
+  "clearBearings": 72,
+  "half": 19.8
+ },
+ "sun": [
+  0.39794197700913303,
+  0.6649870797842746,
+  0.6320082014135936
+ ],
+ "made": [
+  {
+   "name": "turn-3m",
+   "kind": "turn",
+   "d": 3,
+   "gait": "stand",
+   "frames": 120,
+   "secs": 6,
+   "fps": 20,
+   "mp4": "turn-3m.mp4",
+   "jpg": "turn-3m.jpg",
+   "bytes": 2798339,
+   "crf": 22,
+   "width": 1748,
+   "lens": [
+    186.5,
+    53.61,
+    -177.4
+   ]
+  },
+  {
+   "name": "pass-trot-3m",
+   "kind": "walk",
+   "d": 3,
+   "gait": "trot",
+   "frames": 120,
+   "secs": 6,
+   "fps": 20,
+   "mp4": "pass-trot-3m.mp4",
+   "jpg": "pass-trot-3m.jpg",
+   "bytes": 3324347,
+   "crf": 25,
+   "width": 1748,
+   "lens": [
+    186.5,
+    53.61,
+    -177.4
+   ],
+   "path": [
+    [
+     167.85,
+     -170.1
+    ],
+    [
+     196.43,
+     -186.6
+    ]
+   ]
+  },
+  {
+   "name": "turn-20m",
+   "kind": "turn",
+   "d": 20,
+   "gait": "stand",
+   "frames": 120,
+   "secs": 6,
+   "fps": 20,
+   "mp4": "turn-20m.mp4",
+   "jpg": "turn-20m.jpg",
+   "bytes": 2550213,
+   "crf": 22,
+   "width": 1748,
+   "lens": [
+    195,
+    53.58,
+    -162.68
+   ]
+  },
+  {
+   "name": "pass-trot-20m",
+   "kind": "walk",
+   "d": 20,
+   "gait": "trot",
+   "frames": 120,
+   "secs": 6,
+   "fps": 20,
+   "mp4": "pass-trot-20m.mp4",
+   "jpg": "pass-trot-20m.jpg",
+   "bytes": 2309833,
+   "crf": 25,
+   "width": 1748,
+   "lens": [
+    195,
+    53.58,
+    -162.68
+   ],
+   "path": [
+    [
+     167.85,
+     -170.1
+    ],
+    [
+     196.43,
+     -186.6
+    ]
+   ]
+  }
+ ],
+ "date": "2026-12-13"
+}

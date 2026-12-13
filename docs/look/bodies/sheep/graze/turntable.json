@@ -1,0 +1,87 @@
+{
+ "body": "cast",
+ "variant": "sheep-graze",
+ "label": "the sheep (order 2.9), grazing",
+ "build": "head",
+ "rev": "e7db960+",
+ "gait": "walk",
+ "dists": [
+  2
+ ],
+ "secs": 6,
+ "fps": 20,
+ "view": [
+  874,
+  402,
+  2
+ ],
+ "fov": 50,
+ "eye": 1.6,
+ "hour": 10.5,
+ "weather": "clear",
+ "spot": {
+  "x": 185,
+  "z": -180,
+  "y": 52.03207206726074,
+  "bearing": 0.5235987755982988,
+  "sunScore": 0.999,
+  "clearBearings": 72,
+  "half": 1.575
+ },
+ "sun": [
+  0.39794197700913303,
+  0.6649870797842746,
+  0.6320082014135936
+ ],
+ "made": [
+  {
+   "name": "turn-2m",
+   "kind": "turn",
+   "d": 2,
+   "gait": "stand",
+   "frames": 120,
+   "secs": 6,
+   "fps": 20,
+   "mp4": "turn-2m.mp4",
+   "jpg": "turn-2m.jpg",
+   "bytes": 2521515,
+   "crf": 22,
+   "width": 1748,
+   "lens": [
+    186,
+    53.61,
+    -178.27
+   ]
+  },
+  {
+   "name": "pass-walk-2m",
+   "kind": "walk",
+   "d": 2,
+   "gait": "walk",
+   "frames": 120,
+   "secs": 6,
+   "fps": 20,
+   "mp4": "pass-walk-2m.mp4",
+   "jpg": "pass-walk-2m.jpg",
+   "bytes": 2246250,
+   "crf": 25,
+   "width": 1748,
+   "lens": [
+    186,
+    53.61,
+    -178.27
+   ],
+   "path": [
+    [
+     183.64,
+     -179.21
+    ],
+    [
+     185.91,
+     -180.53
+    ]
+   ]
+  }
+ ],
+ "date": "2026-12-13"
+}
