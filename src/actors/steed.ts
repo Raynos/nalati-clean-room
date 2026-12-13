@@ -14,6 +14,14 @@ import type { Human } from './humanoid.ts';
 /** The four gaits' speeds, m/s: the gait table's (V1's own). */
 export const GAITS = { walk: GAIT_TABLE[0].speed, trot: GAIT_TABLE[1].speed, canter: GAIT_TABLE[2].speed, gallop: GAIT_TABLE[3].speed };
 
+/**
+ * The burst (V2-PLAN 4, order 2.5): the one thing his wind pays for. A short surge over the gallop: it costs `cost`
+ * of a wind of 100, lasts `secs`, lifts his top speed by `over` and gathers him at `gather` m/s2; he settles back
+ * to the gallop at `settle` m/s2, and his wind starts to come back `wait` s after it ends. Starting values;
+ * the measured ones are in docs/FEEL.md.
+ */
+export const BURST = { cost: 34, secs: 1.6, over: 1.2, gather: 11, settle: 3, wait: 1.5 };
+
 export class Steed {
   /**
    * His body (horse-body.ts, order 2.7): a skinned body on 45 bones that takes the stride's pose by its own
@@ -39,10 +47,22 @@ export class Steed {
   air = 0;
   vy = 0;
   yawRate = 0;
+  /** His wind. The gallop is free; only the burst spends it (order 2.5). */
   stamina = 100;
   maxStamina = 100;
-  /** Blown: ran his wind out and will not gallop again until some of it is back. */
+  /** His wind is short of one burst. */
   winded = false;
+  /** He holds the gallop: asked for at the rim or by the burst, and kept with the thumb relaxed until he is eased. */
+  holding = false;
+  /** The fastest gait he has been eased back to: 3 a canter (the tilt's own top), down to 0, a stand. */
+  cap = 3;
+  /** The tilt that means a canter: where the thumb lay when he was eased out of the gallop (1: the stick's edge). */
+  reach = 1;
+  /** Will he gallop: Marat's lent mare will not. */
+  gallops = true;
+  /** Seconds of a burst left, and seconds until his wind starts to come back. */
+  burstT = 0;
+  windWait = 0;
   /** Top speed multiplier from tack. */
   speedMul = 1;
   name = '';
@@ -89,12 +109,20 @@ export class Steed {
     return GAITS.gallop * this.speedMul;
   }
 
+  /** The reins are let go, or taken up afresh: he holds no gait and the tilt is the pace again. */
+  slack(): void {
+    this.holding = false;
+    this.cap = 3;
+    this.reach = 1;
+  }
+
   /**
    * Ridden: steer toward `wantYaw` (world heading, model yaw convention) at
    * `throttle` 0..1 of `maxSpeed`. Returns the ground displacement wanted this
-   * frame in out (x, z); the caller moves the shared physics body.
+   * frame in out (x, z); the caller moves the shared physics body. `gather` (m/s2), when given, is how fast he
+   * picks up (the burst's); `settle` how fast he comes back to a pace under the one he is at (off a burst).
    */
-  drive(dt: number, throttle: number, wantYaw: number, maxSpeed: number, out: THREE.Vector3): THREE.Vector3 {
+  drive(dt: number, throttle: number, wantYaw: number, maxSpeed: number, out: THREE.Vector3, gather = 0, settle = 0): THREE.Vector3 {
     const sp = Math.abs(this.speed);
     const target = throttle * maxSpeed;
     let turn = 0;
@@ -108,7 +136,7 @@ export class Steed {
     }
     this.yawRate = damp(this.yawRate, turn, 9, dt);
     this.yaw = wrapAngle(this.yaw + this.yawRate * dt);
-    const accel = target > this.speed ? lerp(6.5, 3.2, clamp(sp / GAITS.gallop, 0, 1)) : 9.5;
+    const accel = target > this.speed ? gather || lerp(6.5, 3.2, clamp(sp / GAITS.gallop, 0, 1)) : settle || 9.5;
     if (this.speed < target) this.speed = Math.min(target, this.speed + accel * dt);
     else this.speed = Math.max(target, this.speed - accel * dt);
     return out.set(Math.sin(this.yaw) * this.speed * dt, 0, Math.cos(this.yaw) * this.speed * dt);

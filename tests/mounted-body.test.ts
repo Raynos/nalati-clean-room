@@ -54,6 +54,10 @@ function put(mode: 'mounted' | 'foot', x: number, z: number, dx: number, dz: num
   player.alive = true;
   player.frozen = false;
   Object.assign(steed, { x, y, z, yaw, speed, yawRate: 0, air: 0, vy: 0, rearT: 0, stamina: steed.maxStamina, winded: false });
+  // the reins taken up afresh: no gait held over from the ride before (order 2.5)
+  steed.slack();
+  P.slackT = 0;
+  P.rimUsed = false;
   un = new Unstuck({ ground: (r) => (r ? W.room(r) : W.surface), terrain: (px, pz) => W.physics.terrainHeightAt(px, pz),
     home: () => { const h = campWake(); return { x: h.x, y: W.ground(h.x, h.z), z: h.z, room: '' }; } });
   input.moveX = dx;

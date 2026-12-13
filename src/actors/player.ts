@@ -11,7 +11,8 @@ import { clamp, damp, dampAngle, lerp, wrapAngle } from '../core/math.ts';
 import type { WeaponClass } from '../game/contract.ts';
 import { BONE, Human, type HumanGear } from './humanoid.ts';
 import { HumanAnimator, type Stance } from './animator.ts';
-import { GAITS, type Steed } from './steed.ts';
+import { gaitNumber } from './gait.ts';
+import { BURST, GAITS, type Steed } from './steed.ts';
 
 export interface MeleeSwing {
   cls: WeaponClass;
@@ -34,6 +35,14 @@ export interface PlayerEnv {
 }
 
 const FOOT = { r: 0.32, h: 1.76 };
+/**
+ * The held gait (V2-PLAN 4, order 2.5). A line is being given while the stick is tilted past `line`; he keeps
+ * what he holds through `slack` s of a lifted thumb, and then the reins are slack: he holds nothing and stands.
+ * Eased out of the gallop, the tilt the thumb lay at is a canter's from then on, and never less than `reach`.
+ */
+const HOLD = { line: 0.15, slack: 0.4, reach: 0.3 };
+/** The speed of the gait he has been eased back to: a stand, a walk, a trot, a canter. */
+const CAP_SPEED = [0, GAITS.walk, GAITS.trot, GAITS.canter];
 const RIDE = { r: 0.62, h: 2.5 };
 /** How far ahead (m) the horse looks for a brink. */
 const BRINK = [2.5, 4, 6];
@@ -200,6 +209,9 @@ export class Player {
   private stepDist = 0;
   private knock = new THREE.Vector3();
   private rideYaw = 0;
+  /** Seconds the stick has given no line in the saddle, and whether this push to the rim has had its answer. */
+  private slackT = 0;
+  private rimUsed = false;
   private regenDelay = 0;
   private lunge = 0;
   private staminaWarn = 0;
@@ -212,6 +224,8 @@ export class Player {
   onShoot: ((cls: WeaponClass, power: number) => void) | null = null;
   onStep: ((mounted: boolean, strength: number) => void) | null = null;
   onJump: (() => void) | null = null;
+  /** The horse was asked for a burst and gave it: his wind is spent on it. */
+  onBurst: (() => void) | null = null;
   /** a jump really started this update (jump speed given): the no-progress watch sees only these, never a refused press */
   jumped = false;
   /** The horse will not take the ground ahead (a cliff, a crag): it has pushed at it and given up. */
@@ -395,6 +409,10 @@ export class Player {
     }
     this.teleport(s.x, s.y + 0.05, s.z);
     this.rideYaw = s.yaw;
+    // the reins are taken up afresh: he holds no gait, and a thumb already at the rim asks for the gallop
+    s.slack();
+    this.slackT = 0;
+    this.rimUsed = false;
     this.vel.set(0, 0, 0);
     this.vy = 0;
     this.onMount?.(true);
@@ -417,6 +435,8 @@ export class Player {
     const s = this.steed;
     if (!s || !this.mounted) return;
     this.mounted = false;
+    s.slack();
+    s.burstT = 0;
     this.endSlide();
     this.body.setSize(FOOT.r, FOOT.h);
     // step down on the near side
@@ -445,6 +465,7 @@ export class Player {
     this.regenDelay -= dt;
     this.staminaWarn = Math.max(0, this.staminaWarn - dt);
     const live = this.alive && !this.frozen;
+    input.saddle = this.mounted;
 
     // ---- camera-relative wish direction
     const mx = live ? input.moveX : 0;
@@ -478,19 +499,21 @@ export class Player {
     // ---- stamina
     const wantSprint = live && input.held('sprint') && mag > 0.6;
     if (this.mounted && steed) {
-      // a blown horse gets a third of his wind back before he will gallop again (no stutter at the edge of empty)
-      if (steed.stamina <= 1) steed.winded = true;
-      else if (steed.stamina >= steed.maxStamina * 0.3) steed.winded = false;
-      const gal = wantSprint && !steed.winded;
-      this.sprinting = gal;
-      if (gal && Math.abs(steed.speed) > GAITS.canter) steed.stamina = Math.max(0, steed.stamina - dt * 7);
-      else steed.stamina = Math.min(steed.maxStamina, steed.stamina + dt * (Math.abs(steed.speed) < GAITS.trot ? 14 : 7));
+      // the gallop is free: his wind pays only for the burst (moveMounted), and comes back once the burst is over
+      steed.burstT = Math.max(0, steed.burstT - dt);
+      steed.windWait = Math.max(0, steed.windWait - dt);
+      if (steed.windWait <= 0) steed.stamina = Math.min(steed.maxStamina, steed.stamina + dt * (Math.abs(steed.speed) < GAITS.trot ? 14 : 7));
+      steed.winded = steed.stamina < BURST.cost;
+      this.sprinting = steed.holding;
       this.stamina = Math.min(this.maxStamina, this.stamina + dt * 16);
     } else {
       this.sprinting = wantSprint && this.stamina > 1 && !first && !this.crouching && !this.act;
       if (this.sprinting) this.stamina = Math.max(0, this.stamina - dt * 11);
       else if (this.regenDelay < 3.2) this.stamina = Math.min(this.maxStamina, this.stamina + dt * (this.blocking ? 8 : 22));
-      if (steed) steed.stamina = Math.min(steed.maxStamina, steed.stamina + dt * 12);
+      if (steed) {
+        steed.stamina = Math.min(steed.maxStamina, steed.stamina + dt * 12);
+        steed.burstT = steed.windWait = 0;
+      }
     }
     if (this.regenDelay < 0 && this.alive) this.hp = Math.min(this.maxHp, this.hp + dt * this.maxHp * 0.02);
 
@@ -784,11 +807,30 @@ export class Player {
       return;
     }
     const first = this.hand === 'ranged';
-    let throttle = mag;
+    // ---- the line and the gait (V2-PLAN 4, order 2.5): the thumb gives the line; the gait is asked for and he holds it
+    // the tilt that asks a pace: the stick's, or with a bow up its forward half (the stick rides the horse itself)
+    const tilt = first ? clamp(input.moveY, 0, 1) : mag;
+    const line = live && (first ? tilt > HOLD.line || Math.abs(input.moveX) > HOLD.line : mag > HOLD.line);
+    // a thumb lifted for a moment loses nothing; let go, the reins are slack: he holds no gait
+    if (line) this.slackT = 0;
+    else if (!live || (this.slackT += dt) > HOLD.slack) steed.slack();
+    // the stick's edge (it presses sprint, as V1's does) asks for the gallop once each time the thumb comes to it
+    const rim = live && input.held('sprint');
+    if (!rim) this.rimUsed = false;
+    if (live) {
+      if (input.hit('ease')) this.easeBack(steed, tilt);
+      else if (input.hit('burst')) this.burst(steed);
+      else if (rim && !this.rimUsed && steed.gallops) {
+        steed.slack();
+        steed.holding = true;
+      }
+      if (rim) this.rimUsed = true;
+    }
+    if (!steed.gallops) steed.holding = false;
+    let throttle = tilt;
     let want = steed.yaw;
     if (first) {
       // aiming free: the stick rides the horse itself (forward/back = pace, sideways = rein)
-      throttle = clamp(input.moveY, 0, 1);
       this.rideYaw = wrapAngle(this.rideYaw - input.moveX * dt * 1.7);
       if (Math.abs(input.moveX) < 0.05) this.rideYaw = steed.yaw;
       want = this.rideYaw;
@@ -797,9 +839,20 @@ export class Player {
       want = Math.atan2(wx, wz);
       this.rideYaw = want;
     }
+    let top = GAITS.canter * steed.speedMul;
+    const surge = steed.holding && steed.burstT > 0;
+    if (steed.holding) {
+      // the gallop, whatever the tilt: the thumb is free to steer. It costs nothing; the burst lifts it for a breath
+      throttle = 1;
+      top = steed.top * (surge ? BURST.over : 1);
+    } else {
+      // the tilt is the pace, to a canter: measured from where the thumb lay when he was eased out of the gallop,
+      // and no faster than the gait he was eased back to
+      throttle = Math.min(throttle / steed.reach, CAP_SPEED[steed.cap] / GAITS.canter);
+    }
     if (!live) throttle = 0;
-    const top = (this.sprinting ? steed.top : GAITS.canter * steed.speedMul) * lerp(1, 0.62, clamp(this.wade / 0.9, 0, 1));
-    const d = steed.drive(dt, throttle, want, top, _m);
+    top *= lerp(1, 0.62, clamp(this.wade / 0.9, 0, 1));
+    const d = steed.drive(dt, throttle, want, top, _m, surge ? BURST.gather : 0, steed.holding && steed.windWait > 0 ? BURST.settle : 0);
     if (live && input.hit('jump') && steed.jump()) this.onJump?.();
     this.vy -= 22 * dt;
     if (this.body.grounded && this.vy < 0) this.vy = -3;
@@ -881,6 +934,42 @@ export class Player {
     this.vel.set(Math.sin(steed.yaw) * steed.speed, 0, Math.cos(steed.yaw) * steed.speed);
     if (steed.beat) this.onStep?.(true, steed.beat / 3);
     void rig;
+  }
+
+  /** Ease: he comes back one gait from the one he is in (order 2.5). */
+  private easeBack(steed: Steed, tilt: number): void {
+    if (steed.holding) {
+      // out of the gallop to a canter, wherever the relaxed thumb lies: that tilt is a canter's from now on
+      steed.slack();
+      steed.reach = clamp(tilt, HOLD.reach, 1);
+      steed.burstT = 0;
+      return;
+    }
+    if (tilt <= HOLD.line) return;
+    const asked = Math.min(1, tilt / steed.reach) * GAITS.canter;
+    steed.cap = Math.max(0, Math.min(steed.cap, Math.round(gaitNumber(asked))) - 1);
+  }
+
+  /**
+   * Burst (order 2.5): under the gallop it asks for the gallop, which is free; at the gallop it is the surge, and
+   * his wind pays for it. A horse that will not gallop (the lent mare) is asked nothing, and nothing is spent.
+   */
+  private burst(steed: Steed): void {
+    if (!steed.gallops) return;
+    if (!steed.holding) {
+      steed.slack();
+      steed.holding = true;
+      return;
+    }
+    if (steed.burstT > 0) return;
+    if (steed.stamina < BURST.cost) {
+      this.staminaWarn = 0.6;
+      return;
+    }
+    steed.stamina -= BURST.cost;
+    steed.burstT = BURST.secs;
+    steed.windWait = BURST.secs + BURST.wait;
+    this.onBurst?.();
   }
 
   /** Mask switch for the barrow under the mounds. */
