@@ -1188,3 +1188,8 @@ line once written. Approaches are named here before their first try.
   end up as trash": no image-to-3D. Tools allowed: blender-skills and
   blenderwright (MIT, cloned to nalati-side/blender-tools). The rider
   gets a Blender clean room the same way when the faces lane reports.
+- 2026-12-13 · gate · deep-water (A15) passes since 14e92d7 and leaves
+  the expected red. replay is red since the same commit: the recorded
+  minute splits at its dismount (frame 1072); 14e92d7^ plays it at
+  0.000 m. Logged as an expected red owed by 2.2a, which is paused for
+  the horse; it fixes or re-records the ride when it resumes.

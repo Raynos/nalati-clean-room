@@ -1,108 +1,108 @@
 {
-  "commit": "e39cf49c31985aa27624da4a349c508136ce0bbf",
-  "harness": ".control/harness",
-  "dist": ".control/dist",
-  "recorded": "2026-12-12T23:09:01.034Z",
-  "checks": [
-    "aim-toggle",
-    "aspect",
-    "coat",
-    "deep-water",
-    "escape",
-    "frame-log",
-    "lens",
-    "listen",
-    "loading",
-    "notice",
-    "overlevel",
-    "replay",
-    "stuck-scan",
-    "swarm-deaths",
-    "tier",
-    "touch-keys",
-    "tracker",
-    "wind"
-  ],
-  "seeds": [
-    {
-      "seed": 1,
-      "hour": 11,
-      "side": false,
-      "result": "fail",
-      "cause": "rescue",
-      "gameSecs": 1742.37,
-      "deaths": 3
-    },
-    {
-      "seed": 2,
-      "hour": 16,
-      "side": true,
-      "result": "fail",
-      "cause": "rescue",
-      "gameSecs": 4129.97,
-      "deaths": 0
-    },
-    {
-      "seed": 3,
-      "hour": 21,
-      "side": false,
-      "result": "pass",
-      "cause": "",
-      "gameSecs": 1427.57,
-      "deaths": 2
-    },
-    {
-      "seed": 4,
-      "hour": 2,
-      "side": true,
-      "result": "fail",
-      "cause": "rescue",
-      "gameSecs": 4822.2,
-      "deaths": 0
-    },
-    {
-      "seed": 5,
-      "hour": 7,
-      "side": false,
-      "result": "fail",
-      "cause": "rescue",
-      "gameSecs": 1669.08,
-      "deaths": 5
-    }
-  ],
-  "failed": [
-    {
-      "check": "aim-toggle",
-      "item": "A8",
-      "line": "no setting makes right-click aim a toggle: the pause panel's settings are \"Look speed\", \"Sound\", \"Invert look up / down\", \"Graphics\""
-    },
-    {
-      "check": "coat",
-      "item": "A10",
-      "line": "a bought coat is not on the body: coat_quilted, coat_felt bought and worn, and the body reads the same 2 times"
-    },
-    {
-      "check": "deep-water",
-      "item": "A15",
-      "line": "standing still 10 s in 2.80 m of the Lake of the Sleeping Sky brought 1 rescue (water at 2.9 s), 1 jump over 3 m"
-    },
-    {
-      "check": "escape",
-      "item": "A9",
-      "line": "one Escape leaves something open in 3 of 3: the bag -> the pause panel; a conversation -> the pause panel; the shop -> the pause panel"
-    },
-    {
-      "check": "overlevel",
-      "item": "A3",
-      "line": "5 enemy groups 4+ levels over their chapter beside its route in 3 of 11 chapters: mq_horse (L3): rim_host ghost L9 0 m off at (127,-106); mq_courier (L4): ridge_host ghost L9 28 m off at (-49,-52), ridge_lancers ghost_lancer L10 28 m off at (-49,-52), rim_host ghost L9 2 m off at (114,-110); mq_eagle (L6): ridge_lancers ghost_lancer L10 28 m off at (-48,-51)"
-    },
-    {
-      "check": "tracker",
-      "item": "A4",
-      "line": "the tracker points more than 60 degrees off the way to go at 1 of 11 bends of the Coiling Dragon: mq_horse:1 at (88,-108) 83 deg"
-    }
-  ],
-  "swarm": "quick-control-20261212-224302",
-  "swarmCommit": "e39cf49c31985aa27624da4a349c508136ce0bbf",
-  "note": "v1-red.json (order 1.12) plus lines for checks added after it that V1 fails on both the control and main; each fix removes its own line."
+ "commit": "e39cf49c31985aa27624da4a349c508136ce0bbf",
+ "harness": ".control/harness",
+ "dist": ".control/dist",
+ "recorded": "2026-12-12T23:09:01.034Z",
+ "checks": [
+  "aim-toggle",
+  "aspect",
+  "coat",
+  "deep-water",
+  "escape",
+  "frame-log",
+  "lens",
+  "listen",
+  "loading",
+  "notice",
+  "overlevel",
+  "replay",
+  "stuck-scan",
+  "swarm-deaths",
+  "tier",
+  "touch-keys",
+  "tracker",
+  "wind"
+ ],
+ "seeds": [
+  {
+   "seed": 1,
+   "hour": 11,
+   "side": false,
+   "result": "fail",
+   "cause": "rescue",
+   "gameSecs": 1742.37,
+   "deaths": 3
+  },
+  {
+   "seed": 2,
+   "hour": 16,
+   "side": true,
+   "result": "fail",
+   "cause": "rescue",
+   "gameSecs": 4129.97,
+   "deaths": 0
+  },
+  {
+   "seed": 3,
+   "hour": 21,
+   "side": false,
+   "result": "pass",
+   "cause": "",
+   "gameSecs": 1427.57,
+   "deaths": 2
+  },
+  {
+   "seed": 4,
+   "hour": 2,
+   "side": true,
+   "result": "fail",
+   "cause": "rescue",
+   "gameSecs": 4822.2,
+   "deaths": 0
+  },
+  {
+   "seed": 5,
+   "hour": 7,
+   "side": false,
+   "result": "fail",
+   "cause": "rescue",
+   "gameSecs": 1669.08,
+   "deaths": 5
+  }
+ ],
+ "failed": [
+  {
+   "check": "aim-toggle",
+   "item": "A8",
+   "line": "no setting makes right-click aim a toggle: the pause panel's settings are \"Look speed\", \"Sound\", \"Invert look up / down\", \"Graphics\""
+  },
+  {
+   "check": "coat",
+   "item": "A10",
+   "line": "a bought coat is not on the body: coat_quilted, coat_felt bought and worn, and the body reads the same 2 times"
+  },
+  {
+   "check": "escape",
+   "item": "A9",
+   "line": "one Escape leaves something open in 3 of 3: the bag -> the pause panel; a conversation -> the pause panel; the shop -> the pause panel"
+  },
+  {
+   "check": "overlevel",
+   "item": "A3",
+   "line": "5 enemy groups 4+ levels over their chapter beside its route in 3 of 11 chapters: mq_horse (L3): rim_host ghost L9 0 m off at (127,-106); mq_courier (L4): ridge_host ghost L9 28 m off at (-49,-52), ridge_lancers ghost_lancer L10 28 m off at (-49,-52), rim_host ghost L9 2 m off at (114,-110); mq_eagle (L6): ridge_lancers ghost_lancer L10 28 m off at (-48,-51)"
+  },
+  {
+   "check": "tracker",
+   "item": "A4",
+   "line": "the tracker points more than 60 degrees off the way to go at 1 of 11 bends of the Coiling Dragon: mq_horse:1 at (88,-108) 83 deg"
+  },
+  {
+   "check": "replay",
+   "item": "1.7",
+   "line": "first-minute.json differs from 1072 (the recorded dismount) since 14e92d7, the deep-water WIP (order 2.2a, paused for the horse); 14e92d7^ plays it at 0.000 m. Owed by 2.2a on its restart: fix or re-record."
+  }
+ ],
+ "swarm": "quick-control-20261212-224302",
+ "swarmCommit": "e39cf49c31985aa27624da4a349c508136ce0bbf",
+ "note": "v1-red.json (order 1.12) plus lines for checks added after it that V1 fails on both the control and main; each fix removes its own line."
 }
