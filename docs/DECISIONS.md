@@ -3847,3 +3847,15 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
     - All drawn as stand-ins with no colliders (spec for Fable).
     - No sound for a singing stone; no chapter waits on the flags yet.
     - The reviewers' cold five minutes is the gate's.
+- 2026-12-13 · graphics lane · Ground cover, pass 1 (771adce).
+  - The floor between the grass's fans was the grass's green at a fifth
+    of its value, smooth: it read as dark paint. It is now a short turf:
+    dabs a finger apart, lit ones and shaded ones, inside 26 m
+    (src/world/ground-paint.ts, `turfK`, `floorK`).
+  - Flowers are two thirds the size and stand thicker in a drift
+    (src/world/grass.ts: `hw`, GRASS_LODS flowers 12 and 3.8).
+  - Phone at the zone's worst camera: 1.19 M triangles, 178 draws.
+  - Board: docs/look/zone/ground-cover1/board.jpg.
+  - Not done: flowers are still one flat head on a stalk (no spikes or
+    umbels); no moss on the meadow's boulders beyond the rocks' own; no
+    ferns outside the woods; the far ground is unchanged.
