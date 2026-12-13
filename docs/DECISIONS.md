@@ -793,3 +793,73 @@ line once written. Approaches are named here before their first try.
   ride were timed for a rationed gallop and are easier now (their
   orders retime them); `Steed.winded` now only says his wind is
   short of one burst.
+- 2026-12-13 · 2.6 · The approach. The riding camera is the rig's
+  own third-person pose with the rider up (`src/core/camera.ts`,
+  `RIDE`): the boom and the lens follow his speed, the rise is set
+  so the horse's middle sits at a fixed height of a portrait frame,
+  and with the look thumb at rest the lens is carried round behind
+  his heading and a little ahead of it into a turn, which puts it on
+  the outside. With a bow or a javelin in hand in the saddle the rig
+  takes a second pose, close over the right shoulder, in place of
+  first person. The check is a probe in the running game
+  (`node tools/camera/ride.mjs`) on a horse that gallops and a rider
+  given a bow, and the lens assert put over the job bot's ride
+  (`node tools/job/job.mjs --lens`).
+- 2026-12-13 · 2.6 · The stick is still read against `rig.yaw`,
+  which drifts behind his heading as V1's does (same rate, same
+  wait) while the thumb gives a line, so the turning he answers
+  with is V1's. Only the picture (`rig.view`) is carried further
+  round. In a turn the picture therefore leads the frame the stick
+  is read in, by his turn rate times about a second at most: stick
+  straight up straightens him a little wide of where the picture
+  points. One yaw for both would put the lens outside only by
+  making a lean of the thumb turn him three times as hard as V1's;
+  that was not taken. When the thumb gives no line the frame is
+  brought round to the picture, and when the look thumb is touched
+  the frame is the picture from that frame on, so a push from rest
+  and a look by hand both go where the picture points. The
+  reviewers judge the turn by hand at gate 1.
+- 2026-12-13 · 2.6 · "A herd pulls the camera wide": the flock of
+  the corner's job does, when it is ahead of the rider. V1's wild
+  herd is not wired to it; the herd at a run is a later order's.
+- 2026-12-13 · 2.6 · Over the shoulder is in the saddle only. On
+  foot a bow or a javelin is first person still, as V1 has it; P5's
+  orders decide that view. The arrow leaves from the rider's eye
+  toward what the mark in the middle of the frame is on.
+- 2026-12-13 · 2.6 · "The lower third" is where the middle of his
+  trunk is drawn (0.73 of the way down, by his own bones), not his
+  whole body: his head and the rider stand above it. "Low behind at
+  a walk" is 5.3 m back and 2.7 m up; nearer than that his hind
+  feet leave the bottom of an upright picture. The lens looks
+  level, so the land's line is at the picture's middle and the sky
+  has the top half over flat ground; under a slope it has less.
+- 2026-12-13 · 2.6 · The boom is now cast along its own line (the
+  pivot to where the lens will be) for rock and walls. V1 cast it
+  straight back and then moved the lens up and aside unchecked. On
+  foot the lens stands where V1's stood whenever nothing is in the
+  way. Squeezed in on the horse, the lens goes over the rider's
+  head (3.1 m up) and does not enter him.
+- 2026-12-13 · 2.6 · The HUD's aiming look (the mark, Loose and
+  Steady) now also shows over the shoulder. The minimap and the
+  bearing of a blow turn with the picture, the sound's ear too. The
+  rider's head turns where the picture looks, into a turn.
+- 2026-12-13 · 2.6 · A burst opens the lens by its speed and a
+  4 degree kick. The camera is not told of the burst otherwise.
+- 2026-12-13 · 2.6 · The job's bot is steered against the frame, and
+  the frame now comes round to the picture when the bot's stick is
+  slack, so its rides differ a little from 2.5's (both approaches
+  pass). `--lens` leaves the pitch and the boom to the game; the
+  job's clip still sets its own (-0.3, 1.5), as it was filmed.
+- 2026-12-13 · 2.6 · The four line-and-gait rides were recorded
+  again on this camera. Their positions had not moved (0.000 m),
+  but a blow in passing came out two points lighter: under ?media
+  what is drawn spends the seeded dice, so a new picture shifts
+  them. Enemies are now kept out of those rides (the scripts stop
+  the spawn scan), as they are out of the camera probe. The gate's
+  two recorded rides (first-minute, river-road) play back the same
+  as before and were not touched.
+- 2026-12-13 · 2.6 · Not done by this order: the wide screen is set
+  by eye, not measured; the rider's drawn bow is hard to see from
+  behind him (his body's draw is V1's, made for first person: P5's
+  orders); the wild herd does not open the camera; the camera does
+  not look ahead down a slope or lift over a rise.

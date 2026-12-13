@@ -981,3 +981,63 @@ wind 106):
   stand 0.0 m/s, one gait an ease;
 - the lent mare with the thumb at the rim and the burst asked
   twice: 8.60 m/s at her fastest.
+
+## The riding camera (order 2.6)
+
+The camera rides with him (`src/core/camera.ts`, `RIDE`). Starting
+values, 2026-12-13, not yet tuned against play: the reviewers settle
+them at gate 1. `tall` is a phone held upright, `wide` any other
+screen. Wide values are set by eye from four pictures and are not
+measured by the probe.
+
+| Value                                        | Tall     | Wide     |
+|----------------------------------------------|----------|----------|
+| The boom at a walk; at the gallop, m         | 5.3; 8.4 | 5.2; 7.8 |
+| The lens at a walk; at the gallop, degrees   | 66; 77   | 50; 61   |
+| His middle sits this far down the picture    | 0.73     | 0.73     |
+| The lens settles to this pitch, rad          | -0.02    | -0.08    |
+| To his right (to his left in a right turn), m | 0.42    | 0.8      |
+| Over the shoulder: back; right; up, m        | 3.4;     | 3.2;     |
+|                                              | 0.55;    | 0.75;    |
+|                                              | 0.55     | 0.3      |
+| Its lens at rest; steadied, degrees          | 70; 58   | 54; 48   |
+
+| Value                                             | Now  | V1    |
+|---------------------------------------------------|------|-------|
+| The boom and lens follow his speed at, 1/s        | 2.2  | none  |
+| Look thumb at rest before the ride takes it, s    | 0.9  | 0.9   |
+| The picture is taken up at, 1/s (`RIDE.take`)     | 1.1  | none  |
+| The frame drifts behind his heading at, 1/s       | 1.5  | 1.5   |
+| The picture leads his heading by, s of his turn   | 0.55 | none  |
+| The most it leads, rad (`RIDE.leadMax`)           | 0.45 | none  |
+| The horse's middle over his feet, m (`RIDE.mid`)  | 1.0  | none  |
+| Near him the lens keeps above, m (`RIDE.over`)    | 3.1  | none  |
+| A herd opens the boom by at most, of itself       | 0.6  | none  |
+| A herd tips the lens down by at most, rad         | 0.11 | none  |
+
+V1's mounted camera was one boom of 7.8 m (tall) at every gait, the
+lens 66 to 77 degrees, pitch -0.12, the picture the frame.
+
+Measured in the running game by `node tools/camera/ride.mjs`, on a
+phone held upright (402 by 874), the first horse and a rider with a
+bow; the horse's middle is the middle of his trunk by his own bones:
+
+- his middle is 0.72 to 0.74 of the way down the picture on every
+  frame watched at a walk, a trot, a canter, the gallop and in a
+  burst (the lower third begins at 0.67); the lens looks level at
+  0.48 to 0.49 of the way down;
+- the lens behind him and over his feet: walk 5.3 m and 2.7 m; trot
+  5.9 and 2.9; canter 6.9 and 3.4; gallop 8.4 and 4.3; burst 8.9
+  and 4.6;
+- in a steady turn of 0.52 rad/s the lens is 2.0 to 2.3 m outside
+  his line at a canter and 2.5 to 2.8 m at the gallop, the picture
+  16 degrees into the turn; at a walk turning 0.9 rad/s, 1.9 to
+  2.2 m and 18 to 20 degrees;
+- in that canter turn the picture is 36 degrees ahead of the frame
+  the stick is read in;
+- the bow drawn: the lens 3.3 m behind his head, 0.55 m to its
+  right, 0.6 m above; his head at (0.17, 0.65) of the picture, his
+  horse's back at 0.92 down it; the arrow leaves within 1.5 m of
+  his head and its line passes 0.01 m from the mark at 40 m;
+- a wall 1.6 m behind his middle: the lens comes to 1.2 m behind
+  him and stays 3.1 m over his feet (his head is 2.2 m up).
