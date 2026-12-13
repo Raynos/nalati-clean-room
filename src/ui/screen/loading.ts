@@ -18,7 +18,7 @@ const SONG = 'Every mound out there is a song somebody stopped singing.';
 const SINGER = 'Saule, akyn of the dombra';
 
 const CSS = `
-#loading { position: fixed; inset: 0; z-index: 40; overflow: hidden; background: #0d1420; color: #f6efe0; opacity: 1; transition: opacity 0.55s ease;
+#loading { position: fixed; inset: 0; z-index: 40; overflow: hidden; background: #131935; color: #efe6d0; opacity: 1; transition: opacity 0.55s ease;
   --st: env(safe-area-inset-top, 0px); --sb: env(safe-area-inset-bottom, 0px); --sl: env(safe-area-inset-left, 0px); --sr: env(safe-area-inset-right, 0px);
   --f-ui: "Avenir Next", "Segoe UI", system-ui, -apple-system, sans-serif;
   --f-title: "Cochin", "Palatino", "Palatino Linotype", "Book Antiqua", Georgia, serif;
@@ -36,8 +36,10 @@ const CSS = `
 
 /* ---- brass: indigo paper, the still a framed picture, the line under it as its caption */
 #loading.ld { background: #131935; color: #efe6d0; }
-#loading.ld .ld-still { inset: auto; left: 50%; top: calc(var(--st) + 9vh); width: min(78vw, 46vh); aspect-ratio: 4 / 5; transform: translateX(-50%); outline: 1px solid #d9b96e; outline-offset: 7px; }
-#loading.ld .ld-card { left: 0; right: 0; top: calc(var(--st) + 9vh + min(97.500vw, 57.500vh) + 34px); align-items: center; text-align: center; gap: 12px; padding: 0 34px; }
+/* upright, the picture and its caption are one group, set in the middle of what the insets leave (the caption is about 176 px with its gap) */
+#loading.ld { --ld-h: min(97.500vw, 57.500vh); --ld-top: calc(var(--st) + max(24px, (100% - var(--st) - var(--sb) - var(--ld-h) - 176px) / 2)); }
+#loading.ld .ld-still { inset: auto; left: 50%; top: var(--ld-top); width: min(78vw, 46vh); aspect-ratio: 4 / 5; transform: translateX(-50%); outline: 1px solid #d9b96e; outline-offset: 7px; }
+#loading.ld .ld-card { left: 0; right: 0; top: calc(var(--ld-top) + var(--ld-h) + 34px); align-items: center; text-align: center; gap: 12px; padding: 0 34px; }
 #loading.ld .ld-name { order: 3; font: 600 12px/1 var(--f-ui); letter-spacing: 0.56em; text-indent: 0.56em; text-transform: uppercase; color: #d9b96e; margin-top: 14px; }
 #loading.ld .ld-song { max-width: 300px; font-size: 18px; }
 #loading.ld .ld-by { color: #d9b96e; opacity: 1; }

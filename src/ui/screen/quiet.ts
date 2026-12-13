@@ -59,7 +59,9 @@ const GEO: Record<'portrait' | 'landscape', Geo> = {
     badge: [33, 238, 36], flask: [83, 239, 34], prompt: [132, 238], gait: [12, 10], box: BOX, wind: `M${BOX - 12} ${BOX - 124}L${BOX - 12} ${BOX - 226}`,
   },
   landscape: {
-    strike: [16, 32, 78], slots: [[106, 22, 48], [162, 22, 48], [31, 116, 46], [31, 168, 46]], sides: ['t', 'l', 'l', 'l'],
+    // on its side the outer one on the foot rises a little and its word stands over it, so no word
+    // reaches the middle third when a phone's side insets (62 px) move the whole arc in
+    strike: [16, 32, 78], slots: [[106, 22, 48], [162, 36, 48], [31, 116, 46], [31, 168, 46]], sides: ['t', 't', 'l', 'l'],
     badge: [36, 226, 36], flask: [86, 227, 34], prompt: [134, 226], gait: [16, 6], box: BOX, wind: `M${BOX - 14} ${BOX - 116}L${BOX - 14} ${BOX - 214}`,
   },
 };
@@ -363,6 +365,21 @@ export class QuietHud implements HudApi {
 
   // ---------------------------------------------------------------- layout
 
+  private probe: HTMLElement | null = null;
+  /** the page's safe-area insets in px, as the phone's browser gives them to env() */
+  private insets(): { top: number; right: number; bottom: number; left: number } {
+    if (!this.probe) {
+      const d = document.createElement('div');
+      d.style.cssText = 'position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;pointer-events:none;'
+        + 'padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)';
+      this.root.appendChild(d);
+      this.probe = d;
+    }
+    const c = getComputedStyle(this.probe);
+    const n = (v: string): number => parseFloat(v) || 0;
+    return { top: n(c.paddingTop), right: n(c.paddingRight), bottom: n(c.paddingBottom), left: n(c.paddingLeft) };
+  }
+
   relayout(): void {
     const w = window.innerWidth;
     const h = window.innerHeight;
@@ -373,13 +390,21 @@ export class QuietHud implements HudApi {
     set(this.root, 'touch', phone ? '1' : '0');
     if (this.layout !== 'desktop') {
       const g = GEO[this.layout];
-      const safe = this.layout === 'landscape' ? 'var(--sr)' : '0px';
+      // A phone's insets eat the table's own margin first (the gait's word, the lowest and outermost
+      // thing, ends up on the inset's edge), and the rest lifts. Upright, the column over the strike
+      // is then drawn a little smaller if it would reach the middle third: nothing is there on a ride.
+      const ins = this.insets();
+      const lr = Math.max(0, ins.right - g.gait[0]);
+      const lb = Math.max(0, ins.bottom - g.gait[1]);
+      const top = g.badge[1] + g.badge[2] * 1.21; // the badge is a turned square: its corner stands a fifth higher
+      const k = this.layout === 'portrait' ? Math.min(1, (h / 3 - 4 - lb) / top) : 1;
+      const px = (n: number): string => Math.round(n * 10) / 10 + 'px';
       const put = (el: HTMLElement, [r, b, s]: Spot): void => {
         const st = el.style;
-        st.right = `calc(${safe} + ${r}px)`;
-        st.bottom = `calc(var(--sb) + ${b}px)`;
-        st.width = st.height = s + 'px';
-        st.fontSize = s + 'px';
+        st.right = px(lr + r * k);
+        st.bottom = px(lb + b * k);
+        st.width = st.height = px(s * k);
+        st.fontSize = px(s * k);
       };
       put(this.strike.el, g.strike);
       this.keys.forEach((k, i) => {
@@ -389,18 +414,20 @@ export class QuietHud implements HudApi {
       put(this.badge.el, g.badge);
       put(this.flask.el, g.flask);
       const ps = this.el.prompt.style;
-      ps.right = `calc(${safe} + ${g.prompt[0]}px)`;
-      ps.bottom = `calc(var(--sb) + ${g.prompt[1]}px)`;
+      ps.right = px(lr + g.prompt[0] * k);
+      ps.bottom = px(lb + g.prompt[1] * k);
       ps.left = ps.transform = '';
       const hs = this.el.horse.style;
-      hs.right = `calc(${safe})`;
-      hs.bottom = 'var(--sb)';
+      hs.right = px(lr);
+      hs.bottom = px(lb);
       hs.width = hs.height = g.box + 'px';
       const svg = this.el.windsvg;
       svg.setAttribute('width', String(g.box));
       svg.setAttribute('height', String(g.box));
       svg.setAttribute('viewBox', `0 0 ${g.box} ${g.box}`);
-      svg.querySelectorAll('path').forEach((p) => p.setAttribute('d', g.wind));
+      // the wind's line runs beside the column, so it is drawn to the column's scale
+      const wind = k === 1 ? g.wind : g.wind.replace(/(\d+(?:\.\d+)?) (\d+(?:\.\d+)?)/g, (_, x, y) => `${x} ${(g.box - (g.box - Number(y)) * k).toFixed(1)}`);
+      svg.querySelectorAll('path').forEach((p) => p.setAttribute('d', wind));
       const gs = this.el.gait.style;
       gs.right = g.gait[0] + 'px';
       gs.bottom = g.gait[1] + 'px';

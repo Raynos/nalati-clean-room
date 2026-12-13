@@ -38,13 +38,14 @@ export const TITLE_CSS = `
 .fr-title.tt .hint { color: #e6c780; opacity: 0.9; letter-spacing: 0.24em; }
 
 @media (orientation: landscape) and (max-height: 520px) {
-  .fr-title.tt .tt-head { top: auto; bottom: calc(var(--sb) + 9vh); right: 50%; }
+  /* the rider stands in the middle of the live view: the name's rule stops short of him */
+  .fr-title.tt .tt-head { top: auto; bottom: calc(var(--sb) + 9vh); right: calc(50% + 48px); }
   .fr-title.tt h1 { font-size: 44px; }
   .fr-title.tt .tag { display: none; }
   .fr-title.tt .tt-foot { left: auto; right: calc(var(--sr) + 34px); bottom: calc(var(--sb) + 9vh); align-items: flex-end; }
 }
 @media (min-width: 900px) and (min-height: 600px) {
-  .fr-title.tt .tt-head { left: 8vw; right: 46vw; top: auto; bottom: 11vh; }
+  .fr-title.tt .tt-head { left: 8vw; right: calc(50% + 90px); top: auto; bottom: 11vh; }
   .fr-title.tt h1 { font-size: 96px; }
   .fr-title.tt h2 { font-size: 15px; margin-top: 24px; padding-top: 24px; }
   .fr-title.tt .kick { font-size: 11px; margin-top: 16px; }

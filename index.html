@@ -7,13 +7,13 @@
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-<meta name="theme-color" content="#0d1420" />
+<meta name="theme-color" content="#131935" />
 <meta name="apple-mobile-web-app-title" content="Nalati" />
 <link rel="apple-touch-icon" href="./icon-180.png" />
 <link rel="icon" type="image/png" href="./icon-180.png" />
 <link rel="manifest" href="./manifest.webmanifest" />
 <style>
-  html, body { margin: 0; height: 100%; background: #0d1420; overflow: hidden; overscroll-behavior: none; }
+  html, body { margin: 0; height: 100%; background: #131935; overflow: hidden; overscroll-behavior: none; }
   body { position: fixed; inset: 0; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
   #game { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; outline: none; }
   #ui { position: fixed; inset: 0; pointer-events: none; }
@@ -22,8 +22,8 @@
 <body>
 <canvas id="game" tabindex="0"></canvas>
 <div id="ui"></div>
-<!-- the loading screen, bare, on the page's first paint; src/ui/screen/loading.ts dresses it and takes it down -->
-<div id="loading" style="position:fixed;inset:0;z-index:40;background:#0d1420;color:#fff6dc;display:flex;align-items:center;justify-content:center;font:600 46px/1 Cochin,Palatino,Georgia,serif;letter-spacing:0.04em">Nalati</div>
+<!-- the loading screen, bare, on the page's first paint, in Brass's colours (its indigo paper, the name in brass capitals); src/ui/screen/loading.ts dresses it and takes it down -->
+<div id="loading" style="position:fixed;inset:0;z-index:40;background:#131935;color:#d9b96e;display:flex;align-items:center;justify-content:center;font:600 14px/1 Optima,'Avenir Next','Gill Sans','Segoe UI',system-ui,sans-serif;letter-spacing:0.56em;text-indent:0.56em;text-transform:uppercase">Nalati</div>
 <script type="module" src="/src/main.ts"></script>
 </body>
 </html>

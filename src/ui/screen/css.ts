@@ -278,23 +278,25 @@ export const QUIET_CSS = `
 .qh[data-layout="portrait"] .q-way { left: 50%; top: calc(var(--st) + 16px); margin-left: -100px; }
 .qh[data-layout="portrait"] .q-me { left: 50%; margin-left: -100px; top: calc(var(--st) + 60px); }
 /* in a fight the enemy has the top centre; the rider's own plate goes low on the left, above the stick, out of the middle third */
-.qh[data-layout="portrait"][data-fight="1"] .q-me { top: auto; left: calc(var(--sl) + 18px); margin-left: 0; bottom: calc(var(--sb) + 268px); }
+.qh[data-layout="portrait"][data-fight="1"] .q-me { top: auto; left: max(var(--sl), 18px); margin-left: 0; bottom: calc(var(--sb) + 268px); }
+/* a phone's fight plate is no wider than its words, so it stands off the rider beside it and off the enemy's */
+.qh[data-fight="1"]:not([data-layout="desktop"]) .q-me .q-hp, .qh[data-fight="1"]:not([data-layout="desktop"]) .q-me .q-br { width: 170px; }
 .qh[data-layout="portrait"] .q-target { top: calc(var(--st) + 18px); }
 .qh[data-layout="portrait"] .q-menu { right: calc(var(--sr) + 8px); top: calc(var(--st) + 8px); }
 .qh[data-layout="portrait"] .q-pop { right: calc(var(--sr) + 12px); top: calc(var(--st) + 56px); }
 .qh[data-layout="portrait"] .q-eagle { left: calc(var(--sl) + 8px); top: calc(var(--st) + 8px); }
-.qh[data-layout="portrait"] .h-feed { left: calc(var(--sl) + 14px); top: calc(var(--st) + 110px); }
+.qh[data-layout="portrait"] .h-feed { left: max(var(--sl), 14px); top: calc(var(--st) + 110px); }
 .qh[data-layout="portrait"] .h-banner { top: calc(var(--st) + 150px); }
-.qh[data-layout="landscape"] .q-way { left: calc(var(--sl) + 18px); top: 16px; }
+.qh[data-layout="landscape"] .q-way { left: max(var(--sl), 18px); top: 16px; }
 .qh[data-layout="landscape"] .q-way .q-wt { justify-content: flex-start; }
-.qh[data-layout="landscape"] .q-me { left: calc(var(--sl) + 18px); top: 62px; }
+.qh[data-layout="landscape"] .q-me { left: max(var(--sl), 18px); top: 62px; }
 /* on its side the fight clears the way from the top left corner, and the rider's plate takes it */
 .qh[data-layout="landscape"][data-fight="1"] .q-me { top: 16px; }
-.qh[data-layout="landscape"] .q-target { top: 16px; width: 34%; }
-.qh[data-layout="landscape"] .q-menu { right: calc(var(--sr) + 10px); top: 8px; }
-.qh[data-layout="landscape"] .q-pop { right: calc(var(--sr) + 14px); top: 54px; }
-.qh[data-layout="landscape"] .q-eagle { right: calc(var(--sr) + 58px); top: 8px; }
-.qh[data-layout="landscape"] .h-feed { left: calc(var(--sl) + 18px); top: 92px; }
+.qh[data-layout="landscape"] .q-target { top: 16px; width: 32%; }
+.qh[data-layout="landscape"] .q-menu { right: max(var(--sr), 10px); top: 8px; }
+.qh[data-layout="landscape"] .q-pop { right: max(var(--sr), 14px); top: 54px; }
+.qh[data-layout="landscape"] .q-eagle { right: calc(max(var(--sr), 10px) + 48px); top: 8px; }
+.qh[data-layout="landscape"] .h-feed { left: max(var(--sl), 18px); top: 92px; }
 .qh[data-layout="desktop"] .q-way { left: 30px; top: 26px; width: 280px; }
 .qh[data-layout="desktop"] .q-way .q-wt { justify-content: flex-start; }
 .qh[data-layout="desktop"] .q-way .q-title { font-size: 13px; }
