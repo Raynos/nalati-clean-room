@@ -62,6 +62,10 @@ export const MIND = {
   patFor: 3.2,
   /** called: he comes to `side` m from the rider; a fresh way is found when the rider has gone `again` m from its end */
   again: 6,
+  /** coming, and no nearer his way's end (along it) by this in `stuckFor` s: something the way did not know of is in it,
+   * and he finds a fresh one from where he is (m, s) */
+  stuck: 1.5,
+  stuckFor: 4,
   side: 2.4,
   repath: 2,
   /** how hard he slows for a corner ahead, m/s2 */
@@ -157,6 +161,9 @@ export class HorseMind {
   /** where he is walking to of his own will: the next bite, the water's edge, away from a fright */
   private goal = { x: 0, z: 0 };
   private time = 0;
+  /** coming: how near the way's end he has come, and how long since he came nearer */
+  private stuckLeft = Infinity;
+  private stuckT = 0;
 
   readonly ground: PathGround;
   readonly paces: Paces;
@@ -179,6 +186,8 @@ export class HorseMind {
     if (this.act !== 'come' && d > 40) this.neigh = true;
     this.go('come', 240);
     this.callX = NaN;
+    this.stuckLeft = Infinity;
+    this.stuckT = 0;
   }
 
   /** Patted by a hand at (x, z): he drops his head and turns it to the hand. */
@@ -294,6 +303,18 @@ export class HorseMind {
     const threat = this.heedKind === 'wolf' || this.heedT > 0 && this.heedKind === 'sound';
     switch (this.act) {
       case 'come': {
+        // held up (by a trunk or a rock the way was pulled tight past): a fresh way from where he stands
+        if (!Number.isNaN(this.callX) && this.path.length) {
+          const left = this.pathLeft(i);
+          if (left < this.stuckLeft - MIND.stuck) {
+            this.stuckLeft = left;
+            this.stuckT = 0;
+          } else if ((this.stuckT += i.dt) > MIND.stuckFor) {
+            this.callX = NaN;
+            this.stuckT = 0;
+            this.stuckLeft = Infinity;
+          }
+        }
         const moved = Math.hypot(i.rx - this.callX, i.rz - this.callZ);
         // (a fresh way when the rider has moved on, no oftener than every `repath` s: the search is not free)
         if (Number.isNaN(this.callX) || (moved > MIND.again && this.time - this.pathTime > MIND.repath)) {
@@ -311,11 +332,24 @@ export class HorseMind {
             if (q.whole || ++tries >= 3) break;
           }
           p ??= findPath(this.ground, i.x, i.z, i.rx + Math.sin(a) * MIND.side, i.rz + Math.cos(a) * MIND.side);
+          // no way inside the near box (a crag or a bank between them): he looks farther round for one, so that
+          // whatever stands between them a call he can answer is answered
+          for (const m of [...PATH.wider, -PATH.wider[0]]) {
+            if (p.whole) break;
+            const e = p.points.length ? p.points[p.points.length - 1] : { x: i.x, z: i.z };
+            const gx = i.rx + Math.sin(a) * MIND.side, gz = i.rz + Math.cos(a) * MIND.side;
+            const ok = this.ground.fits(gx, gz) && this.ground.water(gx, gz) <= MIND.wade;
+            const q = findPath(this.ground, i.x, i.z, ok ? gx : i.rx, ok ? gz : i.rz, Math.abs(m), m < 0 ? Infinity : PATH.tight);
+            const qe = q.points.length ? q.points[q.points.length - 1] : { x: i.x, z: i.z };
+            if (q.whole || Math.hypot(qe.x - i.rx, qe.z - i.rz) < Math.hypot(e.x - i.rx, e.z - i.rz) - 1) p = q;
+          }
           this.path = p.points;
           this.pathAt = 0;
           this.pathFrom = { x: i.x, z: i.z };
           this.callX = i.rx;
           this.callZ = i.rz;
+          this.stuckLeft = Infinity;
+          this.stuckT = 0;
         }
         // he follows the way by a point on it a little ahead of him (more the faster he goes), and comes to each
         // corner no faster than lets him round it within the room the way was given (PATH.room)

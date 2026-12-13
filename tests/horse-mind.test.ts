@@ -2,7 +2,8 @@
 // by his mind (play/horse-mind.ts) as game.ts walks him (play/horse-sense.ts).
 //
 // - Called from far off he comes from where he really is: never put down anywhere, by a way a horse takes, never
-//   through rock or into the plunge under the fall, and comes to the rider's side.
+//   through rock or into the plunge under the fall, and comes to the rider's side. Called to the top of the
+//   Leopard Crags at night he comes from all round, out of the wood and round the crags.
 // - He notices a wolf lying up in the grass farther off than the rider is shown it (15 m), his ears on it before
 //   his head, and his ears on it before he shies; then, loose, he bolts away from it and stands to watch it.
 // - Loose he stands with a hind leg rested and his weight shifting, grazes, goes to water near by and drinks,
@@ -100,6 +101,35 @@ test('called from far off, he comes from where he is, by a way a horse takes, to
     assert.equal(inRock, 0, `never through rock, a trunk or a wall: ${first}`);
     assert.ok(arrived >= 0, `came to the rider's side (ended ${f1(Math.hypot(steed.x - p.rx, steed.z - p.rz))} m off)`);
   }
+});
+
+test('whistled at night from the top of the Leopard Crags, he comes from all round, through the wood and round the crags, to be mounted', () => {
+  // where the bot stood at mq_eagle:2 in two of the 23 fixtures' plays when he never came: he stood shut in a wood
+  // (no cell round him roomy) or below the crags (no way inside the near box), and the rider waited all night. His
+  // mind has no night of its own: called in the dark he comes as he does by day.
+  const sum: string[] = [];
+  for (const [rx, rz] of [[-135.6, -203.3], [-142.1, -200.3]]) {
+    for (let a = 0; a < 8; a++) {
+      for (const d of [40, 120]) {
+        const hs = rideSpot(W.surface, rx + Math.sin(a * 0.785) * d, rz + Math.cos(a * 0.785) * d, 1);
+        if (!hs || W.water(hs.x, hs.z) > 0.3) continue;
+        const s = loose(hs.x, hs.z);
+        s.call(steed, rx, rz);
+        let came = -1;
+        run(s, 110, rx, rz, (t) => {
+          // the bot mounts within 3 m of him, standing
+          if (Math.hypot(steed.x - rx, steed.z - rz) < 3 && Math.abs(steed.speed) < 0.3) {
+            came = t;
+            return true;
+          }
+        });
+        const off = Math.hypot(steed.x - rx, steed.z - rz);
+        sum.push(`(${f1(hs.x)}, ${f1(hs.z)}) ${came >= 0 ? f1(came) + ' s' : 'NOT, ' + f1(off) + ' m off'}`);
+        assert.ok(came >= 0, `called to (${rx}, ${rz}) from (${f1(hs.x)}, ${f1(hs.z)}): he ended ${f1(off)} m off at (${f1(steed.x)}, ${f1(steed.z)})`);
+      }
+    }
+  }
+  console.log(`  # came to be mounted from ${sum.length}: ${sum.join('; ')}`);
 });
 
 test('he notices a wolf in the grass before the rider is shown it, his ears first, and shies only after his ears', () => {

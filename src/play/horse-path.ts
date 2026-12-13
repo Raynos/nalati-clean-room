@@ -23,13 +23,18 @@ export const PATH = {
   cell: 2,
   /** steeper than this between two cells is a bank he will not take, up or down (tan 35 degrees) */
   steep: 0.7,
-  /** the box round both ends, m */
+  /** the box round both ends, m; when no way is found inside it, the wider ones in turn (a crag in between is gone
+   * round), and last the wider box over any ground he fits on (a wood too thick to keep room either side in) */
   margin: 40,
+  wider: [110, 200],
   /** the most cells looked at before he takes the nearest he found */
   most: 90000,
   /** water over this is swum: it costs as much again as ground */
   swim: 1.3,
   swimCost: 2,
+  /** within this of either end the search takes ground he only fits on, not roomy ground: he stands in a tight
+   * place among trees or rocks, or is called to one, and is not shut in by it, m */
+  tight: 8,
   /** a straight walk between two corners is tried every this many metres, with this much room either side */
   probe: 1,
   room: 1.2,
@@ -115,11 +120,11 @@ export function walkClear(g: PathGround, ax: number, az: number, bx: number, bz:
  * The way from (fx, fz) to (tx, tz). His own cell is taken as it is (he is standing in it); the goal cell must fit,
  * else the search ends at the nearest cell it found to the goal.
  */
-export function findPath(g: PathGround, fx: number, fz: number, tx: number, tz: number): HorsePath {
+export function findPath(g: PathGround, fx: number, fz: number, tx: number, tz: number, margin: number = PATH.margin, tight: number = PATH.tight): HorsePath {
   const C = PATH.cell;
-  const x0 = Math.min(fx, tx) - PATH.margin, z0 = Math.min(fz, tz) - PATH.margin;
-  const nx = Math.ceil((Math.max(fx, tx) + PATH.margin - x0) / C) + 1;
-  const nz = Math.ceil((Math.max(fz, tz) + PATH.margin - z0) / C) + 1;
+  const x0 = Math.min(fx, tx) - margin, z0 = Math.min(fz, tz) - margin;
+  const nx = Math.ceil((Math.max(fx, tx) + margin - x0) / C) + 1;
+  const nz = Math.ceil((Math.max(fz, tz) + margin - z0) / C) + 1;
   const N = nx * nz;
   const cx = (i: number): number => x0 + (i % nx) * C;
   const cz = (i: number): number => z0 + Math.floor(i / nx) * C;
@@ -130,11 +135,14 @@ export function findPath(g: PathGround, fx: number, fz: number, tx: number, tz: 
   const cost = new Float32Array(N).fill(Infinity);
   const from = new Int32Array(N).fill(-1);
   const shut = new Uint8Array(N);
+  const T2 = tight * tight;
+  const nearEnd = (x: number, z: number): boolean => (x - fx) ** 2 + (z - fz) ** 2 < T2 || (x - tx) ** 2 + (z - tz) ** 2 < T2;
+  const room = (x: number, z: number): boolean => (nearEnd(x, z) ? g.fits : (g.roomy ?? g.fits)).call(g, x, z);
   const open = (i: number): boolean => {
     if (state[i] === 0) {
       const x = cx(i), z = cz(i);
       hy[i] = g.ground(x, z);
-      state[i] = Number.isFinite(hy[i]) && (g.roomy ?? g.fits)(x, z) && !g.noSwim?.(x, z) ? 1 : 2;
+      state[i] = Number.isFinite(hy[i]) && room(x, z) && !g.noSwim?.(x, z) ? 1 : 2;
     }
     return state[i] === 1;
   };
@@ -171,7 +179,7 @@ export function findPath(g: PathGround, fx: number, fz: number, tx: number, tz: 
       if (k >= 4 && (!open(iz * nx + jx) || !open(jz * nx + ix))) continue;
       // and the step between them clear (a trunk is thinner than a cell)
       const mx = (cx(i) + cx(j)) / 2, mz = (cz(i) + cz(j)) / 2;
-      if (!(g.roomy ?? g.fits)(mx, mz) || g.noSwim?.(mx, mz)) continue;
+      if (!room(mx, mz) || g.noSwim?.(mx, mz)) continue;
       const wet = g.water(cx(j), cz(j)) > PATH.swim ? PATH.swimCost : 1;
       const c = cost[i] + run * wet;
       if (c < cost[j]) {
