@@ -1509,3 +1509,14 @@ line once written. Approaches are named here before their first try.
   `tools/load/run.mjs` opens its session with the fps-60 script and
   refuses a page held to less; every agent-browser call to that
   session must name the script, or the browser is relaunched at 30.
+- 2026-12-13 · 2.10 · Round 7 of the look loop is filed: the Codex
+  worker counts 2 of 22 cleared (the fir's bare shaft, the pennants'
+  oblique fold), so the clock stays at nought; rounds 5, 6 and 7
+  cleared 0, 4 and 2. The lozenge dab (D5) is one try in: the worker
+  still reads short blunt ends in the road's patches, so it has two
+  tries left before the brush's cell is changed again. The hand's
+  frame at A1 is now level with the plain look's to 0.9 ms over it
+  (it was 0.2 to 0.6 ms under at round 4); what rounds 5 to 7 added
+  to the ground's fragment is the first place to look. The quiet
+  flags are out of the build (3972987). The lane reports to the lead
+  here, as asked, before a round 8.
