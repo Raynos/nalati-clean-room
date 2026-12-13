@@ -174,6 +174,7 @@ for (const [id, q] of Object.entries(quests)) {
     ok(st.objectives.length > 0, `${id}:${i} no objectives`);
     if (st.marker) ok(poiIds.has(st.marker) || groupIds.has(st.marker), `${id}:${i} marker ${st.marker}`);
     for (const o of st.objectives) checkObjective(`${id}:${i}`, o);
+    for (const g of st.give ?? []) ok(items[g.item], `${id}:${i} gives unknown ${g.item}`);
     checkLines(`${id}:${i} outro`, st.outro);
   });
 }
@@ -190,7 +191,8 @@ for (let changed = true; changed; ) {
 }
 for (const id of Object.keys(quests)) ok(reachable.has(id), `quest ${id} unreachable`);
 
-const MAIN = ['mq_arrival', 'mq_wolves', 'mq_bow', 'mq_horse', 'mq_courier', 'mq_eagle', 'mq_stones', 'mq_riders', 'mq_storm', 'mq_barrow', 'mq_khan'];
+// V2 4.1: the horse comes before the bow (the horse follows the wolves, the bow the horse, the courier the bow)
+const MAIN = ['mq_arrival', 'mq_wolves', 'mq_horse', 'mq_bow', 'mq_courier', 'mq_eagle', 'mq_stones', 'mq_riders', 'mq_storm', 'mq_barrow', 'mq_khan'];
 ok(JSON.stringify(DATA.mainOrder) === JSON.stringify(MAIN), 'main order');
 MAIN.forEach((id, i) => {
   const q = quests[id];
@@ -199,7 +201,13 @@ MAIN.forEach((id, i) => {
   if (i > 0) ok(q.level >= quests[MAIN[i - 1]].level, `${id} level climbs`);
 });
 ok(quests.mq_arrival.level === 1 && quests.mq_khan.level === 15, 'main levels 1 -> 15');
-ok(quests.mq_wolves.reward.unlock?.includes('unlock:bow'), 'bow unlock');
+// the bow is the bow chapter's: Erbol hands it over at its first step, and nothing before it gives a bow
+ok(quests.mq_bow.steps[0].setOnDone?.includes('unlock:bow') && quests.mq_bow.steps[0].give?.some((g) => g.item === 'bow_recurve'), 'bow unlock in the bow chapter');
+for (const id of MAIN.slice(0, MAIN.indexOf('mq_bow'))) {
+  const q = quests[id];
+  ok(!q.reward.unlock?.includes('unlock:bow') && !q.steps.some((st) => st.setOnDone?.includes('unlock:bow') || st.setOnStart?.includes('unlock:bow')), `${id} unlocks the bow before its chapter`);
+  ok(![...(q.reward.items ?? []), ...q.steps.flatMap((st) => st.give ?? [])].some((g) => items[g.item]?.weaponClass === 'bow'), `${id} gives a bow before its chapter`);
+}
 ok(Object.values(quests).filter((q) => q.kind === 'side').length >= 8, '8+ side quests');
 ok(Object.values(quests).filter((q) => q.kind === 'bounty').length >= 9, '9+ bounties');
 for (const [id, h] of Object.entries(happenings)) {

@@ -170,6 +170,9 @@ export interface QuestStep {
   /** Flags set when the step starts / completes (drive world scripts). */
   setOnStart?: string[];
   setOnDone?: string[];
+  /** Things handed over when the step completes (a gift in the middle of a chapter: Erbol's bow).
+   *  A thing the save already holds is not given again (V2-BUILD 7.13). */
+  give?: Array<{ item: string; count?: number }>;
   /** Dialogue played when the step completes (speaker npc id + lines). */
   outro?: DialogueLine[];
 }

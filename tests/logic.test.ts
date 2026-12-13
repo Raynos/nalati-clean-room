@@ -2,6 +2,7 @@
 // Run: node tests/logic.test.ts
 
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { Emitter } from '../src/core/events.ts';
 import type { GameEvents, HitInfo, Medal, TimePhase, WeaponClass } from '../src/game/contract.ts';
 import { DATA } from '../src/game/data/index.ts';
@@ -77,6 +78,15 @@ const acceptFrom = (r: Rig, npc: string, quest: string): void => {
   const res = r.logic.choose(npc, `accept:${quest}`);
   assert.ok(res && res.lines.length > 0, `accepting ${quest} plays its intro`);
   assert.equal(r.logic.questState(quest), 'active');
+};
+/** the horse chapter, its four steps: the rim, Kozhakhmet, the stallion broken, his name */
+const breakHorse = (r: Rig, name = 'Tulpar'): void => {
+  enter(r, 'sky_rim');
+  talk(r, 'horsemaster');
+  r.bus.emit('horse:tamed', {});
+  r.world.mounted = true;
+  r.bus.emit('player:mount', { mounted: true });
+  r.bus.emit('horse:named', { name });
 };
 const expectDone = (r: Rig, q: string): void => assert.ok(r.logic.completions(q) > 0 && r.logic.questState(q) !== 'active',`${q} should be done (step ${r.logic.progress(q)?.step}: ${JSON.stringify(r.logic.objectiveLines(q))})`);
 
@@ -184,6 +194,7 @@ test('save / load round trip mid-quest', () => {
   talk(a, 'elder');
   killGroup(a, 'q_wolves', 6);
   talk(a, 'elder');
+  breakHorse(a);
   talk(a, 'hunter');
   for (let i = 0; i < 5; i++) a.bus.emit('target:hit', {});
   kill(a, 'wolf', 1, { weapon: 'bow' });
@@ -218,6 +229,65 @@ test('save / load round trip mid-quest', () => {
   assert.equal(b.logic.load(), false, 'an older version rejected');
   b.logic.update(31);
   assert.ok(JSON.parse(storage.getItem(SAVE_KEY)!).v === SAVE_VERSION, 'autosave after 30 s');
+});
+
+// ------------------------------------------------------------ V1 saves on the new chain (7.13)
+
+/** a real V1 save, made by the bot playing the control (tools/fixtures/saves), loaded into a rig */
+function v1Save(id: string, seed = 3): Rig {
+  const sv = JSON.parse(readFileSync(new URL(`../tools/fixtures/saves/${id}.json`, import.meta.url).pathname, 'utf8')) as { keys: Record<string, string> };
+  const storage = new MemStorage();
+  storage.setItem(SAVE_KEY, sv.keys[SAVE_KEY]);
+  const r = rig(seed, storage);
+  assert.ok(r.logic.load(), `${id} loads`);
+  return r;
+}
+const inHand = (r: Rig): string => {
+  const p = r.logic.active().find((q) => DATA.quests[q.id].kind === 'main');
+  return p ? `${p.id}:${p.step}` : 'none';
+};
+
+test('7.13: a V1 save keeps what it finished and holds; its chapter in hand follows the new chain', () => {
+  // in the wolves' chapter: still in order, its step and its count kept
+  const w = v1Save('mid-kill');
+  assert.equal(inHand(w), 'mq_wolves:0');
+  assert.ok((w.logic.progress('mq_wolves')?.counts[0] ?? 0) > 0, 'the wolves already killed still count');
+  // the start and the middle of V1's bow chapter, with no horse yet: the start of the horse chapter, with the bow
+  for (const id of ['start-mq_bow', 'mid-hit_target']) {
+    const r = v1Save(id);
+    const L = r.logic;
+    assert.equal(inHand(r), 'mq_horse:0', id);
+    assert.equal(L.tracked, 'mq_horse', `${id} tracks the horse`);
+    assert.ok(L.hasFlag('unlock:bow') && L.equipped('ranged')?.id === 'bow_recurve', `${id} keeps its bow`);
+    assert.equal(L.questState('mq_wolves'), 'done');
+    assert.equal(L.questState('mq_bow'), 'locked', `${id}: the bow chapter waits for the horse`);
+    const level = L.level;
+    breakHorse(r);
+    expectDone(r, 'mq_horse');
+    assert.equal(inHand(r), 'mq_bow:0', `${id}: the bow chapter from its start`);
+    enter(r, 'camp');
+    talk(r, 'hunter');
+    assert.equal(L.count('bow_recurve') + (L.equipped('ranged')?.id === 'bow_recurve' ? 1 : 0), 1, `${id}: Erbol's bow is not given twice`);
+    assert.ok(L.level >= level);
+  }
+  // V1's horse chapter, the bow already finished: its step kept, and on to the courier, not back to the bow
+  for (const [id, step] of [['start-mq_horse', 0], ['mid-tame', 2]] as const) {
+    const r = v1Save(id);
+    assert.equal(inHand(r), `mq_horse:${step}`, id);
+    assert.equal(r.logic.questState('mq_bow'), 'done');
+    r.world.mounted = true;
+    if (step === 0) breakHorse(r);
+    else {
+      r.bus.emit('horse:tamed', {});
+      r.bus.emit('horse:named', { name: 'Tulpar' });
+    }
+    expectDone(r, 'mq_horse');
+    assert.equal(inHand(r), 'mq_courier:0', `${id} goes on to the courier`);
+  }
+  // later chapters: untouched
+  for (const [id, key] of [['start-mq_courier', 'mq_courier:0'], ['mid-activity', 'mq_courier:1'], ['start-mq_eagle', 'mq_eagle:0'], ['start-mq_khan', 'mq_khan:0']] as const) {
+    assert.equal(inHand(v1Save(id)), key, id);
+  }
 });
 
 // ------------------------------------------------------------ the playthrough
@@ -258,11 +328,31 @@ test('full playthrough: arrival to the Sleeper in Gold', () => {
   enter(r, 'camp');
   talk(r, 'elder');
   done('mq_wolves');
+
+  // 3. A horse is the wind: the long climb on foot
+  enter(r, 'crossroads');
+  killGroup(r, 'cross_raiders', 2);
+  enter(r, 'panlong');
+  killGroup(r, 'pass_wolves', 2);
+  killGroup(r, 'pass_wolves', 2);
+  enter(r, 'pass_shrine');
+  enter(r, 'dragon_climb');
+  enter(r, 'sky_rim');
+  talk(r, 'horsemaster');
+  r.bus.emit('horse:tamed', {});
+  assert.ok(L.hasFlag('unlock:horse'));
+  r.world.mounted = true;
+  r.bus.emit('player:mount', { mounted: true });
+  r.bus.emit('horse:named', { name: 'Tulpar' });
+  done('mq_horse');
+  assert.equal(L.getBlob('horse.name'), 'Tulpar');
+
+  // 4. The still moment: Erbol gives the bow himself
+  assert.ok(!L.hasFlag('unlock:bow') && !L.equipped('ranged'), 'no bow before its chapter');
+  enter(r, 'camp');
+  talk(r, 'hunter');
   assert.ok(L.hasFlag('unlock:bow'));
   assert.equal(L.equipped('ranged')?.id, 'bow_recurve');
-
-  // 3. The still moment
-  talk(r, 'hunter');
   for (let i = 0; i < 5; i++) r.bus.emit('target:hit', {});
   enter(r, 'wolf_meadows');
   killGroup(r, 'wm_pack', 3, { weapon: 'bow' });
@@ -283,24 +373,6 @@ test('full playthrough: arrival to the Sleeper in Gold', () => {
   assert.ok(L.startHappening('hap_wolf_raid'));
   killGroup(r, 'hap_wolf_raid', 4);
   done('hap_wolf_raid');
-
-  // 4. A horse is the wind: the long climb on foot
-  enter(r, 'crossroads');
-  killGroup(r, 'cross_raiders', 2);
-  enter(r, 'panlong');
-  killGroup(r, 'pass_wolves', 2);
-  killGroup(r, 'pass_wolves', 2);
-  enter(r, 'pass_shrine');
-  enter(r, 'dragon_climb');
-  enter(r, 'sky_rim');
-  talk(r, 'horsemaster');
-  r.bus.emit('horse:tamed', {});
-  assert.ok(L.hasFlag('unlock:horse'));
-  r.world.mounted = true;
-  r.bus.emit('player:mount', { mounted: true });
-  r.bus.emit('horse:named', { name: 'Tulpar' });
-  done('mq_horse');
-  assert.equal(L.getBlob('horse.name'), 'Tulpar');
 
   // 5. The Lotus Ride
   enter(r, 'camp');

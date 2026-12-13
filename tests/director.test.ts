@@ -117,7 +117,7 @@ function readAll(r: Rig): string[] {
 
 const pr = (r: Rig): Prompt | null => r.dir.prompt;
 const done = (q: string): object => ({ [q]: 1 });
-const MAIN_BEFORE_BARROW = ['mq_arrival', 'mq_wolves', 'mq_bow', 'mq_horse', 'mq_courier', 'mq_eagle', 'mq_stones', 'mq_riders', 'mq_storm'];
+const MAIN_BEFORE_BARROW = ['mq_arrival', 'mq_wolves', 'mq_horse', 'mq_bow', 'mq_courier', 'mq_eagle', 'mq_stones', 'mq_riders', 'mq_storm'];
 
 // ------------------------------------------------------------ placements
 

@@ -41,46 +41,14 @@ export const MAIN_QUESTS: QuestDef[] = [
         outro: [
           { who: 'elder', text: 'Six, and you are still in one piece. Your father would have brought back seven, but he liked to be admired.' },
           { who: 'elder', text: 'What frightens a wolf in summer? That is the question I keep asking the fire.' },
-          { who: 'elder', text: 'Here. A horse bow is no use to someone who cannot shoot, so go and see Erbol. He will be at the butts.' },
+          { who: 'elder', text: 'And still on your own two feet. Go and see Erbol. He knows where the wild herd runs.' },
         ],
       },
     ],
-    reward: { xp: 160, tenge: 30, items: [{ item: 'bow_recurve' }], unlock: ['unlock:bow'] },
+    reward: { xp: 160, tenge: 30 },
   },
   {
-    id: 'mq_bow', title: 'The Still Moment', kind: 'main', level: 2, giver: 'elder', requires: ['mq_wolves'],
-    summary: 'Erbol the hunter will teach you the horse bow: first the butts, then the meadow.',
-    intro: [
-      { who: 'elder', text: 'Erbol talks too little and shoots too well. Listen to the first and watch the second.' },
-    ],
-    steps: [
-      {
-        text: 'Find Erbol the hunter in camp', objectives: [{ type: 'talk', npc: 'hunter' }], marker: 'camp',
-        outro: [
-          { who: 'hunter', text: 'Sarybai gave you that bow? He must like you. He never gave me anything but advice.' },
-          { who: 'hunter', text: 'Five arrows in the felt butts, then we talk about wolves. Breathe out, then loose.' },
-        ],
-      },
-      {
-        text: 'Put five arrows into the camp butts', objectives: [{ type: 'hit_target', count: 5, text: 'Arrows in the butts' }], marker: 'camp',
-        outro: [{ who: 'hunter', text: 'Not bad. You snatch at the release, but not bad. Now go and find something that moves.' }],
-      },
-      {
-        text: 'Bring down three wolves with the bow', objectives: [{ type: 'kill', archetype: 'wolf', weaponClass: 'bow', count: 3, text: 'Wolves shot' }],
-        marker: 'wolf_meadows',
-      },
-      {
-        text: 'Return to Erbol', objectives: [{ type: 'talk', npc: 'hunter' }], marker: 'camp',
-        outro: [
-          { who: 'hunter', text: 'Three with the bow. Now you can say you hunt.' },
-          { who: 'hunter', text: 'Take these reed javelins too. When a wolf gets close, the bow is slow and a dart in the face is fast.' },
-        ],
-      },
-    ],
-    reward: { xp: 260, tenge: 40, items: [{ item: 'jav_reed' }] },
-  },
-  {
-    id: 'mq_horse', title: 'A Horse Is the Wind', kind: 'main', level: 3, giver: 'hunter', requires: ['mq_bow'],
+    id: 'mq_horse', title: 'A Horse Is the Wind', kind: 'main', level: 3, giver: 'hunter', requires: ['mq_wolves'],
     summary: 'Climb the Coiling Dragon road to the Sky Meadow and break a stallion from the wild herd.',
     intro: [
       { who: 'hunter', text: 'Sarybai would say this with more proverbs, so I will say it plainly: you need a horse.' },
@@ -110,21 +78,54 @@ export const MAIN_QUESTS: QuestDef[] = [
         outro: [
           { who: 'horsemaster', text: 'A good name. Say it to him every morning and he will come when you whistle.' },
           { who: 'horsemaster', text: 'Take this saddle. It was my son\'s, and he rides a better one now.' },
+          { who: 'horsemaster', text: 'And tell Sarybai from me: the storm on Tengri\'s Table has been walking against the wind.' },
         ],
       },
     ],
     reward: { xp: 420, tenge: 50, items: [{ item: 'saddle_plain' }], unlock: ['unlock:horse'] },
   },
   {
-    id: 'mq_courier', title: 'The Lotus Ride', kind: 'main', level: 4, giver: 'horsemaster', requires: ['mq_horse'],
-    summary: 'Carry the elder\'s word up Snow Lotus Valley to Old Bakyt the eagle hunter, as fast as your horse will run.',
+    id: 'mq_bow', title: 'The Still Moment', kind: 'main', level: 3, giver: 'horsemaster', requires: ['mq_horse'],
+    summary: 'Erbol the hunter will teach you the horse bow: first the butts, then the meadow.',
     intro: [
-      { who: 'horsemaster', text: 'Now ride him down to Aq Bulaq. Sarybai will have work for a rider; he always does.' },
-      { who: 'horsemaster', text: 'And tell him from me: the storm on Tengri\'s Table has been walking against the wind.' },
+      { who: 'horsemaster', text: 'Now ride him down to camp. Erbol wants you at the butts: a rider who cannot shoot is only a herder.' },
     ],
     steps: [
       {
-        text: 'Ride to Aq Bulaq and report to Grandfather Sarybai', objectives: [{ type: 'talk', npc: 'elder' }], marker: 'elder_yurt',
+        text: 'Find Erbol the hunter in camp', objectives: [{ type: 'talk', npc: 'hunter' }], marker: 'camp',
+        give: [{ item: 'bow_recurve' }], setOnDone: ['unlock:bow'],
+        outro: [
+          { who: 'hunter', text: 'Here. My first horse bow. It pulls a little to the left, like its owner. Take it.' },
+          { who: 'hunter', text: 'Five arrows in the felt butts, then we talk about wolves. Breathe out, then loose.' },
+        ],
+      },
+      {
+        text: 'Put five arrows into the camp butts', objectives: [{ type: 'hit_target', count: 5, text: 'Arrows in the butts' }], marker: 'camp',
+        outro: [{ who: 'hunter', text: 'Not bad. You snatch at the release, but not bad. Now go and find something that moves.' }],
+      },
+      {
+        text: 'Bring down three wolves with the bow', objectives: [{ type: 'kill', archetype: 'wolf', weaponClass: 'bow', count: 3, text: 'Wolves shot' }],
+        marker: 'wolf_meadows',
+      },
+      {
+        text: 'Return to Erbol', objectives: [{ type: 'talk', npc: 'hunter' }], marker: 'camp',
+        outro: [
+          { who: 'hunter', text: 'Three with the bow. Now you can say you hunt.' },
+          { who: 'hunter', text: 'Take these reed javelins too. When a wolf gets close, the bow is slow and a dart in the face is fast.' },
+        ],
+      },
+    ],
+    reward: { xp: 260, tenge: 40, items: [{ item: 'jav_reed' }] },
+  },
+  {
+    id: 'mq_courier', title: 'The Lotus Ride', kind: 'main', level: 4, giver: 'hunter', requires: ['mq_bow'],
+    summary: 'Carry the elder\'s word up Snow Lotus Valley to Old Bakyt the eagle hunter, as fast as your horse will run.',
+    intro: [
+      { who: 'hunter', text: 'Sarybai has been asking after you. Go to his yurt; he will have work for a rider. He always does.' },
+    ],
+    steps: [
+      {
+        text: 'Report to Grandfather Sarybai at his yurt', objectives: [{ type: 'talk', npc: 'elder' }], marker: 'elder_yurt',
         outro: [
           { who: 'elder', text: 'A horse! And a fine bay. No, do not tell me his name. I will guess it at the fire.' },
           { who: 'elder', text: 'Listen. The balbals in the Field of Kings have turned their faces. Every one, toward the Golden Mound.' },

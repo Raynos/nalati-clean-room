@@ -624,11 +624,15 @@ export function createLogic(bus: Bus, world: WorldQuery, storage?: StorageLike, 
   function completeStep(p: QuestProgress): void {
     const q = QUESTS[p.id];
     const st = q.steps[p.step];
+    // a thing handed over mid-chapter; a save that already holds it is not given it again (7.13)
+    for (const it of st.give ?? []) if (!holds(it.item)) add(it.item, it.count ?? 1);
     for (const f of st.setOnDone ?? []) setFlag(f);
     say(st.outro);
     if (p.step + 1 < q.steps.length) startStep(p, p.step + 1);
     else finishQuest(p);
   }
+
+  const holds = (item: string): boolean => count(item) > 0 || Object.values(S.gear).includes(item);
 
   function grantReward(r: QuestReward): void {
     addXp(r.xp);
@@ -965,11 +969,31 @@ export function createLogic(bus: Bus, world: WorldQuery, storage?: StorageLike, 
     autosaveIn = AUTOSAVE_EVERY;
     loading = true;
     try {
+      carryChain();
       for (const p of activeList()) recompute(p);
     } finally {
       loading = false;
     }
     return true;
+  }
+
+  /**
+   * V2-BUILD 7.13: when the chain's order changes, a save keeps every chapter it has finished and
+   * everything it holds. A chapter in hand whose chapters before it are not all finished is out of
+   * the new order: it is put down, and the save's chapter in hand becomes the first one it has not
+   * finished, at its first step. A chapter in hand that is still in order keeps its step. So a V1 save
+   * in the middle of the bow chapter, with no horse yet, wakes at the start of the horse chapter with
+   * its bow. A save that is in order is not touched.
+   */
+  function carryChain(): void {
+    const out = activeList().filter((p) => QUESTS[p.id].kind === 'main' && !reqsMet(QUESTS[p.id]));
+    if (!out.length) return;
+    for (const p of out) delete S.quests[p.id];
+    if (activeList().some((p) => QUESTS[p.id].kind === 'main')) return;
+    const first = DATA.mainOrder.find((id) => !S.completions[id]);
+    if (first && reqsMet(QUESTS[first]) && !S.quests[first]) accept(first, true);
+    if (S.tracked && !isActive(S.tracked)) S.tracked = null;
+    retrack();
   }
 
   function reset(): void {

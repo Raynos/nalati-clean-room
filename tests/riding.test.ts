@@ -498,7 +498,7 @@ test('offers: a race just ended keeps its post quiet for 8 s and until the rider
 test('courier: the Lotus Ride completes the mq_courier objective (any finish), medal is a bonus', () => {
   const state: Partial<SaveState> = {
     flags: ['unlock:horse'],
-    completions: { mq_arrival: 1, mq_horse: 1 },
+    completions: { mq_arrival: 1, mq_wolves: 1, mq_horse: 1, mq_bow: 1 },
     quests: { mq_courier: { id: 'mq_courier', step: 1, counts: [0], done: false } },
     tracked: 'mq_courier',
   };
@@ -527,7 +527,7 @@ test('courier: the Lotus Ride completes the mq_courier objective (any finish), m
 // ------------------------------------------------------------ breaking the stallion
 
 const TAME_STATE = (): Partial<SaveState> => ({
-  completions: { mq_arrival: 1, mq_bow: 1 },
+  completions: { mq_arrival: 1, mq_wolves: 1 },
   quests: { mq_horse: { id: 'mq_horse', step: 2, counts: [0], done: false } },
   tracked: 'mq_horse',
 });
@@ -762,7 +762,7 @@ test('stallion: nothing to do outside the quest step; naming is asked on load at
   foot0.z = s.z;
   r.rd.update(DT, foot0.rider());
   assert.equal(r.rd.canLeap, false);
-  const n = rig({ quests: { mq_horse: { id: 'mq_horse', step: 3, counts: [0], done: false } }, flags: ['unlock:horse'] });
+  const n = rig({ completions: { mq_arrival: 1, mq_wolves: 1 }, quests: { mq_horse: { id: 'mq_horse', step: 3, counts: [0], done: false } }, flags: ['unlock:horse'] });
   n.rd.update(DT, foot0.rider());
   assert.equal(n.rd.phase, 'naming');
   assert.ok(n.host.pendingName);

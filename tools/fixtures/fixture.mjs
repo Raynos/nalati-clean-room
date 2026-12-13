@@ -6,6 +6,8 @@
 //   node tools/fixtures/fixture.mjs verify-all [--control] [--only a,b] [--workers 1]
 //   node tools/fixtures/fixture.mjs load <save-id> [--control]
 //   node tools/fixtures/fixture.mjs load-all [--control]
+//   node tools/fixtures/fixture.mjs play <save-id> | play-all [--only a,b] [--workers N] [--stop-at KEY]
+//                                   [--minutes M] [--bot /bot/bot.js]
 //   node tools/fixtures/fixture.mjs record-saves --control [--minutes 90]
 //   node tools/fixtures/fixture.mjs list
 //
@@ -219,14 +221,21 @@ async function loadPlain(base, sv, session) {
   try {
     const got = await page.P.eval(`(() => {
       const g = window.__game, L = g.logic;
-      const p = L.progress(${JSON.stringify(sv.chapter)});
+      // V2-BUILD 7.13: a chapter in hand whose chapters before it (in this build's chain) the save has not
+      // all finished is carried to the first chapter it has not finished, at its first step
+      const st = JSON.parse(${JSON.stringify(sv.keys["nalati.save.v2"] ?? "null")})?.state ?? {};
+      const fin = (id) => ((st.completions || {})[id] || 0) > 0;
+      const Q = L.data.quests, saved = ${JSON.stringify(sv.chapter)};
+      const inOrder = !Q[saved] || (Q[saved].requires || []).every(fin);
+      const want = inOrder ? { chapter: saved, step: ${sv.step} } : { chapter: L.data.mainOrder.find((id) => !fin(id)) || 'none', step: 0 };
+      const p = L.progress(want.chapter);
       const main = L.active().find((q) => L.data.quests[q.id].kind === 'main');
-      return { chapter: main ? main.id : 'none', step: p ? p.step : -1, done: p ? p.done : false, level: L.level,
+      return { chapter: main ? main.id : 'none', step: p ? p.step : -1, done: p ? p.done : false, level: L.level, want, carried: !inOrder,
         x: g.player.pos.x, z: g.player.pos.z, room: g.player.room || '', horse: L.hasFlag('unlock:horse') };
     })()`);
     const faults = [];
-    if (got.chapter !== sv.chapter) faults.push(`chapter ${got.chapter}, saved ${sv.chapter}`);
-    if (got.step !== sv.step) faults.push(`step ${got.step}, saved ${sv.step}`);
+    if (got.chapter !== got.want.chapter) faults.push(`chapter ${got.chapter}, ${got.carried ? 'carried by 7.13 to' : 'saved'} ${got.want.chapter}`);
+    if (got.step !== got.want.step) faults.push(`step ${got.step}, ${got.carried ? 'carried by 7.13 to' : 'saved'} ${got.want.step}`);
     if (got.level !== sv.level) faults.push(`level ${got.level}, saved ${sv.level}`);
     const w = JSON.parse(sv.keys['nalati.save.v2'] ?? 'null')?.state?.blobs?.where ?? null;
     if (w) {
@@ -236,6 +245,48 @@ async function loadPlain(base, sv, session) {
     }
     if (page.errors.length) faults.push('page error: ' + page.errors[0]);
     return { ok: faults.length === 0, faults, got };
+  } finally {
+    await page.close();
+  }
+}
+
+/**
+ * 7.13's check, "a bot plays on from it to the end": the save's keys go in before the game boots, as
+ * `load` puts them, and the bot plays on from what the game reads back until the game is complete (or
+ * the step --stop-at names begins). { ok, key, t, complete, blocked, died, errors }
+ */
+async function playOn(base, sv, session, { minutes, stopAt, botUrl, say }) {
+  const pre = `(() => { if (!/^https?:/.test(location.protocol)) return; try { const k = ${JSON.stringify(sv.keys)}; for (const n in k) if (n.startsWith('nalati.')) localStorage.setItem(n, k[n]); } catch (e) { console.error(e); } })();`;
+  const page = await openPage(base, session, '', pre, { fast: false });
+  const blocked = [];
+  let died = 0;
+  let st = null;
+  let key = null;
+  try {
+    const opts = { speed: 16, ...(stopAt ? { stopAt } : {}) };
+    const r = await page.P.eval(`import('${botUrl}').then((m) => m.start(${JSON.stringify(opts)})).catch((e) => 'ERR ' + e.stack)`, 60000);
+    if (String(r).startsWith('ERR')) throw new Error(String(r).split('\n')[0]);
+    const t0 = Date.now();
+    let lines = 0;
+    for (;;) {
+      await sleep(3000);
+      st = await page.P.eval('({ lines: window.__bot.lines.slice(' + lines + '), running: window.__bot.running, done: window.__bot.done, t: window.__bot.t, key: window.__bot.cur && window.__bot.cur.key })', 30000);
+      lines += st.lines.length;
+      for (const l of st.lines) {
+        if (/BLOCKED/.test(l)) blocked.push(l.slice(0, 160));
+        if (/DIED/.test(l)) died++;
+        const m = /STEP (\S+):/.exec(l);
+        if (m) key = m[1];
+        if (/STEP mq_|BLOCKED|BOT ERROR|DIED/.test(l)) say(`  ${sv.id} ${l.slice(0, 150)}`);
+      }
+      if (!st.running || st.done) break;
+      if (Date.now() - t0 > minutes * 60000) { blocked.push(`wall-clock limit (${minutes} min) at ${st.key}`); break; }
+    }
+    const complete = await page.P.eval('window.__game.logic.hasFlag("game:complete")');
+    // the step reached, from the bot's own STEP lines (its current step is cleared when a run ends)
+    key = key ?? st?.key;
+    const ok = (stopAt ? key === stopAt || complete : complete) && !blocked.length && !page.errors.length;
+    return { ok, key, t: st?.t, complete, blocked, died, errors: page.errors };
   } finally {
     await page.close();
   }
@@ -351,12 +402,38 @@ async function main() {
         if (r.ok) passed++;
         say(`${r.ok ? 'pass' : 'FAIL'} ${sv.id}: saved at ${sv.chapter}:${sv.step} (${sv.stepKind}) L${sv.level}; `
           + (r.expected ? r.expected : '')
-          + (r.got ? `reads back ${r.got.chapter}:${r.got.step} L${r.got.level}${r.got.fromSaved !== undefined ? `, ${r.got.fromSaved} m from the saved place` : ''}` : '')
+          + (r.got ? `reads back ${r.got.chapter}:${r.got.step} L${r.got.level}${r.got.carried ? ' (carried by 7.13)' : ''}${r.got.fromSaved !== undefined ? `, ${r.got.fromSaved} m from the saved place` : ''}` : '')
           + (r.ok ? '' : ' -- ' + r.faults.join('; ')));
       }
       const red = files.filter((f) => control && JSON.parse(readFileSync(join(SAVES, f), 'utf8')).control?.fails).length;
       say(`${passed === files.length ? 'PASS' : 'FAIL'} ${passed} of ${files.length} save fixture${files.length === 1 ? '' : 's'} on ${where}: ${files.length - red} load and read back their chapter, step and level`
         + (red ? `, ${red} fail${red === 1 ? 's' : ''} as V1 was recorded to fail` : ''));
+      code = passed === files.length ? 0 : 1;
+    } else if (cmd === 'play' || cmd === 'play-all') {
+      // the bot is harness, bundled beside the game: BOT_SRC=. BOT_DIST=<dist> vite build --config tools/bot/vite.bot.mjs
+      const botUrl = opt('bot', '/bot/bot.js');
+      let files = cmd === 'play' ? [arg + '.json'] : saveFiles();
+      if (opt('only')) files = files.filter((f) => opt('only').split(',').includes(f.replace(/\.json$/, '')));
+      const workers = Math.max(1, Number(opt('workers', '1')));
+      const results = new Array(files.length);
+      let next = 0;
+      await Promise.all(Array.from({ length: Math.min(workers, files.length) }, async (_, w) => {
+        const sess = workers === 1 ? session : session.replace(/\d+$/, (n) => String(Number(n) + w));
+        sessions.add(sess);
+        while (next < files.length) {
+          const i = next++;
+          const sv = JSON.parse(readFileSync(join(SAVES, files[i]), 'utf8'));
+          let r;
+          try {
+            r = await playOn(base, sv, sess, { minutes: Number(opt('minutes', '60')), stopAt: opt('stop-at'), botUrl, say });
+          } catch (e) { r = { ok: false, blocked: [String(e?.message || e).split('\n')[0]], errors: [], died: 0 }; }
+          results[i] = r;
+          say(`${r.ok ? 'pass' : 'FAIL'} ${sv.id}: from ${sv.chapter}:${sv.step}, the bot played to ${r.complete ? 'the end' : r.key ?? '-'} in ${Math.round(r.t ?? 0)} s of play, ${r.died} death${r.died === 1 ? '' : 's'}`
+            + (r.blocked.length ? '; ' + r.blocked[0] : '') + (r.errors.length ? '; page error: ' + r.errors[0] : ''));
+        }
+      }));
+      const passed = results.filter((r) => r.ok).length;
+      say(`${passed === files.length ? 'PASS' : 'FAIL'} ${passed} of ${files.length} save fixture${files.length === 1 ? '' : 's'} on ${where}: the bot plays on from each to ${opt('stop-at') ? opt('stop-at') : 'the end'}`);
       code = passed === files.length ? 0 : 1;
     } else if (cmd === 'record-saves') {
       sessions.add(session);

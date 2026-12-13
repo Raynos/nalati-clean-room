@@ -402,10 +402,19 @@ export class Game {
         audio.stinger('victory');
       },
       askName: (names, done) => {
-        this.menus.askName(names, (name) => {
-          done(name);
-          this.steed.name = name;
-        });
+        // a save made while the horse is being named: Riding asks while the game is still being built,
+        // before the menus exist (V1 threw here and never booted); the panel opens once they do
+        const ask = (): void => {
+          if (!this.menus) {
+            setTimeout(ask, 50);
+            return;
+          }
+          this.menus.askName(names, (name) => {
+            done(name);
+            this.steed.name = name;
+          });
+        };
+        ask();
       },
       onHerdCue: (name, _i, x, z) => {
         if (name === 'stampede') audio.play('horse_gallop_breath', { x, y: world.ground(x, z), z });
