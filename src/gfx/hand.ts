@@ -199,6 +199,7 @@ float hCast(float v) { return hAa(0.7 + hJit * 0.3, v); }
 // coarse dab takes its fine ones in at a distance of its own.
 uniform sampler2D uDabTex;
 uniform sampler2D uTreeShadeTex;
+uniform float uFarShade;
 vec4 hDabAt(vec2 p, vec2 dir, float w) {
   float L = log2(max(w, 0.002) * 48.0);
   float a = floor(L);
@@ -365,8 +366,13 @@ vec3 handGround(vec2 xz, float y, vec3 N, float dist, float rnd, out float wrap,
   // off it: HAND_GRASS_SHOW)
   {
     // (it is never a strip: it swells into scoops and narrows to a thread, and its sides are laid dab by dab)
-    float dD = abs(xz.x - (${(FORD.x - 0.45).toFixed(2)}) + (textureLod(uNoiseTex, xz * 0.031 + 0.4, 2.0).r - 0.5) * 2.2) - mix(0.12, 0.62, smoothstep(0.34, 0.66, textureLod(uNoiseTex, vec2(xz.y * 0.023, 0.37), 3.0).g)) * smoothstep(216.0, 208.0, xz.y);
-    dirtW = max(dirtW, step(${FORD.south.toFixed(1)}, xz.y) * step(xz.y, 216.0) * HQ(0.0, -dD - 0.03 + (hDab.g - 0.5) * 0.3 + e * 0.3));
+    // (its noise is read only near its line; the cut itself is made outside the branch, where a derivative is sound)
+    float dv = -1.0;
+    if (xz.y > ${FORD.south.toFixed(1)} && xz.y < 216.0 && abs(xz.x - (${(FORD.x - 0.45).toFixed(2)})) < 3.2) {
+      float dD = abs(xz.x - (${(FORD.x - 0.45).toFixed(2)}) + (textureLod(uNoiseTex, xz * 0.031 + 0.4, 2.0).r - 0.5) * 2.2) - mix(0.12, 0.62, smoothstep(0.34, 0.66, textureLod(uNoiseTex, vec2(xz.y * 0.023, 0.37), 3.0).g)) * smoothstep(216.0, 208.0, xz.y);
+      dv = -dD - 0.03 + (hDab.g - 0.5) * 0.3 + e * 0.3;
+    }
+    dirtW = max(dirtW, HQ(0.0, dv));
   }
   float worn = HQ(0.66, m1.r + e * 0.2);
   vec3 dirt = mix(hex(138., 106., 76.), hex(176., 146., 108.), HQ(0.5, hN(xz, 0.03).g + (rnd - 0.5) * 0.06));
@@ -376,6 +382,7 @@ vec3 handGround(vec2 xz, float y, vec3 N, float dist, float rnd, out float wrap,
   // dark value with the earth showing where it is steepest, so the brow and the foot can be told from it
   // (the swath of the brow rolls down the face in one piece and the earth shows only where the face is steepest;
   // the bar's gravel stops at the face's foot, so the bank ends on a shelf and is not bitten into from below)
+  vec4 nGrav = hN(xz, 0.045);
   float bank = 0.0;
   float bankReach = 0.0;
   float bankFace = 0.0;
@@ -388,15 +395,15 @@ vec3 handGround(vec2 xz, float y, vec3 N, float dist, float rnd, out float wrap,
     // (a bar's own flank is under 0.8 m: it keeps its gravel)
     // (the gravel's top edge on the face wanders in long waves, so the swath's ends come down to it at different
     // heights and its hem is not level)
-    bank = face * HQ(1.15, y - (WATER_LEVEL) + (hDab.g - 0.5) * 0.24 - (hN(xz + 7.7, 0.045).r - 0.5) * 1.7);
+    bank = face * HQ(1.15, y - (WATER_LEVEL) + (hDab.g - 0.5) * 0.24 - (nGrav.r - 0.5) * 1.7);
     bankReach = reach * HQ(1.15, y - (WATER_LEVEL));
   }
   // river stones: patches in two values, a few damp drifts; a patch ends dab by dab, never along a ruled curve
   // (and above a bar's height the shelf's own top edge wanders in long waves, so the turf comes down to the
   // gravel at different heights and its hem is not level)
   float hemK = (xz.y > RIVER_Z0 && xz.y < RIVER_Z1 ? 1.0 : 0.0) * smoothstep(0.6, 1.4, y - (WATER_LEVEL));
-  float gravW = HQ(0.45 + hemK * (hN(xz + 7.7, 0.045).r - 0.5) * 0.6, m1.g + e * 0.35) * (1.0 - bank);
-  vec3 grav = mix(hex(176., 172., 166.), hex(214., 208., 196.), HQ(0.5, hN(xz, 0.045).g + (rnd - 0.5) * 0.3));
+  float gravW = HQ(0.45 + hemK * (nGrav.r - 0.5) * 0.6, m1.g + e * 0.35) * (1.0 - bank);
+  vec3 grav = mix(hex(176., 172., 166.), hex(214., 208., 196.), HQ(0.5, nGrav.g + (rnd - 0.5) * 0.3));
   grav = mix(grav, hex(128., 126., 132.), HQ(0.7, hN(xz, 0.21).g + (hDab.g - 0.5) * 0.22) * 0.55);
   // near the lens they are stones (HAND.md: stones to 8 m, then patches): pebbles in their grit, a few cobbles
   // among them that go on being stones a little farther, and here and there one the size of a saddle
@@ -493,7 +500,12 @@ void main() {
   s.N = N;
   // past the shadow map's reach the standing trees' shadows come from the flora's mask (flora.ts): the far tier
   float shFar = smoothstep(uShadowParams.y, uShadowParams.z, length(c.xz - uCamPos.xz));
-  float shSun = sunShadow(c, dot(N, uSunDir)) - shFar * texture2D(uTreeShadeTex, worldUv(c.xz)).r;
+  float shSun = sunShadow(c, dot(N, uSunDir));
+  // (read only past the map's reach, and at the mip whose texel is the mark's size: a far pixel's neighbours lie
+  // metres apart on the mask, and read at its full size every one of them was a miss in the GPU's texture cache.
+  // That one read was the dearest thing rounds 5 to 7 added: 0.6 ms of the phone's GPU frame at A1. Below the
+  // high tier the ground does not read it at all, uFarShade 0: there the grass alone carries the far shade)
+  if (shFar * uFarShade > 0.0) shSun -= shFar * textureLod(uTreeShadeTex, worldUv(c.xz), max(log2(hW * uWorld.y * 1024.0) + 0.5, 0.0)).r;
   s.shadow = hCast(shSun) * hSoft(cloudShadow(vWorld));
   s.ao = ao;
   s.wrap = wrap;
@@ -808,7 +820,7 @@ export const HAND_GRASS_VERT = on(/* glsl */ `
   {
     // past the shadow map's reach a blade is in a standing tree's shade or out of it, whole (flora.ts's far tier)
     float shFar = smoothstep(uShadowParams.y, uShadowParams.z, length(root.xz - uCamPos.xz));
-    if (shFar > 0.0) vInfo.z *= 1.0 - shFar * step(0.4, texture2D(uTreeShadeTex, worldUv(root.xz)).r);
+    if (shFar > 0.0) vInfo.z *= 1.0 - shFar * step(0.4, textureLod(uTreeShadeTex, worldUv(root.xz), 1.0).r);
   }
   {
     float hb = textureLod(uNoiseTex, xz * 0.013, 1.5).r;

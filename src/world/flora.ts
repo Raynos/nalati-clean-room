@@ -1006,8 +1006,10 @@ export class Flora {
       if (!this.shadeCtx) return;
       const tex = new THREE.CanvasTexture(cv);
       tex.flipY = false;
-      tex.generateMipmaps = false;
-      tex.minFilter = tex.magFilter = THREE.LinearFilter;
+      // (with mips: the ground far off reads it at the mip its marks are the size of, hand.ts)
+      tex.generateMipmaps = true;
+      tex.minFilter = THREE.LinearMipmapLinearFilter;
+      tex.magFilter = THREE.LinearFilter;
       tex.colorSpace = THREE.NoColorSpace;
       this.shadeTex = tex;
       G.uTreeShadeTex.value = tex;

@@ -34,6 +34,8 @@ export const G = {
   uStoneTex: { value: null as THREE.Texture | null },
   /** The standing trees' shadows on the ground past the shadow map's reach (flora.ts): r is 1 in shade. */
   uTreeShadeTex: { value: null as THREE.Texture | null },
+  // 1 where the ground reads the far tier of the trees' shadows (the high tiers), 0 where it does not (engine.ts)
+  uFarShade: { value: 1 },
   /** The pressed grass (src/world/press.ts): r, g the way the thing that pressed it went, b how far it is pressed. */
   uPressTex: { value: null as THREE.Texture | null },
   /** xy the lens (the middle of the map's window, x and z), z one over the map's width in metres, w half the window. */

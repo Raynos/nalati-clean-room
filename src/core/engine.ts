@@ -356,6 +356,9 @@ export class Engine {
     this.shadowRT.texture.magFilter = THREE.NearestFilter;
     G.uShadowMap.value = depth;
     G.uShadowParams.value.set(1 / s, this.quality.shadowRange * 0.82, this.quality.shadowRange * 0.98, 0.0016);
+    // the ground reads the far tier of the trees' shadows on the high tiers only: on the phone's frame that read
+    // was the dearest thing in the hand's ground (docs/DECISIONS.md, the hand's cost)
+    G.uFarShade.value = this.quality.name === 'high' || this.quality.name === 'ultra' ? 1 : 0;
   }
 
   setQuality(q: Quality): void {
