@@ -1829,3 +1829,35 @@ line once written. Approaches are named here before their first try.
   docs/look/cameras/zone.json, twelve cameras at noon and in the evening,
   the desktop at the high level and the phone on the phone tier. The
   board before any pass is docs/look/zone/before/.
+- 2026-12-13 · zone 4 · The ground pass, first (docs/REMASTER-ZONE.md,
+  thing 4; the bible 4.2 to 4.6; the receipt in docs/LOOK.md; 9627f53). Two maps
+  are made at load in src/world/ground-paint.ts. One is a 256² soil tile
+  of mottle, height and stones, read at 4.5 m and 23 m. The other is a
+  1024² map over the grid: the distance to a road's line, to a trail's,
+  and to the water's edge. A cart road is two packed ruts with a grass
+  crown, dust and stones to the sides. A trail is one trodden line, and
+  a camp is trodden all over. Paths come from authored lines, never
+  noise (4.4). Earth, scree and rock take three dark, quiet colours each
+  from the mottle. Rock loses its level bands, which read as contour
+  lines; its strata wait for pass 5's meshes. Scree lies only where the
+  rock mask reaches. Stones fade from 8 m before they read as an even
+  dotting.
+
+  Wetness darkens the ground and holds its hue. Its sources are the wet
+  meadow, rain on bare ground, puddles in the ruts in rain, and the
+  water's edge. By the lakes, the tarn, the river and the stream the
+  edge is a thin silt band under about 1 m, then damp to about 3.6 m,
+  driven by distance to water (by the lead; the motion lane had no
+  water-distance source and keeps its own edge in the water shader).
+
+  The ground fills a detail normal and a wetness for the new light
+  (src/gfx/light.ts). Until the ground is moved onto it, the hand's
+  one-step light keeps the flat normal, because under it a fine normal
+  draws black rims. The stones' lit and shaded sides are painted into
+  the colour instead. The bake costs about 0.3 to 0.5 s at load on this
+  Mac, in steps that yield.
+  Its frame cost, proxy (this Mac, three rounds each, 200 draws timed to
+  the GPU's end): the phone tier 6.0 ms against HEAD's 6.0 (rounds
+  5.6 to 6.4 against 5.9 to 8.1); the desktop 10.9 ms against 10.3
+  (9.8 to 12.2 against 9.5 to 11.2). The board is
+  docs/look/zone/ground-pass1/.
