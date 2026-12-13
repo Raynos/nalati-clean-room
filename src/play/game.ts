@@ -54,6 +54,7 @@ import { Riding, STALLIONS } from './riding.ts';
 import { VISTA_LOOK, VISTA_SHOT, vistaShot, vistaSide } from './vista.ts';
 import { RidingViews } from './ridingviews.ts';
 import { Birds, EAGLE, Eagle, Happenings, Weather, Wildlife } from './skylife.ts';
+import { Calls, SIGN_RANGE } from './calls.ts';
 import { SkyViews } from './skyviews.ts';
 import { WorldViews } from './worldviews.ts';
 import { Herons } from './herons.ts';
@@ -68,6 +69,14 @@ const _f = new THREE.Vector3();
 const _aimAt = { x: 0, y: 0, z: 0 };
 
 const NO_TAGS: Game['people']['tags'] = [];
+
+/** What a call's result means, as the banner says it when it ends. */
+const CALL_KEPT: Record<string, string> = {
+  whole: 'The flock is whole.', short: 'A lamb is gone from the flock.', turned: 'The herd turned short of the brink.',
+  over: 'Horses went over the escarpment.', through: 'The camels are through.', robbed: 'The caravan was robbed.',
+  in: 'The foals are in.', out: 'Foals are still out on the meadow.', followed: 'You followed the host to the mounds.',
+  seen: 'The host saw you, and was gone.', lost: 'The host went on without you.',
+};
 
 export class Game {
   readonly engine: Engine;
@@ -141,6 +150,8 @@ export class Game {
   readonly eagle: Eagle;
   readonly weather: Weather;
   readonly happenings: Happenings;
+  /** The five calls (order 5.4): each one's sign, its ask, and the result the valley keeps for a day. */
+  readonly calls: Calls;
   readonly wildlife: Wildlife;
   readonly birds: Birds;
   readonly skyViews: SkyViews;
@@ -531,8 +542,21 @@ export class Game {
         this.birds.scare(x, z, r);
       },
     });
+    this.calls = new Calls(this.logic, {
+      foes: (group) => this.combat.enc.actors.filter((a) => a.alive && a.group === group),
+      ended: (id, won, kept) => {
+        const q = this.logic.data.quests[id];
+        this.hud.banner(won ? 'Call answered' : 'Call lost', q?.title ?? '', CALL_KEPT[kept.split(':')[0]] ?? kept, false);
+        audio.stinger(won ? 'quest_done' : 'dusk');
+      },
+    });
+    this.bus.on('quest:done', (e) => this.calls.noteDone(e.quest.id));
     this.happenings = new Happenings(this.logic, {
       onHappening: (def) => {
+        // its sign goes up, seen or heard from three hundred metres (order 5.4); a horn is heard over the land
+        this.calls.start(def.quest, this.time);
+        const sign = this.calls.sign;
+        if (sign && sign.kind === 'horn') audio.play('horn_start', { x: sign.x, y: world.ground(sign.x, sign.z) + 2, z: sign.z, vol: 1 });
         // the call is seen and heard across the valley: the nearest of the ten takes the flank you leave (order 5.1)
         const at = Happenings.place(def);
         if (at) {
@@ -544,7 +568,7 @@ export class Game {
       },
       // a happening's clock would run out while the rider races, plays kokpar, fights a boss or talks
       busy: () => this.riding.busy || this.combat.enc.boss !== null || !!this.director.dialogue || this.menus.open !== '' || this.front.open !== '',
-    });
+    }, { range: SIGN_RANGE });
     let lastCue = 0;
     this.wildlife = new Wildlife({
       heightAt: ground,
@@ -1654,6 +1678,7 @@ export class Game {
     G.uCloud.value.z = damp(G.uCloud.value.z, clamp(0.4 + this.weather.cloud * 0.8, 0.3, 0.97), 0.5, dt);
     this.eagle.update(dt, sr, combat.enc.actors);
     this.happenings.update(dt, phase, sr);
+    this.calls.update(dt, sr);
     this.wildlife.update(dt, this.time, sr, combat.enc.actors);
     this.birds.update(dt, this.time, sr);
     let nw = 0;

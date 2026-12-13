@@ -281,46 +281,40 @@ export const BOUNTIES: QuestDef[] = [
 export const HAPPENING_QUESTS: QuestDef[] = [
   {
     id: 'hap_wolf_raid', title: 'Wolves at the Flock', kind: 'happening', level: 2, requires: ['mq_arrival'], repeatable: true,
-    summary: 'Wolves are in among the sheep by the corral. Drive them off before they take a lamb.',
-    steps: [{ text: 'Drive the wolves off the flock by the corral', objectives: [{ type: 'kill', group: 'hap_wolf_raid', count: 4, text: 'Wolves driven off' }], marker: 'hap_wolf_raid' }],
+    summary: 'The horn from the corral: wolves are at the flock. Stay between them and the sheep, and drive them off before they take a lamb.',
+    steps: [{ text: 'Stay between the wolves and the sheep, and drive the wolves off', objectives: [{ type: 'kill', group: 'hap_wolf_raid', count: 4, text: 'Wolves driven off' }], marker: 'hap_wolf_raid' }],
     reward: { xp: 180, tenge: 30, items: [{ item: 'kurt', count: 2 }] },
   },
   {
     id: 'hap_stampede', title: 'Stampede!', kind: 'happening', level: 5, requires: ['mq_horse'], repeatable: true,
-    summary: 'Horse thieves have spooked the wild herd toward the escarpment.',
+    summary: 'Dust over the Running Ground: horse thieves have spooked the wild herd toward the escarpment.',
     steps: [{
-      text: 'Ride into the stampede and cut down the thieves who spooked it',
-      objectives: [
-        { type: 'reach', poi: 'herd_range', mounted: true, text: 'Riding with the herd' },
-        { type: 'kill', group: 'hap_stampede', count: 3, text: 'Thieves cut down' },
-      ],
+      text: 'Ride at the herd\'s front on the brink\'s side and turn it',
+      objectives: [{ type: 'flag', flag: 'call:hap_stampede:won', text: 'The herd turned' }],
       marker: 'herd_range',
     }],
     reward: { xp: 420, tenge: 60, items: [{ item: 'honey' }] },
   },
   {
     id: 'hap_caravan', title: 'Ambush on the Kings Road', kind: 'happening', level: 6, requires: ['mq_horse'], repeatable: true,
-    summary: 'Raiders have fallen on a trader\'s camel caravan on the Kings Road.',
-    steps: [{ text: 'Break the raiders\' ambush on the caravan', objectives: [{ type: 'kill', group: 'hap_caravan', count: 4, text: 'Ambushers defeated' }], marker: 'hap_caravan' }],
+    summary: 'Smoke on the Kings Road: raiders are waiting for a trader\'s camels. They walk only with a rider beside them.',
+    steps: [{ text: 'Keep the camels moving, and meet the raiders before they reach them', objectives: [{ type: 'flag', flag: 'call:hap_caravan:won', text: 'The caravan through' }], marker: 'hap_caravan' }],
     reward: { xp: 520, tenge: 90, items: [{ item: 'beshbarmak' }] },
   },
   {
     id: 'hap_storm_front', title: 'Storm Front', kind: 'happening', level: 8, requires: ['mq_horse'], repeatable: true,
-    summary: 'A storm is rolling over the Sky Meadow. The foals on the running ground must be brought in.',
+    summary: 'The Horse-Master\'s horn: a storm is rolling over the Sky Meadow, and the foals are out on the Running Ground.',
     steps: [{
-      text: 'Gather the foals from the running ground and lead them to the Horse-Master\'s yurt',
-      objectives: [
-        { type: 'reach', poi: 'herd_range', mounted: true, text: 'Foals gathered' },
-        { type: 'reach', poi: 'herd_yurt', mounted: true, text: 'Foals brought in' },
-      ],
+      text: 'Ride near each foal so he follows, and lead them all to the Horse-Master\'s yurt',
+      objectives: [{ type: 'flag', flag: 'call:hap_storm_front:won', text: 'The foals in' }],
       marker: 'herd_range',
     }],
     reward: { xp: 600, tenge: 70, items: [{ item: 'kumis_old', count: 2 }] },
   },
   {
     id: 'hap_ghost_procession', title: 'The Procession of the Dead', kind: 'happening', level: 10, requires: ['mq_stones'], repeatable: true,
-    summary: 'A silent column of ghost riders moves along the Rim toward the mounds.',
-    steps: [{ text: 'Break the procession on the Rim before it reaches the mounds', objectives: [{ type: 'kill', group: 'hap_ghost_procession', count: 4, text: 'Ghosts dispersed' }], marker: 'hap_ghost_procession' }],
+    summary: 'Birds going up in the dark over the Rim: a silent column of ghost riders moves toward the mounds.',
+    steps: [{ text: 'Shadow the host to the mounds, unseen: keep it in sight, never in its eyes', objectives: [{ type: 'flag', flag: 'call:hap_ghost_procession:won', text: 'The host followed' }], marker: 'great_mound' }],
     reward: { xp: 900, tenge: 110, items: [{ item: 'draught' }] },
   },
 ];

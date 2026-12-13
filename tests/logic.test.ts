@@ -454,6 +454,8 @@ test('full playthrough: arrival to the Sleeper in Gold', () => {
     assert.ok(L.startHappening('hap_caravan'));
     killGroup(r, 'hap_caravan', 4);
     killGroup(r, 'kings_raiders', 2);
+    // the camels through (order 5.4: the call's own ask, src/play/calls.ts)
+    L.setFlag('call:hap_caravan:won');
     done('hap_caravan');
     done('b_cull_raiders');
   } else {

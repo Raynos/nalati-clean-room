@@ -91,5 +91,5 @@ export const SPAWNS: SpawnGroup[] = [
   { id: 'hap_wolf_raid', enemy: 'wolf', count: 4, poi: 'corral', radius: 14, respawn: 0, whenStep: 'hap_wolf_raid:0' },
   { id: 'hap_stampede', enemy: 'raider_rider', count: 3, poi: 'herd_range', radius: 24, respawn: 0, whenStep: 'hap_stampede:0' },
   { id: 'hap_caravan', enemy: 'raider', count: 4, x: 118, z: 2, radius: 12, respawn: 0, whenStep: 'hap_caravan:0' },
-  { id: 'hap_ghost_procession', enemy: 'ghost', count: 4, x: 150, z: -102, radius: 16, respawn: 0, whenStep: 'hap_ghost_procession:0', phases: NIGHT },
+  // the Procession of the Dead is shadowed, not fought (order 5.4): its column is the call's own (src/play/calls.ts)
 ];
