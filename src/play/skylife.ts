@@ -1322,7 +1322,8 @@ export class Happenings {
     const q = L.data.quests[def.quest];
     if (!q || L.questState(def.quest) !== 'available') return false;
     if (def.phases && !def.phases.includes(phase)) return false;
-    if (q.level > L.level + 1) return false;
+    // never over the rider's level (a level 2 wolf raid rolled at level 1: V2-PLAN Appendix A1)
+    if (q.level > L.level) return false;
     const last = this.ran.get(id);
     if (last !== undefined && this.time - last < this.repeatGap) return false;
     const p = Happenings.place(def);

@@ -652,6 +652,11 @@ test('happenings: start near their place, no more often than the gap, data-drive
   assert.ok(!hap.eligible('hap_wolf_raid', 'night', r.rider.x, r.rider.z), 'phase');
   assert.ok(!hap.eligible('hap_ghost_procession', 'night', r.rider.x, r.rider.z), 'too far / requires mq_stones');
   assert.ok(!hap.eligible('hap_caravan', 'day', -200, -200), 'far from its place');
+  // never over the rider's level: the level 2 wolf raid does not roll for a level 1 rider (V2-PLAN Appendix A1)
+  const low = rig('mq_wolves', 0, [], 1);
+  place(low, corral.x + 30, corral.z);
+  const lowHap = new Happenings(low.logic, {}, { seed: 1 });
+  assert.ok(!lowHap.eligible('hap_wolf_raid', 'day', low.rider.x, low.rider.z), 'the raid waits for level 2');
   let t = 0;
   for (; t < 400 && !started.length; t += 0.5) {
     hap.update(0.5, 'day', r.rider);
