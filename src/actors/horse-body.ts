@@ -1361,31 +1361,26 @@ vec3 horseLight(vec3 alb, vec4 mask, vec3 N, vec3 world) {
   float isLeather = step(0.05, kind) * step(kind, 0.25);
   // long hair is lit as one soft mass, not lock by lock
   N = normalize(mix(N, vec3(N.x * 0.5, abs(N.y) * 0.6 + 0.55, N.z * 0.5), isHair));
+  // the zone's one light (docs/look/LIGHT.md): the hour's key and fill are its, so a horse is no brighter at night
+  // than the grass he stands on
+  Surface s = surface(alb, N);
+  // the coat is matte to the light (its broad shine is the body's own, horseSheen: a smoother coat mirrors the sky
+  // as a blue line round a dark horse); horn and leather are smoother, the bit dull iron, the eye wet
+  s.rough = 0.8 + 0.1 * isHair - 0.38 * isHorn - 0.6 * isEye - 0.4 * isIron - 0.32 * isLeather;
+  // lit and shade with a soft join a third of the form wide
+  s.wrap = 0.2 + 0.3 * isHair;
+  // the found edge: a thin rim of the hour's light on the sun side
+  s.sheen = mix(0.3, 0.1, isHair);
+  // and on the shade side the coat's own answer to the sky, not the sky's colour: a dark coat kept a blue line
+  s.edge = 1.0;
+  // what faces the ground sinks toward his own shadow
+  s.ao = mix(0.6, 1.0, smoothstep(-0.9, 0.15, N.y));
+  s.shadow = cloudShadow(world) * sunShadow(world + N * 0.05, dot(N, uSunDir));
+  vec3 col = lightSurface(s, world);
+  // the accent is the eye's glint: one small catch of light high on it, by the key that reaches it
   vec3 V = normalize(uCamPos - world);
-  float ndl = dot(N, uSunDir);
-  float shadow = cloudShadow(world) * sunShadow(world + N * 0.05, ndl);
-  // lit and shade, with a soft join a third of the form wide
-  float lit = smoothstep(-0.2, 0.44, ndl) * shadow;
-  float up = N.y * 0.5 + 0.5;
-  // the shade takes the sky's fill; what faces the ground sinks toward his own shadow
-  vec3 amb = mix(uAmbGround, uAmbSky, up) * mix(0.6, 1.0, smoothstep(-0.9, 0.15, N.y));
-  amb += uSunColor * 0.06 * (1.0 - up) * shadow;
-  vec3 col = alb * (amb + uSunColor * lit);
-  // the found edge: a thin rim of the hour's light on the sun side, and the sky's on the shade side
-  float rim = pow(1.0 - saturate(dot(N, V)), 3.0);
-  float back = saturate(dot(-V, uSunDir) * 0.5 + 0.5);
-  float sheen = mix(0.3, 0.1, isHair);
-  col += alb * uSunColor * rim * sheen * (0.25 + back) * shadow;
-  // The sky's edge is on what the sky can see: none under the belly, half on an upright flank. And it is the
-  // coat's own answer to the sky, not a light of its own: a dark coat kept a blue line round it at full strength.
-  col += uAmbSky * min(vec3(0.2), 0.05 + alb) * rim * (1.0 - lit) * smoothstep(-0.35, 0.35, N.y);
-  // the accent is the eye's glint. Horn and leather take a little, the bit is dull iron, the coat almost none.
-  float gloss = 0.05 + isHorn * 0.2 + isEye * 0.85 + isIron * 0.22 + isLeather * 0.12 - isHair * 0.05 + uWeather.x * 0.3;
-  vec3 H = normalize(V + uSunDir);
-  float sp = pow(saturate(dot(N, H)), mix(24.0, 180.0, gloss));
-  col += uSunColor * sp * gloss * 1.4 * shadow;
-  col += alb * fireLight(world, N, 0.2);
-  col += alb * vec3(0.75, 0.82, 1.0) * uWeather.y * 2.2 * (0.4 + 0.6 * up);
+  vec3 Hc = normalize(V + normalize(vec3(uSunDir.x * 0.6, 0.9, uSunDir.z * 0.6)));
+  col += isEye * (vec3(0.5) + uSunColor * 0.5) * pow(saturate(dot(N, Hc)), 300.0) * lightKey(s);
   col += moonRim(alb, N, world);
   return col;
 }
