@@ -3907,3 +3907,11 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
     step's sound; the wiring is in src/play/combat.ts, which another
     lane holds); the hit flash, shake and punch are untouched; the
     runaway horse has no AI and can run through a rock.
+- 2026-12-13 · 6.8, 7.8 · The axe's stances, and the bow's and the
+  javelin's: skipped.
+  - Both are built only if gate 2 filed the four stances as carrying
+    over. No gate 2 filing exists: the push runs one gate at the end,
+    and LEDGER B14 (two players win one fight two ways) is unfiled.
+  - So the axe keeps V1's two skills, and so do the bow and javelin.
+    If the final gate files the four as carrying over, both orders
+    come back as written.
