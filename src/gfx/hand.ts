@@ -129,7 +129,7 @@ export type HandKind = 'leaf' | 'rock' | 'belt';
 // ---------------------------------------------------------------- fragment helpers (first in GLSL_LIGHT)
 
 const P_STEPS = /* glsl */ `
-#define HQ(thr, v) hAa(thr, v)
+#define HQ(thr, v) hBlend(thr, v)
 // A lit shape and a shade shape; the turn between them is a step, moved by the jitter its vertices carry.
 float hLit(float t, float thr) { return hAa(thr, t - hJit * 0.09); }
 // weather is the one soft edge; a cast shadow is cut clean
@@ -171,6 +171,9 @@ vec4 hDab = vec4(0.5, 0.5, 1.0, 0.5);  // the dab this fragment lies in (hDabAt)
 float hDabW = 0.1;       // a stroke's width here, metres
 const vec2 H_COMB = vec2(0.8, 0.6);     // the way the ground's dabs lie, along the prevailing wind
 float hAa(float thr, float v) { float w = max(fwidth(v), 1e-5) * 0.75; return smoothstep(thr - w, thr + w, v); }
+// Where two grounds or two values meet they blend over a little of the value's own range: the land is lit ground,
+// not flat shapes of paint with cut edges (Jake's ruling on the look: stylized realism, never a painting)
+float hBlend(float thr, float v) { float w = max(fwidth(v) * 0.75, 0.09); return smoothstep(thr - w, thr + w, v); }
 // paint noise no finer than the mark: read at the level whose texel is the mark's width
 vec4 hNu(vec2 uv, float k) { return textureLod(uNoiseTex, uv, max(log2(hW * k * 256.0), 0.0)); }
 vec4 hN(vec2 p, float k) { return hNu(p * k, k); }

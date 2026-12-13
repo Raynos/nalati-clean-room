@@ -252,7 +252,7 @@ uniform sampler2D uMask3; // r alpine, g hue, b mound turf, a grass cover
 
 // The colour of living grass at a point, before lighting.
 vec3 grassColor(vec2 xz, vec4 m2, vec4 m3, float n) {
-  vec3 meadow = mix(hex(74., 138., 46.), hex(128., 176., 58.), n);
+  vec3 meadow = mix(hex(66., 126., 44.), hex(118., 164., 56.), n);
   // big slow hue drifts so no two hillsides are the same green
   meadow = mix(meadow, hex(96., 160., 74.), smoothstep(0.35, 0.75, m3.g) * 0.55);
   vec3 tall = mix(hex(112., 138., 50.), hex(178., 172., 70.), n);

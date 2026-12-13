@@ -420,7 +420,8 @@ vec3 handGround(vec2 xz, float y, vec3 N, float dist, float rnd, out float wrap,
   flCol = mix(flCol, hex(244., 242., 236.), step(0.68, m3.g));
   // (flowers drift on the meadow, not down the river's cut bank: its face is turf from the brow to the shelf)
   float bankTurf = (xz.y > RIVER_Z0 && xz.y < RIVER_Z1 ? 1.0 - smoothstep(5.0, 8.0, y - (WATER_LEVEL)) : 0.0) * HQ(0.36, length(N.xz) / max(N.y, 0.2));
-  col = mix(col, flCol, fl * 0.55 * far * (1.0 - bankTurf));
+  // (far off a drift is a tint in the grass, broken by the grass between the flowers: never a field of one colour)
+  col = mix(col, mix(col, flCol, 0.6), fl * (0.3 + 0.3 * hN(xz, 0.31).r) * far * (1.0 - bankTurf));
   grassK = q3.a;
 
   // ---- trodden earth: the roads' own lines (makeRoadTexture). A cart road is two wheel ruts of packed earth with a

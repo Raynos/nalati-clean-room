@@ -270,7 +270,8 @@ export class PostStack {
         this.sun.set(p.x * 0.5 + 0.5, p.y * 0.5 + 0.5, camera.aspect, 0);
         blit(this.matShaft, this.shaftRT);
         this.shafts = this.shaftRT.texture;
-        this.shaftK = k;
+        // (stronger with the sun low: its light then runs a long way through the valley's air to the eye)
+        this.shaftK = k * (1.3 + 0.9 * Math.max(0, Math.min(1, (0.6 - sunDir.y) / 0.45)));
       }
     }
   }
