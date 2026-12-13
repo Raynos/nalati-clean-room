@@ -1560,9 +1560,10 @@ export class Game {
     // ---- grass parts around feet and hooves
     world.push(player.pos.x, player.pos.y, player.pos.z, player.mounted ? 1.5 : 0.75);
     if (!player.mounted && steed.visible) world.push(steed.x, steed.y, steed.z, 1.4);
-    // the pressed grass (src/world/press.ts): the rider's feet here, the horse's hooves by his footfalls (below)
+    // the pressed grass (src/world/press.ts): the rider's feet here, and each hoof where the gait model put it down
+    // this step (the same footfalls steed.onFootfall hands the hoof sound)
     if (!player.mounted && player.vel.x * player.vel.x + player.vel.z * player.vel.z > 0.04) world.press(player.pos.x, player.pos.z, 0.3, player.vel.x, player.vel.z, 0.7);
-    if (!steed.onFootfall) steed.onFootfall = (e) => { if (e.down) world.press(e.x, e.z, 0.32, Math.sin(steed.yaw), Math.cos(steed.yaw), e.gait >= 3 ? 1 : 0.85); };
+    if (steed.visible) for (const e of steed.stride.events) if (e.down) world.press(e.x, e.z, 0.32, Math.sin(steed.yaw), Math.cos(steed.yaw), e.gait >= 3 ? 1 : 0.85);
 
     // the flock of a job, ahead of him in the saddle, opens the riding camera to its shape
     const herd = player.camera().herd;

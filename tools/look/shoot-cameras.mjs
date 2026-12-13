@@ -161,7 +161,9 @@ const KIT = '(() => {' + src('runner.js') + '\n})();\n' + src('adapter.js');
 
 /** the takes, as media items for the kit's runner (run in the page) */
 const ITEMS = `(() => {
-  const hide = (A) => { const g = A.g; g.player.human.root.visible = false; g.steed.visible = false; };
+  // (the kit's hud(false) hides #ui by visibility, and the quiet HUD's readouts set their own visibility back on
+  // (src/ui/screen/css.ts): a frame of the look is the canvas alone, so the whole layer is made clear here)
+  const hide = (A) => { const g = A.g; g.player.human.root.visible = false; g.steed.visible = false; const ui = document.getElementById('ui'); if (ui) ui.style.opacity = '0'; };
   // the see-through tube the game cuts through trees from the lens to the rider (uFocus.w, src/gfx/materials.ts
   // SEETHRU) would cut it to the hidden rider at the anchor: held off. The dissolve of boughs within a few metres
   // of the lens is the lens's own and stays.
