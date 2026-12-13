@@ -4384,3 +4384,16 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
     Player and solid world; the wind's gust duty; V1 saves past it and before it; and 23 fixtures played to the
     end. The logic.test playthrough and data.test MAIN are updated. The browser bot played ch11_verse:0 to
     mq_storm:0 in 142 s game time with 0 deaths, 3 outriders laid and Saule never thrown.
+- 2026-12-13 · graphics lane · The stolen mares, pass 1 (3.6; bef597d).
+  - The raiders' three horses carry men in red (Human 'raider_red',
+    the built body 'raider' in its red cloth), seated by the herd's
+    seat as the race's rivals are. Their horses are black and dark bay,
+    saddled.
+  - The twelve mares are a herd of their own with no tack. Ak Bie is
+    grey; the rest are bays, chestnuts and liver chestnuts.
+  - Cost while the chapter runs: one herd draw more and three riders
+    of about 13.8k triangles each. Not measured on the phone.
+  - Board: docs/look/zone/mares1/board.jpg, staged by the look tool
+    (stage.mares), not shot from the chapter itself.
+  - Not done: halters on the mares, Ak Bie's age, the red camp's
+    tents, the picket line and its ropes, the grave-gold plaque.
