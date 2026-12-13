@@ -2784,3 +2784,29 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
     body map's decoded picture is closed after upload. If a context is
     lost, a body's maps do not come back on the phone.
   - Figures are proxy; 7.4 takes them on a device.
+- 2026-12-13 · The top of the screen is one stack (689b099).
+  - The feed, a phone's chat line, a job's card and the banner each
+    take a slot under the one before, laid out ten times a second
+    (src/ui/screen/quiet.ts stack). One that would meet the minimap or
+    the target frame goes below it. In a fight the way gives the top to
+    the target frame; a phone's minimap stands under the way's lines.
+  - The screens replay looks ten times a second for any two of these
+    boxes over one another (two looks running) and fails the screen.
+- 2026-12-13 · The riders and the props on the phone's budget (c9dabdb,
+  7498d60). Measured at four places at 10:30, phone tier:
+
+| Place         | Riders tris | Riders draws | Props tris in view |
+|---------------|-------------|--------------|--------------------|
+| Crossroads    | 78k         | 7            | 19k                |
+| Camp          | 26k         | 3            | 65k                |
+| East, 150,20  | 11k         | 2            | 113k               |
+| West, -120,-60| 11k         | 2            | 4k                 |
+
+  - Past 40 m (phone) or 160 m (desktop) a rider is his far figure:
+    all ten one draw, 1968 triangles. On the phone the riders' horses'
+    near level is inside 12 m.
+  - Not reached: at the crossroads three riders stand within 40 m in
+    their built bodies (52k triangles, 4 draws), over the 50k budget.
+    Pulling the far line to 25 m would meet it at the cost of the built
+    faces at 25 to 40 m.
+  - The props are 64 m chunks that cull: 75 meshes, a view draws 12-21.
