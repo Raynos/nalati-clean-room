@@ -38,6 +38,7 @@ import type { Actor, AiWorld, Brain, HitEvent, ShotSpec, StrikeSpec, TelegraphSp
 import type { Archetype, Bus, EnemyDef, HitInfo, SpawnGroup, TimePhase } from '../game/contract.ts';
 import type { Logic, LootRoll } from '../game/logic.ts';
 import { kindOf } from '../game/ai/kinds.ts';
+import { HORSE_BODY, capsuleGap } from '../game/bodies.ts';
 import { BOSS_BONUS, stanceForce } from '../game/data/stances.ts';
 import { getPoi } from '../world/layout.ts';
 import { BURST_KHAN } from './dungeon-plan.ts';
@@ -83,6 +84,10 @@ const BODY: Record<Archetype, readonly [number, number, number, number]> = {
   khan: [0.55, 2.1, 0.9, 2.8],
 };
 const isBeast = (t: Archetype): boolean => t === 'wolf' || t === 'leopard' || t === 'boar';
+
+// (a mounted man keeps apart as his horse's capsule along his heading, and the rider's own horse is one: clip QA B)
+const _gap = [0, 0];
+const _gapOut = { dx: 0, dz: 0, r: 0 };
 
 /** Collision radius of projectiles against bodies. */
 const SHOT_R: Record<Projectile['kind'], number> = {
@@ -824,6 +829,33 @@ export class Encounters {
     }
   }
 
+  /**
+   * How two bodies stand to each other as they keep apart: from a's nearest point to b's (dx, dz) and the sum of
+   * their radii (r); a mounted man is his horse's capsule (HORSE_BODY), anything else its circle. Null when they
+   * are too far apart to touch. The answer is one shared object, good until the next call.
+   */
+  static gap(a: Actor, ba: BodySize, b: Actor, bb: BodySize): { dx: number; dz: number; r: number } | null {
+    const ha = Encounters.half(a), hb = Encounters.half(b);
+    const r = (ha > 0 ? HORSE_BODY.r * Encounters.scaleOf(a) : ba.radius) + (hb > 0 ? HORSE_BODY.r * Encounters.scaleOf(b) : bb.radius);
+    const reach = r + ha + hb;
+    const ox = b.x - a.x, oz = b.z - a.z;
+    if (ox > reach || ox < -reach || oz > reach || oz < -reach) return null;
+    const g = capsuleGap(a.x, a.z, a.yaw, ha, b.x, b.z, b.yaw, hb, _gap);
+    _gapOut.dx = g[0];
+    _gapOut.dz = g[1];
+    _gapOut.r = r;
+    return _gapOut;
+  }
+
+  /** Half his horse's length along his heading when he is mounted (HORSE_BODY), else 0: a circle. */
+  private static half(a: Actor): number {
+    return a.mounted && !isBeast(a.def.archetype) ? HORSE_BODY.half * Encounters.scaleOf(a) : 0;
+  }
+
+  private static scaleOf(a: Actor): number {
+    return a.def.scale > 0 ? a.def.scale : 1;
+  }
+
   /** Inverse "mass" for the separation push: bosses barely move. */
   private static give(a: Actor, r: number): number {
     if (a.def.tier === 'boss') return 0.02;
@@ -849,10 +881,10 @@ export class Encounters {
         const b = rb.a;
         if (!b.alive || b.hidden || b.room !== a.room) continue;
         const bb = rb.body;
-        const rsum = ba.radius + bb.radius;
-        const dx = b.x - a.x;
-        const dz = b.z - a.z;
-        if (dx > rsum || dx < -rsum || dz > rsum || dz < -rsum) continue;
+        // a mounted man is his horse's capsule along his heading; anything else its circle
+        const gap = Encounters.gap(a, ba, b, bb);
+        if (!gap) continue;
+        const rsum = gap.r, dx = gap.dx, dz = gap.dz;
         const d2 = dx * dx + dz * dz;
         if (d2 >= rsum * rsum) continue;
         if (a.y + ba.height < b.y || b.y + bb.height < a.y) continue; // one is above the other
@@ -892,16 +924,40 @@ export class Encounters {
         }
       }
     }
-    // the player is moved by its own controller: actors make way
+    this.clearPlayer();
+  }
+
+  /**
+   * The rider has moved (his controller runs after the fight's step): the fight's bodies make way for him where he
+   * is now, not a frame behind, when two horses close at a gallop (clip QA B). x, z, yaw: where he stands now.
+   */
+  makeWay(x: number, z: number, yaw: number): void {
+    const p = this.player;
+    p.x = x;
+    p.z = z;
+    p.yaw = yaw;
+    this.clearPlayer();
+  }
+
+  /** The player is moved by its own controller: actors make way. */
+  private clearPlayer(): void {
+    const recs = this.recs;
+    const n = recs.length;
+    const host = this.host;
     const p = this.player;
     if (!p.alive) return;
     for (let i = 0; i < n; i++) {
       const a = recs[i].a;
       if (!a.alive || a.hidden || a.room !== p.room) continue;
       const ba = recs[i].body;
-      const rsum = ba.radius + p.radius;
-      const dx = a.x - p.x;
-      const dz = a.z - p.z;
+      // his horse and the rider's own are capsules along their headings (HORSE_BODY)
+      const ha = Encounters.half(a), hp = p.mounted ? HORSE_BODY.half : 0;
+      const rsum = (ha > 0 ? HORSE_BODY.r * Encounters.scaleOf(a) : ba.radius) + (hp > 0 ? HORSE_BODY.r : p.radius);
+      const reach = rsum + ha + hp;
+      const ox = a.x - p.x, oz = a.z - p.z;
+      if (ox > reach || ox < -reach || oz > reach || oz < -reach) continue;
+      const g = capsuleGap(p.x, p.z, p.yaw, hp, a.x, a.z, a.yaw, ha, _gap);
+      const dx = g[0], dz = g[1];
       const d2 = dx * dx + dz * dz;
       if (d2 >= rsum * rsum) continue;
       if (a.y + ba.height < p.y || p.y + p.height < a.y) continue;
@@ -916,7 +972,35 @@ export class Encounters {
         a.z = z;
       }
     }
+    // his horse standing where he left it, or coming to the whistle: the fight's bodies make way for it too
+    const s = this.steed;
+    if (!s.on || p.mounted || p.room) return;
+    for (let i = 0; i < n; i++) {
+      const a = recs[i].a;
+      if (!a.alive || a.hidden || a.room) continue;
+      const ba = recs[i].body;
+      const ha = Encounters.half(a);
+      const rsum = (ha > 0 ? HORSE_BODY.r * Encounters.scaleOf(a) : ba.radius) + HORSE_BODY.r;
+      const reach = rsum + ha + HORSE_BODY.half;
+      const ox = a.x - s.x, oz = a.z - s.z;
+      if (ox > reach || ox < -reach || oz > reach || oz < -reach) continue;
+      const g = capsuleGap(s.x, s.z, s.yaw, HORSE_BODY.half, a.x, a.z, a.yaw, ha, _gap);
+      const d2 = g[0] * g[0] + g[1] * g[1];
+      if (d2 >= rsum * rsum) continue;
+      const d = Math.sqrt(d2);
+      const nx = d > 1e-4 ? g[0] / d : Math.sin(s.yaw + Math.PI / 2);
+      const nz = d > 1e-4 ? g[1] / d : Math.cos(s.yaw + Math.PI / 2);
+      const x = a.x + nx * (rsum - d);
+      const z = a.z + nz * (rsum - d);
+      if (!host.blocked(x, z, a.room)) {
+        a.x = x;
+        a.z = z;
+      }
+    }
   }
+
+  /** The rider's own horse while he is on foot (the host sets it each frame; on: false when he rides or it is away). */
+  readonly steed = { on: false, x: 0, z: 0, yaw: 0 };
 
   /** Heights, and the Rapier colliders. */
   private syncBodies(): void {

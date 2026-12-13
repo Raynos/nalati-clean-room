@@ -1879,6 +1879,8 @@ export class Riding {
       player: { x: 0, z: 0, speed: 0, mounted: false, concealed: false },
       wolves: this.wolves,
       wolfCount: 0,
+      riders: this.riders,
+      riderCount: 0,
       cue: (name, i, x, z) => self.host.onHerdCue?.(name, i, x, z),
     };
 
@@ -2051,6 +2053,15 @@ export class Riding {
     return this.grid.query(x, z, r, this.herd.x, this.herd.z, out);
   }
 
+  /** The fight's mounted men the herd makes way for this frame (flat x0, z0, yaw0, x1 ...; up to 24). */
+  setRiders(xzy: ArrayLike<number>, count: number): void {
+    const n = Math.min(count, this.riders.length / 3);
+    for (let i = 0; i < n * 3; i++) this.riders[i] = xzy[i];
+    this.world.riderCount = n;
+  }
+
+  private readonly riders = new Float32Array(72);
+
   /** Wolves the herd should fear this frame (flat x0, z0, x1, z1 ...; up to 16). */
   setWolves(xz: ArrayLike<number>, count: number): void {
     const n = Math.min(count, this.wolves.length / 2);
@@ -2108,7 +2119,9 @@ export class Riding {
       h.rangeX = clamp(h.rangeX + (st.x - h.rangeX) * k, h.homeX - 30, h.homeX + 30);
       h.rangeZ = clamp(h.rangeZ + (st.z - h.rangeZ) * k, h.homeZ - 30, h.homeZ + 30);
     }
-    const far = Math.hypot(rider.x - h.cx, rider.z - h.cz) > this.herdNear;
+    // (far from the herd's middle it steps one frame in six; not with the rider among its horses at its edge,
+    // where they would part round him a step late: clip QA B)
+    const far = Math.hypot(rider.x - h.cx, rider.z - h.cz) > this.herdNear && this.near(rider.x, rider.z, 12) === 0;
     this.herdAcc += dt;
     if (far && this.frame % 6 !== 0) return;
     // the player is on the stallion during the ride: the herd sees a galloping rider
@@ -2117,6 +2130,7 @@ export class Riding {
     p.z = riding ? st.z : rider.z;
     p.speed = riding ? st.speed : rider.speed;
     p.mounted = riding || rider.mounted;
+    p.yaw = riding ? st.yaw : rider.yaw;
     p.concealed = !!rider.concealed;
     w.time = this.time;
     w.wolfCount = this.wolfCount;

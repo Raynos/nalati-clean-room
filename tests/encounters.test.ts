@@ -744,10 +744,13 @@ test('60 s soak, ~25 actors: no NaN, no deep overlaps', () => {
         if (b.hidden || b.room !== a.room) continue;
         const bb = r.enc.body(b);
         if (a.y + ba.height < b.y || b.y + bb.height < a.y) continue;
-        const d = Math.hypot(a.x - b.x, a.z - b.z);
-        const depth = (ba.radius + bb.radius - d) / Math.min(ba.radius, bb.radius);
+        // (as the simulation keeps them apart: a mounted man is his horse's capsule, Encounters.gap)
+        const gap = Encounters.gap(a, ba, b, bb);
+        if (!gap) continue;
+        const d = Math.hypot(gap.dx, gap.dz);
+        const depth = (gap.r - d) / Math.min(ba.radius, bb.radius);
         if (depth > worst) worst = depth;
-        assert.ok(d >= 0.5 * (ba.radius + bb.radius), `${a.def.id}#${a.id} and ${b.def.id}#${b.id} overlap deeply: d=${d.toFixed(2)} at t=${t.toFixed(2)} ${a.pose}/${a.attack} y${a.y.toFixed(2)} ${b.pose}/${b.attack} y${b.y.toFixed(2)} pd=${Math.hypot(a.x-p.x,a.z-p.z).toFixed(2)},${Math.hypot(b.x-p.x,b.z-p.z).toFixed(2)} n=${live.length}`);
+        assert.ok(d >= 0.5 * gap.r, `${a.def.id}#${a.id} and ${b.def.id}#${b.id} overlap deeply: d=${d.toFixed(2)} at t=${t.toFixed(2)} ${a.pose}/${a.attack} y${a.y.toFixed(2)} ${b.pose}/${b.attack} y${b.y.toFixed(2)} pd=${Math.hypot(a.x-p.x,a.z-p.z).toFixed(2)},${Math.hypot(b.x-p.x,b.z-p.z).toFixed(2)} n=${live.length}`);
       }
     }
   });

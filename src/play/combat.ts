@@ -30,6 +30,11 @@ import { WALL, stoneAhead } from './stones.ts';
 import { FIGHT_BODY, HIT_STOP, hitStopFor } from '../game/fight-body.ts';
 import { Encounters } from './encounters.ts';
 import { blockedAt, floorAt } from './dungeon-plan.ts';
+import { BUTTS, LANE_MARKS } from './placements.ts';
+
+/** Butts and lane marks keep the fight's men and horses off them (clip QA B): ground within this of one is shut. */
+const MARK_CLEAR = 1.3;
+const MARKS = [...BUTTS, ...LANE_MARKS];
 import type { ActorHit, EncounterHost, LiveTelegraph, PlayerHit, Projectile } from './encounter-types.ts';
 
 const _a = new THREE.Vector3();
@@ -719,6 +724,7 @@ export class Combat implements EncounterHost {
     const zone = this.world.zone;
     if (Math.abs(x) > 246 || Math.abs(z) > 246) return true;
     if (this.world.wade(x, z) > 0.9) return true;
+    for (const m of MARKS) if (Math.abs(x - m.x) < MARK_CLEAR && Math.abs(z - m.z) < MARK_CLEAR && Math.hypot(x - m.x, z - m.z) < MARK_CLEAR) return true;
     // cliffs: too steep to stand on
     const h = zone.heightAt(x, z);
     const s = Math.max(Math.abs(zone.heightAt(x + 1, z) - h), Math.abs(zone.heightAt(x, z + 1) - h));

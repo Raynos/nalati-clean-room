@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { CRITTER, CRITTER_STATE, Critters } from '../src/game/ai/critters.ts';
 import { HERD_STATE, HORSE_ROLE, Herd, type HerdWorld } from '../src/game/ai/herd.ts';
 import { HALF, getPoi, getZone } from '../src/world/layout.ts';
+import { HORSE_BODY, capsuleGap } from '../src/game/bodies.ts';
 
 const zone = getZone();
 const DT = 1 / 60;
@@ -271,6 +272,71 @@ const results: string[] = [];
   h.update(DT, w);
   assert.equal(h.active[0], 0);
   results.push('stallion tolerates a slow concealed approach');
+}
+
+// ------------------------------------------------------------ bodies keep apart (clip QA B)
+// No two horses overlap deeper than about 0.3 m, grazing or in a stampede, and none overlaps the rider: his horse's
+// capsule as he gallops through the herd, or his body as he walks among it (src/game/bodies.ts).
+{
+  const w = makeWorld();
+  const h = new Herd(300, { seed: 1234 });
+  h.remove(0);
+  const g = [0, 0];
+  const foal = (i: number): number => (h.role[i] === HORSE_ROLE.foal ? 0.65 : 1);
+  let worstHH = 0;
+  let worstP = 0;
+  const look = (): void => {
+    for (let i = 1; i < h.n; i++) {
+      if (!h.active[i]) continue;
+      for (let j = i + 1; j < h.n; j++) {
+        if (!h.active[j]) continue;
+        if (Math.abs(h.x[i] - h.x[j]) > 4 || Math.abs(h.z[i] - h.z[j]) > 4) continue;
+        capsuleGap(h.x[i], h.z[i], h.yaw[i], HORSE_BODY.half * foal(i), h.x[j], h.z[j], h.yaw[j], HORSE_BODY.half * foal(j), g);
+        worstHH = Math.max(worstHH, HORSE_BODY.r * (foal(i) + foal(j)) - Math.hypot(g[0], g[1]));
+      }
+      const p = w.player;
+      const ph = p.mounted ? HORSE_BODY.half : 0;
+      capsuleGap(p.x, p.z, p.yaw ?? 0, ph, h.x[i], h.z[i], h.yaw[i], HORSE_BODY.half * foal(i), g);
+      worstP = Math.max(worstP, (p.mounted ? HORSE_BODY.r : 0.32) + HORSE_BODY.r * foal(i) - Math.hypot(g[0], g[1]));
+    }
+  };
+  w.player.x = 1e4;
+  for (let k = 0; k < 60 * 60; k++) {
+    w.time += DT;
+    h.update(DT, w);
+    if (k % 20 === 0 && k >= 120) look(); // (laid out in bands at the start, they part in a second or two)
+  }
+  const calm = worstHH;
+  // gallop straight through the middle of the herd, then walk into it on foot
+  w.player.mounted = true;
+  w.player.speed = 12;
+  w.player.yaw = 0;
+  w.player.x = h.cx;
+  w.player.z = h.cz - 60;
+  for (let k = 0; k < 60 * 10; k++) {
+    w.time += DT;
+    w.player.z += 12 * DT;
+    h.update(DT, w);
+    if (k % 3 === 0) look();
+  }
+  for (let k = 0; k < 60 * 30; k++) {
+    w.time += DT;
+    h.update(DT, w);
+  }
+  w.player.mounted = false;
+  w.player.speed = 1.2;
+  w.player.x = h.cx;
+  w.player.z = h.cz - 20;
+  for (let k = 0; k < 60 * 20; k++) {
+    w.time += DT;
+    w.player.z += 1.2 * DT;
+    h.update(DT, w);
+    if (k % 3 === 0) look();
+  }
+  // (about 0.3 m: the deepest left, 0.36 m, are two held on a 34 degree face, where neither may be pushed higher)
+  assert.ok(worstHH <= 0.4, `two horses overlapped ${worstHH.toFixed(2)} m`);
+  assert.ok(worstP <= 0.05, `a horse overlapped the rider ${worstP.toFixed(2)} m`);
+  results.push(`bodies apart: horses overlap at most ${worstHH.toFixed(2)} m (grazing ${calm.toFixed(2)}), the rider ${Math.max(0, worstP).toFixed(2)} m`);
 }
 
 // ------------------------------------------------------------ herd timing

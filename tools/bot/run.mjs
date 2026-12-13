@@ -40,6 +40,8 @@ import { fileURLToPath } from 'node:url';
 const here = dirname(fileURLToPath(import.meta.url));
 /** the stretch watch (QA A1, tools/gate/stretch/watch.js), put into the page beside the bot */
 const STRETCH = readFileSync(join(here, '../gate/stretch/watch.js'), 'utf8');
+/** the bodies watch (QA B, tools/gate/bodies/watch.js): no body through another */
+const BODIES = readFileSync(join(here, '../gate/bodies/watch.js'), 'utf8');
 const OUT = join(here, 'out');
 mkdirSync(OUT, { recursive: true });
 const args = process.argv.slice(2);
@@ -115,6 +117,8 @@ async function inject(fresh) {
   await sleep(1500);
   // the stretch watch (QA A1): every frame, no body's bone past 1.3 times its rest length
   say(`stretch watch: ${evalJs(STRETCH + '\n;window.__stretch.install()')}`);
+  // the bodies watch (QA B): no two horses deeper than 0.3 m into each other, none into a man on foot
+  say(`bodies watch: ${evalJs(BODIES + '\n;window.__bodies.install()')}`);
   const r = evalJs(`import('${botPath}?v=${Date.now()}').then((m) => m.start(${JSON.stringify(opts)})).catch((e) => 'ERR ' + e.stack)`);
   say(`bot: ${typeof r === 'string' ? r : JSON.stringify(r)}`);
 }
@@ -207,6 +211,17 @@ async function main() {
     }
   } catch (e) {
     say('stretch report failed: ' + e.message);
+  }
+  try {
+    const bt = evalJs('window.__bodies ? JSON.stringify(window.__bodies.report()) : null');
+    const b = typeof bt === 'string' ? JSON.parse(bt) : bt;
+    if (b) {
+      writeFileSync(join(OUT, `bodies-${stamp}.json`), JSON.stringify(b, null, 2));
+      say(`${b.bad || b.error ? 'BODIES FAIL' : 'bodies ok'}: ${b.bad}/${b.frames} frames with a body through another (horses ${b.limit.horse} m, a man on foot ${b.limit.foot} m), worst ${b.worst} m${b.first.length ? '; first ' + JSON.stringify(b.first[0]) : ''}${b.error ? '; the watch threw: ' + b.error.split('\n')[0] : ''}`);
+      if (b.bad || b.error) process.exitCode = 1;
+    }
+  } catch (e) {
+    say('bodies report failed: ' + e.message);
   }
   void last;
 }

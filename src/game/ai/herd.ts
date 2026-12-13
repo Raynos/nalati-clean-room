@@ -9,6 +9,7 @@
 
 import { TAU, angleDelta, clamp, makeRng, wrapAngle } from '../../core/math.ts';
 import { HALF, getPoi } from '../../world/layout.ts';
+import { HORSE_BODY, capsuleGap } from '../bodies.ts';
 
 // ------------------------------------------------------------ World seam
 
@@ -21,6 +22,8 @@ export interface AnimalPlayer {
   mounted: boolean;
   /** Crouched or still in tall grass. */
   concealed: boolean;
+  /** Heading, radians (his horse's length lies along it when he is mounted; the herd parts round it). */
+  yaw?: number;
 }
 
 /** What the herd and the critters read from the world each step. */
@@ -35,6 +38,10 @@ export interface AnimalWorld {
   wolves: ArrayLike<number>;
   /** Number of wolves in `wolves` (pairs). */
   wolfCount: number;
+  /** The fight's mounted men as x0, z0, yaw0, x1, ... : the herd makes way for their horses as for the rider's. */
+  riders?: ArrayLike<number>;
+  /** Number of riders in `riders` (triples). */
+  riderCount?: number;
   /** Optional sound / VFX hook. `i` is the animal index, x/z where it happens. */
   cue?(name: string, i: number, x: number, z: number): void;
 }
@@ -119,6 +126,14 @@ export class SpatialGrid {
 const BAND_SIZE = 14;
 const BAND_R = 9; // grazing radius of a band
 const SEP_R = 2.4; // personal space
+const FOAL_BODY = 0.65; // a foal's body against a grown horse's (keepApart)
+// keepApart: at most this many passes, each pushing a touching pair a little past touching (a press settles in
+// fewer), and done when no two overlap by more than the slack (m)
+const APART_PASSES = 6;
+const APART_RELAX = 1.25;
+const APART_SLACK = 0.02;
+/** A horse held off the rider's way (offBody) slips aside: (m along the hold, overlaps straight off) pairs. */
+const SLIP = [0, 1, 0.5, 1, -0.5, 1, 1, 1, -1, 1, 1, 0, -1, 0, 2, 0, -2, 0, 3, 0, -3, 0];
 const NB_R = 7; // neighbourhood for alignment, cohesion and alarm
 const GALLOP = 12.5;
 const WALK = 1.4;
@@ -675,8 +690,175 @@ export class Herd {
     }
 
     this.updateStallion(dt, w);
+    this.keepApart(w);
     this.spN = 0;
   }
+
+  /**
+   * Bodies keep apart (clip QA B): personal space (SEP_R) only steers, and in a press or a stampede horses ran
+   * through each other and through the rider's horse. Here each horse is his capsule along his heading
+   * (HORSE_BODY), and any two that overlap are pushed apart, half each; and a horse that overlaps the rider (his
+   * horse's capsule when mounted, his body on foot) is pushed off him, the rider being moved by his own hands.
+   * Neighbours come from the grid built at the top of the step (a horse moves under a metre in a step).
+   */
+  private keepApart(w: HerdWorld): void {
+    const N = this.n;
+    const X = this.x;
+    const Z = this.z;
+    const Y = this.yaw;
+    // (its own room: in a press more than 40 stand within reach, and the nearest must not be the ones cut off;
+    // the grid is the step's start, and the query tests where they stand now)
+    const nb = this.apartNb;
+    const reach = HORSE_BODY.r * 2 + HORSE_BODY.half * 2 + 0.2;
+    const g = this.gapBuf;
+    if (this.gradeHere.length < N) this.gradeHere = new Float32Array(N);
+    this.gradeHere.fill(-1);
+    // the pairs near enough to touch this step, found once (a pass moves a horse a few centimetres)
+    let np = 0;
+    let pairs = this.pairs;
+    for (let i = 0; i < N; i++) {
+      if (this.active[i] === 0) continue;
+      const c = this.grid.query(X[i], Z[i], reach + 0.25, X, Z, nb, i);
+      for (let k = 0; k < c; k++) {
+        const j = nb[k];
+        if (j < i || this.active[j] === 0) continue; // each pair once (the grid gives both ways)
+        if (np * 2 + 2 > pairs.length) {
+          const more = new Int32Array(pairs.length * 2);
+          more.set(pairs);
+          pairs = this.pairs = more;
+        }
+        pairs[np * 2] = i;
+        pairs[np * 2 + 1] = j;
+        np++;
+      }
+    }
+    // in a press one push sets a horse into the next: a few passes, until one finds no two touching
+    // (the rider first in each pass, so a horse he shoulders aside is then parted from the ones it lands on;
+    // and last, so none is left in him). Two that only brush (under the slack) are left as they stand.
+    // (with the rider in the press, twice the passes: the ones he shoulders aside land on the next)
+    let passes = APART_PASSES;
+    for (let pass = 0; pass < passes; pass++) {
+      let touching = this.offRider(w);
+      if (pass === 0 && touching > 0) passes = APART_PASSES * 2;
+      {
+        for (let q = 0; q < np; q++) {
+          const i = pairs[q * 2];
+          const j = pairs[q * 2 + 1];
+          const si = this.role[i] === HORSE_ROLE.foal ? FOAL_BODY : 1;
+          const sj = this.role[j] === HORSE_ROLE.foal ? FOAL_BODY : 1;
+          const R2 = HORSE_BODY.r * (si + sj);
+          capsuleGap(X[i], Z[i], Y[i], HORSE_BODY.half * si, X[j], Z[j], Y[j], HORSE_BODY.half * sj, g);
+          const d2 = g[0] * g[0] + g[1] * g[1];
+          if (d2 >= R2 * R2) continue;
+          const d = Math.sqrt(d2);
+          if (R2 - d <= APART_SLACK) continue;
+          touching++;
+          let nx = 1, nz = 0;
+          if (d > 1e-4) {
+            nx = g[0] / d;
+            nz = g[1] / d;
+          } else {
+            const a = (i * 2.399 + j * 0.7) % (Math.PI * 2);
+            nx = Math.sin(a);
+            nz = Math.cos(a);
+          }
+          const over = (R2 - d) * APART_RELAX;
+          // half each; one held by the ground, the other takes it all
+          const mi = this.nudge(w, i, -nx * over * 0.5, -nz * over * 0.5);
+          const mj = this.nudge(w, j, nx * over * (mi ? 0.5 : 1), nz * over * (mi ? 0.5 : 1));
+          // (both held on a face, they stay as they are: no horse is pushed onto ground steeper than he will stand on)
+          if (!mj && mi) this.nudge(w, i, -nx * over * 0.5, -nz * over * 0.5);
+        }
+      }
+      if (touching === 0) break;
+    }
+    this.offRider(w);
+  }
+
+  /**
+   * Push every horse in the rider (his horse's capsule when mounted, else his body) off him, and every horse in
+   * one of the fight's mounted men (w.riders) off his; how many were.
+   */
+  private offRider(w: HerdWorld): number {
+    const p = w.player;
+    let n = this.offBody(w, p.x, p.z, p.yaw ?? 0, p.mounted ? HORSE_BODY.half : 0, p.mounted ? HORSE_BODY.r : 0.32);
+    const R = w.riders;
+    const rc = R ? Math.min(w.riderCount ?? 0, Math.floor(R.length / 3)) : 0;
+    for (let i = 0; i < rc; i++) n += this.offBody(w, R![i * 3], R![i * 3 + 1], R![i * 3 + 2], HORSE_BODY.half, HORSE_BODY.r);
+    return n;
+  }
+
+  /** Push every horse in a body that does not give way (a capsule `ph` m either side of x, z along py, `pr` round) off it. */
+  private offBody(w: HerdWorld, px: number, pz: number, py: number, ph: number, pr: number): number {
+    const X = this.x;
+    const Z = this.z;
+    const Y = this.yaw;
+    const nb = this.apartNb;
+    const g = this.gapBuf;
+    let n = 0;
+    const pc = this.grid.query(px, pz, pr + HORSE_BODY.r + ph + HORSE_BODY.half + 0.2, X, Z, nb, -1);
+    for (let k = 0; k < pc; k++) {
+      const j = nb[k];
+      if (this.active[j] === 0) continue;
+      const sj = this.role[j] === HORSE_ROLE.foal ? FOAL_BODY : 1;
+      const rs = pr + HORSE_BODY.r * sj;
+      capsuleGap(px, pz, py, ph, X[j], Z[j], Y[j], HORSE_BODY.half * sj, g);
+      const d2 = g[0] * g[0] + g[1] * g[1];
+      if (d2 >= rs * rs) continue;
+      const d = Math.sqrt(d2);
+      const nx = d > 1e-4 ? g[0] / d : Math.sin(Y[j] + Math.PI / 2);
+      const nz = d > 1e-4 ? g[1] / d : Math.cos(Y[j] + Math.PI / 2);
+      // (a horse held on a steep face still gives way to the rider rather than be ridden through: only a cliff,
+      // deep water or the edge holds him then; held there, he slips aside along it, as a horse would)
+      const o = rs - d;
+      if (!this.nudge(w, j, nx * o, nz * o)) {
+        // straight off, then off and aside, then along the hold, further each time (SLIP, m aside and overlaps
+        // off): the first that leaves him clear of the rider, else the one that leaves him least in him
+        let bx = 0, bz = 0, best = d;
+        for (let c = 0; c < SLIP.length; c += 2) {
+          const along = SLIP[c], off = SLIP[c + 1] * o;
+          const x = X[j] + nx * off - nz * along, z = Z[j] + nz * off + nx * along;
+          if (this.bad(w, x, z)) continue;
+          capsuleGap(px, pz, py, ph, x, z, Y[j], HORSE_BODY.half * sj, g);
+          const dn = Math.hypot(g[0], g[1]);
+          if (dn <= best) continue;
+          best = dn;
+          bx = x;
+          bz = z;
+          if (dn >= rs - APART_SLACK) break;
+        }
+        if (best > d) {
+          X[j] = bx;
+          Z[j] = bz;
+        }
+      }
+      if (rs - d > APART_SLACK) n++;
+    }
+    return n;
+  }
+
+  /** Move a horse by (dx, dz) unless that puts him on barred ground (a face, as he walks: barred). Moved? */
+  private nudge(w: HerdWorld, i: number, dx: number, dz: number): boolean {
+    const x = this.x[i] + dx;
+    const z = this.z[i] + dz;
+    // (the grade is read across 3 m: where it stood this step was gentle, a nudge of under a metre keeps it so, and
+    // only the ground's own bars are asked; else the whole of barred)
+    let gh = this.gradeHere[i];
+    if (gh < 0) gh = this.gradeHere[i] = this.grade(w, this.x[i], this.z[i]);
+    if (gh < CLIFF - 0.2 && dx * dx + dz * dz < 0.8) {
+      if (this.bad(w, x, z)) return false;
+    } else if (this.barred(w, this.x[i], this.z[i], x, z)) return false;
+    this.x[i] = x;
+    this.z[i] = z;
+    return true;
+  }
+
+  /** Each horse's grade where it stood as keepApart began (-1: not read yet). */
+  private gradeHere = new Float32Array(0);
+
+  private readonly gapBuf = [0, 0];
+  private readonly apartNb = new Int32Array(160);
+  private pairs = new Int32Array(4096);
 
   // ---------------------------------------------------------------- internals
 

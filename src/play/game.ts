@@ -246,6 +246,7 @@ export class Game {
   /** The unstuck facility: the watch on the rider's body, the last safe spot, the button. */
   private readonly unstuck: Unstuck;
   private wolfXZ = new Float32Array(32);
+  private riderXZY = new Float32Array(72);
   private frozen = false;
   private rider = { x: 0, y: 0, z: 0, yaw: 0, vx: 0, vz: 0, speed: 0, mounted: false, alive: true, concealed: false };
   private reinHands!: { human: Human; both: boolean };
@@ -1985,6 +1986,13 @@ export class Game {
     player.nightShy = phase === 'night' && !learned(this.logic, 'night');
     if (!this.frozen) this.puzzles.input(input);
     player.update(dt, input, rig);
+    // the fight's bodies make way for him where he has moved to, and for his horse standing or coming (clip QA B)
+    const es = combat.enc.steed;
+    es.on = !player.mounted && steed.visible && player.canRide;
+    es.x = steed.x;
+    es.z = steed.z;
+    es.yaw = steed.yaw;
+    combat.enc.makeWay(player.pos.x, player.pos.z, player.mounted ? steed.yaw : player.yaw);
     this.climbing.update(dt, rig);
     this.puzzles.update(dt);
     // ---- never stuck: buried, wedged, in a crease, out of or under the world (docs/SAVES.md); deep water is swum (7.17)
@@ -2105,6 +2113,25 @@ export class Game {
       }
     }
     riding.setWolves(this.wolfXZ, nw);
+    // the fight's horsemen, and his own horse standing or coming while he is on foot: the wild herd makes way for
+    // their horses (clip QA B)
+    let nr = 0;
+    if (!player.mounted && steed.visible && player.canRide) {
+      this.riderXZY[0] = steed.x;
+      this.riderXZY[1] = steed.z;
+      this.riderXZY[2] = steed.yaw;
+      nr = 1;
+    }
+    for (const a of combat.enc.actors) {
+      if (nr >= 24) break;
+      if (a.alive && !a.hidden && !a.room && a.mounted) {
+        this.riderXZY[nr * 3] = a.x;
+        this.riderXZY[nr * 3 + 1] = a.z;
+        this.riderXZY[nr * 3 + 2] = a.yaw;
+        nr++;
+      }
+    }
+    riding.setRiders(this.riderXZY, nr);
     if (!player.room) riding.update(dt, rd, this.rin);
     // a lost lamb, a ribbon, a feather or a thing for the wall is snatched up from the saddle at a canter, by
     // kokpar's snatch (orders 5.6, 5.9); and the horse turns his head to a find he knows as they pass it
