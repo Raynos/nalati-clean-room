@@ -33,9 +33,9 @@ wet the water depth (m).
 | Place              | x, z          | h    | sl   | wet  | Landed |
 |--------------------|---------------|------|------|------|--------|
 | The start          | 1.5, 226.0    | -0.3 | 2.2  | 0.00 | stays  |
-| The ford (new)     | -18.0, 182.0  | -8.4 | 0.9  | 0.79 | stays  |
+| The ford (new)     | -18.0, 182.0  | -7.9 | 0.3  | 0.28 | stays  |
 | The bridge         | 0.0, 176.0    | -5.4 | 4.3  | 0.00 | stays  |
-| The bend           | -5.0, 142.0   | -2.3 | 0.3  | 0.00 | stays  |
+| The bend           | -5.0, 142.0   | -2.4 | 6.0  | 0.00 | stays  |
 | The fold's pen     | 7.0, 140.0    | -2.4 | 3.2  | 0.00 | stays  |
 | The corner's wolf  | -34.0, 150.0  | -6.8 | 7.6  | 0.00 | stays  |
 | The far-bank rider | 16.0, 170.0   | -7.2 | 16.7 | 0.00 | stays  |
@@ -84,17 +84,18 @@ the tied mares, by the road. The fold's pen is taken as a
 
 ## The ford
 
-- Site (-18.0, 182.0): water 0.79 m, ground -8.4.
-- Transect along x = -18.0, south to north: dry z 212.0 to 185.5; wet to
-  0.82 m z 185.0 to 177.5; dry z 177.0 to 170.0; wet to 0.81 m z 169.5
+- Site (-18.0, 182.0): water 0.28 m, ground -7.9.
+- Transect along x = -18.0, south to north: dry z 212.0 to 187.0; wet to
+  0.28 m z 186.5 to 177.5; dry z 177.0 to 169.5; wet to 0.26 m z 169.0
   to 164.0; dry z 163.5 to 150.0.
 - Across the ten-metre cut (x -23 to -13), every transect starts dry on
   the south bank and ends dry on the north: yes.
-  - x -23: 2 channels, deepest 0.96 m.
-  - x -18: 2 channels, deepest 0.82 m.
-  - x -13: 2 channels, deepest 0.93 m.
-- The water today is deeper than the 0.35 m order 2.2 cuts it to; that
-  cut is not this order.
+  - x -23: 3 channels, deepest 0.25 m.
+  - x -18: 2 channels, deepest 0.28 m.
+  - x -13: 2 channels, deepest 0.26 m.
+- Order 2.2 has cut it: over these eleven transects the water is no
+  deeper than 0.28 m (the limit is 0.35 m; tests/corner-ground.test.ts
+  sounds all of the ten metres).
 
 ## The far-bank rider
 
@@ -107,9 +108,9 @@ the tied mares, by the road. The fold's pen is taken as a
 
 - Road camp's north edge (26.0, 218.0) to the ford (-18.0, 182.0), eye
   1.7 m, to a sheep's back 0.5 m above the water: clear; 57 m, least
-  clearance 0.93 m at (-0.2, 196.5).
-- The same line to the water's own surface: clear, least clearance 0.63
-  m at (-0.2, 196.5).
+  clearance 0.86 m at (-17.2, 182.6).
+- The same line to the water's own surface: clear, least clearance 0.37
+  m at (-17.2, 182.6).
 - Start to the far-bank rider: above.
 - Red camp (180.0, -12.0) to the lesser mound's crown (176, 22), for
   order 6.5: in view, least clearance 0.02 m.
@@ -122,18 +123,13 @@ start, and the last metres into each camp and the corral gate).
 
 ### The opening
 
-start, ford, fold (the bend), corral gate. 208 m; climbs 11.3 m and
-drops 10.5 m; steepest 65.7% over 4 m at (-6.9, 147.9).
+start, down the south ramp, ford, up the north ramp, fold (the bend),
+corral gate. 217 m; climbs 9.6 m and drops 8.8 m; steepest 26.9% over 4
+m at (-8.9, 104.6).
 
-- Wet: 9 m from (-16.3, 185.8) to (-16.5, 177.4), deepest 0.80 m; 6 m
-  from (-14.3, 170.7) to (-12.5, 165.0), deepest 0.89 m.
-- Steeper than 1 in 4: 2 m at (-3.0, 215.9) to (-3.8, 214.1), up to 31%;
-  8 m at (-5.8, 209.5) to (-9.0, 202.2), up to 61%; 2 m at (-15.5,
-  187.6) to (-16.3, 185.8), up to 32%; 2 m at (-16.8, 178.3) to (-16.2,
-  176.4), up to 38%; 3 m at (-14.9, 172.6) to (-14.0, 169.8), up to 41%;
-  2 m at (-12.8, 166.0) to (-12.2, 164.1), up to 35%; 10 m at (-9.1,
-  154.5) to (-6.0, 145.0), up to 66%; 1 m at (-8.9, 105.5) to (-8.9,
-  104.5), up to 27%.
+- Wet: 9 m from (-18.0, 186.9) to (-18.0, 177.9), deepest 0.28 m; 5 m
+  from (-18.0, 168.9) to (-17.5, 164.1), deepest 0.26 m.
+- Steeper than 1 in 4: 1 m at (-9.0, 105.6) to (-8.9, 104.6), up to 27%.
 - Brinks: none.
 
 ### The move up
@@ -150,36 +146,32 @@ and drops 5.0 m; steepest 51.5% over 4 m at (87.9, -151.9).
 
 ### The move down, by the bridge
 
-high camp, crossroads, bridge, road camp. 703 m; climbs 13.1 m and drops
-63.5 m; steepest 61.5% over 4 m at (2.8, 207.8); 39 m on the bridge
+high camp, crossroads, bridge, road camp. 703 m; climbs 12.9 m and drops
+63.4 m; steepest 61.5% over 4 m at (2.8, 207.8); 39 m on the bridge
 deck.
 
 - Wet: none; dry from end to end.
 - Steeper than 1 in 4: 3 m at (134.5, -120.0) to (131.5, -119.9), up to
   34%; 40 m at (112.3, -130.0) to (82.0, -149.4), up to 52%; 19 m at
   (98.0, -83.9) to (81.7, -83.9), up to 30%; 1 m at (-8.9, 104.6) to
-  (-9.0, 105.6), up to 27%; 11 m at (-4.5, 145.2) to (-2.8, 156.1), up
-  to 52%; 12 m at (2.6, 204.8) to (3.0, 216.8), up to 61%.
+  (-9.0, 105.6), up to 27%; 5 m at (-3.3, 153.1) to (-2.5, 158.1), up to
+  41%; 12 m at (2.6, 204.8) to (3.0, 216.8), up to 61%.
 - Brinks: 29 m from (84.3, -151.3) to (78.7, -125.3), falling 4.4 m to
   the W/NW; 17 m from (-0.1, 174.9) to (1.6, 191.8), falling 3.5 m to
   the E/W (the bridge deck, railed).
 
 ### The move down, by the ford
 
-high camp, crossroads, bend, ford, start, road camp. 707 m; climbs 15.1
-m and drops 65.6 m; steepest 64.1% over 4 m at (-6.9, 148.0).
+high camp, crossroads, bend, down the north ramp, ford, up the south
+ramp, start, road camp. 716 m; climbs 13.4 m and drops 63.9 m; steepest
+51.5% over 4 m at (88.1, -151.9).
 
-- Wet: 6 m from (-12.5, 165.1) to (-14.4, 170.8), deepest 0.89 m; 9 m
-  from (-16.5, 177.5) to (-16.3, 185.9), deepest 0.80 m.
+- Wet: 4 m from (-17.9, 164.9) to (-18.0, 168.9), deepest 0.26 m; 9 m
+  from (-18.0, 177.9) to (-18.0, 186.9), deepest 0.28 m.
 - Steeper than 1 in 4: 3 m at (134.5, -120.0) to (131.5, -119.9), up to
   34%; 40 m at (112.3, -130.0) to (82.0, -149.4), up to 52%; 19 m at
   (98.0, -83.9) to (81.7, -83.9), up to 30%; 1 m at (-8.9, 104.6) to
-  (-9.0, 105.6), up to 27%; 10 m at (-6.0, 145.1) to (-9.1, 154.6), up
-  to 64%; 2 m at (-12.2, 164.1) to (-12.8, 166.0), up to 35%; 3 m at
-  (-14.0, 169.8) to (-15.0, 172.7), up to 41%; 2 m at (-16.2, 176.5) to
-  (-16.8, 178.4), up to 38%; 2 m at (-16.3, 185.9) to (-15.5, 187.7), up
-  to 32%; 8 m at (-9.0, 202.3) to (-5.8, 209.6), up to 61%; 2 m at
-  (-3.7, 214.2) to (-2.9, 216.0), up to 31%.
+  (-9.0, 105.6), up to 27%.
 - Brinks: 29 m from (84.3, -151.3) to (78.7, -125.3), falling 4.4 m to
   the W/NW.
 
