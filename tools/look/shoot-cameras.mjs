@@ -253,6 +253,12 @@ const ITEMS = `(() => {
         L.completions = (id) => (id === 'mq_stones' ? 1 : c(id));
         await M.secs(st.moveUpWait || 6);
       }
+      // (stage.feast: the feast held at a beat, 7.1: 'feast', 'bout' or 'council' has the guests at the ring)
+      if (st.feast) {
+        A.g.feast.update = () => {};
+        A.g.feast.beat = st.feast;
+        await M.secs(st.feastWait || 5);
+      }
       // (stage.bow: the first-person hands held up for the frame, 4.5: {cls: 'bow' | 'javelin', draw: 0..1, held: s})
       if (st.bow) {
         const v = A.g.view, u = v.update.bind(v), t0 = performance.now();

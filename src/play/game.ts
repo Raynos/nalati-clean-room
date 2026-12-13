@@ -71,6 +71,7 @@ import { Calls, SIGN_RANGE } from './calls.ts';
 import { HerdRun, RUN } from './herd-run.ts';
 import { Mares } from './mares.ts';
 import { FEAST, Feast } from './feast.ts';
+import { FeastView } from './feast-view.ts';
 import { GREEN, learned } from './firsts.ts';
 import { EagleGuide, guides, showsArrow } from './eagle-guide.ts';
 import { campPoi, currentSite } from '../game/site.ts';
@@ -220,6 +221,7 @@ export class Game {
   /** the move up (order 6.6): under way from the Captain's fall until the camp stands at the high camp */
   private moveUp: MoveUp | null = null;
   private moveUpView: MoveUpView | null = null;
+  private feastView: FeastView | null = null;
   private moveUpKeepT = 0;
   /** chapter 8 (order 6.7): the circle's word to a rider in the saddle has been said this step */
   private circleSaid = false;
@@ -2047,6 +2049,11 @@ export class Game {
     if (kb && this.mares.karabasGone) kb.mem.despawn = 1;
     // chapter 9 (order 7.1): its beats; while he bolts he holds his own line at a gallop, against the rein
     this.feast.update(dt, { x: player.pos.x, z: player.pos.z, yaw: player.mounted ? steed.yaw : player.yaw, mounted: player.mounted });
+    // (the feast as seen, 7.1: the ring, the cloth and the guests, made when the chapter first shows them)
+    if (this.feastView || (this.feast.beat !== 'idle' && this.feast.beat !== 'done')) {
+      this.feastView ??= new FeastView(engine, (x, z) => world.ground(x, z));
+      this.feastView.update(rawDt, this.feast.beat, engine.camera.position);
+    }
     if (this.feast.bolting && player.mounted) {
       steed.speed = Math.max(steed.speed, FEAST.pace);
       const off = Math.atan2(Math.sin(this.feast.boltYaw - steed.yaw), Math.cos(this.feast.boltYaw - steed.yaw));

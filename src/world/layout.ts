@@ -1108,6 +1108,9 @@ export class Zone {
       pad = Math.max(pad, (1 - smoothstep(8.5, 13, Math.hypot(x - 179.5, z + 11.5) + (n2 - 0.5) * 4)) * 0.85);
       pad = Math.max(pad, (1 - smoothstep(2.4, 4.6, Math.hypot(Math.max(0, Math.abs(x - 196.3) - 11), z + 19.6) + (n2 - 0.5) * 2.2)) * 0.85);
     }
+    // the ring at the high camp where the feast's bout is fought (order 7.1; src/play/feast.ts FEAST.ring): the grass
+    // inside the rope is trodden to earth
+    pad = Math.max(pad, (1 - smoothstep(6.2, 9.4, Math.hypot(x - 168, z + 128) + (n2 - 0.5) * 2.6)) * 0.8);
     // before the Grey Mother's den the grass is worn to earth by the pack's coming and going
     pad = Math.max(pad, (1 - smoothstep(5, 9.5, Math.hypot(x + 201, z - 104) + (n2 - 0.5) * 5)) * 0.85);
     // the goat track to Lotus Ledge: a thread of bare earth up the bluff, the one sign there is a way
