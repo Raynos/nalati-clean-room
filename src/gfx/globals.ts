@@ -30,6 +30,8 @@ export const G = {
   uNoiseTex: { value: null as THREE.Texture | null },
   /** The brush's dabs (src/gfx/hand.ts makeDabTexture). */
   uDabTex: { value: null as THREE.Texture | null },
+  /** The river's stones (src/gfx/hand.ts makeStoneTexture). */
+  uStoneTex: { value: null as THREE.Texture | null },
   /** The pressed grass (src/world/press.ts): r, g the way the thing that pressed it went, b how far it is pressed. */
   uPressTex: { value: null as THREE.Texture | null },
   /** xy the lens (the middle of the map's window, x and z), z one over the map's width in metres, w half the window. */

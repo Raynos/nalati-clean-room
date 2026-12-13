@@ -190,10 +190,25 @@ class Cloth {
     const b = this.b;
     const nx = -az;
     const nz = ax;
-    const v0 = b.vert(x - ax * w * 0.5, y, z - az * w * 0.5, nx, 0, nz, c, 0);
-    const v1 = b.vert(x + ax * w * 0.5, y, z + az * w * 0.5, nx, 0, nz, c, 0);
-    const v2 = b.vert(x, y - h, z, nx, 0, nz, c, 0.55);
-    b.tri(v0, v1, v2);
+    // cloth, not card: a fold runs from the hem to the point, a third or so along, and stands a little proud; the
+    // cloth each side of it faces its own way, so one side takes the light and the other is in its own shade
+    const fr = 0.3 + ((Math.abs(Math.sin(x * 12.9898 + z * 78.233)) * 43758.5453) % 1) * 0.4;
+    const fx = x + ax * w * (fr - 0.5) + nx * w * 0.07;
+    const fz = z + az * w * (fr - 0.5) + nz * w * 0.07;
+    const k = 0.24;
+    const side = (s: number, x0: number, z0: number): void => {
+      const mx = nx + ax * k * s;
+      const mz = nz + az * k * s;
+      const ml = Math.hypot(mx, mz);
+      const cc = s > 0 ? c : c.clone().multiplyScalar(0.86);
+      const v0 = b.vert(x0, y, z0, mx / ml, 0, mz / ml, cc, 0);
+      const v1 = b.vert(fx, y, fz, mx / ml, 0, mz / ml, cc, 0);
+      const v2 = b.vert(x + nx * w * 0.03, y - h, z + nz * w * 0.03, mx / ml, 0, mz / ml, cc, 0.55);
+      if (s > 0) b.tri(v0, v2, v1);
+      else b.tri(v0, v1, v2);
+    };
+    side(-1, x - ax * w * 0.5, z - az * w * 0.5);
+    side(1, x + ax * w * 0.5, z + az * w * 0.5);
   }
 }
 
@@ -743,6 +758,15 @@ export class Props {
       k.box(ax + ux * L * t + nx * (k.rnd() - 0.5) * 0.05, at(t) - 0.06, az + uz * L * t + nz * (k.rnd() - 0.5) * 0.05, w, 0.09, 0.39, k.tone(WOOD_L, 0.16), yaw, -slope);
     }
     // stringers, rails, posts, piers
+    // a rail post is a log proud of the top rail, its end sawn square and pale, with a seat cut for each rail
+    // (its own numbers come from where it stands: the kit's one run of random numbers is left as it was, since
+    // everything built after the bridge draws its place and size from that run)
+    const railPost = (x: number, y: number, z: number): void => {
+      const r = 0.098 + hash2(Math.round(x * 10), Math.round(z * 10), 91) * 0.014;
+      k.cyl(x, y - 0.2, z, r * 0.92, r, 1.5, col(WOOD_D, 0.92 + hash2(Math.round(x * 10), Math.round(z * 10), 92) * 0.16), 8);
+      k.cyl(x, y + 1.3, z, r * 0.9, r * 0.92, 0.014, col(WOOD_L), 8);
+      for (const ry of [0.55, 1.02]) k.cyl(x, y + ry - 0.075, z, r * 1.03, r * 1.03, 0.15, col(WOOD_D, 0.62), 8);
+    };
     const seg = 12;
     for (let s = -1; s <= 1; s += 2) {
       for (let i = 0; i < seg; i++) {
@@ -753,10 +777,10 @@ export class Props {
         const x1 = ax + ux * L * t1 + nx * half * s;
         const z1 = az + uz * L * t1 + nz * half * s;
         k.beam(x0 - nx * s * 0.5, at(t0) - 0.24, z0 - nz * s * 0.5, x1 - nx * s * 0.5, at(t1) - 0.24, z1 - nz * s * 0.5, 0.13, col(WOOD_D), 6);
-        k.beam(x0, at(t0) + 1.02, z0, x1, at(t1) + 1.02, z1, 0.065, k.tone(WOOD, 0.1), 6);
-        k.beam(x0, at(t0) + 0.55, z0, x1, at(t1) + 0.55, z1, 0.045, k.tone(WOOD, 0.1), 5);
-        k.cyl(x0, at(t0) - 0.2, z0, 0.075, 0.085, 1.42, col(WOOD_D), 6);
-        if (i === seg - 1) k.cyl(x1, at(t1) - 0.2, z1, 0.075, 0.085, 1.42, col(WOOD_D), 6);
+        k.beam(x0, at(t0) + 1.02, z0, x1, at(t1) + 1.02, z1, 0.068, k.tone(WOOD, 0.1), 7);
+        k.beam(x0, at(t0) + 0.55, z0, x1, at(t1) + 0.55, z1, 0.052, k.tone(WOOD, 0.1), 6);
+        railPost(x0, at(t0), z0);
+        if (i === seg - 1) railPost(x1, at(t1), z1);
       }
     }
     for (let i = 1; i < seg; i += 2) {

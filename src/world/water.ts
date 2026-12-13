@@ -4,26 +4,32 @@
 
 import * as THREE from 'three';
 import { GLSL_COMMON, GLSL_HEIGHT, globalUniforms } from '../gfx/globals.ts';
+import { HAND_FRAG, HAND_WATER } from '../gfx/hand.ts';
 import { LAKE, LAKE_Y, STREAM, TARN, WATER_Y, type Zone } from './layout.ts';
 
 const VERT = /* glsl */ `
 varying vec3 vWorld;
 varying vec2 vFlow;
 varying float vAlong;
+varying float vAcross;
 attribute vec3 aFlow; // xz flow direction, y distance along (the fall: x across -1..1, y metres fallen, z 0 at the lip to 1 at the foot)
+attribute float aAcross; // the stream ribbon only: metres across it from its middle (the hand's strokes are laid by it)
 void main() {
   vWorld = (modelMatrix * vec4(position, 1.0)).xyz;
   vFlow = aFlow.xz;
   vAlong = aFlow.y;
+  vAcross = aAcross;
   gl_Position = projectionMatrix * viewMatrix * vec4(vWorld, 1.0);
 }`;
 
 const FRAG = /* glsl */ `
 ${GLSL_COMMON}
 ${GLSL_HEIGHT}
+${HAND_FRAG}
 varying vec3 vWorld;
 varying vec2 vFlow;
 varying float vAlong;
+varying float vAcross;
 uniform float uMode;   // 0 still/level plane (depth from terrain), 1 ribbon (stream), 2 waterfall sheet
 uniform vec3 uShallow;
 uniform vec3 uDeep;
@@ -68,7 +74,7 @@ void main() {
     gl_FragColor = vec4(applyHaze(col, vWorld), alpha * 0.96);
     return;
   }
-
+${HAND_WATER}
   // ripples: two scrolling layers of the mottling noise, stretched along the flow
   vec2 uv1 = fc * vec2(0.05, 0.09) - vec2(t * 0.2, 0.0);
   vec2 uv2 = fc * vec2(0.13, 0.19) - vec2(t * 0.36, t * 0.03) + 0.4;
@@ -168,6 +174,7 @@ export function buildWater(zone: Zone): WaterBuild {
   const n = pts.length;
   const pos: number[] = [];
   const flow: number[] = [];
+  const across: number[] = [];
   const idx: number[] = [];
   let along = 0;
   let count = 0;
@@ -208,6 +215,7 @@ export function buildWater(zone: Zone): WaterBuild {
     const w = 1.5;
     pos.push(p.x - dz * w, ys[i], p.z + dx * w, p.x + dz * w, ys[i], p.z - dx * w);
     flow.push(dx, along, dz, dx, along, dz);
+    across.push(-w, w);
     if (i > 0) {
       const k = (count - 1) * 2;
       // over the rock step the water leaves the bed: the fall sheet below carries it, not the ribbon
@@ -218,6 +226,7 @@ export function buildWater(zone: Zone): WaterBuild {
   const sg = new THREE.BufferGeometry();
   sg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   sg.setAttribute('aFlow', new THREE.Float32BufferAttribute(flow, 3));
+  sg.setAttribute('aAcross', new THREE.Float32BufferAttribute(across, 1));
   sg.setIndex(idx);
   const stream = new THREE.Mesh(sg, waterMaterial(1, 1.5, 0xa8e4dc, 0x3f98a8));
   stream.renderOrder = 5;

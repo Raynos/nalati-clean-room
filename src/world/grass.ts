@@ -7,7 +7,7 @@
 
 import * as THREE from 'three';
 import { GLSL_COMMON, GLSL_GROUND, GLSL_HEIGHT, globalUniforms } from '../gfx/globals.ts';
-import { HAND_GRASS_FRAG, HAND_GRASS_PARS, HAND_GRASS_SHAPE, HAND_GRASS_VERT, handGrass } from '../gfx/hand.ts';
+import { HAND, HAND_GRASS_BLADE, HAND_GRASS_FRAG, HAND_GRASS_PARS, HAND_GRASS_SEED_FRAG, HAND_GRASS_SHAPE, HAND_GRASS_SHOW, HAND_GRASS_VERT, handGrass } from '../gfx/hand.ts';
 import { makeRng } from '../core/math.ts';
 import type { Quality } from '../core/engine.ts';
 import type { Zone } from './layout.ts';
@@ -26,6 +26,13 @@ interface Lod {
   /** tiles each side of the lens (3 without it) */
   span?: number;
 }
+
+/** A blade of the plain look: a wedge from its root to its tip, leaning as a parabola. */
+const BLADE = /* glsl */ `
+    float taper = 1.0 - t * t * 0.85;
+    p.xz += right * side * wid * taper;
+    p.xz += bend * hgt * curve;
+    p.y += hgt * (t - 0.28 * blen * blen * curve);`;
 
 const VERT = /* glsl */ `
 ${GLSL_COMMON}
@@ -86,7 +93,7 @@ void main() {
   float patchN = texture2D(uNoiseTex, xz * 0.085).r * 0.6 + texture2D(uNoiseTex, xz * 0.27 + 0.37).g * 0.4;
   float coverP = cover + (patchN - 0.5) * 1.5 * (1.0 - abs(cover * 2.0 - 1.0));
   float show = kind > 0.5 ? step(r1 * 0.92 + 0.04, flowerMask) : step(r1 * 0.3 + 0.36, coverP);
-  show *= step(abs(xz.x), 306.0) * step(abs(xz.y), 306.0);
+  show *= step(abs(xz.x), 306.0) * step(abs(xz.y), 306.0);${HAND_GRASS_SHOW}
   vis *= show;
 
   // height by biome
@@ -142,10 +149,7 @@ ${HAND_GRASS_SHAPE}
     t = 1.0;
   } else {
     vFl = vec3(0.0);
-    float taper = 1.0 - t * t * 0.85;
-    p.xz += right * side * wid * taper;
-    p.xz += bend * hgt * curve;
-    p.y += hgt * (t - 0.28 * blen * blen * curve);
+${HAND ? HAND_GRASS_BLADE : BLADE}
     // lay blades back along the slope a little so hillsides look combed
     p.xz += gN.xz * hgt * t * 0.35;
   }
@@ -192,8 +196,8 @@ varying vec3 vWorld;
 varying vec3 vFl;       // flower head: the corner (-1..1) and 1 + a random turn; 0 on a blade
 void main() {
   float t = vInfo.x;
-  vec3 alb = mix(vCol * 0.74, vTip, smoothstep(0.0, 1.0, t));
-  if (vFl.z > 0.5) {
+  vec3 alb = mix(vCol * 0.74, vTip, smoothstep(0.0, 1.0, t));${HAND_GRASS_SEED_FRAG}
+  if (vFl.z > 0.5 && vFl.z < 2.5) {
     // a flower, not a scrap of paper: five petals round an eye
     float fr = length(vFl.xy);
     float fa = atan(vFl.y, vFl.x);
@@ -252,9 +256,23 @@ function buildTileGeometry(lod: Lod, densityMul: number, seed: number): THREE.In
     }
     left--;
     const spread = lod.spread ?? 0.05 + lod.width * 2.4;
-    const x = cx + (rng() - 0.5) * spread * 2;
-    const z = cz + (rng() - 0.5) * spread * 2;
-    const r1 = rng();
+    let x: number;
+    let z: number;
+    let r1: number;
+    if (lod.clump) {
+      // a clump is a fan: each blade is rooted on the side of the clump's heart that it leans to (the shader's
+      // `rnd` is the way r1 points), the long outer blades farthest out (its `out` is how far)
+      r1 = rng();
+      const th = r1 * Math.PI * 2 * 7;
+      const out = (r1 * 9.7) % 1;
+      const rad = spread * (0.25 + 0.75 * out) * (0.8 + rng() * 0.4);
+      x = cx + Math.cos(th) * rad;
+      z = cz + Math.sin(th) * rad;
+    } else {
+      x = cx + (rng() - 0.5) * spread * 2;
+      z = cz + (rng() - 0.5) * spread * 2;
+      r1 = rng();
+    }
     const r2 = lod.clump ? Math.min(1, Math.max(0, shared + (rng() - 0.5) * 0.14)) : rng();
     const v0 = v;
     for (let s = 0; s < lod.segs; s++) {

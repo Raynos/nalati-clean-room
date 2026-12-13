@@ -163,7 +163,7 @@ function spruceGeo(tiers: number, sides: number, seed: number, detail = false): 
  */
 function dabCrown(
   b: MeshBuilder, rng: () => number, cx: number, cy: number, cz: number, rx: number, ry: number,
-  count: number, size: number, dark: THREE.Color, light: THREE.Color, droop = 0.5,
+  count: number, size: number, dark: THREE.Color, light: THREE.Color, droop = 0.5, shag = 0,
 ): void {
   const n = new THREE.Vector3();
   const t1 = new THREE.Vector3();
@@ -175,7 +175,9 @@ function dabCrown(
     // points on the ellipsoid, fewer on the underside
     const u = rng() * Math.PI * 2;
     const v = Math.acos(1 - rng() * 1.75) ;
-    const depth = 0.72 + rng() * 0.3; // some dabs sit inside for body
+    let depth = 0.72 + rng() * 0.3; // some dabs sit inside for body
+    // (a shaggy crown: some of its leaves stand out past its outline and some lie deep, so its edge is leaves)
+    if (shag > 0) depth += (rng() - 0.35) * shag;
     n.set(Math.sin(v) * Math.cos(u), Math.cos(v), Math.sin(v) * Math.sin(u));
     p.set(cx + n.x * rx * depth, cy + n.y * ry * depth, cz + n.z * rx * depth);
     // shading normal: ellipsoid normal, lifted
@@ -220,20 +222,71 @@ function trunk(b: MeshBuilder, r: number, h: number, sides: number, bark: THREE.
   }
 }
 
+/** A bole through several points, [x, y, z, radius], with a ring at each (the rings lie flat: a bole stands near upright). */
+function bole(b: MeshBuilder, pts: Array<[number, number, number, number]>, sides: number, bark: THREE.Color): void {
+  let prev: number[] = [];
+  pts.forEach(([x, y, z, r], k) => {
+    const c = bark.clone().multiplyScalar(lerp(1, 0.8, k / (pts.length - 1)));
+    const ring: number[] = [];
+    for (let i = 0; i < sides; i++) {
+      const a = (i / sides) * Math.PI * 2;
+      ring.push(b.vert(x + Math.cos(a) * r, y, z + Math.sin(a) * r, Math.cos(a), 0.15, Math.sin(a), c, Math.max(0, y) * y));
+    }
+    if (k > 0) for (let i = 0; i < sides; i++) b.quad(prev[i], ring[i], ring[(i + 1) % sides], prev[(i + 1) % sides]);
+    prev = ring;
+  });
+}
+
+/**
+ * A poplar: a bole with a flared foot, a jog and a fork, and a narrow crown of lobes of leaf, each on a bough of its
+ * own: five or six set off round the bole, each overlapping the one under it, and a tall one at the top. Where two
+ * lobes part, the sky and the bole show. The build's numbers are the tree's own, the same at every detail, so the near tree and the far
+ * one are one shape (unit height).
+ */
 function poplarGeo(detail: number, seed: number): THREE.BufferGeometry {
   const b = new MeshBuilder();
   const rng = makeRng(seed);
-  trunk(b, 0.014, 0.5, detail > 0 ? 6 : 4, col(0xb8a88c));
+  const lr = makeRng(seed * 131 + 17);
+  const bark = col(0xb8a88c);
+  const shade = bark.clone().multiplyScalar(0.78);
   const dark = col(0x3f6e24);
   const light = col(0xb4d455);
-  // a tall, narrow, slightly lumpy column
-  const lumps = detail > 1 ? 5 : detail > 0 ? 4 : 2;
-  const per = detail > 1 ? 210 : detail > 0 ? 54 : 16;
-  for (let i = 0; i < lumps; i++) {
-    const f = lumps > 1 ? i / (lumps - 1) : 0.5;
-    const y = lerp(0.36, 0.84, f);
-    const r = lerp(0.085, 0.045, f) * (0.9 + rng() * 0.25);
-    dabCrown(b, rng, (rng() - 0.5) * 0.03, y, (rng() - 0.5) * 0.03, r, detail > 1 ? 0.15 : detail > 0 ? 0.17 : 0.3, per, detail > 1 ? 0.021 : detail > 0 ? 0.05 : 0.11, dark, light, 0.6);
+  const sides = detail > 1 ? 7 : detail > 0 ? 5 : 4;
+  const jogA = lr() * 6.28;
+  const jx = Math.cos(jogA) * 0.012;
+  const jz = Math.sin(jogA) * 0.012;
+  const forkY = 0.25 + lr() * 0.05;
+  bole(b, [[0, -0.012, 0, 0.027], [0, 0.012, 0, 0.018], [0, 0.05, 0, 0.0148], [jx, 0.14, jz, 0.0128], [jx * 0.4, forkY, jz * 0.4, 0.0112]], sides, bark);
+  /** Where the bole's heart is at a height. */
+  const heart = (y: number): [number, number] => {
+    const k = y < 0.14 ? Math.max(0, (y - 0.05) / 0.09) : lerp(1, 0.4, Math.min(1, (y - 0.14) / (forkY - 0.14)));
+    return [jx * k, jz * k];
+  };
+  const per = detail > 1 ? 140 : detail > 0 ? 36 : 12;
+  const size = detail > 1 ? 0.021 : detail > 0 ? 0.046 : 0.1;
+  const n = 5 + Math.floor(lr() * 2);
+  const a0 = lr() * 6.28;
+  for (let i = 0; i <= n; i++) {
+    const top = i === n;
+    const f = i / (n - 1);
+    const a = a0 + i * 2.4 + (lr() - 0.5) * 0.5;
+    const out = top ? 0.008 : lerp(0.042, 0.026, f) * (0.75 + lr() * 0.5);
+    const x = Math.cos(a) * out;
+    const z = Math.sin(a) * out;
+    const y = top ? 0.82 : lerp(0.31, 0.68, f) + (lr() - 0.5) * 0.03;
+    const r = top ? 0.047 * (0.92 + lr() * 0.16) : lerp(0.07, 0.052, f) * (0.74 + lr() * 0.5);
+    const ry = top ? 0.172 : r * lerp(1.3, 1.6, f);
+    // its bough leaves the bole under it and turns up into the leaf; the top lobe and the highest of the others
+    // stand on the fork's two leaders
+    const yb = top || i === n - 1 ? forkY : Math.min(forkY, Math.max(0.16, y - ry * 1.25));
+    const [hx, hz] = heart(yb);
+    const w = top ? 0.0102 : i === n - 1 ? 0.0078 : 0.0058;
+    const mx = lerp(hx, x, 0.62);
+    const mz = lerp(hz, z, 0.62);
+    const my = lerp(yb, y, top ? 0.4 : 0.5);
+    limb(b, hx, yb - 0.004, hz, mx, my, mz, w, w * 0.7, shade, detail > 1 ? 5 : 4);
+    limb(b, mx, my, mz, x * 0.9, y + (top ? ry * 0.1 : -ry * 0.1), z * 0.9, w * 0.7, w * 0.25, shade, detail > 1 ? 5 : 4);
+    dabCrown(b, rng, x, y, z, r, ry, Math.round(per * (top ? 1.7 : 1)), size, dark, light, 0.6, 0.34);
   }
   return b.build();
 }

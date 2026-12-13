@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { G, GLSL_COMMON, GLSL_GROUND, GLSL_LIGHT, GLSL_SHADOW, globalUniforms } from '../gfx/globals.ts';
 import { HAND, HAND_TERRAIN_VERT, handBackFrag, handGrass, handTerrainFrag } from '../gfx/hand.ts';
-import { CELL, GRID_MIN, GRID_N, type Zone, baseHeight, farForest, newSurface } from './layout.ts';
+import { CELL, GRID_MIN, GRID_N, type Zone, baseHeight, farForest, farGully, newSurface } from './layout.ts';
 
 export const MASK_N = 416;
 /** Raw mask bytes, kept so vegetation can stamp its shade into them. */
@@ -212,13 +212,16 @@ void main() {
 
 const BACK_VERT = /* glsl */ `
 attribute float aForest;
+attribute float aGully;
 varying vec3 vWorld;
 varying vec3 vNormal;
 varying float vForest;
+varying float vGully;
 void main() {
   vWorld = position;
   vNormal = normal;
   vForest = aForest;
+  vGully = aGully;
   gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.0);
 }`;
 
@@ -350,6 +353,7 @@ export function buildTerrain(zone: Zone, grassRange: number): TerrainBuild {
   const loop = per * 4;
   const bp = new Float32Array(rings.length * loop * 3);
   const bf = new Float32Array(rings.length * loop);
+  const bgl = new Float32Array(rings.length * loop);
   for (let r = 0; r < rings.length; r++) {
     const sz = rings[r];
     for (let k = 0; k < loop; k++) {
@@ -367,6 +371,7 @@ export function buildTerrain(zone: Zone, grassRange: number): TerrainBuild {
       const y = r === 0 ? zone.heightAt(x, z) : baseHeight(x, z);
       bp[o + 1] = y - (r === 0 ? 0.8 : r === 1 ? 0.3 : 0);
       bf[r * loop + k] = farForest(x, z, y);
+      bgl[r * loop + k] = farGully(x, z);
       bp[o + 2] = z;
     }
   }
@@ -385,6 +390,7 @@ export function buildTerrain(zone: Zone, grassRange: number): TerrainBuild {
   const bgeo = new THREE.BufferGeometry();
   bgeo.setAttribute('position', new THREE.BufferAttribute(bp, 3));
   bgeo.setAttribute('aForest', new THREE.BufferAttribute(bf, 1));
+  bgeo.setAttribute('aGully', new THREE.BufferAttribute(bgl, 1));
   bgeo.setIndex(new THREE.BufferAttribute(bi, 1));
   bgeo.computeVertexNormals();
   const bmat = new THREE.ShaderMaterial({ uniforms: globalUniforms(), vertexShader: BACK_VERT, fragmentShader: HAND ? handBackFrag(GLSL_COMMON, GLSL_LIGHT) : BACK_FRAG });

@@ -11,7 +11,7 @@
 import * as THREE from 'three';
 import { G, makeDepthMaterial } from '../gfx/globals.ts';
 import { makeCloudTexture, makeNoiseTexture } from '../gfx/textures.ts';
-import { HAND, makeDabTexture } from '../gfx/hand.ts';
+import { HAND, makeDabTexture, makeStoneTexture } from '../gfx/hand.ts';
 import { clamp, damp } from './math.ts';
 
 export interface Quality {
@@ -204,6 +204,7 @@ export class Engine {
     G.uNoiseTex.value = makeNoiseTexture(256);
     G.uCloudTex.value = makeCloudTexture(256);
     if (HAND) G.uDabTex.value = makeDabTexture(256);
+    if (HAND) G.uStoneTex.value = makeStoneTexture(256);
 
     this.fsGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3));
     this.matDown = new THREE.ShaderMaterial({
