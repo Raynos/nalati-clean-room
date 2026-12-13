@@ -3559,3 +3559,22 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
   - Proof: tests/firsts.test.ts (4), and the browser bot through
     chapter 5 (143 s, no deaths; the ride slowed about 19 s on the
     steep climb).
+- 2026-12-13 · 4 (opening lane) · Riders thrown, bites broken (1852d26).
+  - A raider is thrown by a blow of force 0.7 or more. It must be
+    struck from the saddle, or meet him in his charge (a set spear).
+    A man on foot does not cut him out of the saddle otherwise, so
+    Falcon's riposte still staggers him.
+  - Normal and rare raiders can be thrown. Elites (Karabas) hold
+    their seat, and so does a rider on the anti-stun-lock armour.
+  - Thrown, he lies 1.8 s and slides 5 m/s off the blow. Then he
+    fights on foot: a 0.5 s windup, then a sabre cut.
+  - Gaps: riders of the Host are not thrown (they fade). His horse
+    vanishes from the view at once; the fall and the runaway horse
+    are specified for the graphics lane.
+  - A heavy cut on a small beast in its leap or strike puts it down,
+    so the lunge's bite never lands. Elites and bosses are spared.
+  - Proof: tests/thrown.test.ts (4). stances, fight-body, fair, pass
+    and mares still pass.
+  - The chained opening on 296e6cb (the horse green in water and on
+    steep ground): 376 s against 359 s, 0 deaths, 186 damage. No beat
+    of chapters 3 and 4 stalled.
