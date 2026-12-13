@@ -650,3 +650,18 @@ line once written. Approaches are named here before their first try.
   image tool. Cameras are re-pinned; anchor B stands 0.84 m lower, so
   B1's target is from the old eye. Its remake is owed to the first
   round of the look loop (2.10), by the same means as 0.6.
+- 2026-12-13 · 2.3 · The job, rough. Approach, named before its
+  first try (build lane): three modules with no three.js in them,
+  run under node by the tests. `src/game/notice.ts` is 7.6's one
+  service (distance, cover, wind, noise, light; 0 to 1 a pair).
+  `src/game/pressure.ts` is 7.4's field (sources, the shoulder,
+  flocking, panic, the gate) and reads only the service to know who
+  presses. `src/game/drive.ts` is 7.14's drive: a named set, a gate,
+  a count that passes, with the beat's start kept for the retry. The
+  corner's job (`src/play/corner-job.ts`) is the field on the solid
+  ground of 2.2, with a sheep's body (`SHEEP_BODY`) on the game's own
+  character controller, and it takes over the minds of the cast of
+  2.9. The order says V1's bodies; the corner's new bodies are merged
+  and drawn, so the job uses those. It is reached by a door fixture
+  (`corner-job`) through `Game.startJob`, and by nothing else: with
+  no fixture the game is main's.
