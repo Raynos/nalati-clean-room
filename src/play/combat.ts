@@ -18,6 +18,7 @@ import { Fx } from '../gfx/fx.ts';
 import { Floaters, type PlateInfo } from '../ui/floaters.ts';
 import { ActorViews } from './actorviews.ts';
 import { FairFirst } from './fair.ts';
+import { Guards } from './guards.ts';
 import { warn, type TwinSink } from './corner-sound.ts';
 import { ShotViews } from './shotviews.ts';
 import { Encounters } from './encounters.ts';
@@ -188,11 +189,16 @@ export class Combat implements EncounterHost {
     s.untouchable = p.iframes > 0 || p.frozen || !p.alive;
     s.blocking = p.blocking;
     this.enc.update(dt, time, phase);
+    // the stance's guard (order 3.4): Falcon's parry is in hitPlayer; the steps and the set spear here
+    this.guards.update(time, p, this.input.hit('block'), this.enc, this.powerMul);
     if (p.mounted && p.alive && p.speed > 9.5) this.trample();
     this.views.update(dt);
     this.markFoe();
     this.fairFirst(dt);
   }
+
+  /** The stance he stands in, and its guard (order 3.4, V2-BUILD 7.5): the game sets `guards.stance`. */
+  readonly guards = new Guards();
 
   /** Where a warning's seen twin goes up (the game's src/ui/twins.ts; none in a test). */
   twins: TwinSink | null = null;
@@ -398,9 +404,13 @@ export class Combat implements EncounterHost {
 
     const lance = s.mounted && s.cls === 'spear' && s.gallop > 0.6;
     const force = clamp(0.32 + (s.power - 1) * 0.7 + s.gallop * 0.45, 0.3, 1);
+    // the stance's strikes (order 3.4): their reach, arc and count, heavy on its own kind and light on the rest
+    const st = s.cls === p.meleeClass ? this.guards.active(p) : null;
+    const k = st ? st.strike : null;
     const hits = this.enc.melee({
-      x: p.pos.x, y: p.pos.y, z: p.pos.z, yaw, range: s.range + (s.mounted ? 0.7 : 0), arc: s.arc,
+      x: p.pos.x, y: p.pos.y, z: p.pos.z, yaw, range: s.range + (s.mounted ? 0.7 : 0) + (k ? k.reach : 0), arc: k ? k.arc : s.arc,
       hit: { weaponClass: s.cls, power: s.power * this.powerMul, mounted: s.mounted, gallop: s.gallop }, force,
+      max: k ? k.max : undefined, push: k ? k.push : undefined, stance: st,
     });
     if (hits.length === 0) return;
     let stop = 0.05 + (s.power - 1) * 0.05;
@@ -577,9 +587,12 @@ export class Combat implements EncounterHost {
     if (!mounted && !p.room && surf.tall > 0.3 && o.look !== 'cry') fx.cuttings(p.pos.x + sx * range * 0.4, gy + 0.3, p.pos.z + sz * range * 0.4, 22, sx * 3, sz * 3);
 
     const gallop = mounted ? clamp(p.speed / 14.8, 0, 1) : 0;
+    // a stance's own move is V1's skill, its blow heavy on the stance's kind and light on the rest (order 3.4)
+    const st = o.cls === p.meleeClass ? this.guards.active(p) : null;
     const hits = this.enc.melee({
       x: p.pos.x, y: p.pos.y, z: p.pos.z, yaw, range: range + (mounted ? 0.7 : 0), arc: o.arc,
       hit: { weaponClass: o.cls, power: o.power * this.powerMul, mounted, gallop }, force: o.force,
+      stance: st, push: st ? st.strike.push || undefined : undefined,
     });
     if (hits.length === 0) return 0;
     let stop = 0.07 + Math.min(0.08, o.power * 0.03);
@@ -621,6 +634,17 @@ export class Combat implements EncounterHost {
   hitPlayer(hit: PlayerHit): boolean {
     const p = this.player;
     if (!p.alive) return false;
+    // Falcon's: a guard pressed just before the blow is a parry, and the riposte follows (order 3.4)
+    if (this.guards.parry(hit, p, this.enc, this.powerMul)) {
+      const d = Math.hypot(p.pos.x - hit.fromX, p.pos.z - hit.fromZ) || 1;
+      const cy = p.pos.y + 1.2;
+      this.audio.play('parry', { vol: 1 });
+      this.fx.hit('armor', p.pos.x - ((p.pos.x - hit.fromX) / d) * 0.5, cy, p.pos.z - ((p.pos.z - hit.fromZ) / d) * 0.5, (p.pos.x - hit.fromX) / d, (p.pos.z - hit.fromZ) / d, 1);
+      this.floaters.number('Parried', p.pos.x, cy + 0.7, p.pos.z, 'block');
+      this.hitStop = Math.max(this.hitStop, 0.09);
+      this.rig.shake(0.18);
+      return false;
+    }
     const before = p.hp;
     const landed = p.hurt(hit.amount, hit.fromX, hit.fromZ, hit.knock, hit.unhorse);
     if (!landed) return false;

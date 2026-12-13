@@ -37,6 +37,8 @@ import { MODE } from '../game/ai/common.ts';
 import type { Actor, AiWorld, Brain, HitEvent, ShotSpec, StrikeSpec, TelegraphSpec } from '../game/ai/types.ts';
 import type { Archetype, Bus, EnemyDef, HitInfo, SpawnGroup, TimePhase } from '../game/contract.ts';
 import type { Logic, LootRoll } from '../game/logic.ts';
+import { kindOf } from '../game/ai/kinds.ts';
+import { BOSS_BONUS, stanceForce } from '../game/data/stances.ts';
 import { getPoi } from '../world/layout.ts';
 import { BURST_KHAN } from './dungeon-plan.ts';
 import type {
@@ -296,6 +298,8 @@ export class Encounters {
     amount: 0, from: null, def: null, fromX: 0, fromZ: 0, knock: 0, unhorse: false, kind: 'bite', blocked: false,
   };
   private readonly ev: HitEvent = { damage: 0, fromX: 0, fromZ: 0, force: 0, ambush: false };
+  /** the push, m, of the melee blow being dealt (MeleeSweep.push) */
+  private pushNext = 0;
   private readonly hi: HitInfo = { weaponClass: 'sabre', power: 1, mounted: false, gallop: 0 };
   private readonly scratchBody: BodySize = { radius: 0, height: 0, aimY: 0, headY: 0 };
   private readonly deadHit: ActorHit = newHit();
@@ -1482,6 +1486,8 @@ export class Encounters {
     if (!a.alive || a.hidden) return null;
     const hit = this.nextHit();
     hit.actor = a;
+    hit.heavy = force >= 0.7;
+    hit.kind = undefined;
     hit.x = hx;
     hit.y = hy;
     hit.z = hz;
@@ -1530,6 +1536,9 @@ export class Encounters {
 
     // knock-back: light for the big and the armoured, nothing for bosses
     let k = 5 * Math.max(0, Math.min(1.5, force));
+    // a push of so many metres (Herder's sweeps): the knock-back slides linearly to rest over KB_T, and is the
+    // whole of it (melee() takes away the brain's own stagger slide)
+    if (this.pushNext > 0) k = (this.pushNext * 2) / KB_T;
     if (a.def.tier === 'boss') k *= 0.03;
     else if (a.def.tier === 'elite') k *= 0.3;
     else if (a.def.tier === 'rare') k *= 0.7;
@@ -1668,8 +1677,22 @@ export class Encounters {
       const hz = a.z - ((a.z - sweep.z) / d) * b.radius;
       const hi = this.copyHit(sweep.hit);
       hi.headshot = false;
-      const h = this.hurt(rec, hi, 0, hi.weaponClass, sweep.force, sweep.x, sweep.z, hx, a.y + b.aimY, hz);
-      if (h) out.push(h);
+      // a stance's blow: heavy on its own kind, light on the rest; a boss of its kind takes a quarter more
+      const st = sweep.stance;
+      const kind = st ? kindOf(a, sweep.x, sweep.z) : null;
+      const force = st ? stanceForce(st, kind, sweep.force) : sweep.force;
+      if (st && kind === st.strong && a.def.tier === 'boss') hi.power *= BOSS_BONUS;
+      this.pushNext = sweep.push ?? 0;
+      const h = this.hurt(rec, hi, 0, hi.weaponClass, force, sweep.x, sweep.z, hx, a.y + b.aimY, hz);
+      if (this.pushNext > 0) {
+        a.mem.kbx = 0;
+        a.mem.kbz = 0;
+      }
+      this.pushNext = 0;
+      if (h) {
+        if (st) h.kind = kind;
+        out.push(h);
+      }
     }
     for (let i = 0; i < cand.length; i++) cand[i] = undefined as unknown as Rec;
     cand.length = 0;

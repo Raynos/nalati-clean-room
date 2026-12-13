@@ -5,6 +5,8 @@
 import type { EnemyDef, HitInfo, WeaponClass } from '../game/contract.ts';
 import type { Actor, AiPlayer, ShotSpec, StrikeSpec } from '../game/ai/types.ts';
 import type { LootRoll } from '../game/logic.ts';
+import type { Kind } from '../game/ai/kinds.ts';
+import type { StanceDef } from '../game/data/stances.ts';
 
 /** Solid size of a body, metres (already scaled by def.scale; riders include the horse). */
 export interface BodySize {
@@ -117,6 +119,13 @@ export interface MeleeSweep {
   force: number;
   /** At most this many enemies (default: all in the arc). */
   max?: number;
+  /**
+   * A stance's blow (order 3.4, V2-BUILD 7.5): each enemy's kind as it stands now (src/game/ai/kinds.ts) makes it
+   * heavy on the stance's own kind and light on the rest; a boss of its kind takes a quarter more.
+   */
+  stance?: StanceDef | null;
+  /** Push what it hits back this far, m (Herder's sweeps); bosses are not pushed. */
+  push?: number;
 }
 
 export interface ActorHit {
@@ -134,6 +143,10 @@ export interface ActorHit {
   y: number;
   z: number;
   weaponClass: WeaponClass | 'eagle' | 'trample';
+  /** The blow's force was V1's heavy, 0.7 or more (order 3.4: a stance's strikes are heavy on its own kind only). */
+  heavy?: boolean;
+  /** What the enemy was when the blow landed (src/game/ai/kinds.ts), for a stance's blow. */
+  kind?: Kind | null;
 }
 
 /** Everything the simulation asks of, and tells, the presentation. All callbacks are optional. */
