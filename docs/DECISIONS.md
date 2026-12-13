@@ -4325,3 +4325,23 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
     (the masks' texels cut hard); the evening is still lilac (the look
     lane's light patch is not applied); the phone tier and its cost
     were not measured; no far trees' or clouds' form.
+- 2026-12-13 · endgame lane · The sound and score of the seals, order
+  7.9a (2783ee8), on the mechanics lane's sounds (ef4ffec).
+  - Every event of chapters 9, 10 and 11 is in JOB_SOUND: feast (game.ts),
+    ridge and verse (seals-job.ts). The test reads them from the sources.
+  - The Host is heard riding: ghost_gallop_far every 6 s from the nearest
+    of its riders within 220 m, and none when none is near.
+  - An aimed bolt's warning plays bolt_warn as Weather.addBolt pushes
+    its ring, in the same frame.
+  - herd_run follows the count of the wild herd at a canter or more
+    within 150 m, full at 60. It reads the herd directly, as
+    herd-run.ts counts it; herdRun.thunder can replace it once that file
+    is committed. Only one of them may set the loop.
+  - VOICE: a rider of the Host dies with spirit_release, and the Storm
+    Walker with giant_slam.
+  - ACTS.seals is ch9_feast, mq_riders, ch11_verse and mq_storm. The
+    seals score plays while one of them is active. The test checks the
+    day and the gallop: by night, at dusk and in camp every act plays
+    one shared score.
+  - Checks: seals-sound 7, signs 7, gold 3, opening 10; tsc 0; listen
+    gate PASS, 186 heard, peak -1.8 dBFS. Gate owed.
