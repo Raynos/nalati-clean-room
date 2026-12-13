@@ -76,20 +76,22 @@ export function loadBodyFile(name: string): Promise<BodyFile> {
  * One map of a body, fetched and decoded off the frame. It is named by its file. On the phone a body's relief and
  * its occlusion, roughness and metal are taken at half size (a quarter of the memory; its colour stays whole), and
  * the decoded picture is let go once it is on the card (the load budget, docs/FEEL.md: a body's twelve 1024 maps
- * were about 67 MB on the card and 48 MB more in the page).
+ * were about 67 MB on the card and 48 MB more in the page). Its file's bytes are kept (a few hundred KB), so a lost
+ * drawing context gets the map back: see remakeMaps.
  */
 async function loadMap(url: string, colour: boolean): Promise<THREE.Texture> {
-  const loader = new THREE.ImageBitmapLoader();
-  loader.setOptions({ premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
-  let img: ImageBitmap = await loader.loadAsync(url);
   const phone = pickQuality().tier === 'phone';
-  if (phone && !colour && img.width >= 512) {
-    const half = await createImageBitmap(img, { resizeWidth: img.width >> 1, resizeHeight: img.height >> 1, resizeQuality: 'high', premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
-    img.close();
-    img = half;
-  }
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`no map ${url} (${res.status})`);
+  const blob = await res.blob();
+  const half = phone && !colour;
+  const img = await decodeMap(blob, half);
   const t = new THREE.Texture(img);
-  if (phone) t.onUpdate = () => img.close();
+  if (phone) {
+    t.onUpdate = () => (t.image as ImageBitmap | null)?.close();
+    _freed.set(t, { blob, half });
+    t.addEventListener('dispose', () => _freed.delete(t));
+  }
   t.name = url.slice(url.lastIndexOf('/bodies/') + 8);
   t.flipY = false;
   t.colorSpace = colour ? THREE.SRGBColorSpace : THREE.NoColorSpace;
@@ -97,6 +99,34 @@ async function loadMap(url: string, colour: boolean): Promise<THREE.Texture> {
   t.needsUpdate = true;
   return t;
 }
+const BITMAP: ImageBitmapOptions = { premultiplyAlpha: 'none', colorSpaceConversion: 'none' };
+/** A map's file decoded, at half size if asked (a map under 512 stays whole). */
+async function decodeMap(blob: Blob, half: boolean): Promise<ImageBitmap> {
+  const img = await createImageBitmap(blob, BITMAP);
+  if (!half || img.width < 512) return img;
+  const small = await createImageBitmap(img, { ...BITMAP, resizeWidth: img.width >> 1, resizeHeight: img.height >> 1, resizeQuality: 'high' });
+  img.close();
+  return small;
+}
+/** The maps whose pictures were let go once on the card, and the bytes to make each again. */
+const _freed = new Map<THREE.Texture, { blob: Blob; half: boolean }>();
+/**
+ * The drawing context is lost (a phone drops it when the tab goes to the back or memory runs short; WebGL's
+ * webglcontextlost): every freed map is decoded again from its kept bytes, to be uploaded when the context is back.
+ * Its picture is null meanwhile, so nothing uploads a closed one (three.js draws nothing while the context is lost).
+ */
+function remakeMaps(): void {
+  for (const [t, m] of _freed) {
+    t.image = null;
+    void decodeMap(m.blob, m.half).then((img) => {
+      if (!_freed.has(t)) return img.close();
+      t.image = img;
+      t.needsUpdate = true;
+    });
+  }
+}
+// the event is the canvas's; a listener on the window, in the capture phase, hears it before three.js does
+if (typeof window !== 'undefined') window.addEventListener('webglcontextlost', remakeMaps, true);
 const _read = new Map<string, BodyFile>();
 /**
  * Let a body's file go once no body made from it is left (SkinBody.dispose): its geometry and its maps leave the
