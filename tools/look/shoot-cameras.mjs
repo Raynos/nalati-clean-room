@@ -17,6 +17,10 @@
 //   --format png|jpg frame format (default png; jpg is quality 92)
 //   --no-phone       skip the phone frames
 //   --sheet          also write <out>/contact.jpg, every frame with its name
+//   --cost           also say what each frame costs and write <out>/cost.json:
+//                    the engine's draw calls and triangles (the shadow pass and
+//                    the scene), the same with the flora hidden, and the
+//                    flora's largest draws in view
 //   --sheet-only     only write <out>/contact.jpg from the frames there (no build)
 //   --session <name> the agent-browser session (default nalati-media-<pid>)
 //
@@ -60,6 +64,7 @@ const PIN = flag('pin');
 const PHONE = !flag('no-phone');
 const SHEET_ONLY = flag('sheet-only');
 const SHEET = flag('sheet');
+const COST = flag('cost');
 const FILE = args[0] ? resolve(args[0]) : '';
 if (!FILE || !existsSync(FILE) || (!URL0 && !DIST && !SHEET_ONLY) || !['png', 'jpg'].includes(FORMAT)) {
   console.error('usage: node tools/look/shoot-cameras.mjs <cameras.json> (--url <build> | --dist <dir>) [--pin] [--out <dir>] [--only A1,B] [--format png|jpg] [--no-phone] [--sheet]');
@@ -70,6 +75,40 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const deg = (r) => +(r * 180 / Math.PI).toFixed(2);
 const r3 = (v) => v.map((n) => +n.toFixed(3));
 const hhmm = (h) => String(Math.floor(h)).padStart(2, '0') + String(Math.round((h % 1) * 60)).padStart(2, '0');
+
+// What a staged frame costs (--cost), read in the page after its picture is taken: the engine's counts as drawn,
+// the same with the flora hidden (its shadow casters go with it), and the flora's draws in view by size. A draw
+// is in view by its bounding sphere against the lens's six planes, as the renderer culls it.
+const COST_PAGE = `(() => {
+  const g = window.__game, e = g.engine, f = g.world.flora.group, cam = e.camera;
+  e.render(0);
+  const full = { calls: e.drawCalls, tris: e.triangles };
+  f.visible = false; e.render(0);
+  const bare = { calls: e.drawCalls, tris: e.triangles };
+  f.visible = true; e.render(0);
+  const m = cam.projectionMatrix.clone().multiply(cam.matrixWorldInverse).elements;
+  const row = (i) => [m[i], m[i + 4], m[i + 8], m[i + 12]];
+  const w = row(3);
+  const planes = [];
+  for (const i of [0, 1, 2]) for (const s of [1, -1]) { const r = row(i); const p = w.map((v, k) => v + s * r[k]); const n = Math.hypot(p[0], p[1], p[2]); planes.push(p.map((v) => v / n)); }
+  const top = [];
+  f.traverseVisible((o) => {
+    if (!o.isMesh || !o.geometry) return;
+    const n = o.isInstancedMesh ? o.count : 1;
+    const per = (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3;
+    if (!n || !per) return;
+    if (o.frustumCulled) {
+      if (o.isInstancedMesh && !o.boundingSphere) o.computeBoundingSphere();
+      if (!o.isInstancedMesh && !o.geometry.boundingSphere) o.geometry.computeBoundingSphere();
+      const b = (o.isInstancedMesh ? o.boundingSphere : o.geometry.boundingSphere).clone().applyMatrix4(o.matrixWorld);
+      if (planes.some((p) => p[0] * b.center.x + p[1] * b.center.y + p[2] * b.center.z + p[3] < -b.radius)) return;
+    }
+    top.push({ n, per, tris: n * per, scatter: (g.world.flora.scatters || []).findIndex((sc) => sc.group === o.parent), shade: !!e.proxies?.some((q) => q.src === o) });
+  });
+  top.sort((a, b) => b.tris - a.tris);
+  return { ...full, bare, floraDraws: top.length, floraInView: top.reduce((s, t) => s + t.tris, 0), top };
+})()`;
+const costs = [];
 
 /** the first port above 26184 (26183 and 26184 are the game's) that nothing holds */
 async function freePort(from = 26185) {
@@ -306,8 +345,15 @@ async function main() {
     const kb = Math.round(statSync(file).size / 1024);
     const err = errors.length > before ? `  page error: ${errors[before]}` : '';
     console.log(`${t.name}  ${t.view}  ${kb} KB  ${((Date.now() - ts) / 1000).toFixed(1)} s${err}`);
+    if (COST) {
+      const c = await P.eval(COST_PAGE);
+      costs.push({ name: t.name, view: t.view, ...c });
+      const k = (n) => (n / 1000).toFixed(0) + 'k';
+      console.log(`  cost: ${c.calls} draws, ${k(c.tris)} triangles; the flora ${c.calls - c.bare.calls} draws, ${k(c.tris - c.bare.tris)} triangles; its largest in view: ${c.top.slice(0, 8).map((m) => `${m.n} x ${m.per} = ${k(m.tris)}`).join(', ')}`);
+    }
   }
   if (SHEET && files.length) sheet(OUT);
+  if (COST) writeFileSync(join(OUT, 'cost.json'), JSON.stringify(costs, null, 1) + '\n');
   const total = files.reduce((s, f) => s + statSync(f).size, 0);
   return [failed === 0, `${files.length} of ${takes.length} frames from ${pick.length} cameras on build ${rev} into ${OUT}, ${(total / 1048576).toFixed(1)} MB, ${((Date.now() - t0) / 1000).toFixed(0)} s${failed ? `, ${failed} failed` : ''}${errors.length ? `, ${errors.length} page errors` : ''}`];
 }

@@ -609,6 +609,12 @@ function underCliff(zone: Zone, x: number, z: number): boolean {
 }
 
 const CHUNKS = 8;
+// The phone's grid. Its chunks hold a thing's far build only (the richer builds are pools of the nearest), and a
+// far build is a few dozen triangles: what the fine grid saved in triangles out of view it paid for in draws, a
+// chunk in view a kind (the corner on the phone: 100 draws for 75k triangles of far spruce and rocks). Measured
+// on the zone's cameras at 2, 3, 4 and 8 across: 4 has the fewest triangles and 50 fewer draws than 8 at the
+// corner; 2 has 35 fewer draws again and 35k to 55k more triangles, which the rim and the lake have no room for
+const CHUNKS_PHONE = 4;
 
 const _m = new THREE.Matrix4();
 const _q = new THREE.Quaternion();
@@ -647,12 +653,11 @@ class Scatter {
   // (a level's draws share one set of instance matrices: the first mesh of each list owns it)
   private chunks: Array<{ hi: THREE.InstancedMesh[]; lo: THREE.InstancedMesh[]; cx: number; cz: number; r: number }> = [];
   private lodDist: number;
-  // the few nearest the camera drawn from a richer build: they leave their chunk (scaled to nothing there) and
-  // stand in a small mesh of their own
-  private near: THREE.InstancedMesh[] = [];
-  private nearIn = 0;
-  private nearOut = 0;
-  private nearIds: number[] = [];
+  // the nearest to the camera drawn from a richer build: they leave their chunk (scaled to nothing there) and
+  // stand in a small mesh of their own. A scatter may have several such pools, the nearest's first: the few a
+  // rider stands under from the near build, and on the phone the next few dozen from the middle one
+  private pools: Array<{ meshes: THREE.InstancedMesh[]; in: number; out: number; ids: number[] }> = [];
+  private taken = new Set<number>();
   private nearTick = 0;
   private all: Array<{ x: number; z: number; chunk: number; idx: number }> = [];
   private readonly m4 = new THREE.Matrix4();
@@ -665,12 +670,16 @@ class Scatter {
     return Array.isArray(level) ? level : [{ geo: level, mat: this.mat }];
   }
 
-  /** Draw up to `max` of the instances within `dist` of the camera from `level` instead. */
+  /**
+   * Draw up to `max` of the instances within `dist` of the camera from `level` instead. Called again with a wider
+   * reach, it adds a second pool: the nearest go to the pool of the shorter reach, the next nearest to the other.
+   */
   detail(level: Level, mat: THREE.Material, dist: number, max: number, engine: Engine | null): void {
-    this.near = (Array.isArray(level) ? level : [{ geo: level, mat }]).map((p, i) => {
+    let first: THREE.InstancedMesh | null = null;
+    const meshes = (Array.isArray(level) ? level : [{ geo: level, mat }]).map((p) => {
       const im = new THREE.InstancedMesh(p.geo, p.mat, max);
-      if (i > 0) im.instanceMatrix = this.near0!.instanceMatrix;
-      else this.near0 = im;
+      if (first) im.instanceMatrix = first.instanceMatrix;
+      else first = im;
       im.count = 0;
       im.frustumCulled = false;
       im.matrixAutoUpdate = false;
@@ -678,26 +687,26 @@ class Scatter {
       if (p.shadow !== null) engine?.castShadow(im, p.shadow);
       return im;
     });
-    this.nearIn = dist * (engine?.quality.lod ?? 1);
-    this.nearOut = this.nearIn + 4;
+    const reach = dist * (engine?.quality.lod ?? 1);
+    this.pools.push({ meshes, in: reach, out: reach + 4, ids: [] });
+    this.pools.sort((a, b) => a.in - b.in);
   }
-  private near0: THREE.InstancedMesh | null = null;
 
   /**
    * `hi` within lodDist and `lo` past it. With no `lo`, `hi` is drawn at every distance; with no `hi` yet (a level
-   * still being fetched), `lo` is, until setHi brings it.
+   * still being fetched), `lo` is, until setHi brings it. `grid` is how many chunks across the zone is cut into.
    */
-  constructor(insts: Inst[], hi: Level | null, lo: Level | null, mat: THREE.Material, lodDist: number, engine: Engine | null) {
+  constructor(insts: Inst[], hi: Level | null, lo: Level | null, mat: THREE.Material, lodDist: number, engine: Engine | null, grid = CHUNKS) {
     this.mat = mat;
     this.engine = engine;
     this.lodDist = lodDist * (engine?.quality.lod ?? 1);
-    const size = (-GRID_MIN * 2) / CHUNKS;
+    const size = (-GRID_MIN * 2) / grid;
     const buckets: Inst[][] = [];
-    for (let i = 0; i < CHUNKS * CHUNKS; i++) buckets.push([]);
+    for (let i = 0; i < grid * grid; i++) buckets.push([]);
     for (const it of insts) {
-      const cx = Math.min(CHUNKS - 1, Math.max(0, Math.floor((it.x - GRID_MIN) / size)));
-      const cz = Math.min(CHUNKS - 1, Math.max(0, Math.floor((it.z - GRID_MIN) / size)));
-      buckets[cz * CHUNKS + cx].push(it);
+      const cx = Math.min(grid - 1, Math.max(0, Math.floor((it.x - GRID_MIN) / size)));
+      const cz = Math.min(grid - 1, Math.max(0, Math.floor((it.z - GRID_MIN) / size)));
+      buckets[cz * grid + cx].push(it);
     }
     const m = new THREE.Matrix4();
     const q = new THREE.Quaternion();
@@ -732,8 +741,8 @@ class Scatter {
       };
       const hiM = hi ? mk(hi, true) : [];
       const loM = lo ? mk(lo, false) : [];
-      const cx = GRID_MIN + ((bi % CHUNKS) + 0.5) * size;
-      const cz = GRID_MIN + (Math.floor(bi / CHUNKS) + 0.5) * size;
+      const cx = GRID_MIN + ((bi % grid) + 0.5) * size;
+      const cz = GRID_MIN + (Math.floor(bi / grid) + 0.5) * size;
       list.forEach((it, i) => this.all.push({ x: it.x, z: it.z, chunk: this.chunks.length, idx: i }));
       this.origin.push(new Float32Array((hiM[0] ?? loM[0]).instanceMatrix.array));
       this.chunks.push({ hi: hiM, lo: loM, cx, cz, r: size * 0.71 });
@@ -771,29 +780,49 @@ class Scatter {
       for (const im of c.hi) im.visible = near;
       for (const im of c.lo) im.visible = !near;
     }
-    if (this.near0 && this.nearTick++ % 6 === 0) this.pickNear(cam);
+    if (this.pools.length && this.nearTick++ % 6 === 0) this.pickNear(cam);
   }
 
   private pickNear(cam: THREE.Vector3): void {
-    const near = this.near0!;
-    const max = near.instanceMatrix.count;
-    const was = new Set(this.nearIds);
-    const picked: Array<[number, number]> = [];
+    const reach = this.pools[this.pools.length - 1].out;
+    const around: Array<[number, number]> = [];
     for (let id = 0; id < this.all.length; id++) {
       const a = this.all[id];
       const dx = a.x - cam.x;
       const dz = a.z - cam.z;
-      if (Math.abs(dx) > this.nearOut || Math.abs(dz) > this.nearOut) continue;
+      if (Math.abs(dx) > reach || Math.abs(dz) > reach) continue;
       const d = Math.hypot(dx, dz);
-      // one that is already in stays in a little longer, so nothing flickers on the edge
-      if (d < (was.has(id) ? this.nearOut : this.nearIn)) picked.push([d, id]);
+      if (d < reach) around.push([d, id]);
     }
-    if (picked.length > max) {
-      picked.sort((p, q) => p[0] - q[0]);
-      picked.length = max;
+    around.sort((p, q) => p[0] - q[0]);
+    // each pool takes the nearest it has room for of what the pools before it left
+    const taken = new Set<number>();
+    let changed = false;
+    for (const pool of this.pools) {
+      const first = pool.meshes[0];
+      const max = first.instanceMatrix.count;
+      const was = new Set(pool.ids);
+      const ids: number[] = [];
+      for (const [d, id] of around) {
+        if (ids.length >= max) break;
+        // one that is already in stays in a little longer, so nothing flickers on the edge
+        if (!taken.has(id) && d < (was.has(id) ? pool.out : pool.in)) ids.push(id);
+      }
+      for (const id of ids) taken.add(id);
+      ids.sort((p, q) => p - q);
+      if (ids.length === pool.ids.length && ids.every((v, i) => v === pool.ids[i])) continue;
+      ids.forEach((id, i) => {
+        const a = this.all[id];
+        this.m4.fromArray(this.origin[a.chunk], a.idx * 16);
+        first.setMatrixAt(i, this.m4);
+      });
+      for (const im of pool.meshes) im.count = ids.length;
+      first.instanceMatrix.needsUpdate = true;
+      pool.ids = ids;
+      changed = true;
     }
-    const ids = picked.map((p) => p[1]).sort((p, q) => p - q);
-    if (ids.length === this.nearIds.length && ids.every((v, i) => v === this.nearIds[i])) return;
+    if (!changed) return;
+    // (a tree in any pool is gone from its chunk, and back in it when no pool holds it)
     const touched = new Set<number>();
     const put = (id: number, own: boolean): void => {
       const a = this.all[id];
@@ -803,23 +832,15 @@ class Scatter {
       c.lo[0]?.setMatrixAt(a.idx, own ? this.m4 : this.zero);
       touched.add(a.chunk);
     };
-    const now = new Set(ids);
-    for (const id of this.nearIds) if (!now.has(id)) put(id, true);
-    for (const id of ids) if (!was.has(id)) put(id, false);
-    ids.forEach((id, i) => {
-      const a = this.all[id];
-      this.m4.fromArray(this.origin[a.chunk], a.idx * 16);
-      near.setMatrixAt(i, this.m4);
-    });
-    for (const im of this.near) im.count = ids.length;
-    near.instanceMatrix.needsUpdate = true;
+    for (const id of this.taken) if (!taken.has(id)) put(id, true);
+    for (const id of taken) if (!this.taken.has(id)) put(id, false);
+    this.taken = taken;
     for (const ci of touched) {
       const hi = this.chunks[ci].hi[0];
       if (hi) hi.instanceMatrix.needsUpdate = true;
       const lo = this.chunks[ci].lo[0];
       if (lo) lo.instanceMatrix.needsUpdate = true;
     }
-    this.nearIds = ids;
   }
 }
 
@@ -837,6 +858,8 @@ export class Flora {
   constructor(zone: Zone, engine: Engine) {
     this.engine = engine;
     const q = engine.quality;
+    // on the phone a thing's richer build is picked by the thing, the nearest of its kind, and not by the chunk
+    const byTree = q.tier === 'phone';
     const trees = treeKit();
     if (trees) this.poplarCrown = { from: trees.trees.poplar.crownFrom, half: (trees.trees.poplar.crownRadius + trees.trees['poplar-b'].crownRadius) * 0.5, bole: 0.8 };
     const s = newSurface();
@@ -999,7 +1022,9 @@ export class Flora {
     else this.plantOld(spruce, poplar, far, groves, { x: lt.x, y: elmY - 0.25, z: lt.z, rot: 0.6, sx: ELM_H, sy: ELM_H, tilt: 0 });
     {
       const reedMat = paintMaterial({ sway: 0.16, wrap: 0.7, sheen: 0.35, brush: 0.1, brushScale: 0.8, vary: 0.4, doubleSide: true, hand: 'leaf' });
-      const sc = new Scatter(reeds, reedGeo(1, 801), reedGeo(0, 801), reedMat, 42, engine);
+      // (the phone's by the reed: the nearest of them within reach from the full build, the rest the plain one)
+      const sc = byTree ? new Scatter(reeds, null, reedGeo(0, 801), reedMat, 42, engine, CHUNKS_PHONE) : new Scatter(reeds, reedGeo(1, 801), reedGeo(0, 801), reedMat, 42, engine);
+      if (byTree) sc.detail(reedGeo(1, 801), reedMat, 42, 48, engine);
       this.scatters.push(sc);
       this.group.add(sc.group);
     }
@@ -1009,8 +1034,12 @@ export class Flora {
     for (let v = 0; v < 3; v++) {
       // the rocks built in Blender (src/world/rocks.ts): the nearest few from the full build, the rest at two levels
       const k = kit?.[ROCK_NAMES[v]];
-      const sc = k && kitMat ? new Scatter(rocks[v], k.mid, k.far, kitMat, 70, engine) : new Scatter(rocks[v], rockGeo(1, 700 + v), rockGeo(0, 700 + v), rockMat, 80, engine);
-      if (k && kitMat && q.name !== 'phone') sc.detail(k.near, kitMat, 24, 14, engine);
+      // (the phone's: the nearest of a kind within reach from the middle build, the rest the far one, and no full build)
+      const sc = !k || !kitMat ? new Scatter(rocks[v], rockGeo(1, 700 + v), rockGeo(0, 700 + v), rockMat, 80, engine) : byTree ? new Scatter(rocks[v], null, k.far, kitMat, 70, engine, CHUNKS_PHONE) : new Scatter(rocks[v], k.mid, k.far, kitMat, 70, engine);
+      if (k && kitMat) {
+        if (byTree) sc.detail(k.mid, kitMat, 70, 32, engine);
+        else sc.detail(k.near, kitMat, 24, 14, engine);
+      }
       this.scatters.push(sc);
       this.group.add(sc.group);
     }
@@ -1048,21 +1077,25 @@ export class Flora {
     };
     const conifer = mats('conifer', 'spruce', 0.035, true);
     const broad = mats('broadleaf', 'poplar', 0.07, false);
-    // each stand: (the kind, where, the reach of its middle build, the reach and count of its near one)
-    const stands: Array<{ t: Tree; m: typeof conifer; sc: Scatter; near: number; max: number }> = [];
-    const stand = (t: Tree, m: typeof conifer, insts: Inst[], mid: number, near: number, max: number): void => {
-      const sc = new Scatter(insts, null, m.level(t, 2), m.far, mid, engine);
-      stands.push({ t, m, sc, near, max });
+    // each stand: (the kind, where, the reach of its middle build, the reach and count of its near one, and on
+    // the phone how many of it the middle build is drawn for)
+    const stands: Array<{ t: Tree; m: typeof conifer; sc: Scatter; mid: number; near: number; max: number; midMax: number }> = [];
+    const stand = (t: Tree, m: typeof conifer, insts: Inst[], mid: number, near: number, max: number, midMax: number): void => {
+      const sc = new Scatter(insts, null, m.level(t, 2), m.far, mid, engine, phone ? CHUNKS_PHONE : CHUNKS);
+      stands.push({ t, m, sc, mid, near, max, midMax });
       this.scatters.push(sc);
       this.group.add(sc.group);
     };
     // (a wood is hundreds of spruce: on the phone tier the middle build gives way to the far one sooner, and the
-    // near build is kept for the few trees a rider stands under)
+    // near build is kept for the few trees a rider stands under. The phone's middle build is by the tree, not by
+    // the chunk: the nearest of a stand within its reach, and the rest of the stand is the far build. By the chunk,
+    // a rider in a wood drew every spruce of the chunks round him from the middle build, in the scene and again in
+    // the shadow map: 538k triangles of flora under the cliff, docs/FEEL.md)
     const SPRUCE = ['spruce', 'spruce-b', 'spruce-c'] as const;
-    for (let v = 0; v < 3; v++) stand(kit.trees[SPRUCE[v]], conifer, spruce[v], phone ? 62 : 95, 30, phone ? 4 : 16);
+    for (let v = 0; v < 3; v++) stand(kit.trees[SPRUCE[v]], conifer, spruce[v], phone ? 62 : 95, 30, phone ? 4 : 16, 48);
     const POPLAR = ['poplar', 'poplar-b'] as const;
-    for (let v = 0; v < 2; v++) stand(kit.trees[POPLAR[v]], broad, poplar[v], 90, 34, phone ? 4 : 10);
-    stand(kit.trees.elm, broad, [elmAt], 150, 80, 1);
+    for (let v = 0; v < 2; v++) stand(kit.trees[POPLAR[v]], broad, poplar[v], 90, 34, phone ? 4 : 10, 14);
+    stand(kit.trees.elm, broad, [elmAt], 150, 80, 1, 1);
     const farSpruce = kit.trees.spruce.levels[2].leaf;
     const farPoplar = kit.trees.poplar.levels[2].leaf;
     if (farSpruce) for (const list of far) if (list.length) this.group.add(instanced(list, farSpruce, conifer.far));
@@ -1087,7 +1120,8 @@ export class Flora {
     const warmed = [wear(conifer.wood), wear(broad.far, broad.shade)];
     // (a level is stood in a stand a frame, so its landing is six short pieces of work and not one long one)
     void treeLevel(1).then((ok) => {
-      if (ok) for (const s of stands) this.later.push(() => s.sc.setHi(s.m.level(s.t, 1)));
+      if (!ok) return;
+      for (const s of stands) this.later.push(() => (phone ? s.sc.detail(s.m.level(s.t, 1), s.m.far, s.mid, s.midMax, engine) : s.sc.setHi(s.m.level(s.t, 1))));
     });
     void treeLevel(0).then((ok) => {
       if (!ok) return;
