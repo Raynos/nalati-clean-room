@@ -121,6 +121,14 @@ function hoof(r: R, surface: string, v: number): Float32Array {
       mix(out, splash(r, 0.8), sr, 0, 1.0);
       gain(out, 0.85);
       break;
+    case 'gravel': {
+      // river gravel: the stones under the hoof shift and knock, a crunch with a short tail of pebbles settling
+      mix(out, debris(r, 0.16, lin(0, 1400, 0.05, 500, 0.16, 0), 1800, 6500, [0.008, 0.03], 0.55), sr, 0.002, 0.75);
+      mix(out, crackle(r, 0.12, lin(0, 2600, 0.12, 0), 3800, 0.9), sr, 0.001, 0.45);
+      mix(out, burst(r, 0.05, 'bp', g.r(1300, 1900), 1.2, 0.002), sr, 0, 0.35);
+      mix(out, click(r, 2600, 0.008), sr, 0, 0.3);
+      break;
+    }
     case 'wood': {
       const f = g.r(150, 190);
       mix(out, modal(r, 0.3, [[f, 1, 0.2], [f * 2.3, 0.7, 0.14], [f * 4.1, 0.4, 0.09], [f * 6.6, 0.25, 0.05]]), sr, 0, 0.8);
@@ -365,6 +373,8 @@ export const SFX = {
   hoof_stone: { ...HOOF, r: (r, v) => hoof(r, 'stone', v) },
   hoof_water: { ...HOOF, r: (r, v) => hoof(r, 'water', v) },
   hoof_wood: { ...HOOF, r: (r, v) => hoof(r, 'wood', v) },
+  // the corner's gravel (order 2.11): four variants at the low rate, so the new ground costs 0.17 MB on a phone
+  hoof_gravel: { ...HOOF, v: 4, lo: true, r: (r, v) => hoof(r, 'gravel', v) },
   jump: {
     db: -11, sp: 0.06, v: 4, ref: 3, max: 40, prio: 1, cap: 2,
     r: (r) => {

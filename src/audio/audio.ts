@@ -17,7 +17,7 @@ import { MusicDirector, MUSIC_STATES, MUSIC_STATE_IDS, STINGER_IDS } from './mus
 
 export type SfxId =
   | 'step_grass' | 'step_dirt' | 'step_stone' | 'step_water' | 'step_snow' | 'step_wood'
-  | 'hoof_grass' | 'hoof_dirt' | 'hoof_stone' | 'hoof_water' | 'hoof_wood'
+  | 'hoof_grass' | 'hoof_dirt' | 'hoof_stone' | 'hoof_water' | 'hoof_wood' | 'hoof_gravel'
   | 'jump' | 'land' | 'land_heavy' | 'dodge' | 'cloth'
   | 'neigh' | 'snort' | 'whinny_far' | 'horse_rear' | 'horse_gallop_breath' | 'tack_jingle' | 'whistle'
   | 'swing_light' | 'swing_heavy' | 'swing_spear' | 'swing_axe'
@@ -57,6 +57,11 @@ export interface PlayOpts {
   /** random pitch spread, default per-sound */
   spread?: number;
   delay?: number;
+  /**
+   * The warning this sound carries, by name ('wolf', 'mare', 'ewe'). A warning always plays (it is never the voice
+   * stolen), and the call that plays it is the one that puts its seen twin on screen (src/ui/twins.ts, P8).
+   */
+  warn?: string;
 }
 
 export interface AudioEngine {
@@ -72,6 +77,11 @@ export interface AudioEngine {
   setMusic(state: MusicState, intensity?: number): void;
   /** the ridden horse's strides a second, from his footfalls (0: no horse): the gallop tune takes its beat from it */
   setStride(rate: number): void;
+  /**
+   * A beat of the ridden horse's feet, from the gait model's footfall: gait 1 walk .. 4 gallop, and the beat's count
+   * in the stride (0 at the stride's first foot). The dombra takes its part from these (MusicDirector.hoofbeat).
+   */
+  hoofbeat(gait: number, beat: number): void;
   /** short musical phrases, ducks music */
   stinger(id: StingerId): void;
   setVolumes(v: { master?: number; music?: number; sfx?: number; ambience?: number }): void;
@@ -119,8 +129,12 @@ class Assets {
   onReady: (key: string) => void = () => {};
   rendered = 0;
   errors = 0;
-  constructor(ctx: BaseAudioContext) {
+  /** offline (a ride's log rendered after it): every asset is rendered on the spot, on this thread */
+  sync = false;
+  constructor(ctx: BaseAudioContext, sync = false) {
     this.ctx = ctx;
+    this.sync = sync;
+    if (sync) return;
     try {
       this.worker = new Worker(new URL('./render-worker.ts', import.meta.url), { type: 'module' });
       this.worker.onmessage = (e: MessageEvent) => this.receive(e.data as Rendered & { error?: string });
@@ -154,6 +168,15 @@ class Assets {
     if (p !== undefined && p >= prio) return;
     this.inflight.set(key, prio);
     const job = { key, sr: keyRate(key, this.ctx.sampleRate), prio };
+    if (this.sync) {
+      try {
+        this.receive(renderKey(job.key, job.sr));
+      } catch {
+        this.errors++;
+        this.inflight.delete(key);
+      }
+      return;
+    }
     if (this.worker) {
       this.batch.push(job);
       if (this.batch.length === 1) queueMicrotask(() => this.flush());
@@ -296,9 +319,12 @@ class Engine implements AudioEngine {
   duckDepth = 0;
   duckUntil = 0;
   stats = { played: 0, stolen: 0, dropped: 0, peakVoices: 0 };
-  constructor(ctx: AudioContext) {
+  /** rendering a logged ride on an OfflineAudioContext (createOfflineAudio): its clock is always running */
+  readonly offline: boolean;
+  constructor(ctx: AudioContext, offline = false) {
     this.ctx = ctx;
-    this.assets = new Assets(ctx);
+    this.offline = offline;
+    this.assets = new Assets(ctx, offline);
     const g = (v = 1) => {
       const n = ctx.createGain();
       n.gain.value = v;
@@ -384,14 +410,25 @@ class Engine implements AudioEngine {
     );
     this.music.onDuck = (db, hold) => this.duck(db, hold);
     this.assets.onReady = (key) => this.onAsset(key);
+    if (offline) {
+      // rendered on first use, synchronously: only the reverbs are needed before the first sound
+      this.assets.want('ir:open', 10);
+      this.assets.want('ir:barrow', 3);
+      return;
+    }
     this.prewarm();
     this.installLifecycle();
+  }
+
+  /** The context's clock is running (offline it always is, between the suspends that feed it). */
+  private get running(): boolean {
+    return this.offline || this.ctx.state === 'running';
   }
 
   // ------------------------------------------------------------ lifecycle
 
   get ready(): boolean {
-    return this.ctx.state === 'running';
+    return this.running;
   }
 
   unlock(): void {
@@ -556,7 +593,7 @@ class Engine implements AudioEngine {
     const def = sfxDef(id);
     if (!def) return true;
     if (this.muted || this.vols.master <= 0 || this.vols.sfx <= 0) return true;
-    if (this.ctx.state !== 'running') {
+    if (!this.running) {
       // keep the asset warm, but don't queue sounds for a burst on resume
       this.assets.want(`s:${id}:0`, 8);
       return true;
@@ -567,7 +604,7 @@ class Engine implements AudioEngine {
     // per-id retrigger guard (two identical sounds within 12 ms just add level)
     const now = this.ctx.currentTime;
     const ls = this.lastStart.get(id) ?? -1;
-    if (!late && now - ls < 0.012 && !positional) return true;
+    if (!late && now - ls < 0.012 && !positional && !o.warn) return true;
     const buf = this.pickBuffer(id, def);
     if (!buf) {
       if (late === 0) this.pending.push({ id, o, t: now });
@@ -589,6 +626,8 @@ class Engine implements AudioEngine {
       }
     }
     for (let k = 0; k < def.v; k++) this.assets.want(`s:${id}:${k}`, k === v ? 10 : 8);
+    // rendered on the spot (offline): it is there now
+    if (!buf && this.assets.sync) buf = this.assets.get(`s:${id}:${v}`);
     if (buf) this.lastVariant.set(id, v);
     return buf;
   }
@@ -625,7 +664,8 @@ class Engine implements AudioEngine {
   private start(id: SfxId, def: SfxDef, buf: AudioBuffer, o: PlayOpts, sp: Spatial | null, late: number): void {
     const ctx = this.ctx;
     const now = ctx.currentTime;
-    const prio = def.prio ?? 1;
+    // a warning must play: it outranks every voice, and is never the one stolen
+    const prio = o.warn ? 4 : (def.prio ?? 1);
     // instance cap per id
     const same = this.voices.filter((v) => v.id === id && !v.dead);
     if (same.length >= (def.cap ?? 4)) this.kill(same[0], 0.02);
@@ -743,7 +783,7 @@ class Engine implements AudioEngine {
       const key = `l:${lv.id}`;
       if (!lv.src) {
         const buf = this.assets.get(key);
-        if (!buf || ctx.state !== 'running') {
+        if (!buf || !this.running) {
           if (lv.target <= 0) {
             this.loops.delete(lv.id);
             this.assets.pinned.delete(key);
@@ -827,9 +867,18 @@ class Engine implements AudioEngine {
     this.music.setStride(rate);
   }
 
+  hoofbeat(gait: number, beat: number): void {
+    try {
+      if (!this.running || this.muted) return;
+      this.music.hoofbeat(gait, beat);
+    } catch {
+      /* noop */
+    }
+  }
+
   stinger(id: StingerId): void {
     try {
-      if (this.ctx.state !== 'running' || this.muted) return;
+      if (!this.running || this.muted) return;
       this.music.stinger(id);
     } catch {
       /* noop */
@@ -875,7 +924,7 @@ class Engine implements AudioEngine {
     try {
       const d = Number.isFinite(dt) ? clamp(dt, 0, 0.25) : 0.016;
       const now = this.ctx.currentTime;
-      if (this.ctx.state === 'running') this.music.update(d);
+      if (this.running) this.music.update(d);
       this.updateLoops(d);
       if (this.pending.length) this.flushPending();
       // positional voices follow the moving listener
@@ -925,6 +974,7 @@ class NoopEngine implements AudioEngine {
   loop(): void {}
   setMusic(): void {}
   setStride(): void {}
+  hoofbeat(): void {}
   stinger(): void {}
   setVolumes(): void {}
   setMuted(): void {}
@@ -948,6 +998,15 @@ export function createAudio(): AudioEngine {
   } catch {
     return new NoopEngine();
   }
+}
+
+/**
+ * The game's engine on an OfflineAudioContext, to render a ride that was logged frame by frame (a clip with sound:
+ * tools/sound). Every asset is rendered on first use on this thread, so nothing waits for a worker; the caller
+ * suspends the context at each frame's time, makes that frame's calls and update(dt), and resumes it.
+ */
+export function createOfflineAudio(ctx: OfflineAudioContext): AudioEngine {
+  return new Engine(ctx as unknown as AudioContext, true);
 }
 
 /** Dev/test hooks (demo page, self-test). Null for the no-op engine. */

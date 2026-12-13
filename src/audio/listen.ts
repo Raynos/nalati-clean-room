@@ -5,8 +5,15 @@
 // entry's own node; tools/gate/listen.mjs presses it and reads the report.
 import { createAudio, audioDebug, SFX_IDS, LOOP_IDS, MUSIC_STATE_IDS, STINGER_IDS } from './audio.ts';
 import type { SfxId, LoopId, MusicState, StingerId } from './audio.ts';
+import { GAIT_TABLE, footfall } from '../actors/gait.ts';
+import { GAIT_HOOF, HOOF_SOUND, type Ground } from '../play/corner-sound.ts';
 
-type Kind = 'sfx' | 'loop' | 'music' | 'stinger';
+type Kind = 'sfx' | 'gait' | 'loop' | 'music' | 'stinger';
+
+/** Each gait on each ground the corner has (order 2.11): two strides of that gait's footfalls, as the game plays them. */
+const GAITS = ['walk', 'trot', 'canter', 'gallop'] as const;
+const GROUNDS: Ground[] = ['grass', 'gravel', 'road', 'water', 'wood'];
+const GAIT_IDS = GAITS.flatMap((g) => GROUNDS.map((ground) => `${g} on ${ground}`));
 
 interface Entry {
   kind: Kind;
@@ -42,6 +49,7 @@ export interface ListenReport {
 
 const KINDS: { kind: Kind; title: string; how: string; ids: readonly string[] }[] = [
   { kind: 'sfx', title: 'Sound effects', how: 'tap to play', ids: SFX_IDS },
+  { kind: 'gait', title: 'Hooves: each gait on each ground', how: 'tap to hear two strides', ids: GAIT_IDS },
   { kind: 'loop', title: 'Ambient loops', how: 'tap to start, tap again to stop', ids: LOOP_IDS },
   { kind: 'music', title: 'Music states', how: 'tap to start, tap again to stop', ids: MUSIC_STATE_IDS },
   { kind: 'stinger', title: 'Stingers', how: 'tap to play', ids: STINGER_IDS },
@@ -67,9 +75,29 @@ const entryOf = (kind: Kind, id: string) => entries.find((e) => e.kind === kind 
 
 // ------------------------------------------------------------ the page
 
+/**
+ * Two strides of a gait on a ground: each foot at its phase in the stride (7.1's table, the right lead), at the
+ * stride rate, each hoof shaped by the gait as the game shapes it (src/play/corner-sound.ts Hoofbeats).
+ */
+function stride(id: string): SfxId {
+  const [gait, , ground] = id.split(' ');
+  const g = GAITS.indexOf(gait as (typeof GAITS)[number]) + 1;
+  const row = GAIT_TABLE[g - 1];
+  const sound = HOOF_SOUND[ground as Ground];
+  const shape = GAIT_HOOF[g];
+  for (let k = 0; k < 2; k++) {
+    for (let f = 0; f < 4; f++) {
+      const at = (footfall(g, 1, 1, f) + k) / row.rate;
+      audio.play(sound, { delay: at, vol: shape.vol * (f >= 2 ? shape.hind : 1), pitch: shape.pitch });
+    }
+  }
+  return sound;
+}
+
 function play(kind: Kind, id: string): void {
   audio.unlock();
   if (kind === 'sfx') audio.play(id as SfxId);
+  else if (kind === 'gait') stride(id);
   else if (kind === 'stinger') audio.stinger(id as StingerId);
   else if (kind === 'loop') setLoop(id as LoopId, !loopsOn.has(id as LoopId));
   else setMusic(music === id ? 'none' : (id as MusicState));
@@ -275,6 +303,20 @@ async function checkAll(): Promise<ListenReport> {
       audio.play(id as SfxId);
       await until(() => voice !== null, 3000);
       done(await hear('sfx', id, voice, t0, 9000, 'no voice started'));
+    }
+
+    // each gait on each ground: the first hoof's own voice
+    for (const id of GAIT_IDS) {
+      status(`hooves ${id}`);
+      await until(() => dbg.voices() < 12, 10000);
+      const [, , ground] = id.split(' ');
+      want = HOOF_SOUND[ground as Ground];
+      voice = null;
+      const t0 = performance.now();
+      stride(id);
+      await until(() => voice !== null, 3000);
+      done(await hear('gait', id, voice, t0, 9000, 'no voice started'));
+      await sleep(400);
     }
     dbg.onVoice(null);
 
