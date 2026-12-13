@@ -1271,3 +1271,50 @@ line once written. Approaches are named here before their first try.
 - 2026-12-13 · 2.8 polish · The library walk keeps a third of its trunk
   pitch (a level back), and a source with no pastern gets the fetlock's
   swing fold from plate 574 (fore 1.0, hind 0.8 of the knee's or hock's).
+- 2026-12-13 · 2.10 · Round 3 of the look loop (commit d1b128f): Codex
+  counts 2 of 22 cleared (the fir in A1, the fork in C1) and lists 21.
+  Of round 2's approaches: T2 (the fir) and the fork cleared their
+  items; M1, B2, F2, S2, P2 and G2 are in and each moved its item to
+  partly. P2's seat blocks read as blocks at every size tried (three
+  tries: a collar, a block the post's width, a flat flush with its
+  face), so that approach is dropped for P3.
+- 2026-12-13 · 2.10 · A tree's limbs were wound to face inward (V1's
+  `limb`, the Wishing Elm's and now the poplars'): on a two-sided
+  material a face seen from behind has its normal turned, so a limb
+  took the light of its far side, and a poplar's fork was pale above a
+  ruled line where its bole was in shade. Found from round 3's new
+  item (a seam across C1's trunk); `limb` now winds outward, and the
+  elm's boughs are lit from the right side with it.
+- 2026-12-13 · 2.10 · Approaches named for round 3's list. Trunks
+  (K3): each side of a bole is a flat face of its own tone, so the
+  light turns down a trunk at an edge. Posts (P3): a hewn six-faced
+  tapered post with flat faces of differing tone and no joint
+  hardware; the rails run to its heart. The far range (R3): a gully
+  takes the dark value of its ground and a spur the light, in the
+  range's own fragment, so folds show with the sun on both sides.
+  Verge (V3): the earth beside a track shows in scoops (a noise moves
+  the edge between 0.47 and 0.58 of the track mask) and not as a
+  strip. Seed heads (G3): the stalk leans over at its top and the head
+  is one blunt shape, full on the side it hangs to. Boughs (T3): a
+  dark heart inside each poplar lobe; a first try at three quarters of
+  the lobe's size read as stacked balls and is at 0.56. Stones (S3):
+  the bar's stones stand a tenth of their size proud and tilted, the
+  first of them 0.3 m. The fall (F3): the ribbon is eased upward only,
+  so its lip keeps its height.
+- 2026-12-13 · 2.10 · Round 4 of the look loop: Codex counts 2 of 21
+  cleared (the gravel tongues and flecks in B1, the long runs in C1)
+  and lists 21, two new. Rounds 2, 3 and 4 each cleared something, so
+  the loop's clock has not started. P3 moved the posts to partly
+  ("rails meet the posts cleanly; posts are square prisms"); K3 moved
+  the trunk's seam to partly ("ruler-even").
+- 2026-12-13 · 2.10 · The quiet variant, corrected. The line of this
+  order that named the grass was written before the replay was seen.
+  On the job's seed 2 the ewe leaves the flock across a bar of
+  shingle with no grass under her, so the layer held down for the
+  comparison is the bar's stones: `?stones=quiet` draws no stone in
+  the gravel and lays no second dab over it (its two values, wet band
+  and waterline stay). The replay's pictures are shot with the HUD
+  hidden, since the HUD badges a stray. `?grass=quiet` is still in
+  the build, unused by the comparison; it goes with the other when
+  the lead's reviewers have answered. The pair is filed blind in
+  `docs/look/gates/2.10-quiet/`; the key is outside the repository.
