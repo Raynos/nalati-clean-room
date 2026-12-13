@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { G, GLSL_COMMON, GLSL_GROUND, GLSL_LIGHT, GLSL_SHADOW, globalUniforms } from '../gfx/globals.ts';
 import { HAND, handGrass } from '../gfx/hand.ts';
-import { HAND_TERRAIN_VERT, handTerrainFrag } from './ground-paint.ts';
+import { HAND_TERRAIN_VERT, groundMaps, handTerrainFrag, makeRoadTexture, makeSoilTexture } from './ground-paint.ts';
 import { handBackFrag } from './ranges.ts';
 import { CELL, GRID_MIN, GRID_N, type Zone, baseHeight, farForest, farGully, newSurface } from './layout.ts';
 
@@ -69,7 +69,20 @@ export function* bakeMaps(zone: Zone): Generator<number> {
   G.uMask2.value = mk(d2);
   maskData.d2 = d2;
   G.uMask3.value = mk(d3);
+  // the ground pass's maps: the earth's painted detail and the roads' lines (src/world/ground-paint.ts)
+  groundMaps.soil = makeSoilTexture(256);
   yield 1;
+  const roads = makeRoadTexture(
+    (x, z) => zone.roadDistAt(x, z),
+    (x, z) => zone.waterDepthAt(x, z),
+  );
+  for (let r = roads.next(); ; r = roads.next()) {
+    if (r.done) {
+      groundMaps.road = r.value;
+      break;
+    }
+    yield 1;
+  }
 }
 
 const TERRAIN_VERT = /* glsl */ `
@@ -336,6 +349,8 @@ export function buildTerrain(zone: Zone, grassRange: number): TerrainBuild {
       uGrassRange: { value: handGrass()?.range ?? grassRange },
       uHoleA: { value: new THREE.Vector4(9999, 9999, 0, 0) },
       uHoleB: { value: new THREE.Vector4(9999, 9999, 0, 0) },
+      uSoilTex: { value: groundMaps.soil },
+      uRoadTex: { value: groundMaps.road },
     },
     vertexShader: HAND ? HAND_TERRAIN_VERT : TERRAIN_VERT,
     fragmentShader: HAND ? handTerrainFrag(GLSL_COMMON, GLSL_SHADOW, GLSL_LIGHT, GLSL_GROUND) : TERRAIN_FRAG,

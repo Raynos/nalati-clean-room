@@ -4,13 +4,260 @@
 
 import * as THREE from 'three';
 import { PRESS_GLSL, RIVER_Z } from '../gfx/hand.ts';
-import { FORD, WATER_Y } from './layout.ts';
+import { CELL, FORD, GRID_MIN, GRID_N, LAKE, ROADS, STREAM, TARN, WATER_Y } from './layout.ts';
 
 function stoneHash(x: number, y: number, seed: number): number {
   let h = (x * 374761393 + y * 668265263 + seed * 1274126177) | 0;
   h = Math.imul(h ^ (h >>> 13), 1274126177);
   h ^= h >>> 16;
   return (h >>> 0) / 4294967296;
+}
+
+// ---------------------------------------------------------------- the ground pass's maps (REMASTER-ZONE item 4)
+
+/** The bare ground's painted detail and the roads' lines, made at load (bakeGroundMaps). */
+export const groundMaps: { soil: THREE.DataTexture | null; road: THREE.DataTexture | null } = { soil: null, road: null };
+
+/** Metres a side of the soil tile, as the ground reads it at its finest; it is read again at SOIL_MID. */
+export const SOIL_TILE = 4.5;
+export const SOIL_MID = 23.0;
+/** The road map's reach: distances past this many metres from a road's line read as this far. */
+export const ROAD_REACH = 12;
+const ROAD_N = 1024;
+/** How far from the water its wet edge reaches, in metres (the road map's b). */
+export const WATER_REACH = 8;
+/** Half the stream's ribbon (src/world/water.ts). */
+const STREAM_HALF = 1.5;
+
+/** Periodic value noise on a lattice of `p` cells to the tile, warped smooth. */
+function tileNoise(u: number, v: number, p: number, seed: number): number {
+  const x = u * p;
+  const y = v * p;
+  const xi = Math.floor(x);
+  const yi = Math.floor(y);
+  const fx = x - xi;
+  const fy = y - yi;
+  const sx = fx * fx * (3 - 2 * fx);
+  const sy = fy * fy * (3 - 2 * fy);
+  const h = (i: number, j: number): number => stoneHash(((i % p) + p) % p, ((j % p) + p) % p, seed);
+  const a = h(xi, yi);
+  const b = h(xi + 1, yi);
+  const c = h(xi, yi + 1);
+  const d = h(xi + 1, yi + 1);
+  return a + (b - a) * sx + (c - a) * sy + (a - b - c + d) * sx * sy;
+}
+
+function tileFbm(u: number, v: number, p: number, oct: number, seed: number): number {
+  let s = 0;
+  let w = 0.5;
+  let t = 0;
+  for (let o = 0; o < oct; o++) {
+    s += tileNoise(u, v, p << o, seed + o * 17) * w;
+    t += w;
+    w *= 0.5;
+  }
+  return s / t;
+}
+
+/**
+ * The bare ground's painted detail, one tile (SOIL_TILE metres at its finest read). r: the mottle, a hue's place
+ * between the earth's colours, warped so it has no grain; g: height, small stones and lumps of earth standing out of
+ * it, and dried cracks sunk in it (the ground's normal is read from it); b: the nearest stone's own number, reaching
+ * a little past its rim so a filtered read there keeps it; a: how far into a stone (0 off it, 1 at its crown). A painter's ground: hue varies inside one material, in strokes, not only its value.
+ */
+export function makeSoilTexture(size = 256): THREE.DataTexture {
+  const d = new Uint8Array(size * size * 4);
+  const SN = 22; // stone cells a side
+  const CN = 7; // crack cells a side
+  for (let j = 0; j < size; j++)
+    for (let i = 0; i < size; i++) {
+      const u = (i + 0.5) / size;
+      const v = (j + 0.5) / size;
+      // the mottle: two warped octaves, in strokes longer one way than the other
+      const wu = u + (tileFbm(u, v, 4, 3, 11) - 0.5) * 0.22;
+      const wv = v + (tileFbm(u, v, 4, 3, 23) - 0.5) * 0.22;
+      const mottle = tileFbm(wu, wv, 3, 4, 31) * 0.7 + tileFbm(wu * 2 - wv * 0.4, wv, 8, 2, 37) * 0.3;
+      // lumps of earth
+      const lump = tileFbm(u, v, 16, 3, 41);
+      // stones: cells with a stone in 35% of them, round crowns, each its own size
+      let f1 = 9;
+      let f2 = 9;
+      let sid = 0;
+      let sr = 0;
+      const px = u * SN;
+      const py = v * SN;
+      const xi = Math.floor(px);
+      const yi = Math.floor(py);
+      for (let b = -1; b <= 1; b++)
+        for (let a = -1; a <= 1; a++) {
+          const gx = (((xi + a) % SN) + SN) % SN;
+          const gy = (((yi + b) % SN) + SN) % SN;
+          if (stoneHash(gx, gy, 53) > 0.26) continue;
+          const cx = xi + a + 0.2 + 0.6 * stoneHash(gx, gy, 59);
+          const cy = yi + b + 0.2 + 0.6 * stoneHash(gx, gy, 61);
+          const ang = stoneHash(gx, gy, 67) * Math.PI;
+          const ca = Math.cos(ang);
+          const sa = Math.sin(ang);
+          const dx = px - cx;
+          const dy = py - cy;
+          const r = 0.16 + 0.3 * stoneHash(gx, gy, 71) ** 2;
+          const dd = Math.hypot((dx * ca + dy * sa) * 0.8, (dy * ca - dx * sa) * 1.25) / r;
+          if (dd < f1) {
+            f2 = f1;
+            f1 = dd;
+            sid = 0.15 + 0.85 * stoneHash(gx, gy, 73);
+            sr = r;
+          } else if (dd < f2) f2 = dd;
+        }
+      const stone = f1 < 1 ? 1 - f1 * f1 : 0;
+      // (the stone's number reaches past its rim, so a filtered read at the rim is still that stone's)
+      const idOut = f1 < 1.8 ? sid : 0;
+      // cracks: the edges of large cells, wandering
+      const qx = (u + (tileFbm(u, v, 6, 2, 79) - 0.5) * 0.06) * CN;
+      const qy = (v + (tileFbm(u, v, 6, 2, 83) - 0.5) * 0.06) * CN;
+      const cxi = Math.floor(qx);
+      const cyi = Math.floor(qy);
+      let c1 = 9;
+      let c2 = 9;
+      for (let b = -1; b <= 1; b++)
+        for (let a = -1; a <= 1; a++) {
+          const gx = (((cxi + a) % CN) + CN) % CN;
+          const gy = (((cyi + b) % CN) + CN) % CN;
+          const ex = cxi + a + stoneHash(gx, gy, 89) - qx;
+          const ey = cyi + b + stoneHash(gx, gy, 97) - qy;
+          const dd = Math.hypot(ex, ey);
+          if (dd < c1) {
+            c2 = c1;
+            c1 = dd;
+          } else if (dd < c2) c2 = dd;
+        }
+      const crack = Math.max(0, 1 - (c2 - c1) / 0.07);
+      const h = Math.min(1, lump * 0.35 + (stone > 0 ? 0.3 + Math.sqrt(stone) * sr * 1.4 : 0) - crack * 0.1 + 0.1);
+      const o = (j * size + i) * 4;
+      d[o] = mottle * 255;
+      d[o + 1] = Math.max(0, h) * 255;
+      d[o + 2] = idOut * 255;
+      d[o + 3] = Math.sqrt(stone) * 255;
+    }
+  const t = new THREE.DataTexture(d, size, size, THREE.RGBAFormat, THREE.UnsignedByteType);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.magFilter = THREE.LinearFilter;
+  t.minFilter = THREE.LinearMipmapLinearFilter;
+  t.generateMipmaps = true;
+  t.anisotropy = 8;
+  t.needsUpdate = true;
+  return t;
+}
+
+/**
+ * The roads' lines over the zone (the bible 4.4: a path is a distance to an authored line, never a noise contour).
+ * r: metres to the nearest road's line (a cart road: two wheel ruts and a grass crown), g: to the nearest trail's
+ * (one trodden line), both over ROAD_REACH; b: metres to the water's edge (open water, the lake, the tarn, the stream)
+ * over WATER_REACH, 0 in the water. roadDistAt: the zone's coarse distance to any line; waterDepthAt: the zone's own
+ * (src/world/layout.ts). Yields so a loading bar can move.
+ */
+export function* makeRoadTexture(
+  roadDistAt: (x: number, z: number) => number,
+  waterDepthAt: (x: number, z: number) => number,
+): Generator<number, THREE.DataTexture> {
+  const n = ROAD_N;
+  const d = new Uint8Array(n * n * 4);
+  const ext = (GRID_N - 1) * CELL;
+  const q = { d: 0, s: 0 };
+  // b: how far to the water's edge (WATER_REACH m and beyond is 1): the river, the lake, the tarn and the stream.
+  // Open water is marked first, then a chamfer distance runs over it twice (forward and back)
+  const texel = ext / n;
+  const wd = new Float32Array(n * n).fill(WATER_REACH);
+  for (let j = 0; j < n; j++) {
+    const z = GRID_MIN + ((j + 0.5) / n) * ext;
+    for (let i = 0; i < n; i++) {
+      const x = GRID_MIN + ((i + 0.5) / n) * ext;
+      // (only where some water can be: the river's band, round the lake and the tarn, the stream's line)
+      const may = (z > RIVER_Z[0] && z < RIVER_Z[1]) || Math.hypot(x - LAKE.x, z - LAKE.z) < LAKE.r + 12 || Math.hypot(x - TARN.x, z - TARN.z) < TARN.r + 2;
+      if (may && waterDepthAt(x, z) > 0) wd[j * n + i] = 0;
+    }
+    if ((j & 127) === 127) yield j / n;
+  }
+  // the stream: its ribbon laid along its line, a texel at a time (it stops where it meets the river)
+  const r = Math.ceil(STREAM_HALF / texel);
+  for (let k = 1; k < STREAM.length; k++) {
+    const p0 = STREAM[k - 1];
+    const p1 = STREAM[k];
+    if (p0.z >= 150) break;
+    const steps = Math.ceil(Math.hypot(p1.x - p0.x, p1.z - p0.z) / (texel * 0.5));
+    for (let t = 0; t <= steps; t++) {
+      const x = p0.x + ((p1.x - p0.x) * t) / steps;
+      const z = p0.z + ((p1.z - p0.z) * t) / steps;
+      const ci = Math.round((x - GRID_MIN) / texel - 0.5);
+      const cj = Math.round((z - GRID_MIN) / texel - 0.5);
+      for (let b = -r; b <= r; b++)
+        for (let a = -r; a <= r; a++) {
+          const i = ci + a;
+          const j = cj + b;
+          if (i < 0 || j < 0 || i >= n || j >= n) continue;
+          const dx = GRID_MIN + (i + 0.5) * texel - x;
+          const dz = GRID_MIN + (j + 0.5) * texel - z;
+          if (dx * dx + dz * dz < STREAM_HALF * STREAM_HALF) wd[j * n + i] = 0;
+        }
+    }
+  }
+  const dg = texel * Math.SQRT2;
+  for (let j = 0; j < n; j++)
+    for (let i = 0; i < n; i++) {
+      const k = j * n + i;
+      let v = wd[k];
+      if (i > 0) v = Math.min(v, wd[k - 1] + texel);
+      if (j > 0) {
+        v = Math.min(v, wd[k - n] + texel);
+        if (i > 0) v = Math.min(v, wd[k - n - 1] + dg);
+        if (i < n - 1) v = Math.min(v, wd[k - n + 1] + dg);
+      }
+      wd[k] = v;
+    }
+  for (let j = n - 1; j >= 0; j--)
+    for (let i = n - 1; i >= 0; i--) {
+      const k = j * n + i;
+      let v = wd[k];
+      if (i < n - 1) v = Math.min(v, wd[k + 1] + texel);
+      if (j < n - 1) {
+        v = Math.min(v, wd[k + n] + texel);
+        if (i < n - 1) v = Math.min(v, wd[k + n + 1] + dg);
+        if (i > 0) v = Math.min(v, wd[k + n - 1] + dg);
+      }
+      wd[k] = v;
+    }
+  yield 1;
+  for (let j = 0; j < n; j++) {
+    const z = GRID_MIN + ((j + 0.5) / n) * ext;
+    for (let i = 0; i < n; i++) {
+      const x = GRID_MIN + ((i + 0.5) / n) * ext;
+      let road = ROAD_REACH;
+      let trail = ROAD_REACH;
+      // (the zone's own coarse distance first: most of the zone is far from every line)
+      if (roadDistAt(x, z) < ROAD_REACH + 3) for (const r of ROADS) {
+        r.field.query(x, z, q);
+        if (q.d >= ROAD_REACH) continue;
+        // (a bridge carries the road: the ground under it is the river's)
+        const si = Math.floor(q.s);
+        if (r.bridges.some(([p0, p1]) => si >= p0 && si < p1)) continue;
+        if (r.kind === 'road') road = Math.min(road, q.d);
+        else trail = Math.min(trail, q.d);
+      }
+      const o = (j * n + i) * 4;
+      d[o] = (road / ROAD_REACH) * 255;
+      d[o + 1] = (trail / ROAD_REACH) * 255;
+      d[o + 2] = (Math.min(wd[j * n + i], WATER_REACH) / WATER_REACH) * 255;
+      d[o + 3] = 255;
+    }
+    if ((j & 63) === 63) yield j / n;
+  }
+  const t = new THREE.DataTexture(d, n, n, THREE.RGBAFormat, THREE.UnsignedByteType);
+  t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping;
+  t.magFilter = THREE.LinearFilter;
+  t.minFilter = THREE.LinearMipmapLinearFilter;
+  t.generateMipmaps = true;
+  t.needsUpdate = true;
+  return t;
 }
 
 /** Stones to a side of the stone tile (makeStoneTexture). */
@@ -113,7 +360,25 @@ void hStones(vec2 xz, float tile, vec2 off, float few, float grit, float gravW, 
 #define WATER_LEVEL ${WATER_Y.toFixed(2)}
 #define RIVER_Z0 ${RIVER_Z[0].toFixed(1)}
 #define RIVER_Z1 ${RIVER_Z[1].toFixed(1)}
-vec3 handGround(vec2 xz, float y, vec3 N, float dist, float rnd, out float wrap, out float ao, out float grassK) {
+#define SOIL_TILE ${SOIL_TILE.toFixed(2)}
+#define SOIL_MID ${SOIL_MID.toFixed(2)}
+#define ROAD_REACH ${ROAD_REACH.toFixed(1)}
+#define WATER_REACH ${WATER_REACH.toFixed(1)}
+uniform sampler2D uSoilTex;
+uniform sampler2D uRoadTex;
+// Painted earth: three of its colours chosen by the mottle (a hue's place, not only a value) and a warm stain in
+// strokes over them. Base colours dark and quiet: the light brings the colour (the reference set's notes).
+vec3 earthCol(float m, float m2, vec3 dark, vec3 mid, vec3 warm) {
+  vec3 c = mix(dark, mid, smoothstep(0.22, 0.68, m));
+  return mix(c, warm, smoothstep(0.55, 0.85, m2) * 0.55);
+}
+// A stone lying on earth: grey-brown, each its own tone, one in six ochre, one in eight dark.
+vec3 stoneCol(float id) {
+  vec3 c = mix(hex(112., 106., 98.), hex(164., 156., 142.), fract(id * 3.71));
+  c = mix(c, hex(150., 118., 82.), step(0.83, fract(id * 7.13)) * 0.7);
+  return mix(c, hex(94., 90., 84.), step(0.88, fract(id * 5.29)));
+}
+vec3 handGround(vec2 xz, float y, vec3 N, float dist, float rnd, out float wrap, out float ao, out float grassK, out vec3 Nd, out float wet) {
   // a seam between two grounds wanders a stroke wide: each dab reads the maps a little to its own side
   vec2 uv = worldUv(xz + (hDab.rg - 0.5) * hDabW * 1.1);
   float ml = max(log2(hW / 1.5), 0.0);
@@ -123,15 +388,30 @@ vec3 handGround(vec2 xz, float y, vec3 N, float dist, float rnd, out float wrap,
   // swaths of 5 to 15 m share a hue: the blotch without its two finest octaves
   float nBlotch = textureLod(uNoiseTex, xz * 0.013, max(log2(hW * 0.013 * 256.0), 1.5)).r;
   float e = hN(xz, 0.06).g - 0.5 + (rnd - 0.5) * 0.25;
+  // the earth's painted detail, read fine and mid (makeSoilTexture); the mips take the fine read to its mean far off
+  vec2 uF = xz / SOIL_TILE;
+  vec4 sF = texture2D(uSoilTex, uF);
+  vec4 sM = texture2D(uSoilTex, xz / SOIL_MID + 0.37);
+  float mot = sF.r * 0.45 + sM.r * 0.55;
+  float nearD = 1.0 - smoothstep(22.0, 70.0, dist);
+  // the tile's slope here (its height spans about 6 cm; a texel is SOIL_TILE / 256 m)
+  float hpx = 1.0 / 256.0;
+  vec2 grad = vec2(texture2D(uSoilTex, uF + vec2(hpx, 0.0)).g - sF.g, texture2D(uSoilTex, uF + vec2(0.0, hpx)).g - sF.g) * (0.06 / (SOIL_TILE * hpx));
+  // a stone's side toward the sun is lit and its far side in shade, painted into its colour (the light the ground
+  // has today turns in one step, and a fine normal under it draws black rims)
+  float sunSide = clamp(dot(-grad, normalize(uSunDir.xz + vec2(1e-4))) * 1.6, -1.0, 1.0);
   // the biomes meet at edges, not in washes
   vec4 q2 = vec4(HQ(0.5, m2.r + e * 0.3), m2.g, 0.6 * HQ(0.3, m2.b + e * 0.2), HQ(0.5, m2.a + e * 0.3));
   vec4 q3 = vec4(HQ(0.5, m3.r + e * 0.3), HQ(0.55, m3.g + e * 0.1), HQ(0.5, m3.b + e * 0.3), HQ(0.5, m3.a + e * 0.3));
   // two greens a swath
   vec3 grass = grassColor(xz, q2, q3, mix(0.22, 0.78, HQ(0.5, nBlotch + (rnd - 0.5) * 0.1)));
   float far = smoothstep(uGrassRange * 0.6, uGrassRange, dist);
-  // under the blades the hollow; past them the canopy itself. Where the grass was trodden it lies flat and shows
-  // its side to the sky: a road of the lit value behind a flock
-  vec3 col = grass * mix(vec3(0.42, 0.56, 0.6), vec3(1.0), max(far, pressAt(xz).z * 0.8));
+  float pressK = pressAt(xz).z;
+  // under the blades the hollow, and the dark loam between their roots, so the grass sits in the ground; past them
+  // the canopy itself. Where the grass was trodden it lies flat and shows its side to the sky
+  vec3 loam = earthCol(mot, sM.g, hex(46., 38., 29.), hex(70., 56., 40.), hex(88., 66., 42.));
+  vec3 col = grass * mix(vec3(0.42, 0.56, 0.6), vec3(1.0), max(far, pressK * 0.8));
+  col = mix(col, loam, 0.2 * (1.0 - far) * (1.0 - pressK) * smoothstep(0.2, 0.8, sF.r + (sM.g - 0.5) * 0.4));
   // flowers in drifts: flat patches
   float fl = HQ(0.56, m2.g * 0.62 + hN(xz, 0.05).g * 0.5) * step(0.08, m2.g);
   vec3 flCol = mix(hex(250., 208., 62.), hex(168., 104., 214.), step(0.5, m3.g));
@@ -140,29 +420,49 @@ vec3 handGround(vec2 xz, float y, vec3 N, float dist, float rnd, out float wrap,
   float bankTurf = (xz.y > RIVER_Z0 && xz.y < RIVER_Z1 ? 1.0 - smoothstep(5.0, 8.0, y - (WATER_LEVEL)) : 0.0) * HQ(0.36, length(N.xz) / max(N.y, 0.2));
   col = mix(col, flCol, fl * 0.55 * far * (1.0 - bankTurf));
   grassK = q3.a;
-  // trodden earth: a dark and a pale, and the worn middle of a track
-  // (beside a track the earth shows in scoops between the fans of the verge, not as a strip along it)
+
+  // ---- trodden earth: the roads' own lines (makeRoadTexture). A cart road is two wheel ruts of packed earth with a
+  // crown of short grass between them and loose dust and stones to its sides; a trail is one trodden line; a camp
+  // or a fold is earth trodden all over
   float dirtW = HQ(mix(0.58, 0.47, HQ(0.56, hN(xz + 17.3, 0.13).b)), m1.r + e * 0.45);
-  // the drove way to the ford is bare earth down its trodden middle, along a line that wanders (the grass stands
-  // off it: HAND_GRASS_SHOW)
+  // the drove way to the ford is bare earth down its trodden middle, along a line that wanders
+  float drove = 0.0;
   {
-    // (it is never a strip: it swells into scoops and narrows to a thread, and its sides are laid dab by dab)
-    // (its noise is read only near its line; the cut itself is made outside the branch, where a derivative is sound)
     float dv = -1.0;
     if (xz.y > ${FORD.south.toFixed(1)} && xz.y < 216.0 && abs(xz.x - (${(FORD.x - 0.45).toFixed(2)})) < 3.2) {
       float dD = abs(xz.x - (${(FORD.x - 0.45).toFixed(2)}) + (textureLod(uNoiseTex, xz * 0.031 + 0.4, 2.0).r - 0.5) * 2.2) - mix(0.12, 0.62, smoothstep(0.34, 0.66, textureLod(uNoiseTex, vec2(xz.y * 0.023, 0.37), 3.0).g)) * smoothstep(216.0, 208.0, xz.y);
       dv = -dD - 0.03 + (hDab.g - 0.5) * 0.3 + e * 0.3;
     }
-    dirtW = max(dirtW, HQ(0.0, dv));
+    drove = HQ(0.0, dv);
+    dirtW = max(dirtW, drove);
   }
-  float worn = HQ(0.66, m1.r + e * 0.2);
-  vec3 dirt = mix(hex(138., 106., 76.), hex(176., 146., 108.), HQ(0.5, hN(xz, 0.03).g + (rnd - 0.5) * 0.06));
-  dirt = mix(dirt, hex(198., 172., 134.), worn * 0.6);
+  vec3 rdw = texture2D(uRoadTex, worldUv(xz)).rgb;
+  vec2 rd = rdw.rg * ROAD_REACH;
+  float wDist = rdw.b * WATER_REACH;
+  float rag = (sM.r - 0.5) * 0.9 + (sF.g - 0.5) * 0.5;
+  float rut = (1.0 - smoothstep(0.15, 0.34, abs(rd.r - 0.95 + rag * 0.12))) * (1.0 - smoothstep(2.6, 3.4, rd.r));
+  float crown = 1.0 - smoothstep(0.34, 0.62, rd.r + rag * 0.25);
+  float tread = max(1.0 - smoothstep(0.3, 0.85, rd.g + rag * 0.3), drove);
+  // a camp or a fold, away from any road's line, is trodden all over
+  float padK = smoothstep(2.6, 4.0, rd.r) * smoothstep(1.2, 2.0, rd.g) * (1.0 - drove);
+  float packed = max(max(rut, tread), padK * 0.75) * dirtW;
+  // the dry dust between and beside the tracks, ochre and umber by turns
+  vec3 dust = earthCol(mot, sF.r, hex(96., 78., 58.), hex(132., 108., 80.), hex(150., 116., 78.));
+  // the packed track: darker, smoother, damp at the bottom of the rut
+  vec3 track = earthCol(mot, sM.g, hex(74., 60., 46.), hex(102., 84., 62.), hex(112., 88., 60.));
+  vec3 dirt = mix(dust, track, packed);
+  // the crown: short grass and earth in patches
+  float crownGrass = crown * smoothstep(0.32, 0.6, sF.r + (sM.r - 0.5) * 0.5) * (1.0 - tread);
+  dirt = mix(dirt, mix(hex(82., 96., 46.), hex(108., 116., 58.), sM.g), crownGrass * 0.85);
+  // stones on the loose earth, fewer in the packed track, none in the crown's grass; dried cracks in the packed track
+  // (a stone fades into the earth's colour from 8 m, before the stones read as an even dotting)
+  float stoneK = smoothstep(0.08, 0.3, sF.a) * (1.0 - packed * 0.85) * (1.0 - crownGrass) * (1.0 - smoothstep(8.0, 30.0, dist));
+  dirt = mix(dirt, stoneCol(sF.b) * (1.0 + sunSide * 0.22), stoneK);
+  // the earth beside a stone, on its far side from the sun, is in its shadow
+  dirt *= 1.0 - max(-sunSide, 0.0) * 0.25 * (1.0 - stoneK) * step(0.01, sF.b) * nearD;
   col = mix(col, dirt, dirtW);
   // the river's cut bank: where the meadow turns down to the bars, the face is a patch of its own, the grass's
-  // dark value with the earth showing where it is steepest, so the brow and the foot can be told from it
-  // (the swath of the brow rolls down the face in one piece and the earth shows only where the face is steepest;
-  // the bar's gravel stops at the face's foot, so the bank ends on a shelf and is not bitten into from below)
+  // dark value with the earth showing where it is steepest
   vec4 nGrav = hN(xz, 0.045);
   float bank = 0.0;
   float bankReach = 0.0;
@@ -171,27 +471,19 @@ vec3 handGround(vec2 xz, float y, vec3 N, float dist, float rnd, out float wrap,
     float tanS = length(N.xz) / max(N.y, 0.2);
     float reach = xz.y > RIVER_Z0 && xz.y < RIVER_Z1 ? 1.0 - smoothstep(5.0, 8.0, y - (WATER_LEVEL)) : 0.0;
     float face = HQ(0.36, tanS + (hDab.g - 0.5) * 0.14) * reach * (1.0 - dirtW);
-    col = mix(col, mix(col * vec3(0.86, 0.9, 0.88), hex(128., 104., 78.), HQ(1.5, tanS + (hDab.r - 0.5) * 0.16)), face);
+    col = mix(col, mix(col * vec3(0.86, 0.9, 0.88), track, HQ(1.5, tanS + (hDab.r - 0.5) * 0.16)), face);
     bankFace = face;
-    // (a bar's own flank is under 0.8 m: it keeps its gravel)
-    // (the gravel's top edge on the face wanders in long waves, so the swath's ends come down to it at different
-    // heights and its hem is not level)
     bank = face * HQ(1.15, y - (WATER_LEVEL) + (hDab.g - 0.5) * 0.24 - (nGrav.r - 0.5) * 1.7);
     bankReach = reach * HQ(1.15, y - (WATER_LEVEL));
   }
-  // river stones: patches in two values, a few damp drifts; a patch ends dab by dab, never along a ruled curve
-  // (and above a bar's height the shelf's own top edge wanders in long waves, so the turf comes down to the
-  // gravel at different heights and its hem is not level)
+  // river stones: patches in two values, a few damp drifts
   float hemK = (xz.y > RIVER_Z0 && xz.y < RIVER_Z1 ? 1.0 : 0.0) * smoothstep(0.6, 1.4, y - (WATER_LEVEL));
   float gravW = HQ(0.45 + hemK * (nGrav.r - 0.5) * 0.6, m1.g + e * 0.35) * (1.0 - bank);
-  vec3 grav = mix(hex(176., 172., 166.), hex(214., 208., 196.), HQ(0.5, nGrav.g + (rnd - 0.5) * 0.3));
-  grav = mix(grav, hex(128., 126., 132.), HQ(0.7, hN(xz, 0.21).g + (hDab.g - 0.5) * 0.22) * 0.55);
-  // near the lens they are stones (HAND.md: stones to 8 m, then patches): pebbles in their grit, a few cobbles
-  // among them that go on being stones a little farther, and here and there one the size of a saddle
+  vec3 grav = mix(hex(150., 146., 140.), hex(190., 184., 172.), HQ(0.5, nGrav.g + (rnd - 0.5) * 0.3));
+  grav = mix(grav, hex(110., 108., 112.), HQ(0.7, hN(xz, 0.21).g + (hDab.g - 0.5) * 0.22) * 0.55);
   {
     vec2 sun2 = normalize(uSunDir.xz + vec2(1e-4));
     vec2 ls = vec2(0.0);
-    // (under the river the bar is one value: a stone is drawn where it is dry or wet, not where it is sunk)
     float dryW = gravW * (xz.y > RIVER_Z0 && xz.y < RIVER_Z1 ? HQ(0.0, y - (WATER_LEVEL) + 0.03) : 1.0);
     hStones(xz, 1.25, vec2(0.0), 0.0, 0.09, dryW, sun2, grav, ls);
     hStones(xz, 3.4, vec2(0.37, 0.61), 0.84, 0.0, dryW, sun2, grav, ls);
@@ -199,47 +491,70 @@ vec3 handGround(vec2 xz, float y, vec3 N, float dist, float rnd, out float wrap,
     grav *= 1.0 + ls.x * 0.08 - ls.y * 0.28;
   }
   col = mix(col, grav, gravW);
-  // rock: beds, each one tone
-  // (the cut bank is earth where it is steep, never rock: the bank block above)
+
+  // ---- rock and scree. The rock's own form is pass 5's meshes; here the ground where rock shows through, grey-brown
+  // with ochre stains and lichen on the tops, and at the foot of a face the scree: a fan of loose grey stones
   float rockW = max(HQ(0.5, m1.b + e * 0.4) * (1.0 - bankFace), HQ(0.0, 0.52 - N.y + e * 0.14) * (1.0 - bankReach));
-  float bed = floor(y * 0.8 + nBlotch * 2.6);
-  // (far off, where the beds are not drawn, a face takes its tone from the way it turns: a spur's face is two
-  // slopes either side of its fold, a tone apart)
-  float tone = mix(mix(0.17, 0.5, HQ(0.0, N.x + (nBlotch - 0.5) * 0.3)), fract(sin(bed * 12.9898) * 43758.5453), step(hW, 0.6));
-  // (a bed differs from the bed beside it by less than the rock differs from the grass)
-  vec3 rock = mix(hex(92., 92., 112.), hex(152., 148., 148.), 0.22 + floor(tone * 2.999) * 0.28);
+  // (no painted beds: level bands read as contour lines round the hill, and the strata are pass 5's meshes)
+  vec3 rock = earthCol(sM.r, mix(sM.g, sF.r, nearD), hex(78., 74., 70.), hex(122., 116., 106.), hex(138., 112., 80.));
+  // lichen grey-green where the rock faces the sky, dark water streaks where it hangs
+  rock = mix(rock, hex(106., 112., 84.), smoothstep(0.6, 0.85, N.y + (sM.g - 0.5) * 0.4) * 0.6);
+  rock *= 1.0 - smoothstep(0.62, 0.86, texture2D(uSoilTex, vec2(dot(xz, vec2(0.11, 0.07)), y * 0.035)).r) * 0.25 * (1.0 - N.y);
+  // (scree lies below rock: it needs the rock mask's reach, and a steep slope only widens the fan)
+  float screeW = HQ(0.0, m1.b * 2.4 + max(0.86 - N.y, 0.0) * 0.8 * step(0.04, m1.b) - 0.42 + e * 0.3) * (1.0 - rockW) * (1.0 - bankReach) * (1.0 - dirtW);
+  vec4 sS = texture2D(uSoilTex, xz / (SOIL_TILE * 0.55) + 0.21);
+  vec3 scree = earthCol(sM.r, sF.r, hex(84., 80., 76.), hex(116., 112., 104.), hex(128., 112., 92.));
+  // (past the near ground the stones are the scree's own mottle: a stone far off is under a pixel)
+  float sA = smoothstep(0.08, 0.3, sF.a);
+  float sB = smoothstep(0.08, 0.3, sS.a);
+  scree = mix(scree, stoneCol(sB > sA ? sS.b : sF.b) * 0.92 * (1.0 + sunSide * 0.2), max(sA, sB) * nearD);
+  col = mix(col, scree, screeW * 0.9);
   col = mix(col, rock, rockW);
   float snowW = HQ(0.47, m1.a + e * 0.3) * HQ(0.52, N.y);
-  col = mix(col, hex(244., 247., 255.), snowW);
-  float bare = max(dirtW, max(gravW, rockW)) * (1.0 - snowW);
+  col = mix(col, hex(236., 240., 248.), snowW);
+  float bare = max(max(dirtW, screeW), max(gravW, rockW)) * (1.0 - snowW);
   {
-    // laid in strokes: each dab is the mass's dark, its middle or its light, and never far from it. Bare ground
-    // carries more of it than grass, which has its blades; snow carries none
+    // the grass is laid in strokes: each dab is the mass's dark, its middle or its light
     float tone = step(0.7, hDab.r) - step(hDab.r, 0.26);
-    col *= 1.0 + tone * mix(0.055, 0.085, bare) * (1.0 - 0.5 * dirtW) * (1.0 - snowW);
-    // trodden earth is laid in a few broad sweeps, four strokes wide, that its small dabs sit inside: a road is
-    // one plane, not a pavement of patches
-    vec4 sweepD = hDabAt(xz + vec2(13.1, 7.7), H_COMB, hDabW * 4.0);
-    col *= 1.0 + (step(0.62, sweepD.r) - step(sweepD.r, 0.3)) * 0.06 * dirtW * (1.0 - snowW);
-    // a second, rounder dab laid over the first, so no dab's whole outline is ever seen; on the river's stones it
-    // is the stones themselves, a few of them dark and damp
-    float peb = hDab.a;
-    col *= 1.0 + (step(0.6, peb) - step(peb, 0.24)) * mix(0.03, 0.05, bare) * (1.0 - snowW);
-    col *= 1.0 - step(peb, 0.1) * 0.12 * gravW * (1.0 - snowW);
+    col *= 1.0 + tone * 0.055 * (1.0 - bare) * (1.0 - snowW);
   }
-  col *= 1.0 - uWeather.x * 0.3 * bare;
+
+  // ---- the surface's relief, from the soil tile's height (a normal for a light that shades by it)
+  Nd = normalize(N + vec3(-grad.x, 0.0, -grad.y) * nearD * mix(0.35, 1.0, bare) * (1.0 - snowW));
+
+  // ---- wet: the wet meadow, rain on bare ground, puddles in the ruts, and the river's band. Wet earth is darker
+  // and holds its hue, and turns glossy (the gloss is for the light; the colour carries it here)
+  float puddle = rut * dirtW * smoothstep(0.5, 0.8, uWeather.x + (sM.g - 0.5) * 0.6);
+  wet = clamp(max(q2.a * 0.55 * (1.0 - snowW), uWeather.x * 0.85 * bare) + puddle, 0.0, 1.0);
+  col *= mix(vec3(1.0), vec3(0.58, 0.58, 0.62), wet * mix(0.5, 1.0, bare));
+  col = mix(col, col * 0.7 + vec3(0.05, 0.06, 0.08), puddle);
+  Nd = normalize(mix(Nd, N, puddle));
   {
-    // the waterline: the bar is wet a stroke's width up from the river, and under it (HAND.md: "a crisp waterline
-    // with a wet band one stroke wide"). The band's width is on the ground, so its height goes by the bank's slope
+    // the waterline: the bar is wet a stroke's width up from the river, and under it
     float rise = y - (${WATER_Y.toFixed(2)});
     float slope = length(N.xz) / max(N.y, 0.2);
     float bandH = clamp(hDabW * 0.9 * slope, 0.015, 0.2) * (0.55 + 0.9 * hDab.g);
-    float wet = (1.0 - HQ(0.0, rise - bandH)) * step(${RIVER_Z[0].toFixed(1)}, xz.y) * step(xz.y, ${RIVER_Z[1].toFixed(1)});
-    col *= mix(vec3(1.0), vec3(0.6, 0.65, 0.72), wet * mix(0.45, 1.0, bare));
+    float band = (1.0 - HQ(0.0, rise - bandH)) * step(${RIVER_Z[0].toFixed(1)}, xz.y) * step(xz.y, ${RIVER_Z[1].toFixed(1)});
+    col *= mix(vec3(1.0), vec3(0.6, 0.65, 0.72), band * mix(0.45, 1.0, bare));
+    wet = max(wet, band);
   }
-  wrap = mix(0.55, 0.12, max(rockW, max(dirtW * 0.7, gravW * 0.6)));
+  {
+    // the water's edge (the lake, the tarn, the river, the stream): a thin band of silt the water left, ragged,
+    // then the earth and the grass dark and glossy with the damp for a few metres up. The water's own edge (foam,
+    // the fade on still water) is the water's shader
+    float wr = wDist + (sM.r - 0.5) * 0.9 + (sF.g - 0.5) * 0.3;
+    float silt = (1.0 - smoothstep(0.5, 0.95, wr)) * (1.0 - snowW);
+    vec3 siltCol = earthCol(mot, sF.r, hex(84., 78., 66.), hex(112., 104., 88.), hex(118., 100., 74.));
+    col = mix(col, siltCol, silt * 0.9);
+    float damp = (1.0 - smoothstep(0.6, 3.6, wr)) * (1.0 - snowW);
+    col *= mix(vec3(1.0), vec3(0.6, 0.62, 0.64), damp * mix(0.7, 1.0, max(bare, silt)));
+    wet = max(wet, damp);
+    Nd = normalize(mix(Nd, N, silt));
+  }
+  wrap = mix(0.55, 0.12, max(max(rockW, screeW), max(dirtW * 0.7, gravW * 0.6)));
   wrap = mix(wrap, 0.35, snowW);
-  ao = 1.0 - q2.b * 0.75;
+  // the creases are darker: a rut, a crack, the grit between stones
+  ao = (1.0 - q2.b * 0.75) * (1.0 - rut * 0.12 * dirtW * nearD);
   return col;
 }
 `;
@@ -271,13 +586,15 @@ void main() {
   hDab = hDabAt(vWorld.xz, H_COMB, hDabW);
   hJit = vJit * 0.4 + (hDab.g - 0.5) * 0.9;
   float rnd = hDab.r;
-  float wrap; float ao; float grassK;
-  vec3 col = handGround(c.xz, c.y, N, hDist, rnd, wrap, ao, grassK);
+  float wrap; float ao; float grassK; vec3 Nd; float wet;
+  vec3 col = handGround(c.xz, c.y, N, hDist, rnd, wrap, ao, grassK, Nd, wet);
   // a gust is a band of the lit value crossing the swath; the far ground runs the same band
   float far = smoothstep(uGrassRange * 0.6, uGrassRange, hDist);
   col *= 1.0 + HQ(0.5 + hJit * 0.3, windGust(vWorld.xz)) * 0.3 * far * grassK;
   Paint s;
   s.albedo = col;
+  // (the hand's light turns on the normal in one step and draws a fine relief as black rims: the relief, Nd, waits
+  // for the light that shades by the normal; until then it is painted into the colour)
   s.N = N;
   // past the shadow map's reach the standing trees' shadows come from the flora's mask (flora.ts): the far tier
   float shFar = smoothstep(uShadowParams.y, uShadowParams.z, length(c.xz - uCamPos.xz));
@@ -291,7 +608,7 @@ void main() {
   s.ao = ao;
   s.wrap = wrap;
   s.sheen = 0.0;
-  s.gloss = 0.0;
+  s.gloss = wet * 0.6;
   gl_FragColor = vec4(applyHaze(paintLight(s, vWorld), hHaze), 1.0);
 }`;
 }
