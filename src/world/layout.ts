@@ -569,7 +569,7 @@ export function farForest(x: number, z: number, y: number): number {
   const rag = fbm(x * 0.021, z * 0.021, 2, 72);
   const band = smoothstep(10, 30, y + (rag - 0.5) * 24) * (1 - smoothstep(200, 270, y + (rag - 0.5) * 60));
   // (a belt keeps to its spur: the hollows and saddles between two foothills are open grass)
-  const spur = smoothstep(0.36, 0.45, fbm(x * 0.0034 + 3, z * 0.0034, 4, 18));
+  const spur = smoothstep(0.42, 0.5, fbm(x * 0.0034 + 3, z * 0.0034, 4, 18));
   return band * smoothstep(0.49, 0.58, stands + (rag - 0.5) * 0.16) * spur;
 }
 
@@ -667,12 +667,15 @@ export function baseHeight(x: number, z: number): number {
       const side = smoothstep(900, 1900, Math.abs(x)) * smoothstep(900, -400, z);
       if (side > 0) {
         const rs = ridged(x * 0.0017, z * 0.0017 + 3, 4, 17);
-        hills = lerp(hills, Math.max(hills, 180 + (0.35 * rs + 0.65 * rs * rs) * 760), side);
+        // (and they stand lower where the river's own valley runs out between them: a low chain in the notch)
+        const notch = 0.6 + 0.4 * smoothstep(120, 620, Math.abs(z - 176));
+        hills = lerp(hills, Math.max(hills, 180 + (0.35 * rs + 0.65 * rs * rs) * 760 * notch), side);
       }
       // a massif stands at the head of the north road's valley, where the range was a gap: a summit and its
       // shoulders, seen from the ford over the poplars of the drove road
-      const mg = Math.exp(-((x + 45) * (x + 45)) / (2 * 290 * 290) - ((z + 1750) * (z + 1750)) / (2 * 240 * 240));
-      if (mg > 0.004) hills += mg * 360 * (0.72 + 0.5 * ridged(x * 0.0043 + 1, z * 0.0043, 3, 41));
+      // (one narrow summit, its shoulders stepping down either side to a saddle)
+      const mg = Math.exp(-((x + 45) * (x + 45)) / (2 * 160 * 160) - ((z + 1750) * (z + 1750)) / (2 * 200 * 200));
+      if (mg > 0.004) hills += mg * 260 * (0.9 + 0.2 * ridged(x * 0.0043 + 1, z * 0.0043, 3, 41));
       // the roads leave through open valleys
       // (the south road's valley swings east as it goes, so the eye meets hills and not a slot cut to the horizon)
       const xs = x - (z > 0 ? 260 * smoothstep(300, 1000, z) : 0);

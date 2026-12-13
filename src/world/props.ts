@@ -198,18 +198,23 @@ class Cloth {
     const nz = ax;
     // cloth, not card: a fold runs from the hem to the point, a third or so along, and stands a little proud; the
     // cloth each side of it faces its own way, so one side takes the light and the other is in its own shade
-    const fr = 0.3 + ((Math.abs(Math.sin(x * 12.9898 + z * 78.233)) * 43758.5453) % 1) * 0.4;
-    const fx = x + ax * w * (fr - 0.5) + nx * w * 0.07;
-    const fz = z + az * w * (fr - 0.5) + nz * w * 0.07;
+    // (the fold is well to one side, so it runs obliquely to the point; it stands proud of the hem, and the point
+    // hangs out of the cord's plane and toward the broad panel's side)
+    const h1 = (Math.abs(Math.sin(x * 12.9898 + z * 78.233)) * 43758.5453) % 1;
+    const fr = h1 < 0.5 ? 0.16 + h1 * 0.3 : 0.69 + (h1 - 0.5) * 0.3;
+    const fx = x + ax * w * (fr - 0.5) + nx * w * 0.13;
+    const fz = z + az * w * (fr - 0.5) + nz * w * 0.13;
+    const tx = x - nx * w * 0.16 + ax * w * (0.5 - fr) * 0.24;
+    const tz = z - nz * w * 0.16 + az * w * (0.5 - fr) * 0.24;
     const k = 0.24;
     const side = (s: number, x0: number, z0: number): void => {
       const mx = nx + ax * k * s;
       const mz = nz + az * k * s;
       const ml = Math.hypot(mx, mz);
-      const cc = s > 0 ? c : c.clone().multiplyScalar(0.86);
+      const cc = s > 0 ? c : c.clone().multiplyScalar(0.8);
       const v0 = b.vert(x0, y, z0, mx / ml, 0, mz / ml, cc, 0);
       const v1 = b.vert(fx, y, fz, mx / ml, 0, mz / ml, cc, 0);
-      const v2 = b.vert(x + nx * w * 0.03, y - h, z + nz * w * 0.03, mx / ml, 0, mz / ml, cc, 0.55);
+      const v2 = b.vert(tx, y - h, tz, mx / ml, 0, mz / ml, cc, 0.55);
       if (s > 0) b.tri(v0, v2, v1);
       else b.tri(v0, v1, v2);
     };
@@ -774,19 +779,19 @@ export class Props {
       const hh = (n: number): number => hash2(hx + n * 3, hz - n * 5, 91 + n);
       const r = 0.112 + hh(0) * 0.014;
       const tone = 0.92 + hh(1) * 0.16;
-      // (round-hewn, not sawn square: eight faces of unequal width, some cut deeper than others, narrowing a
-      // little to the top, and the top sawn on a slant)
-      const N = 8;
+      // (round-hewn, not sawn square: ten faces of unequal width, some cut deeper than others, narrowing to the
+      // top, and the top sawn on a slant)
+      const N = 10;
       const ang: number[] = [];
       const rad: number[] = [];
       for (let i = 0; i < N; i++) {
-        ang.push(((i + (hh(i + 2) - 0.5) * 0.6) / N) * Math.PI * 2);
-        rad.push(r * (0.9 + hh(i + 12) * 0.2));
+        ang.push(((i + (hh(i + 2) - 0.5) * 0.66) / N) * Math.PI * 2);
+        rad.push(r * (0.92 + hh(i + 12) * 0.16));
       }
       const tx = (hh(22) - 0.5) * 1.1;
       const tz = (hh(23) - 0.5) * 1.1;
       const H = 1.5;
-      const K = 0.8;
+      const K = 0.72;
       const topY = (i: number): number => H + (Math.cos(ang[i]) * tx + Math.sin(ang[i]) * tz) * rad[i] * K;
       k.b.push().translate(x, y - 0.2, z).rotate(0, yaw, 0);
       const cap = col(WOOD_L);
@@ -795,7 +800,8 @@ export class Props {
       for (let i = 0; i < N; i++) {
         const j = (i + 1) % N;
         const am = (ang[i] + ang[j] + (j === 0 ? Math.PI * 2 : 0)) / 2;
-        const c = col(WOOD_D, tone * (0.8 + 0.4 * hh(i + 30)));
+        // (a face is never its neighbour's tone: the post reads as hewn all round, not as two sawn sides)
+        const c = col(WOOD_D, tone * ((i % 2 === 0 ? 0.76 : 1.06) + 0.16 * hh(i + 30)));
         const ca = Math.cos(am);
         const sa = Math.sin(am);
         const v0 = k.b.vert(Math.cos(ang[i]) * rad[i], 0, Math.sin(ang[i]) * rad[i], ca, 0.12, sa, c);

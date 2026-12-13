@@ -36,11 +36,11 @@ function spruceGeo(tiers: number, sides: number, seed: number, detail = false): 
   const dr = makeRng(seed + 9173);
   const b = new MeshBuilder();
   /** One bough: from the trunk at height yr out to its tip, half-width w at the widest. */
-  const bough = (a: number, len: number, w: number, yr: number, yt: number, cRoot: THREE.Color, cMid: THREE.Color, cTip: THREE.Color): void => {
+  const bough = (a: number, len: number, w: number, yr: number, yt: number, cRoot: THREE.Color, cMid: THREE.Color, cTip: THREE.Color, sag = 0.55): void => {
     const ca = Math.cos(a);
     const sa = Math.sin(a);
     const P = (u: number, v: number, c: THREE.Color): number => {
-      const y = lerp(yr, yt, Math.pow(u, 1.7)) - Math.abs(v) * w * 0.55;
+      const y = lerp(yr, yt, Math.pow(u, 1.7)) - Math.abs(v) * w * sag;
       return b.vert(ca * len * u - sa * w * v, y, sa * len * u + ca * w * v, ca * 0.8 - sa * v * 0.3, 0.5, sa * 0.8 + ca * v * 0.3, c, y * y);
     };
     const R = P(0.03, 0, cRoot);
@@ -68,7 +68,7 @@ function spruceGeo(tiers: number, sides: number, seed: number, detail = false): 
   // trunk
   const ts = detail ? 7 : Math.max(4, sides - 4);
   // (stood under, the trunk is seen running up into the crown)
-  const th = detail ? 0.62 : 0.3;
+  const th = detail ? 0.62 : 0.36;
   const tk = detail ? 0.42 : 0.7;
   for (let i = 0; i < ts; i++) {
     const a0 = (i / ts) * Math.PI * 2;
@@ -83,8 +83,9 @@ function spruceGeo(tiers: number, sides: number, seed: number, detail = false): 
   // tiers of drooping boughs: each a skirt whose hem is cut into points
   for (let t = 0; t < tiers; t++) {
     const f = t / (tiers - 1);
-    // the crown starts a fifth of the way up: a grown spruce is stood under, not waded through
-    const y0 = lerp(0.2, 0.87, Math.pow(f, 0.9));
+    // the crown starts over a quarter of the way up: a grown spruce is stood under, not waded through, and its
+    // shaft is seen bare against what lies behind it
+    const y0 = lerp(0.28, 0.87, Math.pow(f, 0.9));
     const r = lerp(0.17, 0.03, Math.pow(f, 0.82)) * (0.88 + rng() * 0.24);
     const yTop = Math.min(0.99, y0 + lerp(0.2, 0.13, f));
     const twist = rng() * 6.28;
@@ -99,7 +100,7 @@ function spruceGeo(tiers: number, sides: number, seed: number, detail = false): 
       // bough tips reach out and hang; the notches between them tuck in and up
       const rr = r * (point ? 0.86 + rng() * 0.5 : 0.5 + rng() * 0.16);
       // (the lowest tier's boughs spread more than they hang: the shaft stands bare under them)
-      const y = y0 - (point ? rr * (0.3 + rng() * 0.45) * (t === 0 ? 0.2 : lerp(0.6, 1, Math.min(1, f * 3))) : -r * 0.12);
+      const y = y0 - (point ? rr * (0.3 + rng() * 0.45) * (t === 0 ? 0.1 : lerp(0.6, 1, Math.min(1, f * 3))) : -r * 0.12);
       const c = point ? cTip : mid;
       if (detail && point) {
         tips.push([a, rr, y]);
@@ -114,11 +115,11 @@ function spruceGeo(tiers: number, sides: number, seed: number, detail = false): 
     for (let s = 1; s < n2; s += 2) b.tri(apex, ring[(s + 2) % n2], ring[s]);
     const wK = Math.sin(Math.PI / sides) * 1.05;
     // (and they are narrow and leave the trunk low, so none of them is a flap hung down the front of it)
-    for (const [a, rr, y] of tips) bough(a, rr, rr * wK * (t === 0 ? 0.6 : 1), lerp(y0, yTop, t === 0 ? 0.08 + dr() * 0.14 : 0.3 + dr() * 0.25), y, dark, mid, cTip);
+    for (const [a, rr, y] of tips) bough(a, rr, rr * wK * (t === 0 ? 0.6 : 1), lerp(y0, yTop, t === 0 ? 0.08 + dr() * 0.14 : 0.3 + dr() * 0.25), y, dark, mid, cTip, t === 0 ? 0.2 : 0.55);
     // lesser boughs between this tier and the next
     if (t < tiers - 1) {
       const fm = (t + 0.5) / (tiers - 1);
-      const ym = lerp(0.2, 0.87, Math.pow(fm, 0.9));
+      const ym = lerp(0.28, 0.87, Math.pow(fm, 0.9));
       const rm = lerp(0.17, 0.03, Math.pow(fm, 0.82)) * 0.8;
       const nb = sides - 1;
       const tw = dr() * 6.28;
@@ -225,11 +226,19 @@ function trunk(b: MeshBuilder, r: number, h: number, sides: number, bark: THREE.
 }
 
 /** A bole through several points, [x, y, z, radius], with a ring at each (the rings lie flat: a bole stands near upright). */
-function bole(b: MeshBuilder, pts: Array<[number, number, number, number]>, sides: number, bark: THREE.Color): void {
+function bole(b: MeshBuilder, pts: Array<[number, number, number, number]>, sides: number, bark: THREE.Color, swell: number[] = []): void {
   // broad bark faces: each side of the bole is a flat face of its own tone from the root to the fork, so the
   // turn of the light down a trunk is an edge between two faces and a trunk in shade still has a side
-  // (the edge between two faces wanders from ring to ring, so a face widens round a bend and narrows again)
-  const edge = (i: number, k: number): number => (((i % sides) + (k > 0 ? (hash2(i % sides, k * 13 + sides, 78) - 0.5) * 0.66 : 0)) / sides) * Math.PI * 2 + (i >= sides ? Math.PI * 2 : 0);
+  // (the edge between two faces wanders from ring to ring; and by `swell`, a part of a side's width for each ring,
+  // one face in two widens where it is more than nought and narrows where it is less, the faces between them the
+  // other way: so a broad face swells round a bend and is drawn in again toward the fork)
+  const wide = (i: number): number => ((((i % sides) + sides) % sides) % 2 === 0 ? 1 : -1);
+  const edge = (i: number, k: number): number => {
+    const j = i % sides;
+    const sw = (swell[k] ?? 0) * (wide(j - 1) - wide(j)) * 0.5;
+    const jit = k > 0 ? (hash2(j, k * 13 + sides, 78) - 0.5) * (swell.length ? 0.2 : 0.6) : 0;
+    return ((j + sw + jit) / sides) * Math.PI * 2 + (i >= sides ? Math.PI * 2 : 0);
+  };
   for (let i = 0; i < sides; i++) {
     const am = ((i + 0.5) / sides) * Math.PI * 2;
     // (a face is never its neighbour's tone, so a trunk in shade still shows the faces it turns to the eye)
@@ -269,7 +278,7 @@ function poplarGeo(detail: number, seed: number): THREE.BufferGeometry {
   const jx = Math.cos(jogA) * 0.012;
   const jz = Math.sin(jogA) * 0.012;
   const forkY = 0.2 + lr() * 0.04;
-  bole(b, [[0, -0.012, 0, 0.027], [0, 0.012, 0, 0.018], [0, 0.05, 0, 0.0148], [jx * 0.62, 0.096, jz * 0.62, 0.0137], [jx, 0.14, jz, 0.0128], [jx * 0.4, forkY, jz * 0.4, 0.0112]], sides, bark);
+  bole(b, [[0, -0.012, 0, 0.027], [0, 0.012, 0, 0.018], [0, 0.05, 0, 0.0148], [jx * 0.62, 0.096, jz * 0.62, 0.0137], [jx, 0.14, jz, 0.0128], [jx * 0.4, forkY, jz * 0.4, 0.0112]], sides, bark, [0, 0, 0.14, 0.36, 0.3, -0.26]);
   /** Where the bole's heart is at a height. */
   const heart = (y: number): [number, number] => {
     const k = y < 0.14 ? Math.max(0, (y - 0.05) / 0.09) : lerp(1, 0.4, Math.min(1, (y - 0.14) / (forkY - 0.14)));
@@ -279,28 +288,31 @@ function poplarGeo(detail: number, seed: number): THREE.BufferGeometry {
   const size = detail > 1 ? 0.0148 : detail > 0 ? 0.037 : 0.1;
   const n = 4 + Math.floor(lr() * 2);
   const a0 = lr() * 6.28;
-  // (the two lowest bunches hang on either side of the fork and clear of the wood, the heavier one the lower, so
-  // the fork, the boughs and the sky beside them show between the two; the rest overlap one another up the leader,
-  // each taller than it is wide, and the top one is the narrowest)
+  // (three low bunches hang close about the fork at unequal heights, each longer than it is wide and a small
+  // opening between it and the wood; they come up under the first of the lobes that overlap up the leader, so the
+  // crown is one taper from a wide base to a narrow head and no bunch stands out on a bare limb)
   const m = n - 2;
-  for (let i = 0; i <= n; i++) {
-    const top = i === n;
-    const low = i < 2;
-    const g = m > 1 ? (i - 2) / (m - 1) : 0.5;
-    const a = a0 + (i === 1 ? Math.PI : i * 2.4) + (lr() - 0.5) * 0.5;
-    const out = top ? 0.008 : low ? (i === 0 ? 0.07 : 0.074) * (0.9 + lr() * 0.2) : lerp(0.04, 0.02, g) * (0.8 + lr() * 0.4);
+  const LOW_OUT = [0.056, 0.058, 0.05];
+  const LOW_Y = [0.335, 0.3, 0.375];
+  const LOW_R = [0.042, 0.047, 0.038];
+  for (let i = 0; i <= n + 1; i++) {
+    const top = i === n + 1;
+    const low = i < 3;
+    const g = m > 1 ? (i - 3) / (m - 1) : 0.5;
+    const a = a0 + (low ? i * 2.2 + (i === 1 ? 0.9 : 0) : i * 2.4) + (lr() - 0.5) * 0.5;
+    const out = top ? 0.008 : low ? LOW_OUT[i] * (0.92 + lr() * 0.16) : lerp(0.034, 0.02, g) * (0.8 + lr() * 0.4);
     const x = Math.cos(a) * out;
     const z = Math.sin(a) * out;
-    const y = top ? 0.82 : low ? (i === 0 ? 0.34 : 0.312) + (lr() - 0.5) * 0.02 : lerp(0.45, 0.67, g) + (lr() - 0.5) * 0.02;
-    const r = top ? 0.042 * (0.92 + lr() * 0.16) : low ? (i === 0 ? 0.048 : 0.058) * (0.9 + lr() * 0.2) : lerp(0.066, 0.05, g) * (0.82 + lr() * 0.36);
-    const ry = top ? 0.18 : low ? r * 1.32 : Math.max(r * 1.75, (0.22 / Math.max(1, m - 1)) * 0.62);
+    const y = top ? 0.82 : low ? LOW_Y[i] + (lr() - 0.5) * 0.016 : lerp(0.45, 0.67, g) + (lr() - 0.5) * 0.02;
+    const r = top ? 0.042 * (0.92 + lr() * 0.16) : low ? LOW_R[i] * (0.92 + lr() * 0.16) : lerp(0.062, 0.05, g) * (0.84 + lr() * 0.32);
+    const ry = top ? 0.18 : low ? r * 1.65 : Math.max(r * 1.75, (0.22 / Math.max(1, m - 1)) * 0.62);
     // its bough leaves the bole under it and turns up into the leaf; the top lobe and the highest of the others
     // stand on the fork's two leaders
     // (the lowest lobe's bough is the fork's other arm, a limb of some weight, seen under the crown; the rest
     // leave the leader higher up, inside the leaf)
-    const yb = top || low || i === n - 1 ? forkY : Math.max(forkY, y - ry * 1.25);
+    const yb = top || low || i === n ? forkY : Math.max(forkY, y - ry * 1.25);
     const [hx, hz] = heart(yb);
-    const w = top ? 0.0102 : i === 0 ? 0.0088 : i === 1 ? 0.0072 : i === n - 1 ? 0.0074 : 0.0056;
+    const w = top ? 0.0102 : i === 0 ? 0.0088 : i === 1 ? 0.0072 : i === 2 ? 0.006 : i === n ? 0.0074 : 0.0056;
     const mx = lerp(hx, x, 0.62);
     const mz = lerp(hz, z, 0.62);
     const my = lerp(yb, y, top ? 0.4 : 0.5);
@@ -315,7 +327,7 @@ function poplarGeo(detail: number, seed: number): THREE.BufferGeometry {
       d[0] = wy * wy;
     }).pop();
     // (the top lobe's leaves are small and lie close: it is a point, not a hat of loose cards)
-    dabCrown(b, rng, x, y, z, r, ry, Math.round(per * (top ? 2.0 : low ? 1.15 : 1)), size * (top ? 0.8 : 1), dark, light, 1.0, top ? 0.2 : 0.34);
+    dabCrown(b, rng, x, y, z, r, ry, Math.round(per * (top ? 2.0 : low ? 0.8 : 1)), size * (top ? 0.8 : 1), dark, light, 1.0, top ? 0.2 : 0.34);
   }
   return b.build();
 }
@@ -879,7 +891,8 @@ export class Flora {
           const r = hash2(ix, iz, 83);
           const f = farForest(jx, jz, y) * thin;
           if (f >= 0.45 && r < f * 0.94) {
-            const h = lerp(12, 20, hash2(ix, iz, 84)) * big;
+            // (a belt's teeth are lower toward its edge, so it ends before the saddle and does not bridge it)
+            const h = lerp(12, 20, hash2(ix, iz, 84)) * big * (0.6 + 0.4 * smoothstep(0.45, 0.8, f));
             far[sec].push({ x: jx, y: y - 1.4 * big, z: jz, rot: hash2(ix, iz, 85) * 6.28, sx: h * (1 + hash2(ix, iz, 86) * 0.45), sy: h, tilt: (hash2(ix, iz, 87) - 0.5) * 0.08 });
             continue;
           }

@@ -3,7 +3,7 @@
 // look as it is and with its busiest layer held down, so reviewers can mark the first frame in which the ewe that
 // leaves the flock can be picked out).
 //
-//   node tools/look/breakaway.mjs --dist <built folder> --out <folder> [--query grass=quiet]
+//   node tools/look/breakaway.mjs --dist <built folder> --out <folder> [--query <a flag of the build's>]
 //       [--port 26461] [--session nalati-look-3] [--seed 2] [--approach south] [--before 1.5] [--after 4]
 //
 // It serves the built folder it is given (never dist/, which is the gate's), opens the door fixture `corner-job`

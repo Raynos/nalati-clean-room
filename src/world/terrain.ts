@@ -348,7 +348,8 @@ export function buildTerrain(zone: Zone, grassRange: number): TerrainBuild {
   let sHalf = -GRID_MIN - 3;
   while (sHalf < 9000) {
     rings.push(sHalf);
-    sHalf *= sHalf < 700 ? 1.05 : sHalf < 2700 ? 1.036 : 1.13;
+    // (close out to 3.6 km: the side ranges stand between 2 and 3.5 km, and a summit needs its faces)
+    sHalf *= sHalf < 700 ? 1.05 : sHalf < 3600 ? 1.036 : 1.13;
   }
   const loop = per * 4;
   const bp = new Float32Array(rings.length * loop * 3);
