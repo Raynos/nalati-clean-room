@@ -4964,3 +4964,20 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
   - Still wrong: the ledge blocks' tops read as thin pale
     plates; the snow is a plain white dome with little relief;
     the block faces are large and plain from near.
+- 2026-12-13 · graphics lane · The Forty's hounds wear the
+  dead's look (01ccc13). They were the steppe's grey wolves.
+  - A wolf coat 'bone': the wights' pallor (an ashen grey-green),
+    no warmth in the legs or ears, and the wights' eye colour as
+    a light of the eye's own. A pelt may now carry an eye glow;
+    no other beast has one.
+  - Shot at the barrow's door in the open, day and night. The
+    hall itself is not shot: hounds the camera tool spawned in
+    the room did not show in three tries, so the torchlit read
+    is unjudged.
+  - Checks: data, chapter15 4, director 16, bodies, gait pass;
+    tsc clean. No mesh or draw changed, so the phone cost was
+    not measured again. Gate owed.
+  - Board: docs/look/zone/hounds-bone/board.jpg.
+  - Still wrong: the body is a living wolf's (no ribs, no torn
+    hide); a blow on a hound still throws a living beast's
+    blood, not bone dust.
