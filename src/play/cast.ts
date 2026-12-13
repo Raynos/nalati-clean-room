@@ -142,13 +142,39 @@ export class Cast {
    */
   async person(name: 'rider' | 'marat' | 'far-rider', at: { x: number; z: number; yaw?: number }, o: { on?: HorseMember | null; follow?: Human | null; coat?: BodyCoat; seed?: number } = {}): Promise<PersonMember> {
     const { loadFigure } = await import('../actors/figure.ts');
-    const body = await loadFigure(name, this.engine, o.coat, o.seed ?? this.members.length * 0.213);
+    // the player's own body, when he already wears it, is the one the cast is given: he has no second
+    const mine = name === 'rider' && o.follow ? await this.wearing : null;
+    const body = mine && mine.human === o.follow ? mine.body : await loadFigure(name, this.engine, o.coat, o.seed ?? this.members.length * 0.213);
     this.engine.scene.add(body.root);
     if (o.follow) body.follow(o.follow);
     const m: PersonMember = { kind: 'person', name, body, x: at.x, z: at.z, yaw: at.yaw ?? 0, on: o.on ?? null, stand: 0, look: null, talk: 0, mood: 'calm', shut: 0, visible: true, mind: null };
     if (m.on) m.on.rider = m;
     this.members.push(m);
     return m;
+  }
+
+  /**
+   * The player's own body, every day: the rider built in Blender (public/bodies/rider.glb) wears the game's figure
+   * joint for joint, on foot and in the saddle of the game's steed, where his seat, his boots and his fists are
+   * on the horse's own saddle, irons and reins. The game's V1 figure is drawn until his file is read, and stays
+   * if it cannot be. While a member of the cast holds this body (the corner's rider), the member moves it.
+   */
+  worn: { body: Figure; human: Human; player: { mounted: boolean; human: Human }; steed: Steed } | null = null;
+  private wearing: Promise<Cast['worn']> | null = null;
+  wear(game: { player: { mounted: boolean; human: Human }; steed: Steed }): Promise<Cast['worn']> {
+    this.wearing ??= (async () => {
+      try {
+        const { loadFigure } = await import('../actors/figure.ts');
+        const body = await loadFigure('rider', this.engine, undefined, 0.3);
+        this.engine.scene.add(body.root);
+        body.follow(game.player.human);
+        this.worn = { body, human: game.player.human, player: game.player, steed: game.steed };
+      } catch (e) {
+        console.warn("the rider's body could not be read: the game's own figure stays", e);
+      }
+      return this.worn;
+    })();
+    return this.wearing;
   }
 
   /** The corner's cast, staged (corner-cast.ts): the rider's new body on the tacked mare, Marat, the flock, the wolf, the far-bank rider. */
@@ -168,7 +194,8 @@ export class Cast {
       if (m.rider) m.rider.on = null;
     } else {
       if (m.kind === 'person' && m.on) m.on.rider = null;
-      m.body.dispose();
+      // (the player's own body is his still when the cast lets it go)
+      if (m.body !== this.worn?.body) m.body.dispose();
     }
   }
 
@@ -210,6 +237,17 @@ export class Cast {
         m.x = h.x;
         m.z = h.z;
         m.yaw = h.yaw;
+      }
+    }
+    // ---- the player's own body, when no member holds it: on the steed's saddle while he rides
+    const w = this.worn;
+    if (w && !this.members.some((m) => m.kind === 'person' && m.body === w.body)) {
+      const mount = w.player.mounted ? w.steed.body : null;
+      w.body.pose({ dt, mount });
+      if (mount && w.body.root.visible) {
+        const both = !w.steed.heldBy || w.steed.heldBy.both;
+        w.body.grip(0, _a);
+        mount.reinsTo(_a, both ? w.body.grip(1, _b) : _a);
       }
     }
     // ---- the reins: from the bit to the fists that hold them, or to the pommel

@@ -234,9 +234,27 @@ export class Figure extends SkinBody {
 
   /** Be the body of a V1 figure the game already moves (the player): its place, its joints, its blink. Its own mesh is hidden. */
   follow(human: Human | null): void {
-    if (this.puppet && this.puppet !== human) this.puppet.mesh.visible = true;
+    if (this.puppet && this.puppet !== human) {
+      this.gear('his');
+      this.puppet.mesh.visible = true;
+    }
     this.puppet = human;
     if (human) human.mesh.visible = false;
+  }
+
+  /**
+   * What the followed figure carries (the weapon in his fist, the bow and quiver on his back, the blade at his hip,
+   * a shield on his arm) hangs from the same joint of this body ('mine'), or goes back to his own ('his'): in the
+   * saddle this body's hands and seat are its own, and what he holds must go with them.
+   */
+  private gear(on: 'mine' | 'his'): void {
+    const pup = this.puppet;
+    if (!pup) return;
+    const from = on === 'mine' ? pup.bones : this.bones, to = on === 'mine' ? this.bones : pup.bones;
+    for (let j = 0; j < BONE_COUNT; j++) {
+      const ch = from[j].children;
+      for (let k = ch.length - 1; k >= 0; k--) if (!(ch[k] as THREE.Bone).isBone) to[j].add(ch[k]);
+    }
   }
 
   /** He was moved as one piece (a turntable, a cut): no stride is owed for it. */
@@ -261,6 +279,13 @@ export class Figure extends SkinBody {
       const fp = ((pup.material.uniforms.uNearClip?.value as number) ?? 0) > 0.5;
       pup.mesh.visible = fp;
       this.mesh.visible = !fp;
+      this.gear(fp ? 'his' : 'mine');
+      // a blow's flash and a fade are asked of the figure he follows
+      const tint = pup.material.uniforms.uTint.value as THREE.Vector4, opacity = pup.material.uniforms.uOpacity.value as number;
+      for (const m of this.materials) {
+        (m.uniforms.uTint.value as THREE.Vector4).copy(tint);
+        m.uniforms.uOpacity.value = opacity;
+      }
       for (let j = 1; j < BONE_COUNT; j++) B[j].quaternion.copy(pup.bones[j].quaternion);
       B[BONE.hips].position.copy(pup.bones[BONE.hips].position);
       cloth = pup.material.uniforms.uCloth.value as THREE.Vector3;

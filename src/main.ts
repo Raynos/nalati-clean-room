@@ -22,6 +22,9 @@ async function boot(): Promise<void> {
     const { Game } = await import('./play/game.ts');
     loading.set(0.3);
     const game = await Game.create(document.getElementById('game') as HTMLCanvasElement, (f) => loading.set(0.3 + f * 0.65));
+    // the player's body is the rider built in Blender, from its own file: fetched beside the game, not before it
+    // (the game's own figure is drawn until it is read, and stays if it cannot be)
+    void game.cast.wear(game);
     game.start();
     // the screen lifts once the game has drawn a frame under it
     requestAnimationFrame(() => requestAnimationFrame(() => loading.done()));
