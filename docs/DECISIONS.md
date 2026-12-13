@@ -1559,3 +1559,18 @@ line once written. Approaches are named here before their first try.
   red. Four bot runs on a fresh save, at hours 7, 11, 16 and 21 (a
   snapshot of 38f2db5, not the swarm), lived through level 1: no
   death, 27 to 49 damage taken, mq_wolves:0 done in 73 to 80 s.
+- 2026-12-13 · 4.9 · Below level 4 every windup an enemy begins lasts
+  at least 0.7 s (bosses aside); from level 4, V1's own lengths. A
+  wolf gathering to spring now lifts its head and sinks its haunches
+  (it lowered its head into the grass: Appendix A2).
+- 2026-12-13 · 4.9 · Wolves, leopards and boars within 40 m of the
+  rider press the grass where they run, a print each 0.7 m, standing
+  again over V1's 45 s. Two of the grass's four pushers go to the
+  beasts: the one coming at him first (1.9 m wide), else the nearest
+  on the move (1.25 m). The rider and his horse keep the other two.
+- 2026-12-13 · 4.9 · An attack begun from more than 10° past the edge
+  of the picture, within 24 m, is heard the moment it begins (growl,
+  snarl, grunt, rattle, wail; cloth for a man) and its twin goes up:
+  the wolf's for a wolf, a new "blow" twin, a curved blade, for any
+  other. The ground warning's depth pull is 2.4 m, not 0.9, so grass
+  taller than a saddle does not bury it.
