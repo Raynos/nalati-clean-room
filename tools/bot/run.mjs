@@ -12,6 +12,8 @@
 //   --resume    keep the save in this session's browser (default: ?fresh)
 //   --from      test setup: debugStep to this main step first (e.g. mq_bow:2)
 //   --hour      test setup: set the sky hour
+//   --place x,z test setup: stand the rider at x,z mounted (no settling: in the river too)
+//   --ranged ID test setup: put this item in the ranged slot (e.g. jav_iron, as the game puts on a first pick-up)
 //   --grind     under the next quest's level minus the slack: hunt near-level enemies first
 //   --grind-slack N  levels under the quest level that are fine (default 1)
 //   --session S  browser session (default nalati-bot; must start with nalati-bot)
@@ -64,6 +66,8 @@ if (flag('--side-stop')) opts.sideStop = true;
 if (flag('--ledge-flee')) opts.ledgeFlee = true;
 if (val('--grind-slack', '')) opts.grindSlack = Number(val('--grind-slack', '1'));
 if (val('--hour', '')) opts.hour = Number(val('--hour', ''));
+if (val('--place', '')) opts.place = val('--place', '').split(',').map(Number);
+if (val('--ranged', '')) opts.ranged = val('--ranged', '');
 const minutes = Number(val('--minutes', 60));
 const base = val('--url', 'http://localhost:26183');
 const query = val('--query', '');

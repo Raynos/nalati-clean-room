@@ -997,7 +997,9 @@ function bestUpgrade() {
     if (slot === 'ranged' && it.weaponClass !== 'bow') continue;
     const cur = L.equipped(slot);
     if (cur && cur.id === it.id) continue;
-    const better = slot === 'melee' && cur ? meleeWorth(it, mounted) > meleeWorth(cur, mounted) * 1.02 : !cur || gearScore(it) > gearScore(cur);
+    // (a bow always takes the ranged slot from a javelin: a javelin picked up first is put on by the game itself, and
+    // the bow's steps count only the bow's arrows: seed 4 shot seven wolves with jav_iron for none, mq_bow:2)
+    const better = slot === 'melee' && cur ? meleeWorth(it, mounted) > meleeWorth(cur, mounted) * 1.02 : !cur || (slot === 'ranged' && cur.weaponClass !== 'bow') || gearScore(it) > gearScore(cur);
     if (better) return { id: it.id, slot };
   }
   return null;
@@ -1070,7 +1072,9 @@ function equipBest() {
     const slot = it.weaponClass ? (it.weaponClass === 'bow' || it.weaponClass === 'javelin' ? 'ranged' : 'melee') : it.slot;
     if (slot === 'ranged' && it.weaponClass !== 'bow') continue;
     const cur = L.equipped(slot);
-    const better = slot === 'melee' && cur ? meleeWorth(it, mounted) > meleeWorth(cur, mounted) * 1.02 : !cur || gearScore(it) > gearScore(cur);
+    // (a bow always takes the ranged slot from a javelin: a javelin picked up first is put on by the game itself, and
+    // the bow's steps count only the bow's arrows: seed 4 shot seven wolves with jav_iron for none, mq_bow:2)
+    const better = slot === 'melee' && cur ? meleeWorth(it, mounted) > meleeWorth(cur, mounted) * 1.02 : !cur || (slot === 'ranged' && cur.weaponClass !== 'bow') || gearScore(it) > gearScore(cur);
     if (better && L.equip(it.id)) log(`equipped ${it.id} (${slot}${slot === 'melee' ? (mounted ? ', for the saddle' : ', on foot') : ''})`);
   }
 }
@@ -1190,6 +1194,11 @@ function* hunt(o, where, opt = {}) {
   let stallX = 0;
   let stallZ = 0;
   let stalls = 0;
+  // the bow: where he stood when it last closed in or struck, for a stand-off that goes nowhere
+  let bowFarT = 0;
+  let bowFarX = 0;
+  let bowFarZ = 0;
+  let bowFarId = -1;
   let lastF = -1;
   let spin = 0;
   while (keyNow() === key) {
@@ -1305,11 +1314,26 @@ function* hunt(o, where, opt = {}) {
         continue;
       }
     }
-    if (bd > 30 && !bowNow) {
+    // the bow stands off at 38 m and walks in straight from there; from further off, close in by the nav grid, not
+    // straight at it (straight from the river's far bank is into deep water the horse will not take: seed 4, mq_bow:2)
+    if (bowNow && bd > 30 && tgt.hp >= tgt.maxHp - 0.5) {
+      if (hyp(P().x - bowFarX, P().z - bowFarZ) > 3 || bowFarT === 0 || bowFarId !== tgt.id) {
+        bowFarX = P().x;
+        bowFarZ = P().z;
+        bowFarT = B.t;
+        bowFarId = tgt.id;
+      } else if (B.t - bowFarT > 30) {
+        bowFarT = 0;
+        B.avoid[tgt.id] = B.t + 60;
+        note(`bow: 30 s without moving or a hit on ${tgt.def.id} at ${bd.toFixed(0)} m (me ${P().x.toFixed(0)},${P().y.toFixed(1)},${P().z.toFixed(0)} ${g.player.mounted ? 'mounted' : 'on foot'}, it ${tgt.x.toFixed(0)},${tgt.y.toFixed(0)},${tgt.z.toFixed(0)} pose ${tgt.pose}): leaving it for 60 s`);
+        continue;
+      }
+    } else bowFarT = 0;
+    if (bd > (bowNow ? 44 : 30)) {
       // close in along the ground
       const fx = P().x;
       const fz = P().z;
-      yield* travelTo(tgt.x, tgt.z, { tol: 18, timeout: 6, mount: opt.mounted ? 'yes' : undefined });
+      yield* travelTo(tgt.x, tgt.z, { tol: bowNow ? 34 : 18, timeout: 6, mount: opt.mounted ? 'yes' : undefined });
       // no way there from here (up on the crags, another region of the nav grid): leave him a while
       if (hyp(P().x - fx, P().z - fz) < 0.5) {
         if (++B.noWay >= 10) {
@@ -2618,6 +2642,26 @@ export async function start(opts = {}) {
     const flask = L.level >= 10 ? 'kumis_old' : 'kumis';
     L.add(flask, 8);
     log('SETUP: kit for L' + L.level + ': ' + got.join(', ') + ', 8 ' + flask + ' (test run)');
+  }
+  if (B.opts.ranged) {
+    // test setup (not an honest run): this in the ranged slot, as the game puts on the first one picked up
+    g.logic.add(B.opts.ranged, 1);
+    g.logic.equip(B.opts.ranged);
+    log('SETUP: ' + (g.logic.equipped('ranged')?.id ?? '-') + ' in the ranged slot (test run)');
+  }
+  if (B.opts.place) {
+    // test setup (not an honest run): stand the rider here, mounted, wherever that is (the river too: no settling)
+    const [x, z] = B.opts.place;
+    const p = g.player;
+    if (p.mounted) p.dismount();
+    p.teleport(x, g.world.ground(x, z) + 0.1, z, 0);
+    const s = g.steed;
+    s.x = x;
+    s.z = z;
+    s.y = g.world.ground(x, z);
+    s.speed = 0;
+    if (p.canRide) p.mount();
+    log(`SETUP: placed at ${x},${P().y.toFixed(1)},${z} ${p.mounted ? 'mounted' : 'on foot'} (test run, not honest)`);
   }
   // game.ts 62630f2 keeps Combat's hook: the patch would fire every arrow twice
   if (B.opts.patchBow && /loose|playerShoot/.test(String(g.player.onShoot))) {
