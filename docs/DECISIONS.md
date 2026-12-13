@@ -4238,3 +4238,19 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
   - Not done: the herd's shader (src/actors/horse-herd.ts, which another
     lane holds) has no marks, so the two stallions drawn as herd slots
     are still plain; no leg bars on the dun; the "looks back" pose.
+- 2026-12-13, order 8.6 (The Leopard and the Snow; endgame lane; b658ebe): src/play/snow.ts and snow-view.ts,
+  staged by endgame-job.ts; the climb is data/climbs.ts's second route, 'snow'; test tests/snow.test.ts.
+  - One side story, sq_snow (SIDE_STORIES in quests-side.ts, not one of V1's thirteen), from Apa Gulzhan after
+    chapter 6: the goat track to Lotus Ledge, Ak Bars, the Snow Crag, the lotus on its crown, back to her. V1's
+    Flower of the Snow and The White Leopard get a new fate, 'story' (ref sq_snow), and are no longer offered;
+    their pay is the story's (2200 xp, 180 tenge, the same items), so the playthrough's totals are unchanged.
+  - The Snow Crag: a solid cylinder r 3.2 at (-213, -157), its foot on the ledge's shelf (84 m), crown 24.1 m
+    over it (108 m: over every view by 40 m, and where the ground's snow begins). Eleven arc ledges, 2.1 m apart,
+    each 70 degrees long, each starting 5 degrees short of where the last ends: caught at one end and edged to
+    the other, round the rock once and a half. The bot tops it in 26 s, 20 of them edging along. The climb code
+    is the eyrie's, unchanged; the stand-in look and the collider are in props.ts (no random draws).
+  - The crown is known from x, z alone (the solid fills its round). There the act button picks the lotus while
+    the quest is active (flag snow:lotus), and coming up says what you see (banner, the dawn sting). The cirque's
+    eight snow lotus pickups are now anyone's (PICKUP_QUEST undefined).
+  - The browser bot's --side agenda plays sq_snow in place of the two (tools/bot/side.js climbSnow); not run in
+    the browser yet. The view clip (1.9's check) is the graphics lane's (notes-for-fable "the Snow Crag").
