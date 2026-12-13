@@ -4147,3 +4147,13 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
   - Not done: the tune's herder himself (only his stone, felt, flute and
     cap); no pluck pose; the fires' smoke was not checked from 150 m;
     thyme in the tall wolf meadows did not show in its frame.
+- 2026-12-13, order 8.5 (the Forty; endgame lane; 99c9f65): src/play/forty.ts, staged by endgame-job.ts; test
+  tests/forty.test.ts.
+  - Every 'cache' pickup (15 placed; the hoards quest asks 12) holds one small mound's gold: the eight small
+    mounds of the Field of Kings in turn. Found, it is carried; within 5 m of that mound's edge the act button
+    puts it back (flag forty:<hoard id>). No item is carried: the pickup and the flag are the state.
+  - The Forty in the last chase are the Khan's mounted summons (phase 2, once): ceil(6 x (12 - returned) / 12),
+    6 with none back, 0 with twelve. The game sets khan.mem.forty each frame; with no game (ai.test) he calls
+    V1's two. His summons now spread in pairs, 4 m further back for each.
+  - Not a journal quest: the banner says how many still ride as each goes back. The trader's hoards quest
+    (sq_caches) is unchanged.
