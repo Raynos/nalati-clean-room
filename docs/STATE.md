@@ -6,12 +6,10 @@ short form is here.
 
 ## Orders done
 
-- 0.1 control: tag v1-control = c24e8d3; .control/dist, .control/src.
-- 0.1a tools: run-webkit on .control/dist, "page errors: 0".
+- 0.1, 0.1a control and tools: tag v1-control = c24e8d3; "errors: 0".
 - 0.2 refs: ~/nalati-refs/INDEX.tsv, 174 refs, every bar 3+ (B15: 4).
 - 0.3 compare page: 0.3-horse-walk/RESULT.md, both controls passed.
-- 0.4 briefs, ledger: docs/look/briefs/; B22 unheard, B27 unfelt.
-- 0.4a inventory: "owed 1085, kept 1, retired 1; none without an owner".
+- 0.4, 0.4a briefs, ledger, inventory: "owed 1085 ... none without".
 - 0.5 ground, map: sites.ts "sites: all checks pass".
 - 0.6 look: 60 frames, 5 targets, the hand (0.6-hand/RESULT.md).
 - 0.7 frame log: gate "PASS commit = HEAD, 48 frames".
@@ -20,8 +18,7 @@ short form is here.
 - 1.1 gate: self-test "pass, fail, fail, fail, pass".
 - 1.2 stuck scan: --control "1 traps (mounted 1)".
 - 1.3 lens: FAILs "a talk under cover [A6]".
-- 1.4 swarm: quick --control "3/5 passed"; --skip run counted as fail.
-- 1.4b repeats: lead ran seed 3 twice, both "pass, 1427.57 game s".
+- 1.4, 1.4b swarm: seeds repeat (seed 3 twice "pass, 1427.57 game s").
 - 1.5 noticing: river-road --control --markers "PASS ... 12 noticed".
 - 1.6 turntable, motion: slide test "6 cm measures 6.00 cm".
 - 1.7 replay: play --times 3 "worst 0.000 m ... events the same: 186".
