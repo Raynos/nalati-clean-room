@@ -41,6 +41,10 @@ export interface HorseGlb {
   index: Uint32Array;
   bones: GlbBone[];
   marks: HorseMarks | null;
+  /** 2 a vertex, when every primitive of the file has them (a body that carries maps: figure-material.ts) */
+  uv?: Float32Array;
+  /** runs of the index by their material's name, when the file names its materials */
+  groups?: { name: string; start: number; count: number }[];
 }
 
 const COMPONENTS: Record<number, { size: number; read: (v: DataView, o: number) => number; max: number }> = {
@@ -57,7 +61,8 @@ interface Gltf {
   asset?: { extras?: { horse?: HorseMarks } };
   accessors: { bufferView?: number; byteOffset?: number; componentType: number; count: number; type: string; normalized?: boolean }[];
   bufferViews: { byteOffset?: number; byteLength: number; byteStride?: number }[];
-  meshes: { primitives: { attributes: Record<string, number>; indices?: number; mode?: number }[] }[];
+  meshes: { primitives: { attributes: Record<string, number>; indices?: number; mode?: number; material?: number }[] }[];
+  materials?: { name?: string }[];
   nodes: { name?: string; children?: number[]; mesh?: number; skin?: number }[];
   skins: { joints: number[]; inverseBindMatrices?: number }[];
 }
@@ -127,6 +132,9 @@ export function parseHorseGlb(buf: ArrayBuffer): HorseGlb {
   });
 
   const pos: number[] = [], nor: number[] = [], col: number[] = [], jnt: number[] = [], wgt: number[] = [], idx: number[] = [];
+  const uvs: number[] = [];
+  const groups: { name: string; start: number; count: number }[] = [];
+  let mapped = true;
   for (const node of g.nodes) {
     if (node.mesh === undefined || node.skin === undefined) continue;
     for (const prim of g.meshes[node.mesh].primitives) {
@@ -139,12 +147,17 @@ export function parseHorseGlb(buf: ArrayBuffer): HorseGlb {
       const C = at.COLOR_0 !== undefined ? read(g, bin, at.COLOR_0) : null;
       const J = read(g, bin, at.JOINTS_0);
       const W = read(g, bin, at.WEIGHTS_0);
+      const U = at.TEXCOORD_0 !== undefined ? read(g, bin, at.TEXCOORD_0) : null;
+      if (!U) mapped = false;
+      const start = idx.length;
       for (let v = 0; v < P.count; v++) {
         pos.push(P.data[v * 3], P.data[v * 3 + 1], P.data[v * 3 + 2]);
         if (N) nor.push(N.data[v * 3], N.data[v * 3 + 1], N.data[v * 3 + 2]);
         else nor.push(0, 1, 0);
         if (C) col.push(C.data[v * C.width], C.data[v * C.width + 1], C.data[v * C.width + 2], C.width > 3 ? C.data[v * C.width + 3] : 1);
         else col.push(1, 0, 0, 1);
+        if (U) uvs.push(U.data[v * 2], U.data[v * 2 + 1]);
+        else uvs.push(0, 0);
         let sum = 0;
         for (let k = 0; k < 4; k++) sum += W.data[v * 4 + k];
         for (let k = 0; k < 4; k++) {
@@ -156,6 +169,9 @@ export function parseHorseGlb(buf: ArrayBuffer): HorseGlb {
         const I = read(g, bin, prim.indices);
         for (let k = 0; k < I.count; k++) idx.push(base + I.data[k]);
       } else for (let k = 0; k < P.count; k++) idx.push(base + k);
+      const name = prim.material !== undefined ? g.materials?.[prim.material]?.name : undefined;
+      if (name === undefined) mapped = false;
+      else groups.push({ name, start, count: idx.length - start });
     }
   }
   if (!pos.length) throw new Error('the body has no skinned mesh');
@@ -163,5 +179,6 @@ export function parseHorseGlb(buf: ArrayBuffer): HorseGlb {
     position: new Float32Array(pos), normal: new Float32Array(nor), color: new Float32Array(col),
     joints: new Uint16Array(jnt), weights: new Float32Array(wgt), index: new Uint32Array(idx),
     bones, marks: g.asset?.extras?.horse ?? null,
+    ...(mapped ? { uv: new Float32Array(uvs), groups } : {}),
   };
 }
