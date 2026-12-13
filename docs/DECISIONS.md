@@ -3133,3 +3133,31 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
   - The hands replay had been broken since 8f0178b: G.calling went
     into the horse's mind. tools/hands/page.js now reads
     horseSense.mind.coming.
+- 2026-12-13 · 5.6 · Kokpar (2f3b321).
+  - The snatch: the rider picks up the goat at up to 12 m/s (a fast
+    canter), within 2 m. V1 needed under 8.6 m/s. Taken above 8.6 m/s,
+    no rival is near enough to start a tug.
+  - The shoulder: hold pressed, beside a rival carrier and no more
+    than 1.5 m/s slower than him, knocks the goat loose. V1's pull
+    and tug to steal still works.
+  - The second match is kokpar_naiman: the Naiman, four named riders
+    in black. It is offered at the far end of the field once the
+    camp's match has a rank. They play differently: all four hunt,
+    none guards the kazan, and they never tug. A Naiman beside the
+    carrier for about half a second shoulders the goat loose, unless
+    the rider holds (braces).
+  - The lost lambs of sq_lambs are snatched from the saddle by the
+    same snatch (riding.ts snatchLamb, director.snatch). It works at
+    a canter, not at a gallop. On foot the walk-up take is unchanged.
+  - V1's ranks stay (6/4/2). Every rank of both matches now wins
+    tack: the camp's bronze adds the studded bridle; the Naiman give
+    the red tekemet, the silver bridle and the embroidered blanket.
+  - Proof: tests/kokpar.test.ts. The bot wins both matches at six
+    seeds, and an unbraced carrier loses the goat 7 times to the
+    Naiman against 3 to the camp. A lamb is snatched at 8.6 m/s and
+    missed at 14.8 m/s.
+  - Not done:
+    - Nothing draws the shoulder or the reach down for a lamb. The
+      spec is in notes-for-fable.md.
+    - The HUD has no prompt for the shoulder or the brace.
+    - The browser bot was not run.
