@@ -64,6 +64,16 @@ export interface PlayOpts {
   warn?: string;
 }
 
+/**
+ * The calls of people and beasts: the settings' voices (order 4.7a), the rest of the one-shots the sound. A voice's
+ * level is set as it starts.
+ */
+export const VOICE_IDS: ReadonlySet<string> = new Set<SfxId>([
+  'neigh', 'snort', 'whinny_far', 'horse_rear', 'horse_gallop_breath', 'wolf_growl', 'wolf_howl', 'wolf_yelp',
+  'leopard_snarl', 'leopard_roar', 'boar_squeal', 'boar_grunt', 'sheep_bleat', 'deer_bark', 'marmot_whistle',
+  'eagle_cry', 'wight_moan', 'ghost_wail', 'giant_roar', 'khan_laugh', 'khan_roar', 'crowd_cheer',
+]);
+
 export interface AudioEngine {
   /** call inside every user gesture; idempotent */
   unlock(): void;
@@ -84,7 +94,8 @@ export interface AudioEngine {
   hoofbeat(gait: number, beat: number): void;
   /** short musical phrases, ducks music */
   stinger(id: StingerId): void;
-  setVolumes(v: { master?: number; music?: number; sfx?: number; ambience?: number }): void;
+  /** The settings' four (order 4.7a): music, sound (sfx), voices (the calls of people and beasts) and the world (ambience). */
+  setVolumes(v: { master?: number; music?: number; sfx?: number; voice?: number; ambience?: number }): void;
   setMuted(m: boolean): void;
   /** Global tone shaping: 0 = open air, 1 = inside the barrow (reverb up, highs down). */
   setEnclosure(amount: number): void;
@@ -314,7 +325,7 @@ class Engine implements AudioEngine {
   unlocked = false;
   muted = false;
   hiddenSuspended = false;
-  vols = { master: 1, music: 1, sfx: 1, ambience: 1 };
+  vols = { master: 1, music: 1, sfx: 1, voice: 1, ambience: 1 };
   enclosure = 0;
   duckDepth = 0;
   duckUntil = 0;
@@ -689,7 +700,7 @@ class Engine implements AudioEngine {
     src.playbackRate.value = rate;
     const g = ctx.createGain();
     const base = dbg(def.db) * (o.vol ?? 1) * (1 + 0.08 * (Math.random() * 2 - 1));
-    const level = base * (sp ? sp.gain : 1);
+    const level = base * (sp ? sp.gain : 1) * (VOICE_IDS.has(id) ? this.vols.voice : 1);
     g.gain.value = level;
     src.connect(g);
     let tail: AudioNode = g;
@@ -885,8 +896,9 @@ class Engine implements AudioEngine {
     }
   }
 
-  setVolumes(v: { master?: number; music?: number; sfx?: number; ambience?: number }): void {
+  setVolumes(v: { master?: number; music?: number; sfx?: number; voice?: number; ambience?: number }): void {
     const f = (x: number | undefined, d: number) => (x === undefined || !Number.isFinite(x) ? d : clamp(x, 0, 2));
+    this.vols.voice = f(v.voice, this.vols.voice);
     this.vols.master = f(v.master, this.vols.master);
     this.vols.music = f(v.music, this.vols.music);
     this.vols.sfx = f(v.sfx, this.vols.sfx);
