@@ -43,6 +43,9 @@ import { MIRROR, fit, gaitText } from './fit.mjs';
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(HERE, '../../..');
 const args = process.argv.slice(2);
+const HOCK = 0.6;
+const QUICK_LIFT = 0.55;
+const QUICK_LAND = 0.4;
 const BLUR = 0.04;
 const DATA = (clip) => join(HERE, `data/quaternius-${clip.toLowerCase()}.cycle.json`);
 if (args.includes('--glb')) {
@@ -61,16 +64,16 @@ const files = {};
   files.walk = gaitText(about("The walk: the library's walk"), f.trunk, f.swing);
 }
 {
-  const f = fit(gallop, { down: row('gallop').down, map: MIRROR, stride: row('gallop').stride, duty: row('gallop').duty, blur: BLUR });
+  const f = fit(gallop, { down: row('gallop').down, map: MIRROR, stride: row('gallop').stride, duty: row('gallop').duty, blur: BLUR, hockMax: HOCK, land: QUICK_LAND, low: 0.2, lift: QUICK_LIFT, quintic: true });
   files.gallop = gaitText(about("The gallop: the library's gallop, on the right lead"), f.trunk, f.swing);
 }
 {
-  const f = fit(gallop, { down: row('canter').down, map: MIRROR, pitch: 0.4, bounce: 0.6, stride: row('canter').stride, duty: row('canter').duty, blur: BLUR });
+  const f = fit(gallop, { down: row('canter').down, map: MIRROR, pitch: 0.4, bounce: 0.6, stride: row('canter').stride, duty: row('canter').duty, blur: BLUR, hockMax: HOCK, land: QUICK_LAND, low: 0.28, lift: QUICK_LIFT, quintic: true });
   files.canter = gaitText(about("The canter: the library's gallop on the canter's three beats, on the right lead"), f.trunk, f.swing);
 }
 {
   const back = fit(walk, { down: row('trot').down, pitch: 1 / 3, bounce: 2, nod: 0.5 });
-  const legs = between(fit(walk, { legs: true, stride: row('trot').stride, duty: row('trot').duty, blur: BLUR }).swing, fit(gallop, { legs: true, map: MIRROR, stride: row('trot').stride, duty: row('trot').duty, blur: BLUR }).swing);
+  const legs = between(fit(walk, { legs: true, stride: row('trot').stride, duty: row('trot').duty, blur: BLUR, hockMax: HOCK, land: QUICK_LAND, landWay: QUICK_LAND }).swing, fit(gallop, { legs: true, map: MIRROR, stride: row('trot').stride, duty: row('trot').duty, blur: BLUR, hockMax: HOCK, land: QUICK_LAND, landWay: QUICK_LAND }).swing);
   files.trot = gaitText(about("The trot: legs halfway between the library's walk and gallop, the walk's back at twice its rise"), back.trunk, legs);
 }
 

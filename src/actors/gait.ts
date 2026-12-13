@@ -723,6 +723,8 @@ export class Gait {
   readonly pose = new Float32Array(POSE_SIZE);
   /** the trunk's motion now, for whatever sits on it */
   readonly trunk = { bounce: 0, pitch: 0, flex: 0, roll: 0 };
+  /** where the swing has a lifted hoof, before the rig's leg is solved to it */
+  private swingAt = [0, 0, 0];
   /** this step's footfalls, in order; the objects are reused next step */
   readonly events: FootEvent[] = [];
   readonly feet: Foot[] = [new Foot(), new Foot(), new Foot(), new Foot()];
@@ -1158,7 +1160,9 @@ export class Gait {
           F.h = 0; F.th = 0; F.fold = NaN;
         } else {
           // V1's swing: eased, beside the body, from where the foot left the ground to where it would come down now
-          const e = F.e0 < 1 ? clamp((this.prog(f, F.u) - F.e0) / (1 - F.e0), 0, 1) : 1;
+          // (a source's curve may run a hair past its end before it settles: let it, rather than stop it dead there)
+          const e0 = F.e0 < 1 ? (this.prog(f, F.u) - F.e0) / (1 - F.e0) : 1;
+          const e = R.src[g] ? Math.max(0, e0) : clamp(e0, 0, 1);
           if (R.src[g] && this.dir > 0 && g > 0 && !F.quick) {
             // a source's swing is its way over the ground, from where the hoof left it to where it will come down
             // (where it would now, and the ground the body covers in the rest of the swing): the hoof leaves the
@@ -1175,11 +1179,12 @@ export class Gait {
           F.h = _shape.h * slow + F.oh * w;
           F.th = _shape.th * slow + F.oth * w;
           F.fold = _shape.fold * slow;
-          wy = this.groundAt(ground, wx, wz) + Math.max(0, F.h) * scale;
+          wy = this.groundAt(ground, wx, wz) + (R.src[g] ? Math.max(-0.002, F.h) : Math.max(0, F.h)) * scale;
           th = F.th;
           strut = strutIn(F.u);
         }
         _p[0] = wx; _p[1] = wy; _p[2] = wz;
+        this.swingAt[0] = wx; this.swingAt[1] = wy; this.swingAt[2] = wz;
         this.toBody(_p);
         trunkInv(R, L, T.bounce, T.pitch, T.flex, rear, T.roll, _p);
         solveLeg(L, f, _p[0], _p[1], _p[2], th - trunkAngle(L, T.pitch, T.flex, rear), strut, P);
@@ -1191,6 +1196,12 @@ export class Gait {
       }
       this.sole(f, _p);
       F.ax = _p[0]; F.ay = _p[1]; F.az = _p[2];
+      if (!F.free && !F.down && loose === 0 && R.src[g]) {
+        // a source's swing: the hoof is where the swing has it, whether or not this rig's leg (which does not
+        // lengthen in the air) reaches it; the body's own leg comes to it, softly (a hoof that waited on the rig
+        // would sit on the edge of its reach and leap to the swing as the leg came back into it)
+        F.ax = this.swingAt[0]; F.ay = this.swingAt[1]; F.az = this.swingAt[2];
+      }
       if (F.down && loose === 0) {
         // the leg could not reach: the foot gives, and takes a step as soon as it may
         const short = Math.hypot(F.ax - F.px, F.az - F.pz);

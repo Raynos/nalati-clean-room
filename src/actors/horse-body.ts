@@ -100,6 +100,10 @@ type V2 = [number, number];
 const NA = 8;
 /** How much of the swing (its share of the way through) lift-off's carried turn and place take to let go. */
 const LIFT_LET_GO = 0.3;
+/** How long (s) a joint's change of pace as the hoof leaves is kept up, at a trot and quicker (none at the walk). */
+const LIFT_PACE = 0.008;
+/** And over how much of it the hoof's place goes from where it stood to the swing's own. */
+const LIFT_PLACE = 0.04;
 /** How far short of its reach (a share of it) a leg starts to give its length to the hoof's roll. */
 const REACH_EASE = 0.08;
 /** How much of the swing's end the leg takes to come back to the reach it stands with. */
@@ -112,8 +116,21 @@ const ROLL_MM = 0.002;
 const ROLL_LAG = 0.015;
 /** How far short of straight (radians) a fore knee in the air stays, as it gives up its fold to reach. */
 const KNEE_SLACK = 0.1;
+/** Over how much of its reach (m, either side) a fore knee in the air comes to unfold for it. */
+const KNEE_EASE = 0.05;
+/** The more of a and b, joined over w either side by a bend that comes and goes gradually (2v³ - v⁴ across it). */
+function softMore(a: number, b: number, w: number): number {
+  const v = (b - a + w) / (2 * w);
+  return v <= 0 ? a : v >= 1 ? b : a + w * (2 * v ** 3 - v ** 4);
+}
 /** How far short of its reach (share of it) a leg's long bones start to lengthen, softly, and are lengthened past it. */
 const STRETCH_EASE = 0.02;
+/** Over how much of its length (either side) the lengthening comes to REACH.stretch. */
+const STRETCH_TOP = 0.03;
+/** How near (m) the hoof may come to folding a leg's two long bones flat, and over how much that is met. */
+const FOLD_FLOOR = 0.03, FOLD_FLOOR_SOFT = 0.04;
+/** How much wider that soft start is for each gait past the walk (a canter's is 1 + 2 of these times the walk's). */
+const STRETCH_WIDEN = 2;
 /** How far behind (seconds) a leg's joints in the air follow its solve. */
 const AIR_LAG = 0.012;
 /** How far through its swing (of 1) a leg's joints start to come back to the solve's own, to be its own by landing. */
@@ -584,6 +601,9 @@ export class HorseBody {
 
     // ---- the legs: each sole to where the model has it, by the leg's own joints
     const dt = o.dt > 0 ? o.dt : 1 / 60;
+    // (the quicker the gait, the sooner a leg comes to its reach: its soft start is as much wider, the walk's as it is)
+    this.stretchEase = STRETCH_EASE * (1 + STRETCH_WIDEN * Math.max(0, g.number - 1));
+    this.liftPace = LIFT_PACE * clamp(g.number - 1, 0, 1);
     for (let f = 0; f < 4; f++) {
       const L = this.legs[f], F = g.feet[f];
       // the sole's place in the frame the leg hangs in at rest: back through the trunk bone it hangs from
@@ -605,19 +625,20 @@ export class HorseBody {
       let want = fold > 0 ? NaN : fold0;
       if (!planted && !F.free && fold === 0) {
         if (this.wasDown[f]) {
-          // lift-off: the hoof leaves as the stance left it, rolled over its toe, and the swing takes it from there.
-          // What the swing's start differs from that by (the hoof's turn, and where the sole's middle is when the
-          // hoof stands on its toe) is carried into the swing and let go over its first part.
-          const r = this.footRoll[f], t0 = this.footTh[f], rz = r < 0 ? L.toe : L.heel;
-          this.thFix[f] = t0 + r - th;
-          turn(0, rz - L.S, t0, _a);
-          turn(0, L.S - rz, t0 + r, _b);
-          this.offFix[f * 2] = r === 0 ? 0 : _a[0] + _b[0];
-          this.offFix[f * 2 + 1] = r === 0 ? 0 : _a[1] + _b[1];
+          // lift-off: the hoof leaves from where it stood, at rest on the ground, its turn going on as the stance
+          // left it (and its roll over the toe going on, sprung, from where it was); the swing takes it from
+          // there over its first part. Place, pace and turn all run on through the moment it leaves.
+          this.thFix[f] = this.lastDt[f] > 0 ? (this.footTh[f] - this.footTh0[f]) / this.lastDt[f] : 0;
           this.wasDown[f] = false;
           // and the joints go on turning as they were as the hoof left (their pace, from the stance's last two
           // poses), let go into the swing's own over its first part: no joint changes its pace in one frame
-          for (let j = 0; j < NA; j++) this.liftV[f * NA + j] = this.lastDt[f] > 0 ? (this.lastA[f * NA + j] - this.prevA[f * NA + j]) / this.lastDt[f] : 0;
+          // (and its change of pace, at a quick gait, let go within a few thousandths of a second: a joint slowing as
+          // the stance ends goes on slowing a moment, not turning on at once at its last pace)
+          for (let j = 0; j < NA; j++) {
+            const q = f * NA + j, h = this.lastDt[f];
+            this.liftV[q] = h > 0 ? (this.lastA[q] - this.prevA[q]) / h : 0;
+            this.liftC[q] = h > 0 && this.liftPace > 0 ? (this.liftV[q] - (this.prevA[q] - this.prev2A[q]) / h) / h : 0;
+          }
           this.liftA.set(this.lastA.subarray(f * NA, f * NA + NA), f * NA);
           this.liftT[f] = 0;
         }
@@ -625,11 +646,15 @@ export class HorseBody {
         const a = 1 - sstep5(0, LIFT_LET_GO, F.u);
         // the leg keeps the stance's reach just after lift-off, and takes it up again as the hoof comes to land
         this.liftHold = Math.max(this.liftT[f] > 0 ? a : 0, sstep5(1 - LAND_HOLD, 1, F.u));
-        th += this.thFix[f] * a;
+        th = lerp(th, this.footTh[f] + this.thFix[f] * this.liftT[f], a);
         // and the knee or hock, straight as the stance left it, takes up the swing's fold over the same part
         want = want * (1 - a);
-        _v.y += this.offFix[f * 2] * a;
-        _v.z += this.offFix[f * 2 + 1] * a;
+        // (the place over a shorter part: the body goes on, and a hoof held back long would be out of the leg's reach)
+        const aP = 1 - sstep5(0, LIFT_PLACE, F.u);
+        if (aP > 0) {
+          const w = f * 3;
+          _v.set(lerp(F.ax, this.footAt[w], aP), lerp(F.ay, this.footAt[w + 1], aP), lerp(F.az, this.footAt[w + 2], aP)).applyMatrix4(_m);
+        }
       }
       this.easeLeg = !planted && !F.free && fold === 0 && this.liftT[f] > 0 ? f : -1;
       this.solveDt = dt;
@@ -641,6 +666,7 @@ export class HorseBody {
       this.short[f] = this.solve(L, _v.x, _v.y, _v.z, th, planted, fold > 0 ? Math.max(lifted, 0.3 * fold) : lifted, want);
       this.liftHold = 0;
       this.easeLeg = -1;
+      this.prev2A.set(this.prevA.subarray(f * NA, f * NA + NA), f * NA);
       this.prevA.set(this.lastA.subarray(f * NA, f * NA + NA), f * NA);
       this.lastA.set(this.angles, f * NA);
       this.lastDt[f] = dt;
@@ -648,13 +674,13 @@ export class HorseBody {
       this.stretch[f] = this.stretched;
       if (planted) {
         this.wasDown[f] = true;
+        this.footTh0[f] = this.footTh[f];
         this.footTh[f] = th;
-        this.footRoll[f] = this.rolled;
+        this.footAt[f * 3] = F.ax; this.footAt[f * 3 + 1] = F.ay; this.footAt[f * 3 + 2] = F.az;
       } else if (F.free || fold > 0) {
         this.wasDown[f] = false;
         this.liftT[f] = 0;
         this.thFix[f] = 0;
-        this.offFix[f * 2] = this.offFix[f * 2 + 1] = 0;
       }
     }
     this.root.updateMatrixWorld(true);
@@ -883,8 +909,8 @@ export class HorseBody {
       // softly (over a few centimetres, which a quick gait's hoof crosses in a few thousandths of a second): the
       // forearm and cannon reach at least as far as the hoof needs, up to their longest
       // (reach enough that the long bones need not lengthen: short of the leg's reach by more than their soft start)
-      const need = d / (reachK * (1 - 2 * STRETCH_EASE)) - b, longest = strut(knee0 + KNEE_SLACK), w = 0.05;
-      let want2 = (two + need + Math.sqrt((two - need) ** 2 + w * w) - w) / 2;
+      const need = d / (reachK * (1 - 2 * this.stretchEase)) - b, longest = strut(knee0 + KNEE_SLACK), w = KNEE_EASE;
+      let want2 = softMore(two, need, w);
       if (want2 > longest - w) want2 = longest - w + w * Math.tanh((want2 - longest + w) / w);
       if (want2 > two) {
         two = want2;
@@ -897,19 +923,24 @@ export class HorseBody {
     // is x until near 1, then 1, joined by a curve whose bend comes and goes gradually (2v³ - v⁴, v across the join)
     let k = 1;
     const most = reachK * (one + two);
-    const x = d / most, ew = STRETCH_EASE;
+    const x = d / most, ew = this.stretchEase;
     if (x > 1 - ew) {
       const v = Math.min(1, (x - 1 + ew) / (2 * ew));
       const took = v >= 1 ? 1 : x - ew * (2 * v ** 3 - v ** 4);
-      k = Math.min(REACH.stretch, x / took);
+      // (to at most REACH.stretch, come to softly; past it the hoof is short of where it is wanted, and the leg
+      // keeps the bend it has there rather than snapping straight)
+      k = -softMore(-x / took, -REACH.stretch, STRETCH_TOP);
       one *= k;
       two *= k;
-      if (d > one + two) {
-        short = d - (one + two);
-        d = one + two;
+      const reach = k * took * most;
+      if (d > reach + 1e-9) {
+        short = d - reach;
+        d = reach;
       }
     }
-    d = Math.max(d, Math.abs(one - two) + 1e-4);
+    // (and never so near the top that the two bones fold flat on each other, where the elbow or stifle would swing
+    // round in an instant: a hoof drawn that near is held off, softly)
+    d = softMore(d, Math.abs(one - two) + FOLD_FLOOR + FOLD_FLOOR_SOFT, FOLD_FLOOR_SOFT);
     this.rolled = roll;
     this.stretched = k;
 
@@ -947,7 +978,9 @@ export class HorseBody {
     A[7] = splay;
     if (this.easeLeg >= 0 && this.easeW > 0) {
       const e = this.easeLeg * NA, t = this.liftT[this.easeLeg];
-      for (let j = 0; j < NA; j++) A[j] = lerp(A[j], this.liftA[e + j] + this.liftV[e + j] * t, this.easeW);
+      // (the change of pace dies away over liftPace s: t - liftPace (1 - e^(-t / liftPace)), times liftPace)
+      const tp = this.liftPace, ct = tp > 0 ? tp * (t - tp * (1 - Math.exp(-t / tp))) : 0;
+      for (let j = 0; j < NA; j++) A[j] = lerp(A[j], this.liftA[e + j] + this.liftV[e + j] * t + this.liftC[e + j] * ct, this.easeW);
     }
     {
       // in the air the leg's joints follow what the solve asks as sprung weights do, a hundredth of a second or so
@@ -993,9 +1026,10 @@ export class HorseBody {
   /** each foot: planted last pose; its hoof's turn and roll then; what lift-off carries into the swing (turn, sole y z) */
   private wasDown = [true, true, true, true];
   private footTh = new Float32Array(4);
-  private footRoll = new Float32Array(4);
+  /** each hoof's turn its last two frames on the ground, the pace of that turn as it left, and where it stood */
+  private footTh0 = new Float32Array(4);
   private thFix = new Float32Array(4);
-  private offFix = new Float32Array(8);
+  private footAt = new Float32Array(12);
   private rolled = 0;
   private stretched = 1;
   /** for the leg being solved: how much of the stance's reach it still keeps, just after lift-off */
@@ -1012,9 +1046,15 @@ export class HorseBody {
   private airV = new Float32Array(4 * NA);
   private airT = new Float32Array(4 * NA);
   private airW = 0;
+  /** how far short of its reach a leg's long bones start to lengthen, at the gait he is in */
+  private stretchEase = STRETCH_EASE;
   /** each leg's joint angles, glide, lengthening and splay (solve's eight) the last two poses, and the time between them */
   private lastA = new Float32Array(4 * NA);
   private prevA = new Float32Array(4 * NA);
+  private prev2A = new Float32Array(4 * NA);
+  /** each joint's change of pace as its hoof left the ground, and how long (s) that is kept up, at the gait he is in */
+  private liftC = new Float32Array(4 * NA);
+  private liftPace = 0;
   private lastDt = new Float32Array(4);
   /** each leg's joints as the hoof left the ground, their pace then, and the time since */
   private liftA = new Float32Array(4 * NA);

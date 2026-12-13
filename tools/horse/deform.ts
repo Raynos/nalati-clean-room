@@ -203,14 +203,7 @@ const lineDist = (p: THREE.Vector3, a: THREE.Vector3, b: THREE.Vector3, c: THREE
 // ---------------------------------------------------------------- walk him and keep every frame
 const row = GAIT_TABLE.find((r) => r.name === GAIT)!;
 if (!row) throw new Error('no gait ' + GAIT);
-const g = new Gait(body.rig);
-const frames: Float32Array[] = [];
-const locals: Float32Array[] = [];
-const heads: THREE.Vector3[][] = [];
-const angles: number[][] = [];
-const hiFrames: Float32Array[] = [];
 const joints = regions.filter((r) => r.joint);
-let z = 0;
 const FROM = 3;
 const angleNow = (h: THREE.Vector3[]): number[] => joints.map((r) => {
   const [a, b, c] = r.line!;
@@ -219,39 +212,75 @@ const angleNow = (h: THREE.Vector3[]): number[] => joints.map((r) => {
   const u = new THREE.Vector3().subVectors(h[b], h[a]), w = new THREE.Vector3().subVectors(h[c], h[b]);
   return Math.atan2(new THREE.Vector3().crossVectors(u, w).x, u.dot(w));
 });
-const hiAngles: number[][] = [];
-let started = -1;
-for (let n = 0; g.phase < FROM + STRIDES && n < 400000; n++) {
-  const dist = row.speed * HDT;
-  z += dist;
-  g.step({ dt: HDT, x: 0, y: 0, z, yaw: 0, speed: row.speed, dist, turn: 0, ground: () => 0, pitch: 0 });
-  body.poseBones(g, { dt: HDT, x: 0, y: 0, z, yaw: 0, pitch: 0, clock: n * HDT });
-  if (g.phase < FROM - 2 / 60) continue;
-  if (started < 0) started = n;
-  const p = new Float32Array(N * 3);
-  skin(p);
-  hiFrames.push(p);
-  hiAngles.push(angleNow(bones.map((_, b) => boneHead(b, new THREE.Vector3()))));
-  if ((n - started) % SUB) continue;
-  frames.push(p);
-  // each vertex in the frame of the bone it follows most
-  const loc = new Float32Array(N * 3);
-  const binv = bones.map((b) => new THREE.Matrix4().copy(b.matrixWorld).invert().multiply(body.root.matrixWorld));
-  for (let v = 0; v < N; v++) {
-    _v.set(p[v * 3], p[v * 3 + 1], p[v * 3 + 2]).applyMatrix4(binv[top2[v * 2]]);
-    loc[v * 3] = _v.x; loc[v * 3 + 1] = _v.y; loc[v * 3 + 2] = _v.z;
+/** play him at a gait's own pace and keep every step (and every sixteenth as a 60 Hz frame) */
+function play(row: (typeof GAIT_TABLE)[number]) {
+  const g = new Gait(body.rig);
+  const frames: Float32Array[] = [];
+  const locals: Float32Array[] = [];
+  const heads: THREE.Vector3[][] = [];
+  const angles: number[][] = [];
+  const hiFrames: Float32Array[] = [];
+  const hiAngles: number[][] = [];
+  let z = 0;
+  let started = -1;
+  for (let n = 0; g.phase < FROM + STRIDES && n < 400000; n++) {
+    const dist = row.speed * HDT;
+    z += dist;
+    g.step({ dt: HDT, x: 0, y: 0, z, yaw: 0, speed: row.speed, dist, turn: 0, ground: () => 0, pitch: 0 });
+    body.poseBones(g, { dt: HDT, x: 0, y: 0, z, yaw: 0, pitch: 0, clock: n * HDT });
+    if (g.phase < FROM - 2 / 60) continue;
+    if (started < 0) started = n;
+    const p = new Float32Array(N * 3);
+    skin(p);
+    hiFrames.push(p);
+    hiAngles.push(angleNow(bones.map((_, b) => boneHead(b, new THREE.Vector3()))));
+    if ((n - started) % SUB) continue;
+    frames.push(p);
+    // each vertex in the frame of the bone it follows most
+    const loc = new Float32Array(N * 3);
+    const binv = bones.map((b) => new THREE.Matrix4().copy(b.matrixWorld).invert().multiply(body.root.matrixWorld));
+    for (let v = 0; v < N; v++) {
+      _v.set(p[v * 3], p[v * 3 + 1], p[v * 3 + 2]).applyMatrix4(binv[top2[v * 2]]);
+      loc[v * 3] = _v.x; loc[v * 3 + 1] = _v.y; loc[v * 3 + 2] = _v.z;
+    }
+    locals.push(loc);
+    heads.push(bones.map((_, b) => boneHead(b, new THREE.Vector3())));
+    angles.push(hiAngles[hiAngles.length - 1]);
   }
-  locals.push(loc);
-  heads.push(bones.map((_, b) => boneHead(b, new THREE.Vector3())));
-  angles.push(hiAngles[hiAngles.length - 1]);
+  return { frames, locals, heads, angles, hiFrames, hiAngles };
 }
+/** each region's quickest vertex (mm/s) and each joint's quickest turn (rad/s), in the body's frame */
+function speeds(run: ReturnType<typeof play>): { v: number[]; w: number[] } {
+  const H = run.hiFrames, n = H.length;
+  const v = regions.map((r) => {
+    let most = 0;
+    for (const vi of r.verts) for (let f = 1; f < n - 1; f++) {
+      const sp = Math.hypot(...[0, 1, 2].map((c) => H[f + 1][vi * 3 + c] - H[f - 1][vi * 3 + c])) / (2 * HDT);
+      if (sp > most) most = sp;
+    }
+    return most * 1000;
+  });
+  const w = joints.map((_, j) => {
+    let most = 0;
+    for (let f = 1; f < n - 1; f++) most = Math.max(most, Math.abs(run.hiAngles[f + 1][j] - run.hiAngles[f - 1][j]) / (2 * HDT));
+    return most;
+  });
+  return { v, w };
+}
+const run = play(row);
+const { frames, locals, heads, hiFrames, hiAngles } = run;
+// a quicker gait's pops are also given against the walk's limits scaled by how much quicker each region moves than
+// at the walk (its quickest vertex, its joint's quickest turn), for reading only: every gait is held to the limits
+const mine = speeds(run), walkSpeeds = GAIT === 'walk' ? mine : speeds(play(GAIT_TABLE[0]));
+const popScale = regions.map((_, k) => (GAIT === 'walk' ? 1 : Math.max(1, mine.v[k] / Math.max(1e-9, walkSpeeds.v[k]))));
+const angleScale = joints.map((_, j) => (GAIT === 'walk' ? 1 : Math.max(1, mine.w[j] / Math.max(1e-9, walkSpeeds.w[j]))));
 const HF = hiFrames.length;
 const F = frames.length;
 
 // ---------------------------------------------------------------- the numbers
 const restHeads = bones.map((_, b) => restHead(b));
 const pct = (a: number[], q: number): number => { if (!a.length) return 0; const s = a.slice().sort((x, y) => x - y); return s[Math.min(s.length - 1, Math.floor(q * (s.length - 1)))]; };
-interface Line { region: string; joint: boolean; verts: number; stretch: number; squash: number; stretch99: number; squash99: number; radius: number; jerk: number; pop: number; anglePop: number; fails: string[] }
+interface Line { region: string; joint: boolean; verts: number; stretch: number; squash: number; stretch99: number; squash99: number; radius: number; jerk: number; pop: number; anglePop: number; popLimit: number; anglePopLimit: number; fails: string[] }
 const lines: Line[] = [];
 const P = new THREE.Vector3();
 regions.forEach((r, k) => {
@@ -309,7 +338,8 @@ regions.forEach((r, k) => {
   const L: Line = {
     region: r.name, joint: r.joint, verts: r.verts.length,
     stretch: st.length ? Math.max(...st) : 0, squash: sq.length ? Math.max(...sq) : 0,
-    stretch99: pct(st, 0.99), squash99: pct(sq, 0.99), radius, jerk: pct(jerk, 0.99), pop, anglePop, fails: [],
+    stretch99: pct(st, 0.99), squash99: pct(sq, 0.99), radius, jerk: pct(jerk, 0.99), pop, anglePop,
+    popLimit: LIMITS.pop * popScale[k], anglePopLimit: j >= 0 ? LIMITS.anglePop * angleScale[j] : LIMITS.anglePop, fails: [],
   };
   const lim = LIMITS;
   if (L.stretch > (r.joint ? lim.stretchJoint : lim.stretchBone)) L.fails.push('stretch');
@@ -325,9 +355,13 @@ const f2 = (v: number): string => v.toFixed(2);
 console.log(`deform: the ${GAIT}, ${STRIDES} strides, ${F} frames at 60 Hz, ${N} vertices; limits: stretch/squash ${LIMITS.stretchJoint} at a joint, ${LIMITS.stretchBone} between; radius ${LIMITS.radius}; skin jerk ${LIMITS.jerkJoint} / ${LIMITS.jerkBone} mm; pop ${LIMITS.pop} mm/s; angle pop ${LIMITS.anglePop} rad/s (at ${SUB * 60} steps a second)`);
 for (const L of lines) {
   const ok = L.fails.length === 0;
-  console.log(`${ok ? 'ok  ' : 'FAIL'} ${L.region.padEnd(31)} stretch ${f2(L.stretch)} (${f2(L.stretch99)})  squash ${f2(L.squash)} (${f2(L.squash99)})  ${L.joint ? `radius ${f2(L.radius)}` : '           '}  skin jerk ${L.jerk.toFixed(2).padStart(5)} mm  pop ${L.pop.toFixed(1).padStart(6)} mm/s${L.joint ? `  angle pop ${L.anglePop.toFixed(2).padStart(6)} rad/s` : ''}${ok ? '' : '   over: ' + L.fails.join(', ')}`);
+  console.log(`${ok ? 'ok  ' : 'FAIL'} ${L.region.padEnd(31)} stretch ${f2(L.stretch)} (${f2(L.stretch99)})  squash ${f2(L.squash)} (${f2(L.squash99)})  ${L.joint ? `radius ${f2(L.radius)}` : '           '}  skin jerk ${L.jerk.toFixed(2).padStart(5)} mm  pop ${L.pop.toFixed(1).padStart(6)} mm/s${GAIT === 'walk' ? '' : ` (scaled ${L.popLimit.toFixed(0)})`}${L.joint ? `  angle pop ${L.anglePop.toFixed(2).padStart(6)} rad/s${GAIT === 'walk' ? '' : ` (scaled ${L.anglePopLimit.toFixed(2)})`}` : ''}${ok ? '' : '   over: ' + L.fails.join(', ')}`);
 }
 const failed = lines.filter((L) => L.fails.length).length;
 console.log(`deform: ${lines.length - failed} of ${lines.length} regions within their limits`);
+const popsOver = (rel: boolean): number => lines.filter((L) => L.pop > (rel ? L.popLimit : LIMITS.pop) || (L.joint && L.anglePop > (rel ? L.anglePopLimit : LIMITS.anglePop))).length;
+const worst = (f: (L: Line) => number): number => Math.max(...lines.map(f));
+console.log(`deform: pops: worst ${worst((L) => L.pop).toFixed(1)} mm/s, ${worst((L) => L.anglePop).toFixed(2)} rad/s; ${popsOver(false)} regions over the walk's limits` +
+  (GAIT === 'walk' ? '' : `, ${popsOver(true)} over the limits scaled by each region's speed (worst ${worst((L) => L.pop / L.popLimit).toFixed(2)} and ${worst((L) => (L.joint ? L.anglePop / L.anglePopLimit : 0)).toFixed(2)} of them)`));
 if (JSON_OUT) writeFileSync(JSON_OUT, JSON.stringify({ limits: LIMITS, frames: F, lines }, null, 1) + '\n');
 process.exit(failed ? 1 : 0);

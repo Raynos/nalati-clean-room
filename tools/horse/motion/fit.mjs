@@ -37,6 +37,7 @@ const NOD = 1.4;
 const fract = (v) => v - Math.floor(v);
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const sstep = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+const sstep5 = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * t * (t * (6 * t - 15) + 10); };
 /** a periodic series of n samples at phase t (strides) */
 const at = (a, t) => {
   const n = a.length, x = fract(t) * n, i = Math.floor(x) % n;
@@ -80,6 +81,8 @@ const WALK = { down: TABLE.down, map: [0, 1, 2, 3] };
  *    fall on them. Where the row puts two feet down together (the trot's pairs, the canter's middle beat) the hind
  *    foot's footfall is the one the trunk keeps.
  *  - `opts.map`: which of the source's feet each of the row's is (MIRROR puts a left-lead source on the right lead).
+ *  - `opts.low`: how much lower (m) the trunk is carried than at rest (a horse at speed goes lower, his legs more
+ *    bent through the stance, so that a long stance is within their reach).
  *  - `opts.pitch`, `opts.bounce`, `opts.nod`: how much of the source's pitch, rise and nod the trunk keeps. The
  *    walk keeps a third of its pitch: the library's walk rocks the trunk with every nod, and a walking horse's back
  *    stays level while his neck nods.
@@ -89,6 +92,10 @@ const WALK = { down: TABLE.down, map: [0, 1, 2, 3] };
  *    that pace by the metres the library's hoof is off an even pace along the body: its reach behind and before
  *    is the library's, whatever the stride. Scaled by the strides instead, a hoof the library lifts behind a slow
  *    body would fall far behind ours, and reach far past it.
+ *  - `opts.lift`: how much of the library's lift a hoof keeps (a lowered body has its hips nearer the hoofs).
+ *  - `opts.land`: over how much of the swing (its last part) the knee or hock straightens to land (LAND unless
+ *    given; the hoof's own way comes down over `opts.landWay`, LAND unless given).
+ *  - `opts.hockMax`: the most a hock folds (rad), come to softly (the body's own limit is REACH.hockMax).
  *  - `opts.blur`: the swing's curves are averaged over this share of it (a bell's width).
  */
 /** How far (m) a quick gait's hoof may reach past where it lands, and behind where it lifted; met over REACH_SOFT. */
@@ -175,7 +182,7 @@ export function fit(c0, opts = {}) {
     trunk = { bounce: [], pitch: [], flex: [], nod: [] };
     for (let k = 0; k < POSES; k++) {
       const t = warp(k / POSES);
-      trunk.bounce.push((at(c.trunk.y, t) - y0) * BOUNCE);
+      trunk.bounce.push((at(c.trunk.y, t) - y0) * BOUNCE - (opts.low ?? 0));
       trunk.pitch.push((at(c.trunk.pitch, t) - p0) * PITCH);
       trunk.flex.push(0);
       trunk.nod.push(((at(c.trunk.neck, t) - n0) / NOD) * NODS);
@@ -210,8 +217,10 @@ export function fit(c0, opts = {}) {
       const u = i / (SWING - 1);
       // the hoof comes down to a stand: its rise, its pace over the ground, the knee's or hock's fold and its own
       // turn all run down to nothing as it lands (the library's clip sets it down at speed, toe still swinging)
-      const down = sstep(1, 1 - LAND, u);
-      out.h.push(Math.max(0, sY(u) - ground - (h0 + (h1 - h0) * u)) * down);
+      // (a quick gait's comes in by a quintic, whose bend starts from nothing: at speed a cubic's start is a jolt)
+      const ramp = opts.quintic ? sstep5 : sstep;
+      const down = ramp(1, 1 - (opts.landWay ?? LAND), u), downFold = ramp(1, 1 - (opts.land ?? LAND), u);
+      out.h.push(Math.max(0, sY(u) - ground - (h0 + (h1 - h0) * u)) * down * (opts.lift ?? 1));
       // (at a row's own stride: on over the ground at an even pace, and off that by as many metres as the library's
       // hoof is off an even pace along the body from where it lifts to where it lands)
       // (but no further before where it lands than REACH_ON, nor behind where it lifted than REACH_BACK, come to
@@ -227,9 +236,12 @@ export function fit(c0, opts = {}) {
       pmax = Math.max(pmax, clamp(pu, 0, 1));
       out.p.push(i === SWING - 1 ? 1 : 1 - (1 - pmax) * down);
       // the fold past a straight line from lift-off's to landing's: none at either end
-      const fold = Math.max(0, sF(u) - (fOff + (fOn - fOff) * u)) * down;
+      let fold = Math.max(0, sF(u) - (fOff + (fOn - fOff) * u));
+      // (a hock folds no further than the body lets it, met softly: the library's gallop folds it to 1.04 rad)
+      if (hind && opts.hockMax) fold = softAtMost(fold, opts.hockMax, 0.15);
+      fold *= downFold;
       out.fold.push(fold);
-      out.th.push((sT(u) - th0 - th1 * sstep(0.66, 1, u)) * down - (c.pastern === false ? (hind ? FETLOCK.hind : FETLOCK.fore) * fold : 0));
+      out.th.push((sT(u) - th0 - th1 * ramp(0.66, 1, u)) * down - (c.pastern === false ? (hind ? FETLOCK.hind : FETLOCK.fore) * fold : 0));
     }
     out.h[SWING - 1] = 0; out.p[0] = 0;
     return out;
