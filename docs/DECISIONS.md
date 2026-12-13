@@ -3796,3 +3796,27 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
   - Node bots: riding well brings 12 of 14 up and riding badly 0; a half-way save resumes.
   - Not done: the door fixture in tools/fixtures (the test starts from a logic save at the Captain's fall);
     camels and bodies are placeholders (Fable spec); the brink is never reached by the bad bot.
+- 2026-12-13 · load lane · Trees at bridge ends, the first load's
+  garbage, and the phone's draws (47e066e, c4b62a4, b9d9bae).
+  - Trees keep their clearance from road centrelines, bridges
+    included. The terrain grid's road distance leaves a bridge's span
+    out, so a poplar stood in the River Road at (3.39, 210.9). Four
+    trees go, all at the bridge's ends; the first minute's replay is
+    unchanged.
+  - The page memory figure is noise-led. One build read 1,173 and
+    1,243 MB (full gate measure); 9047550 read 1,267 and 1,266. The
+    live heap after a collection is 175-177 MB on both ends of the
+    range. What moved is garbage: the people's walks (46b12e2) added
+    0.42 GB of allocations before riding.
+  - So the walks wait 20 s into play, then lay at 1 ms a frame.
+    insideMesh asks the broad phase before casting rays, and the A*
+    heap is typed arrays. The ways come out the same, point for
+    point. Fixed build: 1,183 and 1,181 MB (two runs, proxy phone).
+  - Open for the lead: a gate reading taken after a forced
+    collection (HeapProfiler.collectGarbage) would judge what is
+    held, not when V8 collects. Not changed here.
+  - Phone draws: HEAD's worst zone camera was 206 (12-river-reach,
+    evening). The flora did not move; people and finds did. On the
+    phone a person is drawn within 80 m (was 150) and a find's mesh
+    within 70 m (beam and glint still show it). Worst now 170. The
+    desktop tiers are unchanged.
