@@ -7,6 +7,7 @@ import { LESSONS } from '../game/data/lessons.ts';
 import type { Bus, EquipSlot, ItemDef, QuestDef } from '../game/contract.ts';
 import type { Logic, UseEffect } from '../game/logic.ts';
 import type { Director } from '../play/director.ts';
+import type { Verse } from '../play/song.ts';
 import type { Input } from '../core/input.ts';
 import { POIS } from '../world/layout.ts';
 import { PICKUPS, VISTAS } from '../play/placements.ts';
@@ -67,6 +68,8 @@ export interface MenuDeps {
   volume(): number;
   /** Photo mode (order 4.7b): the lens let go and taken back, the hour, and the frame as a picture. */
   photo?: { enter(): void; exit(): void; hour(h?: number): number; snap(): Promise<Blob | null> };
+  /** Saule's song as it stands (order 5.10, play/song.ts): the journal's Song page. */
+  song?(): Verse[];
   /** Sleep in your yurt until the sky reaches a phase (order 5.8; the game's rest, faded). */
   rest?(phase: TimePhase): void;
   /** Where the struck yurt would be pitched now, or why not (order 5.8). */
@@ -780,8 +783,12 @@ export class Menus {
       const rows = qs.map((q) => this.quest(q, 'board')).join('');
       html = `${this.head('Bounty Board')}<div class="pn-body">${rows || '<div class="pn-empty">Every hide on the board has been claimed. Come back tomorrow.</div>'}</div>`;
     } else if (this.open === 'quests') {
-      const tabs = `<div class="pn-tabs"><button class="${this.tab === 'tales' ? 'on' : ''}" data-a="tab" data-v="tales">Tales</button><button class="${this.tab === 'lessons' ? 'on' : ''}" data-a="tab" data-v="lessons">Lessons</button></div>`;
-      if (this.tab === 'lessons') {
+      const tabs = `<div class="pn-tabs"><button class="${this.tab === 'tales' ? 'on' : ''}" data-a="tab" data-v="tales">Tales</button>${this.d.song ? `<button class="${this.tab === 'song' ? 'on' : ''}" data-a="tab" data-v="song">Song</button>` : ''}<button class="${this.tab === 'lessons' ? 'on' : ''}" data-a="tab" data-v="lessons">Lessons</button></div>`;
+      if (this.tab === 'song' && this.d.song) {
+        // Saule's song (order 5.10): a verse a chapter done, a line a deed, the horse's firsts among them
+        const rows = this.d.song().map((v) => `<div class="ls open"><div class="ls-h">${icon('star')}<b>${v.n <= 16 ? `${v.n}. ` : ''}${esc(v.title)}</b></div><div class="how">${v.verse.length ? `<p><i>${v.verse.map(esc).join('<br>')}</i></p>` : ''}${v.lines.map((l) => `<p>${esc(l)}</p>`).join('')}</div></div>`).join('');
+        html = `${this.head('Journal')}${tabs}<div class="pn-body">${rows || '<div class="pn-empty">Saule has no verse of you yet. Ride, and give her one.</div>'}</div>`;
+      } else if (this.tab === 'lessons') {
         const known = LESSONS.filter((l) => L.hasFlag('verb:' + l.id));
         const rows = known.map((l) => `<div class="ls${this.sel === l.id ? ' open' : ''}" data-a="lesson" data-v="${l.id}"><div class="ls-h">${icon(hasIcon(l.icon) ? l.icon : 'star')}<b>${esc(l.word)}</b></div>${this.sel === l.id ? `<div class="how"><p>${esc(l.what)}</p><dl><dt>Phone</dt><dd>${esc(l.touch)}</dd><dt>Keys</dt><dd>${esc(l.keys)}</dd><dt>Pad</dt><dd>${esc(l.pad)}</dd></dl></div>` : ''}</div>`).join('');
         html = `${this.head('Journal')}${tabs}<div class="pn-body">${rows || '<div class="pn-empty">Nothing learned yet. Every verb you use is written here.</div>'}<div class="ls-n">${known.length} of ${LESSONS.length} learned</div></div>`;

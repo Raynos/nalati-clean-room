@@ -71,6 +71,7 @@ import { campPoi, currentSite } from '../game/site.ts';
 import { MaresView } from './mares-view.ts';
 import { wakeAt } from './falling.ts';
 import { flaskPick } from './mending.ts';
+import { Song } from './song.ts';
 import { SkyViews } from './skyviews.ts';
 import { WorldViews } from './worldviews.ts';
 import { Herons } from './herons.ts';
@@ -176,6 +177,8 @@ export class Game {
   readonly happenings: Happenings;
   /** The five calls (order 5.4): each one's sign, its ask, and the result the valley keeps for a day. */
   readonly calls: Calls;
+  /** Saule's song (order 5.10): the journal's verses and lines. */
+  readonly song: Song;
   /** The stolen mares, rough (order 3.6): chapter 7's beats, and V1's horses standing in for its bodies. */
   readonly mares: Mares;
   private readonly maresView: MaresView;
@@ -320,6 +323,8 @@ export class Game {
     // a save from before the names and the yurt (order 5.8) comes up to where its chapters stand
     settleNames(this.logic);
     if (!loaded) this.logic.reset();
+    // Saule's song (order 5.10): each deed sung as it is done, into the chapter it was done in
+    this.song = new Song(this.logic, this.bus);
     if (this.dev) {
       // a full kit from the first step, for testing
       if (!this.logic.equipped('melee')) this.logic.add('sabre_iron');
@@ -594,6 +599,7 @@ export class Game {
       ended: (id, won, kept) => {
         const q = this.logic.data.quests[id];
         this.hud.banner(won ? 'Call answered' : 'Call lost', q?.title ?? '', CALL_KEPT[kept.split(':')[0]] ?? kept, false);
+        this.song.call(id, kept);
         audio.stinger(won ? 'quest_done' : 'dusk');
       },
     });
@@ -718,6 +724,7 @@ export class Game {
       volume: () => this.volume,
       setVolumes: (v) => audio.setVolumes(v),
       rest: (phase) => this.restUntil(phase),
+      song: () => this.song.verses(),
       photo: {
         enter: () => {
           const p = this.player.pos;
