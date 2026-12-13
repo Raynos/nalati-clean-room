@@ -130,6 +130,7 @@ const RUN_ON = 0.5;
 const RUN_OFF = 0.3;
 const ALERT_ON = 0.22;
 const STEEP = 0.62; // rise over run the herd will not take at speed
+const CLIFF = 0.7; // the ground's own rise over run (35 degrees) past which no horse stands, grazes or sets a foot
 const EDGE = HALF - 4;
 /** Probe rotations tried when the way ahead is bad (sign flipped per horse so the mass parts both ways). */
 const AVOID = new Float32Array([0.45, -0.45, 0.9, -0.9, 1.4, -1.4, 2.0, -2.0, 2.7, -2.7]);
@@ -683,6 +684,30 @@ export class Herd {
     return x < -EDGE || x > EDGE || z < -EDGE || z > EDGE || w.blocked(x, z);
   }
 
+  /** The ground's rise over run at a place, across 3 m. */
+  private grade(w: HerdWorld, x: number, z: number): number {
+    return Math.hypot(w.heightAt(x + 1.5, z) - w.heightAt(x - 1.5, z), w.heightAt(x, z + 1.5) - w.heightAt(x, z - 1.5)) / 3;
+  }
+
+  /** No place for a horse: bad ground, or a face steeper than 35 degrees. */
+  private shut(w: HerdWorld, x: number, z: number): boolean {
+    return this.bad(w, x, z) || this.grade(w, x, z) > CLIFF;
+  }
+
+  /**
+   * May a horse at (ox, oz) not step to (nx, nz)? Never onto bad ground, and never onto a face steeper than 35
+   * degrees. One that stands on such a face already may step only to where it is less steep (so one at a brink
+   * comes back from it), or, well out on the face (put there, with nowhere better found), down it.
+   */
+  private barred(w: HerdWorld, ox: number, oz: number, nx: number, nz: number): boolean {
+    if (this.bad(w, nx, nz)) return true;
+    const to = this.grade(w, nx, nz);
+    if (to <= CLIFF) return false;
+    const from = this.grade(w, ox, oz);
+    if (to < from) return false;
+    return from <= CLIFF + 0.15 || w.heightAt(nx, nz) >= w.heightAt(ox, oz);
+  }
+
   private updateAnchors(dt: number): void {
     for (let b = 0; b < this.bands; b++) {
       this.bandAng[b] = wrapAngle(this.bandAng[b] + (b & 1 ? 0.004 : -0.003) * dt);
@@ -717,14 +742,14 @@ export class Herd {
     this.x[0] = this.tx[0] = this.riseX;
     this.z[0] = this.tz[0] = this.riseZ;
     for (let i = 1; i < this.n; i++) {
-      if (!this.bad(w, this.x[i], this.z[i])) continue;
+      if (!this.shut(w, this.x[i], this.z[i])) continue;
       const b = this.band[i];
       for (let t = 0; t < 12; t++) {
         const a = this.rng() * TAU;
         const d = 2 + this.rng() * (BAND_R + t * 4);
         const x = this.bandX[b] + Math.sin(a) * d;
         const z = this.bandZ[b] + Math.cos(a) * d;
-        if (!this.bad(w, x, z)) {
+        if (!this.shut(w, x, z)) {
           this.x[i] = this.tx[i] = x;
           this.z[i] = this.tz[i] = z;
           break;
@@ -738,7 +763,7 @@ export class Herd {
     const b = this.band[i];
     const ax = this.bandX[b];
     const az = this.bandZ[b];
-    for (let t = 0; t < 3; t++) {
+    for (let t = 0; t < 5; t++) {
       let x: number;
       let z: number;
       if (this.role[i] === HORSE_ROLE.stallion) {
@@ -762,7 +787,7 @@ export class Herd {
         x = ax + Math.sin(a) * d;
         z = az + Math.cos(a) * d;
       }
-      if (!this.bad(w, x, z) && Math.hypot(x - w.player.x, z - w.player.z) > 12) {
+      if (!this.shut(w, x, z) && Math.hypot(x - w.player.x, z - w.player.z) > 12) {
         this.tx[i] = x;
         this.tz[i] = z;
         return;
@@ -861,13 +886,13 @@ export class Herd {
         let a = hd;
         let px = X[i] + Math.sin(a) * L;
         let pz = Z[i] + Math.cos(a) * L;
-        if (this.bad(w, px, pz) || Math.abs(w.heightAt(px, pz) - h0) / L > STEEP) {
+        if (this.shut(w, px, pz) || Math.abs(w.heightAt(px, pz) - h0) / L > STEEP) {
           found = 99;
           for (let k = 0; k < AVOID.length; k++) {
             a = hd + AVOID[k] * sign;
             px = X[i] + Math.sin(a) * L;
             pz = Z[i] + Math.cos(a) * L;
-            if (!this.bad(w, px, pz) && Math.abs(w.heightAt(px, pz) - h0) / L <= STEEP) {
+            if (!this.shut(w, px, pz) && Math.abs(w.heightAt(px, pz) - h0) / L <= STEEP) {
               found = AVOID[k] * sign;
               break;
             }
@@ -892,9 +917,9 @@ export class Herd {
     const oz = Z[i];
     let nx = ox + Math.sin(yaw) * sp * dt + sepX * 1.2 * dt;
     let nz = oz + Math.cos(yaw) * sp * dt + sepZ * 1.2 * dt;
-    if ((nx !== ox || nz !== oz) && this.bad(w, nx, nz)) {
-      if (!this.bad(w, nx, oz)) nz = oz;
-      else if (!this.bad(w, ox, nz)) nx = ox;
+    if ((nx !== ox || nz !== oz) && this.barred(w, ox, oz, nx, nz)) {
+      if (!this.barred(w, ox, oz, nx, oz)) nz = oz;
+      else if (!this.barred(w, ox, oz, ox, nz)) nx = ox;
       else {
         nx = ox;
         nz = oz;

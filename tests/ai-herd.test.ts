@@ -176,6 +176,34 @@ const results: string[] = [];
   assert.ok(onBad <= 3, `horses on blocked ground: ${onBad}`);
 }
 
+// ------------------------------------------------------------ no horse on a face
+// Under the game's own rule for blocked ground (a cliff is a rise of 1.25 m in a metre: 51 degrees), the herd
+// still keeps off every face steeper than 35 degrees: grazing, in a stampede, and when it settles after.
+{
+  const w = makeWorld();
+  w.blocked = (x, z) => {
+    if (Math.abs(x) > 246 || Math.abs(z) > 246 || zone.waterDepthAt(x, z) > 0.9) return true;
+    const y = zone.heightAt(x, z);
+    return Math.max(Math.abs(zone.heightAt(x + 1, z) - y), Math.abs(zone.heightAt(x, z + 1) - y)) > 1.25;
+  };
+  const h = new Herd(300, { seed: 1234 });
+  h.remove(0);
+  let worst = 0;
+  const run = (sec: number): void => {
+    for (let k = 0; k < Math.round(sec * 60); k++) {
+      w.time += DT;
+      h.update(DT, w);
+      if (k % 60 === 0) for (let i = 1; i < h.n; i++) worst = Math.max(worst, zone.slopeAt(h.x[i], h.z[i]));
+    }
+  };
+  run(180);
+  h.spook(h.x[40], h.z[40], 1);
+  run(120);
+  const deg = (worst * 180) / Math.PI;
+  assert.ok(deg < 35.5, `a horse stood on a face of ${deg.toFixed(1)} degrees`);
+  results.push(`no horse on a face: the steepest ground under any of 299, grazing and stampeding, ${deg.toFixed(1)} degrees`);
+}
+
 // ------------------------------------------------------------ the wild stallion
 
 {
