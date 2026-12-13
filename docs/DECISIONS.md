@@ -1193,3 +1193,68 @@ line once written. Approaches are named here before their first try.
   minute splits at its dismount (frame 1072); 14e92d7^ plays it at
   0.000 m. Logged as an expected red owed by 2.2a, which is paused for
   the horse; it fixes or re-records the ride when it resumes.
+- 2026-12-13 · 2.11a · The approach for the hands, named before its first
+  try: one input, three means. Every line of 7.16 is a button the game
+  reads (`src/core/input.ts`), and a phone's place, a key and a pad's
+  button each press that same button. The taps and holds (Q, Y, the
+  badge, the one button) are timed by the input on its own clock at the
+  start of a frame. The rider's own holds (the ease at a stand, the
+  dodge) are timed in his body. So no verb can work on one means and not
+  on another. The check is a replay in the running game that does each
+  line on each means and reads what the game did
+  (`node tools/hands/hands.mjs replay`: 25 lines, phone 25, keys 25, pad
+  25), and a node test of the input (`tests/hands.test.ts`). No second
+  approach was needed.
+- 2026-12-13 · 2.11a · The corner's verbs are every line but two. The
+  fight's lines are counted, because gate 1's hand check of 7.16 asks for
+  a fight. The two that are not the corner's are placed, and on each
+  means their button reaches the game: casting the eagle (6.3; its hold
+  to mark is 6.3's) and a gesture (5.1; its hold, the four gestures and
+  the riders' answers are 5.1's). The stance and the weapon wheel work
+  now by V1's stand-ins: V1's two moves, and blade for bow. Orders 3.4
+  and 4.7 bring the real ones. For these lines the replay's rider is
+  given level 6, a bow, kumis and the eagle, as 2.6's rider was given a
+  bow.
+- 2026-12-13 · 2.11a · In the saddle the whistle is a whistle: it is heard
+  (`Game.whistled`), and it no longer gets you down as V1's did. What
+  answers it in the saddle (the flock, a rider at a call) belongs to
+  later orders. You get down by holding the ease 0.42 s while he is at a
+  stand (under 0.4 m/s), on all three means. At a stand the prompt also
+  offers "Get down", and E still gets you down (V1's key). On foot
+  beside him the whistle still swings you up. The bot now gets down by
+  holding the ease. The compare scene tries V1's whistle first, then the
+  ease.
+- 2026-12-13 · 2.11a · Keys. 1 is the weapon's move: the move of the stance
+  on the arc (`move`), not always V1's first skill. 2 and 3 stay V1's. A
+  tap of Q is the stance and a hold is the wheel. With only one move, a
+  tap swaps blade for bow as V1's Q did, so a rider with one move loses
+  nothing. The swap now comes as Q comes up, not as it goes down. G is a
+  gesture and Tab is the next enemy. Tab, like a lone modifier, does not
+  turn a phone's prompts into key names (A14). Holding Ctrl on foot also
+  stays low; C stays V1's.
+- 2026-12-13 · 2.11a · The pad uses the standard mapping, as 7.16 sets it
+  out. View is the one button: it opens the map, then the bag, then the
+  song, then shuts. Clicking RS is the next enemy. The right stick looks
+  at 2.6 rad/s across and 1.6 up and down. On foot the left stick's edge
+  is a run; in the saddle it is not the rim (2.5). No pad was to hand, so
+  the replay holds one as navigator.getGamepads hands it over (2.5's
+  way). While a pad is being played, the desktop bar and the prompt name
+  its buttons by 7.16's names (RT, LT, RB, A, B, X, Y, the arrows).
+  Order 4.7a draws its own glyphs and takes it into the menus.
+- 2026-12-13 · 2.11a · The next enemy is Tab, RS, or a flick of the looking
+  thumb (down and up inside 250 ms, at least 60 px apart). It picks the
+  next of the enemies turned on the rider, nearest first, and the plate
+  names it. Keeping it in the camera is 3.3's. A gesture is G, Right, or
+  a tap on a person's name over their head. A name takes a finger while
+  it is near and shown; a faded one takes none (before this fix, an
+  unseen tag could catch a touch). For now the gesture is V1's wave.
+- 2026-12-13 · 2.11a · The phone's places are 2.12's and none moved: the
+  arc, the badge, the flask by it, the prompt above the arc, the eagle
+  badge and the one button. The middle third and an iPhone's insets are
+  as the screens lane left them
+  (`node tools/screen/screen.mjs replay --safe`: 5 of 5). The pause
+  panel's guide and key list now say 7.16's places.
+- 2026-12-13 · 2.11a · Not done by this order: keys that can be changed,
+  and the pad in the menus (both 4.7a). `tools/bot/touch.js` still names
+  V1's HUD and was left as found. The pad's places are proven on a pad
+  object, not on a pad in a hand.
