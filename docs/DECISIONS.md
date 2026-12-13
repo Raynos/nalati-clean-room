@@ -1747,3 +1747,21 @@ line once written. Approaches are named here before their first try.
   matches it still checks 10 m from the saved place. On today's
   build all 23 control fixtures are from another world, and all 23
   pass (7ee9c15).
+- 2026-12-13 · A9 · One Escape closes every panel, conversation and
+  shop at once, running each conversation's ending, and the pause its
+  key also asks for is held off for 250 ms after. With nothing open,
+  Escape still pauses.
+- 2026-12-13 · A8 · "Right-click aim: click to aim, click again to let
+  go" is a pause-panel setting, off by default and saved with the
+  others. It changes the aim only; the guard on the same button stays
+  a hold.
+- 2026-12-13 · A4 · The tracker's waymark is the Coiling Dragon's only
+  (`WAYMARK.roads` in src/play/waymark.ts). Within 30 m of the climb's
+  road, the tracker points 16 m along the way to the goal, over 2 m
+  cells counted as the bot counts them, aligned to the bot's grid. The
+  distance shown stays the goal's. The ground is read as he comes
+  within 90 m (five rows a look, about 8 s), or all at once if he is
+  put down on the climb; until then, the goal. At bend (88,-108) of
+  the horse chapter's second step, the way back over the rim and the
+  way down the road cost about the same, so the gate's 60° holds there
+  by a narrow margin (47° worst).
