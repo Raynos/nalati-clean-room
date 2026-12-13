@@ -79,6 +79,13 @@ const STEEP_Y = Math.cos(0.95);
 const LONG = { half: 0.8, r: 0.4, up: 1.0 };
 /** His nose is this far ahead of his body's capsule: he holds it off what he will not go into. */
 const NOSE = LONG.half + LONG.r - RIDE.r;
+/**
+ * The jump he takes by himself (V2-BUILD 7.2: "jumps by himself what is under a metre"): at `pace` of a trot or
+ * faster, a thing met within his nose and `lead` s of his pace, `square` on (the cosine), seen by a ball `r` wide at
+ * `low` m (over what he steps across), with nothing at `top` m (a metre and his ball's half) from there to `land` m
+ * past it, and the ground there no more than `drop` m below.
+ */
+const JUMP = { pace: 0.85, lead: 0.45, square: 0.8, r: 0.3, low: 0.6, top: 1.35, land: 3, drop: 1.5 };
 /** What he looks ahead for, and what his length is kept out of: walls, rocks, rails, carts. Trees part for him and ground is footing. */
 const LOOK_MASK = GROUP.STATIC | GROUP.EDGE;
 const LOOK = {
@@ -259,6 +266,8 @@ export class Player {
   onBalk: (() => boolean) | null = null;
   /** Terrain height (set by the game): the horse's sense of a brink. */
   groundAt: ((x: number, z: number) => number) | null = null;
+  /** Water he cannot swim (set by the game: the plunge under the fall): refused as a brink is. */
+  noSwimAt: ((x: number, z: number) => boolean) | null = null;
   /** The horse checked at a cliff's edge from speed. */
   onBrink: (() => void) | null = null;
   private brinkCd = 0;
@@ -1018,10 +1027,13 @@ export class Player {
       steed.burstT = 0;
     } else top *= wadeShare(this.wade, true);
     const d = steed.drive(dt, throttle, want, top, _m, surge ? BURST.gather : 0, steed.holding && steed.windWait > 0 ? BURST.settle : 0);
-    if (live && input.hit('jump') && !swim && steed.jump()) this.onJump?.();
+    // he jumps what is asked of him, and by himself what is under a metre and lined up for him (V2-BUILD 7.2)
+    if (live && !swim && (input.hit('jump') || this.jumpAhead(d)) && steed.jump()) this.onJump?.();
     if (!swim) {
       this.vy -= 22 * dt;
       if (this.body.grounded && this.vy < 0) this.vy = -3;
+      // in a jump his body goes over by the jump's own arc (it clears what is under his chest)
+      if (steed.air > 0) this.vy = steed.vy;
     }
     // horse sense: no horse goes over a brink. Where the ground ahead falls away like a cliff it checks and holds
     // (terrain against terrain, so a bridge deck over a river is not a brink)
@@ -1032,8 +1044,10 @@ export class Player {
     if (this.groundAt && this.room === '' && push > 1e-4 && !this.body.steep) {
       const here = this.groundAt(this.pos.x, this.pos.z);
       for (const far of BRINK) {
-        const fall = here - this.groundAt(this.pos.x + (d.x / push) * far, this.pos.z + (d.z / push) * far);
-        if (fall < far * 1.2 + 0.6) continue;
+        const ax = this.pos.x + (d.x / push) * far, az = this.pos.z + (d.z / push) * far;
+        const fall = here - this.groundAt(ax, az);
+        // (and water he cannot swim is a brink to him)
+        if (fall < far * 1.2 + 0.6 && !this.noSwimAt?.(ax, az)) continue;
         if (Math.abs(steed.speed) > GAITS.canter * 0.8 && this.brinkCd <= 0) {
           this.brinkCd = 4;
           steed.rearT = 0.7;
@@ -1047,7 +1061,7 @@ export class Player {
       }
     }
     // and he looks ahead by his length: a rise he cannot stand on, a gap under his width, a wall square on
-    this.refusing = this.room === '' && !this.body.steep && Math.hypot(d.x, d.z) > 1e-4 && this.lookAhead(dt, d);
+    this.refusing = this.room === '' && !this.body.steep && steed.air <= 0 && Math.hypot(d.x, d.z) > 1e-4 && this.lookAhead(dt, d);
     // ground too steep to stand on carries him down it, whatever he is asked
     this.slide(dt, d);
     const before = _w.copy(this.pos);
@@ -1096,7 +1110,8 @@ export class Player {
     }
     steed.x = this.pos.x;
     steed.z = this.pos.z;
-    steed.y = this.pos.y - 0.02;
+    // (in a jump the body has risen by the arc already: he is drawn where it is)
+    steed.y = this.pos.y - 0.02 - steed.air;
     steed.swimming = swim;
     this.yaw = steed.yaw;
     this.vel.set(Math.sin(steed.yaw) * steed.speed, 0, Math.cos(steed.yaw) * steed.speed);
@@ -1265,6 +1280,32 @@ export class Player {
    * turn along (a wall met aslant, a rock with room beside it) he is left to slide past, and a narrow thing met
    * square on (a post) he bears off from, to the side that is clear. True when he holds.
    */
+  /**
+   * Something ahead he jumps by himself: met square on at a trot or faster, its top under a metre (over what he
+   * steps across), clear above it and beyond, and no brink or deep water where he would land.
+   */
+  private jumpAhead(d: THREE.Vector3): boolean {
+    const steed = this.steed!;
+    const sp = Math.abs(steed.speed);
+    if (steed.air > 0 || sp < GAITS.trot * JUMP.pace || this.room !== '' || this.swimming) return false;
+    const push = Math.hypot(d.x, d.z);
+    if (push < 1e-4) return false;
+    const ph = this.physics, p = this.pos;
+    const fx = d.x / push, fz = d.z / push;
+    const reach = NOSE + sp * JUMP.lead;
+    const t = ph.ballCast(p.x, p.y + JUMP.low, p.z, fx, 0, fz, JUMP.r, reach, LOOK_MASK, _n);
+    if (!(t < reach) || Math.abs(_n.y) > LOOK.floor) return false;
+    const nl = Math.hypot(_n.x, _n.z) || 1;
+    if (-(fx * _n.x + fz * _n.z) / nl < JUMP.square) return false;
+    // over its top and on to where he lands: clear
+    const over = t + JUMP.land;
+    if (ph.sphereCast(p.x, p.y + JUMP.top, p.z, fx, 0, fz, JUMP.r, over, LOOK_MASK) < over) return false;
+    const lx = p.x + fx * over, lz = p.z + fz * over;
+    if (this.groundAt && this.groundAt(p.x, p.z) - this.groundAt(lx, lz) > JUMP.drop) return false;
+    if (this.noSwimAt?.(lx, lz)) return false;
+    return true;
+  }
+
   private lookAhead(dt: number, d: THREE.Vector3): boolean {
     const steed = this.steed!;
     const ph = this.physics;

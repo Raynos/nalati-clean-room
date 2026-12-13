@@ -8,7 +8,7 @@ import type { Engine } from '../core/engine.ts';
 import { clamp, damp, dampAngle, lerp, wrapAngle } from '../core/math.ts';
 import { GAIT_TABLE, Gait, LH, RH, gaitNumber, type FootEvent } from './gait.ts';
 import { newAnim, type CoatLook, type QuadAnim } from './quadruped.ts';
-import { HorseBody, horseFiles } from './horse-body.ts';
+import { HorseBody, horseFiles, type HorseIdle } from './horse-body.ts';
 import type { Human } from './humanoid.ts';
 import { RIDE_WATER, SWIM, paddle, strokeAt } from './swim.ts';
 
@@ -83,6 +83,12 @@ export class Steed {
    */
   onFootfall: ((e: FootEvent) => void) | null = null;
   private sinceFirst = 9;
+  /**
+   * His mind's say in his pose (order 2.8a, play/horse-mind.ts): his carriage (-1 head down .. 1 alert; null, the
+   * gait's own) and his small bones standing.
+   */
+  headWant: number | null = null;
+  idle: HorseIdle | null = null;
   /** Seconds of rearing left (mounting flourish, hard stops, fright). */
   rearT = 0;
   visible = true;
@@ -102,7 +108,7 @@ export class Steed {
   private lastZ = NaN;
   private heightAt: (x: number, z: number) => number;
 
-  constructor(engine: Engine, heightAt: (x: number, z: number) => number, coat: CoatLook = { coat: 0x2a1c16, points: 0x0c0a09, white: 0.9 }) {
+  constructor(engine: Engine, heightAt: (x: number, z: number) => number, coat: CoatLook = { coat: 0x4d2614, points: 0x120d0b, white: 0.9 }) {
     this.heightAt = heightAt;
     this.body = new HorseBody(horseFiles(), engine, coat);
     this.body.setCoat(coat, 0.37);
@@ -194,7 +200,10 @@ export class Steed {
     this.time += dt;
     a.turn = damp(a.turn, clamp(this.yawRate / 1.5, -1, 1), 6, dt);
     this.swim = damp(this.swim, this.swimming ? 1 : 0, 5, dt);
-    a.head = damp(a.head, this.swimming ? SWIM.head : grazing && sp < 0.1 ? -1 : sp > GAITS.canter ? 0.2 : 0.35, 2.5, dt);
+    const own = grazing && sp < 0.1 ? -1 : sp > GAITS.canter ? 0.2 : 0.35;
+    const want = this.swimming ? SWIM.head : (this.headWant ?? own);
+    // (startled, his head comes up at once)
+    a.head = damp(a.head, want, (this.idle?.shy ?? 0) > 0.2 ? 9 : 2.5, dt);
     // jump arc
     if (this.air > 0) {
       this.vy -= 17 * dt;
@@ -254,7 +263,7 @@ export class Steed {
     const body = this.body;
     if (body.hasTack === this.wild) body.setTack(!this.wild);
     body.root.visible = this.visible;
-    body.pose(m, { dt, x: this.x, y: this.y + this.air, z: this.z, yaw: this.yaw, pitch: this.pitch, head: a.head, lean: a.turn, rear: a.rear, time: this.time, speed: this.speed });
+    body.pose(m, { dt, x: this.x, y: this.y + this.air, z: this.z, yaw: this.yaw, pitch: this.pitch, head: a.head, lean: a.turn, rear: a.rear, time: this.time, speed: this.speed, idle: this.idle ?? undefined });
     // the reins run to the hands that hold them (the rider was posed before this, on the seat below)
     if (this.heldBy) body.holdReins(this.heldBy.human, this.heldBy.both);
   }

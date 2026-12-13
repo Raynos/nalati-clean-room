@@ -29,6 +29,7 @@ import type { Spot } from './director-types.ts';
 import { SURFACE_OUT, VAULT_LANDING, roomAt } from './dungeon-plan.ts';
 import { addSolids } from './solids.ts';
 import { type Ground, type Spot as GroundSpot, barrowGround, nearestOpen, openAt, placeToSave, resumeAt, rideSpot, stepDownAt, surfaceGround } from './safe-ground.ts';
+import { HorseSense, senseGround } from './horse-sense.ts';
 import { type Rescue, Unstuck, campWake, leaveRide } from './unstuck.ts';
 import { SETTINGS_KEY, clearOwnSaves, nukeLegacySaves, readWhere } from '../game/saves.ts';
 import { People } from './people.ts';
@@ -36,6 +37,7 @@ import { Cast } from './cast.ts';
 import type { StagedJob } from './corner-job.ts';
 import { CornerSound, Hoofbeats, groundOf, warn, type Ground as HoofGround } from './corner-sound.ts';
 import { Twins, type TwinKind } from '../ui/twins.ts';
+import { stanceFor } from '../game/data/stances.ts';
 import { Barrow } from '../world/barrow.ts';
 import { Riding } from './riding.ts';
 import { RidingViews } from './ridingviews.ts';
@@ -107,7 +109,6 @@ export class Game {
   /** The khan's burst through the mound: seconds since it began (0 = none) and where. */
   private burstT = 0;
   private readonly burst = new THREE.Vector3();
-  private calling = 0;
   readonly hud: HudApi;
   readonly view: ViewModel;
   readonly director: Director;
@@ -131,8 +132,8 @@ export class Game {
   readonly coreStamp: string;
   /** Open-ground checks on the surface. */
   private readonly surface: Ground;
-  /** The spot a called horse was last sent to (wx, wz: the spot wanted). */
-  private readonly callAt = { wx: Number.NaN, wz: Number.NaN, x: 0, z: 0 };
+  /** His mind (order 2.8a): what he notices, shies at, does loose, and the way he comes when called. */
+  private readonly horseSense: HorseSense;
   /** The unstuck facility: the watch on the rider's body, the last safe spot, the button. */
   private readonly unstuck: Unstuck;
   private wolfXZ = new Float32Array(32);
@@ -199,6 +200,8 @@ export class Game {
     this.stamp = physics.stamp();
     this.coreStamp = physics.stamp(undefined, true);
     this.surface = surfaceGround(physics, (x, z) => world.ground(x, z), (x, z) => world.wade(x, z));
+    const sense = senseGround(physics, { ground: (x, z) => world.ground(x, z), wade: (x, z) => world.wade(x, z), fallFoot: world.water.fallFoot });
+    this.horseSense = new HorseSense(sense);
 
     const start = getPoi('start');
     this.player = new Player(engine, physics, 'coat_blue', { tall: (x, z) => world.surface(x, z).tall, water: (x, z) => world.wade(x, z) });
@@ -466,6 +469,8 @@ export class Game {
     this.weather = new Weather(this.logic, this.bus, {
       onBolt: (x, z) => {
         const d = Math.hypot(x - this.player.pos.x, z - this.player.pos.z);
+        // he hears it, and close it startles him (until chapter 12's first)
+        this.horseSense.sound(x, z, 400, Math.hypot(x - this.steed.x, z - this.steed.z) < 60);
         audio.play(d < 45 ? 'lightning_crack' : 'thunder_far', { x, y: ground(x, z), z, vol: 1 });
         if (d < 120) audio.play('thunder_near', { vol: clamp(1.1 - d / 120, 0.2, 1) });
         this.rig.shake(clamp(0.9 - d / 70, 0, 0.9));
@@ -990,17 +995,21 @@ export class Game {
     return nearestOpen(this.surface, h.x, h.z, 10) ?? { x: h.x, y: this.world.ground(h.x, h.z), z: h.z };
   }
 
-  /** Where a called horse comes to stand: the spot wanted, or the nearest his body fits on (asked again only once the spot has moved). */
-  private callSpot(x: number, z: number): { x: number; z: number } {
-    const c = this.callAt;
-    if (!(Math.hypot(x - c.wx, z - c.wz) <= 0.4)) {
-      const sp = rideSpot(this.surface, x, z) ?? { x, z };
-      c.wx = x;
-      c.wz = z;
-      c.x = sp.x;
-      c.z = sp.z;
+  /**
+   * What he may notice this frame (order 2.8a): every wolf about, those lying up in the grass too (he hears them
+   * before the rider sees them), the corner's wolf while its job is on, and the wild herd on the wind.
+   */
+  private gatherNotice(): void {
+    const T = this.horseSense.things;
+    T.length = 0;
+    for (const a of this.combat.enc.actors) {
+      if (!a.alive || a.room || a.def.archetype !== 'wolf') continue;
+      T.push({ kind: 'wolf', x: a.x, z: a.z, hidden: a.hidden });
     }
-    return c;
+    const job = this.job?.job;
+    if (job && job.wolfState !== 'gone') T.push({ kind: 'wolf', x: job.wolf.x, z: job.wolf.z, hidden: job.wolfState === 'lie' });
+    const h = this.riding.herd;
+    if (h.n > 1) T.push({ kind: 'herd', x: h.cx, z: h.cz });
   }
 
   /** A bronc ride the rider is taken off (a rescue, the Unstuck button, a travel) ends quietly, and the stuck watch is back on. */
@@ -1152,6 +1161,7 @@ export class Game {
     // the burst: the lens opens with the surge
     p.onBurst = () => this.rig.punchFov(4);
     p.groundAt = (x, z) => this.world.zone.heightAt(x, z);
+    p.noSwimAt = (x, z) => this.horseSense.mind.ground.noSwim?.(x, z) ?? false;
     p.onBrink = () => a.play('horse_rear', { vol: 0.8 });
     p.onBalk = () => {
       // not in a fight (a horse shouldering a foe is not a horse refusing ground), and not nose to nose with someone
@@ -1277,7 +1287,15 @@ export class Game {
       else input.pressed.add('swap');
     }
     if (!held && input.hit('target')) this.nextFoe = true;
-    if (!held && input.hit('gesture') && !player.mounted && player.canAct) player.gesture('wave', 1.2);
+    if (!held && input.hit('gesture') && player.canAct) {
+      // beside his neck on foot, or up at a stand, the gesture is a pat (order 2.8a); else a wave
+      const nx = steed.x + Math.sin(steed.yaw) * 0.9, nz = steed.z + Math.cos(steed.yaw) * 0.9;
+      const near = player.canRide && !player.bronc && (player.mounted ? Math.abs(steed.speed) < STAND_SPEED : Math.hypot(player.pos.x - nx, player.pos.z - nz) < 2.4);
+      if (near) {
+        player.gesture('pat', 1.6);
+        this.horseSense.mind.pat(player.pos.x, player.pos.z);
+      } else if (!player.mounted) player.gesture('wave', 1.2);
+    }
 
     // ---- the turning day
     const phase = world.sky.phase;
@@ -1288,28 +1306,23 @@ export class Game {
       else if (phase === 'dawn') audio.stinger('dawn');
     }
 
-    // ---- the horse when nobody is on it: stays near, comes when whistled
-    if (!player.mounted && player.canRide) {
-      if (input.hit('whistle') && player.alive) {
+    // ---- his mind (order 2.8a, horse-mind.ts): loose he stands, grazes, drinks and comes when whistled, from where he
+    // is by a way a horse takes (never put down behind the camera); ridden or loose he notices and shies
+    if (player.canRide && !player.bronc) {
+      if (!player.mounted && input.hit('whistle') && player.alive) {
         player.gesture('whistle', 0.9);
         audio.play('whistle');
         this.whistled = this.time;
-        this.calling = 12;
+        this.horseSense.call(steed, player.pos.x, player.pos.z);
       }
-      const d = Math.hypot(steed.x - player.pos.x, steed.z - player.pos.z);
-      if (this.calling > 0) {
-        this.calling -= dt;
-        // come in to the rider's side, not on top of them, and to stand where his body fits
-        const to = this.callSpot(player.pos.x + Math.cos(player.yaw) * 1.4, player.pos.z - Math.sin(player.yaw) * 1.4);
-        const done = steed.roam(dt, to.x, to.z, d > 30 ? GAITS.gallop : GAITS.canter, 1.6);
-        if (done) this.calling = 0;
-        if (d > 90) {
-          // too far to wait for: arrive from just out of sight
-          rig.forward(_f);
-          steed.x = player.pos.x - _f.x * 38;
-          steed.z = player.pos.z - _f.z * 38;
-        }
-      } else steed.roam(dt, steed.x, steed.z, 0);
+      this.gatherNotice();
+      this.horseSense.update(dt, steed, player.mounted, player.pos.x, player.pos.z);
+      const m = this.horseSense.mind;
+      if (m.neigh) {
+        audio.play('whinny_far', { x: steed.x, y: steed.y + 1.6, z: steed.z });
+        m.neigh = false;
+      }
+      if (m.snort) audio.play('snort', { x: steed.x, y: steed.y + 1.5, z: steed.z, vol: 0.7 });
     }
 
     // breaking a horse, racing, at kokpar: the rider cannot answer a blow, so nobody starts a fight with him
@@ -1354,7 +1367,7 @@ export class Game {
     steed.heldBy = player.mounted ? this.reinHands : null;
     this.hoofbeats.tick(dt);
     this.hoofbeats.ridden = player.mounted;
-    steed.update(dt, !player.mounted && this.calling <= 0);
+    steed.update(dt);
     const rd = this.rider;
     rd.x = player.pos.x;
     rd.y = player.pos.y;
@@ -1372,6 +1385,8 @@ export class Game {
     // ---- the sky: weather drifts, the eagle flies, animals graze and bolt
     const sr = combat.enc.player;
     if (!held && input.hit('eagle') && player.alive) this.eagleOrder();
+    // the stance he stands in (order 3.4, V2-BUILD 7.5): the weapon's skill slot he has chosen, its strikes and guard
+    combat.guards.stance = stanceFor(this.skills.slots()[this.stance]?.id);
     // weapon skills
     if (!held && player.alive) {
       // the weapon's move is the stance's on the arc (7.16); 1, RB and the arc's place press it
