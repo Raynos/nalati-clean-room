@@ -4745,3 +4745,8 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
     road facing the rider.
   - Not done: the raider spawn gate_shora (226, -12) stands beside
     the Kings Road's man and attacks there; the men do not fight.
+- 2026-12-13, gate_shora moved (story lane; 960afdd): from (226, -12),
+  beside the Kings Road's gate man, to (202, 18) below the old mound,
+  46 m inside the gate, flat, 20 m and more off the road, 40 m from the
+  Kings Road fire and 37 m from the red camp. Shora's fight is his own;
+  the bounty's words and the door fixture's facing follow him.
