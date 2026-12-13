@@ -277,35 +277,42 @@ def cliff(name, seed, dip):
     while y < H + 0.3:
         # slabs: a massive bed now and then, the rest a metre or so (fewer and larger blocks, so a coarse level keeps
         # each one's face, where thin beds of small blocks came down to a field of facets)
-        t = rng.uniform(1.8, 3.0) if rng.random() < 0.35 else rng.uniform(0.9, 1.6)
-        layers.append((y, y + t, rng.uniform(-0.65, 0.55)))
+        t = rng.uniform(2.2, 3.6) if rng.random() < 0.5 else rng.uniform(1.1, 1.8)
+        # (a face runs up through two or three beds on one plane, then steps back or out at a ledge: every bed at its
+        # own depth was a wall of tiles)
+        lout = layers[-1][2] + rng.uniform(-0.05, 0.05) if layers and rng.random() < 0.55 else rng.uniform(-0.65, 0.55)
+        layers.append((y, y + t, lout))
         y += t
     # the joints: a few cracks that run up through several beds, wandering a little, not a brick's bond
     joints = []
-    for k in range(rng.randint(2, 3)):
-        x0 = rng.uniform(-W / 2, W / 2)
-        joints.append([x0 + rng.uniform(-0.25, 0.25) for _ in layers])
+    # (pass 3: the joints stand nearly plumb and most beds break on them, as granite and bedded limestone part: square
+    # blocks, not a rubble of odd ones)
+    nj = rng.randint(3, 4)
+    for k in range(nj):
+        x0 = -W / 2 + (k + 0.5 + rng.uniform(-0.3, 0.3)) * W / nj
+        joints.append([x0 + rng.uniform(-0.1, 0.1) for _ in layers])
     bm = bmesh.new()
     fronts = []
+    blocks = []
     for li, (y0, y1, lout) in enumerate(layers):
-        cuts = sorted(j[li] for j in joints if rng.random() < 0.65)
+        cuts = sorted(j[li] for j in joints if rng.random() < 0.55)
         # each bed ends where it ends: ragged sides that interlock with the next wall, never one rounded outline
         lo, hi = -W / 2 - rng.uniform(-1.4, 1.0), W / 2 + rng.uniform(-1.4, 1.0)
         edges = [lo] + [c for c in cuts if lo + 0.3 < c < hi - 0.3] + [hi]
         row = []
         for x0, x1 in zip(edges[:-1], edges[1:]):
             # a joint open or nearly shut, so the face is not laid in courses like a wall
-            gap = rng.uniform(0.12, 0.26) if rng.random() < 0.55 else rng.uniform(0.02, 0.06)
+            gap = rng.uniform(0.08, 0.16) if rng.random() < 0.5 else rng.uniform(0.02, 0.05)
             x1 = x1 - gap
             if x1 - x0 < 0.3:
                 continue
-            front = lout + rng.uniform(-0.25, 0.25)
+            front = lout + rng.uniform(-0.07, 0.07)
             # now and then a block has fallen out of the face: an alcove
             if rng.random() < 0.1:
                 front -= rng.uniform(0.5, 1.0)
             # each block's face leans: its top set back or hanging out a little, one end standing proud of the other
-            lean = rng.uniform(-0.3, 0.15)
-            skew = rng.uniform(-0.2, 0.2)
+            lean = rng.uniform(-0.12, 0.06)
+            skew = rng.uniform(-0.08, 0.08)
             a, b = y0 + x0 * dip, y1 + x0 * dip
             c, d = y0 + x1 * dip, y1 + x1 * dip
             vs = [bm.verts.new(p) for p in [(x0, a, -D), (x1, c, -D), (x1, d, -D), (x0, b, -D),
@@ -313,6 +320,7 @@ def cliff(name, seed, dip):
             for f in [(0, 1, 2, 3), (4, 7, 6, 5), (0, 4, 5, 1), (3, 2, 6, 7), (0, 3, 7, 4), (1, 5, 6, 2)]:
                 bm.faces.new([vs[i] for i in f])
             row.append((x0, x1, front + lean * 0.5, rng.random()))
+            blocks.append(dict(li=li, x0=x0, x1=x1, y0=y0, y1=y1, front=front, skew=skew, lean=lean))
         fronts.append(row)
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     me = bpy.data.meshes.new(name)
@@ -331,8 +339,8 @@ def cliff(name, seed, dip):
     bpy.ops.object.modifier_apply(modifier=md.name)
     # the arrises worn round a little
     md = ob.modifiers.new('smooth', 'SMOOTH')
-    md.factor = 0.6
-    md.iterations = 3
+    md.factor = 0.5
+    md.iterations = 1
     bpy.ops.object.modifier_apply(modifier=md.name)
     bm = bmesh.new()
     bm.from_mesh(ob.data)
@@ -356,7 +364,8 @@ def cliff(name, seed, dip):
         ex = min(1.0, max(0.0, (abs(p.x) - (W / 2 - 1.8)) / 2.4))
         ey = min(1.0, max(0.0, (p.y - p.x * dip - (H - 1.6)) / 2.0))
         back = (ex * ex * (3 - 2 * ex) + ey * ey * (3 - 2 * ey)) * 0.6
-        v.co = p + v.normal * (w * 0.14 + w1 * 0.26 + w2 * 0.022) + Vector((0, 0, bow - back))
+        # (pass 3: a face stays a face. The swell over metres was 26 cm and made every block a pillow; it is 5 cm)
+        v.co = p + v.normal * (w * 0.045 + w1 * 0.05 + w2 * 0.014) + Vector((0, 0, bow - back))
     bm.normal_update()
     # the back and the bottom are in the hill: cut away
     gone = [f for f in bm.faces if (f.normal.z < -0.6 and f.calc_center_median().z < -D + 0.5) or (f.normal.y < -0.8 and f.calc_center_median().y < 0.0) or f.calc_center_median().z < -D + 0.2]
@@ -390,7 +399,85 @@ def cliff(name, seed, dip):
             above = [f for a0, a1, f, _ in fronts[li + 1] if a0 <= xm <= a1]
             if above and f0 - above[0] > 0.3 and rng.random() < 0.7:
                 marks.append((round(xm + rng.uniform(-0.3, 0.3), 3), round(y1 + xm * dip, 3), round((f0 + above[0]) / 2 + 0.05, 3)))
-    return ob, colours, marks
+    return ob, colours, marks, dict(blocks=blocks, seed=seed, dip=dip, W=W, H=H, D=D)
+
+
+def slab_level(src, colours, slabs, mode):
+    """A wall's coarse level built from its own slabs, not decimated from the full build (pass 3): each slab a
+    flat-faced block (its front, its top where the bed above is set back, its underside where it overhangs, its ends;
+    at 'mid' its arrises bevelled), each face with its own normal. Decimated, a wall of blocks came down to rounded
+    pillows; built, it is square-jointed stone at any distance. 'lite' is a slab a bed."""
+    W, H, D, seed, dip = slabs['W'], slabs['H'], slabs['D'], slabs['seed'], slabs['dip']
+    kd = KDTree(len(src.data.vertices))
+    for v in src.data.vertices:
+        kd.insert(v.co, v.index)
+    kd.balance()
+    def zoff(x, y):
+        bow = noise.noise(Vector((x * 0.16, y * 0.16, seed * 0.37))) * 0.7
+        ex = min(1.0, max(0.0, (abs(x) - (W / 2 - 1.8)) / 2.4))
+        ey = min(1.0, max(0.0, (y - x * dip - (H - 1.6)) / 2.0))
+        return bow - (ex * ex * (3 - 2 * ex) + ey * ey * (3 - 2 * ey)) * 0.6
+    blocks = slabs['blocks']
+    if mode == 'lite':
+        beds = {}
+        for b in blocks:
+            beds.setdefault(b['li'], []).append(b)
+        blocks = []
+        for li, row in sorted(beds.items()):
+            blocks.append(dict(li=li, x0=min(b['x0'] for b in row), x1=max(b['x1'] for b in row), y0=row[0]['y0'], y1=row[0]['y1'],
+                               front=sum(b['front'] for b in row) / len(row), skew=0.0, lean=sum(b['lean'] for b in row) / len(row)))
+    def front_at(li, x):
+        for b in blocks:
+            if b['li'] == li and b['x0'] - 0.2 <= x <= b['x1'] + 0.2:
+                return b['front']
+        return None
+    pos, nor, col, idx = [], [], [], []
+    def poly(ps, out):
+        ps = [Vector(q) for q in ps]
+        n = Vector()
+        for i in range(1, len(ps) - 1):
+            n += (ps[i] - ps[0]).cross(ps[i + 1] - ps[0])
+        if n.length < 1e-9:
+            return
+        n.normalize()
+        if n.dot(Vector(out)) < 0:
+            ps = ps[::-1]
+            n = -n
+        mid = sum(ps, Vector()) / len(ps)
+        base = len(pos)
+        for q in ps:
+            pos.append(tuple(q))
+            nor.append(tuple(n))
+            # (its colour is the full build's a little in from the corner: the face's own, not the joint's)
+            _, i, _ = kd.find(q + (mid - q) * 0.22 + n * 0.03)
+            col.append(tuple(int(max(0, min(255, round(x * 255)))) for x in colours[i]) + (255,))
+        for i in range(1, len(ps) - 1):
+            idx.extend((base, base + i, base + i + 1))
+    bv = 0.11 if mode == 'mid' else 0.0
+    for b in blocks:
+        x0, x1, y0, y1 = b['x0'], b['x1'], b['y0'], b['y1']
+        def at(x, y, back=0.0):
+            # a place on the block: across it, up it (the bed's own height, before the dip), and how far behind its face
+            z = b['front'] + b['skew'] * (2 * (x - x0) / (x1 - x0) - 1) + b['lean'] * (y - y0) / (y1 - y0)
+            yy = y + x * dip
+            return (x, yy, max(-D, z - back) + zoff(x, yy))
+        deep = 1.9
+        F = [at(x0 + bv, y0 + bv), at(x1 - bv, y0 + bv), at(x1 - bv, y1 - bv), at(x0 + bv, y1 - bv)]
+        R = [at(x0, y0, bv), at(x1, y0, bv), at(x1, y1, bv), at(x0, y1, bv)]
+        B = [at(x0, y0, deep), at(x1, y0, deep), at(x1, y1, deep), at(x0, y1, deep)]
+        poly(F, (0, 0, 1))
+        if bv:
+            for i, out in enumerate([(0, -1, 1), (1, 0, 1), (0, 1, 1), (-1, 0, 1)]):
+                poly([F[i], F[(i + 1) % 4], R[(i + 1) % 4], R[i]], out)
+        xm = (x0 + x1) / 2
+        up, down = front_at(b['li'] + 1, xm), front_at(b['li'] - 1, xm)
+        if up is None or up < b['front'] - 0.08:
+            poly([R[3], R[2], B[2], B[3]], (0, 1, 0))
+        if down is None or down < b['front'] - 0.08:
+            poly([R[0], R[1], B[1], B[0]], (0, -1, 0))
+        poly([R[0], R[3], B[3], B[0]], (-1, 0, 0))
+        poly([R[1], R[2], B[2], B[1]], (1, 0, 0))
+    return dict(pos=pos, nor=nor, col=col, idx=idx)
 
 
 def tuft(seed):
@@ -529,11 +616,12 @@ if __name__ == '__main__':
             say(spec[0], lv, len(m['idx']) // 3, 'tris', len(m['pos']), 'verts')
     marks = {}
     for name, seed, dip in CLIFFS:
-        ob, colours, mk = cliff(name, seed, dip)
+        ob, colours, mk, slabs = cliff(name, seed, dip)
         marks[name] = mk
         say(name, 'source', len(ob.data.polygons), 'faces,', len(mk), 'ledge marks')
         for lv, tris in CLIFF_LEVELS:
-            m = level(ob, colours, tris, CLIFF_BLUR[lv], CLIFF_CALM[lv])
+            # (the full build is decimated, with its arrises sharp; every level below it is built from the slabs)
+            m = level(ob, colours, tris) if lv == 'near' else slab_level(ob, colours, slabs, lv)
             meshes.append((name, lv, m))
             say(name, lv, len(m['idx']) // 3, 'tris', len(m['pos']), 'verts')
     t = tuft(5)
