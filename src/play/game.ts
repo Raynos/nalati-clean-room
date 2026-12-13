@@ -12,6 +12,7 @@ import { World } from '../world/world.ts';
 import { getPoi } from '../world/layout.ts';
 import { Player } from '../actors/player.ts';
 import { GAITS, Steed } from '../actors/steed.ts';
+import { placeTalkCam } from './talkcam.ts';
 import { createAudio, type AudioEngine, type SfxId } from '../audio/audio.ts';
 import { Emitter } from '../core/events.ts';
 import type { Bus, GameEvents, TimePhase } from '../game/contract.ts';
@@ -1175,12 +1176,17 @@ export class Game {
         const cp = engine.camera.position;
         const side = (cp.x - px) * -bz + (cp.z - pz) * bx >= 0 ? 1 : -1;
         const portrait = engine.camera.aspect < 1;
-        const back = Math.max(0.6, 3.3 - bl);
-        const cx = px + bx * back - bz * side * 0.85;
-        const cz = pz + bz * back + bx * side * 0.85;
-        this.talkCam.pos.set(cx, Math.max(world.ground(cx, cz) + 0.7, speaker.y + 1.6), cz);
-        this.talkCam.look.set(speaker.x, speaker.y + (portrait ? 1.08 : 1.3), speaker.z);
-        this.talkCam.fov = portrait ? 46 : 30;
+        const faceY = portrait ? 1.08 : 1.3;
+        const fov = portrait ? 46 : 30;
+        // over the shoulder where that is clear, else drawn in or swung to the nearest clear shot (appendix A item 6)
+        const bodies: { x: number; z: number }[] = [{ x: px, z: pz }];
+        for (const p of this.people.list) if (p.shown) bodies.push(p);
+        placeTalkCam({
+          physics: this.physics, ground: (x, z) => world.ground(x, z), px, pz, bx, bz, bl, side, speaker, faceY,
+          fov, aspect: engine.camera.aspect, from: cp, people: bodies,
+          horse: !player.mounted && this.steed.visible ? this.steed : null,
+        }, this.talkCam.pos, this.talkCam.look);
+        this.talkCam.fov = fov;
         player.yaw = Math.atan2(-bx, -bz);
       }
       rig.cine = this.talkCam;

@@ -92,11 +92,6 @@
       "line": "one Escape leaves something open in 3 of 3: the bag -> the pause panel; a conversation -> the pause panel; the shop -> the pause panel"
     },
     {
-      "check": "lens",
-      "item": "A6",
-      "line": "a talk under cover [A6]: 145/152 frames inside prop cylinder (145); first at frame 141, lens (46.5, 2.1, 78.5) in prop cylinder at (48.9, 1.9, 75.3), in talk | passed: a clear ride clean; drawing the bow on foot clean; drawing the javelin on foot clean; getting down beside a wall clean; a lens pushed into a rock caught; a lens pushed into a body caught; a lens pushed into an animal caught"
-    },
-    {
       "check": "loading",
       "item": "A12",
       "line": "no loading screen: 68 looks at the page in the 1.38 s before the game existed saw nothing drawn over it; first frame at 1.47 s"
