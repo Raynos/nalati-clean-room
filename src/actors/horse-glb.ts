@@ -1,6 +1,6 @@
 // Reading a horse's body from its file (docs/V2-BUILD.md 7.12): a GLB with
-// one skin. It reads what tools/horse/glb.mjs writes (the body built by
-// tools/horse/code/build.mjs), and a GLB of the same skeleton from another
+// one skin. It reads what tools/horse/room/glb.mjs writes (the body built in
+// Blender by tools/horse/room/build.sh), and a GLB of the same skeleton from another
 // exporter: every primitive of every mesh is joined into one, a joint's place
 // is taken from the skin's inverse bind matrix, and its parent from the node
 // tree.
@@ -27,6 +27,11 @@ export interface HorseMarks {
   bit?: [number, number, number] | null;
   pommel?: [number, number, number];
   stirrup?: [number, number, number];
+  /**
+   * Helper bones, after the skeleton's own in the file: each stands at the head of `of`, hangs from the bone `of`
+   * hangs from, and takes `share` of `of`'s turn each pose, so a joint's skin keeps its girth.
+   */
+  helpers?: { bone: string; of: string; share: number }[];
 }
 
 export interface HorseGlb {

@@ -1,8 +1,8 @@
 // The horse's body (docs/V2-BUILD.md 7.2 and 7.12, order 2.7): the three
 // files in public/horse/ that every horse in the game is drawn from. This
 // test reads them as the game does and fails when:
-//   - a file is not what tools/horse/code/build.mjs makes today (7.12: the
-//     body came through its script, and the script can be run again), or the
+//   - a file is not the one tools/horse/room/ built and recorded (7.12: the
+//     body came through its scripts, and they can be run again), or the
 //     game does not load and wear these files;
 //   - a level is not on the shared skeleton (tools/horse/skeleton.json), a
 //     vertex has no weight, or a level's triangle count leaves 7.2's (about
@@ -21,13 +21,14 @@
 // Run: node tests/horse-body.test.ts
 
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as THREE from 'three';
 import { GAIT_TABLE, Gait, type FootEvent, type GroundFn } from '../src/actors/gait.ts';
 import { G } from '../src/gfx/globals.ts';
-import { HORSE_FILES, HorseBody, REACH, horseRig, useHorseFiles, whiteMark } from '../src/actors/horse-body.ts';
+import { HORSE_FILES, HORSE_SKIN_FILES, HorseBody, REACH, horseRig, useHorseFiles, whiteMark } from '../src/actors/horse-body.ts';
 import { HERD_PHASES, HorseHerd, TRACK, herdLook, horsePoseTable } from '../src/actors/horse-herd.ts';
 import { parseHorseGlb, type HorseGlb } from '../src/actors/horse-glb.ts';
 
@@ -40,21 +41,19 @@ const fract = (v: number): number => v - Math.floor(v);
 // ---------------------------------------------------------------- 7.12: the files came through the script, and the game wears them
 
 const LEVELS = ['near', 'mid', 'far'] as const;
-const builder = (await import(join(root, 'tools/horse/code/build.mjs'))) as { FILES: Record<string, string>; buildHorse(lod: string): unknown };
-const writer = (await import(join(root, 'tools/horse/glb.mjs'))) as { writeHorseGlb(model: unknown): Uint8Array };
-assert.deepEqual(LEVELS.map((l) => builder.FILES[l]), HORSE_FILES, 'the game loads the files the script writes, nearest first');
+// He is built in Blender by the scripts in tools/horse/room/ (./build.sh there), which a test cannot run. Its pack
+// step writes what it made, by its bytes, into tools/horse/room/files.json: the files in public/ are held to that,
+// so a file changed by hand, or built and not recorded, fails here.
+const MADE = JSON.parse(text('tools/horse/room/files.json')) as Record<string, string>;
+const FILES_OF: Record<(typeof LEVELS)[number], string> = { near: 'horse.glb', mid: 'horse-mid.glb', far: 'horse-far.glb' };
+assert.deepEqual(LEVELS.map((l) => FILES_OF[l]), HORSE_FILES, 'the game loads the files the script writes, nearest first');
 const files: HorseGlb[] = [];
-for (const lod of LEVELS) {
-  const name = builder.FILES[lod];
+for (const name of [...HORSE_FILES, ...HORSE_SKIN_FILES]) {
   const path = join(root, 'public/horse', name);
-  assert.ok(existsSync(path), `public/horse/${name} is there (node tools/horse/code/build.mjs)`);
+  assert.ok(existsSync(path), `public/horse/${name} is there (tools/horse/room/build.sh)`);
   const bytes = readFileSync(path);
-  const made = writer.writeHorseGlb(builder.buildHorse(lod));
-  assert.equal(bytes.length, made.length, `public/horse/${name} is as long as the file the script makes today`);
-  let same = true;
-  for (let i = 0; i < bytes.length && same; i++) same = bytes[i] === made[i];
-  assert.ok(same, `public/horse/${name} is the file tools/horse/code/build.mjs makes today, byte for byte`);
-  files.push(parseHorseGlb(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer));
+  assert.equal(createHash('sha256').update(bytes).digest('hex'), MADE[name], `public/horse/${name} is the file tools/horse/room/ made and recorded, byte for byte`);
+  if (name.endsWith('.glb')) files.push(parseHorseGlb(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer));
 }
 {
   const game = text('src/play/game.ts'), steed = text('src/actors/steed.ts'), body = text('src/actors/horse-body.ts');
@@ -66,7 +65,7 @@ for (const lod of LEVELS) {
   assert.ok(!/[?&]horse=|wearBody/.test(game + steed), 'no flag picks a body: there is one');
   assert.ok(!existsSync(join(root, 'public/horse/a.glb')) && !existsSync(join(root, 'public/horse/b.glb')), 'the candidates are gone from public/');
 }
-console.log('ok   the three files in public/horse/ are what tools/horse/code/build.mjs makes, byte for byte; the game reads them as it starts, the steed and the herds wear them, and no flag picks a body');
+console.log('ok   the three bodies and the two textures in public/horse/ are what tools/horse/room/ made and recorded, byte for byte; the game reads them as it starts, the steed and the herds wear them, and no flag picks a body');
 
 // ---------------------------------------------------------------- 7.2: the skeleton and the counts
 
@@ -75,7 +74,17 @@ const WANT = { near: [13000, 14500], mid: [3600, 4400], far: [780, 1000] } as co
 const counts: { level: string; file: string; body: number; tack: number; reins: number; all: number; verts: number }[] = [];
 files.forEach((glb, k) => {
   const lod = LEVELS[k];
-  assert.equal(glb.bones.length, skeleton.bones.length, `${lod}: ${skeleton.bones.length} bones`);
+  // the skeleton's own bones, first and in its order; after them the joints' helpers the file names (a helper stands
+  // at the head of the bone it helps and hangs from that bone's parent: horse-body.ts poses it each frame)
+  const helpers = glb.marks?.helpers ?? [];
+  assert.equal(glb.bones.length, skeleton.bones.length + helpers.length, `${lod}: ${skeleton.bones.length} bones and ${helpers.length} helpers`);
+  helpers.forEach((h, i) => {
+    const have = glb.bones[skeleton.bones.length + i], of = glb.bones.find((b) => b.name === h.of);
+    assert.ok(of && have.name === h.bone, `${lod}: helper ${i} is ${h.bone}, of ${h.of}`);
+    assert.equal(have.parent, of.parent, `${lod}: ${h.bone} hangs from what ${h.of} hangs from`);
+    for (let c = 0; c < 3; c++) assert.ok(Math.abs(have.head[c] - of.head[c]) < 2e-3, `${lod}: ${h.bone} stands at ${h.of}'s head`);
+    assert.ok(h.share > 0 && h.share < 1, `${lod}: ${h.bone} takes a share of the turn`);
+  });
   skeleton.bones.forEach((b, i) => {
     const have = glb.bones[i];
     assert.equal(have.name, b.name, `${lod}: bone ${i} is ${b.name}`);

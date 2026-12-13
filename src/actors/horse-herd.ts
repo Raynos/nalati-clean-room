@@ -30,7 +30,7 @@ import * as THREE from 'three';
 import type { Engine } from '../core/engine.ts';
 import { G, GLSL_COMMON, GLSL_LIGHT, GLSL_SHADOW, globalUniforms } from '../gfx/globals.ts';
 import { GAIT_TABLE, Gait } from './gait.ts';
-import { HORSE_HAIR_GLSL, HORSE_LIGHT_GLSL, HORSE_WHITE, HorseBody, IDLE_SECS, horseFiles, whiteMark, type HorseCoat } from './horse-body.ts';
+import { HORSE_HAIR_GLSL, HORSE_LIGHT_GLSL, HORSE_SKIN, HORSE_SKIN_GLSL, HORSE_WHITE, HorseBody, IDLE_SECS, horseFiles, whiteMark, type HorseCoat } from './horse-body.ts';
 
 /** Poses a stride in the table. */
 export const HERD_PHASES = 32;
@@ -179,6 +179,7 @@ varying vec3 vCoat;
 varying vec3 vPoints;
 varying vec4 vLook;
 varying vec2 vFade;
+varying vec2 vUv;
 ${HERD_SKIN}
 ${HORSE_HAIR_GLSL}
 void main() {
@@ -196,6 +197,7 @@ void main() {
   vPoints = aPoints;
   vLook = aLook;
   vFade = aFade;
+  vUv = uv;
   gl_Position = projectionMatrix * viewMatrix * wp;
 }`;
 
@@ -212,13 +214,20 @@ varying vec4 vLook;
 varying vec2 vFade;
 uniform vec3 uWhite;
 uniform vec4 uSpirit; // rgb glow colour, a amount (ghost horses)
+uniform sampler2D uSkinM;
+varying vec2 vUv;
 ${HORSE_LIGHT_GLSL}
+${HORSE_SKIN_GLSL}
 void main() {
   if (horseFaded(vFade)) discard;
   if (horseHole(vWorld) > fract(dot(gl_FragCoord.xy, vec2(0.7548777, 0.5698403)))) discard;
+  // the skin's tone, shade and the hair's cut-out, as the one body has them (horse-body.ts); a herd goes
+  // without the relief and the sheen: one more read of a texture a horse, not three and a shadow
+  vec4 skin = texture2D(uSkinM, vUv);
+  if (vColor.a > 0.7 && vColor.a < 0.9 && skin.a < 0.5) discard;
   vec3 N = normalize(vNormal);
   if (!gl_FrontFacing) N = -N;
-  vec3 alb = horseAlbedo(vColor, vCoat, vPoints, uWhite, vLook.x);
+  vec3 alb = horseSkin(horseAlbedo(vColor, vCoat, vPoints, uWhite, vLook.x), vColor, skin, vPoints, 1.0);
   vec3 col = horseLight(alb, vColor, N, vWorld);
   // a blow landed: he flashes white (V1's); a ghost's horse is its glow
   col = mix(col, vec3(2.4, 2.2, 1.9), vLook.z);
@@ -318,7 +327,7 @@ export class HorseHerd {
     this.solvedTex = poseTexture(this.solved, n * 3, capacity);
     const pose = { uTable: { value: tableTexture() }, uSolved: { value: this.solvedTex } };
     this.material = new THREE.ShaderMaterial({
-      uniforms: { ...globalUniforms(), ...pose, uWhite: { value: HORSE_WHITE }, uSpirit: { value: opts.spirit ?? new THREE.Vector4(0, 0, 0, 0) } },
+      uniforms: { ...globalUniforms(), ...pose, uSkinM: HORSE_SKIN.uSkinM, uWhite: { value: HORSE_WHITE }, uSpirit: { value: opts.spirit ?? new THREE.Vector4(0, 0, 0, 0) } },
       vertexShader: HERD_VERT,
       fragmentShader: HERD_FRAG,
       side: THREE.DoubleSide,
@@ -335,6 +344,7 @@ export class HorseHerd {
       geo.setAttribute('position', new THREE.BufferAttribute(f.position, 3));
       geo.setAttribute('normal', new THREE.BufferAttribute(f.normal, 3));
       geo.setAttribute('aColor', new THREE.BufferAttribute(f.color, 4));
+      geo.setAttribute('uv', new THREE.BufferAttribute(f.uv ?? new Float32Array((f.position.length / 3) * 2), 2));
       geo.setAttribute('skinIndex', new THREE.BufferAttribute(f.joints, 4));
       geo.setAttribute('skinWeight', new THREE.BufferAttribute(f.weights, 4));
       geo.setIndex(new THREE.BufferAttribute(f.index, 1));

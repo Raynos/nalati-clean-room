@@ -1,6 +1,7 @@
 // The horse's body (docs/V2-BUILD.md 7.2, order 2.7): a skinned body on a
-// skeleton of 45 bones, read from GLBs (horse-glb.ts; the files are made by
-// tools/horse/code/build.mjs): the same body three times, for near, middle
+// skeleton of 45 bones and the joints' helpers, read from GLBs (horse-glb.ts;
+// the files are built in Blender by the scripts in tools/horse/room/, with
+// two textures of his skin): the same body three times, for near, middle
 // and far, on the one skeleton. It keeps no stride. It takes the gait model's
 // pose (gait.ts) as the model's footfalls: where each sole is, whether it is
 // down, how the hoof is turned, and the trunk's bounce, pitch, flex and nod.
@@ -271,7 +272,7 @@ export interface HorseIdle {
 const IDLE = { hip: 0.075, tip: 0.55, toeFwd: 0.07, sway: 0.012, roll: 0.012, swish: 0.55, crouch: 0.07, tuck: 0.05 };
 
 /**
- * The tack as tools/horse/code/build.mjs hangs it, for a rider's boots and hands. A stirrup's mark is the middle of
+ * The tack as tools/horse/room/blender/parts.py hangs it, for a rider's boots and hands. A stirrup's mark is the middle of
  * its iron: the tread is the bar at its foot (a hoop of 62 mm in 8 mm bar). A hand holds its rein off the middle,
  * above and ahead of the pommel's top.
  */
@@ -341,9 +342,13 @@ export class HorseBody {
   private iRibs: number;
   private iEars: [number, number];
   private iSpine4: number;
+  /** the clean room's helper bones: the helper, the bone whose turn it shares, and the share */
+  private helpers: { h: number; of: number; share: number }[] = [];
   private clock = 0;
   private breath = 0;
   private hairWas = new THREE.Vector3();
+  /** where his trunk rides at this gait, followed slowly: the hair lags the bounce about it */
+  private rideWas = 0;
 
   private rest: THREE.Vector3[] = [];
   private byName = new Map<string, number>();
@@ -363,7 +368,7 @@ export class HorseBody {
   constructor(files: HorseGlb | HorseGlb[], engine: Engine | null, coat: HorseCoat = { coat: 0x7a4526, points: 0x15100d }) {
     const levels = Array.isArray(files) ? files : [files];
     const glb = levels[0];
-    if (!glb.marks) throw new Error('the body has no marks (make it with tools/horse/code/build.mjs)');
+    if (!glb.marks) throw new Error('the body has no marks (make it with tools/horse/room/build.sh)');
     this.marks = glb.marks;
     this.triangles = glb.index.length / 3;
     glb.bones.forEach((b, i) => {
@@ -392,6 +397,7 @@ export class HorseBody {
     this.iJaw = at('jaw');
     this.iRibs = at('ribs');
     this.iEars = [at('ear_L'), at('ear_R')];
+    this.helpers = (glb.marks.helpers ?? []).map((h) => ({ h: at(h.bone), of: at(h.of), share: h.share }));
     this.spine = ['spine1', 'spine2', 'spine3', 'spine4', 'spine5'].map(at);
     this.neck = ['neck1', 'neck2', 'neck3', 'neck4'].map(at);
     this.tail = ['tail1', 'tail2', 'tail3', 'tail4', 'tail5', 'tail6'].map(at);
@@ -422,6 +428,7 @@ export class HorseBody {
       geo.setAttribute('position', new THREE.BufferAttribute(lv.position, 3));
       geo.setAttribute('normal', new THREE.BufferAttribute(lv.normal, 3));
       geo.setAttribute('aColor', new THREE.BufferAttribute(lv.color, 4));
+      geo.setAttribute('uv', new THREE.BufferAttribute(lv.uv ?? new Float32Array((lv.position.length / 3) * 2), 2));
       geo.setAttribute('skinIndex', new THREE.BufferAttribute(lv.joints, 4));
       geo.setAttribute('skinWeight', new THREE.BufferAttribute(lv.weights, 4));
       geo.setIndex(new THREE.BufferAttribute(lv.index, 1));
@@ -518,7 +525,10 @@ export class HorseBody {
     const cy = Math.cos(o.yaw), sy = Math.sin(o.yaw);
     // the wind in his own frame (x his left, z his nose)
     const wx = (wind.x * cy - wind.y * sy) * wind.w, wz = (wind.x * sy + wind.y * cy) * wind.w;
-    _hair.set(wx * 0.03 - (o.lean ?? 0) * 0.04, -g.trunk.bounce * 1.2 + Math.min(0.035, speed * 0.003), wz * 0.03 - Math.min(0.13, speed * 0.011));
+    // The lag is of the bounce about where the trunk rides: a canter and a gallop carry it low the whole stride (a
+    // quarter of a metre, by their sources), and hair lifted by that stands over his neck as a comb.
+    this.rideWas += (g.trunk.bounce - this.rideWas) * Math.min(1, o.dt * 3);
+    _hair.set(wx * 0.03 - (o.lean ?? 0) * 0.04, -(g.trunk.bounce - this.rideWas) * 1.2 + Math.min(0.035, speed * 0.003), wz * 0.03 - Math.min(0.13, speed * 0.011));
     this.hairWas.lerp(_hair, Math.min(1, o.dt * 5));
     (U.uHair.value as THREE.Vector4).set(this.hairWas.x, this.hairWas.y, this.hairWas.z, 0.012 + 0.012 * wind.w + Math.min(0.03, speed * 0.003));
 
@@ -731,7 +741,17 @@ export class HorseBody {
         this.thFix[f] = 0;
       }
     }
+    this.poseHelpers();
     this.root.updateMatrixWorld(true);
+  }
+
+  /** A helper stands at its joint and takes its share of the lower bone's turn (tools/horse/room/glb.mjs). */
+  private poseHelpers(): void {
+    for (const k of this.helpers) {
+      const h = this.bones[k.h], of = this.bones[k.of];
+      h.position.copy(of.position);
+      h.quaternion.copy(_qRest).slerp(of.quaternion, k.share);
+    }
   }
 
   /**
@@ -798,8 +818,9 @@ export class HorseBody {
       const d = _a3.distanceTo(_b3);
       // the middle hangs, and stands off the neck
       _c3.addVectors(_a3, _b3).multiplyScalar(0.5);
-      _c3.y -= clamp(0.07 + 0.3 * (1.15 - d), 0.03, 0.22);
-      _c3.x += sx * 0.07;
+      // with no hand on it a rein hangs in a loop round the neck's base to the pommel
+      _c3.y -= hand ? clamp(0.07 + 0.3 * (1.15 - d), 0.03, 0.22) : 0.24;
+      _c3.x += sx * (hand ? 0.07 : 0.42);
       for (let i = 0; i <= REIN_SEGS; i++) {
         const k = i / REIN_SEGS, u = 1 - k;
         const px = u * u * _a3.x + 2 * u * k * _c3.x + k * k * _b3.x;
@@ -1172,7 +1193,7 @@ export class HorseBody {
    */
   stirrup(side: number, out: THREE.Vector3): THREE.Vector3 {
     const st = this.marks.stirrup, r = this.rest[this.iSeat];
-    if (!st) throw new Error('the body has no stirrup (make it with tools/horse/code/build.mjs)');
+    if (!st) throw new Error('the body has no stirrup (make it with tools/horse/room/build.sh)');
     return out.set((side === 0 ? st[0] : -st[0]) - r.x, st[1] - IRON_TREAD - r.y, st[2] - r.z).applyMatrix4(this.bones[this.iSeat].matrixWorld);
   }
 
@@ -1182,7 +1203,7 @@ export class HorseBody {
    */
   rein(side: number, out: THREE.Vector3): THREE.Vector3 {
     const pm = this.marks.pommel, r = this.rest[this.iSpine4];
-    if (!pm) throw new Error('the body has no pommel (make it with tools/horse/code/build.mjs)');
+    if (!pm) throw new Error('the body has no pommel (make it with tools/horse/room/build.sh)');
     const nod = Math.sin(this.phase * Math.PI * 2 * (this.gait > 1.5 && this.gait < 2.5 ? 2 : 1)) * 0.012 * Math.min(1, this.gait);
     return out.set((side === 0 ? HOLD.x : -HOLD.x) - r.x, pm[1] + HOLD.up - r.y, pm[2] + HOLD.ahead + nod - r.z).applyMatrix4(this.bones[this.iSpine4].matrixWorld);
   }
@@ -1279,6 +1300,43 @@ vec3 horseHair(vec3 p, vec3 rest, vec4 mask, vec4 stream, float seed) {
 }`;
 
 /**
+ * The clean room's skin (public/horse/horse-n.png, horse-m.png; tools/horse/room/blender/bake.py): the sculpted relief on the game
+ * mesh, and the coat's tone, the body's own shade and its dark skin. No tangents ride in the file: the frame is
+ * made from the screen's own derivatives, so his mirrored half comes right on the same texels.
+ */
+export const HORSE_SKIN_GLSL = /* glsl */ `
+vec3 horseRelief(vec3 N, vec3 world, vec2 uv, vec3 texel, float amount) {
+  vec3 t = texel * 2.0 - 1.0;
+  vec3 dp1 = dFdx(world), dp2 = dFdy(world);
+  vec2 du1 = dFdx(uv), du2 = dFdy(uv);
+  vec3 dp2perp = cross(dp2, N), dp1perp = cross(N, dp1);
+  vec3 T = dp2perp * du1.x + dp1perp * du2.x;
+  vec3 B = dp2perp * du1.y + dp1perp * du2.y;
+  float inv = inversesqrt(max(max(dot(T, T), dot(B, B)), 1e-12));
+  // the bake's green is up the texture and the file's v runs down it
+  return normalize(T * (t.x * inv * amount) - B * (t.y * inv * amount) + N * t.z);
+}
+vec3 horseSkin(vec3 alb, vec4 mask, vec4 skin, vec3 points, float amount) {
+  float hide = step(0.9, mask.a);
+  // the coat's tone about its own colour (0.5), and dark skin at the nostril, the eye and the lips
+  alb *= mix(1.0, 0.45 + 1.1 * skin.r, hide * amount);
+  alb = mix(alb, points * 0.55, skin.b * hide);
+  // the long hair is not one black: each lock has its own tone, and the weathered ones show brown
+  float hair = step(0.7, mask.a) * step(mask.a, 0.9);
+  alb = mix(alb, alb * (0.6 + 1.4 * skin.r) + vec3(0.050, 0.026, 0.014) * skin.r * skin.r, hair * amount);
+  // his own shade, where a leg meets the trunk and the jaw the throat
+  return alb * mix(1.0, skin.g, 0.85 * amount);
+}
+// The coat's sheen: a broad soft light where the sun grazes the lie of the hair, in the coat's own colour (a
+// horse in good coat is not chalk; and not glass: it is wide and never white).
+vec3 horseSheen(vec3 alb, vec4 mask, vec3 N, vec3 world) {
+  vec3 V = normalize(uCamPos - world);
+  float ndl = dot(N, uSunDir);
+  float s = pow(saturate(dot(N, normalize(V + uSunDir))), 9.0) * smoothstep(0.0, 0.35, ndl);
+  return alb * uSunColor * s * 0.42 * step(0.9, mask.a) * cloudShadow(world) * sunShadow(world + N * 0.05, ndl);
+}`;
+
+/**
  * The body's light (docs/look/hand/HAND.md, "Bodies"). mask is the vertex colour: coat, points, white, kind.
  * mark is the share of the white mask this horse leaves coat (whiteMark).
  */
@@ -1352,9 +1410,11 @@ uniform vec4 uHair;
 varying vec3 vWorld;
 varying vec3 vNormal;
 varying vec4 vColor;
+varying vec2 vUv;
 ${HORSE_HAIR_GLSL}
 #include <skinning_pars_vertex>
 void main() {
+  vUv = uv;
   vec3 transformed = position;
   vec3 objectNormal = normal;
   #include <skinbase_vertex>
@@ -1380,15 +1440,28 @@ uniform vec3 uPoints;
 uniform vec3 uWhite;
 uniform float uMark;
 uniform vec2 uFade;
+uniform sampler2D uSkinN;
+uniform sampler2D uSkinM;
+uniform vec2 uRelief;
+varying vec2 vUv;
 ${HORSE_LIGHT_GLSL}
+${HORSE_SKIN_GLSL}
 void main() {
   if (horseFaded(uFade)) discard;
   if (horseHole(vWorld) > fract(dot(gl_FragCoord.xy, vec2(0.7548777, 0.5698403)))) discard;
+  vec4 skin = texture2D(uSkinM, vUv);
+  float kind = vColor.a;
+  float isHair = step(0.7, kind) * step(kind, 0.9);
+  // a card of the mane or the tail is cut to its strands
+  if (isHair > 0.5 && skin.a < 0.5) discard;
   vec3 N = normalize(vNormal);
   if (!gl_FrontFacing) N = -N;
-  vec3 alb = horseAlbedo(vColor, uCoat, uPoints, uWhite, uMark);
-  gl_FragColor = vec4(applyHaze(horseLight(alb, vColor, N, vWorld), vWorld), 1.0);
+  if (kind > 0.5) N = horseRelief(N, vWorld, vUv, texture2D(uSkinN, vUv).xyz, uRelief.x);
+  vec3 alb = horseSkin(horseAlbedo(vColor, uCoat, uPoints, uWhite, uMark), vColor, skin, uPoints, uRelief.y);
+  gl_FragColor = vec4(applyHaze(horseLight(alb, vColor, N, vWorld) + horseSheen(alb, vColor, N, vWorld), vWorld), 1.0);
 }`;
+
+const _qRest = new THREE.Quaternion();
 
 /** The white of a marking: a warm off-white, linear. */
 export const HORSE_WHITE = new THREE.Color(0.9, 0.88, 0.84);
@@ -1406,10 +1479,55 @@ function horseMaterial(coat: HorseCoat, like?: THREE.ShaderMaterial): THREE.Shad
           uMark: { value: whiteMark(coat.white ?? 0, 0.37) },
           uHair: { value: new THREE.Vector4() },
           uFade: { value: new THREE.Vector2(1, 0) },
+          uSkinN: HORSE_SKIN.uSkinN,
+          uSkinM: HORSE_SKIN.uSkinM,
+          uRelief: { value: new THREE.Vector2(1.6, 1) },
         },
     vertexShader: HORSE_VERT,
     fragmentShader: HORSE_FRAG,
     side: THREE.DoubleSide,
+  });
+}
+
+/** A texture of one texel: what the body wears until its own are read (no relief, the coat's own tone, no shade). */
+function plainTexture(r: number, g: number, b: number, a: number): THREE.DataTexture {
+  const t = new THREE.DataTexture(new Uint8Array([r, g, b, a]), 1, 1, THREE.RGBAFormat);
+  t.needsUpdate = true;
+  return t;
+}
+
+/** The body's two textures, beside its files. */
+export const HORSE_SKIN_FILES = ['horse-n.png', 'horse-m.png'];
+
+/** Read the body's textures and give them to a body (every level shares them). */
+/**
+ * The skin's two textures, one pair for every horse drawn (the bodies' and the herd's materials hold these very
+ * uniforms): flat until loadHorseSkin has them.
+ */
+export const HORSE_SKIN: { uSkinN: { value: THREE.Texture }; uSkinM: { value: THREE.Texture } } = {
+  uSkinN: { value: plainTexture(128, 128, 255, 255) },
+  uSkinM: { value: plainTexture(128, 255, 0, 255) },
+};
+let _skin: Promise<void> | null = null;
+/** Fetch the skin's textures, once (a browser's work: a test has no need of them). */
+export function loadHorseSkin(base: string): Promise<void> {
+  return (_skin ??= fetchHorseSkin(base));
+}
+function fetchHorseSkin(base: string): Promise<void> {
+  const loader = new THREE.TextureLoader();
+  const one = (name: string): Promise<THREE.Texture> => loader.loadAsync(base + 'horse/' + name).then((t) => {
+    t.flipY = false;
+    t.colorSpace = THREE.NoColorSpace;
+    t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping;
+    t.minFilter = THREE.LinearMipmapLinearFilter;
+    t.magFilter = THREE.LinearFilter;
+    t.anisotropy = 4;
+    t.needsUpdate = true;
+    return t;
+  });
+  return Promise.all(HORSE_SKIN_FILES.map(one)).then(([n, m]) => {
+    HORSE_SKIN.uSkinN.value = n;
+    HORSE_SKIN.uSkinM.value = m;
   });
 }
 
@@ -1433,7 +1551,7 @@ function skinnedDepth(): THREE.ShaderMaterial {
   return _depth;
 }
 
-/** The horse's files, nearest level first (public/horse/, made by tools/horse/code/build.mjs). */
+/** The horse's files, nearest level first (public/horse/, made by tools/horse/room/build.sh). */
 export const HORSE_FILES = ['horse.glb', 'horse-mid.glb', 'horse-far.glb'];
 
 let _files: Promise<HorseGlb[]> | null = null;
@@ -1448,6 +1566,7 @@ export function loadHorseFiles(): Promise<HorseGlb[]> {
       return parseHorseGlb(await res.arrayBuffer());
     }),
     loadGaitSources(),
+    loadHorseSkin(import.meta.env.BASE_URL),
   ]).then((all) => useHorseFiles(all.slice(0, HORSE_FILES.length) as HorseGlb[]));
   return _files;
 }

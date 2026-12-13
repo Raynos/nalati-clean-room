@@ -1,0 +1,43 @@
+// Packs what Blender built (build/horse.json, from blender/build.py) into
+// the game's own layout (glb.mjs here): one GLB a level, one mesh,
+// one primitive, the body's triangles first, then his tack, then the laid
+// reins; places-only bones; the marks in asset.extras.horse.
+//
+//   node tools/horse/room/pack.mjs
+import { createHash } from 'node:crypto';
+import { existsSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { writeHorseGlb, countsOf } from './glb.mjs';
+
+const root = dirname(fileURLToPath(import.meta.url));
+const out = join(root, '../../../public/horse');
+const doc = JSON.parse(readFileSync(join(root, 'build/horse.json'), 'utf8'));
+const FILES = { near: 'horse.glb', mid: 'horse-mid.glb', far: 'horse-far.glb' };
+mkdirSync(out, { recursive: true });
+const report = {};
+for (const lv of doc.levels) {
+  const model = { position: [], normal: [], uv: [], color: [], joints: [], weights: [], index: [], helpers: doc.helpers };
+  const parts = { body: 0, tack: 0, reins: 0 };
+  for (const name of ['body', 'tack', 'reins']) {
+    const p = lv.parts[name];
+    if (!p) continue;
+    const at = model.position.length / 3;
+    for (const k of ['position', 'normal', 'uv', 'color', 'joints', 'weights']) for (const v of p[k]) model[k].push(v);
+    for (const i of p.index) model.index.push(i + at);
+    parts[name] = p.index.length / 3;
+  }
+  model.marks = { parts, ...doc.marks };
+  const glb = writeHorseGlb(model);
+  writeFileSync(join(out, FILES[lv.name]), glb);
+  report[lv.name] = { ...countsOf(model), parts, bytes: glb.length };
+  console.log(`${FILES[lv.name]}: ${report[lv.name].triangles} triangles (body ${parts.body}, tack ${parts.tack}, reins ${parts.reins}), ${report[lv.name].vertices} vertices, ${report[lv.name].bonesWeighted} bones weighted, ${glb.length} bytes`);
+}
+writeFileSync(join(root, 'build/pack.json'), JSON.stringify(report, null, 1) + '\n');
+// what was made, by its bytes: the game's test holds public/horse/ to this (Blender does not run in a test)
+const made = {};
+for (const name of [...Object.values(FILES), 'horse-n.png', 'horse-m.png']) {
+  const path = join(out, name);
+  if (existsSync(path)) made[name] = createHash('sha256').update(readFileSync(path)).digest('hex');
+}
+writeFileSync(join(root, 'files.json'), JSON.stringify(made, null, 1) + '\n');

@@ -105,13 +105,17 @@ const regions: Region[] = [];
 const SIDES = [['L', 'left'], ['R', 'right']] as const;
 const SHARE = 0.15;
 const jointOf = (a: string, b: string, name: string, line: [string, string, string]): void => {
-  const A = bi(a), B = bi(b);
+  // a joint's helper bone (h_<lower bone>: horse-glb.ts) is the joint itself: the skin it carries, with either bone
+  // or alone, is the joint's skin
+  const A = bi(a), B = bi(b), H = bi('h_' + b);
   const verts: number[] = [];
   for (let v = 0; v < N; v++) {
     const p = top2[v * 2], q = top2[v * 2 + 1];
     if (topW[v * 2 + 1] < SHARE) continue;
     if ((p === A && q === B) || (p === B && q === A)) verts.push(v);
+    else if (H >= 0 && ((p === H && (q === A || q === B)) || (q === H && (p === A || p === B)))) verts.push(v);
   }
+  if (H >= 0) for (let v = 0; v < N; v++) if (top2[v * 2] === H && topW[v * 2 + 1] < SHARE) verts.push(v);
   if (verts.length) regions.push({ name, joint: true, verts, line: [bi(line[0]), bi(line[1]), bi(line[2])] });
 };
 const boneOf = (names: string[], name: string): void => {
