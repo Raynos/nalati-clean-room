@@ -2501,7 +2501,7 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
     flank is fixed, not the live herd's heading; at the fire the name
     tags crowd; with ?cast=corner Erzhan is drawn by the cast, not here.
 
-- 2026-12-13 · zone 5.13 · The cliffs and the scree (91b58bc; the board
+- 2026-12-13 · zone 5.13 · The cliffs and the scree (c76c849; the board
   docs/look/zone/cliffs-pass1 against grass-pass1).
   - Walls cover every face over 52 degrees, not only those over 60. The
     Veil's wall beside the fall is 52 to 60 degrees in places, and left
