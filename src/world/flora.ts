@@ -255,38 +255,40 @@ function poplarGeo(detail: number, seed: number): THREE.BufferGeometry {
   const jogA = lr() * 6.28;
   const jx = Math.cos(jogA) * 0.012;
   const jz = Math.sin(jogA) * 0.012;
-  const forkY = 0.25 + lr() * 0.05;
+  const forkY = 0.2 + lr() * 0.04;
   bole(b, [[0, -0.012, 0, 0.027], [0, 0.012, 0, 0.018], [0, 0.05, 0, 0.0148], [jx, 0.14, jz, 0.0128], [jx * 0.4, forkY, jz * 0.4, 0.0112]], sides, bark);
   /** Where the bole's heart is at a height. */
   const heart = (y: number): [number, number] => {
     const k = y < 0.14 ? Math.max(0, (y - 0.05) / 0.09) : lerp(1, 0.4, Math.min(1, (y - 0.14) / (forkY - 0.14)));
     return [jx * k, jz * k];
   };
-  const per = detail > 1 ? 140 : detail > 0 ? 36 : 12;
-  const size = detail > 1 ? 0.021 : detail > 0 ? 0.046 : 0.1;
-  const n = 5 + Math.floor(lr() * 2);
+  const per = detail > 1 ? 176 : detail > 0 ? 40 : 12;
+  const size = detail > 1 ? 0.018 : detail > 0 ? 0.046 : 0.1;
+  const n = 4 + Math.floor(lr() * 2);
   const a0 = lr() * 6.28;
   for (let i = 0; i <= n; i++) {
     const top = i === n;
     const f = i / (n - 1);
     const a = a0 + i * 2.4 + (lr() - 0.5) * 0.5;
-    const out = top ? 0.008 : lerp(0.042, 0.026, f) * (0.75 + lr() * 0.5);
+    const out = top ? 0.008 : lerp(0.058, 0.026, f) * (0.8 + lr() * 0.4);
     const x = Math.cos(a) * out;
     const z = Math.sin(a) * out;
-    const y = top ? 0.82 : lerp(0.31, 0.68, f) + (lr() - 0.5) * 0.03;
-    const r = top ? 0.047 * (0.92 + lr() * 0.16) : lerp(0.07, 0.052, f) * (0.74 + lr() * 0.5);
+    const y = top ? 0.82 : lerp(0.37, 0.68, f) + (lr() - 0.5) * 0.03;
+    const r = top ? 0.047 * (0.92 + lr() * 0.16) : lerp(0.066, 0.052, f) * (0.78 + lr() * 0.44);
     const ry = top ? 0.172 : r * lerp(1.3, 1.6, f);
     // its bough leaves the bole under it and turns up into the leaf; the top lobe and the highest of the others
     // stand on the fork's two leaders
-    const yb = top || i === n - 1 ? forkY : Math.min(forkY, Math.max(0.16, y - ry * 1.25));
+    // (the lowest lobe's bough is the fork's other arm, a limb of some weight, seen under the crown; the rest
+    // leave the leader higher up, inside the leaf)
+    const yb = top || i === 0 || i === n - 1 ? forkY : Math.max(forkY, y - ry * 1.25);
     const [hx, hz] = heart(yb);
-    const w = top ? 0.0102 : i === n - 1 ? 0.0078 : 0.0058;
+    const w = top ? 0.0102 : i === 0 ? 0.0088 : i === n - 1 ? 0.0074 : 0.0056;
     const mx = lerp(hx, x, 0.62);
     const mz = lerp(hz, z, 0.62);
     const my = lerp(yb, y, top ? 0.4 : 0.5);
     limb(b, hx, yb - 0.004, hz, mx, my, mz, w, w * 0.7, shade, detail > 1 ? 5 : 4);
     limb(b, mx, my, mz, x * 0.9, y + (top ? ry * 0.1 : -ry * 0.1), z * 0.9, w * 0.7, w * 0.25, shade, detail > 1 ? 5 : 4);
-    dabCrown(b, rng, x, y, z, r, ry, Math.round(per * (top ? 1.7 : 1)), size, dark, light, 0.6, 0.34);
+    dabCrown(b, rng, x, y, z, r, ry, Math.round(per * (top ? 1.7 : 1)), size, dark, light, 1.0, 0.34);
   }
   return b.build();
 }
@@ -391,7 +393,10 @@ function limb(b: MeshBuilder, ax: number, ay: number, az: number, bx: number, by
     const v1 = b.vert(ax + n1.x * r0, ay + n1.y * r0, az + n1.z * r0, n1.x, n1.y, n1.z, bark, ay * ay);
     const v2 = b.vert(bx + n1.x * r1, by + n1.y * r1, bz + n1.z * r1, n1.x, n1.y, n1.z, top, by * by);
     const v3 = b.vert(bx + n0.x * r1, by + n0.y * r1, bz + n0.z * r1, n0.x, n0.y, n0.z, top, by * by);
-    b.quad(v0, v3, v2, v1);
+    // (wound to face outward: a face seen from behind has its normal turned, and a limb wound the other way took
+    // the light of its far side, pale against the sun and dark with it, beside a bole that did not. Its frame
+    // turns the other way round its axis from a trunk's, so the same order of corners faced in)
+    b.quad(v0, v1, v2, v3);
   }
 }
 
@@ -764,7 +769,10 @@ export class Flora {
         if ((wetOk || fordOk) && s.road < 0.1 && zone.heightAt(jx, jz) < 12 && zone.slopeAt(jx, jz) < 0.5 && !nearPad(jx, jz, 4) && zone.roadDistAt(jx, jz) > 10 && zone.waterDepthAt(jx, jz) <= 0 && marshAt(jx, jz) < 0.3 && !nearCorner(jx, jz, 3.5)) {
           const y = zone.heightAt(jx, jz);
           const h = lerp(11, 20, hash2(ix, iz, 55));
-          poplar[Math.floor(hash2(ix, iz, 56) * 2)].push({ x: jx, y: y - 0.2, z: jz, rot: hash2(ix, iz, 57) * 6.28, sx: h * (0.85 + hash2(ix, iz, 58) * 0.4), sy: h, tilt: (hash2(ix, iz, 59) - 0.5) * 0.06 });
+          // one of the row by the drove road is a fir (the look loop's A1: the second tree from the left on the way
+          // down to the bridge). It stands where its poplar stood and is as solid as it was: only what is drawn differs
+          if (Math.abs(jx + 8.98) < 0.06 && Math.abs(jz - 207.4) < 0.06) spruce[0].push({ x: jx, y: y - 0.25, z: jz, rot: hash2(ix, iz, 57) * 6.28, sx: 13.6, sy: 14.8, tilt: (hash2(ix, iz, 59) - 0.5) * 0.06 });
+          else poplar[Math.floor(hash2(ix, iz, 56) * 2)].push({ x: jx, y: y - 0.2, z: jz, rot: hash2(ix, iz, 57) * 6.28, sx: h * (0.85 + hash2(ix, iz, 58) * 0.4), sy: h, tilt: (hash2(ix, iz, 59) - 0.5) * 0.06 });
           this.placed.push({ x: jx, y, z: jz, r: 0.35, h, kind: 'poplar' });
         }
       }

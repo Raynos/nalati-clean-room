@@ -573,7 +573,7 @@ export function farForest(x: number, z: number, y: number): number {
 
 /** The snow range's flanks: 0 on a spur's crest to 1 in the bed of the gully beside it (its heights and its snow line). */
 export function farGully(x: number, z: number): number {
-  return 1 - ridged(x * 0.0043 + 11, z * 0.0043 + 5, 2, 31);
+  return 1 - ridged(x * 0.0027 + 11, z * 0.0027 + 5, 2, 31);
 }
 
 /** Poplar groves on the far river plains and valley floors, 0..1, at ground height `y`. */
@@ -657,11 +657,12 @@ export function baseHeight(x: number, z: number): number {
         const r = ridged(x * 0.0021 + 7, z * 0.0021, 5, 14);
         // the range is massifs with saddles between them, and gullies run down its flanks between spurs
         const saddle = 0.7 + 0.3 * smoothstep(0.34, 0.6, fbm(x * 0.0012 + 9, z * 0.0012 + 2, 2, 33));
-        const cut = farGully(x, z) * 95 * smoothstep(0.1, 0.45, r);
+        const cut = farGully(x, z) * 170 * smoothstep(0.1, 0.45, r);
         hills = lerp(hills, 150 + r * 560 * saddle + (fbm(x * 0.008, z * 0.008, 3, 15) - 0.5) * 90 - cut, nr);
       }
-      const side = smoothstep(1500, 3200, Math.abs(x)) * smoothstep(900, -400, z);
-      if (side > 0) hills = lerp(hills, Math.max(hills, 120 + ridged(x * 0.0017, z * 0.0017 + 3, 4, 17) * 420), side);
+      // (the ranges east and west stand near enough that their summits show over the valley's own shoulders)
+      const side = smoothstep(1150, 2500, Math.abs(x)) * smoothstep(900, -400, z);
+      if (side > 0) hills = lerp(hills, Math.max(hills, 150 + ridged(x * 0.0017, z * 0.0017 + 3, 4, 17) * 520), side);
       // the roads leave through open valleys
       // (the south road's valley swings east as it goes, so the eye meets hills and not a slot cut to the horizon)
       const xs = x - (z > 0 ? 260 * smoothstep(300, 1000, z) : 0);

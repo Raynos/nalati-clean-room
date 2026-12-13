@@ -71,6 +71,12 @@ class Kit {
     this.seed = (this.seed * 16807) % 2147483647;
     return (this.seed & 0xffff) / 0x10000;
   }
+  /** Build something without moving the run of random numbers that everything built after it draws from. */
+  aside(fn: () => void): void {
+    const s = this.seed;
+    fn();
+    this.seed = s;
+  }
   /** Slightly different every time, so no two planks match. */
   tone(hex: number, amt = 0.08): C {
     return col(hex, 1 + (this.rnd() - 0.5) * 2 * amt);
@@ -758,14 +764,19 @@ export class Props {
       k.box(ax + ux * L * t + nx * (k.rnd() - 0.5) * 0.05, at(t) - 0.06, az + uz * L * t + nz * (k.rnd() - 0.5) * 0.05, w, 0.09, 0.39, k.tone(WOOD_L, 0.16), yaw, -slope);
     }
     // stringers, rails, posts, piers
-    // a rail post is a log proud of the top rail, its end sawn square and pale, with a seat cut for each rail
+    // a rail post is a log proud of the top rail, six broad faces tapering to an end sawn square and pale, with a
+    // seat cut into it for each rail: a dark block let into the post on the rail's line, not a band round it
     // (its own numbers come from where it stands: the kit's one run of random numbers is left as it was, since
     // everything built after the bridge draws its place and size from that run)
     const railPost = (x: number, y: number, z: number): void => {
-      const r = 0.098 + hash2(Math.round(x * 10), Math.round(z * 10), 91) * 0.014;
-      k.cyl(x, y - 0.2, z, r * 0.92, r, 1.5, col(WOOD_D, 0.92 + hash2(Math.round(x * 10), Math.round(z * 10), 92) * 0.16), 8);
-      k.cyl(x, y + 1.3, z, r * 0.9, r * 0.92, 0.014, col(WOOD_L), 8);
-      for (const ry of [0.55, 1.02]) k.cyl(x, y + ry - 0.075, z, r * 1.03, r * 1.03, 0.15, col(WOOD_D, 0.62), 8);
+      const h1 = hash2(Math.round(x * 10), Math.round(z * 10), 91);
+      const r = 0.1 + h1 * 0.014;
+      k.cyl(x, y - 0.2, z, r * 0.8, r, 1.52, col(WOOD_D, 0.92 + hash2(Math.round(x * 10), Math.round(z * 10), 92) * 0.16), 6);
+      k.b.push().translate(x, y + 1.326, z).rotate((h1 - 0.5) * 0.24, h1 * 6.28, 0.06).add(new THREE.CylinderGeometry(r * 0.78, r * 0.8, 0.016, 6), col(WOOD_L)).pop();
+      // (a seat lies in the one face of the post on each side that the rail crosses, flush with it: a dark flat
+      // let into the log above and below the rail, and the post's outline is left whole)
+      k.box(x, y + 1.02, z, r * 1.455 + 0.008, 0.19, r * 0.76, col(WOOD_D, 0.6), yaw);
+      k.box(x, y + 0.55, z, r * 1.56 + 0.008, 0.16, r * 0.8, col(WOOD_D, 0.6), yaw);
     };
     const seg = 12;
     for (let s = -1; s <= 1; s += 2) {
@@ -809,6 +820,17 @@ export class Props {
         this.cylCol(px, py - 0.6, pz, 0.16, 4);
       }
     }
+    // a few stones stand proud of the bar below the bridge's upstream rail, half buried, each a top and a side
+    k.aside(() => {
+      for (let i = 0; i < 9; i++) {
+        const sx = -4.6 - hash2(i, 3, 95) * 5.2;
+        const sz = 174.6 + hash2(i, 7, 96) * 4.6;
+        const gy = this.y(sx, sz);
+        if (gy < -7.42) continue;
+        const sr = 0.1 + hash2(i, 11, 97) * 0.15;
+        k.stone(sx, gy - sr * 0.12, sz, sr * (1 + hash2(i, 13, 98) * 0.5), sr * 0.72, sr, k.tone(hash2(i, 19, 94) < 0.3 ? STONE_D : STONE_L, 0.08), hash2(i, 17, 99) * 6.28, 0.08);
+      }
+    });
     this.flagLine(posts[0][0], posts[0][1], posts[0][2], posts[2][0], posts[2][1], posts[2][2], 1.5, 34);
     this.flagLine(posts[1][0], posts[1][1], posts[1][2], posts[3][0], posts[3][1], posts[3][2], 1.5, 34);
     this.flagLine(posts[0][0], posts[0][1], posts[0][2], posts[1][0], posts[1][1], posts[1][2], 0.4, 7);

@@ -75,8 +75,10 @@ export function makeDabTexture(size = 256): THREE.DataTexture {
       // a dab's sides wander: the place is bent a little before the cells are looked up
       const u0 = (i + 0.5) / size;
       const v0 = (j + 0.5) / size;
-      const bu = (wob(u0, v0, 6, 21) - 0.5) * 0.05 + (wob(u0, v0, 19, 22) - 0.5) * 0.014;
-      const bv = (wob(u0, v0, 9, 23) - 0.5) * 0.022 + (wob(u0, v0, 27, 24) - 0.5) * 0.008;
+      // (the third wander of each is at the dab's own size: a side bows in and out along its length, and an end
+      // is uneven, so a patch laid from dabs has no ruled side)
+      const bu = (wob(u0, v0, 6, 21) - 0.5) * 0.05 + (wob(u0, v0, 19, 22) - 0.5) * 0.014 + (wob(u0, v0, 37, 25) - 0.5) * 0.026;
+      const bv = (wob(u0, v0, 9, 23) - 0.5) * 0.022 + (wob(u0, v0, 27, 24) - 0.5) * 0.008 + (wob(u0, v0, 45, 26) - 0.5) * 0.02;
       const [ra, rb, edge] = cellAt(u0 + bu, v0 + bv, DAB_U, DAB_V, 3);
       const [rc] = cellAt(u0 + bv, v0 + bu, DAB_R, DAB_R, 11);
       const o = (j * size + i) * 4;
@@ -299,6 +301,9 @@ void hStones(vec2 xz, float tile, vec2 off, float few, float grit, float gravW, 
   ls.x = max(ls.x, HQ(0.07, dh) * here * k);
   ls.y = max(ls.y, HQ(0.07, -dh) * max(here, sunward) * k);
 }
+#define WATER_LEVEL ${WATER_Y.toFixed(2)}
+#define RIVER_Z0 ${RIVER_Z[0].toFixed(1)}
+#define RIVER_Z1 ${RIVER_Z[1].toFixed(1)}
 vec3 handGround(vec2 xz, float y, vec3 N, float dist, float rnd, out float wrap, out float ao, out float grassK) {
   // a seam between two grounds wanders a stroke wide: each dab reads the maps a little to its own side
   vec2 uv = worldUv(xz + (hDab.rg - 0.5) * hDabW * 1.1);
@@ -330,6 +335,14 @@ vec3 handGround(vec2 xz, float y, vec3 N, float dist, float rnd, out float wrap,
   vec3 dirt = mix(hex(138., 106., 76.), hex(176., 146., 108.), HQ(0.5, hN(xz, 0.03).g + (rnd - 0.5) * 0.06));
   dirt = mix(dirt, hex(198., 172., 134.), worn * 0.6);
   col = mix(col, dirt, dirtW);
+  // the river's cut bank: where the meadow turns down to the bars, the face is a patch of its own, the grass's
+  // dark value with the earth showing where it is steepest, so the brow and the foot can be told from it
+  {
+    float tanS = length(N.xz) / max(N.y, 0.2);
+    float reach = xz.y > RIVER_Z0 && xz.y < RIVER_Z1 ? 1.0 - smoothstep(5.0, 8.0, y - (WATER_LEVEL)) : 0.0;
+    float face = HQ(0.36, tanS + (hDab.g - 0.5) * 0.14) * reach * (1.0 - dirtW);
+    col = mix(col, mix(col * vec3(0.72, 0.8, 0.78), hex(128., 104., 78.), HQ(0.72, tanS + (hDab.r - 0.5) * 0.3)), face);
+  }
   // river stones: patches in two values, a few damp drifts; a patch ends dab by dab, never along a ruled curve
   float gravW = HQ(0.45, m1.g + e * 0.35);
   vec3 grav = mix(hex(176., 172., 166.), hex(214., 208., 196.), HQ(0.5, hN(xz, 0.045).g + (rnd - 0.5) * 0.3));
@@ -339,9 +352,11 @@ vec3 handGround(vec2 xz, float y, vec3 N, float dist, float rnd, out float wrap,
   {
     vec2 sun2 = normalize(uSunDir.xz + vec2(1e-4));
     vec2 ls = vec2(0.0);
-    hStones(xz, 1.25, vec2(0.0), 0.0, 0.09, gravW, sun2, grav, ls);
-    hStones(xz, 3.4, vec2(0.37, 0.61), 0.55, 0.0, gravW, sun2, grav, ls);
-    hStones(xz, 8.6, vec2(0.71, 0.23), 0.8, 0.0, gravW, sun2, grav, ls);
+    // (under the river the bar is one value: a stone is drawn where it is dry or wet, not where it is sunk)
+    float dryW = gravW * (xz.y > RIVER_Z0 && xz.y < RIVER_Z1 ? HQ(0.0, y - (WATER_LEVEL) + 0.03) : 1.0);
+    hStones(xz, 1.25, vec2(0.0), 0.0, 0.09, dryW, sun2, grav, ls);
+    hStones(xz, 3.4, vec2(0.37, 0.61), 0.55, 0.0, dryW, sun2, grav, ls);
+    hStones(xz, 8.6, vec2(0.71, 0.23), 0.8, 0.0, dryW, sun2, grav, ls);
     grav *= 1.0 + ls.x * 0.08 - ls.y * 0.28;
   }
   col = mix(col, grav, gravW);
@@ -465,7 +480,7 @@ void main() {
   float tone = HQ(0.5, hN(xz + y * 1.3, 0.003).r);
   col = mix(col, mix(hex(104., 98., 128.), hex(162., 150., 150.), 0.25 + tone * 0.5), rockW);
   // the snow lies lower in a gully than on the spur beside it: tongues of it run down the range's flanks
-  float snowLine = 372. + (nBig - 0.5) * 110. - vGully * 120.;
+  float snowLine = 372. + (nBig - 0.5) * 110. - vGully * 170.;
   float snowW = HQ(0.0, y - snowLine + j * 30.) * HQ(0.4 - vGully * 0.14, N.y);
   snowW = max(snowW, HQ(0.0, y - snowLine - 110.) * HQ(0.18, N.y));
   col = mix(col, hex(246., 249., 255.), snowW);
@@ -517,14 +532,15 @@ export const HAND_WATER = on(/* glsl */ `
     float alpha = 0.94;
     // the shallows: the bar's own colour, seen through. Where they end wanders with the bed and a little with the dab
     float wander = texture2D(uNoiseTex, xz * 0.11 + 0.7).b - 0.5;
-    float chan = still > 0.5 ? HQ(0.3, depth - wander * 0.22 - (da.g - 0.5) * 0.07) : 1.0;
+    float chan = still > 0.5 ? HQ(0.2, depth - wander * 0.13 - (da.g - 0.5) * 0.05) : 1.0;
     col = mix(uShallow * lightCol, col, chan);
-    alpha = mix(0.38, alpha, chan);
+    // (the shallows are a value of their own, not a glass over the bar: its stones do not show through them)
+    alpha = mix(0.66, alpha, chan);
     // the low sky, where the water is seen at a grazing angle; nearer, a few strokes of it ride the flow. A stroke
     // of sky is set in from its dab's sides, so it is a lens of light on the jade and never a tile
     float fres = pow(1.0 - saturate(V.y), 4.0);
     float inset = 1.0 - smoothstep(0.0, 0.5, db.b);
-    float sky = HQ(0.56, fres + (db.g - 0.5) * 0.5 + step(0.86, db.r) * 0.2 * saturate(uSpeed) - inset * 0.3 * (1.0 - fres));
+    float sky = HQ(0.56, fres + (db.g - 0.5) * 0.5 + step(0.9, db.r) * 0.1 * saturate(uSpeed) - inset * 0.3 * (1.0 - fres));
     vec3 skyCol = mix(uFogColor, uAmbSky * 1.6, saturate(V.y * 1.4));
     col = mix(col, mix(col, skyCol, 0.72), sky);
     alpha = mix(alpha, 0.94, sky * 0.85);
@@ -545,14 +561,14 @@ export const HAND_WATER = on(/* glsl */ `
       col = mix(col, white, HQ(0.78 - apron * 0.55, dap.g * 0.6 + dap.r * 0.4) * step(0.02, apron));
       alpha = mix(alpha, 0.97, max(drop, apron));
     }
-    // glints are accents: few, toward the sun, riding the flow, and in bunches: where the bed breaks the surface,
-    // and in a few runs of the open water. Never an even scatter
+    // glints are accents: few, toward the sun, riding the flow, and in bunches where the bed breaks the surface.
+    // Never an even scatter
     {
       vec4 dg = hDabAt(wp - drift * 0.7 + bendW * 0.5 + vec2(7.3, 51.9), wd, dist / 115.0);
       float sunSide = smoothstep(0.0, 0.85, dot(-normalize(V.xz + vec2(1e-4)), normalize(uSunDir.xz + vec2(1e-4))));
       float riffle = still * (1.0 - smoothstep(0.1, 0.42, depth));
-      float runs = smoothstep(0.6, 0.72, texture2D(uNoiseTex, (wp - drift * 0.7) * vec2(0.021, 0.05) + 0.53).r);
-      float few = 0.1 * riffle * (0.25 + 0.75 * sunSide) + 0.09 * runs * sunSide * chan;
+      // (the middle of a run is one surface: its broken strokes are at the bars' edges, where the bed lifts it)
+      float few = 0.13 * riffle * (0.25 + 0.75 * sunSide);
       float wink = step(0.3, fract(floor(dg.a * 255.0 + 0.5) * 0.618 + uTime * 0.8));
       float gl = step(1.0 - few, dg.a) * wink * step(0.4, sh) * step(0.05, uSunDir.y);
       col = mix(col, vec3(1.0, 0.97, 0.88) * (uAmbSky * 0.9 + uSunColor * 0.95), gl);
@@ -668,9 +684,10 @@ export const HAND_GRASS_SHAPE = on(/* glsl */ `
     hgt *= 0.68 + outK * 0.64;
     // at a verge the grass is low: it comes up to its height over the first of its cover, so a road's edge is fans
     // lying on the earth, not a hedge of points
-    hgt *= mix(0.4, 1.0, smoothstep(0.42, 0.94, coverP));
-    // and a meadow stands in drifts: a slow noise scoops hollows in it where the clumps are short
-    hgt *= mix(0.6, 1.0, smoothstep(0.34, 0.5, texture2D(uNoiseTex, xz * 0.047 + 0.19).g));
+    hgt *= mix(0.3, 1.0, smoothstep(0.3, 0.94, coverP));
+    // and a meadow stands in drifts: a slow noise scoops hollows in it, where whole clumps are low and what lies
+    // behind them shows over their tips
+    hgt *= mix(0.34, 1.0, smoothstep(0.36, 0.52, texture2D(uNoiseTex, xz * 0.047 + 0.19).g));
     // drawn wider than life, and wider with distance: far off a clump is one mark. Near the lens a blade is a leaf's
     // width, and a tall blade is no wider than a short one
     wid *= (1.0 + dist * 0.022) * mix(1.0, 0.62, tall) * mix(0.6, 1.0, smoothstep(0.6, 3.5, dist));
@@ -685,17 +702,18 @@ export const HAND_GRASS_SHAPE = on(/* glsl */ `
  * drawn out to a point, and bent over the way it leans in an arc, so a clump is a fan and not a row of spikes.
  */
 export const HAND_GRASS_BLADE = /* glsl */ `
-    float taper = (0.42 + 0.58 * smoothstep(0.0, 0.34, t)) * (1.0 - pow(smoothstep(0.4, 1.0, t), 1.5));
+    // (narrow at the foot too: a blade rooted up the slope from another does not show a square end against it)
+    float taper = (0.16 + 0.84 * smoothstep(0.0, 0.3, t)) * (1.0 - pow(smoothstep(0.4, 1.0, t), 1.5));
     // where the grass stands tall, one blade in three is a stalk with an ear: thin to two thirds of its height, and
     // the ear a lance above that
-    float ear = step(0.55, tall) * step(fract(r1 * 23.3 + r2 * 1.7), 0.34);
+    float ear = step(0.55, tall) * step(fract(r1 * 23.3 + r2 * 1.7), 0.2);
 #ifdef GRASS_QUIET
     ear = 0.0;
 #endif
     taper = mix(taper, (0.3 + 1.1 * smoothstep(0.4, 0.66, t)) * (1.0 - smoothstep(0.66, 1.0, t)), ear);
     p.xz += right * side * wid * taper;
     p.xz += bend * hgt * pow(t, 1.6);
-    p.y += hgt * (t - 0.4 * min(blen * blen, 1.5) * t * t);`;
+    p.y += hgt * (t - 0.5 * min(blen * blen, 1.5) * t * t);`;
 
 /**
  * In the grass vertex shader once a blade or a flower is known to show or not, before that is used: where the grass
@@ -711,6 +729,9 @@ export const HAND_GRASS_SHOW = on(/* glsl */ `
     show = step(r1 * 0.3 + 0.36, coverP) * step(abs(xz.x), 306.0) * step(abs(xz.y), 306.0);
   }
 #endif
+  // the grass comes out over a verge's lip: low blades (HAND_GRASS_SHAPE) stand where the cover is thinner than
+  // the plain look's blades ask, so the edge of a road is fans lying over the earth
+  if (kind < 0.5) show = step(r1 * 0.3 + 0.22, coverP) * step(abs(xz.x), 306.0) * step(abs(xz.y), 306.0);
 `);
 
 /** After the blade's colours are set in the grass vertex shader: colour by the clump and the swath, never the blade. */
@@ -736,7 +757,7 @@ export const HAND_GRASS_VERT = on(/* glsl */ `
       if (pick < 0.2) vCol *= vec3(0.74, 0.82, 0.84);
       // an ear (HAND_GRASS_BLADE) is straw from where it swells
 #ifndef GRASS_QUIET
-      if (m2.r > 0.55 && fract(r1 * 23.3 + r2 * 1.7) < 0.34) {
+      if (m2.r > 0.55 && fract(r1 * 23.3 + r2 * 1.7) < 0.2) {
         vFl.y = 0.52;
         vTip = mix(hex(236., 218., 150.), hex(214., 186., 112.), step(0.5, fract(r1 * 3.7)));
       }
@@ -749,10 +770,11 @@ export const HAND_GRASS_VERT = on(/* glsl */ `
     if (seedK > 0.5) {
       // a stalk gone to seed: it stands a little over the blades and bows the way they lean; the flower's four
       // corners are its foot and its tip, and the fragment cuts the stalk and the head out of that strip
-      float sH = mix(0.42, 1.2, m2.r) * (0.95 + r2 * 0.4) * vis;
+      float sH = mix(0.42, 1.2, m2.r) * (1.25 + r2 * 0.45) * vis;
       sH *= max(smoothstep(0.45, 1.5, length(xz - uCamPos.xz)), smoothstep(sH + 0.25, sH + 0.9, uCamPos.y - gy));
-      vec3 tipP = root + vec3(bend.x, 0.0, bend.y) * sH * 0.7 + vec3(0.0, sH * (1.0 - 0.3 * min(blen * blen, 1.0)), 0.0);
-      float hw = (0.027 + r2 * 0.018) * (1.0 + dist * 0.035) * step(0.001, vis);
+      // (the strip is three and a bit heads wide: the fragment bows the stalk across it, out of the fan it is in)
+      vec3 tipP = root + vec3(bend.x, 0.0, bend.y) * sH * 0.5 + vec3(0.0, sH * (1.0 - 0.2 * min(blen * blen, 1.0)), 0.0);
+      float hw = (0.027 + r2 * 0.018) * 3.2 * (1.0 + dist * 0.035) * step(0.001, vis);
       p = mix(root, tipP, aVert.y) + vec3(right.x, 0.0, right.y) * side * hw;
       vWorld = p;
       vFl = vec3(side, aVert.y, 3.0 + r1);
@@ -769,10 +791,13 @@ export const HAND_GRASS_VERT = on(/* glsl */ `
 export const HAND_GRASS_SEED_FRAG = on(/* glsl */ `
   if (vFl.z > 2.5) {
     float hv = (vFl.y - 0.74) / 0.26;
+    // the stalk bows: its line crosses the strip from one side at the foot to the other at the head, to the left
+    // or the right by the stalk's own number
+    float sx = (vFl.x - (fract(vFl.z * 7.0) < 0.5 ? -0.55 : 0.55) * (1.5 * vFl.y * vFl.y - 0.45)) * 3.2;
     // the head: a spindle, fullest low down, notched down each side in turn
-    float head = sin(saturate(hv) * 3.1416) * (0.6 + 0.4 * (1.0 - saturate(hv))) * (0.72 + 0.28 * step(0.5, fract(hv * 4.0 + step(0.0, vFl.x) * 0.5)));
-    if (abs(vFl.x) > (hv < 0.0 ? 0.14 : max(head, 0.12 * (1.0 - hv)))) discard;
-    alb = hv < 0.0 ? vCol : vTip * (0.86 + 0.14 * step(0.0, vFl.x));
+    float head = sin(saturate(hv) * 3.1416) * (0.6 + 0.4 * (1.0 - saturate(hv))) * (0.72 + 0.28 * step(0.5, fract(hv * 4.0 + step(0.0, sx) * 0.5)));
+    if (abs(sx) > (hv < 0.0 ? 0.14 : max(head, 0.12 * (1.0 - hv)))) discard;
+    alb = hv < 0.0 ? vCol : vTip * (0.86 + 0.14 * step(0.0, sx));
   }
 `);
 
@@ -817,7 +842,7 @@ export function handGrass(): { lods: HandLod[]; range: number } | null {
   return {
     range: 60,
     lods: [
-      { tile: 4, density: 90, segs: 3, width: 0.017, fadeIn: [-2, -1], fadeOut: [7, 11], flowers: 2.2, clump: [6, 10], spread: 0.13 },
+      { tile: 4, density: 90, segs: 4, width: 0.017, fadeIn: [-2, -1], fadeOut: [7, 11], flowers: 2.2, clump: [6, 10], spread: 0.13 },
       { tile: 10, span: 6, density: 14, segs: 2, width: 0.036, fadeIn: [6, 10.5], fadeOut: [44, 60], flowers: 0.5, clump: [4, 7], spread: 0.2 },
     ],
   };

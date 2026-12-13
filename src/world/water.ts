@@ -201,6 +201,19 @@ export function buildWater(zone: Zone): WaterBuild {
   while (foot < n - 1 && (pts[foot].x - fallTop.x) * fdx + (pts[foot].z - fallTop.z) * fdz < land) foot++;
   const fallFoot = new THREE.Vector3(fallTop.x + fdx * land, 0, fallTop.z + fdz * land);
   fallFoot.y = zone.heightAt(fallFoot.x, fallFoot.z) + 0.5;
+  // what is drawn: the ribbon rolls over a lip (its heights eased either side of a drop) and fans out at the foot
+  // of one, so a drop in the bed is a fall with an apron, not a hinge with a tab. The Veil's own plunge keeps its
+  // points: the sheet below hangs from them
+  const yd = ys.slice();
+  const wide = ys.map(() => 1);
+  for (let i = foot + 3; i < n - 1; i++) yd[i] = Math.max(ys[i] - 0.3, ys[i - 1] * 0.25 + ys[i] * 0.5 + ys[i + 1] * 0.25);
+  for (let i = foot + 3; i < n; i++) {
+    const before = Math.max(ys[i - 2] - ys[i - 1], ys[i - 3] - ys[i - 2]);
+    const here = i < n - 1 ? ys[i] - ys[i + 1] : 0;
+    const k = Math.min(1, Math.max(0, (before - 0.5) / 0.9)) * (1 - Math.min(1, Math.max(0, (here - 0.25) / 0.6)));
+    wide[i] = Math.max(wide[i], 1 + 0.85 * k);
+    if (i + 1 < n) wide[i + 1] = Math.max(wide[i + 1], 1 + 0.5 * k);
+  }
   for (let i = 0; i < n; i++) {
     const p = pts[i];
     if (p.z > 150) break; // meets the river
@@ -212,8 +225,8 @@ export function buildWater(zone: Zone): WaterBuild {
     dx /= l;
     dz /= l;
     if (i > 0) along += Math.hypot(p.x - pts[i - 1].x, p.z - pts[i - 1].z);
-    const w = 1.5;
-    pos.push(p.x - dz * w, ys[i], p.z + dx * w, p.x + dz * w, ys[i], p.z - dx * w);
+    const w = 1.5 * wide[i];
+    pos.push(p.x - dz * w, yd[i], p.z + dx * w, p.x + dz * w, yd[i], p.z - dx * w);
     flow.push(dx, along, dz, dx, along, dz);
     across.push(-w, w);
     if (i > 0) {
