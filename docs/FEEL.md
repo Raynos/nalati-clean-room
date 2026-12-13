@@ -642,3 +642,49 @@ and on main with breaks put in from outside (`FIRST_LOAD_BREAK`):
   (32.2 MB, and the title at 26.1 s); `FIRST_LOAD_BREAK=stall`
   printed "gate: FAIL: new red: first-load-bytes (against
   fl-red.json); 1m31s" (a load held the game 517 ms).
+
+## The phone tier (order 2.1g)
+
+`QUALITIES.phone` in `src/core/engine.ts`, cut from the desktop's.
+Starting values, all proxy (headless Chromium at 402 by 874), none yet
+on a device.
+
+| Setting              | Phone       | V1 medium  | V1 high    |
+|----------------------|-------------|------------|------------|
+| Pixel ratio, at most | 1.5         | 1.6        | 2          |
+| Scene MSAA           | 2           | 2          | 4          |
+| Shadow map, reach    | 1024, 42 m  | 1536, 46 m | 2048, 56 m |
+| Bloom levels         | 3           | 4          | 5          |
+| Grass density, reach | 0.55, 100 m | 0.7, 120 m | 1, 150 m   |
+| Wild horses drawn    | 120         | 150        | 150        |
+| Flora LOD distances  | x0.7        | x1         | x1         |
+| Effect particles     | 1280        | 2048       | 2048       |
+| Tree density         | 1           | 0.85       | 1          |
+
+Trees are solid, so the phone keeps the high level's stand: a phone
+rides the valley the stuck scan checks.
+
+*Who gets it.* `?tier=phone` asks for it (over any `?q=`), and
+`?tier=desktop` for high. Otherwise `?q=`, then the Graphics setting,
+then the device: a phone is a shorter side of screen or window of 500
+CSS px or less with a coarse pointer (the touch flag where the query
+is unknown) or a mobile user agent. A larger touch screen keeps V1's
+rule (medium, or high when sharp); anything else high. The emulated
+iPhone (402 by 874 at 3), the first load's proxy phone (402 by 874 at
+2, touch, a desktop user agent) and a portrait or landscape phone all
+get it; a 1440 by 900 desktop window does not.
+
+*Page memory did not move.* The first-load machine on the proxy
+phone, `node tools/gate/probes/run.mjs first-load-memory`: before
+(V1's medium) 1007.8 MB at riding (renderer 564.5 + GPU process 443.3
+over its blank); after (the phone tier) 1015.7 MB (575.8 + 439.9).
+The two are inside the run-to-run spread (965-1185 MB, above). At the
+title, V1's low level measured within 15 MB of medium. The tier's
+knobs are not where the memory is. A memory-infra dump at the title
+(medium) puts the renderer at 188 MB of array buffers (382
+synthesised sound buffers, 59 MB; geometry about 37 MB; Rapier's
+heap, 10 MB), 126 MB of script heap and 98 MB of malloc; and the GPU
+process's growth in ANGLE's Metal heap (133 MB), IOAccelerator (84
+MB), IOSurfaces (44 MB) and shared images (46 MB), against 37 MB of
+geometry, 29 programs and render targets under 60 MB. So
+`first-load-memory` stays red.
