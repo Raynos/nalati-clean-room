@@ -1430,3 +1430,6 @@ line once written. Approaches are named here before their first try.
   about 27,600 for a face and coat that hold at 0.8 m). LOD 1 and every
   other person stay under 14,000. tests/bodies.test.ts takes the rider's
   cap when his build is ported.
+- 2026-12-13 · 2.10 · Quiet variant: both reviewers saw the stray ewe
+  at the same frame in both clips (Codex 88/88, Opus 99/99). The busy
+  layer does not hide her; the full look stays and the quiet flags go.
