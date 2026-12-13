@@ -324,7 +324,8 @@ export class Game {
     const start = getPoi('start');
     this.player = new Player(engine, physics, 'coat_blue', { tall: (x, z) => world.surface(x, z).tall, water: (x, z) => world.wade(x, z) });
     this.player.setGear({ melee: { cls: 'sabre', look: 'sabre_iron' }, ranged: { cls: 'bow', look: 'bow_horn' } });
-    this.view = new ViewModel({ skin: 0xc68a5e, sleeve: 0x2f4a6e, trim: 0xd8a83a });
+    // (his arms wear the coat his body wears, the pale felt with its dark red cuff: they were V1's blue and gold)
+    this.view = new ViewModel({ skin: 0xc68a5e, sleeve: 0xe2d8c0, trim: 0x8e2a22 });
     engine.scene.add(this.view.group);
     this.player.teleport(start.x, zone.heightAt(start.x, start.z) + 0.1, start.z, Math.PI);
 

@@ -143,6 +143,8 @@ export class ViewModel {
   private bob = 0;
   private kick = 0;
   private twang = 0;
+  /** how long the bow has been held at full draw, s: past 1.5 s the hands begin to tremble (4.5; no penalty) */
+  private heldT = 0;
   private nockT = 1;
   private lastDraw = 0;
   private raise = 0;
@@ -458,8 +460,13 @@ export class ViewModel {
       const e = d * d * (3 - 2 * d);
       const up = clamp(Math.max(e, s.aim), 0, 1);
       const kick = this.kick * this.kick;
+      // a bow held at full draw is alive: past a second and a half the arms tire and it trembles, a millimetre or two
+      this.heldT = d > 0.97 ? this.heldT + dt : 0;
+      const tire = clamp((this.heldT - 1.5) / 1.2, 0, 1) * 0.0019;
+      const tx = (Math.sin(s.time * 31.0) + Math.sin(s.time * 47.3 + 1.3) * 0.6) * tire;
+      const ty = (Math.sin(s.time * 37.1 + 0.7) + Math.sin(s.time * 53.9) * 0.6) * tire;
       // lowered and canted at rest, brought up beside the line of sight to draw
-      this.bowRoot.position.set(lerp(-0.14, -0.125, up), lerp(-0.37, -0.185, up) + kick * 0.008, lerp(-0.8, -0.85, up) - kick * 0.05);
+      this.bowRoot.position.set(lerp(-0.14, -0.125, up) + tx, lerp(-0.37, -0.185, up) + kick * 0.008 + ty, lerp(-0.8, -0.85, up) - kick * 0.05);
       this.bowRoot.rotation.set(lerp(-0.12, 0.06, up) - kick * 0.1, lerp(-0.3, -0.045, up), lerp(-0.85, -0.2, up) - kick * 0.05, 'YXZ');
       this.setDraw(d, this.twang);
       // the arrow: gone on release, brought up from the quiver, then on the string

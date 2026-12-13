@@ -246,6 +246,12 @@ const ITEMS = `(() => {
       if (st.coat) A.g.steed.setCoat(st.coat);
       // (stage.mark: what the eagle has found is held lit at [x, z], as seen from stage.markDist metres, 6.3)
       if (st.mark) A.g.goalMark.held = { x: st.mark[0], z: st.mark[1], dist: st.markDist || 60 };
+      // (stage.bow: the first-person hands held up for the frame, 4.5: {cls: 'bow' | 'javelin', draw: 0..1, held: s})
+      if (st.bow) {
+        const v = A.g.view, u = v.update.bind(v), t0 = performance.now();
+        v.update = (dt, cam, s) => u(dt, cam, { ...s, show: 1, cls: st.bow.cls || 'bow', draw: st.bow.draw ?? 1, aim: 1, throwT: st.bow.throwT ?? s.throwT, time: st.bow.held != null ? st.bow.held + (performance.now() - t0) / 1000 : s.time });
+        await M.secs(1.2);
+      }
       // (stage.rivals: riders of the races and of kokpar stood for the frame, each {look, x, z, yaw, speed}: the riding
       // views are shown them in place of a race's own rivals)
       if (st.rivals) {
