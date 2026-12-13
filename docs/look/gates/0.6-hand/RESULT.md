@@ -16,3 +16,6 @@ loop as watch items: mid-distance horses flattened to silhouettes
 while still large on a phone (Codex); a stepped light with no stroke
 direction may read as cel-shaded, and a jittered step may crawl on
 terrain as the camera moves (Opus). Winning a choice meets no bar.
+
+**Reopened, 2026-12-13 (Jake):** chosen on mockups, so not decided.
+The P/Q engine slice (docs/look/hand-slice/) decides it. See DECISIONS.

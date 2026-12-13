@@ -254,3 +254,9 @@ line once written. Approaches are named here before their first try.
   behind `?hand=p|q` on the corner's cameras and a ride, boards P | Q |
   target (no V1), for the choices page. 0.6's choice stands unless the
   slice or Jake's pick says otherwise.
+- 2026-12-13 · Jake · The hand (0.6) is reopened: P won on mockups, and
+  a look is chosen on what the engine draws in a playable slice, never
+  on painted targets or image-model frames. The P/Q engine slice
+  decides it, with Jake's pick. The rule holds for every look choice
+  after it: candidates are put in front of the judges as in-engine
+  images and video. Targets stay as the aim, not as a candidate.
