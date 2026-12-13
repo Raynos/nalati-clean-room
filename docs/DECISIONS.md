@@ -3944,3 +3944,25 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
   - V1's wild herd on the range is not hidden during the drive. The Host, the herd and the flanks are placeholder
     HorseHerd bodies (meadow-view.ts); the look is specced for the Fable lane.
   - The beats of chapters 13 and 14 have no sounds yet: act-sound.ts JOB_SOUND reads mares and moveUp only.
+- 2026-12-13 · graphics lane · Faces, round 5, on all twenty-one
+  (4156e3b; the rider room 9a7f7e8).
+  - Why: round 4's head was still an egg in clay: balls run together, a
+    bag of a jaw, a tube of a nose, a chin 2 cm behind the lips.
+  - The head's field is written again on planes, as a carver blocks a
+    head in: a front, a plane to each cheek, the jaw's side and lower
+    border, the floor under the chin; the nose is a wedge with a tip and
+    wings; the chin stands forward; the jaw has an edge over the neck.
+  - Skin keeps four fifths of its own hue (it was 42%, grey-violet); a
+    young face is clear, the mottle is a weathered or old skin's; in the
+    game's light its shade is its own blood's colour and smooth skin has
+    a second tight highlight (src/actors/figure-material.ts).
+  - Brows are thick, low and straighter (grey ones thinner); the eye is
+    narrower; the fur hat sits 12 mm lower.
+  - Rider 27,938 triangles, every LOD 1 under 13,900: unchanged.
+  - Board: docs/look/people/face-round5.jpg (round 4, round 5, the
+    targets; play distance; all eighteen others).
+  - Not done, plainly: it is not the targets' finish. The nose's tip is
+    a ball, the mouth is a pout with dark corners, lids have no crease,
+    the fur is round 4's shells, skin has no pores that read at 1 m, and
+    the clothes are untouched (cpair-3's folds, seams, embroidery).
+    Sheets 1 to 4 in docs/look/people still show round 3.
