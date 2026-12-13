@@ -1877,6 +1877,49 @@ export const SFX = {
       return out;
     },
   },
+  // the third act (order 7.9a). The aimed bolt's warning: the air about to break, a dry crackle thickening over a
+  // rising hum, for the second its ring fills on the ground
+  bolt_warn: {
+    db: -6, sp: 0.04, v: 3, ref: 10, max: 160, prio: 2, cap: 2,
+    r: (r) => {
+      const sr = r.sr;
+      const g = r.rng;
+      const d = 1.2;
+      const out = buf(r, d + 0.1);
+      mix(out, crackle(r, d, lin(0, 40, d, 900), g.r(2600, 3400), 0.7, lin(0, 0.2, d, 1)), sr, 0, 0.7);
+      const hum = harm(r, d, xp(0, 70, d, 150), [1, 0.5, 0.3, 0.15], 0.01);
+      env(hum, sr, 0, 0, d * 0.8, 1, d, 0.6, d + 0.05, 0);
+      mix(out, hum, sr, 0, 0.35);
+      return out;
+    },
+  },
+  // Saule sings a verse (chapter 11, "The Verse No One Sings"): a woman's line of six notes, low and level, the
+  // last held and let go, with the room of the fire round it. No words: the verse is read in the journal
+  saule_verse: {
+    db: -4, sp: 0.02, v: 3, ref: 8, max: 120, prio: 3, cap: 1,
+    r: (r) => {
+      const sr = r.sr;
+      const g = r.rng;
+      const root = g.r(290, 320);
+      const steps = [0, 3, 5, 3, 7, 5].map((s, i) => (i === 5 ? s - g.int(0, 1) * 2 : s));
+      const lens = [0.45, 0.35, 0.6, 0.4, 0.7, 1.5];
+      const dur = lens.reduce((a, b) => a + b, 0);
+      const pts: number[] = [];
+      let t = 0;
+      steps.forEach((s, i) => {
+        const f = root * 2 ** ((s * 2) / 12 / 1.2);
+        pts.push(t + 0.04, f, t + lens[i] - 0.04, f);
+        t += lens[i];
+      });
+      const pitch = xp(...pts);
+      const vib = (u: number): number => pitch(u) * (1 + 0.012 * Math.sin(u * 2 * Math.PI * 5.2) * Math.min(1, u / 0.6));
+      const y = voice(r, dur, vib, vowel('a', 1.25, 'o', dur * 0.6, dur), { pure: true, breath: 0.12, breathF: 3000, jitter: 0.004 });
+      env(y, sr, 0, 0, 0.08, 1, dur - 0.6, 0.8, dur, 0);
+      const out = buf(r, dur + 1.2);
+      mix(out, y, sr, 0, 0.9);
+      return reverb(out, sr, { size: 0.6, wet: 0.25, tail: 1 });
+    },
+  },
 } satisfies Record<SfxId, SfxDef>;
 
 // unused-import guards for tree-shake friendly linting

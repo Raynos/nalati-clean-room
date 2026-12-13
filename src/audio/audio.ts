@@ -37,11 +37,15 @@ export type SfxId =
   | 'xp_tick' | 'heartbeat' | 'low_stamina'
   | 'horn_start' | 'checkpoint' | 'finish' | 'countdown' | 'kokpar_grab' | 'kokpar_score' | 'crowd_cheer'
   // the second act (order 6.9a): the leopard's cry, the camel and the loads of the camp on the move
-  | 'leopard_yowl' | 'camel_groan' | 'load_creak';
+  | 'leopard_yowl' | 'camel_groan' | 'load_creak'
+  // the third act (order 7.9a): the aimed bolt's warning, and Saule's sung verse
+  | 'bolt_warn' | 'saule_verse';
 
 export type LoopId =
   | 'wind' | 'wind_high' | 'grass_rustle' | 'river' | 'stream' | 'waterfall' | 'rain' | 'storm_rumble' | 'fire'
-  | 'cave_drone' | 'crickets_night' | 'birds_day' | 'camp_life' | 'marsh' | 'meadow_insects' | 'stampede' | 'gallop_wind' | 'bow_tension' | 'heartbeat_low';
+  | 'cave_drone' | 'crickets_night' | 'birds_day' | 'camp_life' | 'marsh' | 'meadow_insects' | 'stampede' | 'gallop_wind' | 'bow_tension' | 'heartbeat_low'
+  // the herd at a run (order 7.9a: sixty horses), its own bed beside the call sign's stampede
+  | 'herd_run';
 
 export type MusicState =
   | 'none' | 'title' | 'camp' | 'explore_day' | 'explore_dusk' | 'explore_night' | 'gallop' | 'combat' | 'boss'

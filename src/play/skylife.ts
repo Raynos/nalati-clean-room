@@ -1299,6 +1299,7 @@ export class Weather {
     b.aimed = aimed;
     this.bolts.push(b);
     if (state === 'strike') this.boltHits(b, rider);
+    else this.host.onBoltWarn?.(x, z);
   }
 
   private boltHits(b: Bolt, rider: SkyRider): void {

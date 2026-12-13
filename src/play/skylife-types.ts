@@ -137,6 +137,8 @@ export interface Bolt {
 export interface WeatherHost {
   /** A bolt hit the ground: flash, thunder, scorch. */
   onBolt?(x: number, z: number): void;
+  /** An aimed bolt's warning begins at (x, z): its ring is on the ground from this frame (order 7.9a: heard with it). */
+  onBoltWarn?(x: number, z: number): void;
   /** The rider stood within 3.2 m of a bolt (never in a camp / at an NPC, never underground). The host applies it (i-frames, death...). */
   hurtRider?(amount: number, x: number, z: number): void;
   /** Animals around (x, z) within r should bolt (herd, critters, birds). */

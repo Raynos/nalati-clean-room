@@ -440,6 +440,14 @@ export const LOOPS = {
     mod: 'surge',
     r: (r) => hooves(r, 6, 90),
   },
+  // the wild herd at a run (order 7.9a), by how many run and how near: the same thunder of hooves, fewer of them
+  herd_run: {
+    len: 6, bus: 'sfx', filter: 'lowpass', q: 0.6, db: -6,
+    f: (v) => 300 + 5000 * Math.pow(Math.min(1, v), 1.5),
+    rate: (p) => 0.9 + 0.2 * p,
+    mod: 'surge',
+    r: (r) => hooves(r, 6, 60),
+  },
   gallop_wind: {
     len: 5, bus: 'sfx', filter: 'bandpass', q: 0.5, db: -12,
     f: (v, p) => 500 + 1500 * Math.min(1, v) + 600 * p,
