@@ -262,15 +262,100 @@ function segDist(x: number, z: number, ax: number, az: number, bx: number, bz: n
 
 // ------------------------------------------------------------ the wild stallion
 
-class Taming implements Mover {
-  phase: TamePhase = 'none';
-  readonly view: StallionView = { x: 0, z: 0, yaw: 0, speed: 0, state: 'lope', buck: 0, visible: true };
-  x = STALLION_LOOP[0][0];
-  z = STALLION_LOOP[0][1];
+/**
+ * The three stallions who look back at you on the Running Ground (V2-PLAN 3, "Choosing him"; order 4.4). They
+ * differ in coat and in manner, and in nothing with a number on it: the ride that breaks each is the same ride.
+ * The bold one lets a walker come near and stands longest to look at him; the proud one keeps his pace; the shy
+ * one is quick to go. `coat` is the steed's coat (src/actors/steed.ts setCoat) once he is yours.
+ */
+export const STALLIONS = [
+  { id: 'kara', word: 'the dark bay with the blaze', coat: { coat: 0x4d2614, points: 0x120d0b, white: 0.9 }, manner: 'bold' },
+  { id: 'boz', word: 'the grey', coat: { coat: 0xa9a6a0, points: 0x3a3838, white: 0.2 }, manner: 'proud' },
+  { id: 'sary', word: 'the dun with the dark stripe', coat: { coat: 0x9c8468, points: 0x2a2018, white: 0.3 }, manner: 'shy' },
+] as const;
+export type Manner = (typeof STALLIONS)[number]['manner'];
+/** How each manner meets a rider on foot: how fast he grows wary of him, his lope (m/s), how long he stands to look. */
+const MANNER: Record<Manner, { wary: number; pace: number; look: number }> = {
+  bold: { wary: 0.75, pace: 4.2, look: 1.5 },
+  proud: { wary: 1, pace: 4.9, look: 1 },
+  shy: { wary: 1.3, pace: 4.4, look: 0.7 },
+};
+/** He looks back at a rider between these distances, m, when he is not running from him. */
+const LOOK_NEAR = 4;
+const LOOK_FAR = 45;
+
+/** One of the three: where he is and what he is doing on the Running Ground. */
+class Wild implements Mover {
+  x: number;
+  z: number;
   yaw = 0;
   speed = 0;
   yawRate = 0;
   state: StallionState = 'lope';
+  wary = 0;
+  wp: number;
+  tx: number;
+  tz: number;
+  timer = 0;
+  grazeIn: number;
+  rideT = 0;
+  /** seconds he has stood looking back at the rider this time */
+  lookT = 0;
+  readonly view: StallionView;
+  readonly manner: Manner;
+  readonly idx: number;
+  constructor(idx: number, at: number) {
+    this.idx = idx;
+    const [x, z] = STALLION_LOOP[at];
+    this.x = x;
+    this.z = z;
+    this.wp = (at + 1) % STALLION_LOOP.length;
+    this.tx = STALLION_LOOP[this.wp][0];
+    this.tz = STALLION_LOOP[this.wp][1];
+    this.yaw = Math.atan2(this.tx - this.x, this.tz - this.z);
+    this.grazeIn = 16 + idx * 5;
+    this.manner = STALLIONS[idx].manner;
+    this.view = { x, z, yaw: this.yaw, speed: 0, state: 'lope', buck: 0, visible: true, coat: idx, looking: false };
+  }
+}
+
+class Taming implements Mover {
+  phase: TamePhase = 'none';
+  /** The three; `cur` is the one the rider is nearest (or the one he chose): drawn in the steed's own body. */
+  readonly cands: Wild[] = [new Wild(0, 0), new Wild(1, 3), new Wild(2, 5)];
+  cur: Wild = this.cands[0];
+  /** The one he leapt on, -1 until he has: the other two then go back into the herd. */
+  chosen = -1;
+  get view(): StallionView {
+    return this.cur.view;
+  }
+  readonly views: readonly StallionView[] = this.cands.map((c) => c.view);
+  get x(): number { return this.cur.x; }
+  set x(v: number) { this.cur.x = v; }
+  get z(): number { return this.cur.z; }
+  set z(v: number) { this.cur.z = v; }
+  get yaw(): number { return this.cur.yaw; }
+  set yaw(v: number) { this.cur.yaw = v; }
+  get speed(): number { return this.cur.speed; }
+  set speed(v: number) { this.cur.speed = v; }
+  get yawRate(): number { return this.cur.yawRate; }
+  set yawRate(v: number) { this.cur.yawRate = v; }
+  get state(): StallionState { return this.cur.state; }
+  set state(v: StallionState) { this.cur.state = v; }
+  get wary(): number { return this.cur.wary; }
+  set wary(v: number) { this.cur.wary = v; }
+  get rideT(): number { return this.cur.rideT; }
+  set rideT(v: number) { this.cur.rideT = v; }
+  private get wp(): number { return this.cur.wp; }
+  private set wp(v: number) { this.cur.wp = v; }
+  private get tx(): number { return this.cur.tx; }
+  private set tx(v: number) { this.cur.tx = v; }
+  private get tz(): number { return this.cur.tz; }
+  private set tz(v: number) { this.cur.tz = v; }
+  private get timer(): number { return this.cur.timer; }
+  private set timer(v: number) { this.cur.timer = v; }
+  private get grazeIn(): number { return this.cur.grazeIn; }
+  private set grazeIn(v: number) { this.cur.grazeIn = v; }
   canLeap = false;
   /** -1 (falling left) .. 1 (falling right). */
   balance = 0;
@@ -281,19 +366,14 @@ class Taming implements Mover {
   calm = 0;
   grip = 1;
   tries = 0;
-  wary = 0;
   buck = 0;
-  rideT = 0;
-  private wp = 0;
-  private tx = 0;
-  private tz = 0;
-  private timer = 0;
-  private grazeIn = 16;
   private noise = 0;
   private landX = 0;
   private landZ = 0;
   private buckN = 0;
   private asked = false;
+  /** the one a leap now would take */
+  private leapTo: Wild | null = null;
   private readonly rng: () => number;
   private readonly logic: Logic;
   private readonly bus: Bus;
@@ -304,10 +384,6 @@ class Taming implements Mover {
     this.bus = bus;
     this.host = host;
     this.rng = rng;
-    this.tx = STALLION_LOOP[1][0];
-    this.tz = STALLION_LOOP[1][1];
-    this.wp = 1;
-    this.yaw = Math.atan2(this.tx - this.x, this.tz - this.z);
     this.sync();
   }
 
@@ -315,7 +391,8 @@ class Taming implements Mover {
   resolve(tameStep: number, nameStep: number): void {
     if (this.phase === 'riding' || this.phase === 'thrown') return;
     const p = this.logic.progress('mq_horse');
-    if ((p && p.done) || (!p && this.logic.questState('mq_horse') === 'done')) {
+    // (named, he is yours: the steps after it, the whistle, are his own horse's)
+    if ((p && (p.done || p.step > nameStep)) || (!p && this.logic.questState('mq_horse') === 'done')) {
       if (this.phase !== 'done') this.finish();
     } else if (p && p.step === nameStep) {
       if (this.phase !== 'naming') {
@@ -331,10 +408,19 @@ class Taming implements Mover {
   }
 
   private gone(): void {
-    this.state = 'gone';
-    this.speed = 0;
+    for (const c of this.cands) {
+      c.state = 'gone';
+      c.speed = 0;
+      c.view.visible = false;
+      c.view.looking = false;
+    }
     this.canLeap = false;
-    this.view.visible = false;
+    this.leapTo = null;
+  }
+
+  /** The three on the meadow: all of them until one is chosen, then he alone. */
+  private inPlay(c: Wild): boolean {
+    return this.chosen < 0 || c.idx === this.chosen;
   }
 
   private finish(): void {
@@ -358,12 +444,35 @@ class Taming implements Mover {
 
   /** A fright nearby (storm, wolves, a whistle). */
   spook(x: number, z: number, strength: number): void {
-    if (this.state === 'gone' || this.state === 'ridden' || this.state === 'calm') return;
-    if (Math.hypot(x - this.x, z - this.z) < 30 + 60 * strength) this.bolt(x, z, 5);
+    const was = this.cur;
+    for (const c of this.cands) {
+      if (!this.inPlay(c) || c.state === 'gone' || c.state === 'ridden' || c.state === 'calm') continue;
+      this.cur = c;
+      if (Math.hypot(x - this.x, z - this.z) < 30 + 60 * strength) this.bolt(x, z, 5);
+    }
+    this.cur = was;
   }
 
   leap(): boolean {
-    if (!this.canLeap) return false;
+    if (!this.canLeap || !this.leapTo) return false;
+    this.cur = this.leapTo;
+    if (this.chosen < 0) {
+      // he is chosen: the other two wheel away into the herd
+      this.chosen = this.cur.idx;
+      for (const c of this.cands) {
+        if (c === this.cur) continue;
+        let ax = c.x - this.cur.x;
+        let az = c.z - this.cur.z;
+        const l = Math.hypot(ax, az) || 1;
+        ax /= l;
+        az /= l;
+        c.state = 'bolt';
+        c.timer = 7;
+        c.tx = c.x + ax * 70;
+        c.tz = c.z + az * 70;
+        c.view.looking = false;
+      }
+    }
     this.phase = 'riding';
     this.state = 'ridden';
     this.canLeap = false;
@@ -393,27 +502,74 @@ class Taming implements Mover {
       case 'naming':
       case 'done':
         break;
+      case 'approach':
+        this.roamAll(dt, r);
+        break;
       default:
-        this.roam(dt, r);
+    }
+    // the two not chosen run off into the herd and are let go
+    if (this.chosen >= 0) {
+      const was = this.cur;
+      for (const c of this.cands) {
+        if (c.idx === this.chosen || !c.view.visible) continue;
+        this.cur = c;
+        c.timer -= dt;
+        steer(this, dt, c.tx, c.tz, 12, this.host);
+        if (c.timer <= 0) {
+          c.state = 'gone';
+          c.view.visible = false;
+        }
+      }
+      this.cur = was;
     }
     this.buck = Math.max(0, this.buck - dt / 0.6);
     this.sync();
   }
 
   private sync(): void {
-    const v = this.view;
-    v.x = this.x;
-    v.z = this.z;
-    v.yaw = this.yaw;
-    v.speed = this.speed;
-    v.state = this.state;
-    v.buck = this.buck;
+    for (const c of this.cands) {
+      const v = c.view;
+      v.x = c.x;
+      v.z = c.z;
+      v.yaw = c.yaw;
+      v.speed = c.speed;
+      v.state = c.state;
+      v.buck = c === this.cur ? this.buck : 0;
+    }
   }
 
   // ---- approach: loping round the Running Ground with the herd
 
-  private roam(dt: number, r: RiderState): void {
+  /** Each of the three in play roams; the one the rider is nearest is `cur`, and a leap takes the one in reach. */
+  private roamAll(dt: number, r: RiderState): void {
+    let near: Wild | null = null;
+    let nd = Infinity;
+    let leap: Wild | null = null;
+    let ld = Infinity;
+    for (const c of this.cands) {
+      if (!this.inPlay(c)) continue;
+      this.cur = c;
+      if (c.state === 'gone') c.view.visible = true;
+      const d = this.roam(dt, r);
+      if (d < nd) {
+        nd = d;
+        near = c;
+      }
+      if (this.canLeap && d < ld) {
+        ld = d;
+        leap = c;
+      }
+    }
+    this.leapTo = leap;
+    this.canLeap = leap !== null;
+    this.cur = this.chosen >= 0 ? this.cands[this.chosen] : near ?? this.cands[0];
+  }
+
+  /** One of them roams; the rider's distance from him is returned, and canLeap says whether a leap would take him. */
+  private roam(dt: number, r: RiderState): number {
     if (this.state === 'gone' || this.state === 'calm' || this.state === 'ridden') this.state = 'lope';
+    const c = this.cur;
+    const M = MANNER[c.manner];
     const dx = r.x - this.x;
     const dz = r.z - this.z;
     const d = Math.hypot(dx, dz);
@@ -433,8 +589,14 @@ class Taming implements Mover {
         else if (sprint && d < 5) rate = 0.4 * tol;
       }
     }
+    if (rate > 0) rate *= M.wary;
     if (this.state === 'bolt') rate = Math.min(rate, -0.15);
     this.wary = clamp(this.wary + rate * dt, 0, 1.2);
+    // he looks back at you: a rider on foot in sight, and he not running from him; he stands to look the first
+    // while, his head on you (the bold one longest), then goes on with the herd, still watching
+    const sees = r.alive && !r.mounted && d >= LOOK_NEAR && d <= LOOK_FAR && this.state !== 'bolt' && this.wary < 0.7;
+    if (d > LOOK_FAR + 15) c.lookT = 0;
+    c.view.looking = sees;
 
     if (this.state === 'bolt') {
       this.timer -= dt;
@@ -445,6 +607,10 @@ class Taming implements Mover {
       }
     } else if (this.wary >= 1) {
       this.bolt(r.x, r.z, 5);
+    } else if (sees && c.lookT < 5 * M.look) {
+      c.lookT += dt;
+      if (this.state !== 'graze') this.state = this.wary > 0.45 ? 'wary' : 'lope';
+      steer(this, dt, this.x + Math.sin(this.yaw), this.z + Math.cos(this.yaw), 0, this.host);
     } else {
       // graze now and then so a walker can catch him; lope the loop otherwise
       if (this.state === 'graze') {
@@ -464,7 +630,7 @@ class Taming implements Mover {
         if (Math.hypot(lx - this.x, lz - this.z) < 5) this.wp = (this.wp + 1) % STALLION_LOOP.length;
         const wary = this.wary > 0.45;
         if (this.state !== 'graze') this.state = wary ? 'wary' : 'lope';
-        const pace = wary ? 3.2 : 4.4 + 0.5 * Math.sin(this.rideT * 0.7);
+        const pace = wary ? 3.2 : M.pace + 0.5 * Math.sin(this.rideT * 0.7);
         this.rideT += dt;
         steer(this, dt, STALLION_LOOP[this.wp][0], STALLION_LOOP[this.wp][1], this.state === 'graze' ? 0 : pace, this.host);
       }
@@ -472,6 +638,7 @@ class Taming implements Mover {
 
     this.canLeap =
       this.phase === 'approach' && r.alive && !r.mounted && this.state !== 'bolt' && d <= RIDING.leapRange && Math.abs(rel) >= 0.7 && Math.abs(rel) <= 2.6;
+    return d;
   }
 
   private nearestLoop(): number {
@@ -623,6 +790,8 @@ class Taming implements Mover {
     this.bv = 0;
     this.phase = 'naming';
     this.sync();
+    // the one he chose is his horse: his coat is kept with the save
+    this.logic.setFlag('horse:coat:' + STALLIONS[this.cur.idx].id);
     this.bus.emit('horse:tamed', {});
     this.host.onTamed?.();
     this.gone();
@@ -1563,9 +1732,17 @@ export class Riding {
   get phase(): TamePhase {
     return this.taming.phase;
   }
-  /** The wild stallion (approach, the ride, after a throw). */
+  /** The wild stallion (approach, the ride, after a throw): the one of the three the rider is nearest, or the one he chose. */
   get stallion(): StallionView {
     return this.taming.view;
+  }
+  /** All three stallions (order 4.4): draw each that is visible; `stallion` is one of them. */
+  get stallions(): readonly StallionView[] {
+    return this.taming.views;
+  }
+  /** The one he leapt on (index into STALLIONS), -1 until he has. */
+  get chosen(): number {
+    return this.taming.chosen;
   }
   /** Interact now leaps onto him. */
   get canLeap(): boolean {

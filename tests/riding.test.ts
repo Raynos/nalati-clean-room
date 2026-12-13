@@ -9,7 +9,7 @@ import { Emitter } from '../src/core/events.ts';
 import type { GameEvents, Medal } from '../src/game/contract.ts';
 import { ACTIVITIES } from '../src/game/data/activities.ts';
 import { type Logic, SAVE_KEY, SAVE_VERSION, type SaveState, createLogic } from '../src/game/logic.ts';
-import { BOLT_POINTS, HORSE_NAMES, KOKPAR_FIELD, RACE_ROUTES, RIDING, Riding, STALLION_LOOP } from '../src/play/riding.ts';
+import { BOLT_POINTS, HORSE_NAMES, KOKPAR_FIELD, RACE_ROUTES, RIDING, Riding, STALLIONS, STALLION_LOOP } from '../src/play/riding.ts';
 import type { AbortReason, FinishResult, KokparCue, RiderState, RidingHost, RidingInput, RouteDef } from '../src/play/riding-types.ts';
 import { HALF, getZone, newSurface } from '../src/world/layout.ts';
 
@@ -677,11 +677,64 @@ test('stallion: a good rider breaks him in 25-40 s, then names him', () => {
   r.host.pendingName!('Tulpar');
   assert.deepEqual(r.events.find((e) => e.type === 'horse:named')?.payload, { name: 'Tulpar' });
   assert.equal(r.rd.phase, 'done');
-  assert.equal(r.logic.progress('mq_horse')!.done, true);
+  // his first (order 4.4): the chapter ends when he is taken on the run, coming to the whistle; at a stand is not it
+  assert.equal(r.logic.progress('mq_horse')!.step, 4);
+  r.bus.emit('player:mount', { mounted: true, run: 0 });
+  assert.equal(r.logic.progress('mq_horse')!.done, false, 'mounted at a stand');
+  r.bus.emit('player:mount', { mounted: true, run: 7.5 });
+  assert.equal(r.logic.progress('mq_horse')!.done, true, 'taken as he came');
+  assert.ok(r.logic.hasFlag('first:whistle'));
   assert.equal(r.logic.getBlob('horse.name'), 'Tulpar');
   r.rd.update(DT, foot.rider());
   assert.equal(r.rd.phase, 'done');
   assert.equal(r.rd.canLeap, false);
+});
+
+test('stallion: three look back (order 4.4); the one leapt on is chosen, the other two go back to the herd, and his coat is kept', () => {
+  assert.equal(STALLIONS.length, 3);
+  assert.equal(new Set(STALLIONS.map((t) => t.coat.coat)).size, 3, 'three coats');
+  assert.equal(new Set(STALLIONS.map((t) => t.manner)).size, 3, 'three manners');
+  for (const pick of [2, 1]) {
+    const r = rig(TAME_STATE());
+    const foot = new BotFoot();
+    foot.x = 150;
+    foot.z = -100;
+    r.rd.update(DT, foot.rider());
+    assert.equal(r.rd.stallions.length, 3);
+    assert.ok(r.rd.stallions.every((v) => v.visible), 'all three on the meadow');
+    assert.deepEqual(r.rd.stallions.map((v) => v.coat), [0, 1, 2]);
+    // each looks back at a walker 20 m off, and stands to do it
+    for (const v of r.rd.stallions) {
+      const r2 = rig(TAME_STATE());
+      const f2 = new BotFoot();
+      const w = r2.rd.stallions[v.coat];
+      f2.x = w.x - 20;
+      f2.z = w.z;
+      for (let k = 0; k < 0.5 / DT; k++) r2.rd.update(DT, f2.rider());
+      assert.ok(r2.rd.stallions[v.coat].looking, STALLIONS[v.coat].id + ' looks back');
+      assert.ok(r2.rd.stallions[v.coat].speed < 1.5, STALLIONS[v.coat].id + ' stands to look');
+    }
+    // come alongside the one picked, from behind, and leap
+    let leapt = -1;
+    for (let k = 0; k < 60 / DT && leapt < 0; k++) {
+      const st = r.rd.stallions[pick];
+      const fx = Math.sin(st.yaw);
+      const fz = Math.cos(st.yaw);
+      const d = Math.hypot(st.x - foot.x, st.z - foot.z);
+      if (d > 7) foot.move(DT, st.x - fx * 5 + fz * 2, st.z - fz * 5 - fx * 2, 5.9);
+      else foot.move(DT, st.x + fz * 1.6 + fx * 0.6, st.z - fx * 1.6 + fz * 0.6, Math.min(5.9, st.speed + 2));
+      r.rd.update(DT, foot.rider());
+      if (r.rd.canLeap && Math.hypot(st.x - foot.x, st.z - foot.z) < 2 && r.rd.interact()) leapt = k * DT;
+    }
+    assert.ok(leapt >= 0, 'leapt on ' + STALLIONS[pick].id);
+    assert.equal(r.rd.chosen, pick);
+    assert.equal(r.rd.stallion.coat, pick, 'the one ridden is the one chosen');
+    const out = rideWell(r, 60);
+    assert.equal(out.outcome, 'tamed', STALLIONS[pick].id + ' is broken by the same ride');
+    assert.ok(r.rd.stallions.every((v) => !v.visible), 'the other two are back in the herd, and he is yours');
+    assert.ok(r.logic.hasFlag('horse:coat:' + STALLIONS[pick].id), 'his coat is kept');
+    console.log(`  chose ${STALLIONS[pick].id} (${STALLIONS[pick].manner}): leapt on after ${leapt.toFixed(1)} s, broken in ${out.t.toFixed(1)} s`);
+  }
 });
 
 test('stallion: thrown off, he comes back within 20 s, the next try starts calmer and succeeds', () => {
@@ -731,7 +784,8 @@ test('stallion: Unstuck mid-ride (releaseBronc) ends the ride with no throw, no 
   assert.ok(approach(r, foot) >= 0);
   assert.equal(r.rd.phase, 'riding');
   assert.equal(r.rd.busy, true, 'a minigame owns the rider');
-  for (let k = 0; k < 2 / DT; k++) r.rd.update(DT, foot.rider());
+  // two seconds on him, riding well (hands off, a buck can throw him that soon)
+  assert.equal(rideWell(r, 2).outcome, 'timeout');
   const tries = r.rd.tries;
   // game.ts: the rescue puts the rider down elsewhere and calls leaveRide -> releaseBronc
   assert.equal(r.rd.releaseBronc(), true);

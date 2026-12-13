@@ -153,7 +153,8 @@ export type Objective =
   | { type: 'interact'; target: string; text?: string } // presentation-defined interactables
   | { type: 'tame'; text?: string }
   | { type: 'name_horse'; text?: string }
-  | { type: 'mount'; text?: string }
+  /** run: taken as he passes, at more than a walk (order 4.4, the whistle) */
+  | { type: 'mount'; run?: boolean; text?: string }
   | { type: 'eagle_mark'; tag: string; count: number; text?: string } // tag = SpawnGroup id or poi id
   | { type: 'eagle_strike'; count: number; text?: string }
   | { type: 'activity'; activity: string; medal?: Medal; text?: string } // race / kokpar / courier ids
@@ -264,6 +265,8 @@ export interface HitInfo {
   gallop: number;
   headshot?: boolean;
   backstab?: boolean; // struck from tall grass / unaware
+  /** a shot loosed on the still moment (order 4.5) */
+  still?: boolean;
 }
 
 // ------------------------------------------------------------ Events
@@ -277,7 +280,8 @@ export interface GameEvents {
   'world:interact': { target: string };
   'horse:tamed': Record<string, never>;
   'horse:named': { name: string };
-  'player:mount': { mounted: boolean };
+  /** run: his speed when he was taken, m/s (0 at a stand) */
+  'player:mount': { mounted: boolean; run?: number };
   'eagle:mark': { tag: string };
   'eagle:strike': Record<string, never>;
   'target:hit': Record<string, never>;

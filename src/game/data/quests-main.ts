@@ -79,6 +79,16 @@ export const MAIN_QUESTS: QuestDef[] = [
           { who: 'horsemaster', text: 'A good name. Say it to him every morning and he will come when you whistle.' },
           { who: 'horsemaster', text: 'Take this saddle. It was my son\'s, and he rides a better one now.' },
           { who: 'horsemaster', text: 'And tell Sarybai from me: the storm on Tengri\'s Table has been walking against the wind.' },
+          { who: 'horsemaster', text: 'Now get down and walk away from him. Far. Then whistle, and take him as he comes. Do not stop him.' },
+        ],
+      },
+      {
+        // order 4.4: his first, he comes to the whistle; heard, then seen, then taken on the run
+        text: 'Walk away from him, whistle, and swing up as he comes', objectives: [{ type: 'mount', run: true, text: 'Taken on the run' }], marker: 'herd_yurt',
+        setOnDone: ['first:whistle'],
+        outro: [
+          { who: 'player', text: 'Hoofbeats before I saw him, then the line of him over the grass, and I was up and we were away.' },
+          { who: 'horsemaster', text: 'He comes to the whistle now. Remember it the day you are on foot in the tall grass.' },
         ],
       },
     ],

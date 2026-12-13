@@ -79,7 +79,7 @@ const acceptFrom = (r: Rig, npc: string, quest: string): void => {
   assert.ok(res && res.lines.length > 0, `accepting ${quest} plays its intro`);
   assert.equal(r.logic.questState(quest), 'active');
 };
-/** the horse chapter, its four steps: the rim, Kozhakhmet, the stallion broken, his name */
+/** the horse chapter, its five steps: the rim, Kozhakhmet, the stallion broken, his name, and his first: taken on the run at the whistle */
 const breakHorse = (r: Rig, name = 'Tulpar'): void => {
   enter(r, 'sky_rim');
   talk(r, 'horsemaster');
@@ -87,6 +87,7 @@ const breakHorse = (r: Rig, name = 'Tulpar'): void => {
   r.world.mounted = true;
   r.bus.emit('player:mount', { mounted: true });
   r.bus.emit('horse:named', { name });
+  r.bus.emit('player:mount', { mounted: true, run: 7 });
 };
 const expectDone = (r: Rig, q: string): void => assert.ok(r.logic.completions(q) > 0 && r.logic.questState(q) !== 'active',`${q} should be done (step ${r.logic.progress(q)?.step}: ${JSON.stringify(r.logic.objectiveLines(q))})`);
 
@@ -280,6 +281,7 @@ test('7.13: a V1 save keeps what it finished and holds; its chapter in hand foll
     else {
       r.bus.emit('horse:tamed', {});
       r.bus.emit('horse:named', { name: 'Tulpar' });
+      r.bus.emit('player:mount', { mounted: true, run: 7 });
     }
     expectDone(r, 'mq_horse');
     assert.equal(inHand(r), 'mq_courier:0', `${id} goes on to the courier`);
@@ -344,6 +346,8 @@ test('full playthrough: arrival to the Sleeper in Gold', () => {
   r.world.mounted = true;
   r.bus.emit('player:mount', { mounted: true });
   r.bus.emit('horse:named', { name: 'Tulpar' });
+  assert.ok(L.questState('mq_horse') !== 'done', 'his first is still to come: the whistle');
+  r.bus.emit('player:mount', { mounted: true, run: 7 });
   done('mq_horse');
   assert.equal(L.getBlob('horse.name'), 'Tulpar');
 

@@ -757,7 +757,7 @@ export function createLogic(bus: Bus, world: WorldQuery, storage?: StorageLike, 
       case 'interact': return INTERACT_LABEL[o.target] ?? o.target;
       case 'tame': return 'Tame a wild stallion';
       case 'name_horse': return 'Name your horse';
-      case 'mount': return 'Mount your horse';
+      case 'mount': return o.run ? 'Swing up as he comes' : 'Mount your horse';
       case 'eagle_mark': return 'Marked by your eagle';
       case 'eagle_strike': return 'Eagle strikes';
       case 'activity': {
@@ -1103,7 +1103,7 @@ export function createLogic(bus: Bus, world: WorldQuery, storage?: StorageLike, 
     progressWhere((o) => o.type === 'name_horse');
   }));
   offs.push(bus.on('player:mount', (ev) => {
-    if (ev.mounted) progressWhere((o) => o.type === 'mount');
+    if (ev.mounted) progressWhere((o) => o.type === 'mount' && (!o.run || (ev.run ?? 0) > 2));
   }));
   offs.push(bus.on('eagle:mark', (ev) => progressWhere((o) => o.type === 'eagle_mark' && o.tag === ev.tag)));
   offs.push(bus.on('eagle:strike', () => progressWhere((o) => o.type === 'eagle_strike')));

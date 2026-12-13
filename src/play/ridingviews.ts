@@ -14,7 +14,7 @@ import { HorseHerd } from '../actors/horse-herd.ts';
 import { Human } from '../actors/humanoid.ts';
 import type { Figure } from '../actors/figure.ts';
 import { HumanAnimator } from '../actors/animator.ts';
-import type { Riding } from './riding.ts';
+import { STALLIONS, type Riding } from './riding.ts';
 import type { FinishResult, RivalView } from './riding-types.ts';
 
 const RIVAL_LOOK: Record<string, string> = { red: 'kokpar', blue: 'coat_blue', white: 'herder', black: 'raider_black', gold: 'steward' };
@@ -122,6 +122,8 @@ export class RidingViews {
   /** Each herd horse's stride (the gait model, the cheap way). */
   private strides: Gait[] = [];
   private headUp: Float32Array;
+  /** the two of the three stallions not in the near body (order 4.4): their strides */
+  private wildStrides: Gait[] = [];
   private slot: Int32Array;
   private vis: number[] = [];
   private visT = 0;
@@ -156,6 +158,7 @@ export class RidingViews {
       if (i % 3 === 0) g.lead = -1;
       this.strides.push(g);
     }
+    for (let i = 0; i < 2; i++) this.wildStrides.push(new Gait(horseRig(), { plant: false, phase: 0.3 + i * 0.41 }));
     this.rivalHorses = new HorseHerd(6, engine, { tack: true });
     this.group.add(this.herd.mesh, this.rivalHorses.mesh);
 
@@ -308,7 +311,8 @@ export class RidingViews {
         const d = Math.hypot(H.x[i] - px, H.z[i] - pz);
         if (d < 260) cand.push(i);
       }
-      const cap = this.herd.capacity;
+      // two places are kept for the stallions of the three not in the near body
+      const cap = this.herd.capacity - 2;
       if (cand.length > cap) {
         cand.sort((a, b) => Math.hypot(H.x[a] - px, H.z[a] - pz) - Math.hypot(H.x[b] - px, H.z[b] - pz));
         cand.length = cap;
@@ -344,8 +348,30 @@ export class RidingViews {
       this.herd.place(k, H.x[i], y, H.z[i], H.yaw[i], sc);
       this.herd.setStride(k, stride, an, sp);
     }
-    this.herd.count = vis.length;
-    if (vis.length) this.herd.commit();
+    // the other two of the three stallions, while they are on the meadow: in the herd's bodies, in their own coats
+    let k = vis.length;
+    const wild = R.phase === 'approach' || R.phase === 'riding' || R.phase === 'thrown';
+    for (const v of R.stallions) {
+      if (!wild || !v.visible || v === R.stallion || k >= this.herd.capacity) continue;
+      const tag = -100 - v.coat;
+      if (this.slot[k] !== tag) {
+        this.slot[k] = tag;
+        this.herd.setCoat(k, STALLIONS[v.coat].coat, 0.37);
+      }
+      const y = this.heightAt(v.x, v.z);
+      const stride = this.wildStrides[(k - vis.length) % 2];
+      stride.step({ dt, x: v.x, y, z: v.z, yaw: v.yaw, speed: v.speed, dist: v.speed * dt, turn: 0, scale: 1.05 });
+      an.phase = stride.ridePhase;
+      an.gait = stride.number;
+      an.turn = 0;
+      an.head = v.looking ? 0.55 : v.speed < 0.5 ? -0.6 : 0.3;
+      an.rear = 0;
+      this.herd.place(k, v.x, y, v.z, v.yaw, 1.05);
+      this.herd.setStride(k, stride, an, v.speed);
+      k++;
+    }
+    this.herd.count = k;
+    if (k) this.herd.commit();
 
     // ---- rival riders
     const race = R.race;

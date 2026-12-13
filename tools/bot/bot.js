@@ -1594,6 +1594,44 @@ function* tame() {
   log(`tamed after ${thrown} throws`);
 }
 
+/** Order 4.4, his first: get down, walk off, whistle, and take him as he comes, on the run. */
+function* whistleCatch() {
+  const key = keyNow();
+  for (let n = 0; n < 5 && keyNow() === key; n++) {
+    if (g.player.mounted) yield* dismount();
+    // out onto the open meadow, 30 m or more from him, where he has room to come and to pass
+    const s = g.steed;
+    const spots = [[185, -122], [160, -160], [176, -142], [196, -150]];
+    let best = spots[0];
+    let bs = Infinity;
+    for (const [x, z] of spots) {
+      const d = hyp(x - s.x, z - s.z);
+      const score = Math.abs(d - 45) + (d < 30 ? 100 : 0);
+      if (score < bs) {
+        bs = score;
+        best = [x, z];
+      }
+    }
+    yield* travelTo(best[0], best[1], { mount: 'no', tol: 4, timeout: 60 });
+    if (keyNow() !== key) return;
+    B.doing = 'whistling for him';
+    C.tap.add('whistle');
+    yield;
+    let top = 0;
+    for (let k = 0; k < 60 * 40 && keyNow() === key && !g.player.mounted; k++) {
+      const d = hyp(g.steed.x - P().x, g.steed.z - P().z);
+      const sp = Math.abs(g.steed.speed);
+      top = Math.max(top, sp);
+      B.doing = `he comes to the whistle: ${d.toFixed(1)} m at ${sp.toFixed(1)} m/s`;
+      if (d < g.player.mountReach && sp > 2) C.tap.add('interact');
+      yield;
+    }
+    if (g.player.mounted) log(`whistle: he came at up to ${top.toFixed(1)} m/s and was taken on the run at ${g.player.mountedOnRun.toFixed(1)} m/s`);
+    else if (keyNow() === key) note('whistle: he stood before he was taken; again');
+    yield;
+  }
+}
+
 function* courier() {
   const key = keyNow();
   const R = g.riding;
@@ -1936,6 +1974,7 @@ function planFor(key) {
       yield* travelTo(poi('sky_rim').x, poi('sky_rim').z, { tol: 4, mount: 'no' });
     })();
     case 'mq_horse:2': return tame();
+    case 'mq_horse:4': return whistleCatch();
     case 'mq_horse:3': return (function* () {
       for (;;) {
         B.doing = 'waiting for the name panel';

@@ -453,10 +453,21 @@ export class Player {
     this.combo = 0;
   }
 
+  /**
+   * How near the horse must be to swing up, m: 3.2 at a stand, more while he comes to the whistle (the game sets it),
+   * so a rider can take him as he passes (V2-PLAN 3, "Keeping him"; order 4.4).
+   */
+  mountReach = 3.2;
+  /** The last mount was taken with him moving (on the run): the speed he was at, m/s; 0 at a stand. */
+  mountedOnRun = 0;
+  /** seconds left in which a horse taken on the run keeps his pace with no thumb on him */
+  private runT = 0;
+
   mount(): void {
     const s = this.steed;
     if (!s || this.mounted) return;
     this.mounted = true;
+    const run = Math.abs(s.speed);
     this.crouching = false;
     this.endAct();
     this.body.setSize(RIDE.r, RIDE.h);
@@ -469,8 +480,12 @@ export class Player {
     }
     this.teleport(s.x, s.y + 0.05, s.z);
     this.rideYaw = s.yaw;
-    // the reins are taken up afresh: he holds no gait, and a thumb already at the rim asks for the gallop
+    // the reins are taken up afresh: he holds no gait, and a thumb already at the rim asks for the gallop. Taken on
+    // the run he is not stopped: he goes on as he was, and from a gallop he holds it until he is eased
     s.slack();
+    this.mountedOnRun = !this.bronc && run > GAITS.walk ? run : 0;
+    if (this.mountedOnRun > GAITS.canter && s.gallops) s.holding = true;
+    this.runT = this.mountedOnRun > 0 ? 1.5 : 0;
     this.slackT = 0;
     this.rimUsed = false;
     this.vel.set(0, 0, 0);
@@ -551,7 +566,7 @@ export class Player {
       if (this.mounted) {
         // (not while he swims: there is no ground to step down onto)
         if (Math.abs(steed.speed) < GAITS.canter && !this.swimming) this.dismount();
-      } else if (Math.hypot(steed.x - this.pos.x, steed.z - this.pos.z) < 3.2 && !this.act) {
+      } else if (Math.hypot(steed.x - this.pos.x, steed.z - this.pos.z) < this.mountReach && (!this.act || this.act === 'whistle')) {
         this.mount();
         input.pressed.delete('interact');
       }
@@ -1021,6 +1036,11 @@ export class Player {
       // the tilt is the pace, to a canter: measured from where the thumb lay when he was eased out of the gallop,
       // and no faster than the gait he was eased back to
       throttle = Math.min(throttle / steed.reach, CAP_SPEED[steed.cap] / GAITS.canter);
+    }
+    // taken on the run, he keeps his pace a breath while the thumb finds him
+    if (this.runT > 0) {
+      this.runT -= dt;
+      if (!steed.holding) throttle = Math.max(throttle, Math.min(1, this.mountedOnRun / Math.max(1, top)));
     }
     if (!live) throttle = 0;
     // wading slows him, more with the water at his chest; swimming he carries you at a walk (V2-BUILD 7.17)

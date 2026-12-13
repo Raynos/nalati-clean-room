@@ -53,6 +53,10 @@ export interface StallionView {
   buck: number;
   /** Draw him (false once he is the player's own horse). */
   visible: boolean;
+  /** Which of the three stallions he is (riding.ts STALLIONS): his coat. */
+  coat: number;
+  /** His head is on the rider: he looks back at you (order 4.4). */
+  looking: boolean;
 }
 
 export interface Checkpoint {

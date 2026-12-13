@@ -49,7 +49,8 @@ import { Twins, type TwinKind } from '../ui/twins.ts';
 import { stanceFor } from '../game/data/stances.ts';
 import { waymark } from './waymark.ts';
 import { Barrow } from '../world/barrow.ts';
-import { Riding } from './riding.ts';
+import { Riding, STALLIONS } from './riding.ts';
+import { VISTA_LOOK, VISTA_SHOT, vistaShot } from './vista.ts';
 import { RidingViews } from './ridingviews.ts';
 import { Birds, EAGLE, Eagle, Happenings, Weather, Wildlife } from './skylife.ts';
 import { SkyViews } from './skyviews.ts';
@@ -352,6 +353,7 @@ export class Game {
         this.travel(respawn);
       },
       onVista: (poi) => {
+        this.frameVista(poi);
         const p = POIS.find((q) => q.id === poi);
         this.hud.banner('Vista', p?.name ?? '', p?.desc ?? 'The whole steppe lies open below you.', true);
         audio.stinger('discover');
@@ -619,6 +621,13 @@ export class Game {
       },
     });
     this.hud.onMenu = (which) => this.menus.toggle(which);
+    // the Rim of the Sky the first time it is reached: the framed view (order 4.4, appendix A item 7)
+    this.bus.on('poi:enter', (e) => {
+      if (VISTA_LOOK[e.poi] && !this.logic.hasFlag('seen:' + e.poi) && this.player.room === '') {
+        this.logic.setFlag('seen:' + e.poi);
+        this.frameVista(e.poi);
+      }
+    });
     this.bus.on('discover', (e) => {
       const p = POIS.find((q) => q.id === e.poi);
       // a place found in the middle of a boss fight goes on the map without a word: nothing talks over the fight
@@ -842,6 +851,24 @@ export class Game {
     }
   }
 
+  /** A vista's framed view in hand (order 4.4): which, how long in, and where the rider stood. */
+  private vista: { poi: string; t: number; x: number; z: number } | null = null;
+  private readonly vistaCam = { pos: new THREE.Vector3(), look: new THREE.Vector3(), fov: 55, blend: 1 };
+  /** Frame a vista: the land it looks over, the rider at the foot of the frame. */
+  private frameVista(poi: string): void {
+    if (!VISTA_LOOK[poi]) return;
+    this.vista = { poi, t: 0, x: this.player.pos.x, z: this.player.pos.z };
+  }
+
+  /** The coat the steed wears now (riding.ts STALLIONS), -1 before the first. */
+  private steedCoat = -1;
+  private readonly stallionLook = { x: 0, y: 0, z: 0 };
+  private coatSteed(i: number): void {
+    if (i === this.steedCoat || !STALLIONS[i]) return;
+    this.steedCoat = i;
+    this.steed.setCoat(STALLIONS[i].coat, 0.37);
+  }
+
   private syncPlayer(): void {
     const { logic, player, steed } = this;
     const st = logic.stats();
@@ -858,6 +885,8 @@ export class Game {
     // and she will not gallop (order 2.5)
     steed.gallops = !((this.job !== null || this.flock !== null) && !logic.hasFlag('unlock:horse'));
     steed.visible = player.canRide;
+    // he wears the coat of the one of the three you chose (order 4.4); a save from before the choice, the bay
+    if (!steed.wild) this.coatSteed(Math.max(0, STALLIONS.findIndex((t) => logic.hasFlag('horse:coat:' + t.id))));
     player.setGear({
       melee: { cls: melee?.weaponClass ?? 'sabre', look: melee?.look ?? 'sabre_iron' },
       ranged: player.canRanged ? { cls: ranged?.weaponClass ?? 'bow', look: ranged?.look ?? 'bow_horn' } : undefined,
@@ -903,7 +932,7 @@ export class Game {
     hs.canRide = player.canRide;
     hs.canEagle = logic.hasFlag('unlock:eagle');
     const hd = Math.hypot(steed.x - player.pos.x, steed.z - player.pos.z);
-    hs.horseAction = player.mounted ? 'dismount' : hd < 3.6 ? 'mount' : 'whistle';
+    hs.horseAction = player.mounted ? 'dismount' : hd < player.mountReach + 0.4 ? 'mount' : 'whistle';
     hs.x = player.pos.x;
     hs.z = player.pos.z;
     hs.camYaw = rig.view;
@@ -923,7 +952,7 @@ export class Game {
       hs.prompt = this.prompt;
     } else if (this.riding.canLeap && !player.mounted) {
       this.prompt.icon = 'horse';
-      this.prompt.text = 'Leap onto the stallion';
+      this.prompt.text = 'Swing up onto ' + (STALLIONS[this.riding.stallion.coat]?.word ?? 'the stallion');
       hs.prompt = this.prompt;
     } else if (this.riding.kokpar?.canGrab) {
       this.prompt.icon = 'interact';
@@ -1397,6 +1426,8 @@ export class Game {
       this.rig.shake(0.08 + power * 0.1);
     };
     p.onMount = (on) => {
+      // (a swing onto a stallion being broken is not his own horse's mount)
+      if (!p.bronc) this.bus.emit('player:mount', { mounted: on, run: on ? p.mountedOnRun : 0 });
       a.play(on ? 'tack_jingle' : 'land', { vol: 0.8 });
       if (on) a.play('snort', { x: this.steed.x, z: this.steed.z, vol: 0.7 });
     };
@@ -1471,7 +1502,9 @@ export class Game {
     if (riding.saddleBound) input.pressed.delete('interact');
     // on foot beside the horse the whistle swings you up, as V1's horse button did. In the saddle it is a whistle
     // (V2-BUILD 7.16): getting down is the ease held at a stand, the prompt, or E
-    if (!held && input.hit('whistle') && player.canRide && !player.mounted && Math.hypot(steed.x - player.pos.x, steed.z - player.pos.z) < 3.6) {
+    // coming to the whistle he can be taken as he passes (order 4.4): the reach is longer while he runs to you
+    player.mountReach = player.canRide && !player.mounted && this.horseSense.mind.coming && Math.abs(steed.speed) > 2 ? 5 : 3.2;
+    if (!held && input.hit('whistle') && player.canRide && !player.mounted && Math.hypot(steed.x - player.pos.x, steed.z - player.pos.z) < player.mountReach + 0.4) {
       input.pressed.delete('whistle');
       input.pressed.add('interact');
     }
@@ -1547,6 +1580,13 @@ export class Game {
         steed.y = world.ground(st.x, st.z);
         steed.yaw = st.yaw;
         steed.speed = st.speed;
+        // the nearest of the three wears the near body, in his own coat; his head is on you while he looks back
+        this.coatSteed(st.coat);
+        const at = this.stallionLook;
+        at.x = player.pos.x;
+        at.y = player.pos.y + 1.6;
+        at.z = player.pos.z;
+        steed.body.attend = st.looking && !player.bronc ? at : null;
       }
     }
     player.update(dt, input, rig);
@@ -1670,6 +1710,19 @@ export class Game {
     } else if (this.talkWith) {
       this.talkWith = '';
       rig.cine = null;
+    }
+    // a vista's framed view: held a few seconds, or until he walks off
+    const vs = this.vista;
+    if (vs && !speaker) {
+      vs.t += rawDt;
+      const L = VISTA_LOOK[vs.poi];
+      if (vs.t > VISTA_SHOT.secs || Math.hypot(player.pos.x - vs.x, player.pos.z - vs.z) > 4 || !player.alive) {
+        this.vista = null;
+        if (rig.cine === this.vistaCam) rig.cine = null;
+      } else {
+        this.vistaCam.fov = vistaShot(vs.t, player.pos.x, player.pos.y, player.pos.z, L[0], L[1], (x, z) => world.ground(x, z), engine.camera.aspect < 1, this.vistaCam.pos, this.vistaCam.look);
+        rig.cine = this.vistaCam;
+      }
     }
     this.people.update(dt, player.pos.x, player.pos.y, player.pos.z, engine.camera.position);
     this.pin.update(dt, player.pos.x, player.pos.z, engine.camera.position);
