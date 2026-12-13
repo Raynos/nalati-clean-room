@@ -742,3 +742,5 @@ line once written. Approaches are named here before their first try.
   all (1 Fable + 4 Opus, or 2 Fable + 3 Opus). Five Fable lanes had
   been started; 2.8, 2.11 and 2.12 (no commits yet) were stopped and
   started again on Opus. Fable keeps 2.5/2.6 and 2.10.
+- 2026-12-13 · 2.7 · Jake approves horse A ("Horse A approved"): the
+  provisional choice is final, and B's maker stays only in history.
