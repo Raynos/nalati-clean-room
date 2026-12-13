@@ -4171,3 +4171,14 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
   edge and read as a bare frame), the horn cup lies on its boulder's
   crown, the tune's felt lies into a flat-crowned stone with its ends
   hanging. Board redone: docs/look/zone/finds1/board.jpg.
+- 2026-12-13 · graphics lane · Cliffs, pass 3 (b53aee5): paint only.
+  - Steep rock ground is darkened to 0.46 (src/world/ground-paint.ts),
+    so the gaps between a face's blocks are recesses in one face and
+    not a tan slope behind piled boulders.
+  - The beds run through every wall from the world's height, dipping
+    0.11 east and 0.05 south: bands 0.8 to 1.16 of the stone's tone and
+    a dark parting about every 3.2 m (src/world/rocks.ts `dipY`).
+  - Board: docs/look/zone/cliffs-pass3/board.jpg.
+  - Not done: the blocks are still rounded pillows. That is the mesh
+    (tools/rocks/blender/rocks.py `cliff()`): it wants flat-faced,
+    square-jointed slabs with ledges, set close with no gaps.
