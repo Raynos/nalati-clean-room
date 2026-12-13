@@ -92,11 +92,6 @@
       "line": "one Escape leaves something open in 3 of 3: the bag -> the pause panel; a conversation -> the pause panel; the shop -> the pause panel"
     },
     {
-      "check": "loading",
-      "item": "A12",
-      "line": "no loading screen: 68 looks at the page in the 1.38 s before the game existed saw nothing drawn over it; first frame at 1.47 s"
-    },
-    {
       "check": "overlevel",
       "item": "A3",
       "line": "5 enemy groups 4+ levels over their chapter beside its route in 3 of 11 chapters: mq_horse (L3): rim_host ghost L9 0 m off at (127,-106); mq_courier (L4): ridge_host ghost L9 28 m off at (-49,-52), ridge_lancers ghost_lancer L10 28 m off at (-49,-52), rim_host ghost L9 2 m off at (114,-110); mq_eagle (L6): ridge_lancers ghost_lancer L10 28 m off at (-48,-51)"
