@@ -2428,3 +2428,27 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
     bodies. No new body file.
   - docs/look/people/face-pass2.jpg is pass 1 beside pass 2 at 1 m.
     Pass 2 is a modest step, not a new look.
+
+- 2026-12-13 · zone 8 · A horse is solid, and the herd keeps off faces
+  (06ab241, 679d28e; the pictures docs/look/horse/herd.jpg,
+  herd-night.jpg and docs/look/zone/horses-pass2).
+  - The dither through horses 9 m off was not a near fade. It was V1's
+    window: any beast between the lens and the rider opened up, 2 to 3 m
+    wide at that range. The horse and the herd no longer have it. A horse
+    between the lens and the rider hides him.
+  - A horse dissolves only within 1.5 m of the lens, gone inside 0.5 m.
+    The grain is interleaved gradient noise, computed in the shader. It
+    is not a blue-noise texture: the game has none, and one would be a
+    new sampler in every body's shader.
+  - People, the beasts and the trees still open a window to the rider
+    (body-material.ts, figure-material.ts, pelt-material.ts,
+    materials.ts). Not changed here.
+  - The game's blocked ground starts at 51 degrees (combat.ts). The herd
+    has its own stricter rule in herd.ts: no horse on ground over 35
+    degrees (a rise of 0.7 in 1, across 3 m), at the spawn, in the choice
+    of a grazing spot, in the look ahead and in each step.
+  - A horse at a brink may step only to less steep ground. Stepping down
+    a face is allowed only from well out on it (over 40 degrees), for a
+    horse put there with nowhere better found.
+  - The staged lens of the boards turns the near dissolve off (game.ts),
+    so no board shows it. Not photographed.
