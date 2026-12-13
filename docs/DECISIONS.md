@@ -2844,3 +2844,20 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
     sheen): seen on the mane's shaded side, and true of every beast.
     Cost by the budget's rule, not measured: 16 MB of maps on the
     desktop, 4 MB on the phone.
+- 2026-12-13 · trees · The phone's flora by the tree, as built
+  (50569c2).
+  - Pools on the phone: 48 a spruce kind within 43 m and 14 a poplar
+    kind within 63 m from the middle build; 32 rocks a kind within
+    49 m; 48 reeds within 29 m. The near build stays the nearest 4.
+  - The phone's grid is 4 chunks across. Measured at 2, 3, 4 and 8:
+    4 has the fewest triangles; 2 has 35 fewer draws at the corner
+    and 35k to 55k more triangles, which 04-rim and 08-lake-shore
+    have no room for.
+  - 09-cliff: flora 538k to 237k triangles, draws 124 to 95. Most
+    draws at any zone camera: 241 to 179. 04-rim (1.53 M) and
+    05-running-ground (3.7 M, the herd) are still over 1.5 M, and
+    not from flora.
+  - A cut not taken: the near build's shadow from the middle build's
+    mesh, about 48k at the corner.
+  - Not checked: a desktop frame by eye, and the rider moving through
+    a wood on the phone.
