@@ -4265,3 +4265,10 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
   - Board: docs/look/zone/stand1/board.jpg.
   - Not done: his neck is carried high and stiff at a halt; no resting
     hind leg, no shift of weight; herd horses are unchanged.
+- 2026-12-13, the sound of chapters 13 and 14 (endgame lane; 0582013): act-sound.ts JOB_SOUND gains gold, meadow,
+  sunrise, forty and snow; endgame-job.ts makes its own ActSound and hands each job's events to it (game.ts is not
+  touched: the host's audio is the engine). A row is found by the whole event first ('done:horn'), then by its name
+  ('turned' of 'turned:m3'). Existing sounds only; the stingers endgame-job.ts already plays are not doubled.
+  tests/gold-sound.test.ts reads each job's events from its source (literals, done('x'), the numbered waves and
+  layings, the beat types) and fails on a silent one. Chapter 15 has no job: its sounds are its enemies' (cueSound,
+  VOICE), which are 8.9a's.
