@@ -1734,3 +1734,7 @@ line once written. Approaches are named here before their first try.
   atmosphere, judged against screenshots of that kind of game (private
   reference, never committed) and real photos of Nalati. Its approach and
   finish only; no asset, character or place of it is copied.
+- 2026-12-13 · remaster · Jake: remaster everything in the zone, every
+  square metre, breadth first, the ten biggest things first. The ten,
+  their lanes and the rules are in docs/REMASTER-ZONE.md. Faces start
+  from Pine Hollow's techniques (Jake).
