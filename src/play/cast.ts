@@ -192,7 +192,7 @@ export class Cast {
       up = 1;
     }
     h.heed += (up - h.heed) * Math.min(1, dt * (up ? 1.6 : 2.5));
-    const headTurn = clamp(bearing, -1.1, 1.1) * 0.6 * h.heed * h.heed;
+    const headTurn = clamp(bearing, -1.1, 1.1) * 0.85 * h.heed * h.heed;
     // an ear flicks back to listen to the rider when nothing holds him
     h.flickIn -= dt;
     if (h.flickIn < 0) {

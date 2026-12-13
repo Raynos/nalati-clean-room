@@ -363,3 +363,24 @@ line once written. Approaches are named here before their first try.
   the wolf in his grass, the player in the new rider's body on the
   lent mare. Their minds are 2.3's; here each only does what its
   body must show.
+- 2026-12-12 · 2.9 · A person keeps V1's eighteen joints, first and
+  in V1's places, so V1's animator moves the new body and the
+  player's new body shadows the figure the controller already moves
+  (the controller is another lane's). V1's own figure is hidden while
+  the new one is worn, except in first person.
+- 2026-12-12 · 2.9 · A vertex's colour says what its surface is (its
+  alpha: pelt, wool, skin, horn, hair, eye, dyed cloth, leather,
+  metal, cloth), and one material lights them all. A loft holds one
+  kind only; a second kind is a second loft.
+- 2026-12-12 · 2.9 · The mare's ears and head are turned from outside
+  her body, on her bones after her own pose (`Cast.heed`), because
+  the horse's body is the horse lane's. When that lane gives her a
+  heed of her own, this one goes.
+- 2026-12-12 · 2.9 · The sheep and the wolf keep a stride clock of
+  their own (listed in `tests/gait-clock.test.ts`): the gait model
+  is the horse's measures, and a sheep is not a small horse.
+- 2026-12-12 · 2.9 · The wolf-and-mare clip uses the game's own
+  camera at the player's nearest zoom, held to her off side, with the
+  HUD hidden and V1's meadow wolves cleared, in V1's wolf meadow (the
+  corner's grass is order 2.2's). Far forms (levels of detail) are
+  not built in this order.
