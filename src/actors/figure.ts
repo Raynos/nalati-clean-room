@@ -568,12 +568,41 @@ export async function loadFigure(name: string, engine: Engine | null, coat?: Bod
  * (he left the game meanwhile). Answers the body, or null if there is none: V1's figure stays. Whoever asked poses
  * it every frame after the figure's own animator, and disposes it with him.
  */
+const nextFrame = (): Promise<void> => new Promise((r) => requestAnimationFrame(() => r()));
+/** maps already sent (a body file's maps are shared by every body of it) */
+const _sent = new WeakSet<THREE.Texture>();
+/**
+ * Make a body ready to be drawn before it is put in the world: its maps sent to the GPU one a frame, then its
+ * shaders compiled off the frame (three's compileAsync). A body dressed mid-play (a valley rider ridden up to)
+ * otherwise sends all its maps and compiles in the one frame it is first drawn: on the phone that held the game
+ * over half a second (the gate's first-load-bytes, 2026-12-13).
+ */
+export async function warm(root: THREE.Object3D, engine: Engine): Promise<void> {
+  const maps = new Set<THREE.Texture>();
+  root.traverse((o) => {
+    const m = (o as THREE.Mesh).material;
+    for (const mat of Array.isArray(m) ? m : m ? [m] : []) {
+      const u = (mat as THREE.ShaderMaterial).uniforms;
+      if (u) for (const k in u) if (u[k].value instanceof THREE.Texture) maps.add(u[k].value);
+      for (const v of Object.values(mat)) if (v instanceof THREE.Texture) maps.add(v);
+    }
+  });
+  for (const t of maps) {
+    if (!t.image || _sent.has(t)) continue;
+    _sent.add(t);
+    engine.renderer.initTexture(t);
+    await nextFrame();
+  }
+  await engine.renderer.compileAsync(root, engine.camera, engine.scene).catch(() => undefined);
+}
+
 export async function dress(human: Human, name: string, engine: Engine | null, parent: THREE.Object3D, o: { seed?: number; look?: string; glow?: number; spirit?: number; alive?: () => boolean } = {}): Promise<Figure | null> {
   try {
     const body = await loadFigure(name, engine, undefined, o.seed ?? 0);
     if (o.look) await body.wear(o.look).catch(() => false);
     if (o.glow !== undefined) body.glow(o.glow);
     if (o.spirit !== undefined) body.spirit(o.spirit);
+    if (engine) await warm(body.root, engine);
     if (o.alive && !o.alive()) {
       body.dispose();
       return null;

@@ -142,10 +142,12 @@ export class Cast {
    * already moves (the player's), whose own mesh is then hidden.
    */
   async person(name: string, at: { x: number; z: number; yaw?: number }, o: { on?: HorseMember | null; follow?: Human | null; coat?: BodyCoat; seed?: number } = {}): Promise<PersonMember> {
-    const { loadFigure } = await import('../actors/figure.ts');
+    const { loadFigure, warm } = await import('../actors/figure.ts');
     // the player's own body, when he already wears it, is the one the cast is given: he has no second
     const mine = name === 'rider' && o.follow ? await this.wearing : null;
     const body = mine && mine.human === o.follow ? mine.body : await loadFigure(name, this.engine, o.coat, o.seed ?? this.members.length * 0.213);
+    // its maps up a frame apiece and its shaders compiled before it is first drawn (a body cast mid-play)
+    if (body !== mine?.body) await warm(body.root, this.engine);
     this.engine.scene.add(body.root);
     if (o.follow) body.follow(o.follow);
     const m: PersonMember = { kind: 'person', name, body, x: at.x, z: at.z, yaw: at.yaw ?? 0, on: o.on ?? null, stand: 0, look: null, talk: 0, mood: 'calm', shut: 0, visible: true, mind: null };
@@ -169,12 +171,15 @@ export class Cast {
     this.dressing = true;
     this.wearing = (async () => {
       try {
-        const { loadFigure } = await import('../actors/figure.ts');
+        const { loadFigure, warm } = await import('../actors/figure.ts');
         const body = await loadFigure('rider', this.engine, undefined, 0.3);
         // the coat he has on when the game opens is on him before he is first drawn
         const coat = (): string | undefined => game.logic?.equipped('coat')?.look;
         const look = coat();
         if (look) await body.wear(look).catch(() => false);
+        // his maps up a frame apiece and his shaders compiled before he is first drawn: all at once they held the
+        // phone 650 ms just after the title (the gate's first-load-bytes, 2026-12-13)
+        await warm(body.root, this.engine);
         this.engine.scene.add(body.root);
         body.follow(game.player.human);
         this.worn = { body, human: game.player.human, player: game.player, steed: game.steed, coat };
