@@ -2657,3 +2657,54 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
     body-material.ts and skyviews.ts; engine.ts makes the dab and stone
     textures; world.ts makes the press. `?hand=plain` is V1's ground,
     so the brush cannot go by that switch.
+
+- 2026-12-13 · people 13 · Face round 3, on the lead's order: proved
+  on the rider and Marat (cf7a898; docs/look/people/face-round3.jpg,
+  pass 2 beside round 3 in three lights, with Pine Hollow's hunter),
+  then rolled to the other nineteen on the shared base (da0e250), with
+  sheets 1 to 4 reshot (c86635d). The builder's side is the rider clean
+  room's 4225757.
+  - Faces are judged with the sun at the side and behind as well as
+    before them. Every earlier board was shot with the sun nearly on
+    the face, which hides form.
+  - The normal map was not the limit. At strength 0, 0.8 and 1.6 the
+    rider's face was nearly the same at 1 m: the map held only pores
+    and lip lines, and the forms themselves were shallow. It now runs
+    at full strength (was 0.8).
+  - The head has two fields. The mesh lies on the plain one. The maps
+    are baked from a fine one whose folds are 2.5 times a living
+    face's depth, because the sun throws no shadow of a brow or a nose
+    on the face itself: a fold must turn far enough to shade itself.
+    No sculpt pass in Blender was needed; the field holds a crease.
+  - A face's values hang on baked occlusion (the orbit, the nose's
+    root and underside, the folds, under the lip), down to 0.36 where
+    it was 0.6. The shader takes it as grey shade. The red it put back
+    into every hollow is under a third of what it was, the body's own
+    warm bounce a half to two thirds, the red at the light's edge under
+    a half. That red and bounce were the orange.
+  - The skin's base colour is a fifth darker and less saturated (58%
+    toward its grey, was 46%), its patches and mottle quieter. Lips are
+    the skin's colour with more blood in it, not paint.
+  - The eye is 1.17 times its size in pass 2, set 1.2 mm deeper, the
+    pair 2.4 mm further apart. The lids open and shut through the same
+    angle. The white is a warm grey, darker to each corner. The lids'
+    shade is baked into the eye's own occlusion as the eye looks
+    straight out, and is taken off the sun's light too; the shader's
+    socket shade is kept at about half for when the eye turns.
+  - Children and the akyn keep a full cheek: the base's cheekbone and
+    hollow are a grown man's.
+  - No new map and no larger one: the same twelve a body, at the sizes
+    of people 10. Triangles are unchanged (rider 27,938).
+
+  Not done: brows and lashes are still cards of painted hairs; beards
+  are the shells of pass 2 (a pale lock of Marat's moustache lies in
+  the parting of his lips, and a bearded man's lips are a pink shape
+  in a dark beard); the front-lit face is still the flattest view, and
+  sheets 1 to 4 are shot that way; the iris has no depth under the
+  cornea; skin has no light through it but the ear's.
+
+  The post stack of ebc77d7 landed during this round. The sheets are
+  shot with it; face-round3.jpg was shot before it, both columns
+  alike. With it a face has more contrast and holds, but an ear seen
+  past the cheek at 1 m goes near black: occlusion from depth, which
+  is the post stack's to tune, not the figure's shader.
