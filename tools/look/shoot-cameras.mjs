@@ -185,6 +185,9 @@ const ITEMS = `(() => {
       const r = t.rider || t.anchor;
       A.place(r[0], r[1], 0);
       for (const b of t.spawn || []) A.spawn(b.kind, b.x, b.z, { yaw: b.yaw });
+      // (the grazing flocks' bodies are asked for at the first take, not when the first sheep comes near the lens,
+      // so a frame with a flock in it does not race their files: skyviews.ts)
+      A.g.skyViews?.fetchEwes?.();
       hide(A);
       M.cam({ pos: t.pos, at: t.at, fov: t.fov });
       // the first load in a new browser can keep a square lens on a wide canvas: size the frame again

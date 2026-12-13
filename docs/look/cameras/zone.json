@@ -44,7 +44,8 @@
       "12-river-reach": -4.174,
       "13-wolf": 3.169,
       "14-boar": 2.008,
-      "15-leopard": 71.442
+      "15-leopard": 71.442,
+      "16-flock": 1.958
     },
     "added": {
       "13-wolf": {
@@ -57,6 +58,10 @@
       },
       "15-leopard": {
         "build": "614de31",
+        "on": "2026-12-13"
+      },
+      "16-flock": {
+        "build": "1ef0010",
         "on": "2026-12-13"
       }
     }
@@ -76,7 +81,8 @@
     {"id":"12-river-reach","x":-18,"z":204,"bearing":0,"pitch":-5,"eye":1.6,"where":"The south ramp at the ford","looks":"north over the river"},
     {"id":"13-wolf","x":-128,"z":84,"bearing":20,"pitch":-8,"eye":1.6,"where":"The Wolf Meadows' road","looks":"a wolf at 6 m","rider":[-165.6,187.4],"spawn":[{"kind":"wolf","x":-125.95,"z":78.36,"yaw":1.57}]},
     {"id":"14-boar","x":125,"z":243.2,"bearing":30,"pitch":-8,"eye":1.6,"where":"Heron Marsh's south bank","looks":"a boar at 6 m","rider":[36,114],"spawn":[{"kind":"boar","x":128,"z":238,"yaw":2.09}]},
-    {"id":"15-leopard","x":-130,"z":-179.8,"bearing":330,"pitch":-8,"eye":1.6,"where":"The Leopard Crags' shelf, by the tarn","looks":"a leopard at 6 m","rider":[-2,-114],"spawn":[{"kind":"leopard","x":-133,"z":-185,"yaw":2.09}]}
+    {"id":"15-leopard","x":-130,"z":-179.8,"bearing":330,"pitch":-8,"eye":1.6,"where":"The Leopard Crags' shelf, by the tarn","looks":"a leopard at 6 m","rider":[-2,-114],"spawn":[{"kind":"leopard","x":-133,"z":-185,"yaw":2.09}]},
+    {"id":"16-flock","x":77.2,"z":110.9,"bearing":326,"pitch":-10,"eye":2.2,"where":"The camp's fold","looks":"the camp's flock at 11 m","rider":[150,20]}
   ],
   "anchors": [
     {"id":"01-camp","x":36,"z":114,"faces":"N","note":"The camp's south edge"},
@@ -93,7 +99,8 @@
     {"id":"12-river-reach","x":-18,"z":204,"faces":"N","note":"The south ramp at the ford"},
     {"id":"13-wolf","x":-128,"z":84,"faces":"N","note":"The Wolf Meadows' road"},
     {"id":"14-boar","x":125,"z":243.2,"faces":"N","note":"Heron Marsh's south bank"},
-    {"id":"15-leopard","x":-130,"z":-179.8,"faces":"N","note":"The Leopard Crags' shelf, by the tarn"}
+    {"id":"15-leopard","x":-130,"z":-179.8,"faces":"N","note":"The Leopard Crags' shelf, by the tarn"},
+    {"id":"16-flock","x":77.2,"z":110.9,"faces":"N","note":"The camp's fold"}
   ],
   "cameras": [
     {"id":"01-camp","anchor":"01-camp","index":1,"kind":"eye","pos":[36,1.994,114],"at":[36,1.122,104.038],"bearingDeg":0,"pitchDeg":-5,"fov":{"d":50,"p":66},"hours":[13,18.5],"phone":true},
@@ -110,6 +117,7 @@
     {"id":"12-river-reach","anchor":"12-river-reach","index":1,"kind":"eye","pos":[-18,-2.574,204],"at":[-18,-3.446,194.038],"bearingDeg":0,"pitchDeg":-5,"fov":{"d":50,"p":66},"hours":[13,18.5],"phone":true},
     {"id":"13-wolf","anchor":"13-wolf","index":1,"kind":"eye","pos":[-128,4.769,84],"at":[-124.613,3.377,74.695],"bearingDeg":20,"pitchDeg":-8,"fov":{"d":50,"p":66},"hours":[13,18.5],"phone":true,"rider":[-165.6,187.4],"spawn":[{"kind":"wolf","x":-125.95,"z":78.36,"yaw":1.57}]},
     {"id":"14-boar","anchor":"14-boar","index":1,"kind":"eye","pos":[125,3.608,243.2],"at":[129.951,2.216,234.624],"bearingDeg":30,"pitchDeg":-8,"fov":{"d":50,"p":66},"hours":[13,18.5],"phone":true,"rider":[36,114],"spawn":[{"kind":"boar","x":128,"z":238,"yaw":2.09}]},
-    {"id":"15-leopard","anchor":"15-leopard","index":1,"kind":"eye","pos":[-130,73.042,-179.8],"at":[-134.951,71.65,-188.376],"bearingDeg":330,"pitchDeg":-8,"fov":{"d":50,"p":66},"hours":[13,18.5],"phone":true,"rider":[-2,-114],"spawn":[{"kind":"leopard","x":-133,"z":-185,"yaw":2.09}]}
+    {"id":"15-leopard","anchor":"15-leopard","index":1,"kind":"eye","pos":[-130,73.042,-179.8],"at":[-134.951,71.65,-188.376],"bearingDeg":330,"pitchDeg":-8,"fov":{"d":50,"p":66},"hours":[13,18.5],"phone":true,"rider":[-2,-114],"spawn":[{"kind":"leopard","x":-133,"z":-185,"yaw":2.09}]},
+    {"id":"16-flock","anchor":"16-flock","index":1,"kind":"eye","pos":[77.2,4.158,110.9],"at":[71.693,2.422,102.736],"bearingDeg":326,"pitchDeg":-10,"fov":{"d":50,"p":66},"hours":[13,18.5],"phone":true,"rider":[150,20]}
   ]
 }
