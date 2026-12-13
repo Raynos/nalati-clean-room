@@ -54,7 +54,9 @@ const hair = (free) => [free, 1, 0, 0.8];
 // ---------------------------------------------------------------- the hull
 // top [y, z], bottom [y, z], half width, widest at (share of the way up), squareness above and below, weights
 const HULL = [
-  [1.25, -0.85, 1.03, -0.845, 0.08, 0.5, 2.0, 2.0, [['spine1', 1]]],
+  // the trunk closes to a point under the dock, between the buttocks, where the tail covers it (an end cut off flat
+  // shows there as a disc with a rim)
+  [1.156, -0.846, 1.144, -0.846, 0.006, 0.5, 2.0, 2.0, [['spine1', 1]]],
   [1.335, -0.795, 0.935, -0.805, 0.165, 0.52, 2.1, 2.1, [['spine1', 1]]],
   [1.39, -0.69, 0.88, -0.72, 0.222, 0.55, 2.2, 2.2, [['spine1', 1]]],
   [1.428, -0.565, 0.862, -0.6, 0.248, 0.58, 2.3, 2.2, [['spine1', 1]]],
@@ -82,6 +84,9 @@ const HULL = [
   [1.465, 1.378, 1.385, 1.34, 0.06, 0.5, 2.4, 2.3, [['head', 1]]],
   [1.432, 1.392, 1.392, 1.366, 0.038, 0.5, 2.2, 2.2, [['head', 1]]],
 ];
+/** a leg's skin wears the trunk's light where it crosses the trunk's, and its own JOIN m from there; below JOIN_FROM m no leg touches the trunk */
+const JOIN = 0.06;
+const JOIN_FROM = 0.8;
 const HEAD_FROM = 19; // the first station that is head
 const TRUNK_TO = 13; // the last station that is trunk
 
@@ -625,6 +630,71 @@ function buildReins(B, hull, cfg, marks) {
   }
 }
 
+// ---------------------------------------------------------------- where a leg meets the trunk
+/** The nearest place to p on the triangle a b c, as weights of its corners (Ericson, Real-Time Collision Detection 5.1.5). */
+function nearestOnTriangle(p, a, b, c, out) {
+  const ab = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], ac = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
+  const dot = (u, v) => u[0] * v[0] + u[1] * v[1] + u[2] * v[2];
+  const ap = [p[0] - a[0], p[1] - a[1], p[2] - a[2]];
+  const d1 = dot(ab, ap), d2 = dot(ac, ap);
+  if (d1 <= 0 && d2 <= 0) { out[0] = 1; out[1] = 0; out[2] = 0; return; }
+  const bp = [p[0] - b[0], p[1] - b[1], p[2] - b[2]];
+  const d3 = dot(ab, bp), d4 = dot(ac, bp);
+  if (d3 >= 0 && d4 <= d3) { out[0] = 0; out[1] = 1; out[2] = 0; return; }
+  const vc = d1 * d4 - d3 * d2;
+  if (vc <= 0 && d1 >= 0 && d3 <= 0) { const v = d1 / (d1 - d3); out[0] = 1 - v; out[1] = v; out[2] = 0; return; }
+  const cp = [p[0] - c[0], p[1] - c[1], p[2] - c[2]];
+  const d5 = dot(ab, cp), d6 = dot(ac, cp);
+  if (d6 >= 0 && d5 <= d6) { out[0] = 0; out[1] = 0; out[2] = 1; return; }
+  const vb = d5 * d2 - d1 * d6;
+  if (vb <= 0 && d2 >= 0 && d6 <= 0) { const w = d2 / (d2 - d6); out[0] = 1 - w; out[1] = 0; out[2] = w; return; }
+  const va = d3 * d6 - d5 * d4;
+  if (va <= 0 && d4 - d3 >= 0 && d5 - d6 >= 0) { const w = (d4 - d3) / (d4 - d3 + (d5 - d6)); out[0] = 0; out[1] = 1 - w; out[2] = w; return; }
+  const k = 1 / (va + vb + vc);
+  out[1] = vb * k; out[2] = vc * k; out[0] = 1 - out[1] - out[2];
+}
+
+/** Give the legs' skin (vertices legsFrom to legsTo) the trunk's normals (the triangles before index hullTo) where the two meet. */
+function joinNormals(model, hullTo, legsFrom, legsTo) {
+  const P = model.position, N = model.normal, I = model.index;
+  const at = (v) => [P[v * 3], P[v * 3 + 1], P[v * 3 + 2]];
+  const unit = (v) => { const l = Math.hypot(N[v * 3], N[v * 3 + 1], N[v * 3 + 2]) || 1; return [N[v * 3] / l, N[v * 3 + 1] / l, N[v * 3 + 2] / l]; };
+  // the trunk's triangles that a leg can come near: their corners, their normals there, a middle and a reach
+  const tris = [];
+  for (let t = 0; t < hullTo; t += 3) {
+    const v = [I[t], I[t + 1], I[t + 2]], c = v.map(at);
+    const mid = [0, 1, 2].map((k) => (c[0][k] + c[1][k] + c[2][k]) / 3);
+    if (mid[1] < JOIN_FROM - 0.2 || mid[2] > 1.0) continue;
+    tris.push({ c, n: v.map(unit), mid, r: Math.max(...c.map((q) => Math.hypot(q[0] - mid[0], q[1] - mid[1], q[2] - mid[2]))) });
+  }
+  const w3 = [0, 0, 0];
+  for (let v = legsFrom; v < legsTo; v++) {
+    const p = at(v);
+    if (p[1] < JOIN_FROM) continue;
+    let best = Infinity, n = null;
+    for (const T of tris) {
+      const far = Math.hypot(p[0] - T.mid[0], p[1] - T.mid[1], p[2] - T.mid[2]) - T.r;
+      if (far > best) continue;
+      nearestOnTriangle(p, T.c[0], T.c[1], T.c[2], w3);
+      const q = [0, 1, 2].map((k) => T.c[0][k] * w3[0] + T.c[1][k] * w3[1] + T.c[2][k] * w3[2]);
+      const d = Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]);
+      if (d >= best) continue;
+      best = d;
+      n = [0, 1, 2].map((k) => T.n[0][k] * w3[0] + T.n[1][k] * w3[1] + T.n[2][k] * w3[2]);
+    }
+    if (!n) continue;
+    // At the trunk's skin the leg wears the trunk's light whole, and less with every centimetre from it, out of the
+    // trunk or into it: skin that lies deep in the trunk at rest comes out when the leg swings, and must then be lit
+    // as what it is. Nor does it take a normal that looks another way altogether (the trunk's underside, for the
+    // front of a shoulder).
+    const own = unit(v), l = Math.hypot(n[0], n[1], n[2]) || 1;
+    const agree = (own[0] * n[0] + own[1] * n[1] + own[2] * n[2]) / l;
+    const w = (1 - sstep(0, JOIN, best)) * sstep(0, 0.5, agree);
+    if (w <= 0) continue;
+    for (let k = 0; k < 3; k++) N[v * 3 + k] = lerp(own[k], n[k] / l, w);
+  }
+}
+
 // ---------------------------------------------------------------- the whole horse
 /** Build one of the three bodies. Returns the arrays, with `marks` for the file. */
 export function buildHorse(lod = 'near') {
@@ -633,10 +703,13 @@ export function buildHorse(lod = 'near') {
   const B = new Body();
   const hull = makeHull(cfg);
   buildHull(B, hull);
+  const hullTo = B.idx.length;
+  const legsFrom = B.count;
   for (const side of [1, -1]) {
     buildLeg(B, FORE, side, cfg, false);
     buildLeg(B, HIND, side, cfg, true);
   }
+  const legsTo = B.count;
   buildHeadParts(B, cfg);
   buildMane(B, hull, cfg);
   buildForelock(B, cfg);
@@ -647,6 +720,11 @@ export function buildHorse(lod = 'near') {
   buildReins(B, hull, cfg, marks);
   const reins = B.idx.length / 3 - body - tack;
   const model = B.finish();
+  // Where a leg's top lies into the trunk the two skins meet at a crease, and the light breaks on it: a dark line
+  // round the buttock and the shoulder. So a leg's skin takes the trunk's own way out (the trunk's normal at the
+  // nearest place on its skin) where the two skins cross, and turns to its own over JOIN metres either side: the
+  // light then runs unbroken from trunk to leg.
+  joinNormals(model, hullTo, legsFrom, legsTo);
   // triangles in the file: the body, then his tack, then the laid reins; a bare horse draws the first only
   model.marks = { parts: { body, tack, reins }, bit: marks.bit, pommel: marks.pommel, stirrup: marks.stirrup };
   return model;

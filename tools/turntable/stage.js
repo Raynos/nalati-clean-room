@@ -49,7 +49,7 @@
       const enc = g().combat.enc;
       if (!enc.__mediaScan) { enc.__mediaScan = enc.scan.bind(enc); enc.scan = () => {}; }
       A().clear();
-      // a body may come in variants (a candidate's letter) and may need to load before it stands
+      // a body may come in variants (horse-body: bare, sole) and may need to load before it stands
       const facts = await body.setup(variant);
       A().trailer.hud(false);
       facts.hiddenOthers = S.hideOthers();
