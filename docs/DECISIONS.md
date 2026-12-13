@@ -1489,3 +1489,23 @@ line once written. Approaches are named here before their first try.
   pennant's fold runs obliquely and its point hangs out of the
   cord's plane. And the two quiet flags leave the build with this
   round's code, at the lead's word: the comparison was a tie.
+- 2026-12-13 · 3.1 · The run's size is 160 horses with no cut, a first
+  figure, proxy only (headless Chromium, 402 by 874 at 2, the
+  processor slowed four times): over ten minutes on the Running
+  Ground, no second under 57 frames in three runs. 60, 90, 120 and
+  240 also held. Triangles are over the phone's 1.5 M budget from 90
+  up (2.0-2.25 M at 160, 5.4 M at the worst second), which a proxy
+  cannot judge; the device figure and 7.4's run decide. `docs/FEEL.md`.
+- 2026-12-13 · 3.1 · A probe, off by default: `?run=N` makes the wild
+  herd N horses, draws every one, has its running horses kick dust
+  from the one effects pool and opens the riding camera on it;
+  `?rundust=0` and `?runnear=<m>` are section 6's first two cuts
+  (`HorseHerd.near`, 25 m unless set). The game's defaults are
+  unchanged: without `?run` the herd is V1's 300 and the phone draws
+  120.
+- 2026-12-13 · 3.1 · agent-browser on this machine holds every page
+  to 30 frames a second (its config's fps-30 init script), so a
+  frame count read through it is capped at the 7.8 bar itself.
+  `tools/load/run.mjs` opens its session with the fps-60 script and
+  refuses a page held to less; every agent-browser call to that
+  session must name the script, or the browser is relaunched at 30.
