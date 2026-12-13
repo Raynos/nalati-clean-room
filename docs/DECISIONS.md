@@ -1457,3 +1457,6 @@ line once written. Approaches are named here before their first try.
   its own Done-when only (no bake-offs, look loops capped, reviewers at
   the final gate). Refocus on the ten items in docs/PUSH-24H.md; lanes
   finish their current work gently first.
+- 2026-12-13 · horse · Jake on the clean room's round-3 horse: "that
+  horse is beter lets go". Two rounds on the head, neck, coat, hair
+  and tack, then it is ported into the game.
