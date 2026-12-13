@@ -3658,3 +3658,25 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
     near their POI at scale 0.9 (high) and 0.6 (road).
   - Not done: the valley riders still sit at the river camp's fire and board (valley-riders.ts FIRE_SEATS);
     the yurts and props drawn at a site are the move's and Fable's.
+- 2026-12-13 · 5.12a · Mending and gathering (56c9626).
+  - Five kinds are gathered from the saddle by the snatch, at up to a
+    fast canter: wormwood, wild thyme, sea-buckthorn, black currant
+    (6 spots each, 3 to 12 m off the roads, data/gathering.ts) and the
+    eagle feathers. Each puts its item in the bag.
+  - Apa Gulzhan takes them when he next talks to her and makes
+    draughts: one for 3 wormwood, and one for 2 of the other kinds.
+    Her stock of draughts grows by that much.
+  - The camp's mares at the mare line (52, 92) are milked once a day
+    for 2 kumis ('Milk the mares').
+  - V1's kumis and food stay, drunk from the flask. The flask's choice
+    is now mending.ts flaskPick, as before: what heals most.
+  - Proof: tests/gathering.test.ts.
+    - A bot at 8.6 m/s, 1.3 m off, snatches 3 of each of the five
+      kinds.
+    - Her draughts go from 3 to 8.
+    - The mares give 2 kumis, then nothing the same day.
+    - A rider at 30 HP drinks kumis and is at 65.
+  - Not done:
+    - The herbs, berries and the mare line have no look; the spec is
+      in notes-for-fable.md.
+    - The mare line does not move with order 6.4's camp sites.
