@@ -10,6 +10,8 @@ import { Grass } from './grass.ts';
 import { buildWater, type WaterBuild } from './water.ts';
 import { Flora } from './flora.ts';
 import { Props } from './props.ts';
+import { Press } from './press.ts';
+import { HAND } from '../gfx/hand.ts';
 
 export class World {
   readonly zone: Zone;
@@ -21,6 +23,8 @@ export class World {
   readonly terrain: ReturnType<typeof buildTerrain>;
   private surf: SurfaceSample = newSurface();
   private pushN = 0;
+  /** The pressed grass (the hand's; the plain look has none). */
+  private pressed: Press | null = HAND ? new Press() : null;
 
   private constructor(engine: Engine, zone: Zone) {
     this.zone = zone;
@@ -82,11 +86,20 @@ export class World {
     (G.uPushers.value[this.pushN++] as THREE.Vector4).set(x, y, z, radius);
   }
 
+  /**
+   * Something trod the grass here and it stays trodden a while (a hoof, a foot, a body lying). r: how wide, metres;
+   * dx, dz: the way it was going; k: how hard, 0..1.
+   */
+  press(x: number, z: number, r: number, dx = 0, dz = 0, k = 1): void {
+    this.pressed?.stamp(x, z, r, dx, dz, k);
+  }
+
   update(dt: number, cam: THREE.PerspectiveCamera, engine: Engine): void {
     G.uTime.value += dt;
     this.sky.update(dt);
     engine.fx.exposure = this.sky.exposure;
     this.grass.update(cam);
+    this.pressed?.update(dt, cam.position.x, cam.position.z);
     this.flora.update(cam.position);
     this.props.update(dt);
     for (let i = this.pushN; i < 4; i++) (G.uPushers.value[i] as THREE.Vector4).set(0, -9999, 0, 0.001);

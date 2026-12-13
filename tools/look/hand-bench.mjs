@@ -1,8 +1,9 @@
 #!/usr/bin/env node
-// The frame's cost under each hand (docs/look/hand-slice/README.md; the graphics bible, 1.8d: render() plus
-// gl.finish(), uncapped, with draws and triangles). For each of plain, ?hand=p and ?hand=q, on the phone view and the
+// The frame's cost under the hand (docs/look/hand-slice/README.md; the graphics bible, 1.8d: render() plus
+// gl.finish(), uncapped, with draws and triangles). For each of the game (the hand) and ?hand=plain (the look
+// before it, kept for this measure alone: src/gfx/hand.ts), on the phone view and the
 // look cameras' desktop: stage camera A1 at 13:00 through the media kit (fixed clock, frozen), then draw the frame 200
-// times back to back and time each draw to the GPU's end (finish, and a one-pixel read). The order of the three turns
+// times back to back and time each draw to the GPU's end (finish, and a one-pixel read). The order of the two turns
 // each round, so no flag is always first; the figure is the median of the rounds' medians.
 //
 //   node tools/look/hand-bench.mjs <base url of a served build> [session] [rounds]
@@ -44,7 +45,8 @@ const TIME = `(async () => {
 })()`;
 // the views: the phone as V1 serves it (the kit's phone view, 402 x 874 at 2, q=medium) and the look cameras' desktop
 const VIEWS = { p: { size: [402, 874, 2], q: 'q=medium&shots', touch: true }, d: { size: [2560, 1440, 1], q: 'q=high&shots', touch: false } };
-const FLAGS = ['', 'hand=p', 'hand=q'];
+const FLAGS = ['hand=plain', ''];
+const NAME = { 'hand=plain': 'plain', '': 'hand' };
 const rows = [];
 let P;
 try {
@@ -62,7 +64,7 @@ try {
         const st = await P.eval(`MEDIA.start("bench", ${JSON.stringify(v)}, { same: false, fast: true, real: 3 }), MEDIA.done`, 300000);
         if (st !== 'done') throw new Error('not staged: ' + st);
         const t = await P.eval(TIME, 300000);
-        rows.push({ round: r, view: v, flag: f || 'plain', ...t });
+        rows.push({ round: r, view: v, flag: NAME[f], ...t });
         console.log(JSON.stringify(rows[rows.length - 1]));
       }
     }
@@ -78,7 +80,7 @@ try {
 const med = (xs) => [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)];
 for (const v of Object.keys(VIEWS)) {
   const base0 = med(rows.filter((x) => x.view === v && x.flag === 'plain').map((x) => x.p50));
-  for (const f of FLAGS.map((x) => x || 'plain')) {
+  for (const f of FLAGS.map((x) => NAME[x])) {
     const rs = rows.filter((x) => x.view === v && x.flag === f);
     if (!rs.length) continue;
     const m = med(rs.map((x) => x.p50));

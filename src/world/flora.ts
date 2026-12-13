@@ -8,7 +8,6 @@ import { fbm, hash2, lerp, makeRng, smoothstep } from '../core/math.ts';
 import type { Engine } from '../core/engine.ts';
 import { type Zone, CELL, GRID_MIN, GRID_N, MARSH, SHALLOWS, WATER_Y, baseHeight, farForest, farGrove, getPoi, marshAt, nearCorner, nearLedgeTrack, nearPad, skyRideDist, newSurface } from './layout.ts';
 import { G } from '../gfx/globals.ts';
-import { HAND } from '../gfx/hand.ts';
 import { MASK_N, maskData } from './terrain.ts';
 
 /** Height of the Wishing Elm, metres. */
@@ -199,9 +198,8 @@ function dabCrown(
     for (let k2 = 0; k2 < 5; k2++) {
       const a2 = (k2 / 5) * Math.PI * 2 + spin;
       const rr = s * (0.42 + rng() * 0.2);
-      // under ?hand=q a cluster is a stroke with a direction: the hang of the twig, twice as long as it is wide
-      const ox = Math.cos(a2) * rr * (HAND === 'q' ? 0.62 : 1);
-      const oy = Math.sin(a2) * rr * 1.25 * (HAND === 'q' ? 1.75 : 1) - (Math.sin(a2) < 0 ? s * droop * 0.3 : 0);
+      const ox = Math.cos(a2) * rr ;
+      const oy = Math.sin(a2) * rr * 1.25 - (Math.sin(a2) < 0 ? s * droop * 0.3 : 0);
       ringI.push(b.vert(p.x + t1.x * ox + t2.x * oy, p.y + t1.y * ox + t2.y * oy, p.z + t1.z * ox + t2.z * oy, sn.x, sn.y, sn.z, Math.sin(a2) < 0 ? cd : c, sw));
     }
     for (let k2 = 0; k2 < 5; k2++) b.tri(ctr, ringI[k2], ringI[(k2 + 1) % 5]);

@@ -482,7 +482,7 @@ export class CornerJob {
 export interface JobGame extends CornerGame {
   physics: Physics;
   player: CornerGame['player'] & { vel: { x: number; z: number }; crouching: boolean; yaw: number; alive: boolean; teleport(x: number, y: number, z: number, yaw?: number): void; mount(): void; dismount(thrown?: boolean): void };
-  world: { ground(x: number, z: number): number; zone: { waterDepthAt(x: number, z: number): number }; surface(x: number, z: number): { tall: number }; sky: { phase: string } };
+  world: { ground(x: number, z: number): number; zone: { waterDepthAt(x: number, z: number): number }; surface(x: number, z: number): { tall: number }; sky: { phase: string }; press?(x: number, z: number, r: number, dx?: number, dz?: number, k?: number): void };
   weather: { field: { scentFactor(fx: number, fz: number, tx: number, tz: number): number } };
   cast: { stageCorner(game: CornerGame): Promise<Corner> };
   rig: { yaw: number; pitch: number };
@@ -575,6 +575,9 @@ export async function startCornerJob(game: JobGame, seed = 1): Promise<StagedJob
       rin.vx = player.mounted ? Math.sin(steed.yaw) * steed.speed : player.vel.x;
       rin.vz = player.mounted ? Math.cos(steed.yaw) * steed.speed : player.vel.z;
       job.step(dt, rin);
+      // what passed: the flock leaves a road in the grass and the wolf a bed (src/world/press.ts)
+      for (const a of job.sheep) if (!a.out && a.speed > 0.15) world.press?.(a.x, a.z, 0.36, Math.sin(a.yaw), Math.cos(a.yaw), 0.8);
+      if (job.wolfState !== 'gone') world.press?.(job.wolf.x, job.wolf.z, job.wolfLie > 0.5 ? 0.7 : 0.3, Math.sin(job.wolfYaw), Math.cos(job.wolfYaw), 0.9);
     },
   };
 }

@@ -3,7 +3,6 @@
 
 import * as THREE from 'three';
 import { G, GLSL_COMMON, globalUniforms } from '../gfx/globals.ts';
-import { HAND_SKY_CLOUD, HAND_SKY_PARS } from '../gfx/hand.ts';
 import { clamp01, lerp, smoothstep } from '../core/math.ts';
 import { WIND_UNIT } from '../core/wind.ts';
 import type { TimePhase } from '../game/contract.ts';
@@ -58,7 +57,6 @@ ${GLSL_COMMON}
 varying vec3 vDir;
 uniform vec3 uZenith, uHorizon, uCloudLit, uCloudShade, uSunPos, uMoonPos;
 uniform float uStars, uSunVis;
-${HAND_SKY_PARS}
 float cloudDetail(vec2 p) {
   vec2 uv = p * 0.00042 + uCloud.xy;
   float e = texture2D(uCloudTex, uv * 6.3 - uCloud.xy * 1.7).b;
@@ -124,7 +122,7 @@ void main() {
     float toward = texture2D(uCloudTex, cuv + uSunDir.xz * 0.045).r;
     float lit = saturate(0.78 - core * 0.55 + (raw - toward) * 3.2 + (bil - 0.5) * 0.5);
     lit = smoothstep(0.2, 0.75, lit);
-${HAND_SKY_CLOUD}    vec3 cc = mix(uCloudShade, uCloudLit, lit);
+    vec3 cc = mix(uCloudShade, uCloudLit, lit);
     cc *= 1.0 + 0.5 * uSunVis * lit;
     // silver lining toward the sun
     cc += uFogSun * pow(saturate(sd), 10.0) * (1.0 - dens * 0.6) * 0.9 * uSunVis;

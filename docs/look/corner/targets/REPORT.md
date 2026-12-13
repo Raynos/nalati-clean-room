@@ -266,3 +266,139 @@ Leave the lower third of the frame open as in the supplied screenshot. Render th
 ```
 
 </details>
+
+
+## Order 2.10 · B1 and E1 made again from the game's own capture
+
+Order 2.2 cut the ground of the corner and pinned the cameras again. B1's eye
+came down 0.84 m onto the ramp, and E1 now stands in the wolf's tall grass, so
+the two targets above no longer lay over their captures. Both were made again
+on 2026-12-13 by a Codex worker (`codex exec`, gpt-6.2-sol, its built-in image
+generator) from the hand's own capture at those cameras (build 3c09d2c, 13:00),
+with the bible's prompt (11.9) and anchors read off the capture. Each was
+flipped against its capture; the try kept and the reasons are below. The
+sections for B1 and E1 above describe the targets these replace.
+
+### B1
+
+**Selected try 2.** It kept the cascade smooth and the gravel bars flat. The poplar, fence opening and bridge line up closely, and the braided channels and bar tips remain recognizable. The outer snow ridges still differ, the upper lobe of the bare earth patch sits about three percentage points farther right, and the boulder beside the bridge is less distinct. This was the closest of the three tries.
+
+| Landmark | Capture (x%, y%) | Target (x%, y%) |
+| --- | --- | --- |
+| Cascade meets gravel | (23.5, 50.3) | (23.5, 50.5) |
+| Central poplar trunk meets grass | (49.5, 45.4) | (49.6, 45.3) |
+| Fold gate opening, midpoint at ground | (62.7, 40.2) | (62.7, 40.4) |
+| Bridge end pole caps | (71.6, 39.6) and (78.7, 39.5) | (71.6, 39.8) and (78.6, 39.8) |
+| Bridge deck at right edge | (100, 53.5) | (100, 53.7) |
+| Near grass crest, typical band across frame | y 82–85 | y 81–85 |
+| Bare earth patch, upper lobe | (44, 89) | (47, 89) |
+| Central pale summit, apex | (50.1, 4) | (50.1, 4) |
+| At x 50, gravel-facing channel edges | y ≈ 53/55, 60, 72 | y ≈ 53/55, 60, 72 |
+
+| Try | Review |
+| --- | --- |
+| 1 | Redrew the outer skyline and added raised rocks around the gravel bars and cascade. |
+| 2 | Restored the smooth cascade and flat bars. Some skyline and foreground detail still drifted. |
+| 3 | Held the main framing but brought raised rocks and heavier whitewater back around the channel edges and cascade. |
+
+### E1
+
+**Selected try 3.** The tall straw grass still dominates the frame, with the gravel strip, the dark opening at the far right and the near trunk’s overlap closer to the capture. The bridge and pennant poles stayed aligned. Some blade tips and distant ridge notches still shifted, and the paint added more distinct snow accents to the background. This was the closest overall match to the foreground layout after three tries.
+
+| Landmark | Capture (x%, y%) | Target (x%, y%) |
+| --- | --- | --- |
+| Tall grass, left edge | Fills below y ≈ 5 | Fills below y ≈ 5 |
+| Tall grass, right edge | Tall blades from y ≈ 55 | Tall blades from y ≈ 56 |
+| Near poplar, visible trunk | (43, 5) to (43.6, 35) | (43, 5.3) to (43.5, 36.5) |
+| Green bank crest | (48, 32) to (72, 41) | (48, 32.5) to (72, 41) |
+| Pennant pole caps | (74.9, 31.3) and (80.1, 29.6) | (74.9, 31.3) and (80, 29.6) |
+| Bridge deck at right edge | (100, 41) | (100, 41.3) |
+| Pale gravel strip at x 60 | (60, 45.4) | (60, 45.5) |
+
+| Try | Review |
+| --- | --- |
+| 1 | Lowered the foreground grass around the near poplar, exposed more trunk and changed the shape of the gravel opening. |
+| 2 | Recovered the grass and gravel boundaries, with extra trunk still exposed and a broader opening below the right bridge edge. |
+| 3 | Brought the near trunk overlap and far-right openings closer to the capture. Some ridge and grass contours still drifted. |
+
+### Exact edit prompts
+
+#### B1 try 1
+
+```text
+Edit the single supplied game screenshot directly. Use it as a registered layout plate, like replacing shaders and meshes over the same depth buffer. Preserve this exact lens, perspective, crop, horizon, subject scale, pose, overlap, and screen positions of all major trunks, terrain contours, props and architecture. Do not redesign, reframe, zoom, populate, add paths or buildings, or move the viewpoint to make it more cinematic. Spend the detail budget inside the existing silhouettes.
+
+Nalati, Xinjiang, in summer; a living gouache, painted not photographic; warm sun and cool sky; shadows that go blue and violet; haze layering the far hills; the snow range pale behind; grass in clumps that share a height, a lean and a colour, with wind in it; finish, weight and life of the best current console games, but the painted style kept.
+
+13:00. South ramp above the ford, looking north over the braided river to the fold. Register these landmarks, measured from the upper left: the side stream's cascade meets the gravel at (24%, 50%). The tall central poplar's trunk meets the grass at (49.5%, 44.5%). The fold's fence gate is at (58%, 40%). The bridge's left end posts stand at (72%, 46%) and its deck runs off the right edge at y 53%. The near grass crest crosses the whole bottom of the frame at about y 82%, with a bare earth patch at (45%, 93%). The central pale summit is at (49%, 10%). Three channels of water cross the frame between pale gravel bars; keep each bar and channel where it is.
+
+Trace the plate's edges in place before painting. Preserve the silhouette of every visible ridge, the entire waterline, and the exact widths of the existing river, gravel bars, bridge, fences and foliage masses. Confine brushwork and material detail to their existing shapes. Full-bleed 16:9. HUD off. No people or animals added.
+```
+
+#### B1 try 2
+
+```text
+Edit the single supplied game screenshot directly. Use it as a registered layout plate, like replacing shaders and meshes over the same depth buffer. Preserve this exact lens, perspective, crop, horizon, subject scale, pose, overlap, and screen positions of all major trunks, terrain contours, props and architecture. Do not redesign, reframe, zoom, populate, add paths or buildings, or move the viewpoint to make it more cinematic. Spend the detail budget inside the existing silhouettes.
+
+Nalati, Xinjiang, in summer; a living gouache, painted not photographic; warm sun and cool sky; shadows that go blue and violet; haze layering the far hills; the snow range pale behind; grass in clumps that share a height, a lean and a colour, with wind in it; finish, weight and life of the best current console games, but the painted style kept.
+
+13:00. South ramp above the ford, looking north over the braided river to the fold. Register these landmarks, measured from the upper left: the side stream's cascade meets the gravel at (24%, 50%). The tall central poplar's trunk meets the grass at (49.5%, 44.5%). The fold's fence gate is at (58%, 40%). The bridge's left end posts stand at (72%, 46%) and its deck runs off the right edge at y 53%. The near grass crest crosses the whole bottom of the frame at about y 82%, with a bare earth patch at (45%, 93%). The central pale summit is at (49%, 10%). Three channels of water cross the frame between pale gravel bars; keep each bar and channel where it is.
+
+Trace the plate's edges in place before painting. Preserve the silhouette of every visible ridge, the entire waterline, and the exact widths of the existing river, gravel bars, bridge, fences and foliage masses. Confine brushwork and material detail to their existing shapes. Full-bleed 16:9. HUD off. No people or animals added.
+
+The last edit redrew the skyline, roughened the waterfall, and added raised rocks to the gravel bars: trace the original cropped snow masses and every notch of the skyline, the original smooth cascade and all three channel edges directly from the screenshot. Keep the flat gravel surface and the exact shapes and positions of the foreground grass crest and bare earth opening; paint gravel detail into the surface without adding any standalone stones.
+```
+
+#### B1 try 3
+
+```text
+Edit the single supplied game screenshot directly. Use it as a registered layout plate, like replacing shaders and meshes over the same depth buffer. Preserve this exact lens, perspective, crop, horizon, subject scale, pose, overlap, and screen positions of all major trunks, terrain contours, props and architecture. Do not redesign, reframe, zoom, populate, add paths or buildings, or move the viewpoint to make it more cinematic. Spend the detail budget inside the existing silhouettes.
+
+Nalati, Xinjiang, in summer; a living gouache, painted not photographic; warm sun and cool sky; shadows that go blue and violet; haze layering the far hills; the snow range pale behind; grass in clumps that share a height, a lean and a colour, with wind in it; finish, weight and life of the best current console games, but the painted style kept.
+
+13:00. South ramp above the ford, looking north over the braided river to the fold. Register these landmarks, measured from the upper left: the side stream's cascade meets the gravel at (24%, 50%). The tall central poplar's trunk meets the grass at (49.5%, 44.5%). The fold's fence gate is at (58%, 40%). The bridge's left end posts stand at (72%, 46%) and its deck runs off the right edge at y 53%. The near grass crest crosses the whole bottom of the frame at about y 82%, with a bare earth patch at (45%, 93%). The central pale summit is at (49%, 10%). Three channels of water cross the frame between pale gravel bars; keep each bar and channel where it is.
+
+Trace the plate's edges in place before painting. Preserve the silhouette of every visible ridge, the entire waterline, and the exact widths of the existing river, gravel bars, bridge, fences and foliage masses. Confine brushwork and material detail to their existing shapes. Full-bleed 16:9. HUD off. No people or animals added.
+
+The previous edit moved the left and right snow shoulders and redrew the ridge notches: keep the large pale snow masses already cut off by the top and side edges, and recolor each original sky, snow, and rock shape in place with low-contrast gouache, retaining its exact boundary. The previous near water edge and foreground grass crest also crept up: preserve the original flat gravel, all water edges including the bar tips, and the bare earth opening pixel for pixel, adding only surface brushwork and no props.
+```
+
+#### E1 try 1
+
+```text
+Edit the single supplied game screenshot directly. Use it as a registered layout plate, like replacing shaders and meshes over the same depth buffer. Preserve this exact lens, perspective, crop, horizon, subject scale, pose, overlap, and screen positions of all major trunks, terrain contours, props and architecture. Do not redesign, reframe, zoom, populate, add paths or buildings, or move the viewpoint to make it more cinematic. Spend the detail budget inside the existing silhouettes.
+
+Nalati, Xinjiang, in summer; a living gouache, painted not photographic; warm sun and cool sky; shadows that go blue and violet; haze layering the far hills; the snow range pale behind; grass in clumps that share a height, a lean and a colour, with wind in it; finish, weight and life of the best current console games, but the painted style kept.
+
+13:00. Standing in tall ripe grass (a wolf could lie in it), looking east toward a wooden bridge. Register these landmarks, measured from the upper left: tall straw-yellow grass fills everything below a line running from (0%, 5%) at the left edge down to (100%, 55%) at the right edge; it stays tall grass, do not replace it with gravel, sand or a path. The near poplar's trunk runs from (43%, 5%) down to (43%, 33%). A short green bank crest runs from (48%, 34%) to (72%, 43%). The bridge's two pennant poles stand at (75%, 34%) and (80%, 33%), and its deck runs to the right edge at y 43%. A strip of pale gravel shows between the green bank and the tall grass at about (60%, 45%).
+
+Trace the plate's edges in place before painting. Preserve the silhouette of every visible ridge, the entire waterline, and the exact widths of the existing river, gravel bars, bridge, fences and foliage masses. Confine brushwork and material detail to their existing shapes. Full-bleed 16:9. HUD off. No people or animals added.
+```
+
+#### E1 try 2
+
+```text
+Edit the single supplied game screenshot directly. Use it as a registered layout plate, like replacing shaders and meshes over the same depth buffer. Preserve this exact lens, perspective, crop, horizon, subject scale, pose, overlap, and screen positions of all major trunks, terrain contours, props and architecture. Do not redesign, reframe, zoom, populate, add paths or buildings, or move the viewpoint to make it more cinematic. Spend the detail budget inside the existing silhouettes.
+
+Nalati, Xinjiang, in summer; a living gouache, painted not photographic; warm sun and cool sky; shadows that go blue and violet; haze layering the far hills; the snow range pale behind; grass in clumps that share a height, a lean and a colour, with wind in it; finish, weight and life of the best current console games, but the painted style kept.
+
+13:00. Standing in tall ripe grass (a wolf could lie in it), looking east toward a wooden bridge. Register these landmarks, measured from the upper left: tall straw-yellow grass fills everything below a line running from (0%, 5%) at the left edge down to (100%, 55%) at the right edge; it stays tall grass, do not replace it with gravel, sand or a path. The near poplar's trunk runs from (43%, 5%) down to (43%, 33%). A short green bank crest runs from (48%, 34%) to (72%, 43%). The bridge's two pennant poles stand at (75%, 34%) and (80%, 33%), and its deck runs to the right edge at y 43%. A strip of pale gravel shows between the green bank and the tall grass at about (60%, 45%).
+
+Trace the plate's edges in place before painting. Preserve the silhouette of every visible ridge, the entire waterline, and the exact widths of the existing river, gravel bars, bridge, fences and foliage masses. Confine brushwork and material detail to their existing shapes. Full-bleed 16:9. HUD off. No people or animals added.
+
+The last edit lowered the grass along the central poplar and exposed too much of its trunk, so trace the screenshot's actual jagged yellow blade tips and keep exactly the same grass-to-trunk overlap, sparse green blades at the upper left, and openings onto gravel and water at the right. Match the original muted ridge silhouettes and the mostly upright mixed lean of the grass clumps; paint within those existing shapes, without prominent new seed heads or added snow peaks.
+```
+
+#### E1 try 3
+
+```text
+Edit the single supplied game screenshot directly. Use it as a registered layout plate, like replacing shaders and meshes over the same depth buffer. Preserve this exact lens, perspective, crop, horizon, subject scale, pose, overlap, and screen positions of all major trunks, terrain contours, props and architecture. Do not redesign, reframe, zoom, populate, add paths or buildings, or move the viewpoint to make it more cinematic. Spend the detail budget inside the existing silhouettes.
+
+Nalati, Xinjiang, in summer; a living gouache, painted not photographic; warm sun and cool sky; shadows that go blue and violet; haze layering the far hills; the snow range pale behind; grass in clumps that share a height, a lean and a colour, with wind in it; finish, weight and life of the best current console games, but the painted style kept.
+
+13:00. Standing in tall ripe grass (a wolf could lie in it), looking east toward a wooden bridge. Register these landmarks, measured from the upper left: tall straw-yellow grass fills everything below a line running from (0%, 5%) at the left edge down to (100%, 55%) at the right edge; it stays tall grass, do not replace it with gravel, sand or a path. The near poplar's trunk runs from (43%, 5%) down to (43%, 33%). A short green bank crest runs from (48%, 34%) to (72%, 43%). The bridge's two pennant poles stand at (75%, 34%) and (80%, 33%), and its deck runs to the right edge at y 43%. A strip of pale gravel shows between the green bank and the tall grass at about (60%, 45%).
+
+Trace the plate's edges in place before painting. Preserve the silhouette of every visible ridge, the entire waterline, and the exact widths of the existing river, gravel bars, bridge, fences and foliage masses. Confine brushwork and material detail to their existing shapes. Full-bleed 16:9. HUD off. No people or animals added.
+
+The last edit still exposed the lower part of the near trunk and changed the openings below the bridge and the distant ridge notches: trace those exact edges from the original screenshot, including the grass blades that overlap the trunk and interrupt the gravel and water. Keep the original grass height and density across each part of the frame, with its mostly upright lean, straw-yellow masses and green streaks at the upper left, and use soft gouache strokes inside that outline.
+```
