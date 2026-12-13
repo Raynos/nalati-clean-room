@@ -2997,3 +2997,26 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
     - The kept results do not yet change what is drawn.
     - The wolves' lamb count is keyed by the live wolves' order, so it
       can be off by one when a wolf falls.
+- 2026-12-13 · 5.13b · The valley's air by place and hour is one
+  table, src/play/valley-sound.ts. game.ts sets six beds from it once a
+  frame.
+  - Places: the camp, Heron Marsh (its reeds, then 50 m past), the
+    ridge, and the meadow. The ridge goes by the ground's height: none
+    under 20 m, all of it from 60 m. The meadow takes whatever share
+    the others leave.
+  - Two new loops, made in code: marsh (seven frogs over the hiss of
+    the reeds) and meadow_insects (grasshoppers' rasps). The marsh is
+    at 0.2 by day and 1 at night. The meadow sings in the sun and has
+    crickets at night. The ridge has wind_high, a loop that nothing
+    played before.
+  - The camp at night goes from 0.12 to 0.3, a few voices low at the
+    fire. At 0.12 it sounded like the open meadow at night, and the
+    test caught it.
+  - Proof: tests/valley-sound.test.ts. Four real places at the four
+    hours: none is silent, and no two have the same leading beds. The
+    new loops peak under -1 dBFS with a clean seam.
+  - Not done in 5.13b: each call's sign heard from 300 m (the calls of
+    14713fd draw signs but play no sound), the races and kokpar beyond
+    the sounds they already had, people at their work away from the
+    camp, the greetings (people keep text), and a score for the open
+    valley.
