@@ -3915,3 +3915,18 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
   - So the axe keeps V1's two skills, and so do the bow and javelin.
     If the final gate files the four as carrying over, both orders
     come back as written.
+- 2026-12-13 · 6.9a · The sound and score of the signs (6844a6a).
+  - One file for the later acts: src/play/act-sound.ts. The cue
+    table moved there from combat.ts (cueSound); combat plays it.
+  - The act's score plays while one of its chapters is active; the
+    open valley's between chapters (actTheme over scoreTheme).
+  - Chapter jobs are heard through JOB_SOUND, keyed by the event's
+    name before ':'. The test reads each job's events from source, so
+    a new event without a sound fails it.
+  - Chapters 5, 6 and 8 have no job of their own: they are heard
+    through StorySound, the eagle's and the call signs, and combat.
+  - The string of the move up is horses until the camel is made
+    (5.13a); it is heard with camels already.
+  - New cues found silent and given sounds: thrown, winded.
+  - Proof: tests/signs-sound.test.ts (7); listen.mjs on a dev server
+    (not dist): all 183 heard.
