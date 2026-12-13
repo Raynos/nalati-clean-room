@@ -111,10 +111,30 @@ export const MAIN_QUESTS: QuestDef[] = [
       },
       {
         text: 'Put five arrows into the camp butts', objectives: [{ type: 'hit_target', count: 5, text: 'Arrows in the butts' }], marker: 'camp',
-        outro: [{ who: 'hunter', text: 'Not bad. You snatch at the release, but not bad. Now go and find something that moves.' }],
+        setOnDone: ['lesson:reins'],
+        outro: [
+          { who: 'hunter', text: 'Not bad. You snatch at the release, but not bad. Now get up on that horse.' },
+          { who: 'hunter', text: 'Ask him for a canter or the gallop, put up the bow, and let the reins lie. See if he holds his line.' },
+        ],
       },
       {
-        text: 'Bring down three wolves with the bow', objectives: [{ type: 'kill', archetype: 'wolf', weaponClass: 'bow', count: 3, text: 'Wolves shot' }],
+        text: 'At the gallop, put up the bow and let the reins lie: he holds his line', objectives: [{ type: 'reins', text: 'Held his line, reins dropped' }],
+        setOnDone: ['first:reins'],
+        outro: [
+          { who: 'hunter', text: 'He held it. Nothing in his mouth and he held it. That is his first, and yours.' },
+          { who: 'hunter', text: 'The marks are up along the long lane by the cairn. Five hits, at the gallop. On the beat or off it.' },
+          { who: 'hunter', text: 'When all four of his feet leave the ground the world holds still. Loose then: the arrow flies hard and true.' },
+        ],
+      },
+      {
+        text: 'Five hits on the marks along the long lane, at the gallop', objectives: [{ type: 'hit_lane', count: 5, gallop: true, text: 'Marks hit at the gallop' }],
+        marker: 'crossroads',
+        outro: [
+          { who: 'hunter', text: 'Five. Did you feel it, the still moment? Then go and find something that moves.' },
+        ],
+      },
+      {
+        text: 'Bring down three wolves with the bow, from the saddle', objectives: [{ type: 'kill', archetype: 'wolf', weaponClass: 'bow', mounted: true, count: 3, text: 'Wolves shot from the saddle' }],
         marker: 'wolf_meadows',
       },
       {

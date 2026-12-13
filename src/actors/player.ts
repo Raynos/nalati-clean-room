@@ -14,6 +14,7 @@ import { HumanAnimator, type Stance } from './animator.ts';
 import { FIGHT_BODY, playerReaction, react, staggerSecs } from '../game/fight-body.ts';
 import { gaitNumber } from './gait.ts';
 import { BURST, GAITS, type Steed } from './steed.ts';
+import { carriedPast } from '../play/pass.ts';
 import { type Band, FOOT_WATER, RIDE_WATER, SWIM, bandOf, canFightIn, wadeShare } from './swim.ts';
 
 export interface MeleeSwing {
@@ -242,6 +243,15 @@ export class Player {
   private rideYaw = 0;
   /** Seconds the stick has given no line in the saddle, and whether this push to the rim has had its answer. */
   private slackT = 0;
+  /**
+   * The reins dropped (order 4.5; chapter 4's first, V2-PLAN 4): from Erbol's lesson on, with the bow up and the
+   * stick let go he keeps the pace he had and his line, and does not go slack. The game sets it from the save.
+   */
+  reinsFree = false;
+  /** A pass struck nothing (order 4.5a): seconds he is still carried past on his line (play/pass.ts MISS). */
+  passMissT = 0;
+  /** The pace the stick last asked with the bow up, kept while the reins lie. */
+  private keptTilt = 0;
   private rimUsed = false;
   /** seconds the ease has been held with him at a stand (held HOLD_S, the rider gets down: V2-BUILD 7.16) */
   private easeStandT = 0;
@@ -996,10 +1006,15 @@ export class Player {
     const first = this.hand === 'ranged';
     // ---- the line and the gait (V2-PLAN 4, order 2.5): the thumb gives the line; the gait is asked for and he holds it
     // the tilt that asks a pace: the stick's, or with a bow up its forward half (the stick rides the horse itself)
-    const tilt = first ? clamp(input.moveY, 0, 1) : mag;
+    let tilt = first ? clamp(input.moveY, 0, 1) : mag;
     const line = live && (first ? tilt > HOLD.line || Math.abs(input.moveX) > HOLD.line : mag > HOLD.line);
+    // the reins dropped: with the bow up and the stick let go he keeps the pace he had, and his line
+    const dropped = live && first && this.reinsFree && !line;
+    if (first && line) this.keptTilt = tilt;
+    else if (!first) this.keptTilt = 0;
+    if (dropped) tilt = this.keptTilt;
     // a thumb lifted for a moment loses nothing; let go, the reins are slack: he holds no gait
-    if (line) this.slackT = 0;
+    if (line || dropped) this.slackT = 0;
     else if (!live || (this.slackT += dt) > HOLD.slack) steed.slack();
     // the stick's edge (it presses sprint, as V1's does) asks for the gallop once each time the thumb comes to it
     const rim = live && input.held('sprint');
@@ -1025,6 +1040,11 @@ export class Player {
     } else if (mag > 0.05) {
       want = Math.atan2(wx, wz);
       this.rideYaw = want;
+    }
+    // a pass that missed: he is carried on past on his line, and turns slowly till it is spent (play/pass.ts)
+    if (this.passMissT > 0) {
+      this.passMissT -= dt;
+      want = carriedPast(steed.yaw, want, this.passMissT);
     }
     let top = GAITS.canter * steed.speedMul;
     const surge = steed.holding && steed.burstT > 0;

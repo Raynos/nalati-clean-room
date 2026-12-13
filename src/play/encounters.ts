@@ -1185,6 +1185,7 @@ export class Encounters {
     h.gallop = shot.hit.gallop;
     h.headshot = false;
     h.backstab = shot.hit.backstab === true;
+    h.still = shot.hit.still === true;
     p.x = p.px = shot.x;
     p.y = p.py = shot.y;
     p.z = p.pz = shot.z;

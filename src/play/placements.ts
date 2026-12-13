@@ -150,3 +150,17 @@ export const BUTTS: Array<{ x: number; z: number; yaw: number; r: number }> = [
 ].map(([x, z]) => ({ x, z, yaw: face(x, z, SHOOTING_LINE.x, SHOOTING_LINE.z), r: 0.6 }));
 /** Height of the butt centre above the ground. */
 export const BUTT_Y = 1.1;
+
+/**
+ * The long lane on the valley floor (order 4.5, chapter 4's third beat): 150 m of open, level grass from near
+ * the Crossroads Cairn, north-north-east, no tree within 18 m and no water. Marks stand 9 m to its left, every
+ * 14 m over its first 84 m (clear of the camp and the corral's drive beyond), facing the lane, to be shot at the gallop.
+ */
+export const LANE = { x: 10, z: -20, yaw: Math.PI / 8, length: 150 };
+export const LANE_MARKS: Array<{ x: number; z: number; yaw: number; r: number }> = [0, 14, 28, 42, 56, 70, 84].map((s) => {
+  const ux = Math.sin(LANE.yaw);
+  const uz = Math.cos(LANE.yaw);
+  const x = LANE.x + ux * s - uz * 9;
+  const z = LANE.z + uz * s + ux * 9;
+  return { x, z, yaw: face(x, z, x + uz * 9, z - ux * 9), r: 0.8 };
+});

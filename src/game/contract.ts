@@ -160,6 +160,10 @@ export type Objective =
   | { type: 'activity'; activity: string; medal?: Medal; text?: string } // race / kokpar / courier ids
   | { type: 'phase'; phase: TimePhase; text?: string } // wait until dusk etc.
   | { type: 'hit_target'; count: number; text?: string } // archery butts
+  /** marks on the long lane (order 4.5); gallop: only shots loosed at the gallop count */
+  | { type: 'hit_lane'; count: number; gallop?: boolean; text?: string }
+  /** the reins dropped: he holds the gallop and his line with the bow up (order 4.5, bow.ts REINS) */
+  | { type: 'reins'; text?: string }
   | { type: 'flag'; flag: string; text?: string }; // set by presentation scripts (boss phases, dungeon doors)
 
 export interface QuestStep {
@@ -288,6 +292,10 @@ export interface GameEvents {
   'eagle:mark': { tag: string };
   'eagle:strike': Record<string, never>;
   'target:hit': Record<string, never>;
+  /** a mark on the long lane struck (order 4.5): on the still moment, and at the gallop */
+  'lane:hit': { still: boolean; gallop: boolean };
+  /** he held the gallop and his line with the reins dropped (order 4.5) */
+  'reins:held': Record<string, never>;
   'time:phase': { phase: TimePhase };
   'activity:done': { activity: string; score: number; medal: Medal };
   'player:died': Record<string, never>;

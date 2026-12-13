@@ -107,6 +107,8 @@ export class CameraRig {
   fp = 0;
   /** 0 the riding camera .. 1 the view over his shoulder, a ranged weapon in hand in the saddle (eased). */
   shoulder = 0;
+  /** The look thumb's share of its speed: under 1 with the crosshair on a beast, on a phone (play/bow.ts). */
+  aimSlow = 1;
   /** What the game wants: true while a ranged weapon is in hand. */
   wantFirst = false;
   /** 0..1 aim-down zoom. */
@@ -181,8 +183,9 @@ export class CameraRig {
     const portrait = cam.aspect < 1;
 
     // ---- look
-    const lx = input.lookX;
-    const ly = input.lookY;
+    // (an aim a thumb can hold: slowed on a beast, play/bow.ts AIM_HOLD)
+    const lx = input.lookX * this.aimSlow;
+    const ly = input.lookY * this.aimSlow;
     const lay = portrait ? RIDE.tall : RIDE.wide;
     // a look by hand, a weapon raised to aim, a foot on the ground: the picture as it stands is the frame from here on
     if (this.carry > 0 && (lx !== 0 || ly !== 0 || this.wantFirst || !tg.mounted)) {

@@ -191,14 +191,26 @@ function wolfAction(a: Actor, w: AiWorld, b: Board): void {
 let dt0 = 1 / 60;
 
 /** Run beside a galloping rider, matching speed. */
+/**
+ * Where a wolf runs on a horse at speed (order 4.5a; V2-PLAN 4: wolves come from behind for the hocks): off his
+ * quarter, `HOCKS.back` m behind the rider and `HOCKS.side` m out on its own side. A wolf still ahead of the horse
+ * keeps wide of his line (`HOCKS.wide` m out) while it drops back, so it never crosses in front of him.
+ */
+export const HOCKS = { back: 1.9, side: 1.3, wide: 4 };
+
 function wolfAlongside(a: Actor, w: AiWorld, dt: number): void {
   const m = a.mem;
   const p = w.player;
   const sp = Math.max(0.1, p.speed);
-  const px = p.vz / sp;
-  const pz = -p.vx / sp;
-  const tx = p.x + px * 2.4 * m.dir + p.vx * 0.35;
-  const tz = p.z + pz * 2.4 * m.dir + p.vz * 0.35;
+  const fx = p.vx / sp;
+  const fz = p.vz / sp;
+  const px = fz;
+  const pz = -fx;
+  // ahead of his hocks still: keep wide of his line while dropping back to them
+  const ahead = (a.x - p.x) * fx + (a.z - p.z) * fz > -HOCKS.back * 0.5;
+  const out = ahead ? HOCKS.wide : HOCKS.side;
+  const tx = p.x + px * out * m.dir - fx * HOCKS.back;
+  const tz = p.z + pz * out * m.dir - fz * HOCKS.back;
   const dSlot = rel(a, tx, tz);
   steer(a, w, R.yaw, Math.min(a.def.speed * 1.15, p.speed + dSlot * 1.5));
   void dt;
@@ -243,7 +255,11 @@ function wolfCombat(a: Actor, w: AiWorld, b: Board, dt: number): void {
 
   const cad = wolfCadence(a, b, w);
   if (p.mounted && p.speed > 6) {
-    // run alongside and snap at the horse
+    // run alongside and snap at the horse: at the hocks on the side it is already on (HOCKS)
+    if (!m.along) {
+      const sp = Math.max(0.1, p.speed);
+      m.dir = (a.x - p.x) * (p.vz / sp) - (a.z - p.z) * (p.vx / sp) >= 0 ? 1 : -1;
+    }
     m.along = 1;
     wolfAlongside(a, w, dt);
     loco(a, 'run');

@@ -1,0 +1,84 @@
+// The pass (order 4.5a; V2-PLAN 4 "The pass", V2-BUILD 7.11). A fight from the saddle is a pass: you ride a line
+// by an enemy and strike as you go. Speed is the force, the line is the aim, and the moment is yours to pick.
+// Each weapon wants its own pass: the lance a straight gallop head on, the sabre a canter alongside, either
+// side, the axe a slow pass close in, the bow any gait and any direction, the javelin thrown ahead. A miss
+// costs the turning circle: he is carried past on his line. A hard enough blow throws a rider, either one.
+//
+// Pure: no three.js. Combat asks it which side to strike, how hard the pass struck, and whether it threw him.
+
+/** A gallop, m/s (gait.ts GAIT_TABLE[3]): a pass's speed is measured against it. */
+export const GALLOP = 14.8;
+
+export type PassWeapon = 'lance' | 'sabre' | 'axe' | 'bow' | 'javelin';
+
+/**
+ * Each weapon's pass: `base` its force at a stand, `speed` what a full gallop adds, and `line` where along the
+ * horse it wants the enemy (ahead: head on; side: abeam, either side; any).
+ */
+export const PASS: Record<PassWeapon, { base: number; speed: number; line: 'ahead' | 'side' | 'any' }> = {
+  lance: { base: 0.2, speed: 1.05, line: 'ahead' },
+  // (at its own pass, a canter abeam, a sabre's cut lands heavy: fight-body.ts FIGHT_BODY.heavy 0.7)
+  sabre: { base: 0.4, speed: 0.55, line: 'side' },
+  axe: { base: 0.5, speed: 0.28, line: 'side' },
+  bow: { base: 0.35, speed: 0.3, line: 'any' },
+  javelin: { base: 0.4, speed: 0.4, line: 'ahead' },
+};
+
+/** A blow this hard throws a rider from the saddle (his or yours). */
+export const THROW = 0.85;
+/** A pass that strikes nothing at a canter or more: he is carried on his line for `secs`, turning at `turn` of his rate. */
+export const MISS = { speed: 7, secs: 1.3, turn: 0.25 };
+
+/** Where the enemy lies off the horse's heading `yaw`: rad, 0 dead ahead, + to his right, - to his left. */
+export function bearing(yaw: number, dx: number, dz: number): number {
+  // ahead is (sin yaw, cos yaw); his right is (-cos yaw, sin yaw) in this world's turn (yaw grows to the left)
+  const ahead = dx * Math.sin(yaw) + dz * Math.cos(yaw);
+  const right = -dx * Math.cos(yaw) + dz * Math.sin(yaw);
+  return Math.atan2(right, ahead);
+}
+
+/** The side to strike to: +1 his right, -1 his left, 0 ahead (within 35 degrees of the line). */
+export function strikeSide(b: number): -1 | 0 | 1 {
+  if (Math.abs(b) < 0.6) return 0;
+  return b > 0 ? 1 : -1;
+}
+
+/** How well the enemy's bearing `b` fits what the weapon's pass wants, 0..1. */
+export function lineFit(w: PassWeapon, b: number): number {
+  const line = PASS[w].line;
+  if (line === 'any') return 1;
+  if (line === 'ahead') return Math.max(0, Math.cos(b));
+  // a side pass wants the whole flank, from his shoulder to his quarters (the hocks): full from 30 degrees off
+  // the line to 150, less toward dead ahead and dead behind
+  return Math.min(1, Math.abs(Math.sin(b)) / 0.5);
+}
+
+/**
+ * The force of a pass: the weapon's own, rising with the speed (m/s) and with how well the line fits. A pass that
+ * is not the weapon's own still strikes, at 40% of what the speed gives it.
+ */
+export function passForce(w: PassWeapon, speed: number, b: number): number {
+  const P = PASS[w];
+  const v = Math.min(1.15, Math.max(0, Math.abs(speed) / GALLOP));
+  return (P.base + P.speed * v) * (0.4 + 0.6 * lineFit(w, b));
+}
+
+/** Does a blow of this force throw a rider? */
+export const throws = (force: number): boolean => force >= THROW;
+
+/** The weapon's pass for a weapon class in the saddle: the spear at a gallop is the lance. */
+export function passWeapon(cls: string, speed: number): PassWeapon {
+  if (cls === 'spear') return Math.abs(speed) > 0.6 * GALLOP ? 'lance' : 'sabre';
+  if (cls === 'axe' || cls === 'bow' || cls === 'javelin') return cls;
+  return 'sabre';
+}
+
+/**
+ * The turn of a pass that missed: the rein asks `want`, and he is carried on his line `yaw`, turning at MISS.turn
+ * of the rate asked while `missT` (s) lasts. Returns the heading to ask.
+ */
+export function carriedPast(yaw: number, want: number, missT: number): number {
+  if (missT <= 0) return want;
+  const d = Math.atan2(Math.sin(want - yaw), Math.cos(want - yaw));
+  return yaw + d * MISS.turn;
+}

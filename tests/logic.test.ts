@@ -187,6 +187,34 @@ test('happenings time out; bounties fill the board', () => {
   assert.equal(r.logic.abandon('mq_wolves'), false, 'main quests stay');
 });
 
+test('a save made in the bow chapter before its two new steps keeps the step it was on (order 4.5)', () => {
+  const storage = new MemStorage();
+  const a = rig(4, storage);
+  a.logic.reset();
+  enter(a, 'camp');
+  talk(a, 'elder');
+  killGroup(a, 'q_wolves', 6);
+  talk(a, 'elder');
+  breakHorse(a);
+  talk(a, 'hunter');
+  assert.ok(a.logic.hasFlag('steps:mq_bow:4.5'), 'the chapter begun in its new order');
+  for (let i = 0; i < 5; i++) a.bus.emit('target:hit', {});
+  // as the old order had it: past the butts, at the wolves (step 2 then), one wolf down, no flag
+  a.logic.clearFlag('steps:mq_bow:4.5');
+  assert.equal(a.logic.progress('mq_bow')?.step, 2);
+  assert.ok(a.logic.save());
+  a.logic.dispose();
+  const b = rig(5, storage);
+  assert.ok(b.logic.load());
+  assert.equal(b.logic.progress('mq_bow')?.step, 4, 'on at the wolves, past the reins and the lane');
+  assert.ok(b.logic.hasFlag('steps:mq_bow:4.5'));
+  assert.ok(b.logic.hasFlag('first:reins'), 'past the lesson: he holds his line with the reins dropped');
+  assert.ok(b.logic.save());
+  const c = rig(6, storage);
+  assert.ok(c.logic.load());
+  assert.equal(c.logic.progress('mq_bow')?.step, 4, 'moved once, not again');
+});
+
 test('save / load round trip mid-quest', () => {
   const storage = new MemStorage();
   const a = rig(4, storage);
@@ -198,10 +226,18 @@ test('save / load round trip mid-quest', () => {
   breakHorse(a);
   talk(a, 'hunter');
   for (let i = 0; i < 5; i++) a.bus.emit('target:hit', {});
-  kill(a, 'wolf', 1, { weapon: 'bow' });
+  // the reins dropped, then the long lane: a hit off the gallop does not count (order 4.5)
+  a.bus.emit('reins:held', {});
+  a.bus.emit('lane:hit', { still: false, gallop: false });
+  for (let i = 0; i < 4; i++) a.bus.emit('lane:hit', { still: i % 2 === 0, gallop: true });
+  assert.equal(a.logic.progress('mq_bow')?.step, 3);
+  a.bus.emit('lane:hit', { still: false, gallop: true });
+  kill(a, 'wolf', 1, { weapon: 'bow', mounted: false });
+  kill(a, 'wolf', 1, { weapon: 'bow', mounted: true });
   a.logic.setBlob('player.pos', { x: 12, y: 1, z: 40 });
   a.logic.setFlag('test:flag');
-  assert.equal(a.logic.progress('mq_bow')?.step, 2);
+  assert.equal(a.logic.progress('mq_bow')?.step, 4);
+  assert.deepEqual(a.logic.progress('mq_bow')?.counts, [1], 'a wolf shot on foot is not one from the saddle');
   assert.ok(a.logic.save());
   const snapshot = {
     level: a.logic.level, xp: a.logic.xp, tenge: a.logic.tenge, list: a.logic.list().map((e) => `${e.item.id}x${e.count}`),
@@ -220,8 +256,8 @@ test('save / load round trip mid-quest', () => {
   assert.deepEqual(b.logic.getBlob('player.pos'), { x: 12, y: 1, z: 40 });
   assert.ok(b.logic.hasFlag('unlock:bow') && b.logic.hasFlag('test:flag'));
   assert.equal(b.logic.questState('mq_wolves'), 'done');
-  kill(b, 'wolf', 2, { weapon: 'bow' });
-  assert.equal(b.logic.progress('mq_bow')?.step, 3, 'quest continues after load');
+  kill(b, 'wolf', 2, { weapon: 'bow', mounted: true });
+  assert.equal(b.logic.progress('mq_bow')?.step, 5, 'quest continues after load');
   storage.setItem(SAVE_KEY, '{"v":99}');
   assert.equal(b.logic.load(), false, 'a newer version is not loaded');
   b.logic.update(31);
@@ -358,8 +394,10 @@ test('full playthrough: arrival to the Sleeper in Gold', () => {
   assert.ok(L.hasFlag('unlock:bow'));
   assert.equal(L.equipped('ranged')?.id, 'bow_recurve');
   for (let i = 0; i < 5; i++) r.bus.emit('target:hit', {});
+  r.bus.emit('reins:held', {});
+  for (let i = 0; i < 5; i++) r.bus.emit('lane:hit', { still: false, gallop: true });
   enter(r, 'wolf_meadows');
-  killGroup(r, 'wm_pack', 3, { weapon: 'bow' });
+  killGroup(r, 'wm_pack', 3, { weapon: 'bow', mounted: true });
   killGroup(r, 'wm_hunters', 2, { weapon: 'bow' });
   pickup(r, 'lamb', 3);
   for (let i = 0; i < 6 && L.count('wolf_pelt') < 5; i++) kill(r, 'wolf_hunter', 1);

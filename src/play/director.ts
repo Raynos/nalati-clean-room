@@ -29,7 +29,7 @@ import {
   roomName,
 } from './dungeon-plan.ts';
 import {
-  BOARD, BUTTS, BUTT_Y, CAMPFIRE, MARKS, NPC_SPOTS, PICKUPS, PICKUP_QUEST, PICKUP_TEXT, RIBBON_POLE, VISTAS,
+  BOARD, BUTTS, BUTT_Y, CAMPFIRE, LANE_MARKS, MARKS, NPC_SPOTS, PICKUPS, PICKUP_QUEST, PICKUP_TEXT, RIBBON_POLE, VISTAS,
 } from './placements.ts';
 
 const PHASES: TimePhase[] = ['dawn', 'day', 'dusk', 'night'];
@@ -169,6 +169,7 @@ export class Director {
       this.add({ id: p.id, kind: 'pickup', x: p.x, y: ps.y, z: p.z, radius: 1.8, room: null, yaw: 0, foot: true, ref: p.kind });
     }
     for (const b of BUTTS) this.targets.push({ x: b.x, y: this.ground(b.x, b.z) + BUTT_Y, z: b.z, yaw: b.yaw, r: b.r });
+    for (const b of LANE_MARKS) this.targets.push({ x: b.x, y: this.ground(b.x, b.z) + BUTT_Y, z: b.z, yaw: b.yaw, r: b.r, lane: true });
   }
 
   /** Recompute which pickups are taken / offered (called on quest and pickup events; cheap). */
@@ -710,8 +711,11 @@ export class Director {
 
   // ---------------------------------------------------------------- archery
 
-  /** A player arrow came to rest at (x, y, z). True (and 'target:hit') if it is in a butt's face. */
-  arrowHit(x: number, y: number, z: number): boolean {
+  /**
+   * A player arrow came to rest at (x, y, z). True if it is in a butt's face: 'target:hit' for a camp butt,
+   * 'lane:hit' for a mark on the long lane, with whether it was loosed on the still moment and at the gallop.
+   */
+  arrowHit(x: number, y: number, z: number, shot?: { still?: boolean; gallop?: number }): boolean {
     for (let i = 0; i < this.targets.length; i++) {
       const t = this.targets[i];
       const vx = x - t.x;
@@ -721,7 +725,8 @@ export class Director {
       if (Math.abs(along) > 0.4) continue;
       const radial2 = vx * vx + vy * vy + vz * vz - along * along;
       if (radial2 <= t.r * t.r) {
-        this.bus.emit('target:hit', {});
+        if (t.lane) this.bus.emit('lane:hit', { still: shot?.still === true, gallop: (shot?.gallop ?? 0) >= 0.75 });
+        else this.bus.emit('target:hit', {});
         return true;
       }
     }

@@ -11,7 +11,7 @@ import { clamp, lerp } from '../core/math.ts';
 import type { World } from '../world/world.ts';
 import type { Player, MeleeSwing } from '../actors/player.ts';
 import type { AudioEngine, SfxId } from '../audio/audio.ts';
-import type { Bus, TimePhase, WeaponClass } from '../game/contract.ts';
+import type { Bus, HitInfo, TimePhase, WeaponClass } from '../game/contract.ts';
 import type { Logic, LootRoll } from '../game/logic.ts';
 import type { Actor, StrikeSpec } from '../game/ai/types.ts';
 import { Fx } from '../gfx/fx.ts';
@@ -22,12 +22,15 @@ import { Guards } from './guards.ts';
 import { warn, type TwinSink } from './corner-sound.ts';
 import { ShotViews } from './shotviews.ts';
 import { VOICE, hitLayer, hitSound, strikeSound } from './opening-sound.ts';
+import { AIM_HOLD, REINS, Reins, STILL, aimSlow, looseShot, onStill, type Shot } from './bow.ts';
+import { MISS, bearing, passForce, passWeapon, strikeSide } from './pass.ts';
 import { Encounters } from './encounters.ts';
 import { blockedAt, floorAt } from './dungeon-plan.ts';
 import type { ActorHit, EncounterHost, LiveTelegraph, PlayerHit, Projectile } from './encounter-types.ts';
 
 const _a = new THREE.Vector3();
 const _b = new THREE.Vector3();
+const _hold = { x: 0, y: 0, z: 0 };
 /** A skill's shot (see Combat.skillShot). */
 export interface SkillShot {
   /** Damage multiplier on weapon damage. */
@@ -59,6 +62,7 @@ export interface SkillBlow {
 
 const _aim = { x: 0, y: 0, z: 0 };
 
+
 const CUE_SFX: Record<string, SfxId> = {
   howl: 'wolf_howl', wake: 'stone_wake', petrify: 'stone_crumble', slam: 'stone_slam', stomp: 'giant_step', rise: 'wight_moan',
   warcry: 'khan_roar', wail: 'ghost_wail', horn: 'horn_start', fade: 'spirit_release', appear: 'ghost_wail', dissolve: 'spirit_release',
@@ -72,6 +76,8 @@ export class Combat implements EncounterHost {
   readonly shots: ShotViews;
   readonly floaters: Floaters;
   readonly enc: Encounters;
+  private readonly bus: Bus;
+  private readonly logic: Logic;
   /** Seconds of hit-stop requested this frame (the game applies it). */
   hitStop = 0;
   /** Seconds of slow motion left (boss kills). */
@@ -113,6 +119,8 @@ export class Combat implements EncounterHost {
     this.rig = rig;
     this.audio = audio;
     this.input = input;
+    this.bus = bus;
+    this.logic = logic;
     this.fx = new Fx(engine.quality.grassRange > 60 ? engine.quality.fx : 1280);
     engine.scene.add(this.fx.group);
     this.views = new ActorViews(engine, (x, z) => world.ground(x, z));
@@ -180,6 +188,14 @@ export class Combat implements EncounterHost {
     // the stance's guard (order 3.4): Falcon's parry is in hitPlayer; the steps and the set spear here
     this.guards.update(time, p, this.input.hit('block'), this.enc, this.powerMul);
     if (p.mounted && p.alive && p.speed > 9.5) this.trample();
+    this.sinceAloft = p.mounted && p.steed?.stride.aloft ? 0 : this.sinceAloft + dt;
+    this.holdAim();
+    // the reins dropped: at a canter or more, the bow up, the stick let go (order 4.5, bow.ts); from the lesson on
+    // he holds his pace and line so (player.reinsFree)
+    const st = p.steed;
+    p.reinsFree = this.logic.hasFlag('lesson:reins');
+    const free = p.mounted && p.alive && !!st && Math.abs(st.speed) >= REINS.speed && p.hand === 'ranged' && Math.abs(this.input.moveX) < 0.05 && this.input.moveY < 0.15;
+    if (this.reins.update(dt, free, st ? st.yaw : 0)) this.bus.emit('reins:held', {});
     this.views.update(dt);
     this.markFoe();
     this.fairFirst(dt);
@@ -366,10 +382,33 @@ export class Combat implements EncounterHost {
 
   // ---------------------------------------------------------------- the player's blows
 
+  /** The nearest living foe within `range` m of the rider, for the side of a pass (pass.ts), or null. */
+  private passFoe(range: number): { x: number; z: number } | null {
+    const p = this.player;
+    let best: { x: number; z: number } | null = null;
+    let bd = range;
+    for (const a of this.enc.actors) {
+      if (!a.alive || a.hidden || a.room !== p.room) continue;
+      const d = Math.hypot(a.x - p.pos.x, a.z - p.pos.z);
+      if (d < bd) {
+        bd = d;
+        best = a;
+      }
+    }
+    return best;
+  }
+
   private playerMelee(s: MeleeSwing): void {
     const p = this.player;
     const fx = this.fx;
-    const yaw = p.yaw;
+    // the pass (order 4.5a, pass.ts): in the saddle the blow goes to the side the nearest foe is on, and its
+    // force is the speed of the pass and how well the line fits the weapon
+    const pw = s.mounted ? passWeapon(s.cls, p.speed) : null;
+    const foe = pw ? this.passFoe(s.range + 2.5) : null;
+    const b = foe ? bearing(p.yaw, foe.x - p.pos.x, foe.z - p.pos.z) : 0;
+    const side = foe ? strikeSide(b) : 0;
+    const yaw = side === 0 ? p.yaw : p.yaw - side * Math.PI * 0.5 * 0.85;
+    const passF = pw ? passForce(pw, p.speed, b) : 0;
     const fxd = Math.sin(yaw);
     const fzd = Math.cos(yaw);
     const cy = p.pos.y + (s.mounted ? 2.0 : 1.2);
@@ -392,7 +431,7 @@ export class Combat implements EncounterHost {
     if (!s.mounted && surf.tall > 0.3) fx.cuttings(sx, this.world.zone.heightAt(sx, sz) + 0.3, sz, heavy ? 16 : 9, fxd * 4, fzd * 4);
 
     const lance = s.mounted && s.cls === 'spear' && s.gallop > 0.6;
-    const force = clamp(0.32 + (s.power - 1) * 0.7 + s.gallop * 0.45, 0.3, 1);
+    const force = pw ? clamp(passF + (s.power - 1) * 0.4, 0.3, 1) : clamp(0.32 + (s.power - 1) * 0.7 + s.gallop * 0.45, 0.3, 1);
     // the stance's strikes (order 3.4): their reach, arc and count, heavy on its own kind and light on the rest
     const st = s.cls === p.meleeClass ? this.guards.active(p) : null;
     const k = st ? st.strike : null;
@@ -401,6 +440,8 @@ export class Combat implements EncounterHost {
       hit: { weaponClass: s.cls, power: s.power * this.powerMul, mounted: s.mounted, gallop: s.gallop }, force,
       max: k ? k.max : undefined, push: k ? k.push : undefined, stance: st,
     });
+    // a pass that strikes nothing at a canter or more costs the turn: he is carried on past (pass.ts MISS)
+    if (hits.length === 0 && pw && Math.abs(p.speed) >= MISS.speed) p.passMissT = MISS.secs;
     if (hits.length === 0) return;
     let stop = 0.05 + (s.power - 1) * 0.05;
     let killed = false;
@@ -421,13 +462,49 @@ export class Combat implements EncounterHost {
     this.engine.fx.punch = Math.max(this.engine.fx.punch, 0.35 + force * 0.5);
   }
 
+  private readonly reins = new Reins();
+  /** The beast the crosshair is held on (an aim a thumb can hold), and its bearing last frame. */
+  private held: unknown = null;
+  private heldBearing = 0;
+
+  /** On a phone, a raised bow or javelin: the look thumb slows on a beast, and the lens keeps a running one. */
+  private holdAim(): void {
+    const rig = this.rig;
+    rig.aimSlow = 1;
+    const aiming = this.input.touch && this.player.hand === 'ranged' && (rig.fp > 0.5 || rig.shoulder > 0.5) && this.player.alive;
+    const cam = this.engine.camera.position;
+    const dir = aiming ? rig.aimDir(_a) : null;
+    const t = dir ? this.enc.aimTarget(cam.x, cam.y, cam.z, dir.x, dir.y, dir.z, 95, AIM_HOLD.cone, _hold) : null;
+    if (!dir || !t) {
+      this.held = null;
+      return;
+    }
+    const dx = _hold.x - cam.x;
+    const dy = _hold.y - cam.y;
+    const dz = _hold.z - cam.z;
+    const d = Math.hypot(dx, dy, dz) || 1;
+    rig.aimSlow = aimSlow(Math.acos(clamp((dx * dir.x + dy * dir.y + dz * dir.z) / d, -1, 1)));
+    // the camera's yaw looks down -z at 0 (yaw = atan2(-dx, -dz))
+    const bearing = Math.atan2(-dx, -dz);
+    if (this.held === t && this.input.lookX === 0) {
+      const turn = Math.atan2(Math.sin(bearing - this.heldBearing), Math.cos(bearing - this.heldBearing));
+      if (Math.abs(turn) < 0.2) rig.yaw += turn * AIM_HOLD.follow;
+    }
+    this.held = t;
+    this.heldBearing = bearing;
+  }
+  /** Seconds since his horse last had no foot down (the still moment's window, bow.ts). */
+  private sinceAloft = 99;
+  private readonly shot: Shot = { dx: 0, dy: 0, dz: 1, speed: 0, gravity: 0, power: 1, force: 0 };
+
   private playerShoot(cls: WeaponClass, power: number, o: SkillShot | null = null): void {
     const p = this.player;
     const cam = this.engine.camera;
     const dir = this.rig.aimDir(_a);
     const bow = cls === 'bow';
-    const speed = o?.speed ?? (bow ? lerp(42, 80, power) : 36);
-    const gravity = bow ? 7 : 11;
+    // on the still moment: at the gallop with no hoof down, the shot is at its best (order 4.5, bow.ts)
+    const st = p.steed;
+    const still = bow && p.mounted && !!st && onStill(st.stride.number, st.stride.aloft, this.sinceAloft);
     const over = this.rig.shoulder > 0.5;
     let ox = cam.position.x + dir.x * 0.55;
     let oy = cam.position.y + dir.y * 0.55 - 0.06;
@@ -435,27 +512,28 @@ export class Combat implements EncounterHost {
     // a thumb is not a mouse: bend the shot toward what the crosshair is all but on
     const cone = (this.input.touch ? 0.075 : 0.032) * (bow ? 1 : 1.3);
     const target = this.enc.aimTarget(ox, oy, oz, dir.x, dir.y, dir.z, bow ? 95 : 45, cone, _aim);
-    let tx: number;
-    let ty: number;
-    let tz: number;
+    // the mark: what the crosshair is on, and how it moves; or the point forty metres out (over his shoulder the
+    // lens stands off to one side of him, so the shot is zeroed on what the mark is on when that is nearer)
+    let ax: number;
+    let ay: number;
+    let az: number;
+    let avx = 0;
+    let avz = 0;
     if (target) {
-      const d = Math.hypot(_aim.x - ox, _aim.y - oy, _aim.z - oz);
-      const t = d / speed;
-      tx = _aim.x + target.vx * t * 0.85;
-      tz = _aim.z + target.vz * t * 0.85;
-      ty = _aim.y + 0.5 * gravity * t * t;
+      ax = _aim.x;
+      ay = _aim.y;
+      az = _aim.z;
+      avx = target.vx;
+      avz = target.vz;
     } else {
-      // zeroed at forty metres; over his shoulder the lens stands off to one side of him, so the shot is zeroed
-      // on what the mark is on when that is nearer
       let d = 40;
       if (over) {
         const h = this.physics.raycast(ox, oy, oz, dir.x, dir.y, dir.z, d, GROUP.TERRAIN | GROUP.STATIC | GROUP.DUNGEON | GROUP.TRUNK);
         if (h) d = Math.max(3, h.dist);
       }
-      const t = d / speed;
-      tx = ox + dir.x * d;
-      ty = oy + dir.y * d + 0.5 * gravity * t * t;
-      tz = oz + dir.z * d;
+      ax = ox + dir.x * d;
+      ay = oy + dir.y * d;
+      az = oz + dir.z * d;
     }
     if (over) {
       // the lens is over his shoulder, outside him: the shot leaves from his own eye for what the mark is on
@@ -464,7 +542,11 @@ export class Combat implements EncounterHost {
       oy = eye.y + dir.y * 0.6 - 0.06;
       oz = eye.z + dir.z * 0.6;
     }
-    _b.set(tx - ox, ty - oy, tz - oz).normalize();
+    // the shot's way to the mark at its own speed (bow.ts): on the still moment or off it, it comes down on the mark
+    const sh = looseShot({ cls: bow ? 'bow' : 'javelin', draw: power, still, ox, oy, oz, ax, ay, az, avx, avz, speed: o?.speed }, this.shot);
+    // the game says when a shot was on the still moment (order 4.5)
+    if (still) this.floaters.number('Still moment', p.pos.x, p.pos.y + 2.6, p.pos.z, 'crit');
+    _b.set(sh.dx, sh.dy, sh.dz);
     if (o?.yaw) {
       // fan the shot out sideways
       const c = Math.cos(o.yaw);
@@ -473,10 +555,11 @@ export class Combat implements EncounterHost {
       _b.z = _b.z * c - _b.x * sn;
       _b.x = bx;
     }
+    const k = still ? STILL.power : 1;
     this.enc.fire({
-      kind: bow ? 'arrow' : 'javelin', x: ox, y: oy, z: oz, dx: _b.x, dy: _b.y, dz: _b.z, speed, gravity,
-      hit: { weaponClass: cls, power: (o?.power ?? (bow ? lerp(0.45, 1.25, power) * (power > 0.97 ? 1.12 : 1) : 1.7)) * this.powerMul, mounted: p.mounted, gallop: p.mounted ? clamp(p.speed / 14.8, 0, 1) : 0 },
-      force: o?.force ?? (bow ? 0.25 + power * 0.4 : 0.8),
+      kind: bow ? 'arrow' : 'javelin', x: ox, y: oy, z: oz, dx: _b.x, dy: _b.y, dz: _b.z, speed: sh.speed, gravity: sh.gravity,
+      hit: { weaponClass: cls, power: (o?.power ? o.power * k : sh.power) * this.powerMul, mounted: p.mounted, gallop: p.mounted ? clamp(p.speed / 14.8, 0, 1) : 0, still },
+      force: o?.force ? o.force * (still ? STILL.force : 1) : sh.force,
       radius: o?.blast ?? 0,
       pierce: o?.pierce ?? 0,
     });
@@ -816,7 +899,7 @@ export class Combat implements EncounterHost {
   }
 
   /** A player's shot stuck in something solid. True if the host made its own noise about it. */
-  onShotRest: ((x: number, y: number, z: number) => boolean) | null = null;
+  onShotRest: ((x: number, y: number, z: number, hit: HitInfo) => boolean) | null = null;
 
   onImpact(p: Projectile, what: 'ground' | 'static' | 'actor' | 'player' | 'expired', actor: Actor | null): void {
     void actor;
@@ -844,7 +927,7 @@ export class Combat implements EncounterHost {
       else if (s.tall > 0.3 || s.road + s.rock + s.gravel + s.snow < 0.4) this.fx.cuttings(p.x, p.y, p.z, 4);
       else this.fx.dust(p.x, p.y, p.z, 0.5);
     } else if (what === 'static') {
-      if (p.owner === null && this.onShotRest?.(p.x, p.y, p.z)) return;
+      if (p.owner === null && this.onShotRest?.(p.x, p.y, p.z, p.hit)) return;
       this.audio.play('arrow_hit_wood', at);
       this.fx.dust(p.x, p.y, p.z, 0.3, 0.5, 0.4, 0.3, 0.1);
     }

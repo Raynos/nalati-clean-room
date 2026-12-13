@@ -477,7 +477,15 @@ test('camp fire rest, the bounty board, the bard, archery butts, vistas', () => 
   assert.equal(r.dir.prompt, null);
   r.dir.closeBoard();
   // butts
-  assert.equal(r.dir.targets.length, 3);
+  assert.equal(r.dir.targets.filter((t) => !t.lane).length, 3);
+  // the long lane's marks (order 4.5): a hit is the lane's, not the butts'
+  const lane = r.dir.targets.filter((t) => t.lane);
+  assert.equal(lane.length, 7);
+  let laneHit: { still: boolean; gallop: boolean } | null = null;
+  const off = r.bus.on('lane:hit', (e) => (laneHit = e));
+  assert.ok(r.dir.arrowHit(lane[2].x, lane[2].y + 0.3, lane[2].z, { still: true, gallop: 0.9 }));
+  assert.deepEqual(laneHit, { still: true, gallop: true });
+  off();
   const t = r.dir.targets[0];
   assert.ok(r.dir.arrowHit(t.x + Math.sin(t.yaw) * 0.1, t.y + 0.2, t.z + Math.cos(t.yaw) * 0.1));
   assert.ok(!r.dir.arrowHit(t.x, t.y + 1.5, t.z), 'over the top');

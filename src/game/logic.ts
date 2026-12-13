@@ -321,6 +321,12 @@ const SAVE_IDS: SaveIds = {
 
 const need = (o: Objective): number => ('count' in o ? o.count : 1);
 
+/** Steps put into a chapter after saves were made in it: where, how many, and the flag of its new order. */
+const STEPS_ADDED: Record<string, { at: number; n: number; flag: string; past: string[] }> = {
+  // the reins and the long lane, before the wolves (order 4.5); a save past them has his first
+  mq_bow: { at: 2, n: 2, flag: 'steps:mq_bow:4.5', past: ['lesson:reins', 'first:reins'] },
+};
+
 function freshState(): SaveState {
   return {
     level: 1, xp: 0, tenge: 15,
@@ -699,6 +705,7 @@ export function createLogic(bus: Bus, world: WorldQuery, storage?: StorageLike, 
   function accept(id: string, silent = false): boolean {
     const q = QUESTS[id];
     if (!q || questState(id) !== 'available') return false;
+    if (STEPS_ADDED[id]) setFlag(STEPS_ADDED[id].flag);
     const p: QuestProgress = { id, step: 0, counts: [], done: false };
     S.quests[id] = p;
     if (!silent) {
@@ -774,6 +781,8 @@ export function createLogic(bus: Bus, world: WorldQuery, storage?: StorageLike, 
       }
       case 'phase': return `Wait for ${o.phase}`;
       case 'hit_target': return 'Targets hit';
+      case 'hit_lane': return 'Marks hit at the gallop';
+      case 'reins': return 'He holds his line, reins dropped';
       case 'flag': return o.flag;
     }
   }
@@ -1121,6 +1130,7 @@ export function createLogic(bus: Bus, world: WorldQuery, storage?: StorageLike, 
    * its bow. A save that is in order is not touched.
    */
   function carryChain(): void {
+    carrySteps();
     const out = activeList().filter((p) => QUESTS[p.id].kind === 'main' && !reqsMet(QUESTS[p.id]));
     if (!out.length) return;
     for (const p of out) delete S.quests[p.id];
@@ -1129,6 +1139,24 @@ export function createLogic(bus: Bus, world: WorldQuery, storage?: StorageLike, 
     if (first && reqsMet(QUESTS[first]) && !S.quests[first]) accept(first, true);
     if (S.tracked && !isActive(S.tracked)) S.tracked = null;
     retrack();
+  }
+
+  /**
+   * Steps put into a chapter after saves were made in it (order 4.5 put two into the bow chapter): a save
+   * in that chapter past where they went in moves on by as many, so it keeps the step it was on, with that
+   * step's count begun again. A save that accepted the chapter since carries the flag and is not moved.
+   */
+  function carrySteps(): void {
+    for (const [id, add] of Object.entries(STEPS_ADDED)) {
+      const p = S.quests[id];
+      if (p && !p.done && !flags.has(add.flag) && p.step >= add.at) {
+        p.step = Math.min(p.step + add.n, QUESTS[id].steps.length - 1);
+        p.counts = [];
+        for (const f of add.past) setFlag(f);
+      }
+      if (S.completions[id] && !flags.has(add.flag)) for (const f of add.past) setFlag(f);
+      if (p || S.completions[id]) setFlag(add.flag);
+    }
   }
 
   function reset(): void {
@@ -1197,6 +1225,8 @@ export function createLogic(bus: Bus, world: WorldQuery, storage?: StorageLike, 
   offs.push(bus.on('eagle:mark', (ev) => progressWhere((o) => o.type === 'eagle_mark' && o.tag === ev.tag)));
   offs.push(bus.on('eagle:strike', () => progressWhere((o) => o.type === 'eagle_strike')));
   offs.push(bus.on('target:hit', () => progressWhere((o) => o.type === 'hit_target')));
+  offs.push(bus.on('lane:hit', (ev) => progressWhere((o) => o.type === 'hit_lane' && (!o.gallop || ev.gallop))));
+  offs.push(bus.on('reins:held', () => progressWhere((o) => o.type === 'reins')));
   offs.push(bus.on('time:phase', (ev) => progressWhere((o) => o.type === 'phase' && PHASE_OK[o.phase].includes(ev.phase))));
   offs.push(bus.on('flag:set', (ev) => {
     if (!flags.has(ev.flag)) {

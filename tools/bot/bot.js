@@ -12,7 +12,7 @@
 // logic.debugStep() so one run surveys the whole chain.
 
 import { POIS } from '/src/world/layout.ts';
-import { NPC_SPOTS, BUTTS, BUTT_Y, SHOOTING_LINE, CAMPFIRE } from '/src/play/placements.ts';
+import { NPC_SPOTS, BUTTS, BUTT_Y, SHOOTING_LINE, CAMPFIRE, LANE, LANE_MARKS } from '/src/play/placements.ts';
 import { CHASM, GOLD_DOOR, BARROW_DOOR } from '/src/play/dungeon-plan.ts';
 import { gearScore } from '/src/game/progression.ts';
 import { WAKING_STONES } from '/src/play/skylife.ts';
@@ -744,7 +744,18 @@ function* swapTo(hand) {
   for (let k = 0; k < 120; k++) {
     const h = g.player.hand;
     if (hand === 'ranged' ? h === 'ranged' : h !== 'ranged') return;
-    if (k % 20 === 0 && !g.player.act) C.tap.add('swap');
+    // two weapons or more: the swap held opens the weapon wheel (8bd5c18), and the bot takes its slice, as a
+    // thumb on it would: the bow for the ranged hand, the melee weapon in the slot for the other
+    if (g.wheelT >= 0 && g.wheelList?.length) {
+      const want = hand === 'ranged' ? 'ranged' : 'melee';
+      const cur = g.logic.equipped(want)?.id;
+      let i = g.wheelList.findIndex((w) => w.slot === want && (want === 'ranged' ? w.id === 'bow_recurve' || g.logic.data.items[w.id]?.weaponClass === 'bow' : w.id === cur));
+      if (i < 0) i = g.wheelList.findIndex((w) => w.slot === want);
+      if (i >= 0) g.hud.onWheel?.(i);
+      yield;
+      continue;
+    }
+    if (!g.player.act) C.hold.add('swap');
     yield;
   }
 }
@@ -1480,6 +1491,80 @@ function* hunt(o, where, opt = {}) {
   }
 }
 
+/** Ride up to the long lane's south end and line him up along it (order 4.5). */
+function* lineUpOnLane(back = 25) {
+  const ux = Math.sin(LANE.yaw);
+  const uz = Math.cos(LANE.yaw);
+  yield* travelTo(LANE.x - ux * back, LANE.z - uz * back, { tol: 5, mount: 'yes' });
+  yield* travelTo(LANE.x - ux * (back - 18), LANE.z - uz * (back - 18), { tol: 4, mount: 'yes' });
+}
+
+/** Erbol's reins (order 4.5, mq_bow:2): at a canter on the lane, the bow up, let the stick go and let him hold his line. */
+function* reinsLesson() {
+  const key = keyNow();
+  B.doing = 'the reins dropped';
+  for (let tries = 0; tries < 6 && keyNow() === key; tries++) {
+    yield* lineUpOnLane();
+    yield* swapTo('ranged');
+    for (let k = 0; k < 100 && keyNow() === key; k++) {
+      C.my = 1;
+      yield;
+    }
+    const v0 = Math.abs(g.steed.speed);
+    let k = 0;
+    for (; k < 60 * 8 && keyNow() === key; k++) yield;
+    log(`reins dropped: at ${v0.toFixed(1)} m/s, then ${Math.abs(g.steed.speed).toFixed(1)} m/s after ${(k / 60).toFixed(1)} s${keyNow() === key ? ', not yet' : ': he held his line'}`);
+    yield* swapTo('melee');
+  }
+}
+
+/** The long lane (order 4.5, mq_bow:3): gallop it with the bow up and shoot each mark as it comes abeam. */
+function* laneShots() {
+  const key = keyNow();
+  B.doing = 'the long lane at the gallop';
+  const ux = Math.sin(LANE.yaw);
+  const uz = Math.cos(LANE.yaw);
+  const along = (x, z) => (x - LANE.x) * ux + (z - LANE.z) * uz;
+  let shots = 0;
+  let still = 0;
+  const hits0 = g.logic.progress('mq_bow')?.counts[0] ?? 0;
+  for (let run = 0; run < 8 && keyNow() === key; run++) {
+    yield* lineUpOnLane(40);
+    yield* swapTo('ranged');
+    const fl0 = shots;
+    for (let k = 0; k < 60 * 20 && keyNow() === key; k++) {
+      const p = g.player.pos;
+      const s0 = along(p.x, p.z);
+      if (s0 > 100) break;
+      C.my = 1;
+      C.hold.add('sprint');
+      // the next mark not yet passed, 8 to 40 m on
+      const m = LANE_MARKS.find((b) => along(b.x, b.z) - s0 > 6 && along(b.x, b.z) - s0 < 40);
+      if (!m) {
+        drawT = 0;
+        yield;
+        continue;
+      }
+      const cam = g.engine.camera.position;
+      const ty = g.world.ground(m.x, m.z) + BUTT_Y;
+      C.yaw = yawTo(m.x - cam.x, m.z - cam.z);
+      C.pitch = Math.atan2(ty - cam.y, hyp(m.x - cam.x, m.z - cam.z));
+      if (g.player.draw < 0.97 && drawT < 1.3) {
+        C.hold.add('fire');
+        drawT += DT;
+      } else {
+        drawT = 0;
+        shots++;
+        if (g.steed.stride.aloft) still++;
+      }
+      yield;
+    }
+    const now = g.logic.progress('mq_bow')?.counts[0] ?? hits0;
+    log(`the lane, run ${run + 1}: ${shots - fl0} arrows at ${Math.abs(g.steed.speed).toFixed(1)} m/s, ${now - hits0} marks hit in all (${still} loosed with no hoof down)`);
+    yield* swapTo('melee');
+  }
+}
+
 function* archery() {
   const key = keyNow();
   B.doing = 'archery at the butts';
@@ -1969,7 +2054,9 @@ function planFor(key) {
     })();
     case 'mq_wolves:0': return hunt(first, [{ x: -62, z: 84, r: 10 }]);
     case 'mq_bow:1': return archery();
-    case 'mq_bow:2': return hunt(first, [{ x: -70, z: 74, r: 12 }, { x: -120, z: 70, r: 18 }, { x: -150, z: 100, r: 14 }], { bow: true });
+    case 'mq_bow:2': return reinsLesson();
+    case 'mq_bow:3': return laneShots();
+    case 'mq_bow:4': return hunt(first, [{ x: -70, z: 74, r: 12 }, { x: -120, z: 70, r: 18 }, { x: -150, z: 100, r: 14 }], { bow: true });
     case 'mq_horse:0': return (function* () {
       yield* travelTo(poi('sky_rim').x, poi('sky_rim').z, { tol: 4, mount: 'no' });
     })();

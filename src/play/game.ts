@@ -624,8 +624,8 @@ export class Game {
     this.herons = new Herons(engine, this.world.zone);
     this.herons.onFlush = (x, y, z) => audio.play('cloth', { x, y, z, vol: 0.8 });
     engine.scene.add(this.herons.group);
-    this.combat.onShotRest = (x, y, z) => {
-      if (!this.director.arrowHit(x, y, z)) return false;
+    this.combat.onShotRest = (x, y, z, hit) => {
+      if (!this.director.arrowHit(x, y, z, hit)) return false;
       audio.play('arrow_hit_wood', { x, y, z, vol: 1 });
       audio.play('quest_tick', { vol: 0.7 });
       this.worldViews.strawBurst(x, y, z);

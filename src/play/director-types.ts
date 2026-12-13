@@ -102,6 +102,8 @@ export interface Target {
   yaw: number;
   /** Face radius, metres. */
   r: number;
+  /** A mark on the long lane, shot at the gallop (order 4.5), not a camp butt. */
+  lane?: boolean;
 }
 
 /** A world pickup and its live state (stable objects; flags refreshed on quest/pickup events). */

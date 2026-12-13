@@ -5,7 +5,7 @@
 import { FLORA, GROUP, type Physics } from '../core/physics.ts';
 import { HALF, type Zone } from '../world/layout.ts';
 import type { PropCollider } from '../world/props.ts';
-import { BUTTS, BUTT_Y } from './placements.ts';
+import { BUTTS, BUTT_Y, LANE_MARKS } from './placements.ts';
 
 export interface SolidSource {
   zone: Zone;
@@ -31,7 +31,7 @@ export function addSolids(physics: Physics, src: SolidSource): void {
     else if (c.verts && c.tris) physics.addStaticTrimesh(c.verts, c.tris);
   }
   // the archery butts (Director.targets puts them at the same place; WorldViews draws them)
-  for (const b of BUTTS) physics.addStaticBox(b.x, src.ground(b.x, b.z) + BUTT_Y, b.z, 0.62, 0.62, 0.16, b.yaw, GROUP.STATIC);
+  for (const b of [...BUTTS, ...LANE_MARKS]) physics.addStaticBox(b.x, src.ground(b.x, b.z) + BUTT_Y, b.z, 0.62, 0.62, 0.16, b.yaw, GROUP.STATIC);
   // the zone ends where the map does: four unseen walls a stride past the edge (the lens passes through them)
   for (const s of [-1, 1]) {
     physics.addStaticBox(s * (HALF + 11.5), 0, 0, 10, 600, HALF + 40, 0, GROUP.EDGE);

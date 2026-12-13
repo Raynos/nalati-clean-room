@@ -82,6 +82,8 @@ export interface Projectile {
   stuckT: number;
   /** Stuck in this actor (moves with it), if any. */
   stuckIn: Actor | null;
+  /** A player's shot's damage inputs (its draw, its gallop, the still moment). */
+  readonly hit: HitInfo;
 }
 
 export interface PlayerShot {
