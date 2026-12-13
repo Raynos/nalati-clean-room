@@ -17,7 +17,7 @@
 // Until chapter 12 is built (order 7.7) the move is begun only by a door fixture (tools/fixtures: move-down) through
 // Game.startJob('move').
 
-import { type SiteId, setSite } from '../game/site.ts';
+import { type SiteId, currentSite, setSite } from '../game/site.ts';
 import { MoveDown, MOVE, MARES, roadCamp, type MoveSave, type MoveWorld, type Via } from '../game/move.ts';
 import type { HorseMember, PersonMember } from './cast.ts';
 
@@ -52,7 +52,7 @@ export interface MoveGame {
     horse(at: { x: number; z: number; yaw?: number }, coat?: undefined, tacked?: boolean): Promise<HorseMember>;
     person(name: string, at: { x: number; z: number; yaw?: number }, o?: { on?: HorseMember | null }): Promise<PersonMember>;
   };
-  logic: { getBlob<T>(key: string): T | undefined; setBlob(key: string, value: unknown): void; keep(key: string, value: string, days: number): void };
+  logic: { getBlob<T>(key: string): T | undefined; setBlob(key: string, value: unknown): void; keep(key: string, value: string, days: number): void; kept(key: string): string | undefined; hasFlag(flag: string): boolean };
   director: { setSite(site: SiteId): void };
   hud: { banner(kind: string, text: string, sub?: string, big?: boolean): void };
   audio: { play(id: 'thunder_near' | 'thunder_far', o?: { x?: number; y?: number; z?: number; vol?: number }): void };
@@ -64,6 +64,8 @@ export interface StagedMove {
   update(dt: number): void;
   /** the player on foot beside the lead beast, his horse beside him (a resume), or at the high camp (a start) */
   place(): void;
+  /** the camp stays (camp:stays): its loads are off and it is pitched at the road camp */
+  readonly stays: boolean;
   dispose(): void;
 }
 
@@ -106,8 +108,10 @@ export async function startMoveJob(game: MoveGame, o: { seed?: number; via?: Via
     };
   }
   // the loads, each on a horse in its tack (the camel's stand-in)
+  const packs: HorseMember[] = [];
   for (const l of job.loads) {
     const m = await cast.horse({ x: l.x, z: l.z, yaw: l.yaw }, undefined, true);
+    packs.push(m);
     let px = l.x, pz = l.z;
     m.mind = (b, dt) => {
       const sp = dt > 0 ? Math.hypot(l.x - px, l.z - pz) / dt : 0;
@@ -167,13 +171,16 @@ export async function startMoveJob(game: MoveGame, o: { seed?: number; via?: Via
   const keep = (): void => logic.setBlob('move', job.save());
   // the blob at once: the storm comes in with the move (the weather reads it)
   keep();
-  let keepT = 0, seen = job.events.length, phase = job.phase;
+  let keepT = 0, seen = job.events.length, phase = job.phase, unloaded = false;
   const rin = { x: 0, z: 0, vx: 0, vz: 0, mounted: false };
   const nameOf = (id: string): string => job.herd.find((h) => h.id === id)?.name ?? id;
 
   return {
     job,
     place,
+    get stays() {
+      return unloaded;
+    },
     update(dt) {
       rin.x = player.pos.x;
       rin.z = player.pos.z;
@@ -198,6 +205,17 @@ export async function startMoveJob(game: MoveGame, o: { seed?: number; via?: Via
           setSite(game.logic, 'road');
           game.director.setSite('road');
           game.hud.banner('The road camp', `${s.mares.length} mares brought down`, s.mares.filter((n) => names.has(n)).join(', '), true);
+        }
+      }
+      // the camp stays (order 8.4: the flag camp:stays, set when the Khan falls): the loads come off their beasts and
+      // the camp is pitched where it stands, at the road camp. A placeholder: the pack beasts stand bare where they
+      // were roped (the loads off and the yurts going up are the Fable lane's, notes-for-fable.md)
+      if (!unloaded && job.phase === 'done' && logic.hasFlag('camp:stays')) {
+        unloaded = true;
+        for (const m of packs) m.body.setTack(false);
+        if (currentSite(logic) !== 'road') {
+          setSite(logic, 'road');
+          game.director.setSite('road');
         }
       }
       keepT += dt;

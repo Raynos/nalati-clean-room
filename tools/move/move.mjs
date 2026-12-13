@@ -66,7 +66,7 @@ async function reloaded(page, base, fx) {
     if (ok) break;
     await sleep(500);
   }
-  return page.P.eval(`(() => {
+  const back = await page.P.eval(`(() => {
     const G = window.__game, J = G.move && G.move.job;
     if (!J) return null;
     const raw = JSON.parse(localStorage.getItem('nalati.save.v2') || 'null');
@@ -79,6 +79,15 @@ async function reloaded(page, base, fx) {
       blobPhase: blob ? blob.phase : null,
     };
   })()`);
+  if (!back) return back;
+  // the camp stays (order 8.4's flag, set when the Khan falls): the loads come off and the camp is pitched there
+  back.stays = await page.P.eval(`(async () => {
+    const G = window.__game;
+    G.logic.setFlag('camp:stays');
+    await new Promise((r) => setTimeout(r, 1500));
+    return { off: G.move.stays, site: G.logic.kept('site') };
+  })()`, 20000).catch((e) => ({ error: String(e) }));
+  return back;
 }
 
 function judge(via, r, back, errors) {
@@ -91,12 +100,14 @@ function judge(via, r, back, errors) {
     for (const h of back.herd) if ((h.state === 'arrived') !== r.arrived.includes(h.id)) backOk = false;
   }
   const named = !!back && Array.isArray(back.mares) && back.mares.length > 0 && back.mares.length === r.mares.length && back.mares.every((n) => r.mares.includes(n));
-  const ok = r.phase === 'done' && loadsOk && skipped && backOk && named && !errors.length;
+  const stays = !!back && back.stays && back.stays.off === true && back.stays.site === 'road';
+  const ok = r.phase === 'done' && loadsOk && skipped && backOk && named && stays && !errors.length;
   return {
     ok,
     text: `${ok ? 'pass' : 'FAIL'} ${via}, seed ${seed}: ${r.phase} at ${r.secs.toFixed(0)} s; loads ${r.dry} dry, ${r.wet} wet, ${r.lost} lost${r.loadLost.length ? ' (' + r.loadLost.join(', ') + ')' : ''}; `
       + `${r.arrived.length} of 12 of the herd arrived, lost ${r.lostAnimals.map((l) => l.id + ' (' + l.why + ')').join(', ') || 'none'}; ${r.strokes} strokes of thunder; `
       + `after the reload the road camp ${backOk ? 'holds what the move kept and nothing it lost' : 'DIFFERS: ' + JSON.stringify(back)}; the save names ${named ? back.mares.join(', ') : 'NO mares'}; `
+      + `${stays ? 'with camp:stays the loads come off and the camp is pitched at the road camp' : 'camp:stays NOT taken: ' + JSON.stringify(back && back.stays)}; `
       + (errors.length ? 'page error: ' + errors[0] : 'no page error'),
   };
 }
