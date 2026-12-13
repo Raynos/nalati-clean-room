@@ -1,7 +1,7 @@
 # Zone board: trees-pass1
 
-Build 90b4051, shot 2026-12-13 by `node tools/look/zone-board.mjs trees-pass1`.
-15 fixed cameras (docs/look/cameras/zone.json) at noon (1300) and in
+Build 9c3d935, shot 2026-12-13 by `node tools/look/zone-board.mjs trees-pass1`.
+16 fixed cameras (docs/look/cameras/zone.json) at noon (1300) and in
 the evening (1830): on a desktop (the high level, 2560 x 1440) and on
 a phone (the phone tier, 402 x 874 at 2). Clear weather; the rider and the
 HUD are hidden. A camera with a beast in it has that beast placed for it.
@@ -35,6 +35,7 @@ A desktop sheet is 4 across and 4 down, a phone sheet 6 across and
 | 13 | 13-wolf           | The Wolf Meadows' road     | a wolf at 6 m          |
 | 14 | 14-boar           | Heron Marsh's south bank   | a boar at 6 m          |
 | 15 | 15-leopard        | The Leopard Crags' shelf,  | a leopard at 6 m       |
+| 16 | 16-flock          | The camp's fold            | the camp's flock at 11 |
 
 In a pairs sheet the left of each pair is `horses-pass2` and the right is
 this board.
