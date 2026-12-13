@@ -52,6 +52,10 @@ LEVELS = [('near', 1600), ('mid', 360), ('far', 72)]
 CLIFFS = [('cliff-a', 51, 0.05), ('cliff-b', 67, -0.07), ('cliff-c', 83, 0.0)]
 # (lite: the phone's far wall)
 CLIFF_LEVELS = [('near', 5000), ('mid', 900), ('far', 140), ('lite', 56)]
+# how far each level of a wall gathers the full build's normals (metres): wider as the level is coarser
+CLIFF_BLUR = {'near': 0.22, 'mid': 0.4, 'far': 0.8, 'lite': 2.4}
+# how much each level's relief is smoothed before it is decimated (iterations)
+CLIFF_CALM = {'near': 0, 'mid': 3, 'far': 16, 'lite': 30}
 SCREES = [('scree-a', 91, 2.0, 2.0), ('scree-b', 97, 1.5, 2.6)]
 
 
@@ -154,13 +158,33 @@ def build(name, seed, half, sq, bed, dip):
     return ob, colours
 
 
-def level(src, colours, tris):
+def level(src, colours, tris, blur=0.0, calm=0):
     ob = src.copy()
     ob.data = src.data.copy()
     ob.name = src.name + '_' + str(tris)
     bpy.context.collection.objects.link(ob)
     # (in triangles: a remeshed source is quads)
     have = sum(len(p.vertices) - 2 for p in ob.data.polygons) * 1.0
+    if calm:
+        # a coarse level of a wall: brought down to 1,500 triangles, its relief smoothed over metres, and only then
+        # decimated, so it is a gently bowed face and not a field of spikes whose own shadows fall as triangles (the
+        # full build's normals, gathered, then carry the slabs)
+        md = ob.modifiers.new('pre', 'DECIMATE')
+        md.ratio = min(1.0, 1500 / have)
+        bpy.context.view_layer.objects.active = ob
+        for o in bpy.context.selected_objects:
+            o.select_set(False)
+        ob.select_set(True)
+        bpy.ops.object.modifier_apply(modifier=md.name)
+        have = sum(len(p.vertices) - 2 for p in ob.data.polygons) * 1.0
+        md = ob.modifiers.new('calm', 'SMOOTH')
+        md.factor = 1.0
+        md.iterations = calm
+        bpy.context.view_layer.objects.active = ob
+        for o in bpy.context.selected_objects:
+            o.select_set(False)
+        ob.select_set(True)
+        bpy.ops.object.modifier_apply(modifier=md.name)
     if tris < have:
         md = ob.modifiers.new('dec', 'DECIMATE')
         md.ratio = tris / have
@@ -180,15 +204,27 @@ def level(src, colours, tris):
     for v in me.vertices:
         _, i, _ = kd.find(v.co)
         vcol.append(colours[i])
-    # a fracture's edge is sharp, a weathered round is not
-    me.set_sharp_from_angle(angle=math.radians(34 if tris > 200 else 50))
-    cn = me.corner_normals
+    if blur > 0:
+        # a wall: one normal a place, the full build's normals gathered over `blur` metres, so a slab's face shades
+        # as one built form and its arrises read bevelled at any level, never as the decimation's facets
+        sn = [None] * len(me.vertices)
+        for v in me.vertices:
+            acc = Vector()
+            for _, i, d in kd.find_range(v.co, blur):
+                acc += src.data.vertices[i].normal * (1.0 - d / blur * 0.7)
+            sn[v.index] = acc.normalized() if acc.length > 1e-6 else v.normal.copy()
+        norm_of = lambda li: sn[me.loops[li].vertex_index]
+    else:
+        # a fracture's edge is sharp, a weathered round is not
+        me.set_sharp_from_angle(angle=math.radians(34 if tris > 200 else 50))
+        cn = me.corner_normals
+        norm_of = lambda li: cn[li].vector
     verts = {}
     pos, nor, col, idx = [], [], [], []
     for lt in me.loop_triangles:
         for li in lt.loops:
             vi = me.loops[li].vertex_index
-            n = cn[li].vector
+            n = norm_of(li)
             key = (vi, round(n.x, 2), round(n.y, 2), round(n.z, 2))
             k = verts.get(key)
             if k is None:
@@ -239,23 +275,27 @@ def cliff(name, seed, dip):
     layers = []
     y = -0.4
     while y < H + 0.3:
-        # beds thin and thick: now and then a massive one
-        t = rng.uniform(1.4, 2.4) if rng.random() < 0.3 else rng.uniform(0.4, 1.1)
-        layers.append((y, y + t, rng.uniform(-0.45, 0.45)))
+        # slabs: a massive bed now and then, the rest a metre or so (fewer and larger blocks, so a coarse level keeps
+        # each one's face, where thin beds of small blocks came down to a field of facets)
+        t = rng.uniform(1.8, 3.0) if rng.random() < 0.35 else rng.uniform(0.9, 1.6)
+        layers.append((y, y + t, rng.uniform(-0.65, 0.55)))
         y += t
     # the joints: a few cracks that run up through several beds, wandering a little, not a brick's bond
     joints = []
-    for k in range(rng.randint(3, 5)):
+    for k in range(rng.randint(2, 3)):
         x0 = rng.uniform(-W / 2, W / 2)
         joints.append([x0 + rng.uniform(-0.25, 0.25) for _ in layers])
     bm = bmesh.new()
     fronts = []
     for li, (y0, y1, lout) in enumerate(layers):
         cuts = sorted(j[li] for j in joints if rng.random() < 0.65)
-        edges = [-W / 2 - 0.6] + [c for c in cuts if -W / 2 - 0.3 < c < W / 2 + 0.3] + [W / 2 + 0.6]
+        # each bed ends where it ends: ragged sides that interlock with the next wall, never one rounded outline
+        lo, hi = -W / 2 - rng.uniform(-1.4, 1.0), W / 2 + rng.uniform(-1.4, 1.0)
+        edges = [lo] + [c for c in cuts if lo + 0.3 < c < hi - 0.3] + [hi]
         row = []
         for x0, x1 in zip(edges[:-1], edges[1:]):
-            gap = rng.uniform(0.08, 0.2)
+            # a joint open or nearly shut, so the face is not laid in courses like a wall
+            gap = rng.uniform(0.12, 0.26) if rng.random() < 0.55 else rng.uniform(0.02, 0.06)
             x1 = x1 - gap
             if x1 - x0 < 0.3:
                 continue
@@ -264,15 +304,15 @@ def cliff(name, seed, dip):
             if rng.random() < 0.1:
                 front -= rng.uniform(0.5, 1.0)
             # each block's face leans: its top set back or hanging out a little, one end standing proud of the other
-            lean = rng.uniform(-0.45, 0.2)
-            skew = rng.uniform(-0.3, 0.3)
+            lean = rng.uniform(-0.3, 0.15)
+            skew = rng.uniform(-0.2, 0.2)
             a, b = y0 + x0 * dip, y1 + x0 * dip
             c, d = y0 + x1 * dip, y1 + x1 * dip
             vs = [bm.verts.new(p) for p in [(x0, a, -D), (x1, c, -D), (x1, d, -D), (x0, b, -D),
                                              (x0, a, front - skew), (x1, c, front + skew), (x1, d, front + skew + lean), (x0, b, front - skew + lean)]]
             for f in [(0, 1, 2, 3), (4, 7, 6, 5), (0, 4, 5, 1), (3, 2, 6, 7), (0, 3, 7, 4), (1, 5, 6, 2)]:
                 bm.faces.new([vs[i] for i in f])
-            row.append((x0, x1, front + lean * 0.5))
+            row.append((x0, x1, front + lean * 0.5, rng.random()))
         fronts.append(row)
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     me = bpy.data.meshes.new(name)
@@ -311,7 +351,12 @@ def cliff(name, seed, dip):
         w2 = noise.noise(p * 6.0 + Vector((0, seed, 0)))
         # and the whole face bows in and out over metres, so no two walls meet on one plane
         bow = noise.noise(Vector((p.x * 0.16, p.y * 0.16, seed * 0.37))) * 0.7
-        v.co = p + v.normal * (w * 0.1 + w1 * 0.16 + w2 * 0.022) + Vector((0, 0, bow))
+        # and the wall's own sides and top go back into the hill, so where walls overlap their middles meet in one face
+        # and no wall shows its outline (each one read as a cushion when its edges stood as proud as its middle)
+        ex = min(1.0, max(0.0, (abs(p.x) - (W / 2 - 1.8)) / 2.4))
+        ey = min(1.0, max(0.0, (p.y - p.x * dip - (H - 1.6)) / 2.0))
+        back = (ex * ex * (3 - 2 * ex) + ey * ey * (3 - 2 * ey)) * 0.6
+        v.co = p + v.normal * (w * 0.14 + w1 * 0.26 + w2 * 0.022) + Vector((0, 0, bow - back))
     bm.normal_update()
     # the back and the bottom are in the hill: cut away
     gone = [f for f in bm.faces if (f.normal.z < -0.6 and f.calc_center_median().z < -D + 0.5) or (f.normal.y < -0.8 and f.calc_center_median().y < 0.0) or f.calc_center_median().z < -D + 0.2]
@@ -320,10 +365,18 @@ def cliff(name, seed, dip):
     bmesh.ops.delete(bm, geom=loose, context='VERTS')
     bm.normal_update()
     tones = {li: hash1(li + 400, seed) for li in range(len(layers))}
+    def tone_at(v):
+        # each slab its own tone about its bed's, so the wall reads as built blocks, not one sheet
+        li, _ = layer_at(v.co)
+        x = v.co.x
+        for b in fronts[li]:
+            if b[0] - 0.15 <= x <= b[1] + 0.15:
+                return max(0.0, min(1.0, tones[li] * 0.5 + b[3] * 0.5))
+        return tones[li]
     def lip(v):
         li, f = layer_at(v.co)
         return max(0.0, (f - 0.82) / 0.18) * 0.6 * max(0.0, v.normal.y)
-    colours = sky_colours(bm, 2.5, -1.0, lambda v: tones[layer_at(v.co)[0]], lip)
+    colours = sky_colours(bm, 2.5, -1.0, tone_at, lip)
     bm.to_mesh(ob.data)
     bm.free()
     # the ledges: where a bed stands out under one set back, a tuft can grow on it
@@ -332,9 +385,9 @@ def cliff(name, seed, dip):
         y1 = layers[li][1]
         if y1 < 0.3 or y1 > H - 0.2:
             continue
-        for x0, x1, f0 in fronts[li]:
+        for x0, x1, f0, _ in fronts[li]:
             xm = (x0 + x1) / 2
-            above = [f for a0, a1, f in fronts[li + 1] if a0 <= xm <= a1]
+            above = [f for a0, a1, f, _ in fronts[li + 1] if a0 <= xm <= a1]
             if above and f0 - above[0] > 0.3 and rng.random() < 0.7:
                 marks.append((round(xm + rng.uniform(-0.3, 0.3), 3), round(y1 + xm * dip, 3), round((f0 + above[0]) / 2 + 0.05, 3)))
     return ob, colours, marks
@@ -480,7 +533,7 @@ if __name__ == '__main__':
         marks[name] = mk
         say(name, 'source', len(ob.data.polygons), 'faces,', len(mk), 'ledge marks')
         for lv, tris in CLIFF_LEVELS:
-            m = level(ob, colours, tris)
+            m = level(ob, colours, tris, CLIFF_BLUR[lv], CLIFF_CALM[lv])
             meshes.append((name, lv, m))
             say(name, lv, len(m['idx']) // 3, 'tris', len(m['pos']), 'verts')
     t = tuft(5)

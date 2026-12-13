@@ -195,6 +195,9 @@ export function rockMaterial(): THREE.ShaderMaterial {
         // moss on the tops, in the open and out of the sun's full glare: dark green in patches
         float moss = smoothstep(0.55, 0.85, N.y + (sF.r - 0.5) * 0.5 + (sM.g - 0.5) * 0.6) * smoothstep(0.5, 0.9, vColor.r);
         alb = mix(alb, mix(hex(62., 78., 38.), hex(92., 104., 52.), sF.r), moss * 0.85);
+        // and in the joints and under the ledges, where the sky barely reaches, moss and dark lichen in the cracks
+        float crack = (1.0 - smoothstep(0.2, 0.5, vColor.r)) * smoothstep(0.3, 0.62, sF.r * 0.7 + sM.g * 0.5);
+        alb = mix(alb, mix(hex(44., 58., 32.), hex(76., 90., 46.), sF.g), crack * 0.75);
         // where it meets the ground it is stained with the earth it sits in
         float foot = 1.0 - smoothstep(0.0, 0.35 * vSize, vWorld.y - (vOrigin.y + 0.0));
         alb = mix(alb, alb * vec3(0.78, 0.72, 0.62), foot * 0.6);
