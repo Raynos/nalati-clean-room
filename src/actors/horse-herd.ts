@@ -1,8 +1,12 @@
 // The herd's body (docs/V2-BUILD.md 7.2, order 2.7): every horse but the
 // rider's own is an instance of the one body (horse-body.ts), at the same
-// three levels: near inside 25 m, middle to 70 m, far beyond, a change
-// hidden in a cross-fade of a quarter of a second. A herd of any size is one
-// draw a level it has horses at, and one more a level for their shadows.
+// three levels: near inside 25 m, middle to 70 m, far beyond (on the phone
+// near inside 7 m, middle to 26 m), a change hidden in a cross-fade of a
+// quarter of a second. A herd of any size is one draw a level it has horses
+// at, and one more a level for their shadows. A horse is drawn only when he
+// or his shadow may be in the lens's view, and he casts only inside the
+// shadow map's range: casters go first in each level, and the level's shadow
+// draw stops at the last of them.
 //
 // Where an instance's pose comes from is the gait model's own two ways
 // (gait.ts):
@@ -41,6 +45,10 @@ const TRACKS = 9;
 export const SOLVE_RANGE = 90;
 /** The levels' far edges, m (7.2), and how far past an edge a horse goes before he changes back. */
 const NEAR = 25, MID = 70, SLACK = 1.08;
+/** The phone's edges: its budget is 1.5 M triangles a frame, and a herd at its own 120 horses was 3 M at the near level (FEEL.md). */
+const NEAR_PHONE = 7, MID_PHONE = 26;
+/** A horse's reach from his place for the view test, m (his body, a little over), and the most his shadow adds. */
+const BODY_R = 2.2, SHADOW_R = 9;
 const FADE_SECS = 0.25;
 
 const fract = (v: number): number => v - Math.floor(v);
@@ -275,6 +283,26 @@ const _e = new THREE.Euler();
 const _s = new THREE.Vector3();
 const _p = new THREE.Vector3();
 const _c = new THREE.Color();
+const _vp = new THREE.Matrix4();
+const _planes = new Float32Array(24);
+
+/** The lens's six planes (normalised; a point is inside where every plane's sum is over nought). */
+function viewPlanes(cam: THREE.Camera): Float32Array {
+  _vp.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse);
+  const m = _vp.elements;
+  let k = 0;
+  for (const row of [0, 1, 2]) for (const s of [1, -1]) {
+    const a = m[3] + s * m[row], b = m[7] + s * m[row + 4], c = m[11] + s * m[row + 8], d = m[15] + s * m[row + 12];
+    const n = Math.hypot(a, b, c) || 1;
+    _planes[k++] = a / n; _planes[k++] = b / n; _planes[k++] = c / n; _planes[k++] = d / n;
+  }
+  return _planes;
+}
+/** Whether a ball of radius r at x, y, z reaches into the lens's view. */
+function inView(P: Float32Array, x: number, y: number, z: number, r: number): boolean {
+  for (let k = 0; k < 24; k += 4) if (P[k] * x + P[k + 1] * y + P[k + 2] * z + P[k + 3] < -r) return false;
+  return true;
+}
 
 export class HorseHerd {
   /** Add this to the scene: the three levels hang from it. */
@@ -285,7 +313,14 @@ export class HorseHerd {
   readonly levels: Level[] = [];
   /** The near level's far edge, m (7.2's 25; order 3.1's load test moves it, behind its ?runnear probe). */
   near = NEAR;
+  /** The middle level's far edge, m. */
+  mid = MID;
   private n = 0;
+  private camera: THREE.Camera | null;
+  private shadowRange: number;
+  private casting: number[] = [0, 0, 0];
+  private order: Int32Array;
+  private seen: Uint8Array;
   private shadows: boolean;
   // a horse's own numbers, by slot
   private at: Float32Array; // x, y, z, yaw, scale, pitch, roll
@@ -309,6 +344,11 @@ export class HorseHerd {
   constructor(capacity: number, engine: Engine | null, opts: { tack?: boolean; spirit?: THREE.Vector4 } = {}) {
     this.capacity = capacity;
     this.shadows = !!engine;
+    this.camera = engine?.camera ?? null;
+    this.shadowRange = engine?.quality?.shadowRange ?? Infinity;
+    if (engine?.quality?.tier === 'phone') { this.near = NEAR_PHONE; this.mid = MID_PHONE; }
+    this.order = new Int32Array(capacity);
+    this.seen = new Uint8Array(capacity);
     const files = horseFiles();
     const n = (this.bonesN = files[0].bones.length);
     this.at = new Float32Array(capacity * 7);
@@ -367,7 +407,8 @@ export class HorseHerd {
       mesh.userData.horseParts = parts;
       this.mesh.add(mesh);
       this.levels.push({ mesh, ...L, triangles });
-      if (engine && depth) engine.castShadow(mesh, depth);
+      const k = this.levels.length - 1;
+      if (engine && depth) engine.castShadow(mesh, depth, (proxy) => { (proxy as THREE.InstancedMesh).count = Math.min(this.casting[k], mesh.count); });
     }
   }
 
@@ -482,11 +523,20 @@ export class HorseHerd {
     const top = this.levels.length - 1;
     const used = [0, 0, 0];
     const A = this.at;
+    // the lens's view, for the horses in it (the last frame's lens, as the herd's distances are)
+    const planes = this.camera ? viewPlanes(this.camera) : null;
+    // how long a horse's shadow can be, by the sun's height
+    const shadowLen = Math.min(SHADOW_R, 1.6 / Math.max(0.15, (G.uSunDir.value as THREE.Vector3).y));
+    let nCast = 0, nSeen = 0;
     for (let i = 0; i < this.n; i++) {
       const o = i * 7;
       const d = Math.hypot(cam.x - A[o], cam.y - A[o + 1] - 1.2, cam.z - A[o + 2]);
+      const casts = this.shadows && d < this.shadowRange + BODY_R;
+      const r = (BODY_R + (casts ? shadowLen : 0)) * A[o + 4];
+      this.seen[i] = !planes || d < r || inView(planes, A[o], A[o + 1] + 1.2 * A[o + 4], A[o + 2], r) ? (casts ? 2 : 1) : 0;
+      if (this.seen[i] === 2) this.order[nCast++] = i;
       const lv = this.level[i];
-      const want = Math.min(top, d < this.near * (lv === 0 ? SLACK : 1) ? 0 : d < MID * (lv <= 1 ? SLACK : 1) ? 1 : 2);
+      const want = Math.min(top, d < this.near * (lv === 0 ? SLACK : 1) ? 0 : d < this.mid * (lv <= 1 ? SLACK : 1) ? 1 : 2);
       if (this.fresh[i]) {
         this.fresh[i] = 0;
         this.level[i] = want;
@@ -498,11 +548,18 @@ export class HorseHerd {
         this.fadeT[i] = 0;
       }
       if (this.fadeT[i] < 1) this.fadeT[i] = Math.min(1, this.fadeT[i] + dt / FADE_SECS);
+    }
+    // the casters first in each level, so a level's shadow draw is its first few
+    for (let i = 0; i < this.n; i++) if (this.seen[i] === 1) this.order[nCast + nSeen++] = i;
+    for (let j = 0; j < nCast + nSeen; j++) {
+      const i = this.order[j];
       // the one coming in is drawn where the screen's pattern is under its share, the one going where it is over
       const t = this.fadeT[i];
       this.put(this.level[i], used[this.level[i]]++, i, t, 0);
       if (t < 1 && this.from[i] >= 0) this.put(this.from[i], used[this.from[i]]++, i, 1 - t, 1);
+      if (j === nCast - 1) for (let k = 0; k <= top; k++) this.casting[k] = used[k];
     }
+    if (!nCast) this.casting.fill(0);
     this.levels.forEach((L, k) => {
       L.mesh.count = used[k];
       if (!used[k]) return;
