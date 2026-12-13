@@ -58,8 +58,9 @@ export const SPAWNS: SpawnGroup[] = [
   { id: 'field_mossbeard', enemy: 'stone_rare', count: 1, x: 132, z: 118, radius: 8, respawn: 1200, phases: DUSK_NIGHT },
 
   // ---------------------------------------------------------------- ridges (9-11), night
-  { id: 'ridge_host', enemy: 'ghost', count: 3, poi: 'riders_ridge', radius: 24, respawn: 150, phases: NIGHT },
-  { id: 'ridge_lancers', enemy: 'ghost_lancer', count: 3, x: -196, z: -80, radius: 18, respawn: 150, phases: NIGHT },
+  // the Host rides the ridge once the story reaches it: before that path 1 lies 28 m off the level 4 and 6 roads (A3)
+  { id: 'ridge_host', enemy: 'ghost', count: 3, poi: 'riders_ridge', radius: 24, respawn: 150, phases: NIGHT, afterQuest: 'mq_stones' },
+  { id: 'ridge_lancers', enemy: 'ghost_lancer', count: 3, x: -196, z: -80, radius: 18, respawn: 150, phases: NIGHT, afterQuest: 'mq_stones' },
   // the rim's riders come once the story reaches the Host: before that their path crosses the level 3 horse step (A3)
   { id: 'rim_host', enemy: 'ghost', count: 2, x: 170, z: -100, radius: 16, respawn: 150, phases: NIGHT, afterQuest: 'mq_stones' },
   // he rides only once the Host's horn is taken: three levels over the rider the elder sends up, he joined that fight uninvited and ended it
