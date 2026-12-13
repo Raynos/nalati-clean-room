@@ -21,6 +21,9 @@
 //  - The first of a flock to notice a wolf inside his reach breaks from it
 //    (she, and one beside her at most); her alarm tells the rest, who have
 //    then noticed him without the fright.
+//  - A way they know (Field.way: a drove way they are taken along every
+//    evening): a pressed animal on it leans along it, beside what the
+//    sources turn her. None is set in 7.4's four tests.
 //  - A gate is a line with a width and a facing. An animal is counted once,
 //    by its id, when it crosses the line the right way, and uncounted if it
 //    crosses back. Each counted animal is marked calm or panicked as it
@@ -81,6 +84,8 @@ export const FIELD = {
   pair: 0.5,
   /** her alarm is heard this far, m */
   alarm: 40,
+  /** how much a pressed animal leans along a way she knows (Field.way), beside what the sources turn her */
+  way: 0.8,
 } as const;
 
 export interface Source extends Seen {
@@ -180,6 +185,11 @@ export class Field {
     a.x += dx;
     a.z += dz;
   };
+  /**
+   * A way the animals know (a drove way they are taken along every evening): the unit direction along it from where
+   * she stands, or null where she is off it. A pressed animal leans along it; an unpressed one does not take it.
+   */
+  way: ((a: Animal) => { x: number; z: number } | null) | null = null;
   /** the sources the flock has raised the alarm for */
   private alarm = new Set<number>();
   private seed: number;
@@ -379,6 +389,13 @@ export class Field {
       } else {
         vx = a.tx + cdx * coh * 0.7 + sx * 0.9;
         vz = a.tz + cdz * coh * 0.7 + sz * 0.9;
+        // moved, she takes the way she knows
+        const known = p > FIELD.edge && this.way ? this.way(a) : null;
+        if (known) {
+          const k = FIELD.way * Math.min(1, p * 4);
+          vx += known.x * k;
+          vz += known.z * k;
+        }
         if (p > FIELD.edge) want = p < FIELD.trotAt ? walk + (trot - walk) * ((p - FIELD.edge) / (FIELD.trotAt - FIELD.edge)) : trot + (run * 0.8 - trot) * Math.min(1, (p - FIELD.trotAt) / (1 - FIELD.trotAt));
         // she goes as her neighbours go, a little slower, and leans toward their heading
         const flow = spw > 0 ? sp / spw : 0;
