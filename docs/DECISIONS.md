@@ -249,3 +249,8 @@ line once written. Approaches are named here before their first try.
   on main ahead of other work: no src/ merges (A6 waits) until a
   core-fix lane finds whether the stage-2 merges changed behaviour or
   only the order of random draws. The link still shows stage 0.
+- 2026-12-13 · lead · Jake asked whether the hands P and Q exist in the
+  engine; they did not (0.6 chose on paper). A look-lane slice draws both
+  behind `?hand=p|q` on the corner's cameras and a ride, boards P | Q |
+  target (no V1), for the choices page. 0.6's choice stands unless the
+  slice or Jake's pick says otherwise.
