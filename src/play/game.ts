@@ -1773,6 +1773,9 @@ export class Game {
       if (!p.bronc) this.bus.emit('player:mount', { mounted: on, run: on ? p.mountedOnRun : 0 });
       a.play(on ? 'tack_jingle' : 'land', { vol: 0.8 });
       if (on) a.play('snort', { x: this.steed.x, z: this.steed.z, vol: 0.7 });
+      // thrown (QA: not left standing nose to the grass over him): his fall frightens the horse, who shies from it
+      // and runs a way off (horse-mind's shy and bolt), then stands, for the whistle or the walk to him
+      else if (p.wasThrown) this.horseSense.sound(p.pos.x, p.pos.z, 30, true);
     };
     p.onSwap = () => a.play('cloth', { vol: 0.8 });
   }

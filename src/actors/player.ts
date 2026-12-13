@@ -555,6 +555,9 @@ export class Player {
    */
   rideAt: ((x: number, z: number) => { x: number; y: number; z: number } | null) | null = null;
 
+  /** He left the saddle last by being thrown (the game frightens his horse off with it: he shies and runs a way). */
+  wasThrown = false;
+
   dismount(thrown = false): void {
     // off the horse the trees are trees again
     if (this.threadT > 0) this.setUnderground(this.under);
@@ -577,6 +580,7 @@ export class Player {
     this.vel.set(thrown ? sx * 3 : 0, 0, thrown ? sz * 3 : 0);
     this.vy = thrown ? 4 : 1.5;
     if (thrown) s.rearT = 0.9;
+    this.wasThrown = thrown;
     this.onMount?.(false);
   }
 

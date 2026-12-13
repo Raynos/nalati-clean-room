@@ -120,9 +120,11 @@ const SETUP = `(() => {
         if (a.pose !== 'down' && W.t - W.t1 > 1 && !W.rec.onFoot) { W.rec.onFoot = !a.mounted && a.alive; W.marks.push({ ride, what: 'after', t: W.t }); say('Up, and on foot.'); W.t2 = W.t; }
         if (W.rec.onFoot && W.t - W.t2 > 1.2) W.phase = 'next';
         if (W.t - W.t1 > 8) W.phase = 'next';
-      } else if (W.t - W.t1 > 2.2) {
+      } else if (W.t - W.t1 > 5.5) {
         W.marks.push({ ride, what: 'after', t: W.t });
         W.rec.onGround = !P.mounted;
+        // where his horse went: a thrown rider's horse shies from the fall and runs a way off (QA)
+        W.rec.horseOff = +Math.hypot(S.x - P.pos.x, S.z - P.pos.z).toFixed(1);
         W.phase = 'next';
       }
     } else if (W.phase === 'next') {
@@ -173,7 +175,7 @@ async function main() {
   const lanceOk = !!L && L.met !== undefined && L.thrownAt !== undefined && L.riderUp === true && L.onFoot === true && L.riderThrown === undefined;
   const thrownOk = !!T && T.met !== undefined && T.riderThrown !== undefined && T.raiderUp === true;
   console.log(`joust: lance: ${L ? `met the line at ${L.met} m, pressed at ${L.pressed} m, ${L.thrownAt !== undefined ? `the raider thrown at ${L.thrownAt} m, the rider ${L.riderUp ? 'still up' : 'down too'}, ${L.onFoot ? 'and the raider up on foot' : 'the raider not seen on foot'} (${(L.poses || []).join(' > ')})` : 'the raider NOT thrown'}` : 'no ride'}`);
-  console.log(`joust: thrown: ${T ? `met the line at ${T.met} m, ${T.riderThrown !== undefined ? `the rider thrown at ${T.riderThrown} m, the raider ${T.raiderUp ? 'still up' : 'down'}` : 'the rider NOT thrown'}` : 'no ride'}`);
+  console.log(`joust: thrown: ${T ? `met the line at ${T.met} m, ${T.riderThrown !== undefined ? `the rider thrown at ${T.riderThrown} m, the raider ${T.raiderUp ? 'still up' : 'down'}, his horse ${T.horseOff} m off him after` : 'the rider NOT thrown'}` : 'no ride'}`);
   console.log(`joust: ${join(out, 'joust.mp4')}${picks.length === 6 ? ', ' + join(out, 'board.jpg') : ''}; ${lanceOk && thrownOk ? 'the lance throws a raider head on at a gallop, and a raider\'s pass throws a rider who rides straight at it' : 'NOT both'}`);
   return lanceOk && thrownOk;
 }
