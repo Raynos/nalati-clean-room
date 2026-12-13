@@ -45,7 +45,8 @@ export interface HudState {
   questRev: number;
   clock: string;
   zone: string;
-  prompt: { icon: string; text: string } | null;
+  /** `btn: 'block'`: the prompt is pressed by the hold (block, Ctrl, LT), not by use (kokpar's shoulder and brace, 5.6) */
+  prompt: { icon: string; text: string; btn?: 'block' } | null;
   x: number;
   z: number;
   /** Camera yaw (0 = north, + = left) and body yaw (model). */

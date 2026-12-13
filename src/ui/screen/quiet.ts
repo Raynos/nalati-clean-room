@@ -701,19 +701,21 @@ export class QuietHud implements HudApi {
     // ---- the prompt: one thing, named. On foot with the horse out of reach, it is the whistle
     // (not in a fight: there the screen is the fight's)
     let p = s.prompt;
-    let pBtn: Btn = 'interact';
+    let pBtn: Btn = p?.btn ?? 'interact';
     if (!p && !s.mounted && s.canRide && s.horseAction === 'whistle' && !fight) {
       p = { icon: 'whistle', text: s.horseName ? 'Whistle for ' + s.horseName : 'Whistle' };
       pBtn = 'whistle';
     }
     this.promptBtn = pBtn;
-    // its key on a desktop, or the pad's button when a pad is being played (Down for the whistle, X for the rest)
+    // its key on a desktop, or the pad's button when a pad is being played (Down for the whistle, LT for the hold,
+    // X for the rest)
     const pad = this.input.padLast;
-    if (this.put('prompt', p ? p.icon + p.text + desktop + pad : '')) {
+    if (this.put('prompt', p ? p.icon + p.text + pBtn + desktop + pad : '')) {
       el.prompt.classList.toggle('on', !!p);
       if (p) {
-        (el.prompt.querySelector('.key') as HTMLElement).innerHTML = pad ? padGlyph(pBtn === 'whistle' ? 'down' : 'X')
-          : desktop ? `<span>${this.input.keyFor(pBtn === 'whistle' ? 'whistle' : 'use') || (pBtn === 'whistle' ? 'R' : 'E')}</span>` : icon(p.icon);
+        const hold = pBtn === 'block';
+        (el.prompt.querySelector('.key') as HTMLElement).innerHTML = pad ? padGlyph(pBtn === 'whistle' ? 'down' : hold ? 'LT' : 'X')
+          : desktop ? `<span>${hold ? this.input.keyFor('dodge') || 'Ctrl' : this.input.keyFor(pBtn === 'whistle' ? 'whistle' : 'use') || (pBtn === 'whistle' ? 'R' : 'E')}</span>` : icon(p.icon);
         (el.prompt.querySelector('.txt') as HTMLElement).textContent = p.text;
       }
     }

@@ -189,7 +189,7 @@ function kokparBot(r: Rig, bot: BotHorse, k: number, shoulders: { n: number; bar
   bot.drive(DT, Math.atan2(tx - bot.x, tz - bot.z), sprint, Math.min(cap, kp.speedCap));
 }
 
-interface Match { score: number; rivals: number; result: FinishResult | null; r: Rig; shoulders: number; lost: number; names: string[] }
+interface Match { score: number; rivals: number; result: FinishResult | null; r: Rig; shoulders: number; lost: number; names: string[]; offered: { shoulder: number; brace: number } }
 function play(id: string, seed: number): Match {
   const r = rig(HORSE(id !== 'kokpar'), seed);
   const bot = new BotHorse();
@@ -201,13 +201,17 @@ function play(id: string, seed: number): Match {
   bot.place(r.host.placed!.x, r.host.placed!.z, r.host.placed!.yaw);
   const names = r.rd.kokpar!.rivals.map((v) => v.name);
   const shoulders = { n: 0, barge: KOKPAR_TEAMS[id].style === 'barge' };
+  const offered = { shoulder: 0, brace: 0 };
   for (let k = 0; k < 130 / DT; k++) {
     if (!r.rd.kokpar || r.rd.kokpar.state === 'done') break;
     kokparBot(r, bot, k, shoulders);
+    // the prompts the HUD shows: the shoulder alongside a rival carrier, the brace against a barging one
+    if (r.rd.kokpar.canShoulder) offered.shoulder++;
+    if (r.rd.kokpar.brace) offered.brace++;
     r.rd.update(DT, bot.rider(), input);
   }
   const kp = r.rd.kokpar;
-  return { score: r.host.finishes[0]?.score ?? -1, rivals: kp?.rivalScore ?? -1, result: r.host.finishes[0] ?? null, r, shoulders: shoulders.n, lost: r.host.cues.filter((c) => c === 'lost').length, names };
+  return { score: r.host.finishes[0]?.score ?? -1, rivals: kp?.rivalScore ?? -1, result: r.host.finishes[0] ?? null, r, shoulders: shoulders.n, lost: r.host.cues.filter((c) => c === 'lost').length, names, offered };
 }
 
 test('the Naiman are offered only to a rider with a rank at the camp\'s kokpar', () => {
@@ -231,6 +235,9 @@ for (const id of ['kokpar', 'kokpar_naiman']) {
       assert.ok(m.result!.medal !== 'none', 'a rank');
       assert.equal(m.r.logic.bestScore(id), m.score, 'its own best');
       assert.equal(m.result!.activity, id);
+      assert.ok(m.offered.shoulder > 0, 'the shoulder is offered');
+      if (KOKPAR_TEAMS[id].style === 'barge') assert.ok(m.offered.brace > 0, 'the brace is offered against the Naiman');
+      else assert.equal(m.offered.brace, 0, 'the camp does not barge: no brace');
     }
   });
 }

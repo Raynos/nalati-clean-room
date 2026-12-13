@@ -1358,7 +1358,7 @@ class KokparMatch {
     }
     this.view = {
       t: 0, left: K.match, score: 0, rivalScore: 0, state: 'countdown', count: 3, carrier: 'none', carcass: { x: KOKPAR_FIELD.x, z: KOKPAR_FIELD.z },
-      goal: KOKPAR_FIELD.goal, rivalGoal: KOKPAR_FIELD.rivalGoal, rivals, tug: null, canGrab: false, speedCap: NO_CAP, result: null,
+      goal: KOKPAR_FIELD.goal, rivalGoal: KOKPAR_FIELD.rivalGoal, rivals, tug: null, canGrab: false, canShoulder: false, brace: false, speedCap: NO_CAP, result: null,
     };
   }
 
@@ -1385,6 +1385,8 @@ class KokparMatch {
     v.count = RIDING.countdown;
     v.tug = null;
     v.canGrab = false;
+    v.canShoulder = false;
+    v.brace = false;
     v.speedCap = NO_CAP;
     v.result = null;
     this.carrier = -2;
@@ -1571,6 +1573,17 @@ class KokparMatch {
     this.holdPrev = input.hold;
     v.speedCap = v.tug ? K.tugSpeed : this.carrier === -1 ? K.carrySpeed : NO_CAP;
     v.canGrab = v.state === 'play' && this.carrier === -2 && canSnatch(r.mounted, r.speed, Math.hypot(r.x - v.carcass.x, r.z - v.carcass.z));
+    // what the prompt offers: the shoulder on a rival carrier alongside, the brace against a barging one
+    v.canShoulder = false;
+    v.brace = false;
+    if (v.state === 'play' && !v.tug && r.mounted) {
+      if (this.carrier >= 0 && this.stealCool <= 0) {
+        const k = this.rv[this.carrier];
+        v.canShoulder = Math.hypot(k.x - r.x, k.z - r.z) <= K.shoulderR && Math.abs(r.speed) + K.shoulderGive >= k.speed;
+      } else if (this.carrier === -1 && this.style === 'barge') {
+        v.brace = this.rv.some((k) => k.shakeT <= 0 && Math.hypot(k.x - r.x, k.z - r.z) <= K.shoulderR + 1);
+      }
+    }
 
     // the barging team shoulders the rider off the goat: alongside him a moment, unless he braces (hold)
     if (this.style === 'barge' && this.carrier === -1 && !v.tug && v.state === 'play') {
@@ -1778,6 +1791,7 @@ class KokparMatch {
     const v = this.view;
     v.state = 'done';
     v.tug = null;
+    v.canGrab = v.canShoulder = v.brace = false;
     this.doneT = 0;
     if (this.carrier === -1) {
       this.carrier = -2;

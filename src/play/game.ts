@@ -200,6 +200,10 @@ export class Game {
   /** where the tracked quest goes; the mark may be a waymark on the way (src/play/waymark.ts) */
   private questGoal: { x: number; z: number } | null = null;
   private prompt = { icon: 'talk', text: '' };
+  /** kokpar's shoulder and brace are pressed by the hold, and say so (order 5.6) */
+  private holdPrompt = { icon: 'horse', text: '', btn: 'block' as const };
+  /** a tapped hold (the prompt on a touch screen) is held this much longer, s: long enough to brace through a barge */
+  private holdLatch = 0;
   /**
    * The corner's job (order 2.3), when it has been begun. Until order 4.2 puts it in chapter 1 only a door fixture
    * begins it (startJob), and with none this is null and the game is V1's.
@@ -992,6 +996,9 @@ export class Game {
       this.prompt.icon = 'interact';
       this.prompt.text = 'Grab the goat';
       hs.prompt = this.prompt;
+    } else if (this.riding.kokpar?.canShoulder || this.riding.kokpar?.brace) {
+      this.holdPrompt.text = this.riding.kokpar.brace ? 'Brace' : 'Shoulder him';
+      hs.prompt = this.holdPrompt;
     } else if (this.riding.offer && !this.riding.busy) {
       this.prompt.icon = 'horse';
       this.prompt.text = this.riding.offer.name;
@@ -1657,7 +1664,8 @@ export class Game {
     rd.alive = player.alive;
     rd.concealed = player.inTallGrass && player.crouching;
     this.rin.lean = input.moveX;
-    this.rin.hold = input.held('block') || input.held('dodge') || input.held('aim');
+    this.holdLatch = this.riding.kokpar && input.hit('block') ? 0.6 : Math.max(0, this.holdLatch - dt);
+    this.rin.hold = input.held('block') || input.held('dodge') || input.held('aim') || this.holdLatch > 0;
     this.rin.pull = input.held('attack') || input.held('interact') ? 1 : 0;
     // ---- the sky: weather drifts, the eagle flies, animals graze and bolt
     const sr = combat.enc.player;

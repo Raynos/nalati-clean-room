@@ -187,6 +187,10 @@ export interface KokparView {
   tug: TugView | null;
   /** Over the loose goat, slow enough: grab() will work. */
   canGrab: boolean;
+  /** Alongside a rival carrier at his pace: pressing hold now shoulders the goat loose (order 5.6). */
+  canShoulder: boolean;
+  /** Carrying, with a barging rider alongside: hold now or be shouldered off the goat (order 5.6). */
+  brace: boolean;
   /** Cap the player's horse at this speed now (m/s): 12.5 carrying the goat, 6 in a tug, 99 = no cap. */
   speedCap: number;
   result: FinishResult | null;
