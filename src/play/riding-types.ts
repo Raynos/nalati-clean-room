@@ -105,6 +105,8 @@ export interface RivalView {
   has: boolean;
   /** Races: crossed the line. */
   done: boolean;
+  /** Races: his time, once he has crossed the line (s). */
+  time?: number;
 }
 
 export interface FinishResult {

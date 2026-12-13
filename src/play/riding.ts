@@ -27,6 +27,7 @@ import { TAU, angleDelta, clamp, hash2, lerp, makeRng, wrapAngle } from '../core
 import { type AnimalWorld, Herd, SpatialGrid } from '../game/ai/herd.ts';
 import type { ActivityDef, Bus } from '../game/contract.ts';
 import { medalFor } from '../game/data/activities.ts';
+import { RIDERS } from '../game/data/riders.ts';
 import type { Logic } from '../game/logic.ts';
 import { getPoi, getRoad } from '../world/layout.ts';
 import type {
@@ -876,7 +877,41 @@ class RouteGeo {
 }
 
 const RIVAL_LOOKS = ['red', 'blue', 'white', 'black'];
+/** The kokpar team's riders. */
 const RIVAL_NAMES = ['Daulet', 'Arman', 'Yerlan', 'Nurbol'];
+
+/**
+ * Each race's rivals (order 5.5): three of the valley's named riders (src/game/data/riders.ts), the first the
+ * route's best. Each better his time a little each day of the clock (rivalPace), so the rider's best does not
+ * stand for ever.
+ */
+export const RACE_RIVALS: Record<string, string[]> = {
+  race_valley: ['serik', 'talgat', 'baurzhan'],
+  race_dragon: ['erzhan', 'nurbol', 'daulet'],
+  race_sky: ['mukhtar', 'asqar', 'talgat'],
+  courier_lotus: ['baurzhan', 'daulet', 'serik'],
+};
+const riderName = (id: string): string => RIDERS.find((r) => r.id === id)?.name ?? id;
+/** A rival's time is this share smaller each day, down to `floor` of it. */
+export const RIVAL_GAIN = { perDay: 0.012, floor: 0.88 };
+
+/**
+ * The time a race's rival i is paced to ride on a day of the clock: the first beats silver, the second scrapes
+ * bronze, the third (three-rider races) rides between gold and silver; each a little quicker every day.
+ */
+export function rivalPace(def: ActivityDef, i: number, day: number): number {
+  const m = def.medals;
+  const base = [m.silver * 0.97, m.bronze * 0.92, (m.gold + m.silver) / 2][i];
+  return base * Math.max(RIVAL_GAIN.floor, 1 - RIVAL_GAIN.perDay * Math.max(0, day));
+}
+
+/** The rider's best run, kept in the save to ride against as a ghost: its id, a sample every `dt` s, x and z. */
+export interface RaceGhost {
+  dt: number;
+  xz: number[];
+}
+const GHOST_DT = 0.2;
+const ghostKey = (id: string): string => 'ghost:' + id;
 const RACE_LANES = [-2.6, 2.6, -5.2];
 
 class RaceRival {
@@ -897,6 +932,13 @@ class RaceRun {
   readonly result: FinishResult = { activity: '', score: 0, medal: 'none', best: 0, newBest: false, place: 1 };
   active = false;
   readonly rivals: RivalView[] = [];
+  /** The rider's own best run on this route, ridden as a ghost (null: none yet). */
+  ghost: RivalView | null = null;
+  private readonly ghostView: RivalView = { name: 'Your best', look: 'ghost', x: 0, y: 0, z: 0, yaw: 0, speed: 0, has: false, done: false };
+  private ghostRun: RaceGhost | null = null;
+  /** this run's own trail, kept if it is his best */
+  private trail: number[] = [];
+  private trailT = 0;
   private readonly pool: RaceRival[] = [];
   private nRivals = 0;
   private route!: RouteDef;
@@ -921,7 +963,6 @@ class RaceRun {
     for (const id in RACE_ROUTES) this.geos.set(id, new RouteGeo(RACE_ROUTES[id]));
     for (let i = 0; i < 3; i++) {
       const r = new RaceRival();
-      r.view.name = RIVAL_NAMES[i];
       r.view.look = RIVAL_LOOKS[i];
       this.pool.push(r);
     }
@@ -960,19 +1001,34 @@ class RaceRun {
     this.px = route.start.x;
     this.pz = route.start.z;
 
-    // rivals: paced to beat silver, to scrape bronze, and (three-rider races) between gold and silver
+    // rivals: the route's named riders, paced to beat silver, to scrape bronze, and (three-rider races) between
+    // gold and silver, each a little quicker every day of the clock (order 5.5)
     this.nRivals = route.rivals;
     this.rivals.length = 0;
-    const m = def.medals;
-    const paces = [m.silver * 0.97, m.bronze * 0.92, (m.gold + m.silver) / 2];
+    const day = this.logic.day;
+    const paces = [0, 1, 2].map((i) => rivalPace(def, i, day));
+    // his own best, if he has one, rides with them
+    this.trail.length = 0;
+    this.trailT = 0;
+    const g = this.logic.getBlob<RaceGhost>(ghostKey(id));
+    this.ghostRun = g && Array.isArray(g.xz) && g.xz.length >= 4 && g.dt > 0 ? g : null;
+    this.ghost = this.ghostRun ? this.ghostView : null;
+    if (this.ghost) {
+      this.ghost.done = false;
+      this.ghost.x = this.ghostRun!.xz[0];
+      this.ghost.z = this.ghostRun!.xz[1];
+      this.ghost.y = this.host.heightAt(this.ghost.x, this.ghost.z);
+    }
     for (let i = 0; i < this.nRivals; i++) {
       const rv = this.pool[i];
+      rv.view.name = riderName((RACE_RIVALS[id] ?? RACE_RIVALS.race_valley)[i]);
       rv.s = 0;
       rv.v = 0;
       rv.lane = RACE_LANES[i];
       rv.finishT = 0;
       rv.p.seg = 0;
       rv.view.done = false;
+      rv.view.time = undefined;
       rv.view.has = false;
       // bisection: vmax such that the route takes `pace` seconds
       let lo = 3;
@@ -1030,6 +1086,7 @@ class RaceRun {
     const wasCounting = this.view.state === 'countdown';
     this.active = false;
     this.rivals.length = 0;
+    this.ghost = null;
     if (wasCounting) this.host.freeze?.(false);
     if (this.view.state !== 'done') this.host.onAbort?.(this.view.id, reason);
   }
@@ -1058,12 +1115,19 @@ class RaceRun {
       if (this.doneT > 5) {
         this.active = false;
         this.rivals.length = 0;
+        this.ghost = null;
       }
       return;
     }
 
     v.t += dt;
     this.stepRivals(dt, r);
+    // his trail, for the ghost if this run is his best
+    this.trailT -= dt;
+    if (this.trailT <= 0) {
+      this.trailT += GHOST_DT;
+      this.trail.push(Math.round(r.x * 100) / 100, Math.round(r.z * 100) / 100);
+    }
 
     // aborts
     if (!r.alive) return this.abort('died');
@@ -1113,7 +1177,24 @@ class RaceRun {
     this.pz = r.z;
   }
 
+  /** The ghost where his best run was this far into it. */
+  private stepGhost(): void {
+    const G0 = this.ghostRun, gv = this.ghost;
+    if (!G0 || !gv) return;
+    const n = G0.xz.length / 2, u = this.view.t / G0.dt;
+    const i = Math.min(n - 2, Math.floor(u)), f = Math.min(1, u - i);
+    const x0 = G0.xz[i * 2], z0 = G0.xz[i * 2 + 1], x1 = G0.xz[i * 2 + 2], z1 = G0.xz[i * 2 + 3];
+    gv.x = x0 + (x1 - x0) * f;
+    gv.z = z0 + (z1 - z0) * f;
+    gv.y = this.host.heightAt(gv.x, gv.z);
+    const d = Math.hypot(x1 - x0, z1 - z0);
+    if (d > 1e-3) gv.yaw = Math.atan2(x1 - x0, z1 - z0);
+    gv.speed = gv.done ? 0 : d / G0.dt;
+    gv.done = u >= n - 1;
+  }
+
   private stepRivals(dt: number, r: RiderState): void {
+    if (this.view.state === 'run') this.stepGhost();
     const g = this.geo;
     const run = this.view.state === 'run' || this.view.state === 'done';
     const ps = this.view.state === 'done' ? g.length : this.riderS(r);
@@ -1134,6 +1215,7 @@ class RaceRun {
           rv.s = g.length;
           rv.view.done = true;
           rv.finishT = this.view.t;
+          rv.view.time = Math.round(rv.finishT * 100) / 100;
         }
       }
       this.placeRival(rv);
@@ -1158,6 +1240,11 @@ class RaceRun {
     res.best = newBest ? score : prev!;
     res.newBest = newBest;
     res.place = ahead + 1;
+    // his best is kept as a ghost to ride against next time (order 5.5)
+    if (newBest) {
+      this.trail.push(Math.round(this.px * 100) / 100, Math.round(this.pz * 100) / 100);
+      this.logic.setBlob(ghostKey(v.id), { dt: GHOST_DT, xz: this.trail.slice() } satisfies RaceGhost);
+    }
     v.result = res;
     this.bus.emit('activity:done', { activity: v.id, score, medal });
     this.host.onFinish?.(res);
@@ -1785,6 +1872,11 @@ export class Riding {
     return this.raceRun.active ? this.raceRun.view : null;
   }
   /** Race rivals to draw as mounted riders (empty when no race). */
+  /** The rider's own best on this route, ridden as a ghost during a race (null: no best yet, or no race). */
+  get ghost(): RivalView | null {
+    return this.raceRun.active ? this.raceRun.ghost : null;
+  }
+
   get rivals(): RivalView[] {
     return this.raceRun.rivals;
   }

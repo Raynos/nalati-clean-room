@@ -130,6 +130,8 @@ export class RidingViews {
   private anim = newAnim();
   private rivalHorses: HorseHerd;
   private rivals: RivalBody[] = [];
+  /** the race's rivals and the ghost, drawn together */
+  private readonly raceRiders: RivalView[] = [];
   private gate: THREE.Group;
   private gateNext: THREE.Mesh;
   private goat: THREE.Mesh;
@@ -376,7 +378,14 @@ export class RidingViews {
     // ---- rival riders
     const race = R.race;
     const kok = R.kokpar;
-    const rivals = kok ? kok.rivals : race ? R.rivals : [];
+    // a race's rivals, and his own best run beside them as a ghost (order 5.5; drawn as a rider until it has its look)
+    const ghost = !kok && race ? R.ghost : null;
+    if (ghost) {
+      this.raceRiders.length = 0;
+      for (const v of R.rivals) this.raceRiders.push(v);
+      this.raceRiders.push(ghost);
+    }
+    const rivals = kok ? kok.rivals : race ? (ghost ? this.raceRiders : R.rivals) : [];
     for (let i = 0; i < rivals.length && i < 6; i++) this.rider(i, rivals[i], dt);
     for (let i = rivals.length; i < this.rivals.length; i++) if (this.rivals[i]) {
       this.rivals[i].human.root.visible = false;
