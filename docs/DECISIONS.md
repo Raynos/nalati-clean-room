@@ -3540,3 +3540,22 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
     bite and the mother's combo set their windup directly; they now
     go through the same rule.
   - The look of a blow and of a tell is the graphics lane's.
+- 2026-12-13 · 6.2 · Chapter 5 and his first (296e6cb).
+  - Green means he walks; there is no shy or refusal. Before the first,
+    in water over 0.25 m (half his knee) or on ground steeper than 0.3
+    rise over run, his top speed is a walk, at any gait asked.
+  - The grade is measured over his last 1.5 to 6 m on the ground, so
+    a jump does not count.
+  - The first is set when the ride's step ends, so it cannot be
+    missed. The rider's line says he checked at the stream and on the
+    steep path, and not again.
+  - Chapters 3 and 4 now ride green too: a gallop through the river
+    braid or up a bank is a walk until chapter 5. The gate's earlier
+    bot runs are the check on that.
+  - Kozhakhmet's word about the storm is not in V1's data. It is not
+    added here and is owed to the words session.
+  - The journal does not show the firsts yet. FIRSTS holds their
+    words for it.
+  - Proof: tests/firsts.test.ts (4), and the browser bot through
+    chapter 5 (143 s, no deaths; the ride slowed about 19 s on the
+    steep climb).
