@@ -43,6 +43,13 @@ rule 4).
 "Cleared of the last" is Codex's own count at the head of each `GAPS.md`.
 The clock: two rounds in a row with nothing cleared ends the loop.
 
+## Closed at round 7
+
+The lead closed the loop at round 7 (2026-12-13, the 24-hour push,
+`docs/PUSH-24H.md`): its returns were down to 0, 4 and 2 items a round, and
+the clock had not stopped. `r7/board.jpg` is the corner's last board. The
+22 items of `r7/GAPS.md` stay listed there for later; none is claimed.
+
 ## What each round built
 
 See `docs/DECISIONS.md` (lines marked 2.10) and the commits named there.
