@@ -1718,3 +1718,10 @@ line once written. Approaches are named here before their first try.
   light model, judged against the real photographs (law 3). What the
   valley lacks is built new: morning mist, ground that stays wet after
   rain, and bushes.
+- 2026-12-13 · look · Jake on the corner in play: face, trees and wolf
+  are "trash"; "trees are far too thin". The horse room builds the
+  wolves and the opening's beasts in Blender by script; the look lane
+  takes the trees first, full crowns and thick trunks against real
+  photos, in Blender if the generator can't reach it; the rider's face
+  is rebuilt to read at 2-6 m in the painted look (lead's call, Jake
+  may overrule); the gaits go back to the motion lane.
