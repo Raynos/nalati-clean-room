@@ -3680,3 +3680,11 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
     - The herbs, berries and the mare line have no look; the spec is
       in notes-for-fable.md.
     - The mare line does not move with order 6.4's camp sites.
+- 2026-12-13 · 5.12a on 6.4 · The mare line follows the camp (9beb529).
+  - It moves from (52, 92) to (78, 102), 10 m north-east of the river
+    corral.
+  - It is placed through site.ts onSite with the corral as its
+    anchor, so it stands by the corral at the high camp (153, -169) and
+    at the road camp (47, 233).
+  - All three spots are flat and dry.
+  - tests/gathering.test.ts milks it at each site.
