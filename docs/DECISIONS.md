@@ -4204,3 +4204,27 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
   - Not done: where walls overlap, slab ends cross at odd angles; no
     fallen blocks or talus at a ledge; evening and the phone tier were
     not shot.
+- 2026-12-13, order 7.2 (chapter 10, The Host on the Ridge; story lane; a865bb8): his first before the fight.
+  - mq_riders gets a step 2, "The Host rides past along the ridge: hold him beside it" (flag riders:beside), which
+    carries setOnDone first:dead; the fight is step 3, Kara Bek 4 (ridge_bek whenStep mq_riders:4), Saule 5.
+    STEPS_ADDED mq_riders at 2, n 1, past first:dead: a V1 save at the fight or past it keeps its step and has his
+    first. Door fixtures ch8-host and ch8-kara-bek move one step; set-host-ridge moves to the fight (step 3), as its
+    proof (a ghost 'appear' cue) only fires once the Host fights.
+  - The beat (src/play/host-ridge.ts, staged by src/play/seals-job.ts, which chapters 11 and 12 will join): on the
+    ride up and the ride past, by night, riders.ts HOST.passing keeps the Host within 120 m of the ridge on its line,
+    as the standard-bearer's duel does (a rider struck still fights). In the saddle within 22 m of a rider of the
+    Host on its line for 12 s in all: about one pass of the file. Then every rider of the Host within 90 m is
+    provoked: the Host turns.
+  - The dead unhorsed are laid: ghostRider.hit is throwOff (heavy blow from the saddle or into his charge, not the
+    elite Kara Bek), and encounters.ts hurt kills a rider of the Host the frame he is thrown, so a pass counts as
+    one unhorsed. A gallop pass with the lance (1.25) or sabre abeam (0.95) throws; a canter sabre pass (0.68) not.
+  - The javelin's pass (pass.ts javelinForce, combat.ts playerShoot): mounted, its force is passForce('javelin')
+    of the horse's speed plus the mark's speed toward the thrower along the throw, at the throw's bearing off the
+    horse. Ahead at a gallop 0.80, into a 12 m/s charge from a stand 0.72: both throw (heavy 0.7); abeam at a
+    gallop 0.32 and from a stand 0.40 do not. On foot it stays V1's 0.8.
+  - Proof: tests/chapter10.test.ts (8: steps, node bot of the beats, the real ghost brain keeping its line and
+    turning, a lance pass and a fired javelin each unhorsing and counting, saves, all 23 fixtures to the end);
+    tools/clips/host.mjs (both passes in the running game); the browser bot played mq_riders:0 to mq_storm:0 in
+    214 s game time, no deaths (the ride past 36 s, five unhorsed in 29 s).
+  - Not done: the look of a laid rider and the javelin thrown from the saddle (notes-for-fable); no door fixture
+    for the ride past.
