@@ -4284,3 +4284,15 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
   - Not done: shot staged, not from a real cast of the eagle; evening
     and the phone not shot; no wing-edge frame on her view; under trees
     the pool is hidden by the crowns and only the shaft shows.
+- 2026-12-13 · graphics lane · The gaits as seen: the board, and what
+  reads wrong (47a7309). No gait is changed by this entry.
+  - Board: docs/look/horse/gaits.jpg, walk, trot, canter and gallop,
+    three frames a stride side on and one from three quarters ahead.
+  - Walk and trot read right. At the canter and most at the gallop he
+    runs crouched: his belly a hand over the grass, his legs reaching
+    flat. A real galloper's back stays near its standing height.
+  - The rider sits bolt upright at the gallop, with no forward seat.
+  - Not done: the trunk's drop (it comes from the gait library, with
+    the leg's reach limit of 1.17), the forward seat, and the skin's
+    pops the deform check finds at trot, canter and gallop (110, 339,
+    319 mm/s against 30).
