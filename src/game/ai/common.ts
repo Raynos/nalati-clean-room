@@ -7,7 +7,7 @@
 
 import { angleDelta, clamp, wrapAngle } from '../../core/math.ts';
 import type { Actor, AiWorld, HitEvent, Pose, ShotSpec, StrikeSpec, TelegraphSpec } from './types.ts';
-import { FIGHT_BODY, staggerSecs } from '../fight-body.ts';
+import { FIGHT_BODY, TELL_MIN, staggerSecs } from '../fight-body.ts';
 
 export const TAU = Math.PI * 2;
 
@@ -382,10 +382,23 @@ export function dropToken(a: Actor): void {
  */
 export function begin(a: Actor, w: AiWorld, p: Pose, dur: number, attack: string): boolean {
   if (!a.mem.solo && !takeToken(a, w)) return false;
-  // fair first (order 4.9): below level 4 every windup is long enough to see over the grass and to answer
-  if (p === 'windup' && !a.mem.solo && a.def.tier !== 'boss' && (w.player.level ?? FAIR_LEVEL) < FAIR_LEVEL) dur = Math.max(dur, FAIR_WINDUP);
-  setPose(a, p, dur, attack);
+  setPose(a, p, p === 'windup' ? tellSecs(a, w, dur) : dur, attack);
   return true;
+}
+
+/**
+ * A windup's length as the foe shows it (orders 4.9, 4.9a): no foe but a boss winds up for less than TELL_MIN, and
+ * below level 4 (fair first) none for less than FAIR_WINDUP, so every blow is seen over the grass and can be answered.
+ */
+export function tellSecs(a: Actor, w: AiWorld, dur: number): number {
+  if (a.def.tier === 'boss') return dur;
+  if (!a.mem.solo && (w.player.level ?? FAIR_LEVEL) < FAIR_LEVEL) return Math.max(dur, FAIR_WINDUP);
+  return Math.max(dur, TELL_MIN);
+}
+
+/** Into a windup that is not a fresh turn (a run-in ending in a bite, a combo's next blow): its tell as begin()'s. */
+export function windup(a: Actor, w: AiWorld, dur: number, attack: string): void {
+  setPose(a, 'windup', tellSecs(a, w, dur), attack);
 }
 
 // ------------------------------------------------------------ attacks

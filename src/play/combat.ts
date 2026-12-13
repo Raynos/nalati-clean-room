@@ -25,6 +25,7 @@ import { ShotViews } from './shotviews.ts';
 import { VOICE, hitLayer, hitSound, strikeSound } from './opening-sound.ts';
 import { AIM_HOLD, REINS, Reins, STILL, aimSlow, looseShot, onStill, type Shot } from './bow.ts';
 import { MISS, bearing, passForce, passWeapon, strikeSide } from './pass.ts';
+import { FIGHT_BODY, HIT_STOP, hitStopFor } from '../game/fight-body.ts';
 import { Encounters } from './encounters.ts';
 import { blockedAt, floorAt } from './dungeon-plan.ts';
 import type { ActorHit, EncounterHost, LiveTelegraph, PlayerHit, Projectile } from './encounter-types.ts';
@@ -283,7 +284,7 @@ export class Combat implements EncounterHost {
       if (h.amount <= 0) continue;
       this.fx.dust(a.x, a.y, a.z, 2.2);
       this.audio.play('land_heavy', { x: a.x, y: a.y, z: a.z, vol: 0.8, pitch: 1.2 });
-      this.hitStop = Math.max(this.hitStop, 0.045);
+      this.hitStop = Math.max(this.hitStop, HIT_STOP.light);
       this.rig.shake(0.28);
     }
     if (this.trampled.size > 64) this.trampled.clear();
@@ -445,21 +446,18 @@ export class Combat implements EncounterHost {
     // a pass that strikes nothing at a canter or more costs the turn: he is carried on past (pass.ts MISS)
     if (hits.length === 0 && pw && Math.abs(p.speed) >= MISS.speed) p.passMissT = MISS.secs;
     if (hits.length === 0) return;
-    let stop = 0.05 + (s.power - 1) * 0.05;
     let killed = false;
     let crit = false;
     for (const h of hits) {
       if (h.killed) killed = true;
       if (h.crit) crit = true;
     }
-    if (crit) stop += 0.035;
-    if (killed) stop += 0.05;
     if (lance) {
-      stop += 0.07;
       this.audio.play('lance_impact', { vol: 1 });
       this.rig.punchFov(5);
     }
-    this.hitStop = Math.max(this.hitStop, stop);
+    // the hold by the blow's weight (order 4.9a, fight-body.ts HIT_STOP): the couched lance is heavy whatever its force
+    this.hitStop = Math.max(this.hitStop, hitStopFor({ heavy: lance || force >= FIGHT_BODY.heavy, crit, killed }));
     this.rig.shake(0.16 + force * 0.22 + (crit ? 0.1 : 0));
     this.engine.fx.punch = Math.max(this.engine.fx.punch, 0.35 + force * 0.5);
   }
@@ -669,9 +667,7 @@ export class Combat implements EncounterHost {
       stance: st, push: st ? st.strike.push || undefined : undefined,
     });
     if (hits.length === 0) return 0;
-    let stop = 0.07 + Math.min(0.08, o.power * 0.03);
-    for (const h of hits) if (h.killed) stop += 0.03;
-    this.hitStop = Math.max(this.hitStop, Math.min(0.2, stop));
+    this.hitStop = Math.max(this.hitStop, hitStopFor({ heavy: o.force >= FIGHT_BODY.heavy, crit: hits.some((h) => h.crit), killed: hits.some((h) => h.killed) }));
     this.rig.shake(0.3 + o.force * 0.3);
     this.engine.fx.punch = Math.max(this.engine.fx.punch, 0.5 + o.force * 0.4);
     return hits.length;
@@ -715,7 +711,7 @@ export class Combat implements EncounterHost {
       this.audio.play('parry', { vol: 1 });
       this.fx.hit('armor', p.pos.x - ((p.pos.x - hit.fromX) / d) * 0.5, cy, p.pos.z - ((p.pos.z - hit.fromZ) / d) * 0.5, (p.pos.x - hit.fromX) / d, (p.pos.z - hit.fromZ) / d, 1);
       this.floaters.number('Parried', p.pos.x, cy + 0.7, p.pos.z, 'block');
-      this.hitStop = Math.max(this.hitStop, 0.09);
+      this.hitStop = Math.max(this.hitStop, HIT_STOP.heavy);
       this.rig.shake(0.18);
       return false;
     }
@@ -741,7 +737,7 @@ export class Combat implements EncounterHost {
       this.rig.shake(clamp(0.28 + (hit.amount / p.maxHp) * 1.6, 0.25, 0.85));
       this.engine.fx.flash.setRGB(0.55, 0.06, 0.04);
       this.engine.fx.punch = Math.max(this.engine.fx.punch, heavy ? 1 : 0.6);
-      this.hitStop = Math.max(this.hitStop, heavy ? 0.09 : 0.045);
+      this.hitStop = Math.max(this.hitStop, hitStopFor({ heavy }));
     }
     this.floaters.number(String(Math.max(1, Math.round(before - p.hp))), cx, cy + 0.6, cz, 'hurt');
     this.onPlayerHurt?.(before - p.hp, hit.fromX, hit.fromZ);
@@ -789,7 +785,7 @@ export class Combat implements EncounterHost {
     if (ranged) {
       if (h.headshot) this.audio.play('headshot', { vol: 0.9 });
       // a distant hit still has to feel like one
-      this.hitStop = Math.max(this.hitStop, h.headshot || h.killed ? 0.06 : 0.025);
+      this.hitStop = Math.max(this.hitStop, hitStopFor({ shot: true, crit: h.headshot, killed: h.killed }));
       this.rig.shake(h.headshot ? 0.18 : 0.08);
     }
     if (h.crit) this.audio.play('crit', { vol: 0.8 });
@@ -807,7 +803,7 @@ export class Combat implements EncounterHost {
     const last = VOICE[a.def.archetype]?.death;
     if (last) this.audio.play(last, { x: a.x, y: a.y + 0.8, z: a.z, vol: 0.85, pitch: 0.92 });
     if (mat === 'stone') this.audio.play('stone_crumble', { x: a.x, y: a.y, z: a.z });
-    this.hitStop = Math.max(this.hitStop, big ? 0.16 : 0.085);
+    this.hitStop = Math.max(this.hitStop, hitStopFor({ killed: true, heavy: big, boss: a.def.tier === 'boss' }));
     if (a.def.tier === 'boss') this.slowMo = 1.6;
     // spoils go straight to the bag (Logic grants them on the kill): just say so
     if (loot.tenge > 0) {

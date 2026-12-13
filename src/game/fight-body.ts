@@ -24,6 +24,29 @@ export const FIGHT_BODY = {
   downShare: 0.85,
 } as const;
 
+/**
+ * The hold of the picture on a blow (order 4.9a; the graphics book 9.7: light 50 ms, heavy 90, kill 80, boss 260,
+ * the world at 4% of its speed meanwhile, src/play/game.ts frame). A crit holds 30 ms more; a shot that lands far
+ * off holds a breath, so a distant hit still tells.
+ */
+export const HIT_STOP = { light: 0.05, heavy: 0.09, kill: 0.08, boss: 0.26, crit: 0.03, shot: 0.025 } as const;
+
+/** How long a blow holds the picture, s: by its weight, and more for a crit, a kill and a boss's last. */
+export function hitStopFor(o: { heavy?: boolean; crit?: boolean; killed?: boolean; boss?: boolean; shot?: boolean }): number {
+  const H = HIT_STOP;
+  let s: number = o.shot && !o.heavy ? H.shot : o.heavy ? H.heavy : H.light;
+  if (o.crit) s += H.crit;
+  if (o.killed) s = Math.max(s, o.boss ? H.boss : H.kill);
+  return s;
+}
+
+/**
+ * The shortest windup any foe but a boss shows before a blow, s (order 4.9a; V2-PLAN "Each kind of enemy shows
+ * what it asks for"): long enough to be seen over the grass and answered at any level. Below level 4 the fair
+ * first's longer one stands (src/game/ai/common.ts FAIR_WINDUP).
+ */
+export const TELL_MIN = 0.35;
+
 /** How long a stagger lasts, s, from a blow's force (0..1), and whether it came unseen. V1's own rule. */
 export function staggerSecs(force: number, ambush = false): number {
   const B = FIGHT_BODY;

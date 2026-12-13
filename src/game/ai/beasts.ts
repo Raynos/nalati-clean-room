@@ -3,7 +3,7 @@
 import { angleDelta, clamp } from '../../core/math.ts';
 import {
   type Arch, type Board, MODE, P, R, TAU, at, begin, board, eachAlly, face, fill, goTo, idHash, isBusy, loco, pDist,
-  pYaw, poseDone, predict, rel, rr, senses, separate, setPose, steer, stop, strike, strikeAt, summonAdd, telegraph,
+  pYaw, poseDone, predict, rel, rr, senses, separate, setPose, steer, stop, strike, strikeAt, summonAdd, telegraph, windup,
 } from './common.ts';
 import type { Actor, AiWorld } from './types.ts';
 
@@ -112,7 +112,7 @@ function wolfAction(a: Actor, w: AiWorld, b: Board): void {
       if (a.attack === 'bite') {
         // approach to bite range holding the token
         goTo(a, w, p.x, p.z, a.def.speed);
-        if (d <= 2.4) setPose(a, 'windup', 0.45, 'bite');
+        if (d <= 2.4) windup(a, w, 0.45, 'bite');
         else if (poseDone(a)) {
           loco(a, 'stalk');
           m.nextAtk = w.time + 0.5;
@@ -164,7 +164,7 @@ function wolfAction(a: Actor, w: AiWorld, b: Board): void {
       if (poseDone(a)) {
         if (a.attack === 'combo' && m.combo < 3) {
           m.combo++;
-          setPose(a, 'windup', 0.38, 'combo');
+          windup(a, w, 0.38, 'combo');
         } else {
           setPose(a, 'recover', a.attack === 'combo' ? 0.8 : a.attack === 'snap' ? 0.4 : 0.5, a.attack);
           m.nextAtk = w.time + cad * rr(w, 1.6, 3.2);
