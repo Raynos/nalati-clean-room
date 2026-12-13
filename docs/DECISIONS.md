@@ -1809,3 +1809,23 @@ line once written. Approaches are named here before their first try.
   only added a step at lift-off.
 
   The pops are elsewhere. Not reached: finding them.
+- 2026-12-13 · light · The look lane's approach to the zone's light
+  (docs/REMASTER-ZONE.md, thing 1): one light that shades by the
+  surface's normal, in src/gfx/light.ts, spliced into GLSL_LIGHT so every
+  material has it. A material fills a `Surface` (albedo, normal,
+  roughness, wrap, thin, sheen, ao, shadow) and calls `lightSurface`.
+  Its terms: a Lambert key wrapped by `wrap`, sun through thin things
+  from behind, a sky and ground fill cut by occlusion, a bounce from the
+  sunlit land, a rim, a highlight from roughness, firelight. Normals
+  come from a map with no tangent attribute (screen derivatives), from a
+  world-projected map, or from a height. The interface is written down
+  in docs/look/LIGHT.md. `paintLight(Paint)` stays as an adapter, so
+  every old material that is not the hand's land takes the new light at
+  once. The hand's two-value land light stays on each kind of land until
+  that kind's own pass replaces it, then the hand is deleted.
+- 2026-12-13 · 4.8a · The valley targets of b5d6135 are retired with the
+  look reset; no target was used. The valley camera file stays. The zone
+  board takes its place: tools/look/zone-board.mjs with
+  docs/look/cameras/zone.json, twelve cameras at noon and in the evening,
+  the desktop at the high level and the phone on the phone tier. The
+  board before any pass is docs/look/zone/before/.
