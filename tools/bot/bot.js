@@ -1902,6 +1902,42 @@ function equipBest() {
 // ------------------------------------------------------------------ dialogue, names, panels
 
 /** Tap a DOM control: with --touch a finger on it (elementFromPoint), else the old synthetic pointerdown. */
+/**
+ * After the Sleeper (order 8.4a): the last card with the summer's tally, then the credits over Saule's song. Each is
+ * read into the log and closed by its button, as a player taps it. True once both are through (or not come in 120 s).
+ */
+function endCards() {
+  const f = g.front;
+  const press = (root, what) => {
+    const b = root && root.querySelector('button');
+    if (!b) return;
+    if (T) T.tap(b, what);
+    else b.click();
+  };
+  if (f.open === 'end' && !B.endCard) {
+    B.endCard = B.t;
+    log(`the end card: ${(f.end ? f.end.innerText : '').replace(/\s+/g, ' ').trim().slice(0, 300)}`);
+  }
+  if (f.open === 'end' && B.endCard && B.t - B.endCard > 3) press(f.end, 'Keep riding');
+  if (f.open === 'credits' && !B.creditsT) {
+    B.creditsT = B.t;
+    const text = f.creditsEl ? f.creditsEl.innerText : '';
+    log(`the credits: ${text.split('\n').filter((l) => l.trim()).length} lines, opening "${text.replace(/\s+/g, ' ').trim().slice(0, 120)}"`);
+  }
+  if (f.open === 'credits' && B.creditsT && B.t - B.creditsT > 5) press(f.creditsEl, 'credits back');
+  if (B.creditsT && f.open === '') {
+    if (!B.endLogged) log('the credits closed: the summer is told');
+    B.endLogged = true;
+    return true;
+  }
+  if (B.t - (B.endT ?? B.t) > 120) {
+    if (!B.endLogged) note(`after the Sleeper: ${B.endCard ? 'the end card' : 'no end card'}, ${B.creditsT ? 'the credits' : 'no credits'} in 120 s (front ${f.open || 'closed'})`);
+    B.endLogged = true;
+    return true;
+  }
+  return false;
+}
+
 function uiTap(el, what) {
   if (T) return T.tap(el, what);
   if (!el) return false;
@@ -3296,9 +3332,12 @@ function observe() {
     if (key === 'none') {
       if (B.cur) endStep('done');
       if (g.logic.hasFlag('game:complete') || g.logic.questState('mq_khan') === 'done') {
-        if (!B.mainDoneLogged) log('MAIN QUEST COMPLETE');
+        if (!B.mainDoneLogged) {
+          log('MAIN QUEST COMPLETE');
+          B.endT = B.t;
+        }
         B.mainDoneLogged = true;
-        if (!B.opts.side || B.sideDone) {
+        if (endCards() && (!B.opts.side || B.sideDone)) {
           B.done = true;
           B.running = false;
         }
