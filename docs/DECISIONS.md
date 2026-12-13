@@ -291,7 +291,6 @@ line once written. Approaches are named here before their first try.
   now, first, and ship 1 runs again after it. Risk filed: any change
   that draws differently reshuffles every seed, so swarm lines will
   move until the snags are gone.
-<<<<<<< HEAD
 - 2026-12-13 · 0.6 reopened · Both hands run in the engine behind
   ?hand=p and ?hand=q (merged; no flag draws as before, shader text
   byte for byte). P vs Q goes to the reviewers by the choosing brief
@@ -299,7 +298,6 @@ line once written. Approaches are named here before their first try.
   and to Jake on the choices page; his pick overrules theirs.
   Measured: neither adds frame time; Q's ground flickers about six
   times the plain game on a ride, P's about the same.
-=======
 - 2026-12-13 · 2.12 · The screen is put up as three whole designs,
   each one idea carried across the HUD, the things under the thumb,
   the title and the loading screen, in the game's own UI code
@@ -320,7 +318,6 @@ line once written. Approaches are named here before their first try.
   whistle and the stance are bound to V1's nearest verbs in the HUD
   alone. Risk filed: the three are candidates, and the two not chosen
   are to be deleted with the switch when the choice is made.
->>>>>>> worktree-agent-afe84c5c739ca6118
 - 2026-12-13 · 0.6 reopened · The engine choice tied (Codex P, Opus Q,
   one fault each); P wins on cost to draw and is provisional until
   Jake picks. Both reviewers named P's flat vector-fill ground: the
