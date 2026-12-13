@@ -4076,3 +4076,11 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
   - When khan:fallen comes after the horn, flag camp:stays is set: the camp unloads. Nothing draws it yet (the
     road camp's loads are the load lane's move-job view); specced for the Fable lane and named for the load lane.
   - The herd and the riders are placeholder HorseHerd bodies (MeadowView.show).
+- 2026-12-13, order 8.4a (the end and the credits; endgame lane; e02a448): the last card keeps V1's four counts and
+  adds your name (calledName) and the riders at the horn (hornRiders). Closing it rolls the credits: Saule's song
+  (Song.verses(): each chapter done, its verse and its sung lines), then docs/CREDITS.md, imported whole as text
+  (src/ui/credits-md.ts, vite ?raw) and laid out by src/ui/screen/credits.ts: headings, paragraphs, and table
+  rows cell by cell, markdown marks stripped. The title has a Credits button at all times (not only after the
+  end), opening the same roll over the title. Test: tests/credits.test.ts reads the roll's text, not a browser.
+  The roll's look is a plain scrolling card; specced for the Fable lane. "Over Saule's song" is her words: no
+  sung music plays under it.
