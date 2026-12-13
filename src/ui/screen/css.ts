@@ -57,6 +57,9 @@ export const QUIET_CSS = `
 .q-me { display: flex; flex-direction: column; gap: 3px; }
 .q-me .q-hp, .q-me .q-br, .q-target .q-thp { position: relative; overflow: hidden; }
 .q-me i, .q-target .q-thp i { position: absolute; left: 0; top: 0; bottom: 0; width: 100%; transform-origin: 0 50%; will-change: transform; transition: transform 0.12s ease-out; }
+.q-me .q-mh { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; white-space: nowrap; }
+.q-me .q-mn { font: 600 9px/1 var(--f-ui); letter-spacing: 0.22em; text-transform: uppercase; }
+.q-me .q-mv { font: 700 11px/1 var(--f-num); letter-spacing: 0.04em; }
 .q-me .q-hp { width: 150px; height: 8px; }
 .q-me .q-hp i { background: var(--hp); }
 .q-me .q-br { width: 120px; height: 3px; opacity: 0; transition: opacity 0.3s; }
@@ -217,8 +220,11 @@ export const QUIET_CSS = `
 .qh .q-way .q-dist { color: var(--brass); font-size: 11.500px; flex: none; }
 .qh .q-way .q-lines { text-align: center; color: var(--cream); font-weight: 600; text-shadow: 0 1px 2px #000, 0 0 5px rgba(0, 0, 0, 0.85), 0 0 14px rgba(0, 0, 0, 0.6); }
 .qh .q-way .q-title { text-shadow: 0 1px 2px #000, 0 0 5px rgba(0, 0, 0, 0.85), 0 0 14px rgba(0, 0, 0, 0.6); }
-.qh .q-me { text-shadow: var(--ts); }
-.qh .q-me .q-hp { height: 3px; width: 200px; background: rgba(12, 14, 30, 0.55); box-shadow: 0 0 0 1px rgba(230, 199, 128, 0.55); }
+/* the rider's own plate: his name and his numbers over his health, heavier than an enemy's line, so whose it is is read before what it says */
+.qh .q-me { text-shadow: var(--ts); gap: 5px; }
+.qh .q-me .q-mn { color: var(--cream); }
+.qh .q-me .q-mv { color: var(--brass); }
+.qh .q-me .q-hp { height: 5px; width: 200px; background: rgba(12, 14, 30, 0.55); box-shadow: 0 0 0 1px rgba(230, 199, 128, 0.7), 0 1px 3px rgba(0, 0, 0, 0.5); }
 .qh .q-me .q-br { width: 200px; height: 2px; background: rgba(12, 14, 30, 0.5); }
 .qh .q-target { text-shadow: var(--ts); width: 62%; max-width: 330px; }
 .qh .q-target .q-tn { font: 600 13px/1.1 var(--f-ui); letter-spacing: 0.24em; text-transform: uppercase; }
@@ -271,7 +277,8 @@ export const QUIET_CSS = `
 
 .qh[data-layout="portrait"] .q-way { left: 50%; top: calc(var(--st) + 16px); margin-left: -100px; }
 .qh[data-layout="portrait"] .q-me { left: 50%; margin-left: -100px; top: calc(var(--st) + 60px); }
-.qh[data-layout="portrait"][data-fight="1"] .q-me { top: calc(var(--st) + 66px); }
+/* in a fight the enemy has the top centre; the rider's own plate goes low on the left, above the stick, out of the middle third */
+.qh[data-layout="portrait"][data-fight="1"] .q-me { top: auto; left: calc(var(--sl) + 18px); margin-left: 0; bottom: calc(var(--sb) + 268px); }
 .qh[data-layout="portrait"] .q-target { top: calc(var(--st) + 18px); }
 .qh[data-layout="portrait"] .q-menu { right: calc(var(--sr) + 8px); top: calc(var(--st) + 8px); }
 .qh[data-layout="portrait"] .q-pop { right: calc(var(--sr) + 12px); top: calc(var(--st) + 56px); }
@@ -281,6 +288,8 @@ export const QUIET_CSS = `
 .qh[data-layout="landscape"] .q-way { left: calc(var(--sl) + 18px); top: 16px; }
 .qh[data-layout="landscape"] .q-way .q-wt { justify-content: flex-start; }
 .qh[data-layout="landscape"] .q-me { left: calc(var(--sl) + 18px); top: 62px; }
+/* on its side the fight clears the way from the top left corner, and the rider's plate takes it */
+.qh[data-layout="landscape"][data-fight="1"] .q-me { top: 16px; }
 .qh[data-layout="landscape"] .q-target { top: 16px; width: 34%; }
 .qh[data-layout="landscape"] .q-menu { right: calc(var(--sr) + 10px); top: 8px; }
 .qh[data-layout="landscape"] .q-pop { right: calc(var(--sr) + 14px); top: 54px; }
@@ -294,7 +303,9 @@ export const QUIET_CSS = `
 .qh[data-layout="desktop"] .q-horse .q-windbar { height: 3px; background: rgba(12, 14, 30, 0.55); box-shadow: 0 0 0 1px rgba(230, 199, 128, 0.55); }
 .qh[data-layout="desktop"] .q-me .q-hp { height: 4px; width: 360px; }
 .qh[data-layout="desktop"] .q-me .q-br { width: 360px; }
-.qh[data-layout="desktop"] .q-me { bottom: 126px; }
+.qh[data-layout="desktop"] .q-me { bottom: 142px; align-items: stretch; }
+.qh[data-layout="desktop"] .q-me .q-mn { font-size: 10px; }
+.qh[data-layout="desktop"] .q-me .q-mv { font-size: 12px; }
 .qh[data-layout="desktop"] .q-target .q-tn { font-size: 17px; }
 .qh[data-layout="desktop"] .q-target .q-thp { height: 4px; }
 .qh[data-layout="desktop"] .q-menu { right: 26px; top: 20px; }

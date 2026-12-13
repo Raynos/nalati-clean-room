@@ -164,7 +164,7 @@ export class QuietHud implements HudApi {
         <div class="q-gait" data-k="gait"><span data-k="gaitw">Stand</span><span class="q-pips"><i></i><i></i><i></i><i></i></span></div>
         <div class="q-windbar"><i data-k="windbar"></i></div>
       </div>
-      <div class="q-me" data-k="me" data-readout="rider"><div class="q-hp"><i data-k="hp"></i></div><div class="q-br" data-k="brw"><i data-k="br"></i></div></div>
+      <div class="q-me" data-k="me" data-readout="rider"><div class="q-mh"><b class="q-mn">Rider of Aq Bulaq</b><span class="q-mv" data-k="hpv"></span></div><div class="q-hp"><i data-k="hp"></i></div><div class="q-br" data-k="brw"><i data-k="br"></i></div></div>
       <div class="q-target" data-k="target" data-readout="target">
         <div class="q-th"><b class="q-tn"></b><span class="q-tl"></span></div><span class="q-tt"></span>
         <div class="q-thp"><i class="lag"></i><i class="fill"></i></div><div class="q-ph"></div>
@@ -566,6 +566,9 @@ export class QuietHud implements HudApi {
     const meOn = this.meT > 0;
     if (this.put('meOn', meOn)) el.me.classList.toggle('on', meOn);
     this.scale(el.hp, 'hp', s.hp / s.maxHp);
+    // his own numbers as V1's frame writes them (src/ui/hud.ts), beside his name: the plate says whose it is
+    const hpv = `${Math.ceil(s.hp)} / ${Math.round(s.maxHp)}`;
+    if (this.put('hpv', hpv)) el.hpv.textContent = hpv;
     const low = s.hp < s.maxHp * 0.3;
     if (this.put('low', low)) el.me.classList.toggle('low', low);
     const br = s.stamina / s.maxStamina;

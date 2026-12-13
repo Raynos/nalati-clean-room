@@ -47,6 +47,7 @@ import { fileURLToPath } from 'node:url';
 import { closeSession } from '../media/cdp.mjs';
 import { serveDist } from '../replay/replay.mjs';
 import { openGame, VIEWS } from '../gate/probes/page.mjs';
+import { judgeWhose } from './whose.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(HERE, '../..');
@@ -92,9 +93,19 @@ async function runOne(base, view, session, out, shots, safe = null) {
     await P.eval('window.__media.freeze()');
     await sleep(900);
     if (shots) writeFileSync(join(dir, `${name}-${tag}.jpg`), await P.shot(w, h, 1, 90));
+    if (safe) {
+      const over = await P.eval(`SCR.inside(${JSON.stringify(safe)})`);
+      r.inside = (r.inside || 0) + 1;
+      if (over.length) r.faults.push(`${name}: ${over.length} thing${over.length === 1 ? '' : 's'} under the insets: ${over.slice(0, 3).map((o) => `${o.el} "${o.text}" over the ${o.over.join(' and ')} at ${o.box.join(',')}`).join('; ')}`);
+    }
     r.screens.push(name);
   };
   try {
+    if (safe) {
+      // the insets are the page's own: env() reads them as a phone's browser gives them
+      r.insets = await P.eval(`(() => { const d = document.createElement('div'); d.style.cssText = 'position:fixed;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)'; document.body.appendChild(d); const c = getComputedStyle(d); const v = { top: parseFloat(c.paddingTop), right: parseFloat(c.paddingRight), bottom: parseFloat(c.paddingBottom), left: parseFloat(c.paddingLeft) }; d.remove(); return v; })()`);
+      if (['top', 'right', 'bottom', 'left'].some((k) => r.insets[k] !== safe[k])) throw new Error('the insets did not take: env() reads ' + JSON.stringify(r.insets));
+    }
     r.start = await page.ev('SCR.stage()', 180000);
     // ---- the loading screen, still up over the staged game
     const ld = await P.eval(`(() => { const e = document.getElementById('loading'); if (!e) return null; window.__loading.set(0.62, true); const b = e.getBoundingClientRect(); return { cover: (b.width * b.height) / (innerWidth * innerHeight), text: e.innerText.trim().slice(0, 60), bar: !!e.querySelector('[role=progressbar]') }; })()`);
@@ -127,6 +138,8 @@ async function runOne(base, view, session, out, shots, safe = null) {
     r.fight = await page.ev('SCR.fight()', 60000);
     if (!r.fight.combat) r.faults.push('no fight: ' + JSON.stringify(r.fight));
     await shot('fight');
+    r.whose = judgeWhose(await P.eval('SCR.whose()'));
+    if (!r.whose.ok) r.faults.push(r.whose.line);
     if (page.errors.length) r.faults.push('page error: ' + page.errors[0]);
     r.ok = r.faults.length === 0 && r.screens.length === SCREENS.length;
   } catch (e) {
@@ -275,6 +288,7 @@ async function main() {
         const q = r.quiet;
         say(`${r.ok ? 'pass' : 'FAIL'} ${VIEW_NAMES[v]}${safe ? ' at an iPhone\'s insets' : ''}: ${r.screens.join(', ')}; `
           + (q ? `open ride: ${q.readouts.length} readouts (${q.readouts.join(', ') || 'none'}), ${q.mid.length} of ${q.looked} drawn things in the middle third (${q.band.join(',')})` + (q.world.length ? `, ${q.world.length} of the world's own marks there` : '') : 'open ride not reached')
+          + (r.whose ? `; ${r.whose.line}` : '') + (r.inside ? `; ${r.inside} screens looked at inside the insets` : '')
           + `; ${r.errors?.length || 0} page errors` + (r.ok ? '' : ' -- ' + r.faults.join('; ')));
       }
     }
@@ -283,7 +297,7 @@ async function main() {
     const passed = results.filter((r) => r.ok).length;
     say(`${passed === results.length ? 'PASS' : 'FAIL'} ${passed} of ${results.length} ${cmd === 'clips' ? 'clips' : 'runs'}`
       + (cmd === 'clips' ? ': each ten seconds, through the loading screen, the title, the ride and a fight, no page error'
-        : ': title, load, ride and one fight with no page error; on the open ride two readouts and nothing in the middle third'));
+        : ": title, load, ride and one fight with no page error; on the open ride two readouts and nothing in the middle third; in the fight each health named and apart" + (flag('safe') ? "; at an iPhone's insets nothing under them" : '')));
     code = passed === results.length ? 0 : 1;
   } catch (e) {
     say('FAIL ' + String(e?.message || e).split('\n')[0]);

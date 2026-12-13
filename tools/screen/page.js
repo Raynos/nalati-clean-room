@@ -158,6 +158,53 @@
       return { size: [w, h], band: Object.values(band).map(Math.round), readouts, mid, world, looked };
     },
 
+    /**
+     * Whose health is whose, in a fight (tools/screen/whose.mjs judges it):
+     * the rider's bar and the enemy's, each with the label that names it, as
+     * the screen shows them.
+     */
+    whose() {
+      const ui = document.getElementById('ui');
+      const vis = (el) => !!el && shown(el, ui) > 0.05 && el.getBoundingClientRect().width > 0;
+      const box = (el) => { const r = el.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom].map((v) => +v.toFixed(1)); };
+      const side = (bar, lab) => {
+        const text = vis(lab) ? lab.textContent.trim() : '';
+        return { bar: vis(bar) ? box(bar) : null, label: text, labelBox: text ? box(lab) : null };
+      };
+      const q = (s) => ui.querySelector(s);
+      return { me: side(q('.q-me .q-hp'), q('.q-me .q-mn')), foe: side(q('.q-target .q-thp'), q('.q-target .q-tn')) };
+    },
+
+    /**
+     * At a phone's safe-area insets: the type and the buttons the screens
+     * draw (#ui and the loading screen) that cross into an inset. Pictures and
+     * washes drawn edge to edge are meant to run under them and are not
+     * looked at; nor are the world's own name plates.
+     */
+    inside(ins) {
+      const w = innerWidth, h = innerHeight;
+      const roots = [document.getElementById('ui'), document.getElementById('loading')].filter(Boolean);
+      const out = [];
+      const sel = '.qb, button, .q-menu, .q-eagle, .q-prompt, [role=progressbar]';
+      for (const root of roots) {
+        for (const el of root.querySelectorAll('*')) {
+          if (el.closest('.fl-layer')) continue;
+          const text = [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim());
+          if (!text && !el.matches(sel)) continue;
+          if (shown(el, root) <= 0.05) continue;
+          const r = el.getBoundingClientRect();
+          if (r.width <= 0 || r.height <= 0) continue;
+          const over = [];
+          if (r.top < ins.top - 0.5) over.push('top');
+          if (r.bottom > h - ins.bottom + 0.5) over.push('bottom');
+          if (r.left < ins.left - 0.5) over.push('left');
+          if (r.right > w - ins.right + 0.5) over.push('right');
+          if (over.length) out.push({ el: name(el), text: (el.textContent || '').trim().slice(0, 24), over, box: [r.left, r.top, r.right, r.bottom].map(Math.round) });
+        }
+      }
+      return out;
+    },
+
     // ------------------------------------------------ the clip: frames on the fixed clock, the page's own animations with them
     _anims: new Map(),
     /** hold every CSS animation and transition at the fixed clock's time */
