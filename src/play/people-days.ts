@@ -249,6 +249,10 @@ const wayOf = (pts: P[]): Way => {
   return { pts, len };
 };
 
+/** planWalk's heap, kept between ways */
+let HEAP_F = new Float64Array(4096);
+let HEAP_C = new Int32Array(4096);
+
 /**
  * A way on foot from a to b over open ground, round the fire, the yurts, the pole and the rails: A* on a half-metre
  * grid with half a metre's room each side, then pulled straight where the ground allows. `memo` keeps each cell's
@@ -276,31 +280,51 @@ export function planWalk(a: P, b: P, open: OpenFn, memo: Map<number, boolean> = 
   const closed = new Uint8Array(W * H);
   const idx = (i: number, j: number): number => (i - i0) + (j - j0) * W;
   const hEst = (i: number, j: number): number => Math.hypot(i - ei, j - ej);
-  // a small binary heap of [f, cell]
-  const heap: Array<[number, number]> = [];
+  // a small binary heap of (f, cell), in two typed arrays kept between ways (no garbage per step: the walks are laid
+  // during the first load, and the load's garbage is the page's memory)
+  let hn = 0;
   const push = (f: number, c: number): void => {
-    heap.push([f, c]);
-    let n = heap.length - 1;
+    if (hn === HEAP_F.length) {
+      const F = new Float64Array(hn * 2), C = new Int32Array(hn * 2);
+      F.set(HEAP_F);
+      C.set(HEAP_C);
+      HEAP_F = F;
+      HEAP_C = C;
+    }
+    const hf = HEAP_F, hc = HEAP_C;
+    hf[hn] = f;
+    hc[hn] = c;
+    let n = hn++;
     while (n > 0) {
       const p = (n - 1) >> 1;
-      if (heap[p][0] <= heap[n][0]) break;
-      [heap[p], heap[n]] = [heap[n], heap[p]];
+      if (hf[p] <= hf[n]) break;
+      const tf = hf[p], tc = hc[p];
+      hf[p] = hf[n];
+      hc[p] = hc[n];
+      hf[n] = tf;
+      hc[n] = tc;
       n = p;
     }
   };
   const pop = (): number => {
-    const top = heap[0][1];
-    const last = heap.pop()!;
-    if (heap.length) {
-      heap[0] = last;
+    const hf = HEAP_F, hc = HEAP_C;
+    const top = hc[0];
+    hn--;
+    if (hn) {
+      hf[0] = hf[hn];
+      hc[0] = hc[hn];
       let n = 0;
       for (;;) {
         const l = n * 2 + 1, r = l + 1;
         let m = n;
-        if (l < heap.length && heap[l][0] < heap[m][0]) m = l;
-        if (r < heap.length && heap[r][0] < heap[m][0]) m = r;
+        if (l < hn && hf[l] < hf[m]) m = l;
+        if (r < hn && hf[r] < hf[m]) m = r;
         if (m === n) break;
-        [heap[m], heap[n]] = [heap[n], heap[m]];
+        const tf = hf[m], tc = hc[m];
+        hf[m] = hf[n];
+        hc[m] = hc[n];
+        hf[n] = tf;
+        hc[n] = tc;
         n = m;
       }
     }
@@ -310,7 +334,7 @@ export function planWalk(a: P, b: P, open: OpenFn, memo: Map<number, boolean> = 
   g[s] = 0;
   push(hEst(si, sj), s);
   let found = false;
-  while (heap.length) {
+  while (hn) {
     const c = pop();
     if (closed[c]) continue;
     closed[c] = 1;

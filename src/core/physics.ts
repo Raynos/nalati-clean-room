@@ -117,6 +117,8 @@ function capsuleDims(radius: number, height: number): { half: number; centre: nu
 /** Heightfield subdivisions per zone grid cell. */
 const TERRAIN_SUB = 2;
 const IDENTITY = { x: 0, y: 0, z: 0, w: 1 };
+/** a point's bounds, as an AABB's half extents */
+const POINT = { x: 0.001, y: 0.001, z: 0.001 };
 const _q = new Quaternion();
 const _v = new Vector3();
 const _up = new Vector3(0, 1, 0);
@@ -134,6 +136,13 @@ export class Physics {
   private readonly ball: Ball;
   private readonly capsule: Capsule;
   private overlapHit = false;
+  /** a closed trimesh's bounds hold the point insideMesh asks after (its prefilter) */
+  private meshNear = false;
+  private readonly meshAny = (c: RAPIER.Collider): boolean => {
+    if (c.shapeType() !== RAPIER.ShapeType.TriMesh || c.isSensor()) return true;
+    this.meshNear = true;
+    return false;
+  };
   private readonly overlapAny = (): boolean => {
     this.overlapHit = true;
     return false;
@@ -480,6 +489,14 @@ export class Physics {
    */
   insideMesh(x: number, y: number, z: number, mask: number): boolean {
     this.flush();
+    // a point outside the bounds of every trimesh is inside none: the parity rays (and the garbage of their hits, a
+    // great deal of the first load's, as the people's walks are laid) are cast only where a mesh might hold it
+    this.pos.x = x;
+    this.pos.y = y;
+    this.pos.z = z;
+    this.meshNear = false;
+    this.world.collidersWithAabbIntersectingAabb(this.pos, POINT, this.meshAny);
+    if (!this.meshNear) return false;
     return insideMesh(RAPIER, this.world, x, y, z, queryGroups(mask), (c) => !c.isSensor()) !== null;
   }
 

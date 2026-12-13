@@ -136,6 +136,8 @@ export class Game {
   private chatWorld: ChatWorld | null = null;
   /** the people's walks laid over open ground (order 5.3): a few each frame until all are */
   private peopleLaid = false;
+  /** seconds of play before the people's walks are laid */
+  private layWait = 20;
   private fireT = 0;
   private readonly fireGain = [0, 0, 0, 0];
   private thicket = 0;
@@ -2001,7 +2003,10 @@ export class Game {
         combat.fx.sparkle(ev.look.x, ev.look.y + 1, ev.look.z);
       }
     } else if (rig.cine === this.eagleCam) rig.cine = null;
-    if (!this.peopleLaid && this.people.open) this.peopleLaid = layWalks(this.people.open, 2);
+    // the people's walks are laid once the opening is over (20 s in play), at a millisecond a frame: until a walk is laid
+    // it is the straight line. Laid during the first load, their A* and ground tests were 0.4 GB of the load's garbage,
+    // all of it at once, and the page's memory at riding over the phone's 1,200 MB
+    if (!this.peopleLaid && this.people.open && (this.layWait -= dt) <= 0) this.peopleLaid = layWalks(this.people.open, 1);
     this.people.update(dt, player.pos.x, player.pos.y, player.pos.z, engine.camera.position, world.sky.hour);
     this.pin.update(dt, player.pos.x, player.pos.z, engine.camera.position);
     this.riders.update(dt, world.sky.hour, player.pos.x, player.pos.y, player.pos.z, engine.camera.position);
