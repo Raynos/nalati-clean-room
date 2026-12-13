@@ -2406,3 +2406,25 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
   - Not done in pass 1: a willow and a birch (the river's trees are all
     poplars and the one elm); bark that reads less like a drawing; the
     middle spruce's boughs, which show as fronds.
+
+- 2026-12-13 · people 12 · The dead's and the khan's headgear, on the
+  lead's read of sheet 5 ("toys").
+  - The wight's body, which the dead, the host and the Guardian
+    share: a helmet of riveted plates drawn to a point with an
+    aventail of small plates, and a dead face (grey skin, dark
+    hollows for eyes, sunken temples and cheeks). Sharing one body
+    keeps one set of maps, so the Guardian has the wight's face.
+  - Altyn Khan: a tall headdress of red felt sewn with plaques of
+    beaten gold and a neck guard of gold plates, in the spirit of the
+    Issyk Golden Man. The reference is one public-domain photograph
+    from Wikimedia Commons (File:Issyk Golden Cataphract Warrior.jpg,
+    by Idot), kept in nalati-side/refs/museum and credited in that
+    folder's index. Nothing is copied from it.
+  - Gold is hammered in the colour and relief maps. The figure's
+    shader has no metal, and none was added (a new program is about
+    4 MB against the load budget).
+  - Seven 512 px cloth maps for the motion lane's riders of order
+    5.1, on the racer's, far rider's, kokpar judge's and steward's
+    bodies. No new body file.
+  - docs/look/people/face-pass2.jpg is pass 1 beside pass 2 at 1 m.
+    Pass 2 is a modest step, not a new look.
