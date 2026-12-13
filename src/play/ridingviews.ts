@@ -130,7 +130,7 @@ export class RidingViews {
     this.riding = riding;
     this.heightAt = heightAt;
     const n = riding.herd.n;
-    const cap = Math.min(n, engine.quality.grassRange > 60 ? 150 : 80);
+    const cap = Math.min(n, engine.quality.grassRange > 60 ? engine.quality.herdDrawn : 80);
     this.herd = new QuadMesh(HORSE, cap, engine, { seed: 11, posed: true });
     this.headUp = new Float32Array(n);
     this.slot = new Int32Array(cap).fill(-1);

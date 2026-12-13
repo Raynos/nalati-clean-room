@@ -14,7 +14,9 @@ import { makeCloudTexture, makeNoiseTexture } from '../gfx/textures.ts';
 import { clamp, damp } from './math.ts';
 
 export interface Quality {
-  name: 'low' | 'medium' | 'high' | 'ultra';
+  name: 'phone' | 'low' | 'medium' | 'high' | 'ultra';
+  /** Which of the plan's two tiers this level belongs to: the phone's, or the desktop's (V1's four levels). */
+  tier: 'phone' | 'desktop';
   maxDpr: number;
   msaa: number;
   shadowSize: number;
@@ -24,18 +26,51 @@ export interface Quality {
   grassRange: number; // metres
   herd: number; // wild herd size
   trees: number; // density multiplier
+  /** Wild horses given a body at once, the nearest first. */
+  herdDrawn: number;
+  /** Distance multiplier for where the trees, reeds and rocks change to their richer and plainer builds. */
+  lod: number;
+  /** Particles the hit, dust and spark effects can hold at once. */
+  fx: number;
 }
 
 export const QUALITIES: Record<Quality['name'], Quality> = {
-  low: { name: 'low', maxDpr: 1.25, msaa: 0, shadowSize: 1024, shadowRange: 38, bloomLevels: 3, grass: 0.45, grassRange: 90, herd: 90, trees: 0.7 },
-  medium: { name: 'medium', maxDpr: 1.6, msaa: 2, shadowSize: 1536, shadowRange: 46, bloomLevels: 4, grass: 0.7, grassRange: 120, herd: 140, trees: 0.85 },
-  high: { name: 'high', maxDpr: 2, msaa: 4, shadowSize: 2048, shadowRange: 56, bloomLevels: 5, grass: 1, grassRange: 150, herd: 200, trees: 1 },
-  ultra: { name: 'ultra', maxDpr: 2, msaa: 4, shadowSize: 4096, shadowRange: 80, bloomLevels: 5, grass: 1.4, grassRange: 190, herd: 260, trees: 1 },
+  // The phone tier (order 2.1g, appendix A item 17), cut from the desktop's: a pixel ratio of 1.5 at most, a
+  // smaller shadow map over a shorter reach, a shorter bloom chain, thinner and nearer grass, fewer horses drawn
+  // at once, the trees' richer and plainer builds swapped nearer, a smaller effects pool. The trees stand as
+  // densely as on the high level (they are solid), so a phone rides the valley the stuck scan checks. Starting
+  // values; tuned ones go in docs/FEEL.md.
+  phone: { name: 'phone', tier: 'phone', maxDpr: 1.5, msaa: 2, shadowSize: 1024, shadowRange: 42, bloomLevels: 3, grass: 0.55, grassRange: 100, herd: 120, trees: 1, herdDrawn: 120, lod: 0.7, fx: 1280 },
+  low: { name: 'low', tier: 'desktop', maxDpr: 1.25, msaa: 0, shadowSize: 1024, shadowRange: 38, bloomLevels: 3, grass: 0.45, grassRange: 90, herd: 90, trees: 0.7, herdDrawn: 150, lod: 1, fx: 2048 },
+  medium: { name: 'medium', tier: 'desktop', maxDpr: 1.6, msaa: 2, shadowSize: 1536, shadowRange: 46, bloomLevels: 4, grass: 0.7, grassRange: 120, herd: 140, trees: 0.85, herdDrawn: 150, lod: 1, fx: 2048 },
+  high: { name: 'high', tier: 'desktop', maxDpr: 2, msaa: 4, shadowSize: 2048, shadowRange: 56, bloomLevels: 5, grass: 1, grassRange: 150, herd: 200, trees: 1, herdDrawn: 150, lod: 1, fx: 2048 },
+  ultra: { name: 'ultra', tier: 'desktop', maxDpr: 2, msaa: 4, shadowSize: 4096, shadowRange: 80, bloomLevels: 5, grass: 1.4, grassRange: 190, herd: 260, trees: 1, herdDrawn: 150, lod: 1, fx: 2048 },
 };
 
 export const IS_TOUCH = typeof window !== 'undefined' && ('ontouchstart' in window || navigator.maxTouchPoints > 0);
 export const IS_IOS =
   typeof navigator !== 'undefined' && (/iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1));
+
+/**
+ * Is this a phone? A small screen held in the hand: the shorter side of the screen or of the window is 500 CSS
+ * pixels or less (phones are 360 to 440 wide, the smallest tablet 744), and the main pointer is a finger
+ * (`pointer: coarse`, or the touch flag where that query is unknown) or the browser names itself a phone (a mobile
+ * user agent). A desktop window made narrow has a fine pointer; a tablet is too wide.
+ */
+export function isPhone(): boolean {
+  if (typeof window === 'undefined') return false;
+  const sides = [screen.width, screen.height, window.innerWidth, window.innerHeight].filter((v) => v > 0);
+  if (!sides.length || Math.min(...sides) > 500) return false;
+  let coarse = IS_TOUCH;
+  try {
+    coarse = window.matchMedia('(pointer: coarse)').matches;
+  } catch {
+    // an old browser: the touch flag stands
+  }
+  const ua = navigator.userAgent || '';
+  const mobile = /iPhone|iPod|Android.+Mobile|Mobile|Windows Phone/.test(ua) || (navigator as { userAgentData?: { mobile?: boolean } }).userAgentData?.mobile === true;
+  return coarse || mobile;
+}
 
 /** The tier the player chose in the settings ('auto' or nothing: the device decides). */
 export function chosenQuality(): Quality['name'] | 'auto' {
@@ -48,13 +83,23 @@ export function chosenQuality(): Quality['name'] | 'auto' {
   return 'auto';
 }
 
+/**
+ * The level the engine runs. In order: `?tier=phone` (or `?tier=desktop`) names a tier outright, over a `?q=`
+ * level beside it; `?q=` names a level; then the Graphics setting, unless `auto` is asked for; then the device:
+ * a phone is given the phone tier, a larger touch screen V1's medium or high, anything else high.
+ */
 export function pickQuality(auto = false): Quality {
-  const q = new URLSearchParams(location.search).get('q') as Quality['name'] | null;
+  const params = new URLSearchParams(location.search);
+  const tier = params.get('tier');
+  if (tier === 'phone') return QUALITIES.phone;
+  if (tier === 'desktop') return QUALITIES.high;
+  const q = params.get('q') as Quality['name'] | null;
   if (q && QUALITIES[q]) return QUALITIES[q];
   const chosen = auto ? 'auto' : chosenQuality();
   if (chosen !== 'auto') return QUALITIES[chosen];
+  if (isPhone()) return QUALITIES.phone;
   if (IS_TOUCH) {
-    // recent iPhones (the test device is an iPhone 17 Pro) run the high tier
+    // a tablet: a sharp one runs the high level
     const big = Math.max(screen.width, screen.height) * (window.devicePixelRatio || 1);
     return big >= 2500 ? QUALITIES.high : QUALITIES.medium;
   }

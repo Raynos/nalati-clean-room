@@ -107,11 +107,6 @@
       "line": "1 traps (foot 0, mounted 1) in 1 places over 56618 foot and 55747 mounted cells (1 more leave only by jumping); self-test passed; 69s; tools/gate/out/stuck-scan-control.json"
     },
     {
-      "check": "tier",
-      "item": "A17",
-      "line": "no phone tier: ?tier=phone runs \"high\"; a phone (402x874 at 3, touch, iPhone) is given \"high\""
-    },
-    {
       "check": "tracker",
       "item": "A4",
       "line": "the tracker points more than 60 degrees off the way to go at 1 of 11 bends of the Coiling Dragon: mq_horse:1 at (88,-108) 83 deg"

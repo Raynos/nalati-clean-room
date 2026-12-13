@@ -552,14 +552,14 @@ class Scatter {
     this.near.count = 0;
     this.near.frustumCulled = false;
     this.near.matrixAutoUpdate = false;
-    this.nearIn = dist;
-    this.nearOut = dist + 4;
+    this.nearIn = dist * (engine?.quality.lod ?? 1);
+    this.nearOut = this.nearIn + 4;
     this.group.add(this.near);
     engine?.castShadow(this.near);
   }
 
   constructor(insts: Inst[], hi: THREE.BufferGeometry, lo: THREE.BufferGeometry | null, mat: THREE.Material, lodDist: number, engine: Engine | null) {
-    this.lodDist = lodDist;
+    this.lodDist = lodDist * (engine?.quality.lod ?? 1);
     const size = (-GRID_MIN * 2) / CHUNKS;
     const buckets: Inst[][] = [];
     for (let i = 0; i < CHUNKS * CHUNKS; i++) buckets.push([]);
