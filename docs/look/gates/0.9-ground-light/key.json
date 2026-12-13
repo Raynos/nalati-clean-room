@@ -19,7 +19,7 @@
    "A": {
     "label": "A",
     "file": "refs/d5503cb317f9c124.jpg",
-    "src": "~/nalati-refs/rdr2/rdr2-rider-4m-mist-lake-01.jpg",
+    "src": "~/projects/game-demos/nalati-side/refs/rdr2/rdr2-rider-4m-mist-lake-01.jpg",
     "from": 0,
     "ref": true,
     "note": "reference: rdr2/rdr2-rider-4m-mist-lake-01.jpg, 4 m, dawn mist over a lake",
@@ -71,7 +71,7 @@
    "A": {
     "label": "A",
     "file": "refs/15e0326a94b16344.jpg",
-    "src": "~/nalati-refs/rdr2/rdr2-rider-5m-night-stars-01.jpg",
+    "src": "~/projects/game-demos/nalati-side/refs/rdr2/rdr2-rider-5m-night-stars-01.jpg",
     "from": 0,
     "ref": true,
     "note": "reference: rdr2/rdr2-rider-5m-night-stars-01.jpg, 5 m, walk, night, a still",
@@ -107,7 +107,7 @@
    "B": {
     "label": "B",
     "file": "refs/eb0daa90cbcf4e7b.jpg",
-    "src": "~/nalati-refs/rdr2/rdr2-rider-8m-dawn-mesa-01.jpg",
+    "src": "~/projects/game-demos/nalati-side/refs/rdr2/rdr2-rider-8m-dawn-mesa-01.jpg",
     "from": 0,
     "ref": true,
     "note": "reference: rdr2/rdr2-rider-8m-dawn-mesa-01.jpg, 8 m, trot, dawn, a still",
@@ -123,7 +123,7 @@
    "A": {
     "label": "A",
     "file": "refs/7eb66de7a2902738.jpg",
-    "src": "~/nalati-refs/photo/photo-yurt-8m-door-chimney-01.jpg",
+    "src": "~/projects/game-demos/nalati-side/refs/photo/photo-yurt-8m-door-chimney-01.jpg",
     "from": 0,
     "ref": true,
     "note": "reference: photo/photo-yurt-8m-door-chimney-01.jpg, 8 m",
@@ -159,7 +159,7 @@
    "B": {
     "label": "B",
     "file": "refs/26f980b17f14fe34.jpg",
-    "src": "~/nalati-refs/rdr2/rdr2-horse-5m-day-grass-01.jpg",
+    "src": "~/projects/game-demos/nalati-side/refs/rdr2/rdr2-horse-5m-day-grass-01.jpg",
     "from": 0,
     "ref": true,
     "note": "reference: rdr2/rdr2-horse-5m-day-grass-01.jpg, 5 m, walk, day, a still",
@@ -192,7 +192,7 @@
    "B": {
     "label": "B",
     "file": "refs/257858cfddabce2d.mp4",
-    "src": "~/nalati-refs/rdr2/rdr2-storm-approach-clip-01-phone.mp4",
+    "src": "~/projects/game-demos/nalati-side/refs/rdr2/rdr2-storm-approach-clip-01-phone.mp4",
     "from": 0,
     "ref": true,
     "note": "reference: rdr2/rdr2-storm-approach-clip-01-phone.mp4, 6 m, storm 3 km, canter, phone crop, 0-8 s",
@@ -208,7 +208,7 @@
    "A": {
     "label": "A",
     "file": "refs/96c21a5d95bc30a8.mp4",
-    "src": "~/nalati-refs/tsushima/tsushima-grass-gust-clip-01.mp4",
+    "src": "~/projects/game-demos/nalati-side/refs/tsushima/tsushima-grass-gust-clip-01.mp4",
     "from": 0,
     "ref": true,
     "note": "reference: tsushima/tsushima-grass-gust-clip-01.mp4, 3 m, gusts across pampas grass, 0-8 s",
@@ -241,7 +241,7 @@
    "A": {
     "label": "A",
     "file": "refs/eac3f85582a77a07.mp4",
-    "src": "~/nalati-refs/rdr2/rdr2-rider-8m-forest-road-clip-01-phone.mp4",
+    "src": "~/projects/game-demos/nalati-side/refs/rdr2/rdr2-rider-8m-forest-road-clip-01-phone.mp4",
     "from": 0,
     "ref": true,
     "note": "reference: rdr2/rdr2-rider-8m-forest-road-clip-01-phone.mp4, 8 m, trot, a forest road, phone crop, 0-8 s",
@@ -277,7 +277,7 @@
    "B": {
     "label": "B",
     "file": "refs/c3e26f233e33b268.mp4",
-    "src": "~/nalati-refs/film/film-featergrass-1m-wind-clip-01.mp4",
+    "src": "~/projects/game-demos/nalati-side/refs/film/film-featergrass-1m-wind-clip-01.mp4",
     "from": 0,
     "ref": true,
     "note": "reference: film/film-featergrass-1m-wind-clip-01.mp4, 1 m, feather grass in wind, 0-8 s",
@@ -331,7 +331,7 @@
    "B": {
     "label": "B",
     "file": "refs/3d734440badffbc0.jpg",
-    "src": "~/nalati-refs/rdr2/rdr2-rider-6m-dusk-road-01.jpg",
+    "src": "~/projects/game-demos/nalati-side/refs/rdr2/rdr2-rider-6m-dusk-road-01.jpg",
     "from": 0,
     "ref": true,
     "note": "reference: rdr2/rdr2-rider-6m-dusk-road-01.jpg, 6 m, walk, dusk, a still",
@@ -356,7 +356,7 @@
    "B": {
     "label": "B",
     "file": "refs/877a75d840f704fd.jpg",
-    "src": "~/nalati-refs/nalati/nalati-valley-2km-peaks-01.jpg",
+    "src": "~/projects/game-demos/nalati-side/refs/nalati/nalati-valley-2km-peaks-01.jpg",
     "from": 0,
     "ref": true,
     "note": "reference: nalati/nalati-valley-2km-peaks-01.jpg, 2 km",
@@ -372,7 +372,7 @@
    "A": {
     "label": "A",
     "file": "refs/5b11c62a4505670d.mp4",
-    "src": "~/nalati-refs/film/film-barley-5m-wind-clip-01.mp4",
+    "src": "~/projects/game-demos/nalati-side/refs/film/film-barley-5m-wind-clip-01.mp4",
     "from": 0,
     "ref": true,
     "note": "reference: film/film-barley-5m-wind-clip-01.mp4, 5 m, gusts across barley, 0-8 s",

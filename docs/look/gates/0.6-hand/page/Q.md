@@ -5,7 +5,7 @@ material or a light for Nalati V2. Written for order 0.6 from the
 corner's sixty frames and five targets (`v1/` and `targets/` below
 are in `docs/look/corner/`), the photographs of the place and the
 Ghost of Tsushima stills (`nalati/` and `tsushima/` below are in
-`~/nalati-refs/`), and the graphics bible. The hex values here are a
+`~/projects/game-demos/nalati-side/refs/`), and the graphics bible. The hex values here are a
 guide for the eye. They are never numbers to match a capture or a
 target to (bible law 3, 11.9).
 

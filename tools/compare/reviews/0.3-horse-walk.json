@@ -10,7 +10,7 @@
       "caption": "A horse at a walk, side-on. One side is the game, about 10 m off; the other is film of wild horses walking, about 25 m off, shot long.",
       "sides": [
         { "src": "tools/compare/out/0.3-horse-walk/side/clean.mp4", "note": "ours: V1 (.control/dist), the bare horse at V1's walk (1.9 m/s), side-on, 10 m, lens 1.4 m up, fov 40, 10:30 clear, Kings Road; capture.mjs --control --cam side --secs 8" },
-        { "src": "~/nalati-refs/film/film-wild-25m-walk-sage-clip-01.mp4", "ref": true, "from": 0, "note": "film: film/film-wild-25m-walk-sage-clip-01.mp4 (Wikimedia Commons, Wild horses (Equus ferus) in Nevada), 25 m, walk, whole clip 0-8 s" }
+        { "src": "~/projects/game-demos/nalati-side/refs/film/film-wild-25m-walk-sage-clip-01.mp4", "ref": true, "from": 0, "note": "film: film/film-wild-25m-walk-sage-clip-01.mp4 (Wikimedia Commons, Wild horses (Equus ferus) in Nevada), 25 m, walk, whole clip 0-8 s" }
       ]
     },
     {
@@ -18,7 +18,7 @@
       "caption": "A horse at a walk. One side is the game, seen from three-quarter ahead, about 10 m off; the other is the same film as it was shot.",
       "sides": [
         { "src": "tools/compare/out/0.3-horse-walk/three-quarter/clean.mp4", "note": "ours: V1, the bare horse at V1's walk, three-quarter ahead (45 degrees), 10 m, lens 1.4 m up, fov 40; capture.mjs --control --cam three-quarter --secs 8" },
-        { "src": "~/nalati-refs/film/film-wild-25m-walk-sage-clip-01.mp4", "ref": true, "from": 0, "note": "film: film/film-wild-25m-walk-sage-clip-01.mp4, whole clip 0-8 s" }
+        { "src": "~/projects/game-demos/nalati-side/refs/film/film-wild-25m-walk-sage-clip-01.mp4", "ref": true, "from": 0, "note": "film: film/film-wild-25m-walk-sage-clip-01.mp4, whole clip 0-8 s" }
       ]
     },
     {

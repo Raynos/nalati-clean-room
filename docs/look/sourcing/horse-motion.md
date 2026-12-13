@@ -10,9 +10,9 @@ in the rejected lists, with the reason.
 
 Files made outside the repo:
 
-- `~/nalati-refs/muybridge/`: 20 high-resolution Muybridge plates, the
+- `~/projects/game-demos/nalati-side/refs/muybridge/`: 20 high-resolution Muybridge plates, the
   1878 card, `INDEX.md`, and `_checks/` (contact sheet, pose check).
-- `~/nalati-refs/horse-motion-candidates/`: the five small CC0 / CC-BY
+- `~/projects/game-demos/nalati-side/refs/horse-motion-candidates/`: the five small CC0 / CC-BY
   glTF files from section 1, with an `INDEX.md`.
 
 ## 1. Free horse motion
@@ -105,7 +105,7 @@ hold a trot. Credit string: animalanimator.com.
 
 ## 2. Muybridge, the ground truth
 
-Downloaded to `~/nalati-refs/muybridge/` (103 MB; `INDEX.md` lists the
+Downloaded to `~/projects/game-demos/nalati-side/refs/muybridge/` (103 MB; `INDEX.md` lists the
 plates and which are side-on). Source of the scans: Wellcome Collection
 (public domain mark, IIIF full size 7682 x 6072 px, whole sheet
 including mount). Example:
@@ -182,7 +182,7 @@ Other sources, with what I found:
   right when the horse faces right in the picture, and its left when it
   faces left. The model has no idea of near; it can swap sides when the
   far leg is hidden.
-- Check I ran (`~/nalati-refs/muybridge/_checks/`): plate 626, 16
+- Check I ran (`~/projects/game-demos/nalati-side/refs/muybridge/_checks/`): plate 626, 16
   frames, one hand-set box per frame, `dataset_index=3`.
   `vitpose-plus-base-ap10k-pl626.jpg` is the overlay and
   `run-vitpose.py` the script. Read by eye, not scored: base found

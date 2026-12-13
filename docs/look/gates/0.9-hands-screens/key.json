@@ -36,7 +36,7 @@
    "B": {
     "label": "B",
     "file": "refs/e95c8ad64281f420.jpg",
-    "src": "~/nalati-refs/wwm/wwm-smoke-300m-water-01-phone.jpg",
+    "src": "~/projects/game-demos/nalati-side/refs/wwm/wwm-smoke-300m-water-01-phone.jpg",
     "from": 0,
     "ref": true,
     "note": "reference: wwm/wwm-smoke-300m-water-01-phone.jpg, 300 m, smoke columns over a wetland, phone crop",
@@ -59,7 +59,7 @@
    "A": {
     "label": "A",
     "file": "refs/b7cfc3a42dde9e2f.jpg",
-    "src": "~/nalati-refs/genshin/genshin-hud-4m-plaza-01.jpg",
+    "src": "~/projects/game-demos/nalati-side/refs/genshin/genshin-hud-4m-plaza-01.jpg",
     "from": 0,
     "ref": true,
     "note": "reference: genshin/genshin-hud-4m-plaza-01.jpg, a field HUD, landscape",
@@ -102,7 +102,7 @@
    "B": {
     "label": "B",
     "file": "refs/4d98a4e3cb1eaf4e.jpg",
-    "src": "~/nalati-refs/genshin/genshin-menu-paimon-01.jpg",
+    "src": "~/projects/game-demos/nalati-side/refs/genshin/genshin-menu-paimon-01.jpg",
     "from": 0,
     "ref": true,
     "note": "reference: genshin/genshin-menu-paimon-01.jpg, a menu grid, landscape",
@@ -194,7 +194,7 @@
    "A": {
     "label": "A",
     "file": "refs/d1718330c98d5191.jpg",
-    "src": "~/nalati-refs/wwm/wwm-hud-ride-sunset-01.jpg",
+    "src": "~/projects/game-demos/nalati-side/refs/wwm/wwm-hud-ride-sunset-01.jpg",
     "from": 0,
     "ref": true,
     "note": "reference: wwm/wwm-hud-ride-sunset-01.jpg, a phone ride HUD, landscape",
@@ -237,7 +237,7 @@
    "B": {
     "label": "B",
     "file": "refs/90c2954b9ce43054.jpg",
-    "src": "~/nalati-refs/genshin/genshin-profile-menu-01.jpg",
+    "src": "~/projects/game-demos/nalati-side/refs/genshin/genshin-profile-menu-01.jpg",
     "from": 0,
     "ref": true,
     "note": "reference: genshin/genshin-profile-menu-01.jpg, a menu popup, landscape",
@@ -270,7 +270,7 @@
    "B": {
     "label": "B",
     "file": "refs/155aaf2c9bb20142.jpg",
-    "src": "~/nalati-refs/genshin/genshin-profile-card-01.jpg",
+    "src": "~/projects/game-demos/nalati-side/refs/genshin/genshin-profile-card-01.jpg",
     "from": 0,
     "ref": true,
     "note": "reference: genshin/genshin-profile-card-01.jpg, a profile page, landscape",
@@ -303,7 +303,7 @@
    "B": {
     "label": "B",
     "file": "refs/71875119b45b1466.jpg",
-    "src": "~/nalati-refs/wwm/wwm-hud-ride-grass-01.jpg",
+    "src": "~/projects/game-demos/nalati-side/refs/wwm/wwm-hud-ride-grass-01.jpg",
     "from": 0,
     "ref": true,
     "note": "reference: wwm/wwm-hud-ride-grass-01.jpg, a phone ride HUD on grass, landscape",
@@ -336,7 +336,7 @@
    "B": {
     "label": "B",
     "file": "refs/c05eead77bffb926.jpg",
-    "src": "~/nalati-refs/genshin/genshin-menu-paimon-01.jpg",
+    "src": "~/projects/game-demos/nalati-side/refs/genshin/genshin-menu-paimon-01.jpg",
     "from": 0,
     "ref": true,
     "note": "reference: genshin/genshin-menu-paimon-01.jpg, a menu grid, landscape",
@@ -359,7 +359,7 @@
    "A": {
     "label": "A",
     "file": "refs/b9ad7c628a9e08c0.jpg",
-    "src": "~/nalati-refs/tsushima/tsushima-rider-4m-cliff-silhouette-01-phone.jpg",
+    "src": "~/projects/game-demos/nalati-side/refs/tsushima/tsushima-rider-4m-cliff-silhouette-01-phone.jpg",
     "from": 0,
     "ref": true,
     "note": "reference: tsushima/tsushima-rider-4m-cliff-silhouette-01-phone.jpg, 4 m, a rider at a cliff edge, phone crop",

@@ -2,7 +2,7 @@
 
 Order 0.6. Read from the five targets and sixty V1 frames (`v1/` and
 `targets/` below are under `docs/look/corner/`), the Nalati photographs
-(`nalati/` is under `~/nalati-refs/`) and the graphics bible. Every
+(`nalati/` is under `~/projects/game-demos/nalati-side/refs/`) and the graphics bible. Every
 size and hex is a starting value. A hex names a colour's family; it is
 never a number to match a frame to (bible, law 3 and 11.9).
 

@@ -254,7 +254,7 @@ no image, font, sound, model or video file and fetch nothing from
 another address (`grep` for a link or a media extension in `src/`,
 `index.html`, `listen.html` found none). Every sound is synthesised in
 `src/audio`; every picture is drawn in code; type names system fonts and
-ships none. Nothing from `~/nalati-refs` is in the repo or in `dist`.
+ships none. Nothing from `~/projects/game-demos/nalati-side/refs` is in the repo or in `dist`.
 The one thing to watch: the icons' generator is missing, so if they are
 ever redrawn they need a script or a source line.
 

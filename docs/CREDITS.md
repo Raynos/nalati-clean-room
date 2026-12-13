@@ -24,5 +24,5 @@ Every sound is synthesised in `src/audio`; every picture is drawn in
 code (the three screens' painted still is `src/ui/screen/still.ts`);
 type is the player's own system fonts (`--f-ui`, `--f-num`,
 `--f-title` name system families and ship none). Nothing from
-`~/nalati-refs` is in the repo or in `dist`. The media in `docs/media`
+`~/projects/game-demos/nalati-side/refs` is in the repo or in `dist`. The media in `docs/media`
 and `docs/look` are this game's own captures.

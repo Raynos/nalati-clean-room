@@ -51,7 +51,7 @@
    "B": {
     "label": "B",
     "file": "refs/b967f4d18f5b8e1c.mp4",
-    "src": "~/nalati-refs/film/film-wild-25m-walk-sage-clip-01.mp4",
+    "src": "~/projects/game-demos/nalati-side/refs/film/film-wild-25m-walk-sage-clip-01.mp4",
     "from": 0,
     "ref": true,
     "note": "film: film/film-wild-25m-walk-sage-clip-01.mp4 (Wikimedia Commons, Wild horses (Equus ferus) in Nevada), 25 m, walk, whole clip 0-8 s",
@@ -66,7 +66,7 @@
    "A": {
     "label": "A",
     "file": "refs/db9d766284a10570.mp4",
-    "src": "~/nalati-refs/film/film-wild-25m-walk-sage-clip-01.mp4",
+    "src": "~/projects/game-demos/nalati-side/refs/film/film-wild-25m-walk-sage-clip-01.mp4",
     "from": 0,
     "ref": true,
     "note": "film: film/film-wild-25m-walk-sage-clip-01.mp4, whole clip 0-8 s",

@@ -6,8 +6,8 @@ docs/look/gates/0.3-horse-walk/task.md, "a view of your own choosing". Read that
 brief and its pair 5 section (it says how to shoot your own view of V1's walking horse with
 `tools/compare/capture.mjs --angle/--dist-m/--height/--fov`, or ride it by real touch and key input
 at 402 by 874 with `tools/compare/ride.mjs`). Choose your own approach and view. The reference to
-judge against is film of real horses walking in the reference pack: ~/nalati-refs/film/ (index
-~/nalati-refs/INDEX.md; e.g. film-wild-25m-walk-sage-clip-01.mp4), and any other walking-horse
+judge against is film of real horses walking in the reference pack: ~/projects/game-demos/nalati-side/refs/film/ (index
+~/projects/game-demos/nalati-side/refs/INDEX.md; e.g. film-wild-25m-walk-sage-clip-01.mp4), and any other walking-horse
 row of the index you prefer.
 
 Then answer by the brief, for your view only:

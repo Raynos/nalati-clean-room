@@ -29,7 +29,7 @@ same in both and are not being judged. Everything is in
   at middle distance.
 
 Reference footage of the games and places this is judged against is in
-`~/nalati-refs/` (read its `INDEX.tsv`; open landscape and grass stills and
+`~/projects/game-demos/nalati-side/refs/` (read its `INDEX.tsv`; open landscape and grass stills and
 clips). Open nothing else in `docs/look/`, `src/`, `tools/` or `.claude/`;
 they would tell you how each was made and which was chosen before.
 Extract frames with ffmpeg as you need.

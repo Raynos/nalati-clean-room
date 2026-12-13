@@ -24,7 +24,7 @@ hooks (1.10): `src/audio/listen.ts`, `src/core/frame-log.ts`,
 |-------|-----------------------------------------------------------|
 | 0.1   | `v1-control` tag, `.control/dist`, `.control/src`, STATE  |
 | 0.1a  | V1's tools run here; playwright-core, WebKit run-webkit   |
-| 0.2   | Reference pack: 174 refs in ~/nalati-refs, every bar 3+   |
+| 0.2   | Reference pack: 174 refs in ~/projects/game-demos/nalati-side/refs, every bar 3+   |
 | 0.3   | Comparison page and its controls; first review both pass  |
 | 0.4   | The three judges' briefs and the ledger, a line a bar     |
 | 0.4a  | Inventory: 1,085 things owed, each to an order            |
@@ -108,7 +108,7 @@ All under `docs/look/`:
 `docs/CREDITS.md` has no lines, and it needs none: `public/` holds
 three files (two icons and the manifest) that V1 already had, and
 `dist` holds only the game's own scripts, two pages, those icons and
-the manifest. No picture, video or table from `~/nalati-refs` is in
+the manifest. No picture, video or table from `~/projects/game-demos/nalati-side/refs` is in
 `dist`, and nothing in it names that folder.
 
 ## The link

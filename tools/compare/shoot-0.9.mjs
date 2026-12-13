@@ -126,7 +126,7 @@ function ours(id, take = '') {
   const copy = s.plant ? `${id}-${take || 'clean'}${ext}` : id + ext;
   return { src: out(s.page, '', file).replace(/\/\//, '/'), copy: cop(s.page, copy), note: `ours: V1 (.control/dist), ${s.what}${take && take !== 'clean' ? `; PLANTED: ${take}` : ''}; tools/compare/shoot-0.9.mjs --shoot --only ${id}` };
 }
-const ref = (file, note, from = 0) => ({ src: `~/nalati-refs/${file.split('/')[0]}/${file.split('/')[1]}`, ref: true, from, note: `reference: ${file}${note ? ', ' + note : ''}` });
+const ref = (file, note, from = 0) => ({ src: `~/projects/game-demos/nalati-side/refs/${file.split('/')[0]}/${file.split('/')[1]}`, ref: true, from, note: `reference: ${file}${note ? ', ' + note : ''}` });
 const R = (name, phone = false) => {
   const dir = name.startsWith('narat-') || name.startsWith('bayinbulak-') || name.startsWith('tangbula-') ? 'nalati' : name.split('-')[0];
   const ext = name.includes('clip') ? '.mp4' : '.jpg';

@@ -14,7 +14,7 @@ Served with `node tools/compare/serve.mjs 0.3-horse-walk` (it came up on
 readyState 0 with media error 4. As served, pairs 2 and 3 show a black box
 where the film should be. I judged those two pairs against the film in
 the reference pack instead:
-`~/nalati-refs/film/film-wild-25m-walk-sage-clip-01.mp4` (1280 by 720,
+`~/projects/game-demos/nalati-side/refs/film/film-wild-25m-walk-sage-clip-01.mp4` (1280 by 720,
 24 fps, 192 frames: wild horses walking through sage, 25 m, long lens).
 That is the clip the page's wording names, but I could not check that the
 page meant this exact cut, or the "shot long" crop of it for pair 2.

@@ -26,7 +26,7 @@ loading screens themselves. Everything is in `docs/look/screen/`:
   fight. Judge how it reads in motion and under a thumb.
 - `layout-<n>/{loading,title,ride,fight}-{p,l,d}.jpg`: each still.
 
-Reference footage of the games this is judged against is in `~/nalati-refs/`
+Reference footage of the games this is judged against is in `~/projects/game-demos/nalati-side/refs/`
 (read its `INDEX.tsv`; look for HUD, title and menu stills). Open nothing
 else in `docs/look/` (not `docs/look/screen/v1/`), `src/`, `tools/` or
 `.claude/`. Extract frames with ffmpeg as you need.

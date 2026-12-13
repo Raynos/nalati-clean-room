@@ -21,7 +21,7 @@
      "note": "ours: V1 (.control/dist), the tall grass of Wolf Meadows at 2 m, a lens 1.2 m up turning 30 degrees in 8 s, fov 50, 13:00; tools/compare/shoot-0.9.mjs --shoot --only b7-grass-pan"
     },
     {
-     "src": "~/nalati-refs/film/film-featergrass-1m-wind-clip-01.mp4",
+     "src": "~/projects/game-demos/nalati-side/refs/film/film-featergrass-1m-wind-clip-01.mp4",
      "ref": true,
      "from": 0,
      "note": "reference: film/film-featergrass-1m-wind-clip-01.mp4, 1 m, feather grass in wind, 0-8 s"
@@ -38,7 +38,7 @@
      "note": "ours: V1, the corner's camera A1 (north from the ford's bank, the ranges behind) at 13:00, 2560x1440, shot in order 0.6 by tools/look/shoot-cameras.mjs (committed)"
     },
     {
-     "src": "~/nalati-refs/nalati/nalati-valley-2km-peaks-01.jpg",
+     "src": "~/projects/game-demos/nalati-side/refs/nalati/nalati-valley-2km-peaks-01.jpg",
      "ref": true,
      "from": 0,
      "note": "reference: nalati/nalati-valley-2km-peaks-01.jpg, 2 km"
@@ -60,7 +60,7 @@
      "note": "ours: V1 (.control/dist), a played stretch of the River Road south from the crossroads at a canter, V1's riding camera, 402x874, HUD off, 10:30; tools/compare/shoot-0.9.mjs --shoot --only b8-road-ride"
     },
     {
-     "src": "~/nalati-refs/rdr2/rdr2-rider-8m-forest-road-clip-01-phone.mp4",
+     "src": "~/projects/game-demos/nalati-side/refs/rdr2/rdr2-rider-8m-forest-road-clip-01-phone.mp4",
      "ref": true,
      "from": 0,
      "note": "reference: rdr2/rdr2-rider-8m-forest-road-clip-01-phone.mp4, 8 m, trot, a forest road, phone crop, 0-8 s"
@@ -78,7 +78,7 @@
      "note": "ours: V1 (.control/dist), the elder's yurt at about 8 m, lens 1.6 m up, fov 50, 13:00; tools/compare/shoot-0.9.mjs --shoot --only b8-yurt-8m"
     },
     {
-     "src": "~/nalati-refs/photo/photo-yurt-8m-door-chimney-01.jpg",
+     "src": "~/projects/game-demos/nalati-side/refs/photo/photo-yurt-8m-door-chimney-01.jpg",
      "ref": true,
      "from": 0,
      "note": "reference: photo/photo-yurt-8m-door-chimney-01.jpg, 8 m"
@@ -96,7 +96,7 @@
      "note": "ours: V1 (.control/dist), V1's bare horse at a walk, side-on, 10 m (0.3's walk), at 08:00, clock frozen; tools/compare/shoot-0.9.mjs --shoot --only b9-walk-0800"
     },
     {
-     "src": "~/nalati-refs/rdr2/rdr2-rider-8m-dawn-mesa-01.jpg",
+     "src": "~/projects/game-demos/nalati-side/refs/rdr2/rdr2-rider-8m-dawn-mesa-01.jpg",
      "ref": true,
      "from": 0,
      "note": "reference: rdr2/rdr2-rider-8m-dawn-mesa-01.jpg, 8 m, trot, dawn, a still"
@@ -114,7 +114,7 @@
      "note": "ours: V1 (.control/dist), V1's bare horse at a walk, side-on, 10 m (0.3's walk), at 13:00, clock frozen; tools/compare/shoot-0.9.mjs --shoot --only b9-walk-1300"
     },
     {
-     "src": "~/nalati-refs/rdr2/rdr2-horse-5m-day-grass-01.jpg",
+     "src": "~/projects/game-demos/nalati-side/refs/rdr2/rdr2-horse-5m-day-grass-01.jpg",
      "ref": true,
      "from": 0,
      "note": "reference: rdr2/rdr2-horse-5m-day-grass-01.jpg, 5 m, walk, day, a still"
@@ -132,7 +132,7 @@
      "note": "ours: V1 (.control/dist), V1's bare horse at a walk, side-on, 10 m (0.3's walk), at 18:30, clock frozen; tools/compare/shoot-0.9.mjs --shoot --only b9-walk-1830"
     },
     {
-     "src": "~/nalati-refs/rdr2/rdr2-rider-6m-dusk-road-01.jpg",
+     "src": "~/projects/game-demos/nalati-side/refs/rdr2/rdr2-rider-6m-dusk-road-01.jpg",
      "ref": true,
      "from": 0,
      "note": "reference: rdr2/rdr2-rider-6m-dusk-road-01.jpg, 6 m, walk, dusk, a still"
@@ -150,7 +150,7 @@
      "note": "ours: V1 (.control/dist), V1's bare horse at a walk, side-on, 10 m (0.3's walk), at 21:30, clock frozen; tools/compare/shoot-0.9.mjs --shoot --only b9-walk-2130"
     },
     {
-     "src": "~/nalati-refs/rdr2/rdr2-rider-5m-night-stars-01.jpg",
+     "src": "~/projects/game-demos/nalati-side/refs/rdr2/rdr2-rider-5m-night-stars-01.jpg",
      "ref": true,
      "from": 0,
      "note": "reference: rdr2/rdr2-rider-5m-night-stars-01.jpg, 5 m, walk, night, a still"
@@ -167,7 +167,7 @@
      "note": "ours: V1, the corner's camera A1 at 08:00 (order 0.6, committed)"
     },
     {
-     "src": "~/nalati-refs/rdr2/rdr2-rider-4m-mist-lake-01.jpg",
+     "src": "~/projects/game-demos/nalati-side/refs/rdr2/rdr2-rider-4m-mist-lake-01.jpg",
      "ref": true,
      "from": 0,
      "note": "reference: rdr2/rdr2-rider-4m-mist-lake-01.jpg, 4 m, dawn mist over a lake"
@@ -189,7 +189,7 @@
      "note": "ours: V1 (.control/dist), riding west at a canter into a storm cell (centre 120 m ahead, 90 m across: the rain starts about 4 s in), V1's riding camera, 402x874, HUD off, 15:00; tools/compare/shoot-0.9.mjs --shoot --only b10-storm-close"
     },
     {
-     "src": "~/nalati-refs/rdr2/rdr2-storm-approach-clip-01-phone.mp4",
+     "src": "~/projects/game-demos/nalati-side/refs/rdr2/rdr2-storm-approach-clip-01-phone.mp4",
      "ref": true,
      "from": 0,
      "note": "reference: rdr2/rdr2-storm-approach-clip-01-phone.mp4, 6 m, storm 3 km, canter, phone crop, 0-8 s"
@@ -207,7 +207,7 @@
      "note": "ours: V1 (.control/dist), a fixed lens 10 m side-on to the westerly at the camp fire: grass, the horse standing loose, the fire's smoke, rain over the camp, 13:00; tools/compare/shoot-0.9.mjs --shoot --only b11-gust"
     },
     {
-     "src": "~/nalati-refs/tsushima/tsushima-grass-gust-clip-01.mp4",
+     "src": "~/projects/game-demos/nalati-side/refs/tsushima/tsushima-grass-gust-clip-01.mp4",
      "ref": true,
      "from": 0,
      "note": "reference: tsushima/tsushima-grass-gust-clip-01.mp4, 3 m, gusts across pampas grass, 0-8 s"
@@ -225,7 +225,7 @@
      "note": "ours: V1 (.control/dist), a fixed lens 10 m side-on to the westerly at the camp fire: grass, the horse standing loose, the fire's smoke, rain over the camp, 13:00; tools/compare/shoot-0.9.mjs --shoot --only b11-gust"
     },
     {
-     "src": "~/nalati-refs/film/film-barley-5m-wind-clip-01.mp4",
+     "src": "~/projects/game-demos/nalati-side/refs/film/film-barley-5m-wind-clip-01.mp4",
      "ref": true,
      "from": 0,
      "note": "reference: film/film-barley-5m-wind-clip-01.mp4, 5 m, gusts across barley, 0-8 s"

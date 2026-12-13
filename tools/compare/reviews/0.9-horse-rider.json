@@ -24,7 +24,7 @@
      "note": "ours: V1 (.control/dist), V1 in the saddle at a canter (8.6 m/s), lens 3.5 m off, three-quarter ahead, 1.6 m up, fov 50, 10:30 clear, Kings Road; tools/compare/shoot-0.9.mjs --shoot --only b1-canter-3m"
     },
     {
-     "src": "~/nalati-refs/rdr2/rdr2-horse-3m-canter-clip-01.mp4",
+     "src": "~/projects/game-demos/nalati-side/refs/rdr2/rdr2-horse-3m-canter-clip-01.mp4",
      "ref": true,
      "from": 0,
      "note": "reference: rdr2/rdr2-horse-3m-canter-clip-01.mp4, 3 m, canter, whole clip 0-7 s"
@@ -42,7 +42,7 @@
      "note": "ours: V1 (.control/dist), V1 in the saddle at a canter, side-on, 10 m, lens 1.4 m up, fov 40, 10:30 clear, Kings Road; tools/compare/shoot-0.9.mjs --shoot --only b1-canter-10m"
     },
     {
-     "src": "~/nalati-refs/film/film-rider-10m-canter-paddock-clip-01.mp4",
+     "src": "~/projects/game-demos/nalati-side/refs/film/film-rider-10m-canter-paddock-clip-01.mp4",
      "ref": true,
      "from": 0,
      "note": "reference: film/film-rider-10m-canter-paddock-clip-01.mp4, 10 m, canter, whole clip 0-8 s"
@@ -60,7 +60,7 @@
      "note": "ours: V1 (.control/dist), V1 in the saddle at a trot (4.4 m/s), side-on, 22 m, fov 30, 10:30 clear, Kings Road; tools/compare/shoot-0.9.mjs --shoot --only b1-trot-22m"
     },
     {
-     "src": "~/nalati-refs/sotc/sotc-agro-22m-trot-clip-01.mp4",
+     "src": "~/projects/game-demos/nalati-side/refs/sotc/sotc-agro-22m-trot-clip-01.mp4",
      "ref": true,
      "from": 0,
      "note": "reference: sotc/sotc-agro-22m-trot-clip-01.mp4, 22 m, trot, whole clip 0-8 s"
@@ -78,7 +78,7 @@
      "note": "ours: V1 (.control/dist), V1 in the saddle at a gallop (14.8 m/s), side-on, 10 m, fov 40, 10:30 clear, Kings Road; tools/compare/shoot-0.9.mjs --shoot --only b1-gallop-10m"
     },
     {
-     "src": "~/nalati-refs/sotc/sotc-agro-10m-gallop-clip-01.mp4",
+     "src": "~/projects/game-demos/nalati-side/refs/sotc/sotc-agro-10m-gallop-clip-01.mp4",
      "ref": true,
      "from": 0,
      "note": "reference: sotc/sotc-agro-10m-gallop-clip-01.mp4, 10 m, gallop, whole clip 0-8 s"
@@ -96,7 +96,7 @@
      "note": "ours: V1 (.control/dist), V1 in the saddle at a walk among the wild herd on the Running Ground, a fixed lens 35 m off panning with him, fov 30, 16:00; tools/compare/shoot-0.9.mjs --shoot --only b1-herd-35m"
     },
     {
-     "src": "~/nalati-refs/nalati/nalati-herd-35m-clip-01.mp4",
+     "src": "~/projects/game-demos/nalati-side/refs/nalati/nalati-herd-35m-clip-01.mp4",
      "ref": true,
      "from": 0,
      "note": "reference: nalati/nalati-herd-35m-clip-01.mp4, 35 m, walk, 0-8 s"
@@ -114,7 +114,7 @@
      "note": "ours: V1 (.control/dist), V1 in the saddle at a walk (1.9 m/s), side-on from the hill above the road, 80 m, a long lens (fov 18), 10:30 clear, Kings Road; tools/compare/shoot-0.9.mjs --shoot --only b1-walk-80m"
     },
     {
-     "src": "~/nalati-refs/film/film-rider-250m-sagebrush-clip-01.mp4",
+     "src": "~/projects/game-demos/nalati-side/refs/film/film-rider-250m-sagebrush-clip-01.mp4",
      "ref": true,
      "from": 0,
      "note": "reference: film/film-rider-250m-sagebrush-clip-01.mp4, 250 m, walk, 0-8 s"
@@ -132,7 +132,7 @@
      "note": "ours: V1 (.control/dist), the rider chest-up at a walk, a lens riding beside him 2.2 m off, front three-quarter (60 degrees), at his chest, fov 38, 13:00; tools/compare/shoot-0.9.mjs --shoot --only b3-chest-walk-1300"
     },
     {
-     "src": "~/nalati-refs/rdr2/rdr2-rider-2m-chestup-front-01.jpg",
+     "src": "~/projects/game-demos/nalati-side/refs/rdr2/rdr2-rider-2m-chestup-front-01.jpg",
      "ref": true,
      "from": 0,
      "note": "reference: rdr2/rdr2-rider-2m-chestup-front-01.jpg, 2 m, walk, a still (the pack has no chest-up clip)"
@@ -150,7 +150,7 @@
      "note": "ours: V1 (.control/dist), the rider chest-up at a canter, a lens riding beside him 2.2 m off, front three-quarter, fov 38, 18:30; tools/compare/shoot-0.9.mjs --shoot --only b3-chest-canter-1830"
     },
     {
-     "src": "~/nalati-refs/rdr2/rdr2-rider-2m-chestup-mist-01.jpg",
+     "src": "~/projects/game-demos/nalati-side/refs/rdr2/rdr2-rider-2m-chestup-mist-01.jpg",
      "ref": true,
      "from": 0,
      "note": "reference: rdr2/rdr2-rider-2m-chestup-mist-01.jpg, 2 m, walk, a still"
@@ -173,7 +173,7 @@
      "note": "ours: V1 (.control/dist), the run: V1 at a canter beside the wild herd at a gallop on V1's own stampede line (Herd.driveTo), west across the Running Ground, V1's own riding camera, 402x874, HUD off, 16:00; tools/compare/shoot-0.9.mjs --shoot --only b19-run"
     },
     {
-     "src": "~/nalati-refs/film/film-herd-4m-gallop-clip-01-phone.mp4",
+     "src": "~/projects/game-demos/nalati-side/refs/film/film-herd-4m-gallop-clip-01-phone.mp4",
      "ref": true,
      "from": 0,
      "note": "reference: film/film-herd-4m-gallop-clip-01-phone.mp4, 4 m, gallop, phone crop, whole clip 0-7 s"

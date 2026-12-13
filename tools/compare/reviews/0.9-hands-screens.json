@@ -25,7 +25,7 @@
      "note": "ours: V1 (.control/dist), V1's phone HUD in the saddle at the camp, 402x874: the stick, the right thumb's arc of buttons; tools/compare/shoot-0.9.mjs --shoot --only b12-arc-ride"
     },
     {
-     "src": "~/nalati-refs/wwm/wwm-hud-ride-sunset-01.jpg",
+     "src": "~/projects/game-demos/nalati-side/refs/wwm/wwm-hud-ride-sunset-01.jpg",
      "ref": true,
      "from": 0,
      "note": "reference: wwm/wwm-hud-ride-sunset-01.jpg, a phone ride HUD, landscape"
@@ -47,7 +47,7 @@
      "note": "ours: V1 (.control/dist), V1's phone HUD on foot at the camp, 402x874; tools/compare/shoot-0.9.mjs --shoot --only b12-arc-foot"
     },
     {
-     "src": "~/nalati-refs/genshin/genshin-hud-4m-plaza-01.jpg",
+     "src": "~/projects/game-demos/nalati-side/refs/genshin/genshin-hud-4m-plaza-01.jpg",
      "ref": true,
      "from": 0,
      "note": "reference: genshin/genshin-hud-4m-plaza-01.jpg, a field HUD, landscape"
@@ -69,7 +69,7 @@
      "note": "ours: V1 (.control/dist), riding up to the barrow's door, getting down by the horse button and walking to the door, V1's camera, 402x874, HUD on, 11:00; tools/compare/shoot-0.9.mjs --shoot --only b15-getdown"
     },
     {
-     "src": "~/nalati-refs/tsushima/tsushima-rider-4m-cliff-silhouette-01-phone.jpg",
+     "src": "~/projects/game-demos/nalati-side/refs/tsushima/tsushima-rider-4m-cliff-silhouette-01-phone.jpg",
      "ref": true,
      "from": 0,
      "note": "reference: tsushima/tsushima-rider-4m-cliff-silhouette-01-phone.jpg, 4 m, a rider at a cliff edge, phone crop"
@@ -91,7 +91,7 @@
      "note": "ours: V1 (.control/dist), the call \"Wolves at the Flock\" starting as V1 starts it, the rider 290 m west of the corral riding toward it at a canter, V1's riding camera, 402x874, HUD on, 13:00; tools/compare/shoot-0.9.mjs --shoot --only b16-call"
     },
     {
-     "src": "~/nalati-refs/wwm/wwm-smoke-300m-water-01-phone.jpg",
+     "src": "~/projects/game-demos/nalati-side/refs/wwm/wwm-smoke-300m-water-01-phone.jpg",
      "ref": true,
      "from": 0,
      "note": "reference: wwm/wwm-smoke-300m-water-01-phone.jpg, 300 m, smoke columns over a wetland, phone crop"
@@ -113,7 +113,7 @@
      "note": "ours: V1 (.control/dist), V1's bag screen at 402x874, opened at the camp; tools/compare/shoot-0.9.mjs --shoot --only b20-bag"
     },
     {
-     "src": "~/nalati-refs/genshin/genshin-profile-card-01.jpg",
+     "src": "~/projects/game-demos/nalati-side/refs/genshin/genshin-profile-card-01.jpg",
      "ref": true,
      "from": 0,
      "note": "reference: genshin/genshin-profile-card-01.jpg, a profile page, landscape"
@@ -135,7 +135,7 @@
      "note": "ours: V1 (.control/dist), V1's quests screen at 402x874, opened at the camp; tools/compare/shoot-0.9.mjs --shoot --only b20-quests"
     },
     {
-     "src": "~/nalati-refs/genshin/genshin-profile-menu-01.jpg",
+     "src": "~/projects/game-demos/nalati-side/refs/genshin/genshin-profile-menu-01.jpg",
      "ref": true,
      "from": 0,
      "note": "reference: genshin/genshin-profile-menu-01.jpg, a menu popup, landscape"
@@ -157,7 +157,7 @@
      "note": "ours: V1 (.control/dist), V1's map screen at 402x874, opened at the camp; tools/compare/shoot-0.9.mjs --shoot --only b20-map"
     },
     {
-     "src": "~/nalati-refs/genshin/genshin-menu-paimon-01.jpg",
+     "src": "~/projects/game-demos/nalati-side/refs/genshin/genshin-menu-paimon-01.jpg",
      "ref": true,
      "from": 0,
      "note": "reference: genshin/genshin-menu-paimon-01.jpg, a menu grid, landscape"
@@ -179,7 +179,7 @@
      "note": "ours: V1 (.control/dist), V1's pause screen at 402x874, opened at the camp; tools/compare/shoot-0.9.mjs --shoot --only b20-pause"
     },
     {
-     "src": "~/nalati-refs/genshin/genshin-menu-paimon-01.jpg",
+     "src": "~/projects/game-demos/nalati-side/refs/genshin/genshin-menu-paimon-01.jpg",
      "ref": true,
      "from": 0,
      "note": "reference: genshin/genshin-menu-paimon-01.jpg, a menu grid, landscape"
@@ -201,7 +201,7 @@
      "note": "ours: V1 (.control/dist), an open ride at a canter on the River Road, V1's riding camera, 402x874, HUD on, 10:30; tools/compare/shoot-0.9.mjs --shoot --only b21-ride"
     },
     {
-     "src": "~/nalati-refs/wwm/wwm-hud-ride-grass-01.jpg",
+     "src": "~/projects/game-demos/nalati-side/refs/wwm/wwm-hud-ride-grass-01.jpg",
      "ref": true,
      "from": 0,
      "note": "reference: wwm/wwm-hud-ride-grass-01.jpg, a phone ride HUD on grass, landscape"

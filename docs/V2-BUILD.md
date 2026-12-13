@@ -378,7 +378,7 @@ ship lane owns it, and nobody else deploys.
 - Only the production address is written down or sent. A preview
   address carries the account's name and is never shared.
 
-**The reference pack** lives in `~/nalati-refs/`, outside the repo,
+**The reference pack** lives in `~/projects/game-demos/nalati-side/refs/`, outside the repo,
 and is never committed or shipped. Each reference is kept at its own
 shape, with a phone-shaped crop beside it where the subject allows,
 and clips are ten seconds or less. Its index gives, for each: the

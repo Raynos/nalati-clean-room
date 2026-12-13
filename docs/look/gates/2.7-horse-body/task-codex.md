@@ -23,7 +23,7 @@ meet them now. For each, in `docs/look/gates/2.7-horse-body/A/` and
 - `turn-20m.mp4` / `.jpg` and `pass-walk-20m.mp4` / `.jpg`: the same at 20 m.
 
 Reference footage of real and game horses, to judge against, is in
-`~/nalati-refs/` (read its `INDEX.tsv`; horses at a walk and standing near
+`~/projects/game-demos/nalati-side/refs/` (read its `INDEX.tsv`; horses at a walk and standing near
 2 to 25 m, for example `rdr2/rdr2-horse-5m-day-grass-01.jpg`,
 `rdr2/rdr2-horse-3m-walk-lake-01.jpg`, `film/film-wild-25m-walk-sage-clip-01.mp4`,
 `photo/photo-horses-40m-slope-01.jpg`, `tsushima/tsushima-rider-4m-canter-clip-01.mp4`).

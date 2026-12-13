@@ -47,7 +47,7 @@ docs/look/gates/0.9-FAULTS.md; "open N" is "open: V1 has none". A plain
 Order 0.4. For each bar: its machine (a check in `tools/gate/checks/`,
 or the order that builds it), its comparison and its references.
 
-- **References** are rows of `~/nalati-refs/INDEX.tsv` by file name.
+- **References** are rows of `~/projects/game-demos/nalati-side/refs/INDEX.tsv` by file name.
   The folder is the name's first word (`nalati/` for `narat-`,
   `bayinbulak-` and `tangbula-`); a name with `clip` is an `.mp4`,
   the rest `.jpg`.

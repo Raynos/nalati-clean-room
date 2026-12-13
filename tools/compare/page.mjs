@@ -14,7 +14,7 @@
 //   node tools/compare/page.mjs <manifest.json> --refs-only
 //
 // --refs-only rebuilds page/refs/ alone, from the manifest and the pack
-// (~/nalati-refs), on any machine: our raw captures are not needed, and
+// (~/projects/game-demos/nalati-side/refs), on any machine: our raw captures are not needed, and
 // page/media/, index.html and the key are not touched. Where a key exists it
 // must name the same files as the manifest makes, or nothing is written.
 //

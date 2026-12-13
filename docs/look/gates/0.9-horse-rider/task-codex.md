@@ -34,7 +34,7 @@ node tools/compare/serve.mjs 0.9-horse-rider
 ```
 
 It prints the address to open (a port above 26184). The film is copied
-into the page from the reference pack at `~/nalati-refs`, which you may
+into the page from the reference pack at `~/projects/game-demos/nalati-side/refs`, which you may
 also open. Open nothing else in `docs/look/gates/`, and nothing under
 `tools/compare/` or `tools/look/` but the tools your own view's pair
 names.

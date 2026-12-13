@@ -29,7 +29,7 @@
    "B": {
     "label": "B",
     "file": "refs/f79cfcfd7c1e2005.jpg",
-    "src": "~/nalati-refs/rdr2/rdr2-faces-1m-pair-01.jpg",
+    "src": "~/projects/game-demos/nalati-side/refs/rdr2/rdr2-faces-1m-pair-01.jpg",
     "from": 0,
     "ref": true,
     "note": "reference: rdr2/rdr2-faces-1m-pair-01.jpg, 1 m, two faces",
@@ -52,7 +52,7 @@
    "A": {
     "label": "A",
     "file": "refs/41f493aede1f0542.jpg",
-    "src": "~/nalati-refs/rdr2/rdr2-rider-6m-dark-silhouette-01-phone.jpg",
+    "src": "~/projects/game-demos/nalati-side/refs/rdr2/rdr2-rider-6m-dark-silhouette-01-phone.jpg",
     "from": 0,
     "ref": true,
     "note": "reference: rdr2/rdr2-rider-6m-dark-silhouette-01-phone.jpg, 6 m, a dark rider, almost no light, phone crop",
@@ -85,7 +85,7 @@
    "A": {
     "label": "A",
     "file": "refs/7983f0d2cafbee3a.jpg",
-    "src": "~/nalati-refs/film/film-wolf-15m-grass-hide-01-phone.jpg",
+    "src": "~/projects/game-demos/nalati-side/refs/film/film-wolf-15m-grass-hide-01-phone.jpg",
     "from": 0,
     "ref": true,
     "note": "reference: film/film-wolf-15m-grass-hide-01-phone.jpg, 15 m, a wolf half hidden in grass, phone crop",
@@ -121,7 +121,7 @@
    "B": {
     "label": "B",
     "file": "refs/4e6d460177ea63ee.jpg",
-    "src": "~/nalati-refs/film/film-wolf-20m-pond-walk-01.jpg",
+    "src": "~/projects/game-demos/nalati-side/refs/film/film-wolf-20m-pond-walk-01.jpg",
     "from": 0,
     "ref": true,
     "note": "reference: film/film-wolf-20m-pond-walk-01.jpg, 20 m, a wolf walking, a still",
@@ -144,7 +144,7 @@
    "A": {
     "label": "A",
     "file": "refs/b4c7f62c3f0acdd7.jpg",
-    "src": "~/nalati-refs/wwm/wwm-fight-8m-night-01-phone.jpg",
+    "src": "~/projects/game-demos/nalati-side/refs/wwm/wwm-fight-8m-night-01-phone.jpg",
     "from": 0,
     "ref": true,
     "note": "reference: wwm/wwm-fight-8m-night-01-phone.jpg, 8 m, a sword fight in night grass, phone crop",
@@ -177,7 +177,7 @@
    "A": {
     "label": "A",
     "file": "refs/a8ee387579cd3d97.jpg",
-    "src": "~/nalati-refs/wwm/wwm-melee-15m-fire-01-phone.jpg",
+    "src": "~/projects/game-demos/nalati-side/refs/wwm/wwm-melee-15m-fire-01-phone.jpg",
     "from": 0,
     "ref": true,
     "note": "reference: wwm/wwm-melee-15m-fire-01-phone.jpg, 15 m, a mass melee, phone crop",
@@ -238,7 +238,7 @@
    "A": {
     "label": "A",
     "file": "refs/e64770b0d7de3889.jpg",
-    "src": "~/nalati-refs/bdo/bdo-faces-3m-duo-01.jpg",
+    "src": "~/projects/game-demos/nalati-side/refs/bdo/bdo-faces-3m-duo-01.jpg",
     "from": 0,
     "ref": true,
     "note": "reference: bdo/bdo-faces-3m-duo-01.jpg, 3 m, two faces",
@@ -308,7 +308,7 @@
    "B": {
     "label": "B",
     "file": "refs/26dd272953fa4010.jpg",
-    "src": "~/nalati-refs/film/film-wolf-20m-pond-stand-01.jpg",
+    "src": "~/projects/game-demos/nalati-side/refs/film/film-wolf-20m-pond-stand-01.jpg",
     "from": 0,
     "ref": true,
     "note": "reference: film/film-wolf-20m-pond-stand-01.jpg, 20 m, a wolf standing, a still",

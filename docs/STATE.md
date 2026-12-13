@@ -5,7 +5,7 @@ Each done order's command and last line is in its merge commit.
 
 ## Orders done
 
-- 0.1, 0.1a control, tools: v1-control = c24e8d3. 0.2 refs: ~/nalati-refs/INDEX.tsv, 174 refs, every bar 3+ (B15: 4).
+- 0.1, 0.1a control, tools: v1-control = c24e8d3. 0.2 refs: ~/projects/game-demos/nalati-side/refs/INDEX.tsv, 174 refs, every bar 3+ (B15: 4).
 - 0.3 compare page: both controls passed. 0.4, 0.4a briefs, ledger, inventory: "owed 1085 ... none without".
 - 0.5 ground, map: sites.ts "sites: all checks pass".
 - 0.6 look: 60 frames, 5 targets, the hand (0.6-hand/RESULT.md).
@@ -56,4 +56,4 @@ Nothing. Lanes throttled to two (usage, DECISIONS 2026-12-13).
 - Node: `export PATH=/Users/raynos/.nvm/versions/node/v24.18.1/bin:$PATH`
 - `vercel` and `agent-browser` are in that bin.
 - Reviewers: `tools/review/review.sh <name> <codex|opus> <task> [--play]`
-  from the hc terminal; answer keys in ~/nalati-keys.
+  from the hc terminal; answer keys in ~/projects/game-demos/nalati-side/keys.

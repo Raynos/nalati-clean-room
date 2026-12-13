@@ -29,7 +29,7 @@ names or loads it. Every side is encoded the same way (the manifest's frame
 size, letterboxed, its rate and its length, muted, H.264), so the encoding
 gives nothing away. Which pair comes first and which side is A are drawn
 from the manifest's seed. File names are hashes. Our captures go to
-`page/media/` and are committed; reference media from `~/nalati-refs` goes
+`page/media/` and are committed; reference media from `~/projects/game-demos/nalati-side/refs` goes
 to `page/refs/`, which git ignores, so the pack's media is never committed
 (`.gitignore`). A page holding refs is complete only on a machine with the
 pack.

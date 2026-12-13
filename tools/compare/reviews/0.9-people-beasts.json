@@ -21,7 +21,7 @@
      "note": "ours: V1, the thirteen people's faces at 2 m, 13:00, tiled 5 by 3 in the order elder, smith, healer, hunter, bard, trader, shepherd, child_aruzhan, child_timur, kokpar_master, race_steward, horsemaster, eagle_hunter; shoot-0.9.mjs --shoot --only b4-faces"
     },
     {
-     "src": "~/nalati-refs/rdr2/rdr2-faces-1m-pair-01.jpg",
+     "src": "~/projects/game-demos/nalati-side/refs/rdr2/rdr2-faces-1m-pair-01.jpg",
      "ref": true,
      "from": 0,
      "note": "reference: rdr2/rdr2-faces-1m-pair-01.jpg, 1 m, two faces"
@@ -39,7 +39,7 @@
      "note": "ours: the same tile of thirteen faces"
     },
     {
-     "src": "~/nalati-refs/bdo/bdo-faces-3m-duo-01.jpg",
+     "src": "~/projects/game-demos/nalati-side/refs/bdo/bdo-faces-3m-duo-01.jpg",
      "ref": true,
      "from": 0,
      "note": "reference: bdo/bdo-faces-3m-duo-01.jpg, 3 m, two faces"
@@ -57,7 +57,7 @@
      "note": "ours: V1 (.control/dist), seven kinds (wolf, boar, leopard, horse thief, balbal, rider of the Host, wight) in a row 4 m apart as they are set down, 20 m from a lens 2.4 m up that faces the sun at 19:24, the Sky Meadow (a still: V1 beasts walk off or sink into the grass within seconds); tools/compare/shoot-0.9.mjs --shoot --only b5-plate"
     },
     {
-     "src": "~/nalati-refs/film/film-wolf-20m-pond-stand-01.jpg",
+     "src": "~/projects/game-demos/nalati-side/refs/film/film-wolf-20m-pond-stand-01.jpg",
      "ref": true,
      "from": 0,
      "note": "reference: film/film-wolf-20m-pond-stand-01.jpg, 20 m, a wolf standing, a still"
@@ -75,7 +75,7 @@
      "note": "ours: V1 (.control/dist), one wolf left to itself 20 m from a lens 2.4 m up that faces the sun at 19:24, the Sky Meadow; tools/compare/shoot-0.9.mjs --shoot --only b5-wolf-walk"
     },
     {
-     "src": "~/nalati-refs/film/film-wolf-20m-pond-walk-01.jpg",
+     "src": "~/projects/game-demos/nalati-side/refs/film/film-wolf-20m-pond-walk-01.jpg",
      "ref": true,
      "from": 0,
      "note": "reference: film/film-wolf-20m-pond-walk-01.jpg, 20 m, a wolf walking, a still"
@@ -97,7 +97,7 @@
      "note": "ours: V1 (.control/dist), three wolves coming at the rider on foot through the tall grass of Wolf Meadows from 22 m, V1's own foot camera, 402x874, HUD off, 13:00; the rider cannot die; tools/compare/shoot-0.9.mjs --shoot --only b6-grass-1300"
     },
     {
-     "src": "~/nalati-refs/film/film-wolf-15m-grass-hide-01-phone.jpg",
+     "src": "~/projects/game-demos/nalati-side/refs/film/film-wolf-15m-grass-hide-01-phone.jpg",
      "ref": true,
      "from": 0,
      "note": "reference: film/film-wolf-15m-grass-hide-01-phone.jpg, 15 m, a wolf half hidden in grass, phone crop"
@@ -119,7 +119,7 @@
      "note": "ours: V1 (.control/dist), three wolves coming at the rider in the saddle through the tall grass from 22 m, V1's riding camera, 402x874, HUD off, 21:30; tools/compare/shoot-0.9.mjs --shoot --only b6-grass-2130"
     },
     {
-     "src": "~/nalati-refs/rdr2/rdr2-rider-6m-dark-silhouette-01-phone.jpg",
+     "src": "~/projects/game-demos/nalati-side/refs/rdr2/rdr2-rider-6m-dark-silhouette-01-phone.jpg",
      "ref": true,
      "from": 0,
      "note": "reference: rdr2/rdr2-rider-6m-dark-silhouette-01-phone.jpg, 6 m, a dark rider, almost no light, phone crop"
@@ -141,7 +141,7 @@
      "note": "ours: V1 (.control/dist), one fight (three horse thieves on the Kings Road) won on foot with the sabre: strings of three and a dodge, V1's camera, 402x874, HUD on; tools/compare/shoot-0.9.mjs --shoot --only b14-sabre"
     },
     {
-     "src": "~/nalati-refs/wwm/wwm-fight-8m-night-01-phone.jpg",
+     "src": "~/projects/game-demos/nalati-side/refs/wwm/wwm-fight-8m-night-01-phone.jpg",
      "ref": true,
      "from": 0,
      "note": "reference: wwm/wwm-fight-8m-night-01-phone.jpg, 8 m, a sword fight in night grass, phone crop"
@@ -163,7 +163,7 @@
      "note": "ours: V1 (.control/dist), the same fight won from the saddle with the bow, drawn and loosed riding in, V1's camera, 402x874, HUD on; tools/compare/shoot-0.9.mjs --shoot --only b14-bow"
     },
     {
-     "src": "~/nalati-refs/wwm/wwm-melee-15m-fire-01-phone.jpg",
+     "src": "~/projects/game-demos/nalati-side/refs/wwm/wwm-melee-15m-fire-01-phone.jpg",
      "ref": true,
      "from": 0,
      "note": "reference: wwm/wwm-melee-15m-fire-01-phone.jpg, 15 m, a mass melee, phone crop"

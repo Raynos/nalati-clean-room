@@ -19,7 +19,7 @@
    "A": {
     "label": "A",
     "file": "refs/3f1a544836fa349e.mp4",
-    "src": "~/nalati-refs/sotc/sotc-agro-10m-gallop-clip-01.mp4",
+    "src": "~/projects/game-demos/nalati-side/refs/sotc/sotc-agro-10m-gallop-clip-01.mp4",
     "from": 0,
     "ref": true,
     "note": "reference: sotc/sotc-agro-10m-gallop-clip-01.mp4, 10 m, gallop, whole clip 0-8 s",
@@ -52,7 +52,7 @@
    "A": {
     "label": "A",
     "file": "refs/064eaa6be492ee62.mp4",
-    "src": "~/nalati-refs/film/film-herd-4m-gallop-clip-01-phone.mp4",
+    "src": "~/projects/game-demos/nalati-side/refs/film/film-herd-4m-gallop-clip-01-phone.mp4",
     "from": 0,
     "ref": true,
     "note": "reference: film/film-herd-4m-gallop-clip-01-phone.mp4, 4 m, gallop, phone crop, whole clip 0-7 s",
@@ -78,7 +78,7 @@
    "A": {
     "label": "A",
     "file": "refs/91df26a363944239.jpg",
-    "src": "~/nalati-refs/rdr2/rdr2-rider-2m-chestup-front-01.jpg",
+    "src": "~/projects/game-demos/nalati-side/refs/rdr2/rdr2-rider-2m-chestup-front-01.jpg",
     "from": 0,
     "ref": true,
     "note": "reference: rdr2/rdr2-rider-2m-chestup-front-01.jpg, 2 m, walk, a still (the pack has no chest-up clip)",
@@ -111,7 +111,7 @@
    "A": {
     "label": "A",
     "file": "refs/219177b006a25425.mp4",
-    "src": "~/nalati-refs/rdr2/rdr2-horse-3m-canter-clip-01.mp4",
+    "src": "~/projects/game-demos/nalati-side/refs/rdr2/rdr2-horse-3m-canter-clip-01.mp4",
     "from": 0,
     "ref": true,
     "note": "reference: rdr2/rdr2-horse-3m-canter-clip-01.mp4, 3 m, canter, whole clip 0-7 s",
@@ -165,7 +165,7 @@
    "A": {
     "label": "A",
     "file": "refs/5dcd6cc420123f7a.jpg",
-    "src": "~/nalati-refs/rdr2/rdr2-rider-2m-chestup-mist-01.jpg",
+    "src": "~/projects/game-demos/nalati-side/refs/rdr2/rdr2-rider-2m-chestup-mist-01.jpg",
     "from": 0,
     "ref": true,
     "note": "reference: rdr2/rdr2-rider-2m-chestup-mist-01.jpg, 2 m, walk, a still",
@@ -201,7 +201,7 @@
    "B": {
     "label": "B",
     "file": "refs/1cd54cd2f83160e4.mp4",
-    "src": "~/nalati-refs/film/film-rider-10m-canter-paddock-clip-01.mp4",
+    "src": "~/projects/game-demos/nalati-side/refs/film/film-rider-10m-canter-paddock-clip-01.mp4",
     "from": 0,
     "ref": true,
     "note": "reference: film/film-rider-10m-canter-paddock-clip-01.mp4, 10 m, canter, whole clip 0-8 s",
@@ -227,7 +227,7 @@
    "B": {
     "label": "B",
     "file": "refs/5ea5e92bfb2b987d.mp4",
-    "src": "~/nalati-refs/nalati/nalati-herd-35m-clip-01.mp4",
+    "src": "~/projects/game-demos/nalati-side/refs/nalati/nalati-herd-35m-clip-01.mp4",
     "from": 0,
     "ref": true,
     "note": "reference: nalati/nalati-herd-35m-clip-01.mp4, 35 m, walk, 0-8 s",
@@ -270,7 +270,7 @@
    "A": {
     "label": "A",
     "file": "refs/a0401ec7882c905a.mp4",
-    "src": "~/nalati-refs/film/film-rider-250m-sagebrush-clip-01.mp4",
+    "src": "~/projects/game-demos/nalati-side/refs/film/film-rider-250m-sagebrush-clip-01.mp4",
     "from": 0,
     "ref": true,
     "note": "reference: film/film-rider-250m-sagebrush-clip-01.mp4, 250 m, walk, 0-8 s",
@@ -296,7 +296,7 @@
    "A": {
     "label": "A",
     "file": "refs/428da99d9bdbe92f.mp4",
-    "src": "~/nalati-refs/sotc/sotc-agro-22m-trot-clip-01.mp4",
+    "src": "~/projects/game-demos/nalati-side/refs/sotc/sotc-agro-22m-trot-clip-01.mp4",
     "from": 0,
     "ref": true,
     "note": "reference: sotc/sotc-agro-22m-trot-clip-01.mp4, 22 m, trot, whole clip 0-8 s",
