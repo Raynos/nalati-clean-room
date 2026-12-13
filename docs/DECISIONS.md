@@ -2300,3 +2300,58 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
   Not done: bushes in the far tier past 170 m (they shrink away); the
   grass under a tree's crown still sees the whole sky; tall grass reads
   flat khaki at noon; no berries, catkins or blossom on the shrubs.
+
+- 2026-12-13 · people 10 · Face pass 2 on the shared base, from the
+  lead's read of sheet 1. One round each; everyone is rebuilt.
+  - Skin was orange and even. The base colour is quieter (46% toward
+    its own grey, was 30%) and darker. Cheekbones, nose and brow are
+    sun-dark and browner on every face, more with `weather`. Under
+    the jaw the skin is paler. The blood in the cheeks is a darker
+    red, not a brighter one.
+  - Beards and moustaches looked pasted on. They are still shells of
+    strands over the skin (a hair card's job, rooted where it grows).
+    Now the shells thin to single hairs over a wide ragged edge, the
+    outer shells first. Hair is in locks wide enough to see across a
+    yard, dark at the root, with a crest that catches light. Grey hair
+    has yellowed and ash locks. The skin under a beard is skin in
+    shade with roots in it, no longer the hair's colour laid flat.
+  - The healer's hood was a flat white shell with a red line. It has
+    a thickness (5.5 mm, a rolled rim), crossing folds where it
+    hangs, painted folds and creases, washed linen for paint white,
+    its own shade where it turns in to the face, and two rows of
+    stitches for the line. The cowled raider wears the same.
+  - Eyes read painted on. From within 3 m the upper lid's shadow lies
+    on the ball (figure-material.ts, the socket term), and a thin wet
+    line of light runs along the lower lid. Both fade out by 3 m, so
+    the eye at play distance is unchanged.
+
+  Texture memory, for the load lane. A body's maps per tier:
+  - anyone but the player: skin colour, skin relief and hair colour
+    at 1024; the other six at 512; the eye's three at 256. About 26
+    MB on the card with mips, uncompressed, a body.
+  - the player (and Marat): nine maps at 1024, the eye's at 512, and
+    one more 1024 per coat worn. About 55 MB.
+  - at most five NPC bodies are held at once, three on a phone
+    (people 11): about 130 MB, or 80 MB. Not measured on the card;
+    these are sums of sizes.
+
+  Not done: no hair cards beyond the shells; the moustache is still
+  dense and dark at its middle; the hood's folds are soft, not
+  creased cloth; the eye has no depth of its own (the iris is not
+  parallaxed under the cornea).
+
+- 2026-12-13 · people 11 · The people against the load budget
+  (docs/FEEL.md, 9ad4f11), on the lead's order.
+  - One set of maps for the dead: the riders of the host and the
+    Guardian are the wight's body in their own cloth map. Their own
+    bodies (ghost, guardian) are gone. A ghost's skin, hair and eyes
+    take V1's colour for his look in the figure's shader (a uniform,
+    no new program), so the four ghost looks differ again.
+  - At most five built NPC bodies are held at once, three on a phone.
+    They are let go past 70 m, was 190 m.
+  - Every map is lossless WebP. A body with its maps is 2.1 to 3.0 MB
+    to fetch, was 0.9 to 1.0 MB lossy; the rider's is 6.5 MB, was
+    1.95 MB. Memory on the card is the same.
+  - The figure's code is fetched when a body is first needed; the
+    riding views no longer import it at the top.
+  - Face pass 2 adds no map: the same twelve a body as before.
