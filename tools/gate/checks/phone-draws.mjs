@@ -23,6 +23,8 @@
 //             string 20 m past the brink of the Coiling Dragon Climb, the herd
 //             behind it, the rider beside the lead beast (the job's place())
 //   crossing  the same, the string's lead 10 m past the bridge's middle
+//   ledge     Lotus Ledge at 13h, the lens held on the Snow Crag (the graphics
+//             lane's camera C1, from the ledge's east end)
 //
 // It fails when any frame read at any place is at 200 draws or more, or at
 // 1.5 M triangles or more, and names the place. The figures are in
@@ -50,6 +52,10 @@ export const SPOTS = [
   { id: 'feast', step: 'ch9_feast:1', at: [184, -181, Math.PI] },
   { id: 'climb', step: 'ch9_feast:1', move: 'climb' },
   { id: 'crossing', step: 'ch9_feast:1', move: 'crossing' },
+  // Lotus Ledge at 13h, the lens held on the Snow Crag from the ledge's east end, as the graphics lane's camera C1
+  // (cams-crag.json: from (-196, 96, -136) at (-213, 96, -157), 55 degrees), the rider below it facing the crag
+  // (not at its foot, where the climb's own camera takes the lens)
+  { id: 'ledge', step: 'ch9_feast:1', at: [-196, -134, Math.atan2(-17, -21)], hour: 13, cine: { pos: [-196, 96, -136], at: [-213, 96, -157], fov: 55 } },
 ];
 
 const med = (a) => [...a].sort((x, y) => x - y)[a.length >> 1];
@@ -116,6 +122,14 @@ const READ = (s) => `(async () => {
   const put = () => { if (S.drive) { const c = mares(); G.riding.host.placeRider(c.x - 18, c.z - 4, Math.atan2(18, 4)); } else G.riding.host.placeRider(S.at[0], S.at[1], S.at[2]); };
   if (S.move) await (${MOVE_DOWN})(S.move);
   else put();
+  if (S.hour != null) G.world.sky.hour = S.hour;
+  // a held lens: the game's cinematic hold (camera.ts), put back at each of the rig's updates
+  const R = G.rig, u0 = R.update;
+  if (S.cine) {
+    const v = (a) => G.engine.camera.position.clone().set(a[0], a[1], a[2]);
+    const hold = { pos: v(S.cine.pos), look: v(S.cine.at), fov: S.cine.fov, blend: 1 };
+    R.update = function (...a) { R.cine = hold; R.cineW = 1; return u0.apply(R, a); };
+  }
   await PROBE.frames(90);
   const n = S.drive ? 150 : 50;
   for (let i = 0; i < n; i++) {
@@ -124,6 +138,7 @@ const READ = (s) => `(async () => {
     out.draws.push(G.engine.drawCalls);
     out.tris.push(G.engine.triangles);
   }
+  if (S.cine) { R.update = u0; R.cine = null; }
   return out;
 })()`;
 
