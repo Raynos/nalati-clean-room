@@ -232,6 +232,7 @@ export const BEAST_COATS: Record<string, CoatLook> = {
   wolf_dusk: { coat: 0x5a4f4a, points: 0x1f1a19, white: 0 },
   wolf_silver: { coat: 0xb4b2ae, points: 0x5a5a5e, white: 0 },
   wolf_blue: { coat: 0x66728a, points: 0x262c3c, white: 0 },
+  wolf_bone: { coat: 0x8f9784, points: 0x282722, white: 0 },
   leopard_snow: { coat: 0xcbbf9f, points: 0x2c2620, white: 0 },
   leopard_white: { coat: 0xe2ded4, points: 0x4a463f, white: 0 },
   leopard_smoke: { coat: 0x7c7a82, points: 0x19181d, white: 0 },

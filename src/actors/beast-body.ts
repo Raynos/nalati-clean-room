@@ -296,6 +296,8 @@ export const WOLF_COATS: Record<string, PeltCoat> = {
   dusk: { coat: 0x5f564d, points: 0x191513, white: 0xb3a892, warm: 0x7a5232 },
   silver: { coat: 0xb9b6ac, points: 0x55524f, white: 0xe9e5da, warm: 0xb4a184 },
   blue: { coat: 0x687388, points: 0x20263a, white: 0xc3cad6, warm: 0x5f6f8f },
+  // the Forty's hounds, dead as the wights are: their pallor, no warmth left in the legs or ears, and their cold eye
+  bone: { coat: 0x979f8c, points: 0x24231f, white: 0xcfd0bc, warm: 0x767e6c, glow: 0x7af0d0 },
 };
 
 export interface BeastIn {

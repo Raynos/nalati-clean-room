@@ -25,6 +25,8 @@ import type { BodyCoat } from './body-material.ts';
 /** The colours a furred beast wears: its coat, the dark of its saddle and points, the pale of its under side, the warm of its legs and ears. */
 export interface PeltCoat extends BodyCoat {
   warm?: THREE.ColorRepresentation;
+  /** the light its eyes give of their own (the barrow's dead: the wights' cold eye); none without it */
+  glow?: THREE.ColorRepresentation;
 }
 
 export interface PeltMaps {
@@ -74,6 +76,7 @@ uniform vec3 uCoat;
 uniform vec3 uPoints;
 uniform vec3 uWhite;
 uniform vec3 uWarm;
+uniform vec3 uGlow;
 uniform float uHole;
 uniform vec4 uTint;
 uniform float uOpacity;
@@ -168,6 +171,8 @@ void main() {
   vec3 Hc = normalize(V + normalize(vec3(uSunDir.x * 0.6, 0.9, uSunDir.z * 0.6)));
   col += isEye * (vec3(0.5) + uSunColor * 0.5) * pow(saturate(dot(N, Hc)), 300.0) * key;
   col += moonRim(alb, N, vWorld);
+  // the dead's eye burns with its own cold light, in any dark
+  col += isEye * uGlow;
   col = mix(col, uTint.rgb, uTint.w);
   gl_FragColor = vec4(applyHaze(col, vWorld), 1.0);
 }`;
@@ -239,6 +244,7 @@ export function peltMaterial(coat: PeltCoat, maps: PeltMaps | null, hole = true,
       uPoints: { value: new THREE.Color(coat.points) },
       uWhite: { value: new THREE.Color(coat.white ?? 0xd8d0bc) },
       uWarm: { value: new THREE.Color(coat.warm ?? coat.coat) },
+      uGlow: { value: new THREE.Color(coat.glow ?? 0x000000) },
       uShort: { value: short },
       uHole: { value: hole ? 1 : 0 },
       uTint: { value: new THREE.Vector4(1, 1, 1, 0) },

@@ -208,7 +208,7 @@ const specs: Record<string, Spec> = {
   },
   // the Forty's hounds (order 8.3): the hall's pack, buried with their riders; a wolf's mind, the dead's level
   grave_hound: {
-    name: 'Hound of the Forty', archetype: 'wolf', tier: 'normal', level: 16, look: 'grey',
+    name: 'Hound of the Forty', archetype: 'wolf', tier: 'normal', level: 16, look: 'bone',
     loot: [{ item: 'bone_charm', chance: 0.35 }, { item: 'wolf_fang', chance: 0.3 }],
   },
   wight_archer: {
