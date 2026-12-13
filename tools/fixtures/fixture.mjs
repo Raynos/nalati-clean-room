@@ -230,15 +230,22 @@ async function loadPlain(base, sv, session) {
       const want = inOrder ? { chapter: saved, step: ${sv.step} } : { chapter: L.data.mainOrder.find((id) => !fin(id)) || 'none', step: 0 };
       const p = L.progress(want.chapter);
       const main = L.active().find((q) => L.data.quests[q.id].kind === 'main');
+      // a save from another world (its stamp not this build's) has its place dropped by design (docs/SAVES.md): it
+      // wakes at the chapter's safe place, the game's own home spot
+      const home = L.samePlace ? null : g.homeSpot();
       return { chapter: main ? main.id : 'none', step: p ? p.step : -1, done: p ? p.done : false, level: L.level, want, carried: !inOrder,
-        x: g.player.pos.x, z: g.player.pos.z, room: g.player.room || '', horse: L.hasFlag('unlock:horse') };
+        x: g.player.pos.x, z: g.player.pos.z, room: g.player.room || '', horse: L.hasFlag('unlock:horse'), home };
     })()`);
     const faults = [];
     if (got.chapter !== got.want.chapter) faults.push(`chapter ${got.chapter}, ${got.carried ? 'carried by 7.13 to' : 'saved'} ${got.want.chapter}`);
     if (got.step !== got.want.step) faults.push(`step ${got.step}, ${got.carried ? 'carried by 7.13 to' : 'saved'} ${got.want.step}`);
     if (got.level !== sv.level) faults.push(`level ${got.level}, saved ${sv.level}`);
     const w = JSON.parse(sv.keys['nalati.save.v2'] ?? 'null')?.state?.blobs?.where ?? null;
-    if (w) {
+    if (got.home) {
+      const d = Math.hypot(got.x - got.home.x, got.z - got.home.z);
+      got.fromHome = +d.toFixed(2);
+      if (d > 10) faults.push(`from another world, woke ${d.toFixed(1)} m from the chapter's safe place (${got.home.x.toFixed(1)}, ${got.home.z.toFixed(1)})`);
+    } else if (w) {
       const d = Math.hypot(got.x - w.x, got.z - w.z);
       got.fromSaved = +d.toFixed(2);
       if (d > 10) faults.push(`woke ${d.toFixed(1)} m from the saved place (${w.x.toFixed(1)}, ${w.z.toFixed(1)})`);
@@ -402,7 +409,7 @@ async function main() {
         if (r.ok) passed++;
         say(`${r.ok ? 'pass' : 'FAIL'} ${sv.id}: saved at ${sv.chapter}:${sv.step} (${sv.stepKind}) L${sv.level}; `
           + (r.expected ? r.expected : '')
-          + (r.got ? `reads back ${r.got.chapter}:${r.got.step} L${r.got.level}${r.got.carried ? ' (carried by 7.13)' : ''}${r.got.fromSaved !== undefined ? `, ${r.got.fromSaved} m from the saved place` : ''}` : '')
+          + (r.got ? `reads back ${r.got.chapter}:${r.got.step} L${r.got.level}${r.got.carried ? ' (carried by 7.13)' : ''}${r.got.fromSaved !== undefined ? `, ${r.got.fromSaved} m from the saved place` : ''}${r.got.fromHome !== undefined ? `, from another world: ${r.got.fromHome} m from the chapter's safe place` : ''}` : '')
           + (r.ok ? '' : ' -- ' + r.faults.join('; ')));
       }
       const red = files.filter((f) => control && JSON.parse(readFileSync(join(SAVES, f), 'utf8')).control?.fails).length;
