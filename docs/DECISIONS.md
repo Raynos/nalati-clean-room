@@ -4624,3 +4624,38 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
     the lead rope from beast to beast; foals at a foal's build;
     Asan and Bolat as herders; the bolt and scorch of the thunder;
     the road camp's yurts after; built in code, not in Blender.
+- 2026-12-13 · levels lane · Levels to 20 (8.8; 4a23db9).
+  - The curve is the order's; only rewards are tuned. The main
+    story's xp is set by a node playthrough (tests/levels.test.ts)
+    that kills only what each step asks; every chapter is met
+    0 to +0.18 of a level over its arrival level.
+  - The story's pull now aims at the arrival level of the chapter
+    in hand, not its level, so a rider on the story alone gets no
+    pull; a laggard is still lifted. With the story told it pulls
+    nothing (V1 pulled to the cap, which lifted test saves).
+  - Old saves: one without the flag levels:20 is carried once. It
+    keeps its level and xp, and is lifted to its chapter's arrival
+    level if that is higher (a finished story to 20). A new game
+    starts with the flag. Chosen over a save version bump, which
+    would need a migration and new fixtures.
+  - Bosses: as V1, each is met at about the rider's level. The
+    Guardian is 17, the rider's arrival, not his chapter's 18; at
+    18 the bot lost the fight on foot 3 times in 3. The barrow's
+    dead are 16 to 18, one under the rider, as V1's 12 to 14 were
+    under 13. The Storm Walker is 16 (chapter 12's test wins at 14).
+  - Hunting past 14 needed ground: three night groups swap in as
+    the story moves (wights on the Field after the lights, gilded
+    wights at the great mound after the herd stays, a new Vanguard
+    of the Host, L15, on the rim after the storm). Night stays at
+    39 live.
+  - Gear: weapon damage keeps V1's share of a same-level foe's
+    health (about a fifth); armour hp scales with enemy damage.
+    Three new pieces fill the last band (Darts and Helm of the
+    Forty, Grave-Rider's Boots), dropped by the Forty's rares and
+    the Vanguard. The smith's stock opens at the camp's names 2
+    and 3.
+  - Stance moves open by the arrival level of the chapter that
+    shows them (Whirlwind 2, Impale 6, Sweep and Riposte 7).
+  - Raider Outrider stays 6: at 7 it was 4 over chapter 3 beside
+    its route (A3, checked by a straight-line node pass; the
+    browser gate is owed).
