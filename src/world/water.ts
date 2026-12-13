@@ -10,7 +10,7 @@
 // it breaks white.
 
 import * as THREE from 'three';
-import { GLSL_COMMON, GLSL_GROUND, GLSL_HEIGHT, globalUniforms } from '../gfx/globals.ts';
+import { GLSL_COMMON, GLSL_GROUND, GLSL_HEIGHT, GLSL_LIGHT, GLSL_SHADOW, globalUniforms } from '../gfx/globals.ts';
 import { LAKE, LAKE_Y, STREAM, TARN, WATER_Y, type Zone } from './layout.ts';
 
 const VERT = /* glsl */ `
@@ -32,6 +32,8 @@ const FRAG = /* glsl */ `
 ${GLSL_COMMON}
 ${GLSL_HEIGHT}
 ${GLSL_GROUND}
+${GLSL_SHADOW}
+${GLSL_LIGHT}
 varying vec3 vWorld;
 varying vec2 vFlow;
 varying float vAlong;
@@ -82,8 +84,12 @@ vec3 mirror(vec3 P, vec3 R) {
     if (g + wood * 14.0 > q.y) {
       // the bank: its grass, or the spruce, in their own shade and the sky's light, a little sun on its top
       vec3 albedo = mix(grassColor(q.xz, m2, texture2D(uMask3, uv), 0.4) * 0.8, hex(26., 46., 34.), wood);
-      vec3 land = albedo * (uAmbSky * 0.8 + uSunColor * 0.45 * saturate(uSunDir.y * 2.0) * cloudShadow(q));
-      return applyHaze(land, q);
+      // (seen from the water the bank's face is mostly its side, turned from the sky: lit as a slope, a wood as a mass)
+      Surface b = surface(albedo, normalize(vec3(-R.x, 1.2, -R.z)));
+      b.wrap = wood * 0.5;
+      b.ao = mix(1.0, 0.6, wood);
+      b.shadow = cloudShadow(q);
+      return applyHaze(lightSurface(b, q), q);
     }
     s *= 1.75;
   }
@@ -120,8 +126,13 @@ void main() {
     float strike = smoothstep(0.78, 1.0, down);
     float body = smoothstep(0.36, 0.6, w + strike * 0.3);
     vec3 col = mix(hex(92., 122., 124.), hex(236., 240., 238.), body);
-    float sh = cloudShadow(vWorld);
-    col *= uAmbSky * 0.95 + uSunColor * 0.6 * sh * saturate(uSunDir.y * 2.0 + 0.2);
+    // a veil of drops is lit as a soft mass the sun shines through
+    Surface veil = surface(col, normalize(V * 0.7 + vec3(0.0, 0.3, 0.0)));
+    veil.wrap = 0.6;
+    veil.thin = 0.5;
+    veil.rough = 0.6;
+    veil.shadow = cloudShadow(vWorld) * sunShadow(vWorld, 0.5);
+    col = lightSurface(veil, vWorld);
     float fray = 1.0 - smoothstep(0.5, 1.0, abs(u) + (b - 0.5) * 0.5 + (c - 0.5) * 0.3);
     float alpha = fray * smoothstep(0.3, 0.52, w + 0.14 + strike * 0.3 + (1.0 - smoothstep(0.0, 0.12, down)) * 0.3);
     alpha *= smoothstep(0.0, 0.03, down) * (1.0 - smoothstep(0.96, 1.0, down));
@@ -151,10 +162,14 @@ void main() {
 
   // ---- the body: the bed seen through it, hidden by depth as fast as the water is milky, and the water's own
   // colour scattered back (lighter where it is shallow, darker where it is deep)
-  float sh = cloudShadow(vWorld);
-  vec3 light = uAmbSky * 0.8 + uSunColor * 0.55 * sh * saturate(uSunDir.y * 2.0 + 0.15);
+  // (lit by the one light as a matte surface: what the water scatters back from under its skin; the mirror and the
+  // glint on the skin are its own, below)
+  float sh = cloudShadow(vWorld) * sunShadow(vWorld, uSunDir.y);
+  Surface w = surface(mix(uShallow, uDeep, 1.0 - exp(-depth * 0.55)), N);
+  w.rough = 1.0;
+  w.shadow = sh;
   float hide = 1.0 - exp(-depth * uClear);
-  vec3 body = mix(uShallow, uDeep, 1.0 - exp(-depth * 0.55)) * light;
+  vec3 body = lightSurface(w, vWorld);
 
   // ---- the mirror: Schlick's Fresnel of water, the sky and the land in it
   float NV = saturate(dot(N, V));
@@ -171,7 +186,7 @@ void main() {
   // ---- the sun on it: a sharp glint, and a broad sheen round it (the bloom takes the glint's top)
   vec3 H = normalize(V + uSunDir);
   float NH = saturate(dot(N, H));
-  vec3 spec = uSunColor * sh * (pow(NH, 600.0) * 18.0 + pow(NH, 70.0) * 0.35) * step(0.0, uSunDir.y);
+  vec3 spec = uSunColor * (pow(NH, 600.0) * 18.0 + pow(NH, 70.0) * 0.35) * lightKey(w);
 
   // ---- foam: lace on the riffles and the running edges, ropes and drops on a stream, a faint line on a lake
   float lace = texture2D(uNoiseTex, fc * vec2(0.28, 0.5) - vec2(t * 0.55, 0.0)).g * 0.6 + texture2D(uNoiseTex, fc * vec2(0.9, 1.3) - vec2(t * 0.9, 0.0) + 0.23).b * 0.4;
@@ -180,7 +195,11 @@ void main() {
   float want = max(max(riffle * 0.95, edge * mix(0.35, 0.8, running)), max(ropes * 0.7, max(drop, apron * 0.85)));
   float foam = smoothstep(1.0 - want, 1.0 - want + 0.18, lace + want * 0.25) * step(0.01, want);
   foam = max(foam, drop * smoothstep(0.35, 0.6, texture2D(uNoiseTex, vec2(vAcross * 0.9, vAlong * 0.08 - uTime * 0.9)).g));
-  vec3 white = vec3(0.9, 0.93, 0.92) * (uAmbSky * 0.9 + uSunColor * 0.7 * sh);
+  Surface fo = surface(vec3(0.82, 0.86, 0.85), N);
+  fo.wrap = 0.3;
+  fo.rough = 0.9;
+  fo.shadow = sh;
+  vec3 white = lightSurface(fo, vWorld);
 
   // the blend: what is drawn over the bed, and how much of the bed is hidden by it
   float a = 1.0 - (1.0 - hide) * (1.0 - F);
@@ -189,7 +208,6 @@ void main() {
   a = max(a, foam);
   // (a still edge meets the bank softly; a running one has its white)
   a *= smoothstep(0.0, 0.03, depth + foam * 0.03 + (uMode > 0.5 ? 0.15 : 0.0));
-  col += vec3(0.75, 0.82, 1.0) * uWeather.y * 0.8;
   gl_FragColor = vec4(applyHaze(col, vWorld), saturate(a + luma(spec) * 0.5));
 }`;
 
@@ -249,7 +267,7 @@ export function buildWater(zone: Zone, quality = 'high'): WaterBuild {
   const tier = TIERS[quality] ?? TIERS.high;
 
   // river: one level sheet, the terrain carves the braids out of it
-  const river = new THREE.Mesh(plane(-1500, 1500, 96, 262, WATER_Y, 1, 0.08), waterMaterial(0, 1.0, 0x6a9c8a, 0x285a54, 2.8, tier));
+  const river = new THREE.Mesh(plane(-1500, 1500, 96, 262, WATER_Y, 1, 0.08), waterMaterial(0, 1.0, 0x5c8478, 0x26504c, 2.8, tier));
   river.renderOrder = 5;
   group.add(river);
 
@@ -359,7 +377,7 @@ export function buildWater(zone: Zone, quality = 'high'): WaterBuild {
   sg.setAttribute('aFlow', new THREE.Float32BufferAttribute(flow, 3));
   sg.setAttribute('aAcross', new THREE.Float32BufferAttribute(across, 1));
   sg.setIndex(idx);
-  const stream = new THREE.Mesh(sg, waterMaterial(1, 1.5, 0xa4c4b6, 0x4a7f7a, 3.0, tier));
+  const stream = new THREE.Mesh(sg, waterMaterial(1, 1.5, 0x8aa89c, 0x40706a, 3.0, tier));
   stream.renderOrder = 5;
   group.add(stream);
 
