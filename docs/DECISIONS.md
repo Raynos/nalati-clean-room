@@ -4937,3 +4937,30 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
     not on place (a dev build of the shared working tree; this
     change does not touch them; not looked into).
   - Gate owed.
+- 2026-12-13 · graphics lane · The Snow Crag is jointed granite
+  with lying snow (f5c4638). The lead: it read as a smooth tan
+  column under a flat cream plane.
+  - Built in Blender by script (tools/rocks/blender/crag.py):
+    82 blocks cut on a joint grid, a block under each ledge of
+    the climb, a drifted snow cap. One mesh in the rocks' paint,
+    which gains a granite palette and snow from the build's
+    colour alpha. Every other rock is painted as before.
+  - The shaft does not lean. The climb's solid is a plumb
+    cylinder that tests/climb.test.ts pins, so the lean is in
+    the rock's fabric: joints and sheeting tipped 0.1 rad north,
+    into the bluff. A leaning shaft needs the solid changed.
+  - The code-built tower (src/world/snow-crag.ts) and its cream
+    cap are gone; the solid stays in src/world/props.ts.
+  - Cost: 1,914 triangles on the phone and far off; 17,200
+    inside 46 m on the desktop; one draw and one shadow draw.
+    Phone, the zone's 17 cameras: worst 160 draws, 1,237k
+    triangles (unchanged).
+  - Found, not from this change: on the phone's tier a camera
+    on Lotus Ledge facing the crag draws 1,992k triangles (163
+    draws), over the 1.5 M budget. None of the gate's cameras
+    stands there.
+  - Checks: climb 8, snow 5, cliffs 7 pass; tsc clean. Gate owed.
+  - Board: docs/look/zone/snow-crag2/board.jpg.
+  - Still wrong: the ledge blocks' tops read as thin pale
+    plates; the snow is a plain white dome with little relief;
+    the block faces are large and plain from near.
