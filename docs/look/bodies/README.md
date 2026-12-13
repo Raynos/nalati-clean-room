@@ -20,9 +20,10 @@ and at 20 m, a sheet of each, and the turntable's own README.
 | The sheep     | [sheep/](sheep/)            | `graze/`, `break/`        |
 | The wolf      | [wolf/](wolf/)              | `lie/`, `stalk/`, `run/`  |
 
-The riders are shot in the saddle of the horse's body of order 2.7
-(candidate A), tacked up. `stand/` is the same rider standing in the
-stirrups at a trot; `foot/` is the rider on the ground. `graze/` is the
+The riders are shot in the saddle of the horse's finished body (order
+2.7), in that body's own tack: its pad, saddle, girth, stirrups, bridle,
+bit and reins. `stand/` is the same rider standing in the stirrups at a
+trot; `foot/` is the rider on the ground. `graze/` is the
 sheep with her head down, `break/` the sheep at a run. `lie/` and `stalk/`
 are the wolf lying and in the crouch of a stalk, `run/` the wolf at a run.
 
@@ -69,13 +70,15 @@ animator moves the body bone for bone (`src/actors/figure.ts`).
 **In the saddle** a person is placed, not posed: his seat on the saddle,
 each boot on its stirrup's tread, each hand at its rein, by the limb's own
 two joints. One number stands him in the stirrups: the seat leaves the
-saddle, the boots stay where they are and the knees take it.
+saddle, the boots stay where they are and the knees take it, and his hands
+go forward and up with him.
 
-**The tack** (`src/actors/tack.ts`) is a felt blanket, a saddle with a
-pommel and a cantle, a girth, stirrups, a headstall and reins. Each piece
-is cut to the horse's body by reading that body's own skin, and rides on
-his bones from outside. The horse's body is the horse lane's; it has no
-tack of its own yet.
+**The tack** is the horse's own (`src/actors/horse-body.ts`, order 2.7).
+The body says where its saddle's top is, where the tread of each iron
+hangs and where a seated hand holds its rein, ahead of the pommel; the
+rider is placed by those, and the body's reins are run from the bit to
+his fists (both to the left one when his right is armed). Order 2.9's
+stand-in tack, hung on the horse from outside, is gone.
 
 **The sheep and the wolf** (`src/actors/beast-body.ts`) are handed a place
 and a heading and work out the rest: the pace, the stride, where each foot
@@ -83,16 +86,17 @@ comes down and stays, the legs' joints, the head, the ears and the tail.
 The sheep grazes, walks, trots and runs. The wolf also lies down, crouches
 to stalk with his shoulder blades standing above his back, and runs flat.
 
-**The mare's ears** are turned from outside her body (`src/play/cast.ts`):
-to what she heeds at once, her head after; an ear flicks back to her rider
-when nothing holds her.
+**The mare's ears** go to what she heeds at once, and her head after, by
+her body's own pose (`HorseBody.attend`); the cast only says what she
+heeds (`src/play/cast.ts`). With nothing to heed her ears are her own,
+flicking as any horse's do.
 
 ## The corner's cast
 
 `?cast=corner` stages all of them in the game (`src/play/corner-cast.ts`),
-off unless asked for: the rider's new body on the tacked mare, Marat at his
-fold, twelve sheep, the wolf in his grass and the far-bank rider on a horse
-of his own. Each mind is the least that shows what its body can do. The
+off unless asked for: the rider's new body on the mare in her own tack,
+Marat at his fold, twelve sheep, the wolf in his grass and the far-bank
+rider on a horse of his own. Each mind is the least that shows what its body can do. The
 corner's job is order 2.3's and takes these bodies over.
 
 ## What is short
@@ -108,8 +112,8 @@ corner's job is order 2.3's and takes these bodies over.
   vertex colour, so their edges blend over one face.
 - **Skirts pass through the saddle.** A coat's skirts ride on the thighs
   and are hidden where they meet the horse, not draped over him.
-- **The tack is a stand-in.** The stirrups do not swing, the reins are
-  ribbons, there is no bit. The horse lane's tack should replace it.
+- **The irons do not swing.** A stirrup hangs where the saddle holds it
+  and the boot is brought to it; a short rider's seat comes down to reach.
 - **Marat carries his staff.** It lifts and tips as he walks; it is not
   set down step by step.
 - **The wolf is small on a phone.** Showing at eight metres he is about
