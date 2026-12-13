@@ -938,3 +938,46 @@ water deeper than 0.04 m.
 7.6's test, `node tests/drive.test.ts`: a wolf walked at a flock
 alarmed it at 15.7 m or more with the wind from him, and at 6.1 m
 or less against it.
+
+## Line and gait (order 2.5)
+
+The thumb gives the line; the gait is asked for and he holds it
+(`src/actors/player.ts` moveMounted, `src/actors/steed.ts`). These
+are starting values, 2026-12-13, not yet tuned against play: the
+reviewers settle them at gate 1. Speeds and the turning circle are
+V1's, unchanged.
+
+| Value                                              | Now   | V1       |
+|----------------------------------------------------|-------|----------|
+| The rim that asks for the gallop, of the stick     | 0.93  | 0.93     |
+| A line is being given above this tilt (`HOLD.line`) | 0.15 | none     |
+| A lifted thumb loses nothing for, s (`HOLD.slack`) | 0.4   | none     |
+| Eased from the gallop, the least tilt that is a    | 0.3   | none     |
+| canter's (`HOLD.reach`)                            |       |          |
+| The gallop costs, wind a second                    | 0     | 7        |
+| A burst costs, of a wind of 100 (`BURST.cost`)     | 34    | none     |
+| A burst lasts, s (`BURST.secs`)                    | 1.6   | none     |
+| A burst lifts his top speed by (`BURST.over`)      | 1.2   | none     |
+| He gathers in a burst at, m/s2 (`BURST.gather`)    | 11    | 3.2      |
+| He settles back to the gallop at, m/s2             | 3     | 9.5      |
+| His wind waits after a burst, s (`BURST.wait`)     | 1.5   | none     |
+| His wind comes back at, a second: going; standing  | 7; 14 | 7; 14    |
+
+Measured in the running game by `node tools/replay/line-gait.mjs`,
+which plays four rides of device input (tools/replay/rides/) and
+reads every frame; the phone view, proxy, the first horse (speed 1,
+wind 106):
+
+- from a stand, the thumb to the rim: the gallop, 14.8 m/s, in
+  3.1 s, as V1's;
+- held thirty seconds with the thumb at 0.55 of the stick, steering
+  3.6 times round a meadow: 14.8 m/s on every frame, wind 106.0 on
+  every frame;
+- a burst at the gallop: 34.0 of his wind, 17.8 m/s at its peak
+  (17.76 is the top), surging 1.6 s; his wind begins to come back
+  3.1 s after the burst is asked, and the 34 is back 4.9 s after
+  that at a gallop;
+- eased with W held: gallop 14.8, canter 8.6, trot 4.4, walk 1.9,
+  stand 0.0 m/s, one gait an ease;
+- the lent mare with the thumb at the rim and the burst asked
+  twice: 8.60 m/s at her fastest.

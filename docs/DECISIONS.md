@@ -735,3 +735,61 @@ line once written. Approaches are named here before their first try.
   picture. The wolf is not in it: he stands west of the frame when
   she breaks. Seen in it and not mended here: a driven flock closes
   into a rank abreast of the rider.
+- 2026-12-13 · 2.5 · The approach. The horse carries what he holds
+  (`Steed.holding`, `cap`, `reach`); the rider's body reads three
+  asks each frame in `Player.moveMounted`: the stick's rim, the
+  burst and the ease. Two new buttons, `burst` and `ease`, are bound
+  on keys, on a pad, on V1's HUD and on the three screens. The rule
+  is tested under node on the real Input, Player and Steed
+  (`tests/line-gait.test.ts`); the order's four replays are rides
+  of device input recorded by the replay tool and read frame by
+  frame by `tools/replay/line-gait.mjs`.
+- 2026-12-13 · 2.5 · How the plan's words were read. The rim asks
+  for the gallop once each time the thumb comes to it; he then
+  holds it at any tilt while a line is given. A thumb lifted for
+  0.4 s loses nothing; let go for longer, the reins are slack: he
+  holds nothing and stands, as V1's horse does. The plan says
+  "until you ease him back"; letting the stick go was kept as a
+  second way down because a phone's stick floats and a horse that
+  runs on with no thumb on him in 500 m is a fault. The burst under
+  the gallop asks for the gallop and costs nothing; at the gallop
+  it is the surge and his wind pays. So keys and a pad, which have
+  no rim, reach the free gallop by the same button, and one rule
+  holds on all three.
+- 2026-12-13 · 2.5 · Ease, below the gallop. Out of the gallop he
+  comes to a canter wherever the relaxed thumb lies, and that tilt
+  is a canter's from then on (`reach`, never under 0.3), so the
+  thumb drawn in from there slows him and one ease is one gait.
+  Each ease after that caps him a gait lower: trot, walk, stand.
+  The cap and the reach last until the stick is let go, the rim or
+  the burst. On keys that gives W a trot and a walk, which V1's
+  keys never had. Ease held at a stand as "get down" (7.16) is not
+  built here; getting down is still V1's key.
+- 2026-12-13 · 2.5 · The mare. `Steed.gallops` is false while she
+  is lent (a job on and no horse owned). The rim and the burst ask
+  her nothing, no wind is spent, and the burst's place is dim.
+- 2026-12-13 · 2.5 · The pad. V1 has none; this order reads the
+  first pad's left stick as the line (its edge is a canter, not the
+  rim) and A and B as burst and ease in the saddle, jump and dodge
+  on foot. The right stick and the rest of 7.16's table are order
+  2.11a's. No pad was to hand: the pad is proven by the node test
+  alone, with a pad object as the browser hands one over.
+- 2026-12-13 · 2.5 · V1's HUD. In the saddle the dodge's place is
+  the ease (its sign changes) and a burst place is added left of
+  it; on foot both are as V1 had them. The three screens' burst
+  and ease press the real verbs; the burst's place is lit while he
+  holds the gallop. The desktop bar of the three screens gains
+  "Ctrl Ease".
+- 2026-12-13 · 2.5 · Shift and Ctrl press two things each (run and
+  burst, dodge and ease). The body takes the one that is his now.
+  V1's keys are kept: Space still jumps the horse, E gets down.
+- 2026-12-13 · 2.5 · The bot. It asked for the gallop by holding
+  sprint and got a canter by letting go. Now it taps ease when it
+  stops asking (`tools/bot/bot.js` applyCtl); by thumbs the ease
+  is the dodge's place. The media kit's scripts that hold sprint
+  still get the gallop, since a held sprint is the rim.
+- 2026-12-13 · 2.5 · Not done by this order: the burst has no
+  sound and no sign on the horse's body; V1's races and the courier
+  ride were timed for a rationed gallop and are easier now (their
+  orders retime them); `Steed.winded` now only says his wind is
+  short of one burst.
