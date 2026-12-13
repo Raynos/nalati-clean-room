@@ -2500,3 +2500,36 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
     night pops a rider from his fire seat to the picket; the stampede
     flank is fixed, not the live herd's heading; at the fire the name
     tags crowd; with ?cast=corner Erzhan is drawn by the cast, not here.
+
+- 2026-12-13 · zone 5.13 · The cliffs and the scree (91b58bc; the board
+  docs/look/zone/cliffs-pass1 against grass-pass1).
+  - Walls cover every face over 52 degrees, not only those over 60. The
+    Veil's wall beside the fall is 52 to 60 degrees in places, and left
+    as heightfield it was the same smooth sheet.
+  - A wall is laid on the face, leant a quarter of the way to upright
+    and 0.6 m proud of it. The heightfield stays behind it in the hill.
+    Spaced in three dimensions, so an upright face is as covered as a
+    leaning one. 1,373 walls.
+  - A wall's foot is kept off a way only where it comes down on ground
+    you can walk (under 40 degrees). A pad's margin had kept the whole
+    wall behind the fall bare. The cave behind the Veil stays open.
+  - The walls have no colliders. They stand on faces no one can climb.
+  - Scree: 481 patches where the ground paints scree, on gentler rock
+    ground, and at the foot of half the walls. The phone draws no far
+    scree (58,000 triangles for a few pixels each). The board's phone
+    sheets were shot before that cut, so they still show it.
+  - Wet under the Veil and streaks down steep faces are in the rocks'
+    one material, so the boulders by the fall are wet too.
+  - Load (proxy, 3 runs each against the same build without them):
+    - first-load memory 1,134 to 1,178 MB against 1,107 to 1,123
+      (about +30 MB); the title 5.8 to 6.2 s against 5.8 to 5.9 s.
+      HEAD was already over the 5.0 s title and the 1,100 MB target
+      before this, from the trees.
+    - frame: phone +0.1 to +0.5 ms, +14 draws, +230,000 to 330,000
+      triangles (1.68 to 1.85 million at the cliff views, over the
+      1.5 million budget); desktop within noise, +20 to 24 draws.
+  - Tried and dropped: the far walls split into nine meshes over the
+    zone to leave those behind the eye undrawn. It cost more draws and
+    saved no triangles.
+  - Not done: the far walls are the same 140 triangles everywhere. A
+    lighter phone level would win back most of the triangles.
