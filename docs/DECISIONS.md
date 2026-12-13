@@ -3036,3 +3036,44 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
       Fable lane.
     - The race board does not show the rivals' times or the ghost's.
     - The browser bot was not run.
+- 2026-12-13 · 5.13b, 4.9b · The rest of the valley's sound is in
+  src/play/valley-sound.ts (8dcd878).
+  - Each call's sign is played where the call is now, as it goes up
+    and again while it is up. The horn (the wolves, the storm) every
+    20 s. For the stampede, the herd's thunder (the stampede loop,
+    which nothing played before) as a bed by distance, and a far
+    whinny every 9 s. For the ambush, the caravan men's shout every
+    12 s. For the procession, crows rising every 14 s.
+  - Bar: at 300 m each sign is no fainter than a wolf's howl from
+    there, by the engine's own falloff (now exported as falloff).
+  - The races and kokpar go through RideSound, named as RidingHost's
+    callbacks. The countdown ticks; a course starts on the horn and
+    kokpar on the whistle. Checkpoint and finish have their own
+    sounds. A medal brings the crowd. Grab and steal play
+    kokpar_grab; a goal plays kokpar_score and the crowd. Before
+    this, kokpar_grab, kokpar_score, crowd_cheer, checkpoint, finish
+    and countdown were never played.
+  - Greetings: a rider who answers a gesture is heard as a voice, not
+    a word. There is a new man_greet ("hey-o", "hey", "mm-hm"), and
+    the raised whip plays man_call. The words stay as text: section
+    6's speech measures (a TTS plus UTMOS) are not on this machine,
+    only whisper-cli.
+  - The score has an act: music.ts THEMES. The first act's score is
+    the rider's: dombra-led, on a motto that rises a fourth and a
+    fifth, and the horse's feet play that motto. It plays until
+    chapters 1 to 4 are done. Then comes the open valley's score:
+    flute-led, long notes, one phrase in three left silent, and the
+    feet walk down the scale. The theme sets explore_day's phrases,
+    the gallop's kobyz cry and the hoofbeat tune. It rides on
+    setMusic's third argument.
+  - Three new sounds, made in code: man_call, crow_flock and
+    man_greet.
+  - Proof: tests/valley-sound.test.ts (9 tests). tools/gate/listen.mjs
+    passed: all 180 heard on a build of HEAD.
+  - Not done:
+    - A rider who takes the flank at a call shows his line but is not
+      voiced.
+    - The people at their work away from the camp have no sound.
+    - Dusk and night keep one score for both acts.
+    - Nobody has heard the new sounds. They are on the listening page
+      for Jake.
