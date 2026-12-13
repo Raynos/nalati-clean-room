@@ -1675,3 +1675,19 @@ line once written. Approaches are named here before their first try.
   and a 0.9 s stagger, once each 1.2 s. The stance is the weapon's
   chosen skill slot. Until that skill unlocks, the weapon fights as
   in V1, and stances are on foot only.
+- 2026-12-13 · 4.1 · The chain is arrival, wolves, horse, bow, courier.
+  Levels by section 6: the bow chapter takes the horse's 3 (V1 had
+  2); the rest keep V1's. The bow is the bow chapter's: Erbol hands
+  over his own at its first step (a new `give` on a step, which never
+  gives a thing the save already holds), and `unlock:bow` is set
+  there. The hand-off lines are stand-ins for the words lane (rule
+  7), as few as the order needs: Sarybai sends you to Erbol for the
+  herd; Kozhakhmet sends you down to the butts and gives his word
+  about the storm when you name the horse; Erbol says he gives you
+  his first bow; Erbol sends you on to Sarybai for the courier. The
+  7.13 carry is in logic.load(): a main chapter in hand whose
+  chapters before it are not all finished is put down, and the
+  first unfinished chapter is taken up at its first step; a save in
+  order is not touched. The save fixtures' load check expects the
+  carry; `fixture.mjs play-all` plays a bot on from each fixture.
+  V1 could not boot a save made during the naming; it now boots.
