@@ -4,6 +4,7 @@
 
 import * as THREE from 'three';
 import { GLSL_COMMON, GLSL_LIGHT, GLSL_SHADOW, globalUniforms } from './globals.ts';
+import { HAND, HAND_HAZE_AT, HAND_PAINT_FRAG, HAND_PAINT_FRAG_PARS, HAND_PAINT_VERT, HAND_PAINT_VERT_PARS, type HandKind } from './hand.ts';
 
 export interface PaintOpts {
   /** Metres of sway at full weight (uses aData.x as weight). */
@@ -38,6 +39,8 @@ export interface PaintOpts {
   receiveShadow?: boolean;
   /** A body made of weather (the Storm Walker): thunderhead flesh, lightning in its veins, legs of rain. */
   storm?: boolean;
+  /** Part of the land (a crown, a rock, a far stand): under ?hand it is painted by that hand (src/gfx/hand.ts). */
+  hand?: HandKind;
   extraUniforms?: Record<string, THREE.IUniform>;
 }
 
@@ -54,6 +57,11 @@ export function paintMaterial(o: PaintOpts = {}): THREE.ShaderMaterial {
   if (o.prune) defines.PRUNE = 1;
   if (o.shadedBark) defines.BARK = 1;
   if (o.storm) defines.STORM = 1;
+  if (HAND && o.hand) {
+    defines.HAND_LAND = 1;
+    if (o.hand === 'rock') defines.HAND_ROCK = 1;
+    if (o.hand === 'belt') defines.HAND_BELT = 1;
+  }
   const mat = new THREE.ShaderMaterial({
     defines,
     uniforms: {
@@ -62,7 +70,8 @@ export function paintMaterial(o: PaintOpts = {}): THREE.ShaderMaterial {
       uWrap: { value: o.wrap ?? 0.15 },
       uSheen: { value: o.sheen ?? 0.1 },
       uGloss: { value: o.gloss ?? 0 },
-      uBrush: { value: new THREE.Vector2(o.brush ?? 0.14, o.brushScale ?? 0.9) },
+      // under a hand the land carries no tone noise: its values are the hand's own
+      uBrush: { value: new THREE.Vector2(HAND && o.hand ? 0 : (o.brush ?? 0.14), o.brushScale ?? 0.9) },
       uVary: { value: o.vary ?? 0 },
       uEmissive: { value: o.emissive ?? 0 },
       /** rgb multiply, a = flash-to-white amount (hit flash). */
@@ -87,7 +96,7 @@ export function paintMaterial(o: PaintOpts = {}): THREE.ShaderMaterial {
       varying vec3 vWorld;
       varying vec3 vNormal;
       varying vec3 vColor;
-      varying vec2 vData;
+      varying vec2 vData;${HAND_PAINT_VERT_PARS}
       #ifdef STORM
         varying float vRestY;
       #endif
@@ -147,7 +156,7 @@ export function paintMaterial(o: PaintOpts = {}): THREE.ShaderMaterial {
           wp.xyz += vNormal * (bn - 0.38) * 3.0 * smoothstep(0.6, 1.15, position.y);
         #endif
         vWorld = wp.xyz;
-        vData = aData;
+        vData = aData;${HAND_PAINT_VERT}
         gl_Position = projectionMatrix * viewMatrix * wp;
         gl_Position.z = (gl_Position.z + gl_Position.w) * uDepthK - gl_Position.w;
       }`,
@@ -161,7 +170,7 @@ export function paintMaterial(o: PaintOpts = {}): THREE.ShaderMaterial {
       varying vec3 vWorld;
       varying vec3 vNormal;
       varying vec3 vColor;
-      varying vec2 vData;
+      varying vec2 vData;${HAND_PAINT_FRAG_PARS}
       #ifdef STORM
         varying float vRestY;
       #endif
@@ -220,7 +229,7 @@ export function paintMaterial(o: PaintOpts = {}): THREE.ShaderMaterial {
         #endif
         s.wrap = uWrap;
         s.sheen = uSheen;
-        s.gloss = uGloss + uWeather.x * 0.25;
+        s.gloss = uGloss + uWeather.x * 0.25;${HAND_PAINT_FRAG}
         vec3 col = paintLight(s, vWorld);
         #ifdef NEARFADE
           col += moonRim(alb, N, vWorld);
@@ -271,7 +280,7 @@ export function paintMaterial(o: PaintOpts = {}): THREE.ShaderMaterial {
           // he is the weather, not something standing in it: the storm's own murk only half hides him, so he looms from far off
           gl_FragColor = vec4(mix(col, applyHaze(col, vWorld), 0.45), alpha);
         #else
-          gl_FragColor = vec4(applyHaze(col, vWorld), alpha);
+          gl_FragColor = vec4(applyHaze(col, ${HAND_HAZE_AT}), alpha);
         #endif
       }`,
     side: o.doubleSide ? THREE.DoubleSide : THREE.FrontSide,

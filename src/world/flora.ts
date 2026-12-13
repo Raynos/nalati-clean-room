@@ -8,6 +8,7 @@ import { fbm, hash2, lerp, makeRng, smoothstep } from '../core/math.ts';
 import type { Engine } from '../core/engine.ts';
 import { type Zone, CELL, GRID_MIN, GRID_N, MARSH, SHALLOWS, WATER_Y, baseHeight, farForest, farGrove, getPoi, marshAt, nearLedgeTrack, nearPad, skyRideDist, newSurface } from './layout.ts';
 import { G } from '../gfx/globals.ts';
+import { HAND } from '../gfx/hand.ts';
 import { MASK_N, maskData } from './terrain.ts';
 
 /** Height of the Wishing Elm, metres. */
@@ -198,8 +199,9 @@ function dabCrown(
     for (let k2 = 0; k2 < 5; k2++) {
       const a2 = (k2 / 5) * Math.PI * 2 + spin;
       const rr = s * (0.42 + rng() * 0.2);
-      const ox = Math.cos(a2) * rr;
-      const oy = Math.sin(a2) * rr * 1.25 - (Math.sin(a2) < 0 ? s * droop * 0.3 : 0);
+      // under ?hand=q a cluster is a stroke with a direction: the hang of the twig, twice as long as it is wide
+      const ox = Math.cos(a2) * rr * (HAND === 'q' ? 0.62 : 1);
+      const oy = Math.sin(a2) * rr * 1.25 * (HAND === 'q' ? 1.75 : 1) - (Math.sin(a2) < 0 ? s * droop * 0.3 : 0);
       ringI.push(b.vert(p.x + t1.x * ox + t2.x * oy, p.y + t1.y * ox + t2.y * oy, p.z + t1.z * ox + t2.z * oy, sn.x, sn.y, sn.z, Math.sin(a2) < 0 ? cd : c, sw));
     }
     for (let k2 = 0; k2 < 5; k2++) b.tri(ctr, ringI[k2], ringI[(k2 + 1) % 5]);
@@ -814,22 +816,22 @@ export class Flora {
 
     this.stampShade();
 
-    const spruceMat = paintMaterial({ sway: 0.035, snow: true, wrap: 0.42, sheen: 0.3, brush: 0.22, brushScale: 0.55, vary: 0.4, doubleSide: true, seeThrough: true, prune: true });
-    const poplarMat = paintMaterial({ sway: 0.07, wrap: 0.6, sheen: 0.55, brush: 0.12, brushScale: 0.8, vary: 0.35, doubleSide: true, seeThrough: true });
-    const rockMat = paintMaterial({ snow: true, wrap: 0.1, sheen: 0.05, brush: 0.2, brushScale: 0.5, vary: 0.25 });
+    const spruceMat = paintMaterial({ sway: 0.035, snow: true, wrap: 0.42, sheen: 0.3, brush: 0.22, brushScale: 0.55, vary: 0.4, doubleSide: true, seeThrough: true, prune: true, hand: 'leaf' });
+    const poplarMat = paintMaterial({ sway: 0.07, wrap: 0.6, sheen: 0.55, brush: 0.12, brushScale: 0.8, vary: 0.35, doubleSide: true, seeThrough: true, hand: 'leaf' });
+    const rockMat = paintMaterial({ snow: true, wrap: 0.1, sheen: 0.05, brush: 0.2, brushScale: 0.5, vary: 0.25, hand: 'rock' });
     for (let v = 0; v < 3; v++) {
       const sc = new Scatter(spruce[v], spruceGeo(9, 7, 500 + v), spruceGeo(5, 4, 500 + v), spruceMat, 95, engine);
       sc.detail(spruceGeo(9, 7, 500 + v, true), spruceMat, 30, 18, engine);
       this.scatters.push(sc);
       this.group.add(sc.group);
     }
-    const farMat = paintMaterial({ wrap: 0.42, sheen: 0.2, brush: 0.22, brushScale: 0.55, vary: 0.4, doubleSide: true });
+    const farMat = paintMaterial({ wrap: 0.42, sheen: 0.2, brush: 0.22, brushScale: 0.55, vary: 0.4, doubleSide: true, hand: 'belt' });
     const farGeo = farSpruceGeo(511);
     const groveGeo = farPoplarGeo(512);
     for (const list of far) if (list.length) this.group.add(instanced(list, farGeo, farMat));
     for (const list of groves) if (list.length) this.group.add(instanced(list, groveGeo, farMat));
     {
-      const elm = instanced([{ x: lt.x, y: elmY - 0.25, z: lt.z, rot: 0.6, sx: ELM_H, sy: ELM_H, tilt: 0 }], elmGeo(901), paintMaterial({ sway: 0.07, wrap: 0.6, sheen: 0.55, brush: 0.12, brushScale: 0.8, vary: 0.35, doubleSide: true, seeThrough: true, shadedBark: true }));
+      const elm = instanced([{ x: lt.x, y: elmY - 0.25, z: lt.z, rot: 0.6, sx: ELM_H, sy: ELM_H, tilt: 0 }], elmGeo(901), paintMaterial({ sway: 0.07, wrap: 0.6, sheen: 0.55, brush: 0.12, brushScale: 0.8, vary: 0.35, doubleSide: true, seeThrough: true, shadedBark: true, hand: 'leaf' }));
       this.group.add(elm);
       engine?.castShadow(elm);
     }
@@ -839,7 +841,7 @@ export class Flora {
       this.group.add(sc.group);
     }
     {
-      const reedMat = paintMaterial({ sway: 0.16, wrap: 0.7, sheen: 0.35, brush: 0.1, brushScale: 0.8, vary: 0.4, doubleSide: true });
+      const reedMat = paintMaterial({ sway: 0.16, wrap: 0.7, sheen: 0.35, brush: 0.1, brushScale: 0.8, vary: 0.4, doubleSide: true, hand: 'leaf' });
       const sc = new Scatter(reeds, reedGeo(1, 801), reedGeo(0, 801), reedMat, 42, engine);
       this.scatters.push(sc);
       this.group.add(sc.group);

@@ -7,6 +7,7 @@
 
 import * as THREE from 'three';
 import { GLSL_COMMON, GLSL_GROUND, GLSL_HEIGHT, globalUniforms } from '../gfx/globals.ts';
+import { HAND_GRASS_FRAG, HAND_GRASS_VERT, handGrass } from '../gfx/hand.ts';
 import { makeRng } from '../core/math.ts';
 import type { Quality } from '../core/engine.ts';
 import type { Zone } from './layout.ts';
@@ -19,6 +20,9 @@ interface Lod {
   fadeIn: [number, number];
   fadeOut: [number, number];
   flowers: number; // flowers per m²
+  /** Under a hand (src/gfx/hand.ts): blades to a clump, least and most, and the clump shares one random number. */
+  clump?: [number, number];
+  spread?: number;
 }
 
 const VERT = /* glsl */ `
@@ -168,7 +172,7 @@ void main() {
   vInfo = vec4(t, lit, cloudShadow(root), gust);
   vec4 sc = uShadowMatrix * vec4(root + vec3(0.0, hgt * 0.5, 0.0), 1.0);
   vShadowCoord = sc.xyz;
-  vWorld = p;
+  vWorld = p;${HAND_GRASS_VERT}
   gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);
 }`;
 
@@ -209,7 +213,7 @@ void main() {
   // gust sheen: the bright band you watch travel across the valley
   col += alb * uSunColor * vInfo.w * t * t * 0.42 * shadow * uWind.z;
   col += alb * fireLight(vWorld, vec3(0.0, 1.0, 0.0), 1.0) * mix(0.35, 0.62, t);
-  col += alb * vec3(0.75, 0.82, 1.0) * uWeather.y * 2.0;
+  col += alb * vec3(0.75, 0.82, 1.0) * uWeather.y * 2.0;${HAND_GRASS_FRAG}
   gl_FragColor = vec4(applyHaze(col, vWorld), 1.0);
 }`;
 
@@ -231,18 +235,23 @@ function buildTileGeometry(lod: Lod, densityMul: number, seed: number): THREE.In
   let cx = 0;
   let cz = 0;
   let left = 0;
+  // under a hand a clump shares its height, its lean and its colour: one number for all its blades
+  let shared = 0;
   for (let b = 0; b < blades; b++) {
     if (left <= 0) {
       cx = rng() * lod.tile;
       cz = rng() * lod.tile;
-      left = 1 + Math.floor(rng() * 3);
+      if (lod.clump) {
+        left = lod.clump[0] + Math.floor(rng() * (lod.clump[1] - lod.clump[0] + 1));
+        shared = rng();
+      } else left = 1 + Math.floor(rng() * 3);
     }
     left--;
-    const spread = 0.05 + lod.width * 2.4;
+    const spread = lod.spread ?? 0.05 + lod.width * 2.4;
     const x = cx + (rng() - 0.5) * spread * 2;
     const z = cz + (rng() - 0.5) * spread * 2;
     const r1 = rng();
-    const r2 = rng();
+    const r2 = lod.clump ? Math.min(1, Math.max(0, shared + (rng() - 0.5) * 0.14)) : rng();
     const v0 = v;
     for (let s = 0; s < lod.segs; s++) {
       const t = s / lod.segs;
@@ -305,7 +314,7 @@ export class Grass {
   constructor(zone: Zone, q: Quality) {
     this.zone = zone;
     const R = q.grassRange;
-    const lods: Lod[] = [
+    const lods: Lod[] = handGrass()?.lods ?? [
       { tile: 8, density: 105, segs: 2, width: 0.0125, fadeIn: [-2, -1], fadeOut: [13, 22], flowers: 2.6 },
       { tile: 20, density: 17, segs: 1, width: 0.034, fadeIn: [10, 20], fadeOut: [42, 58], flowers: 1.1 },
       { tile: R / 3, density: 2.4, segs: 1, width: 0.12, fadeIn: [38, 58], fadeOut: [R * 0.72, R], flowers: 0 },
