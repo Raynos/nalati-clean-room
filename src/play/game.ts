@@ -70,6 +70,7 @@ import { EagleGuide, guides, showsArrow } from './eagle-guide.ts';
 import { campPoi, currentSite } from '../game/site.ts';
 import { MaresView } from './mares-view.ts';
 import { wakeAt } from './falling.ts';
+import { flaskPick } from './mending.ts';
 import { SkyViews } from './skyviews.ts';
 import { WorldViews } from './worldviews.ts';
 import { Herons } from './herons.ts';
@@ -1528,14 +1529,8 @@ export class Game {
   private drink(): void {
     const { logic, player } = this;
     if (!player.alive || player.hp >= player.maxHp) return;
-    let best = '';
-    let heal = 0;
-    for (const e of logic.list()) {
-      if (e.item.kind === 'consumable' && (e.item.heal ?? 0) > heal) {
-        heal = e.item.heal ?? 0;
-        best = e.item.id;
-      }
-    }
+    // the flask pours the best thing in the bag that heals (order 5.12a, mending.ts)
+    const best = flaskPick(logic.list());
     if (!best) return;
     const eff = logic.use(best);
     if (!eff) return;

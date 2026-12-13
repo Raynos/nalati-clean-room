@@ -33,7 +33,7 @@ export interface DirectorPlayer {
 }
 
 export type InteractKind =
-  | 'npc' | 'rest' | 'board' | 'door' | 'exit' | 'pickup' | 'vista' | 'pole';
+  | 'npc' | 'rest' | 'board' | 'door' | 'exit' | 'pickup' | 'vista' | 'pole' | 'milk';
 
 /** Icon keys the HUD maps to glyphs. */
 export type PromptIcon = 'talk' | 'hand' | 'door' | 'fire' | 'board' | 'pick' | 'eye';

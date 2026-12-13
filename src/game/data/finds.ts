@@ -75,8 +75,8 @@ export const FIND_KINDS: Record<string, FindKind> = {
 /** What the horse notices, and how near (m); one turn of his head a find. */
 export const FIND_SENSE = { horseR: 30, kinds: ['cache', 'lamb', 'wall', 'tune'] } as const;
 
-/** The kinds the snatch takes from the saddle (5.6's snatch; 5.12a adds herbs and berries). */
-export const SNATCH_KINDS: readonly string[] = ['lamb', 'ribbon', 'feather', 'wall'];
+/** The kinds the snatch takes from the saddle (5.6's snatch; 5.12a's herbs and berries, data/gathering.ts). */
+export const SNATCH_KINDS: readonly string[] = ['lamb', 'ribbon', 'feather', 'wall', 'wormwood', 'thyme', 'buckthorn', 'currant'];
 
 /** The kinds the eagle marks when it soars over them. */
 export const EAGLE_KINDS: readonly string[] = ['cache', 'petroglyph', 'feather'];

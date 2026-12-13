@@ -349,6 +349,11 @@ const materials: Record<string, Def> = {
   bone_charm: { name: 'Bone Toggle', kind: 'material', rarity: 'common', value: 12, icon: 'relic', desc: 'Carved bone from a wight\'s belt, polished by a thousand years of nothing.' },
   fulgurite: { name: 'Fulgurite', kind: 'material', rarity: 'rare', value: 90, icon: 'stone', desc: 'A root of glass where lightning went into the ground.' },
   edelweiss: { name: 'Edelweiss', kind: 'material', rarity: 'common', value: 6, icon: 'herb', desc: 'Woolly white stars from the high meadows. The healer uses them for coughs.' },
+  // gathered from the saddle (order 5.12a, data/gathering.ts): Apa Gulzhan makes draughts of them
+  herb_wormwood: { name: 'Wormwood', kind: 'material', rarity: 'common', value: 4, icon: 'herb', desc: 'Grey, bitter and everywhere on the steppe. The healer steeps it against fever.' },
+  herb_thyme: { name: 'Wild Thyme', kind: 'material', rarity: 'common', value: 5, icon: 'herb', desc: 'Purple cushions on the dry slopes. Its smoke clears a yurt.' },
+  berry_buckthorn: { name: 'Sea-Buckthorn', kind: 'material', rarity: 'common', value: 6, icon: 'food', desc: 'Orange berries packed on thorny stems, sour enough to wake the dead.' },
+  berry_currant: { name: 'Black Currant', kind: 'material', rarity: 'common', value: 6, icon: 'food', desc: 'From the bushes along the streams. Sweet when the summer is long.' },
   eagle_feather: { name: 'Eagle Feather', kind: 'material', rarity: 'fine', value: 20, icon: 'feather', desc: 'A golden eagle\'s flight feather, long as a forearm.' },
 };
 

@@ -29,7 +29,7 @@ import {
   roomName,
 } from './dungeon-plan.ts';
 import {
-  BOARD, BUTTS, BUTT_Y, CAMPFIRE, LANE_MARKS, MARKS, NPC_SPOTS, PICKUPS, PICKUP_QUEST, PICKUP_TEXT, RIBBON_POLE, VISTAS,
+  BOARD, BUTTS, BUTT_Y, CAMPFIRE, LANE_MARKS, MARE_LINE, MARKS, NPC_SPOTS, PICKUPS, PICKUP_QUEST, PICKUP_TEXT, RIBBON_POLE, VISTAS,
 } from './placements.ts';
 import { CAMP_POIS, type SiteId, currentSite, onSite } from '../game/site.ts';
 import { FINDS_LOW_SUN, FINDS_SADDLE, lowSun } from '../game/data/finds.ts';
@@ -165,6 +165,8 @@ export class Director {
       this.talkText.set(n.id, `Talk to ${n.name}`);
     }
     this.add({ id: 'campfire', kind: 'rest', x: CAMPFIRE.x, z: CAMPFIRE.z, radius: 2.8, room: null, yaw: 0, foot: true, ref: 'campfire' });
+    // the camp's mares on their line, milked once a day for kumis (order 5.12a)
+    this.add({ id: 'mares', kind: 'milk', x: MARE_LINE.x, z: MARE_LINE.z, radius: 3, room: null, yaw: 0, foot: true, ref: 'mares' });
     this.add({ id: 'bounty_board', kind: 'board', x: BOARD.x, z: BOARD.z, radius: 2.4, room: null, yaw: BOARD.yaw, foot: true, ref: 'bounty_board' });
     this.add({ id: 'ribbon_pole', kind: 'pole', x: RIBBON_POLE.x, z: RIBBON_POLE.z, radius: 2.4, room: null, yaw: 0, foot: true, ref: 'ribbon_pole' });
     for (const id of ['campfire', 'bounty_board', 'ribbon_pole']) this.riverAt.set(id, { x: this.byId.get(id)!.x, z: this.byId.get(id)!.z, a: id });
@@ -446,6 +448,7 @@ export class Director {
       case 'door': case 'exit': return 'door';
       case 'vista': return 'eye';
       case 'pole': return 'hand';
+      case 'milk': return 'hand';
       case 'pickup': return PICKUP_TEXT[it.ref]?.icon ?? 'hand';
     }
   }
@@ -456,6 +459,7 @@ export class Director {
       case 'rest': return 'Rest by the fire';
       case 'board': return 'Read the bounty board';
       case 'pole': return 'Tie the ribbons to the pole';
+      case 'milk': return 'Milk the mares';
       case 'exit': return 'Climb out of the barrow';
       case 'vista': return VISTA_TEXT.get(it.ref) ?? 'Look out';
       case 'pickup': return PICKUP_TEXT[it.ref]?.text ?? 'Pick up';
@@ -505,6 +509,9 @@ export class Director {
         return true;
       case 'pole':
         this.bus.emit('world:interact', { target: 'ribbon_pole' });
+        return true;
+      case 'milk':
+        this.logic.milk();
         return true;
       case 'vista':
         this.viewed.add(it.ref);

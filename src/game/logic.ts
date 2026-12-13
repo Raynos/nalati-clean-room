@@ -11,6 +11,7 @@ import { POIS } from '../world/layout.ts';
 import { DATA, type GameData } from './data/index.ts';
 import { stackOf } from './data/items.ts';
 import { MEDAL_RANK } from './data/activities.ts';
+import { GATHER, HEALER, MILKING } from './data/gathering.ts';
 import { SIDE_FATES, sideOffered } from './data/quests-side.ts';
 import { SAVE_BACKUP_KEY, SAVE_FILE_MARK, SAVE_KEY, type SaveIds, sanitizeProgress } from './saves.ts';
 import {
@@ -151,6 +152,8 @@ export interface Logic {
   price(itemId: string, mode: 'buy' | 'sell'): number;
   /** Vendor stock left (Infinity when unlimited, 0 when not sold). */
   stockLeft(npcId: string, itemId: string): number;
+  /** Milk the camp's mares (order 5.12a): kumis into the bag once a day; how much (0 when they are milked already). */
+  milk(): number;
 
   // ---- skills
   /** Skills of a weapon class unlocked at the current level. */
@@ -1209,6 +1212,21 @@ export function createLogic(bus: Bus, world: WorldQuery, storage?: StorageLike, 
     );
   }));
   offs.push(bus.on('npc:talk', (ev) => progressWhere((o) => o.type === 'talk' && o.npc === ev.npc)));
+  // Apa Gulzhan takes what he gathered and makes draughts of it: her stock grows with what he brings (order 5.12a)
+  offs.push(bus.on('npc:talk', (ev) => {
+    if (ev.npc !== HEALER) return;
+    let made = 0;
+    for (const g of Object.values(GATHER)) {
+      const n = Math.floor(count(g.item) / g.per);
+      if (n <= 0) continue;
+      remove(g.item, n * g.per);
+      made += n;
+      const key = `${HEALER}:${g.makes}`;
+      const left = stockLeft(HEALER, g.makes);
+      if (left !== Infinity) S.stock[key] = left + n;
+    }
+    if (made > 0) toast(`Apa Gulzhan makes ${made === 1 ? 'a draught' : made + ' draughts'} of what you brought`, 'good');
+  }));
   offs.push(bus.on('poi:enter', (ev) => {
     if (!S.discovered.includes(ev.poi) && POI_BY_ID.has(ev.poi)) {
       S.discovered.push(ev.poi);
@@ -1226,7 +1244,7 @@ export function createLogic(bus: Bus, world: WorldQuery, storage?: StorageLike, 
     if (ev.kind === 'cache') {
       addTenge(randInt(10, 30));
       add(CACHE_LOOT[Math.floor(rand() * CACHE_LOOT.length)], 1);
-    } else if (ev.kind === 'feather') add('eagle_feather', 1);
+    } else if (GATHER[ev.kind]) add(GATHER[ev.kind].item, 1);
     refreshDynamic();
   }));
   offs.push(bus.on('world:interact', (ev) => progressWhere((o) => o.type === 'interact' && o.target === ev.target)));
@@ -1313,6 +1331,17 @@ export function createLogic(bus: Bus, world: WorldQuery, storage?: StorageLike, 
     sell,
     price,
     stockLeft,
+    milk: () => {
+      if (S.kept['milked'] && (S.keptUntil['milked'] ?? -1) >= hoursNow()) {
+        toast('The mares are milked already today');
+        return 0;
+      }
+      S.kept['milked'] = 'yes';
+      S.keptUntil['milked'] = hoursNow() + 24 * MILKING.perDay;
+      add('kumis', MILKING.kumis);
+      toast(`You milk the mares: ${MILKING.kumis} flasks of kumis`, 'good');
+      return MILKING.kumis;
+    },
 
     skillsFor: (c) => Object.values(DATA.skills).filter((s) => s.weapon === c && s.unlockLevel <= S.level).sort((a, b) => a.unlockLevel - b.unlockLevel),
 

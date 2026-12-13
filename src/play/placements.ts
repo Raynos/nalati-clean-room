@@ -6,6 +6,8 @@
 
 // ------------------------------------------------------------ pickups
 
+import { GATHER_SPOTS } from '../game/data/gathering.ts';
+
 export interface Pickup {
   /** Unique id, passed to Logic as the 'world:pickup' id. */
   id: string;
@@ -27,6 +29,11 @@ export const PICKUP_QUEST: Record<string, string | undefined> = {
   // order 5.9's two new kinds are open to everyone, as caches are
   wall: undefined,
   tune: undefined,
+  // order 5.12a's herbs and berries, the healer's
+  wormwood: undefined,
+  thyme: undefined,
+  buckthorn: undefined,
+  currant: undefined,
 };
 
 export const PICKUP_TEXT: Record<string, { icon: 'hand' | 'pick' | 'eye'; text: string }> = {
@@ -38,6 +45,10 @@ export const PICKUP_TEXT: Record<string, { icon: 'hand' | 'pick' | 'eye'; text: 
   feather: { icon: 'pick', text: 'Take the eagle feather' },
   wall: { icon: 'pick', text: 'Take it for your wall' },
   tune: { icon: 'eye', text: 'Listen to the tune' },
+  wormwood: { icon: 'pick', text: 'Pick the wormwood' },
+  thyme: { icon: 'pick', text: 'Pick the wild thyme' },
+  buckthorn: { icon: 'pick', text: 'Strip the sea-buckthorn' },
+  currant: { icon: 'pick', text: 'Pick the currants' },
 };
 
 const list = (kind: string, pts: Array<[number, number]>): Pickup[] =>
@@ -64,6 +75,8 @@ export const PICKUPS: Pickup[] = [
   // things for the wall of your yurt, a few metres off the road in the grass (a bridle, a pot, a horn cup) ...
   ...list('wall', [[14, -40], [-18, -100], [-60, -9], [-170, 8], [70, 8], [170, 6], [-60, 80], [120, 60]]),
   // ... and tunes: a herder on a stone with a flute, at the far ends of the roads and up the climbs
+  // order 5.12a: herbs and berries a few metres off the roads, picked from the saddle at a canter (data/gathering.ts)
+  ...Object.entries(GATHER_SPOTS).flatMap(([kind, pts]) => list(kind, pts)),
   ...list('tune', [[10, -200], [-232, 6], [232, 8], [90, -90], [-104, -126], [199, -51], [172, -150]]),
 ];
 
@@ -147,6 +160,8 @@ export const NPC_SPOTS: Record<string, NpcSpot> = Object.fromEntries([
 
 /** Where the camp fire burns (POI campfire). */
 export const CAMPFIRE = { x: 38, z: 100 };
+/** The camp's mares on their tether line, milked once a day (order 5.12a). */
+export const MARE_LINE = { x: 52, z: 92 };
 /** The bounty board (POI bounty_board). */
 export const BOARD = { x: 20, z: 90, yaw: face(20, 90, 36, 96) };
 /** The ribbon pole (POI ribbon_pole). */
