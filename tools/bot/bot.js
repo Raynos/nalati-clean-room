@@ -21,7 +21,7 @@ import { VERSE } from '/src/play/verse.ts';
 import { WALKER } from '/src/play/table.ts';
 import { createDrover } from '../move/drover.js';
 import { EYRIE } from '/src/game/data/climbs.ts';
-import { SHADOW_HOUR } from '/src/game/puzzles.ts';
+import { SHADOW_HOUR, solveStones } from '/src/game/puzzles.ts';
 import { SITE } from '/src/game/site.ts';
 import { CIRCLE } from '/src/play/stones.ts';
 import { FEAST } from '/src/play/feast.ts';
@@ -2770,10 +2770,54 @@ function* barrowChasm() {
       falls++;
       log(`fell into the chasm (${falls})`);
     }
-    yield* travelTo(BARROW_WAY.chasmEast.x, BARROW_WAY.chasmEast.z, { tol: 1.5, timeout: 40 });
+    // across: the archers on the far ledge (order 8.3) are the step's other half
+    if (g.logic.hasFlag('barrow:chasm')) yield* hunt({ type: 'kill', group: 'b_chasm' }, [{ x: BARROW_WAY.chasmEast.x, z: BARROW_WAY.chasmEast.z, r: 4 }], { range: 40 });
+    else yield* travelTo(BARROW_WAY.chasmEast.x, BARROW_WAY.chasmEast.z, { tol: 1.5, timeout: 40 });
     yield;
   }
   if (falls) note(`fell into the chasm ${falls} time(s) before crossing`);
+}
+
+/**
+ * The ossuary (order 8.3; 6.1a's stones): a grille bars the chasm stair until two stones cover the Forty's marks.
+ * The pushes are the game's own answer (solveStones); each is made standing on the flag behind the stone.
+ */
+function* barrowOssuary() {
+  const key = keyNow();
+  if (!g.player.room) yield* enterBarrow();
+  const S = g.puzzles.all.barrow;
+  const F = S.floor;
+  for (let tries = 0; tries < 4 && keyNow() === key && !S.solved; tries++) {
+    const path = solveStones(S);
+    if (!path) {
+      note(`the ossuary: no answer from stones ${JSON.stringify(S.stones)}`);
+      break;
+    }
+    log(`the ossuary: ${path.length} pushes from ${JSON.stringify(S.stones)}`);
+    let ok = true;
+    for (const s of path) {
+      if (keyNow() !== key || S.solved) break;
+      const cp = S.cellAt(S.stones[s.i][0], S.stones[s.i][1]);
+      const sx = cp.x - s.dc * F.cell * 0.9, sz = cp.z - s.dr * F.cell * 0.9;
+      B.doing = `the ossuary: stone ${s.i} ${s.dc},${s.dr}`;
+      yield* travelTo(sx, sz, { tol: 0.4, foot: true, mount: 'no' });
+      const before = JSON.stringify(S.stones);
+      let k = 0;
+      for (; k < 60 * 4 && JSON.stringify(S.stones) === before; k++) {
+        if (dist(sx, sz) > 0.3) steerDir(sx - P().x, sz - P().z, 0.25);
+        else if (k % 20 === 0 && g.puzzles.prompt()) C.tap.add('interact');
+        yield;
+      }
+      if (JSON.stringify(S.stones) === before) {
+        note(`the ossuary: stone ${s.i} would not go ${s.dc},${s.dr} from ${P().x.toFixed(2)},${P().z.toFixed(2)} (prompt '${g.puzzles.prompt()}', room ${g.player.room})`);
+        ok = false;
+        break;
+      }
+    }
+    if (ok && S.solved) break;
+  }
+  if (S.solved) log('the ossuary: the marks are covered');
+  for (let k = 0; k < 60 * 10 && keyNow() === key; k++) yield;
 }
 
 function* barrowGuardian() {
@@ -2937,8 +2981,10 @@ function planFor(key) {
     case 'mq_storm:4': return walkerPasses();
     case 'mq_barrow:0': return useDoor('barrow_door', BARROW_DOOR.x, BARROW_DOOR.z + 2.2);
     case 'mq_barrow:1': return barrowHall();
-    case 'mq_barrow:2': return barrowChasm();
-    case 'mq_barrow:3': return barrowGuardian();
+    // order 8.3: a step a room: the hall's pack, the ossuary's stones, the chasm and its archers, the Guardian
+    case 'mq_barrow:2': return barrowOssuary();
+    case 'mq_barrow:3': return barrowChasm();
+    case 'mq_barrow:4': return barrowGuardian();
     case 'mq_khan:0': return khanGate();
     case 'mq_khan:1': return khanFight();
     case 'mq_khan:2': return khanRide();
