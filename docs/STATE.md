@@ -35,21 +35,20 @@ Each done order's command and last line is in its merge commit.
 
 ## In hand
 
-- 1.13 ship 1 live at 56de194: docs/reports/stage-1.md (sent).
-- 2.1e snags on main: scan 0 traps, quick swarm 5/5 no rescue.
-- 2.7 horse merged locally, unpushed: tests and scan need the body
-  loaded in node; core-fix lane on it, then 2.9's reconcile.
-- 0.6 hand: P provisional on the engine tie; Jake may switch to Q.
-- 2.12 screen: three layouts merged, reviewers choosing; 2.9 bodies.
+- Stage 1 live at 56de194 (docs/reports/stage-1.md, sent to Jake).
+- On main, not yet live: 2.1e snags, 2.7 horse A finished, 2.9 bodies
+  on its tack: gate (7) and quick swarm 5/5 at 48a76fa.
+- Provisional, Jake may switch: 0.6 hand P; 2.12 screen 2 Brass.
+- 2.2 ford and fold (build lane, Fable).
 
 ## Next
 
-2.2 ford and fold; 2.3 the job;
-2.5 line and gait; 2.6 camera; 2.8 bake-off after 2.7's choice.
+2.3 the job; 2.5 line and gait; 2.6 camera; 2.8 horse motion
+bake-off; finish 2.12 Brass; 2.10 look loop on P; 2.11 sound.
 
 ## Blocked
 
-Pushing main, until the horse merge's gate is green.
+Nothing. Lanes throttled to two (usage, DECISIONS 2026-12-13).
 
 ## Environment
 
