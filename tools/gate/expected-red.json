@@ -4,11 +4,9 @@
  "dist": ".control/dist",
  "recorded": "2026-12-12T23:09:01.034Z",
  "checks": [
-  "aim-toggle",
   "aspect",
   "coat",
   "deep-water",
-  "escape",
   "frame-log",
   "lens",
   "listen",
@@ -18,7 +16,6 @@
   "swarm-deaths",
   "tier",
   "touch-keys",
-  "tracker",
   "wind"
  ],
  "seeds": [
@@ -70,24 +67,9 @@
  ],
  "failed": [
   {
-   "check": "aim-toggle",
-   "item": "A8",
-   "line": "no setting makes right-click aim a toggle: the pause panel's settings are \"Look speed\", \"Sound\", \"Invert look up / down\", \"Graphics\""
-  },
-  {
    "check": "coat",
    "item": "A10",
    "line": "a bought coat is not on the body: coat_quilted, coat_felt bought and worn, and the body reads the same 2 times"
-  },
-  {
-   "check": "escape",
-   "item": "A9",
-   "line": "one Escape leaves something open in 3 of 3: the bag -> the pause panel; a conversation -> the pause panel; the shop -> the pause panel"
-  },
-  {
-   "check": "tracker",
-   "item": "A4",
-   "line": "the tracker points more than 60 degrees off the way to go at 1 of 11 bends of the Coiling Dragon: mq_horse:1 at (88,-108) 83 deg"
   }
  ],
  "swarm": "quick-control-20261212-224302",

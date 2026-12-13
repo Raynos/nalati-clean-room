@@ -89,6 +89,8 @@ export interface InputSettings {
   /** Extra turn rate for fast swipes (0 = linear). */
   touchAccel: number;
   invertY: boolean;
+  /** Right-click aims and lets go on alternate clicks, rather than while held (Appendix A item 8). The guard on the same button stays a hold. */
+  aimToggle: boolean;
 }
 
 export class Input {
@@ -108,7 +110,7 @@ export class Input {
   blocked = false;
   /** Mouse is captured (desktop). */
   locked = false;
-  readonly settings: InputSettings = { mouse: 0.0023, touch: 0.0062, touchAccel: 0.55, invertY: false };
+  readonly settings: InputSettings = { mouse: 0.0023, touch: 0.0062, touchAccel: 0.55, invertY: false, aimToggle: false };
   /** Stick state for the HUD to draw. */
   readonly stick = { active: false, ox: 0, oy: 0, x: 0, y: 0, r: 56 };
   /** Called on any first gesture (audio unlock). */
@@ -226,7 +228,12 @@ export class Input {
         return;
       }
       if (e.button === 0) this.press('attack'), this.press('fire');
-      else if (e.button === 2) this.press('aim'), this.press('block');
+      else if (e.button === 2) {
+        if (!this.settings.aimToggle) this.press('aim');
+        else if (this.down.has('aim')) this.release('aim');
+        else this.press('aim');
+        this.press('block');
+      }
       return;
     }
     this.touch = true;
@@ -289,7 +296,10 @@ export class Input {
   private pup(e: PointerEvent): void {
     if (e.pointerType === 'mouse') {
       if (e.button === 0) this.release('attack'), this.release('fire');
-      else if (e.button === 2) this.release('aim'), this.release('block');
+      else if (e.button === 2) {
+        if (!this.settings.aimToggle) this.release('aim');
+        this.release('block');
+      }
       return;
     }
     if (e.pointerId === this.stickId) {

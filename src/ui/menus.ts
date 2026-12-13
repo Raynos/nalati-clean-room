@@ -229,6 +229,9 @@ const CSS = `
 .nmx .sg button { min-height: 44px; box-sizing: border-box; padding: 8px 14px; border-radius: 22px; background: rgba(255,255,255,0.08); border: 1px solid var(--line); font-weight: 600; }
 `;
 
+/** An Escape that closed everything holds off the pause its key also asks for, for this long, ms (a frame or two). */
+const ESCAPE_HOLD_MS = 250;
+
 const SLOTS: EquipSlot[] = ['melee', 'ranged', 'coat', 'hat', 'boots', 'charm', 'saddle', 'bridle', 'blanket'];
 const SLOT_ICON: Record<EquipSlot, string> = { melee: 'sabre', ranged: 'bow', coat: 'coat', hat: 'hat', boots: 'boots', charm: 'charm', saddle: 'saddle', bridle: 'bridle', blanket: 'blanket' };
 const OPT_ICON: Record<string, string> = { accept: 'scroll', turnin: 'star', vendor: 'coin', activity: 'horse', rest: 'fire', bye: 'dodge' };
@@ -334,6 +337,14 @@ export class Menus {
         if (e.code === 'Enter' && this.open === 'name') this.act('named', '', this.pn);
         return;
       }
+      // one Escape closes everything open, a conversation and a shop too, and goes no further: the game's own
+      // pause on the same key is not opened behind it (Appendix A item 9)
+      if (e.code === 'Escape' && this.open !== 'name' && (this.open || this.d.director.dialogue || this.d.director.shop)) {
+        e.preventDefault();
+        this.closeEverything();
+        this.escapedAt = performance.now();
+        return;
+      }
       if (this.d.director.dialogue && this.open === '') {
         if (e.code === 'KeyE' || e.code === 'Space' || e.code === 'Enter') {
           e.preventDefault();
@@ -341,8 +352,8 @@ export class Menus {
         } else if (e.code.startsWith('Digit')) {
           const o = this.d.director.dialogue.options[Number(e.code.slice(5)) - 1];
           if (o && this.typed >= this.tkLine.length) this.d.director.choose(o.id);
-        } else if (e.code === 'Escape') this.d.director.close();
-      } else if (this.open && e.code === 'Escape') this.close();
+        }
+      }
     });
     window.addEventListener('resize', () => this.layout());
     this.layout();
@@ -357,14 +368,14 @@ export class Menus {
 
   private saveSettings(): void {
     try {
-      localStorage.setItem('nalati.settings', JSON.stringify({ look: this.d.input.settings.touch / 0.0062, inv: this.d.input.settings.invertY, vol: this.d.volume(), gfx: this.gfx }));
+      localStorage.setItem('nalati.settings', JSON.stringify({ look: this.d.input.settings.touch / 0.0062, inv: this.d.input.settings.invertY, aim: this.d.input.settings.aimToggle, vol: this.d.volume(), gfx: this.gfx }));
     } catch {
       // storage unavailable: settings last for the session
     }
   }
   private loadSettings(): void {
     try {
-      const s = JSON.parse(localStorage.getItem('nalati.settings') ?? 'null') as { look?: number; inv?: boolean; vol?: number; gfx?: Gfx } | null;
+      const s = JSON.parse(localStorage.getItem('nalati.settings') ?? 'null') as { look?: number; inv?: boolean; aim?: boolean; vol?: number; gfx?: Gfx } | null;
       if (!s) return;
       if (s.gfx === 'low' || s.gfx === 'medium' || s.gfx === 'high') this.gfx = s.gfx;
       if (s.look) {
@@ -372,6 +383,7 @@ export class Menus {
         this.d.input.settings.mouse = 0.0023 * s.look;
       }
       this.d.input.settings.invertY = !!s.inv;
+      this.d.input.settings.aimToggle = !!s.aim;
       if (typeof s.vol === 'number') this.d.setVolume(s.vol);
     } catch {
       // ignore a corrupt settings blob
@@ -444,6 +456,11 @@ export class Menus {
   // ---------------------------------------------------------------- panels
 
   toggle(which: Panel): void {
+    // the pause the same Escape asks for, once that Escape has closed everything, is not opened
+    if (which === 'pause' && this.open === '' && performance.now() - this.escapedAt < ESCAPE_HOLD_MS) {
+      this.escapedAt = -Infinity;
+      return;
+    }
     if (this.open === which) this.close();
     else this.show(which);
   }
@@ -455,6 +472,20 @@ export class Menus {
     this.tab = which === 'shop' ? 'buy' : '';
     this.d.sound('open');
     this.render();
+  }
+
+  /** when an Escape last closed everything (performance.now()) */
+  private escapedAt = -Infinity;
+
+  /** Close every panel, the shop and every conversation (each conversation's own ending still runs). */
+  closeEverything(): void {
+    const dir = this.d.director;
+    for (let i = 0; i < 16; i++) {
+      if (this.open && this.open !== 'name') this.close();
+      else if (dir.shop) dir.closeShop();
+      else if (dir.dialogue) dir.close();
+      else break;
+    }
   }
 
   close(): void {
@@ -553,6 +584,7 @@ export class Menus {
         <div class="set"><label>Look speed</label><input type="range" min="0.4" max="2.2" step="0.05" value="${(s.touch / 0.0062).toFixed(2)}" data-s="look" data-a="noop"></div>
         <div class="set"><label>Sound</label><input type="range" min="0" max="1" step="0.02" value="${this.d.volume().toFixed(2)}" data-s="vol" data-a="noop"></div>
         <div class="set"><label>Invert look up / down</label><button class="tg${s.invertY ? ' on' : ''}" data-a="inv"></button></div>
+        <div class="set"><label>Right-click aim: click to aim, click again to let go</label><button class="tg${s.aimToggle ? ' on' : ''}" data-a="aimtoggle"></button></div>
         <div class="set"><label>Graphics</label><div class="seg">${([['auto', 'Auto'], ['low', 'Smooth'], ['medium', 'Balanced'], ['high', 'Rich']] as const).map(([g, n]) => `<button class="${this.gfx === g ? 'on' : ''}" data-a="gfx" data-v="${g}">${n}</button>`).join('')}</div></div>
         <div class="set-note">Trees and grass follow a new setting on the next start. Your place is kept: if a tree grows where you stood, you wake beside it.</div>
         <div class="pn-btns"><button class="btn" data-a="close">Ride on</button><button class="btn alt" data-a="save">Save now</button><button class="btn alt" data-a="unstuck">Unstuck</button><button class="btn red" data-a="wipe" data-v="0">Start a new journey</button></div>
@@ -650,6 +682,10 @@ export class Menus {
         break;
       case 'inv':
         D.input.settings.invertY = !D.input.settings.invertY;
+        this.saveSettings();
+        break;
+      case 'aimtoggle':
+        D.input.settings.aimToggle = !D.input.settings.aimToggle;
         this.saveSettings();
         break;
       case 'save':

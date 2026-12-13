@@ -38,6 +38,7 @@ import type { StagedJob } from './corner-job.ts';
 import { CornerSound, Hoofbeats, groundOf, warn, type Ground as HoofGround } from './corner-sound.ts';
 import { Twins, type TwinKind } from '../ui/twins.ts';
 import { stanceFor } from '../game/data/stances.ts';
+import { waymark } from './waymark.ts';
 import { Barrow } from '../world/barrow.ts';
 import { Riding } from './riding.ts';
 import { RidingViews } from './ridingviews.ts';
@@ -163,6 +164,8 @@ export class Game {
   private poi = '';
   private zoneName = '';
   private questMark: { x: number; z: number } | null = null;
+  /** where the tracked quest goes; the mark may be a waymark on the way (src/play/waymark.ts) */
+  private questGoal: { x: number; z: number } | null = null;
   private prompt = { icon: 'talk', text: '' };
   /**
    * The corner's job (order 2.3), when it has been begun. Until order 4.2 puts it in chapter 1 only a door fixture
@@ -907,10 +910,11 @@ export class Game {
           lines: logic.objectiveLines(id),
           dist: mp ? Math.hypot(mp.x - player.pos.x, mp.z - player.pos.z) : -1,
         };
-        this.questMark = mp;
+        this.questGoal = mp;
+        this.questMark = mp && waymark(player.pos.x, player.pos.z, mp, world.zone, world);
       } else {
         hs.quest = null;
-        this.questMark = null;
+        this.questGoal = this.questMark = null;
       }
       if (this.job) {
         // the job's own line in the tracker (the words lane owes these words: docs/DECISIONS.md, order 2.3)
@@ -920,12 +924,13 @@ export class Game {
         l.have = r.through;
         l.need = this.job.job.drive.def.pass;
         l.done = r.state === 'passed';
-        this.questMark = FOLD.gate;
+        this.questGoal = this.questMark = FOLD.gate;
         hs.quest = { kind: 'Work', title: "Marat's flock", lines: this.jobLines, dist: 0 };
       }
       hs.questRev++;
     }
-    if (hs.quest && this.questMark) hs.quest.dist = Math.hypot(this.questMark.x - player.pos.x, this.questMark.z - player.pos.z);
+    const goal = this.questGoal ?? this.questMark;
+    if (hs.quest && goal) hs.quest.dist = Math.hypot(goal.x - player.pos.x, goal.z - player.pos.z);
 
     // minimap markers
     const mk = hs.markers;
