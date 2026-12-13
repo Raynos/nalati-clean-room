@@ -32,6 +32,26 @@ const RAIDER: RiderStyle = { pass: 'lance', passKind: 'thrust', ranged: 'arrow',
 const GHOST: RiderStyle = { pass: 'charge', passKind: 'charge', ranged: 'spirit', canter: 8, passPower: 1.2, ghost: true };
 
 /**
+ * A rider pressing a man on foot home (mem.press, set by the job that wants it: chapter 13's door). He cuts within
+ * `close` m, rides in to `side` m of him, and turns about him there at `slow` of his canter.
+ */
+export const PRESS = { close: 4, side: 2.6, slow: 0.55 };
+
+/** He is pressing the attack: marked so, and the man he fights is on foot. */
+function pressing(a: Actor, w: AiWorld): boolean {
+  return a.mem.press === 1 && !w.player.mounted;
+}
+
+/** In to the man's side and round him there: at a canter from further off, slower in close. */
+function pressRide(a: Actor, w: AiWorld, dt: number, st: RiderStyle): void {
+  const p = w.player;
+  const d = pDist(a, w);
+  const th = Math.atan2(a.x - p.x, a.z - p.z) + a.mem.dir * 0.35;
+  ride(a, w, p.x + Math.sin(th) * PRESS.side, p.z + Math.cos(th) * PRESS.side, d > PRESS.close + 2 ? st.canter : st.canter * PRESS.slow, dt);
+  loco(a, d > 6 ? 'run' : 'walk');
+}
+
+/**
  * Riders against riders (order 6.4b; V2-PLAN 4, "The pass"): a man in red meets a rider who comes straight at him
  * with a line of his own, the lance lowered head on. A rider in the saddle is coming at him when he is `speed` m/s or
  * more, `near` to `far` m off, his horse's line within `cone` rad of him. The lance's pass throws the rider it meets
@@ -142,6 +162,7 @@ function riderAction(a: Actor, w: AiWorld, dt: number, st: RiderStyle): void {
       if (a.attack === st.pass && m.meet) ride(a, w, p.x + p.vx * 0.4, p.z + p.vz * 0.4, gallop * 0.85, dt, 9);
       else if (a.attack === st.pass) rideOn(a, gallop * 0.85, dt);
       else if (m.sub === SUB_ALONG) alongside(a, w, dt, gallop * 1.05);
+      else if (pressing(a, w)) pressRide(a, w, dt, st);
       else rideOn(a, m.spd, dt);
       if (poseDone(a)) {
         if (a.attack === st.pass) {
@@ -180,6 +201,7 @@ function riderAction(a: Actor, w: AiWorld, dt: number, st: RiderStyle): void {
       return;
     case 'strike':
       if (m.sub === SUB_ALONG) alongside(a, w, dt, gallop * 1.05);
+      else if (pressing(a, w)) pressRide(a, w, dt, st);
       else rideOn(a, m.spd, dt);
       if (at(a, 0)) {
         // a sabre cut to the side: a circle between the horses
@@ -203,6 +225,7 @@ function riderAction(a: Actor, w: AiWorld, dt: number, st: RiderStyle): void {
         }
       } else {
         if (m.sub === SUB_ALONG) alongside(a, w, dt, gallop);
+        else if (pressing(a, w)) pressRide(a, w, dt, st);
         else circle(a, w, dt, st.canter);
         if (poseDone(a)) loco(a, 'run');
       }
@@ -234,6 +257,16 @@ function riderCombat(a: Actor, w: AiWorld, dt: number, st: RiderStyle): void {
     a.invulnerable = true;
     setPose(a, 'special', 0.8, 'fade');
     w.cue(a, 'fade', a.x, a.z);
+    return;
+  }
+
+  // pressed home on a man on foot (mem.press: chapter 13's door, endgame-job.ts): no long pass that carries him thirty
+  // metres off and a ring he waits on out of reach, but in at a canter to his side and the sabre, a short wheel, again.
+  // (The door's dead circled at ten to sixteen metres and passed by, and a fight on foot there took five minutes.)
+  if (pressing(a, w)) {
+    m.sub = SUB_CIRCLE;
+    pressRide(a, w, dt, st);
+    if (d < PRESS.close && w.time >= m.nextAtk && !begin(a, w, 'windup', 0.55, 'slash')) m.nextAtk = w.time + 0.6;
     return;
   }
 

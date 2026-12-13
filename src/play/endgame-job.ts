@@ -248,8 +248,14 @@ export class EndgameJob {
     this.snowView.update(this.snow.growing);
     const on = this.sunrise.beat === 'ford' || this.sunrise.beat === 'again' || this.sunrise.beat === 'bay';
     this.sunriseView.show(dt, on, this.sunrise.herd, [], this.sunrise.riders);
+    // the dead at the door press the attack on you (riders.ts PRESS): they come for you, wherever you stand
+    const waves = this.host.enc.actors.filter((a) => a.alive && a.group.startsWith('gold_wave'));
+    for (const a of waves) {
+      a.mem.press = 1;
+      a.mem.provoked = 1;
+    }
     // Karabas fights beside you at the door
-    const foe = this.gold.karabasStrike(dt, this.host.enc.actors.filter((a) => a.alive && a.group.startsWith('gold_wave')));
+    const foe = this.gold.karabasStrike(dt, waves);
     if (foe) this.host.enc.damage(foe, foe.maxHp * GOLD_TUNE.strikeShare, 'sabre', this.gold.karabas.x, this.gold.karabas.z, 4);
     this.sarybai.show(this.gold.sarybai, this.gold.beat === 'carry');
     this.karabas.show(this.gold.karabas, this.gold.beat === 'carry');

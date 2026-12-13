@@ -267,7 +267,10 @@ function shellBrain(def: EnemyDef): Brain {
           if (pDist(a, w) < Math.max(40, a.def.aggro * 2.2)) m.farT = 0;
           else if (m.farT === 0) m.farT = w.time;
           const gone = m.farT > 0 && w.time - m.farT > 8;
-          if (Math.hypot(a.x - hx, a.z - hz) > a.def.leash * (a.def.tier === 'elite' ? 2 : 1) || !canEngage(a, w) || gone) {
+          // (one pressing the attack, mem.press, has no leash: he is where the fight is, and only a quarry got clean
+          // away sends him home. Chapter 13's dead at the door went home healed whenever the fight drifted.)
+          const leashed = m.press !== 1 && Math.hypot(a.x - hx, a.z - hz) > a.def.leash * (a.def.tier === 'elite' ? 2 : 1);
+          if (leashed || !canEngage(a, w) || gone) {
             m.farT = 0;
             startReturn(a, w);
           }
