@@ -4024,6 +4024,26 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
     the struck yurt's roll behind the saddle; race ribbons; herd and
     NPC horses still wear the baked tack; nothing of 5.11a (weapons,
     coats, hats, charms as bodies).
+- 2026-12-13, order 7.1 (chapter 9, Feast of Four Roads; story lane): ch9_feast is a main chapter between mq_stones
+  and mq_riders (3178d30, 732efbd; CHAIN_INSERTS and quests.ts INSERTED). Beats in src/play/feast.ts;
+  tests/chapter9.test.ts plays them under node; the browser bot plays them (tools/bot/bot.js).
+  - No giver: taken up as chapter 8 ends (with your yurt pitched at the high camp). Level 8; order 8.8 sets 11.
+  - Eight steps, each by its flag or talk: the camps in (feast:in, 40 s of play, each road's riders of riders.ts
+    named), Marat (talk; his words are the save's move up: all, so many of fourteen, or none), the bout (feast:bout),
+    the council (talk elder; three named elders argue and the vote is to leave at the summer's end), down to the
+    kokpar field in the saddle (reach), the match (feast:host), the bolt (feast:round), Sarybai ("Someone has to").
+  - The bout: Qaisar of the Naiman (enemy `champion`, raider, elite, level 7, no loot) spawns in a ring by the high
+    camp's fire (feast_champion) and is set on foot as a thrown rider; he yields at 35% and is gone.
+  - The match is V1's kokpar (riding.start('kokpar')): the hour is put on to 20.4 if it is day (the clock only goes
+    forward); 35 s in, night (21.1) and the Host: the match is aborted with no result.
+  - The bolt: he holds 12 m/s and is pulled back to the line away from the ridge at 0.7 rad/s; turned more than
+    2 rad off it and held 2.5 s, he is brought round; after 30 s he runs himself out. (A pull in proportion to the
+    angle could never be beaten by the rein: tried first, he ran to the zone's edge.)
+  - Browser bot (scratchpad story/bot-ch9.log, bot-ch9b.log): the camps in, Marat, the bout (Qaisar yields), the
+    council, the ride down, the match broken off at nightfall, the bolt brought round in 6 s, Sarybai.
+  - Not done: the guests are not drawn at the fire (banners by road), nor the forty in the far level of detail, the
+    ring, or the other riders bolting; the council is a talk, not a walk with Sarybai (notes-for-fable). Karabas's
+    riders in the match are V1's kokpar team.
 - 2026-12-13, order 8.3 (chapter 15, The Barrow of the Forty; endgame lane; in 3178d30, swept into the story lane's chapter 9 commit while staged): mq_barrow's steps are now
   one per room's ask: the door; the hall (a pack); the ossuary (the stones); the chasm (the jump and the archers);
   the Guardian. Bot: tests/chapter15.test.ts.
