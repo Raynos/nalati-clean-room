@@ -3930,7 +3930,7 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
   - New cues found silent and given sounds: thrown, winded.
   - Proof: tests/signs-sound.test.ts (7); listen.mjs on a dev server
     (not dist): all 183 heard.
-- 2026-12-13, order 8.2 (chapter 14, The Empty Meadow; endgame lane; 4156e3b): ch14_meadow is a main chapter between
+- 2026-12-13, order 8.2 (chapter 14, The Empty Meadow; endgame lane; 0aa7024): ch14_meadow is a main chapter between
   ch13_gold and mq_barrow (CHAIN_INSERTS). Beats in src/play/meadow.ts, staged by src/play/endgame-job.ts; bot:
   tests/chapter14.test.ts. first:herd is set as the horse stops at the mound's door (firsts.ts: ch14_meadow step 3).
   - The drive runs down the Shepherds Ramp to the door along a known way (the pressure field's `way`); the Host
