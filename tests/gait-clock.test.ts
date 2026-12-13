@@ -161,7 +161,9 @@ const NOT_A_HORSE: Array<{ path: string; has: string; moves: string }> = [
   const views = file('src/play/actorviews.ts');
   assert.ok(/for \(const e of stride\.events\) if \(e\.down && e\.foot < 2 && e\.gait >= 2\) this\.onStep\?\.\(a, e\.x, e\.y, e\.z,/.test(views), 'a foe\'s horse raises its sound and dust from the model\'s footfalls, where the hoof came down');
   const game = file('src/play/game.ts');
-  assert.ok(/const at = mounted \? this\.steed\.hoof : p\.pos;/.test(game), 'the hoof sound is placed at the hoof');
+  // order 2.11: each hoof is played from its own footfall event, where that foot came down (src/play/corner-sound.ts)
+  assert.ok(/this\.steed\.onFootfall = \(e\) => this\.hoofbeats\.footfall\(e,/.test(game), 'the hoof sound is played from the model\'s footfall');
+  assert.ok(/const o: PlayOpts = \{ x: e\.x, y: e\.y, z: e\.z,/.test(file('src/play/corner-sound.ts')), 'the hoof sound is placed at the hoof');
   assert.ok(/stride: steed\.stride\.phase,/.test(game), 'the hands\' bob is handed the stride phase');
   assert.ok(/audio\.setStride\(player\.mounted \? steed\.strideRate : 0\);/.test(game), 'the music is handed the stride\'s beat');
   assert.ok(/steed\.onFootfall/.test(game), 'the pressed grass has its hook');
