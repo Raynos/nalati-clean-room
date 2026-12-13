@@ -219,6 +219,7 @@ export class Player {
   private dashT = 0;
   /** Forward speed of a skill's rush (0: an ordinary dodge). */
   private rushSpeed = 0;
+  private rushTurn = true;
   private skillDraw = 0;
   /** A skill move is playing: the body commits like a swing but strikes when the skill says. */
   private skilling = false;
@@ -420,10 +421,14 @@ export class Player {
     this.spinTurns = turns;
   }
 
-  /** Skill move: a rush straight ahead at `speed` for `dur` seconds, untouchable on the way. */
-  rush(dur: number, speed: number): void {
+  /**
+   * Skill move: a rush straight ahead at `speed` for `dur` seconds, untouchable on the way. `turn` false: he goes
+   * that way without turning to it (a stance's step aside or back keeps his eyes where they are: order 3.4).
+   */
+  rush(dur: number, speed: number, turn = true): void {
     this.dashT = dur;
     this.rushSpeed = speed;
+    this.rushTurn = turn;
     this.dashDir.set(Math.sin(this.yaw), 0, Math.cos(this.yaw));
     this.iframes = Math.max(this.iframes, dur + 0.12);
     this.regenDelay = 3.5;
@@ -924,7 +929,7 @@ export class Player {
       if (this.dashT <= 0) this.rushSpeed = 0;
       this.vel.x = this.dashDir.x * k;
       this.vel.z = this.dashDir.z * k;
-      this.yaw = dampAngle(this.yaw, Math.atan2(this.dashDir.x, this.dashDir.z), 20, dt);
+      if (this.rushTurn) this.yaw = dampAngle(this.yaw, Math.atan2(this.dashDir.x, this.dashDir.z), 20, dt);
     }
 
     // jump and gravity

@@ -1,0 +1,213 @@
+{
+ "name": "guard-parry",
+ "query": "q=medium&shots",
+ "view": "p",
+ "recorded": "2026-12-13T13:12:58.583Z",
+ "setup": "(function anonymous(\n) {\nreturn (async () => {\n  const g = window.__game, L = g.logic, p = g.player;\n  for (let i = 0; i < 200 && L.questState('mq_horse') !== 'done'; i++) L.debugStep();\n  while (L.level < 9) L.addXp(L.xpToNext);\n  const d0 = g.director;\n  d0.queue.length = 0;\n  if (d0.session || d0.dialogue) d0.close();\n  d0.queue.length = 0;\n  g.menus.close();\n  g.world.sky.hour = 12;\n  g.combat.enc.clear();\n  g.combat.enc.scan = () => {};\n  if (p.mounted) p.dismount();\n  const x = 150, z = -125;\n  const y = g.world.ground(x, z);\n  p.teleport(x, y + 0.1, z, Math.PI);\n  p.yaw = Math.PI;\n  p.vel.set(0, 0, 0);\n  g.rig.yaw = 0;\n  g.steed.visible = false;\n  \n  p.hand = 'melee';\n  p.human.hold('melee', true);\n  g.stance = 1;\n  p.hp = p.maxHp;\n  const a = g.combat.enc.spawn('wight', x, z - 2.2, { group: 'replay_wight' });\n  a.yaw = 0;\n  a.aggro = true;\n  a.mem.provoked = 1;\n  a.mem.mode = 2;\n  a.mem.risen = 1; a.hidden = false; a.invulnerable = false; a.pose = 'idle'; a.poseT = 0; a.poseDur = 0;\n  window.__stancesFoe = a.id;\n})()\n})();",
+ "frames": 420,
+ "input": [
+  {
+   "f": 98,
+   "type": "pointerdown",
+   "ts": 7574.1,
+   "x": 350,
+   "y": 726,
+   "button": 0,
+   "buttons": 1,
+   "id": 2,
+   "kind": "touch",
+   "primary": true,
+   "mx": 0,
+   "my": 0
+  },
+  {
+   "f": 140,
+   "type": "pointerup",
+   "ts": 9299.7,
+   "x": 350,
+   "y": 726,
+   "button": 0,
+   "buttons": 0,
+   "id": 2,
+   "kind": "touch",
+   "primary": true,
+   "mx": 0,
+   "my": 0
+  },
+  {
+   "f": 140,
+   "type": "click",
+   "ts": 9299.7,
+   "x": 350,
+   "y": 726,
+   "button": 0,
+   "buttons": 0,
+   "id": 2,
+   "kind": "touch",
+   "primary": false,
+   "mx": 0,
+   "my": 0
+  }
+ ],
+ "events": [
+  {
+   "f": 1,
+   "e": "poi:enter",
+   "d": {
+    "poi": "race_sky"
+   }
+  },
+  {
+   "f": 1,
+   "e": "discover",
+   "d": {
+    "poi": "race_sky"
+   }
+  },
+  {
+   "f": 1,
+   "e": "xp:gain",
+   "d": {
+    "amount": 25,
+    "total": 705,
+    "toNext": 3200
+   }
+  },
+  {
+   "f": 1,
+   "e": "poi:enter",
+   "d": {
+    "poi": "sky_grasslands"
+   }
+  },
+  {
+   "f": 1,
+   "e": "discover",
+   "d": {
+    "poi": "sky_grasslands"
+   }
+  },
+  {
+   "f": 1,
+   "e": "xp:gain",
+   "d": {
+    "amount": 25,
+    "total": 730,
+    "toNext": 3200
+   }
+  },
+  {
+   "f": 1,
+   "e": "poi:enter",
+   "d": {
+    "poi": "herd_range"
+   }
+  },
+  {
+   "f": 1,
+   "e": "discover",
+   "d": {
+    "poi": "herd_range"
+   }
+  },
+  {
+   "f": 1,
+   "e": "xp:gain",
+   "d": {
+    "amount": 40,
+    "total": 770,
+    "toNext": 3200
+   }
+  },
+  {
+   "f": 187,
+   "e": "hurt",
+   "d": {
+    "amount": 54
+   }
+  },
+  {
+   "f": 361,
+   "e": "hurt",
+   "d": {
+    "amount": 45
+   }
+  },
+  {
+   "f": 402,
+   "e": "hurt",
+   "d": {
+    "amount": 48
+   }
+  }
+ ],
+ "track": [
+  {
+   "f": 60,
+   "s": 1,
+   "x": 150,
+   "y": 49.351,
+   "z": -125,
+   "mounted": false,
+   "draws": 40382
+  },
+  {
+   "f": 120,
+   "s": 2,
+   "x": 150.006,
+   "y": 49.364,
+   "z": -125.027,
+   "mounted": false,
+   "draws": 40546
+  },
+  {
+   "f": 180,
+   "s": 3,
+   "x": 150.006,
+   "y": 49.364,
+   "z": -125.027,
+   "mounted": false,
+   "draws": 40558
+  },
+  {
+   "f": 240,
+   "s": 4,
+   "x": 150.006,
+   "y": 49.143,
+   "z": -124.624,
+   "mounted": false,
+   "draws": 40658
+  },
+  {
+   "f": 300,
+   "s": 5,
+   "x": 150.006,
+   "y": 49.143,
+   "z": -124.623,
+   "mounted": false,
+   "draws": 40676
+  },
+  {
+   "f": 360,
+   "s": 6,
+   "x": 150.006,
+   "y": 49.143,
+   "z": -124.623,
+   "mounted": false,
+   "draws": 40688
+  },
+  {
+   "f": 420,
+   "s": 7,
+   "x": 150.007,
+   "y": 48.864,
+   "z": -124.128,
+   "mounted": false,
+   "draws": 40842
+  }
+ ],
+ "errors": [],
+ "pageErrors": [],
+ "control": false,
+ "script": "tools/replay/stances.mjs"
+}

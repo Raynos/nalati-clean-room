@@ -181,10 +181,10 @@ class Rider implements GuardRider {
   canAct = true;
   hand: 'melee' | 'ranged' | 'none' = 'melee';
   meleeClass: WeaponClass;
-  rushes: Array<{ yaw: number; dur: number; speed: number }> = [];
+  rushes: Array<{ yaw: number; dur: number; speed: number; turn: boolean }> = [];
   performed: string[] = [];
   constructor(cls: WeaponClass) { this.meleeClass = cls; }
-  rush(dur: number, speed: number): void { this.rushes.push({ yaw: this.yaw, dur, speed }); }
+  rush(dur: number, speed: number, turn = true): void { this.rushes.push({ yaw: this.yaw, dur, speed, turn }); }
   perform(clip: string): void { this.performed.push(clip); }
 }
 const blow = (a: Actor): PlayerHit => ({ amount: 10, from: a, def: a.def, fromX: a.x, fromZ: a.z, knock: 3, unhorse: false, kind: 'slash', blocked: true });
@@ -233,6 +233,7 @@ test('Whirlwind steps aside out of the line of the one coming and turns to it; H
     w.aggro = true;
     g.update(1, r, true, enc);
     assert.equal(r.rushes.length, 1, `${st.name} steps on the press`);
+    assert.equal(r.rushes[0].turn, false, 'without turning his back to it');
     const to = Math.atan2(4, 0);
     const off = Math.abs(angleDelta(to, r.rushes[0].yaw));
     if (st.guard === 'sidestep') {

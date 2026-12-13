@@ -34,7 +34,7 @@ export interface GuardRider {
   readonly canAct: boolean;
   readonly hand: 'melee' | 'ranged' | 'none';
   readonly meleeClass: WeaponClass;
-  rush(dur: number, speed: number): void;
+  rush(dur: number, speed: number, turn?: boolean): void;
   perform(clip: string, dur: number, lunge?: number, melee?: boolean): void;
 }
 
@@ -122,8 +122,8 @@ export class Guards {
     const way = st.guard === 'sidestep' ? to + side * (Math.PI / 2) : to + Math.PI;
     const face = r.yaw;
     r.yaw = way;
-    r.rush(STEP.secs, STEP.speed);
-    // he steps, and keeps his eyes on it (the turning step: Whirlwind turns to face it)
+    r.rush(STEP.secs, STEP.speed, false);
+    // he steps without turning his back: Whirlwind's turning step squares him to it, Herder's keeps him as he was
     r.yaw = st.guard === 'sidestep' ? to : face;
     this.log.push({ t: this.time, guard: st.guard, what: 'step', yaw: way, id: near?.id });
   }

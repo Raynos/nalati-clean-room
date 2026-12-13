@@ -1,0 +1,186 @@
+{
+ "name": "guard-stepback",
+ "query": "q=medium&shots",
+ "view": "p",
+ "recorded": "2026-12-13T13:11:44.502Z",
+ "setup": "(function anonymous(\n) {\nreturn (async () => {\n  const g = window.__game, L = g.logic, p = g.player;\n  for (let i = 0; i < 200 && L.questState('mq_horse') !== 'done'; i++) L.debugStep();\n  while (L.level < 9) L.addXp(L.xpToNext);\n  const d0 = g.director;\n  d0.queue.length = 0;\n  if (d0.session || d0.dialogue) d0.close();\n  d0.queue.length = 0;\n  g.menus.close();\n  g.world.sky.hour = 12;\n  g.combat.enc.clear();\n  g.combat.enc.scan = () => {};\n  if (p.mounted) p.dismount();\n  const x = 150, z = -125;\n  const y = g.world.ground(x, z);\n  p.teleport(x, y + 0.1, z, Math.PI);\n  p.yaw = Math.PI;\n  p.vel.set(0, 0, 0);\n  g.rig.yaw = 0;\n  g.steed.visible = false;\n  L.add('spear_boar'); L.equip('spear_boar'); p.setGear({ melee: { cls: 'spear', look: 'spear_iron' } });\n  p.hand = 'melee';\n  p.human.hold('melee', true);\n  g.stance = 1;\n  p.hp = p.maxHp;\n  const a = g.combat.enc.spawn('wolf', x, z - 6, { group: 'replay_wolf' });\n  a.yaw = 0;\n  a.aggro = true;\n  a.mem.provoked = 1;\n  a.mem.mode = 2;\n  \n  window.__stancesFoe = a.id;\n})()\n})();",
+ "frames": 240,
+ "input": [
+  {
+   "f": 71,
+   "type": "pointerdown",
+   "ts": 5930,
+   "x": 350,
+   "y": 726,
+   "button": 0,
+   "buttons": 1,
+   "id": 2,
+   "kind": "touch",
+   "primary": true,
+   "mx": 0,
+   "my": 0
+  },
+  {
+   "f": 77,
+   "type": "pointerup",
+   "ts": 6298.3,
+   "x": 350,
+   "y": 726,
+   "button": 0,
+   "buttons": 0,
+   "id": 2,
+   "kind": "touch",
+   "primary": true,
+   "mx": 0,
+   "my": 0
+  },
+  {
+   "f": 77,
+   "type": "click",
+   "ts": 6298.3,
+   "x": 350,
+   "y": 726,
+   "button": 0,
+   "buttons": 0,
+   "id": 2,
+   "kind": "touch",
+   "primary": false,
+   "mx": 0,
+   "my": 0
+  }
+ ],
+ "events": [
+  {
+   "f": 1,
+   "e": "poi:enter",
+   "d": {
+    "poi": "race_sky"
+   }
+  },
+  {
+   "f": 1,
+   "e": "discover",
+   "d": {
+    "poi": "race_sky"
+   }
+  },
+  {
+   "f": 1,
+   "e": "xp:gain",
+   "d": {
+    "amount": 25,
+    "total": 705,
+    "toNext": 3200
+   }
+  },
+  {
+   "f": 1,
+   "e": "poi:enter",
+   "d": {
+    "poi": "sky_grasslands"
+   }
+  },
+  {
+   "f": 1,
+   "e": "discover",
+   "d": {
+    "poi": "sky_grasslands"
+   }
+  },
+  {
+   "f": 1,
+   "e": "xp:gain",
+   "d": {
+    "amount": 25,
+    "total": 730,
+    "toNext": 3200
+   }
+  },
+  {
+   "f": 1,
+   "e": "poi:enter",
+   "d": {
+    "poi": "herd_range"
+   }
+  },
+  {
+   "f": 1,
+   "e": "discover",
+   "d": {
+    "poi": "herd_range"
+   }
+  },
+  {
+   "f": 1,
+   "e": "xp:gain",
+   "d": {
+    "amount": 40,
+    "total": 770,
+    "toNext": 3200
+   }
+  },
+  {
+   "f": 60,
+   "e": "hurt",
+   "d": {
+    "amount": 6
+   }
+  },
+  {
+   "f": 75,
+   "e": "step",
+   "d": {
+    "mounted": false
+   }
+  },
+  {
+   "f": 86,
+   "e": "step",
+   "d": {
+    "mounted": false
+   }
+  }
+ ],
+ "track": [
+  {
+   "f": 60,
+   "s": 1,
+   "x": 150,
+   "y": 49.326,
+   "z": -124.955,
+   "mounted": false,
+   "draws": 40393
+  },
+  {
+   "f": 120,
+   "s": 2,
+   "x": 149.992,
+   "y": 48.459,
+   "z": -121.73,
+   "mounted": false,
+   "draws": 40407
+  },
+  {
+   "f": 180,
+   "s": 3,
+   "x": 149.992,
+   "y": 48.459,
+   "z": -121.73,
+   "mounted": false,
+   "draws": 40419
+  },
+  {
+   "f": 240,
+   "s": 4,
+   "x": 149.992,
+   "y": 48.459,
+   "z": -121.73,
+   "mounted": false,
+   "draws": 40431
+  }
+ ],
+ "errors": [],
+ "pageErrors": [],
+ "control": false,
+ "script": "tools/replay/stances.mjs"
+}
