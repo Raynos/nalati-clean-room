@@ -1876,3 +1876,36 @@ line once written. Approaches are named here before their first try.
   the same way. The wind stays: the trunk bends, limbs sway, leaves
   flutter. Judged against real photographs of Tian Shan spruce and of
   poplars, not against any generated picture.
+- 2026-12-13 · zone 4 and 5 · The ground moved onto the light that
+  shades by the normal (550dfde, by the lead), the zone's first land to leave
+  the hand's two-value light. Its relief and its wet gloss read now. On
+  the phone tier (uDetail 0) it has no relief, so the stones' lit and
+  shaded sides stay painted into the colour there. The soil tile's
+  relief stays off the rock ground, where its stones read as dents in a
+  sheet. The rain's own darkening of open ground is the light's.
+- 2026-12-13 · zone 5 · The rock pass, first (ccb5ac4; the bible 5.6 to 5.8;
+  the receipt in docs/LOOK.md; the board docs/look/zone/rocks-pass1/).
+  - Three rocks (a boulder, a block and a slab) are built in Blender by
+    script: tools/rocks/build.sh writes public/rocks/rocks.bin, 226 KB.
+    Each is a rounded box cut by eight fracture faces. Its beds dip 5 to
+    13°, each stands out or steps back, and there is a groove where two
+    part. Each comes at three levels: 1,600, 360 and 72 triangles.
+  - They replace the old icosahedron rocks in the flora's three rock
+    scatters, so no draw is added for them. Only the nearest 14 within
+    24 m come from the near build, and none on the phone.
+  - Their paint is the ground's soil tile laid on three planes, so a
+    rock and the rock ground under it are one stone. Blender's measure
+    of each place's openness to the sky is its occlusion.
+  - Outcrops are runs of 2 to 4 blocks on rock walls over about 36°, off
+    crests (5.8): 136 blocks over the zone, in the same scatters, each
+    with a ball collider as the boulders have.
+  - Without the file (in a test, or if the fetch fails) the old rocks
+    stand and there are no outcrops.
+  - Cost, proxy (this Mac, three rounds, main against main plus the
+    rocks): phone tier 3.5 ms against 3.4 (rounds 2.8 to 3.5 against
+    2.8 to 3.4), 6 more draws and 35k more triangles at the corner
+    camera; desktop 5.9 against 5.8.
+  - Not yet: the terrain's cliff faces themselves (the Veil, the big
+    grey walls) are still smooth heightfield. Real cliff meshes over 60°
+    (the bible 5.13) are owed. Scree is still painted only, with no
+    stones as meshes.
