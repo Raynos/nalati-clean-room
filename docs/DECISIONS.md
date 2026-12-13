@@ -1547,3 +1547,15 @@ line once written. Approaches are named here before their first try.
   So the player now staggers when struck on foot, for the knock's
   length as force (knock / 5), and a flinch is the same 0.35 s on
   everyone. The motion itself stays V1's until 3.4a.
+- 2026-12-13 · A1/A3 · The roaming yearlings stand at (-90, 30), 61 m
+  from the story's wolves (they were 12.8 m off). The story's wolves
+  come three at a time, each back 40 s after it falls (four, every
+  25 s, before); six still end the step. A happening rolls only at or
+  under the rider's level (one over, before), so the level 2 wolf raid
+  waits for level 2. The Host's riders (the rim's two, the ridge's
+  host and lancers) come once mq_stones is done, when the Host's
+  chapter opens; before, they rode 0 to 28 m off the level 3, 4 and 6
+  roads. The gate's overlevel check is green and left the expected
+  red. Four bot runs on a fresh save, at hours 7, 11, 16 and 21 (a
+  snapshot of 38f2db5, not the swarm), lived through level 1: no
+  death, 27 to 49 damage taken, mq_wolves:0 done in 73 to 80 s.
