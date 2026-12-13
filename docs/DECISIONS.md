@@ -3982,3 +3982,26 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
     the title later (5.3-7.5 s).
   - Not done: the 4.5 s margin the lead asked for is reached on a quiet
     machine only; the rest is the CPU's work before the title.
+- 2026-12-13, order 6.7 (chapter 8, When the Stones Wake; story lane): mq_stones keeps V1's id and title (92200f4),
+  with four changes and the move up as its end. Rules in src/play/stones.ts; tests/chapter8.test.ts; the browser
+  bot (tools/bot/bot.js) plays it from the axe to the yurt.
+  - Seven steps: Temirkhan's axe (talk smith, gives axe_bronze; a copy the save holds is not given again), the
+    circle (flag puzzle:circle, 6.1a's shadow puzzle; it takes the place of V1's "wait for dusk", as it opens only
+    as the sun goes down), the five balbals, the Captain on foot, the seal to the elder, the move up (flag move:up),
+    and your yurt pitched at the high camp (flag yurt:high).
+  - A save in V1's chapter 8 moves one step on (STEPS_ADDED mq_stones at 0): waiting for dusk becomes the circle.
+    ring_captain wakes at mq_stones:3.
+  - The move up now begins at the chapter's move step (move-up-job.ts MOVE_UP_STEP 5), or for a save that had the
+    chapter done before. At its end your yurt is struck (it came up on the camels); pitched from the bag within
+    2.5 site radii of the high camp, the chapter is done. A yurt never raised completes the step at once.
+  - The Captain on foot: in his step the horse refuses the circle from outside, as he refuses a brink
+    (player.noSwimAt), and a banner says to get down. One already inside may ride out.
+  - Stone is a wall: an awake balbal square ahead (2.2 m plus 0.12 s of speed, 1.15 m off the line) checks the
+    horse as a brink does, and over 7 m/s he rears with a shake. Stones are no longer trampled. The axe's slow
+    pass is 4.5a's (pass.ts PASS.axe); nothing new was needed.
+  - Browser bot (scratchpad story/bot-ch8-a.log, bot-ch8c-ch9.log): the axe, the circle opened at dusk, five
+    balbals, the Captain on foot, the seal; then, from the move's step, the move up (11 of 14 ewes came up in one
+    run) and the yurt pitched on the third spot tried (the first two too steep).
+  - Not done: the axe's own motion (V1's swing; notes-for-fable). The bot breaks the balbals with the sabre and
+    the lance, as its gear picker chooses, not the axe. No single run played the whole chapter: the first stuck
+    on a ewe it could not reach in the river camp (since fixed: it leaves a stray after 12 s).
