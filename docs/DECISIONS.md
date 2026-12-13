@@ -3875,6 +3875,24 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
     generic road raiders (barymta) stay; they are not the riders in red.
   - Not done: the lights on the ridge are a banner; Karabas has no walk or fight clip on foot (the cast's person
     is placed); the gold on the saddles and Sarybai laying it down are not drawn (notes-for-fable).
+- 2026-12-13 · 6.4b · Riders against riders (d0efdb0).
+  - A rider at 6 m/s or more, 9 to 40 m off, his line within 0.35 rad
+    of a raider, is met: the lance lowered at once, turned onto him.
+    He no longer rides alongside one who comes straight at him.
+  - The raider's lance throws the rider when the closing speed is
+    14 m/s or more: his gallop (11) and the rider's speed toward him.
+    So a trot or faster straight at it throws; standing, a walk or a
+    crossing does not. Before, it was 35% at any angle. The Host's
+    charge keeps its old chance.
+  - The player's lance at a gallop is couched: from 0.3 to 0.9 of the
+    thrust it strikes the first frame a foe is in reach (5 m). That
+    is about 7 m of closing, not one frame. Its miss costs the turn
+    only at the end of the hold.
+  - Proof: tests/joust.test.ts (4). tools/clips/joust.mjs replays
+    both passes in the running game: thrown at 5.2 m and up on foot;
+    the rider thrown at 3.2 m when he did not strike.
+  - Not done: the lowered lance, the couched lance and the falls are
+    the old poses (spec for Fable).
 - 2026-12-13 · graphics lane · What a blow looks like, pass 1 (4.9a).
   - A thrown rider's horse no longer vanishes: it runs on 3.4 s (about
     30 m), veering off, then shrinks and is freed. The rider goes over
