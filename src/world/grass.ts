@@ -100,10 +100,12 @@ void main() {
   vec2 face = normalize(mix(rnd, toCam, 0.62));
   vec2 right = vec2(-face.y, face.x);
 
-  // wind: rolling gust fronts + a quick shiver
+  // wind: the one wind's gust fronts rolling through, and a quick shiver; the
+  // blade leans with the base strength (V1's look at 2.5 m/s) and more in a gust
   float gust = windGust(xz);
+  float level = windLevel(uWind.z);
   float flutter = sin(uTime * (2.6 + r1 * 2.4) + r1 * 37.0 + xz.x * 0.7) * 0.5 + 0.5;
-  float lean = (0.1 + gust * 0.62 + flutter * 0.09) * uWind.z + r2 * 0.12;
+  float lean = (0.1 + gust * 0.62 + flutter * 0.09) * level + r2 * 0.12;
   vec2 bend = uWind.xy * lean + rnd * 0.12;
 
   // things walking through push the grass aside and press it down
@@ -207,7 +209,7 @@ void main() {
   float back = pow(saturate(dot(-V, uSunDir) * 0.5 + 0.5), 3.0);
   col += alb * uSunColor * back * t * 0.55 * shadow;
   // gust sheen: the bright band you watch travel across the valley
-  col += alb * uSunColor * vInfo.w * t * t * 0.42 * shadow * uWind.z;
+  col += alb * uSunColor * vInfo.w * t * t * 0.42 * shadow * windLevel(uWind.z);
   col += alb * fireLight(vWorld, vec3(0.0, 1.0, 0.0), 1.0) * mix(0.35, 0.62, t);
   col += alb * vec3(0.75, 0.82, 1.0) * uWeather.y * 2.0;
   gl_FragColor = vec4(applyHaze(col, vWorld), 1.0);

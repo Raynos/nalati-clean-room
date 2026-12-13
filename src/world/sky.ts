@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { G, GLSL_COMMON, globalUniforms } from '../gfx/globals.ts';
 import { clamp01, lerp, smoothstep } from '../core/math.ts';
+import { WIND_UNIT } from '../core/wind.ts';
 import type { TimePhase } from '../game/contract.ts';
 
 interface Key {
@@ -264,8 +265,9 @@ export class Sky {
 
     // clouds drift with the wind
     const w = G.uWind.value;
-    this.cloudOffset.x += w.x * dt * 0.0016 * (0.6 + w.z);
-    this.cloudOffset.y += w.y * dt * 0.0016 * (0.6 + w.z);
+    const lv = Math.min(w.z / WIND_UNIT, 1.8);
+    this.cloudOffset.x += w.x * dt * 0.0016 * (0.6 + lv);
+    this.cloudOffset.y += w.y * dt * 0.0016 * (0.6 + lv);
     G.uCloud.value.x = this.cloudOffset.x;
     G.uCloud.value.y = this.cloudOffset.y;
   }

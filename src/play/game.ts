@@ -1131,6 +1131,12 @@ export class Game {
     }
     this.skills.update(dt);
     this.weather.update(dt, sr);
+    // the one wind: the shaders get the very numbers the processor evaluates with
+    {
+      const F = this.weather.field;
+      G.uWind.value.set(F.W.x, F.W.y, F.W.z, F.W.w);
+      G.uWindT.value = F.t;
+    }
     world.sky.storm = damp(world.sky.storm, this.weather.storm, 1.2, dt);
     G.uCloud.value.z = damp(G.uCloud.value.z, clamp(0.4 + this.weather.cloud * 0.8, 0.3, 0.97), 0.5, dt);
     this.eagle.update(dt, sr, combat.enc.actors);

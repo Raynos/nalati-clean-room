@@ -117,9 +117,10 @@ export function paintMaterial(o: PaintOpts = {}): THREE.ShaderMaterial {
         #endif
         #ifdef SWAY
           float g = windGust(origin.xz);
+          float lv = windLevel(uWind.z);
           float ph = origin.x * 0.31 + origin.z * 0.17;
-          float s = (0.25 + g * 0.75) * uWind.z;
-          vec2 sw = uWind.xy * s + vec2(sin(uTime * 1.7 + ph), cos(uTime * 1.3 + ph * 1.3)) * 0.22 * (0.4 + uWind.z);
+          float s = (0.25 + g * 0.75) * lv;
+          vec2 sw = uWind.xy * s + vec2(sin(uTime * 1.7 + ph), cos(uTime * 1.3 + ph * 1.3)) * 0.22 * (0.4 + lv);
           // leaves flutter at a finer scale
           sw += vec2(sin(uTime * 5.1 + wp.y * 2.0 + ph * 3.0), cos(uTime * 4.3 + wp.x * 2.0)) * 0.035;
           wp.xz += sw * aData.x * uSway * length(m[1].xyz);
@@ -132,8 +133,9 @@ export function paintMaterial(o: PaintOpts = {}): THREE.ShaderMaterial {
             // the body's motion drags it behind and lets it swing back; the wind worries the rest
             float cph = wp.x * 3.1 + wp.z * 2.3 + wp.y * 4.0;
             vec3 co = uCloth;
-            co.xz += uWind.xy * (0.012 + 0.05 * uWind.z) * (0.55 + 0.45 * sin(uTime * 2.6 + cph));
-            co += vNormal * 0.01 * sin(uTime * 4.3 + cph * 1.7) * (0.35 + uWind.z);
+            float clv = windLevel(windSpeed(wp.xz));
+            co.xz += uWind.xy * (0.012 + 0.05 * clv) * (0.55 + 0.45 * sin(uTime * 2.6 + cph));
+            co += vNormal * 0.01 * sin(uTime * 4.3 + cph * 1.7) * (0.35 + clv);
             // pushed against the body it presses flat, it does not pass through
             co -= vNormal * min(0.0, dot(co, vNormal)) * 0.75;
             wp.xyz += co * cw;
