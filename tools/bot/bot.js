@@ -1020,7 +1020,9 @@ function bagFrame() {
       uiClose(g.menus.open, true);
       return;
     }
-    T.tap(document.querySelector('.h-menu button[data-m="bag"]'), 'bag button');
+    // the HUD's one button opens map, bag and song; then the bag (order 2.12)
+    const bag = document.querySelector('.q-pop.on button[data-m="bag"]');
+    T.tap(bag || g.hud.el.menu, bag ? 'bag button' : 'the one button');
     return;
   }
   const pn = document.querySelector('.mn .pn');
@@ -2435,7 +2437,9 @@ function mapFrame() {
     uiClose(g.menus.open, true);
     return;
   }
-  T.tap(g.hud.el.map, 'minimap');
+  // a phone has no minimap: the HUD's one button opens map, bag and song; then the map (order 2.12)
+  const map = document.querySelector('.q-pop.on button[data-m="map"]');
+  T.tap(map || g.hud.el.menu, map ? 'map button' : 'the one button');
 }
 
 B.chores = {
