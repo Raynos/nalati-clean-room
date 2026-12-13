@@ -1909,3 +1909,46 @@ line once written. Approaches are named here before their first try.
     grey walls) are still smooth heightfield. Real cliff meshes over 60°
     (the bible 5.13) are owed. Scree is still painted only, with no
     stones as meshes.
+- 2026-12-13 · zone 9 · The water pass, first (docs/REMASTER-ZONE.md,
+  thing 9; c2d267f, 087778f, e19f99b). Checked against real Tian Shan
+  photos (the Kunes at Gongnaisi, the Chilik, Kolsai, Big Almaty) and
+  the painterly game's shores. The hand's water dabs are gone.
+  - Colour, by body: the river is the Kunes' milky grey jade and hides
+    its bed within about half a metre. The cirque lake is dark and
+    clear. The tarn is glacial turquoise. The stream is a paler grey
+    jade. The fall's shadow is grey-green, not blue.
+  - The body: the bed shows through by depth (1 - e^(-depth x k), k per
+    body). The water's own colour runs from shallow to deep. It is lit
+    as a Surface under lightSurface, so rain, firelight and lightning
+    reach it from the light, and the water adds none of its own.
+  - The skin: three octaves of ripple ride the flow, the finest only
+    near and only on the desktop. Schlick's Fresnel is capped, so broken
+    water at a low angle keeps its colour. Long streaks run down the
+    flow. The glint is scaled by lightKey.
+  - The mirror: the sky, the clouds where the reflected ray meets their
+    deck, and the land. The land is found by marching the reflected ray
+    over the height map: 4 steps on low, 7 on medium, 9 on high, 10 on
+    ultra. The phone mirrors the sky alone. A bank shows its grass, or a
+    wood as a dark mass 14 m tall.
+  - White water, from the bed's shape: riffles where the bed rises
+    downstream, the shallow braids broken bank to bank, the running
+    edge, ropes on the stream, and white water at its drops and aprons.
+  - Edges: a still edge fades into the bank. The ground's silt and damp
+    band is the fight lane's (ground-paint.ts) and sits just above the
+    waterline.
+  - Cast shadow on the water is the desktop's only. The phone takes
+    the clouds' shadow alone.
+  Frame cost (proxy, this Mac, render plus finish, median of rounds):
+  - The pass's colour, mirror and foam, 6e9fb37 against c2d267f, 3
+    rounds:
+    - the river camera: phone 5.6 to 5.5 ms, desktop 11.5 to 11.8;
+    - the tarn camera: phone 4.1 to 3.9, desktop 7.0 to 6.5.
+  - The move onto the light, 963cd1c against e19f99b's water, river
+    camera, 5 rounds: phone 4.1 to 4.4 ms, desktop 8.2 to 8.2.
+  All are within the rounds' spread. The board is
+  docs/look/zone/water-pass1/, beside ground-pass1. Its phone frames
+  were shot at 087778f, before the phone's cast-shadow cut.
+  Not reached:
+  - The ford's own stones and a plunge pool's churn under the fall
+    (the fall's sheet is unchanged in shape).
+  - Moving the mirror's march to the ground's water-distance map.
