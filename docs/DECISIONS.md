@@ -1433,3 +1433,22 @@ line once written. Approaches are named here before their first try.
 - 2026-12-13 · 2.10 · Quiet variant: both reviewers saw the stray ewe
   at the same frame in both clips (Codex 88/88, Opus 99/99). The busy
   layer does not hide her; the full look stays and the quiet flags go.
+- 2026-12-13 · 2.8 · The quick gaits' pops were fixed at their cause
+  and the limit was kept. At the canter and gallop the trunk goes
+  28 and 20 cm lower and the legs bend through stance, so the table's
+  stance is within reach (most stretch 1.07 and 1.10 on the flat,
+  from the 1.17 cap); the hock's fold is soft-capped at 0.6 and the
+  hind swing lifts 0.55. A leg leaving the ground hands its place,
+  pace and turn on to the swing (the stance roll had been counted
+  twice, the hind's jump at lift-off), and the body takes the swing's
+  own hoof place, not the gait rig's limited sole. The smoothing
+  widens with the gait (stretch ease 0.02 at the walk, unchanged; x3
+  at the gallop). Pops on tools/horse/deform.ts --gait: walk 24.7
+  mm/s, 0.14 rad/s (passes); trot 109, 0.61; canter 336, 1.52;
+  gallop 319, 1.16. Scaled by the gait's speed over the walk's these
+  are 2.4x, 5.1x and 4.4x the limit, so the speed-relative limit was
+  not adopted: deform.ts prints that figure beside the raw one and
+  judges by 30 mm/s and 0.3 rad/s. What is left is the fore's stance
+  end at the canter and the hind's late swing and pastern at the
+  gallop. The gait clips are filmed westward from x 240, z 0 (the
+  zone ends at x 250 to the east).
