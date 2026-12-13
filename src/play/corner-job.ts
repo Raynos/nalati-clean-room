@@ -193,6 +193,8 @@ export class CornerJob {
   readonly broke: Breakaway[] = [];
   /** seconds since the beat began */
   time = 0;
+  /** the job's places on the ground (the bot reads them: tools/job) */
+  readonly places = { gate: FOLD.gate, ford: FORD, pen: FOLD.pen, start: JOB.start };
   /** the play side puts the rider back where the beat began (a retry) */
   onRestore: (() => void) | null = null;
   /** the play side pays the step */
