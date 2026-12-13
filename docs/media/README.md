@@ -80,9 +80,21 @@ page-side, in `tools/media/adapter.js`. `?dev` was never used.
 
 ## How it was shot
 
-The stills were shot from the production build of commit `62b9bfe`,
-served locally, on 2026-12-01. Its game code is that of `d3f733e`,
-which the clips and trailers were shot from on 2026-11-30.
+The portrait stills were shot from the production build of commit
+`62b9bfe`, served locally, on 2026-12-01. Its game code is that of
+`d3f733e`, which the clips and trailers were shot from on 2026-11-30.
+
+**Shot again at ship 1 (2026-12-13), from the build of `56de194`.**
+V1 stretched the frame on every screen that was not a phone's
+(fixed in order 2.1a), so every landscape and desktop still (256
+takes), all 15 clips and the four trailers were shot again from that
+build with the same lists, `--view l,d` for the stills, and the
+portrait stills were kept. A portrait still is therefore of `62b9bfe`
+and the rest of `56de194`. The game's look has not changed beyond
+what stage 1 and the stage-2 fixes on main changed (the gait model's
+horses, the one wind, the talk camera, the slide on steep ground).
+The captions were written for V1's frames and were not rewritten: a
+caption that names a pixel or a pose may be a little off.
 
 - **Stills** are shot three times, once per layout, each with that
   layout's own HUD: 402x874 portrait and 874x402 landscape (both
