@@ -1,6 +1,6 @@
 # Zone board: water-pass1
 
-Build c2d267f, shot 2026-12-13 by `node tools/look/zone-board.mjs water-pass1`.
+Build 087778f, shot 2026-12-13 by `node tools/look/zone-board.mjs water-pass1`.
 Twelve fixed cameras (docs/look/cameras/zone.json) at noon (1300) and in
 the evening (1830): on a desktop (the high level, 2560 x 1440) and on
 a phone (the phone tier, 402 x 874 at 2). Clear weather; the rider and the
