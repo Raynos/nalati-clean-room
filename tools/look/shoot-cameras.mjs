@@ -181,7 +181,10 @@ const ITEMS = `(() => {
     async setup(M, A) {
       A.clear();
       noTube(A);
-      A.place(t.anchor[0], t.anchor[1], 0);
+      // (a camera with beasts in it keeps the hidden rider somewhere else, out of their sight: its rider)
+      const r = t.rider || t.anchor;
+      A.place(r[0], r[1], 0);
+      for (const b of t.spawn || []) A.spawn(b.kind, b.x, b.z, { yaw: b.yaw });
       hide(A);
       M.cam({ pos: t.pos, at: t.at, fov: t.fov });
       // the first load in a new browser can keep a square lens on a wide canvas: size the frame again
@@ -274,7 +277,7 @@ async function main() {
   for (const t of takes) {
     const ts = Date.now();
     const a = anchors[t.c.anchor];
-    const take = { name: t.name, hour: t.h, weather: SPEC.weather || 'clear', anchor: [a.x, a.z], pos: t.c.pos, at: t.c.at, fov: t.c.fov[t.view] };
+    const take = { name: t.name, hour: t.h, weather: SPEC.weather || 'clear', anchor: [a.x, a.z], pos: t.c.pos, at: t.c.at, fov: t.c.fov[t.view], rider: t.c.rider, spawn: t.c.spawn };
     const before = errors.length;
     const [w, h] = SPEC.frame[t.view];
     let st = '';

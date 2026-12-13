@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// The zone board (docs/REMASTER-ZONE.md): twelve fixed cameras spread over the zone, each at noon and in the
-// evening, on a desktop and on a phone. One command reshoots it all, so every lane can file the same board after
+// The zone board (docs/REMASTER-ZONE.md): fixed cameras spread over the zone (twelve places and one beast), each
+// at noon and in the evening, on a desktop and on a phone. One command reshoots it all, so every lane can file the same board after
 // each pass and a pass is judged on the whole zone, not on the place it was made in.
 //
 //   node tools/look/zone-board.mjs <name> [--url <served build> | --dist <built folder>] [options]
@@ -17,7 +17,8 @@
 //   --rev <commit>    the build's commit, for a build that does not say its own (one built outside the repository)
 //   --out <dir>       write the sheets there and not into docs/look/zone/<name>/: a trial that is not filed
 //   --sheets-only     lay the sheets out again from the frames already there (no build, no browser)
-//   --pin             measure the ground under each view in the build, write the cameras into the camera file, stop
+//   --pin             measure the ground under each new view in the build and write its camera into the camera
+//                     file, then stop. A camera that is already pinned is never moved: boards are filed against it
 //
 // The cameras are docs/look/cameras/zone.json: its `views` are the spec, its `cameras` are pinned from them. The
 // desktop frames are the high level at 2560 x 1440; the phone frames are the phone tier (?tier=phone) in a phone's
@@ -26,11 +27,14 @@
 // horse hidden, the HUD off), so a frame differs from the last board's only by what the build draws.
 //
 // What is written to docs/look/zone/<name>/ (and committed):
-//   desktop-noon.jpg, desktop-evening.jpg   the twelve cameras, 4 across and 3 down, 800 x 450 each
-//   phone-noon.jpg, phone-evening.jpg       the twelve cameras, 6 across and 2 down, 300 x 652 each
+//   desktop-noon.jpg, desktop-evening.jpg   the cameras, 4 across, 800 x 450 each
+//   phone-noon.jpg, phone-evening.jpg       the cameras, 6 across, 300 x 652 each
 //   pairs-<view>-<hour>.jpg                 with --against: each camera of that board beside this board's
 //   README.md                               the build, the day, and the cameras in the sheets' order
 // Every tile carries its camera's name. A sheet reads left to right, then down, in the camera file's order.
+//
+// A view may carry `spawn` (beasts placed for its frames: kind, x, z, yaw) and `rider` (where the hidden rider
+// stands meanwhile, far enough off that they do not notice him): the wolf's camera.
 import { execFileSync, spawn } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync, rmSync } from 'node:fs';
 import { createServer } from 'node:net';
@@ -85,31 +89,43 @@ function shoot(file, extra) {
   return r.trim().split('\n').pop() || '';
 }
 
-/** the camera file's cameras from its views, on the ground the build measures */
+/**
+ * The camera file's cameras from its views, on the ground the build measures. A view that already has its camera
+ * keeps it as it is (boards are filed against it); only a new view is measured and pinned.
+ */
 function pin(base) {
   mkdirSync(FRAMES, { recursive: true });
   const tmp = join(FRAMES, 'pin.json');
+  const have = new Map((SPEC.cameras || []).map((c) => [c.id, c]));
+  const fresh = SPEC.views.filter((v) => !have.has(v.id));
   const anchors = SPEC.views.map((v) => ({ id: v.id, x: v.x, z: v.z, faces: 'N', note: v.where }));
-  writeFileSync(tmp, JSON.stringify({ ...SPEC, hours: { all: [13], first: [13] }, anchors, cameras: undefined, views: undefined }, null, 2));
+  if (!fresh.length) return `nothing to pin: every view in ${CAMS} has its camera`;
+  writeFileSync(tmp, JSON.stringify({ ...SPEC, hours: { all: [13], first: [13] }, anchors: anchors.filter((a) => !have.has(a.id)), cameras: undefined, views: undefined, pinned: undefined }, null, 2));
   const line = shoot(tmp, ['--url', base, '--pin', '--session', SESSION]);
   const got = JSON.parse(readFileSync(tmp, 'utf8')).pinned;
   if (!got?.grounds) throw new Error('the ground was not measured: ' + line);
   SPEC.anchors = anchors;
   SPEC.cameras = SPEC.views.map((v) => {
+    if (have.has(v.id)) return have.get(v.id);
     const g = got.grounds[v.id];
     const b = (v.bearing * Math.PI) / 180;
     const p = (v.pitch * Math.PI) / 180;
     const pos = [v.x, +(g + v.eye).toFixed(3), v.z];
     const at = [+(v.x + Math.sin(b) * Math.cos(p) * 10).toFixed(3), +(pos[1] + Math.sin(p) * 10).toFixed(3), +(v.z - Math.cos(b) * Math.cos(p) * 10).toFixed(3)];
-    return { id: v.id, anchor: v.id, index: 1, kind: 'eye', pos, at, bearingDeg: v.bearing, pitchDeg: v.pitch, fov: SPEC.rig.fov, hours: [SPEC.hours.noon, SPEC.hours.evening], phone: true };
+    // (a view with beasts in it: they are placed for the frame, and the hidden rider stands at `rider`, out of their sight)
+    return { id: v.id, anchor: v.id, index: 1, kind: 'eye', pos, at, bearingDeg: v.bearing, pitchDeg: v.pitch, fov: SPEC.rig.fov, hours: [SPEC.hours.noon, SPEC.hours.evening], phone: true, ...(v.rider ? { rider: v.rider } : {}), ...(v.spawn ? { spawn: v.spawn } : {}) };
   });
-  SPEC.pinned = { build: got.build, on: got.on, grounds: got.grounds };
+  const was = SPEC.pinned || {};
+  const build = REV0 || got.build;
+  SPEC.pinned = was.grounds
+    ? { ...was, grounds: { ...was.grounds, ...got.grounds }, added: { ...(was.added || {}), ...Object.fromEntries(fresh.map((v) => [v.id, { build, on: got.on }])) } }
+    : { build, on: got.on, grounds: got.grounds };
   // (a view, an anchor and a camera to a line each, as the shooter writes its own camera files)
   const { views, anchors: as, cameras, ...rest } = SPEC;
   const head = JSON.stringify(rest, null, 2).replace(/\n}$/, '').replace(/\[\s+([-\d.,\s]+?)\s+\]/g, (_, xs) => '[' + xs.split(/,\s*/).join(', ') + ']');
   const list = (name, xs) => `,\n  "${name}": [\n` + xs.map((x) => '    ' + JSON.stringify(x)).join(',\n') + '\n  ]';
   writeFileSync(CAMS, head + list('views', views) + list('anchors', as) + list('cameras', cameras) + '\n}\n');
-  return `pinned ${SPEC.cameras.length} cameras on build ${got.build} into ${CAMS}`;
+  return `pinned ${fresh.length} new of ${SPEC.cameras.length} cameras on build ${build} into ${CAMS}`;
 }
 
 /** one tile: a frame at the tile's size with its name in the corner */
@@ -126,7 +142,8 @@ function sheet(tiles, n, out) {
     magick([...tiles.slice(i, i + n), '+append', '-quality', '95', row]);
     rows.push(row);
   }
-  magick([...rows, '-append', '-quality', '84', out]);
+  // (a last row that is not full stands at the left on a dark ground)
+  magick(['-background', '#2a2a2a', '-gravity', 'west', ...rows, '-append', '-quality', '84', out]);
 }
 
 function sheets() {
@@ -153,12 +170,17 @@ function sheets() {
       // the other board's tiles are cut from its filed sheet, so any lane can make the pairs from the repository
       const other = join(ROOT, 'docs/look/zone', AGAINST, `${vname}-${hname}.jpg`);
       if (!existsSync(other)) throw new Error('no sheet to set this against: ' + other);
+      // which cameras that board holds, and in what order: its own README's table (a board shot before a camera
+      // was added has no tile for it)
+      const theirs = (readFileSync(join(ROOT, 'docs/look/zone', AGAINST, 'README.md'), 'utf8').match(/^\| \d+ +\| \S+/gm) || []).map((l) => l.split('|')[2].trim());
       const size = String(magick(['identify', '-format', '%w %h', other])).trim();
-      if (size !== `${w * n} ${h * Math.ceil(ids.length / n)}`) throw new Error(`${other} is ${size}, not a full board`);
+      if (!theirs.length || size !== `${w * n} ${h * Math.ceil(theirs.length / n)}`) throw new Error(`${other} is ${size}, not a board of the ${theirs.length} cameras its README lists`);
       const pairs = [];
       ids.forEach((id, i) => {
         const cut = join(work, `${id}-${hname}-${v}-other.jpg`);
-        magick([other, '-crop', `${w}x${h}+${(i % n) * w}+${Math.floor(i / n) * h}`, '+repage', cut]);
+        const j = theirs.indexOf(id);
+        if (j < 0) magick(['-size', `${w}x${h}`, 'xc:#2a2a2a', ...(FONT ? ['-font', FONT, '-pointsize', v === 'd' ? '20' : '13', '-fill', '#bbbbbb', '-gravity', 'center', '-annotate', '+0+0', `not on ${AGAINST}`] : []), cut]);
+        else magick([other, '-crop', `${w}x${h}+${(j % n) * w}+${Math.floor(j / n) * h}`, '+repage', cut]);
         const pair = join(work, `${id}-${hname}-${v}-pair.jpg`);
         magick([cut, tiles[i], '+append', '-quality', '95', pair]);
         pairs.push(pair);
@@ -180,21 +202,21 @@ function readme(rev, made) {
     `# Zone board: ${NAME}`,
     '',
     `Build ${rev}, shot ${day} by \`node tools/look/zone-board.mjs ${NAME}\`.`,
-    `Twelve fixed cameras (docs/look/cameras/zone.json) at noon (${hhmm(SPEC.hours.noon)}) and in`,
+    `${SPEC.views.length} fixed cameras (docs/look/cameras/zone.json) at noon (${hhmm(SPEC.hours.noon)}) and in`,
     `the evening (${hhmm(SPEC.hours.evening)}): on a desktop (the high level, ${SPEC.frame.d[0]} x ${SPEC.frame.d[1]}) and on`,
     `a phone (the phone tier, ${SPEC.frame.p[0]} x ${SPEC.frame.p[1]} at ${SPEC.frame.p[2]}). Clear weather; the rider and the`,
-    'HUD are hidden.',
+    'HUD are hidden. A camera with a beast in it has that beast placed for it.',
     '',
     ...made.map((f) => `- [${f}](${f})`),
     '',
-    'A desktop sheet is 4 across and 3 down, a phone sheet 6 across and 2 down,',
-    'left to right and then down, in this order:',
+    `A desktop sheet is ${TILE.d[2]} across and ${Math.ceil(SPEC.views.length / TILE.d[2])} down, a phone sheet ${TILE.p[2]} across and`,
+    `${Math.ceil(SPEC.views.length / TILE.p[2])} down, left to right and then down, in this order:`,
     '',
     `| #  | ${pad('Camera', 17)} | ${pad('Where', 26)} | ${pad('Looks', 22)} |`,
     `|----|${'-'.repeat(19)}|${'-'.repeat(28)}|${'-'.repeat(24)}|`,
     ...rows,
     '',
-    ...(AGAINST ? [`In a pairs sheet the left of each pair is \`${AGAINST}\` and the right is this board.`, ''] : []),
+    ...(AGAINST ? [`In a pairs sheet the left of each pair is \`${AGAINST}\` and the right is`, 'this board.', ''] : []),
   ].join('\n');
   writeFileSync(join(OUT, 'README.md'), text);
 }
