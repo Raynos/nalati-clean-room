@@ -50,6 +50,7 @@ import { CornerSound, Hoofbeats, groundOf, warn, type Ground as HoofGround } fro
 import { StorySound, footGround, footSound, swingSound } from './opening-sound.ts';
 import { RideSound, SignSound, VALLEY_BEDS, scoreTheme, signWhere, valleyAir, voiceAnswer } from './valley-sound.ts';
 import { Chat, answerLine, raceDone, type ChatWorld, type RaceDone } from './chat.ts';
+import { layWalks } from './people-days.ts';
 import { Twins, type TwinKind } from '../ui/twins.ts';
 import { stanceFor } from '../game/data/stances.ts';
 import { waymark } from './waymark.ts';
@@ -119,6 +120,8 @@ export class Game {
   private readonly chat = new Chat();
   private lastRace: RaceDone | null = null;
   private chatWorld: ChatWorld | null = null;
+  /** the people's walks laid over open ground (order 5.3): a few each frame until all are */
+  private peopleLaid = false;
   private fireT = 0;
   private readonly fireGain = [0, 0, 0, 0];
   private thicket = 0;
@@ -635,6 +638,13 @@ export class Game {
     engine.scene.add(this.barrow.group);
     if (this.director.goldOpen()) this.barrow.setGoldOpen(true, true);
     this.people = new People(engine, this.logic, this.director);
+    // their days (order 5.3): the ground they stand on, the ways they walk, the storm over them
+    this.people.ground = (x, z) => world.ground(x, z);
+    this.people.open = (x, z) => openAt(this.surface, x, z).why === 'open';
+    this.people.stormAt = (x, z) => {
+      const c = this.weather.cell;
+      return c.active && c.strength > 0.35 && Math.hypot(x - c.x, z - c.z) < c.r + 30;
+    };
     engine.scene.add(this.people.group);
     this.riders = new ValleyRidersView(engine, (x, z) => world.ground(x, z), ui, (x, z) => Math.abs(x) > 248 || Math.abs(z) > 248 || openAt(this.surface, x, z).why === 'open');
     engine.scene.add(this.riders.group);
@@ -1841,7 +1851,8 @@ export class Game {
         rig.cine = this.vistaCam;
       }
     }
-    this.people.update(dt, player.pos.x, player.pos.y, player.pos.z, engine.camera.position);
+    if (!this.peopleLaid && this.people.open) this.peopleLaid = layWalks(this.people.open, 2);
+    this.people.update(dt, player.pos.x, player.pos.y, player.pos.z, engine.camera.position, world.sky.hour);
     this.pin.update(dt, player.pos.x, player.pos.z, engine.camera.position);
     this.riders.update(dt, world.sky.hour, player.pos.x, player.pos.y, player.pos.z, engine.camera.position);
     // the nearest rider says what is true now; nobody talks over a conversation or under the mounds

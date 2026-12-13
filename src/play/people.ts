@@ -15,8 +15,17 @@ import { Human } from '../actors/humanoid.ts';
 import { HumanAnimator, type LoopPose } from '../actors/animator.ts';
 import type { Figure } from '../actors/figure.ts';
 import type { Director } from './director.ts';
+import type { Interactable } from './director-types.ts';
 import type { TagInfo } from '../ui/floaters.ts';
 import { damp, wrapAngle } from '../core/math.ts';
+import { WALK, personAt, walkTo, type OpenFn, type PersonNow, type Way } from './people-days.ts';
+
+/** A person walks to a place their day did not take them (a storm, the story) a little faster than a walk. */
+const HURRY = WALK * 1.6;
+/** Further than this from where they should be (a load, a rest): they are put there. */
+const SNAP = 60;
+/** How far a talk reaches to a person (the director's). */
+const TALK_R = 2.6;
 
 interface Person {
   id: string;
@@ -36,6 +45,18 @@ interface Person {
   /** the body built for them, once read; `asked`: it is being fetched, or could not be */
   body: Figure | null;
   asked: boolean;
+  /** their post (where V1 stood them): where the story finds them */
+  post: { x: number; z: number; yaw: number };
+  /** the director's talk spot for them: moved with them (inside, it is at their door) */
+  it: Interactable | null;
+  /** where their day puts them now (people-days.ts), and the way they are walking to it off their day */
+  now: PersonNow;
+  way: Way | null;
+  wayD: number;
+  /** inside (asleep, under felt): not seen until spoken to at their door */
+  inside: boolean;
+  /** the story waits on them: they keep to their post, awake */
+  wanted: boolean;
 }
 
 /** Whose built body each wears (public/bodies/<name>.glb), by the id in src/game/data/npcs.ts. */
@@ -81,7 +102,10 @@ export class People {
       this.group.add(human.root);
       const habit = HABITS[def.look] ?? 'idle';
       anim.s.loop = habit;
-      this.list.push({ id: def.id, name: def.name, title: def.title, human, anim, x: it.x, y: it.y, z: it.z, home: it.yaw, yaw: it.yaw, mark: '', top: 1.95 * (human.look.height ?? 1), habit, shown: true, body: null, asked: false });
+      this.list.push({
+        id: def.id, name: def.name, title: def.title, human, anim, x: it.x, y: it.y, z: it.z, home: it.yaw, yaw: it.yaw, mark: '', top: 1.95 * (human.look.height ?? 1), habit, shown: true, body: null, asked: false,
+        post: { x: it.x, z: it.z, yaw: it.yaw }, it, now: { x: it.x, z: it.z, yaw: it.yaw, doing: 'work', habit, speed: 0, seen: true }, way: null, wayD: 0, inside: false, wanted: false,
+      });
     }
   }
 
@@ -106,6 +130,99 @@ export class People {
       if (L.questState(id) !== 'available') continue;
       const p = this.list.find((v) => v.id === q.giver);
       if (p && !p.mark) p.mark = '!';
+    }
+    // the story waits on whoever has a mark, and on the giver of a chapter that can be taken up: they keep to
+    // their post, awake, whatever the hour
+    for (const p of this.list) p.wanted = p.mark !== '';
+    for (const id in quests) {
+      const q = quests[id];
+      if (q.kind !== 'main' || !q.giver || L.questState(id) !== 'available') continue;
+      const p = this.list.find((v) => v.id === q.giver);
+      if (p) p.wanted = true;
+    }
+  }
+
+  /** The ground's height (game.ts: the world's); none, the spot's height they were made at. */
+  ground: ((x: number, z: number) => number) | null = null;
+  /** Open ground, for the ways they walk off their day (game.ts: openAt over the surface); none, a straight line. */
+  open: OpenFn | null = null;
+  /** Whether a storm is on a place (game.ts: the storm cell over it). */
+  stormAt: (x: number, z: number) => boolean = () => false;
+
+  /**
+   * Each to where their day puts them (people-days.ts) at this hour: walking the day's own walks as the clock
+   * goes, hurrying along a way of their own to a place the day did not take them (the storm's, the post the story
+   * wants them at), put there at once from further than SNAP. Inside, they are not seen; spoken to at their door,
+   * they come out.
+   */
+  private live(p: Person, dt: number, hour: number, mine: boolean): void {
+    const n = p.now;
+    if (mine) {
+      // spoken to: they stop where they are and stay till the talk is done
+      n.x = p.x;
+      n.z = p.z;
+      n.speed = 0;
+      n.seen = true;
+      p.way = null;
+    } else if (p.wanted || hour < 0) {
+      n.x = p.post.x;
+      n.z = p.post.z;
+      n.yaw = p.post.yaw;
+      n.doing = 'work';
+      n.habit = p.habit;
+      n.speed = 0;
+      n.seen = true;
+    } else personAt(p.id, hour, this.stormAt(p.post.x, p.post.z), n);
+    const gap = Math.hypot(n.x - p.x, n.z - p.z);
+    let walking = 0;
+    if (gap > SNAP || (gap < 2.5 && !p.way)) {
+      // on their day's own walk (or there): where the clock says
+      p.x = n.x;
+      p.z = n.z;
+      p.way = null;
+      walking = n.speed;
+    } else if (gap > 0.05) {
+      // off their day: a way of their own, planned once, to where they should be
+      const end = p.way ? p.way.pts[p.way.pts.length - 1] : null;
+      if (!p.way || !end || Math.hypot(end.x - n.x, end.z - n.z) > 1.5) {
+        p.way = this.open ? walkTo({ x: p.x, z: p.z }, { x: n.x, z: n.z }, this.open) : { pts: [{ x: p.x, z: p.z }, { x: n.x, z: n.z }], len: gap };
+        p.wayD = 0;
+      }
+      p.wayD = Math.min(p.way.len, p.wayD + HURRY * dt);
+      const pts = p.way.pts;
+      let d = p.wayD;
+      for (let i = 1; i < pts.length; i++) {
+        const L = Math.hypot(pts[i].x - pts[i - 1].x, pts[i].z - pts[i - 1].z);
+        if (d <= L || i === pts.length - 1) {
+          const t = L > 0 ? Math.min(1, d / L) : 1;
+          p.x = pts[i - 1].x + (pts[i].x - pts[i - 1].x) * t;
+          p.z = pts[i - 1].z + (pts[i].z - pts[i - 1].z) * t;
+          n.yaw = Math.atan2(pts[i].x - pts[i - 1].x, pts[i].z - pts[i - 1].z);
+          break;
+        }
+        d -= L;
+      }
+      walking = HURRY;
+      if (p.wayD >= p.way.len) {
+        p.x = n.x;
+        p.z = n.z;
+        p.way = null;
+      }
+    } else p.way = null;
+    if (this.ground) p.y = this.ground(p.x, p.z);
+    p.home = n.yaw;
+    p.inside = !n.seen && walking === 0 && Math.hypot(n.x - p.x, n.z - p.z) < 0.05;
+    p.anim.s.speed = walking;
+    p.anim.s.moveYaw = 0;
+    p.human.root.position.set(p.x, p.y, p.z);
+    const it = p.it;
+    if (it) {
+      it.x = p.x;
+      it.z = p.z;
+      it.y = p.y;
+      it.yaw = n.yaw;
+      // inside, they are still to be had at their door: spoken to, they come out (`mine` above)
+      it.radius = TALK_R;
     }
   }
 
@@ -141,7 +258,8 @@ export class People {
     releaseBodyFile(name);
   }
 
-  update(dt: number, px: number, py: number, pz: number, cam: THREE.Vector3): void {
+  /** `hour`: the sky's (people-days.ts: their days); none (-1), each stands at their post as V1 stood them. */
+  update(dt: number, px: number, py: number, pz: number, cam: THREE.Vector3, hour = -1): void {
     this.markT -= dt;
     if (this.markT <= 0) {
       this.markT = 0.7;
@@ -154,8 +272,9 @@ export class People {
     for (const p of this.list) if (p.body || p.asked) held++;
     const most = this.engine.quality.tier === 'phone' ? MOST_HELD_PHONE : MOST_HELD;
     for (const p of this.list) {
+      this.live(p, dt, hour, talking === p.id);
       const dc = Math.hypot(p.x - cam.x, p.z - cam.z);
-      const show = dc < 150;
+      const show = dc < 150 && !p.inside;
       if (show !== p.shown) {
         p.shown = show;
         p.human.root.visible = show;
@@ -179,7 +298,9 @@ export class People {
       const rel = wrapAngle(Math.atan2(dx, dz) - p.yaw);
       const look = d < 7 && Math.abs(py - p.y) < 3 && Math.abs(rel) < 1.5 ? rel : 0;
       s.lookYaw = damp(s.lookYaw, look * 0.8, 5, dt);
-      s.loop = mine ? 'talk' : d < 3.2 && p.habit !== 'sit' ? 'idle' : p.habit;
+      // what their day has them doing (people-days.ts); walking, the walk is the animator's from their speed
+      const habit = s.speed > 0 ? 'idle' : p.now.habit;
+      s.loop = mine ? 'talk' : d < 3.2 && habit !== 'sit' ? 'idle' : habit;
       if (dc < 60) p.anim.update(dt);
       if (p.body && dc < 60) {
         // their eyes go to you when you are near; they speak while the talk is theirs
