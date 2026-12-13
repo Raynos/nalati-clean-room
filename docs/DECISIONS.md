@@ -4182,3 +4182,25 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
   - Not done: the blocks are still rounded pillows. That is the mesh
     (tools/rocks/blender/rocks.py `cliff()`): it wants flat-faced,
     square-jointed slabs with ledges, set close with no gaps.
+- 2026-12-13 · graphics lane · Cliffs, the mesh (5e714d0). The lead on
+  pass 3's paint: "still pillow boulders".
+  - Why they were pillows: a 26 cm swell over metres on every block,
+    three rounds of smoothing, and coarse levels decimated from that
+    with normals gathered over 0.4 to 2.4 m.
+  - Now: the swell is 5 cm and one round of smoothing; joints stand
+    nearly plumb, three or four a wall; a bed keeps the depth of the
+    bed under it 55 times in 100, so a face runs through two or three
+    beds and then steps at a ledge; beds are 1.1 to 3.6 m.
+  - The middle, far and phone levels are built from the slabs
+    (`slab_level`): front, top where the bed above is set back,
+    underside where it overhangs, ends; flat normals; 11 cm bevels at
+    the middle level. The full build is decimated with sharp arrises.
+  - Cost a wall: 148 to 232, 76 to 120 and 24 to 34 triangles (were
+    900, 140, 56 to 90). Phone zone cameras after: worst 180 draws,
+    1158k triangles.
+  - Judged from what jointed granite and bedded limestone do, not from
+    a photo on file: the refs folder has no Tian Shan rock face.
+  - Board: docs/look/zone/cliffs-pass3/board.jpg (redone).
+  - Not done: where walls overlap, slab ends cross at odd angles; no
+    fallen blocks or talus at a ledge; evening and the phone tier were
+    not shot.
