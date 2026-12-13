@@ -3248,3 +3248,68 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
   the light model's own day and evening and light pass 1 is most of the
   way. The shared work is trees, ground cover and moss; look 2's shafts
   in the woods if usage allows. Mockups judge light and mood, not finish.
+
+- 2026-12-13 · 4.5 · Chapter 4: the still moment, the reins dropped,
+  the long lane (fa19f7e).
+  - The still moment is a bonus, never a penalty (src/play/bow.ts). A
+    shot loosed at the gallop with no hoof down, or within 0.06 s of
+    the last one leaving, gets power x1.3, speed x1.2 and knock x1.4.
+    A "Still moment" floater says so. The aim uses the shot's own
+    speed, so on the beat and off it the shot comes down where it was
+    aimed.
+  - Chapter 4 now runs: the butts, the reins, the lane, wolves from
+    the saddle, then Erbol's javelins.
+    - The reins: at a canter or more, put up the bow and let the
+      stick go. He holds his line for 4 s within 0.2 rad. This is
+      his first: from the lesson on, the bow up and the stick let go
+      keep his pace instead of going slack (player.reinsFree).
+    - The lane: seven marks 9 m off the long lane by the cairn,
+      (10,-20) at yaw π/8. Five hits at the gallop are needed, on the
+      beat or off it.
+    - The wolves now count only from the saddle.
+  - Saves made in the chapter before these steps go on by two at load
+    (logic STEPS_ADDED), and keep his first.
+  - On a phone, with a bow or javelin raised, the look thumb slows to
+    0.4 dead on a beast, and the lens keeps 0.7 of a running beast's
+    bearing. It never moves the aim by itself (bow.ts AIM_HOLD).
+  - Proof: tests/still-moment.test.ts. The gait model's own window is
+    tested, and real arrows flown by Encounters at a wolf 29 m off
+    scored 16 on the beat against 12 off it. Shots at four ground
+    marks came down within 0.3 m on and off the beat. The chapter's
+    bot run did the butts, the reins (second try) and the lane (5
+    hits in 15 s).
+  - Not done:
+    - The bot cannot yet shoot wolves from the saddle. It fought them
+      on foot and blocked at mq_bow:4.
+    - The first-person arms, bow and javelins, and the bow's draw
+      ahead and behind in the saddle, are spec'd for the Fable lane
+      (scratchpad notes-for-fable.md). The view is the existing one.
+    - The lane marks use the butts' mesh.
+
+- 2026-12-13 · 4.5a · The pass (fa19f7e).
+  - One system (src/play/pass.ts). A blow from the saddle goes to the
+    side the nearest foe is on. Its force is the weapon's own, plus
+    what the speed adds, times how well the line fits:
+    - the lance: head on;
+    - the sabre and the axe: the flank, from shoulder to quarters;
+    - the bow: any line;
+    - the javelin: ahead.
+    The spear at a gallop is the lance.
+  - A pass that strikes nothing at a canter or more carries him on
+    his line for 1.3 s, turning at a quarter of his rate.
+  - A blow of 0.85 or more throws a rider.
+  - Wolves come for the hocks: 1.9 m behind the rider and 1.3 m out,
+    on the side they are on. They keep 4 m wide while ahead of him,
+    so they never cross his front.
+  - Proof: tests/pass.test.ts rides each weapon's pass at each gait
+    past a post. The force rises with speed, and the lance head on at
+    a gallop (1.25) is the heaviest. The sabre at a canter is 0.72,
+    so its own pass lands heavy. On the real Encounters, a wolf
+    reaches the hocks and is stopped by the sabre and by the bow on
+    each side. tools/clips/hocks.mjs replays it in the game: stopped
+    on his right with one cut, on his left with two (the first cut
+    landed mid-snap).
+  - Not done:
+    - An enemy rider is not yet thrown. Only the player is, and his
+      fall is still the riders' own roll in riders.ts.
+    - A heavy cut does not break a wolf's bite already begun.
