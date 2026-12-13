@@ -55,9 +55,9 @@ export class HorseSense {
     this.mind = new HorseMind(ground, GAITS, seed);
   }
 
-  /** A sound he may hear this frame (a lightning strike: `startle` when it is close). */
-  sound(x: number, z: number, range: number, startle: boolean): void {
-    this.sounds.push({ kind: 'sound', x, z, range, startle });
+  /** A sound he may hear this frame (a lightning strike: `startle` when it is close, and `thunder`). */
+  sound(x: number, z: number, range: number, startle: boolean, thunder = false): void {
+    this.sounds.push({ kind: 'sound', x, z, range, startle, thunder });
   }
 
   /** The whistle: loose, he comes. */

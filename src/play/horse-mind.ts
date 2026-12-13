@@ -18,7 +18,8 @@ import { PATH, searchPath, walkClear, type HorsePath, type PathGround } from './
 
 /** Something he may notice: what it is, where. A sound is noticed once, the frame it is made. */
 export interface Thing {
-  kind: 'wolf' | 'rider' | 'herd' | 'sound';
+  /** 'dead': a rider of the Host going by (chapter 10's first: he stands for them once he has learned to) */
+  kind: 'wolf' | 'rider' | 'herd' | 'sound' | 'dead';
   x: number;
   z: number;
   /** hidden in the grass (a wolf lying up): heard nearer than seen */
@@ -26,6 +27,23 @@ export interface Thing {
   /** a sound: how far off it is heard, m; and whether it startles (thunder close, a shout, a shot) */
   range?: number;
   startle?: boolean;
+  /** a sound that is thunder (chapter 12's first: he no longer shies at it once learned) */
+  thunder?: boolean;
+}
+
+/**
+ * His firsts that change his mind (order 5.10a; play/firsts.ts, V2-PLAN 3 "What he learns"), set by the game from the
+ * save each frame. Until each is learned:
+ *  - dead (chapter 10): the Host's riders frighten him within MIND.deadAt, and he shies from them;
+ *  - thunder (chapter 12): thunder close startles him, and he shies;
+ *  - herd (chapter 14): whistled while the wild herd is within MIND.herdPull of him, he answers the herd first, and
+ *    goes toward it at a trot for MIND.herdHold s before he turns and comes.
+ * Once learned, he stands for the dead and for the thunder (his ears still go to them), and comes straight to you.
+ */
+export interface Learned {
+  dead: boolean;
+  thunder: boolean;
+  herd: boolean;
 }
 
 /**
@@ -33,7 +51,7 @@ export interface Thing {
  * the herd on the wind"). A wolf lying up in the grass is shown to the rider at 15 m (the corner's showAt); he hears
  * it at twice that.
  */
-export const NOTICE = { wolf: 50, wolfHidden: 30, rider: 80, herd: 120, sound: 40 };
+export const NOTICE = { wolf: 50, wolfHidden: 30, rider: 80, herd: 120, sound: 40, dead: 80 };
 
 /** The mind's numbers. */
 export const MIND = {
@@ -41,6 +59,11 @@ export const MIND = {
   earsFirst: 0.45,
   /** a wolf this near frightens him; a startling sound frightens him within its own range */
   shyAt: 16,
+  /** the Host's riders this near frighten him, until chapter 10's first, m */
+  deadAt: 30,
+  /** until chapter 14's first: whistled with the wild herd this near him, m, he goes to it this long first, s */
+  herdPull: 60,
+  herdHold: 4,
   /** the shy itself, s, and the most he swings away in it, rad */
   shySecs: 0.7,
   shyTurn: 0.55,
@@ -136,6 +159,11 @@ export class HorseMind {
   attend: { x: number; y: number; z: number } | null = null;
   heedT = 0;
   heedKind: Thing['kind'] | null = null;
+  /** his firsts that change his mind (order 5.10a): the game sets them from the save */
+  learned: Learned = { dead: false, thunder: false, herd: false };
+  /** called while green to the herd: how long yet he goes to it first, s, and where it was */
+  private herdLeft = 0;
+  private herdAt = { x: 0, z: 0 };
   /** his small bones, standing (the body's `idle`) */
   readonly idle: Required<HorseIdle> = { rest: 0, shift: 0, swish: 0, drink: 0, pat: 0, shy: 0 };
   /** in the saddle, a shy's swing this frame, rad/s (positive turns him to his left), and the pace he checks to */
@@ -194,6 +222,14 @@ export class HorseMind {
     if (this.act !== 'come' && d > 40) this.neigh = true;
     // (a way from an earlier call is no way now)
     if (this.act !== 'come') this.path = [];
+    // the wild herd near him, and he not yet hers over it (chapter 14's first): he answers the herd first
+    const herd = this.learned.herd || this.act === 'come' ? undefined : i.things.find((t) => t.kind === 'herd' && Math.hypot(t.x - i.x, t.z - i.z) < MIND.herdPull);
+    this.herdLeft = herd ? MIND.herdHold : 0;
+    if (herd) {
+      this.herdAt.x = herd.x;
+      this.herdAt.z = herd.z;
+      this.neigh = true;
+    }
     this.go('come', 240);
     this.callX = NaN;
     this.stuckLeft = Infinity;
@@ -232,7 +268,8 @@ export class HorseMind {
     // ---- what he notices
     const fright = this.notice(i);
     // ---- a fright close, his ears on it first: he shies away from it
-    if (fright && this.shyCd <= 0 && this.heedT >= MIND.earsFirst && this.act !== 'shy') {
+    // (a sound is heard the frame it is made: a crack close startles him at once, with no time for his ears first)
+    if (fright && this.shyCd <= 0 && (this.heedT >= MIND.earsFirst || fright.kind === 'sound') && this.act !== 'shy') {
       this.shyFrom.x = fright.x;
       this.shyFrom.z = fright.z;
       // away: the side of him it is not on
@@ -254,16 +291,17 @@ export class HorseMind {
       const d = Math.hypot(t.x - i.x, t.z - i.z);
       const reach = t.kind === 'wolf' ? (t.hidden ? NOTICE.wolfHidden : NOTICE.wolf) : t.kind === 'sound' ? (t.range ?? NOTICE.sound) : NOTICE[t.kind];
       if (d > reach) continue;
-      const threat = t.kind === 'wolf' || (t.kind === 'sound' && !!t.startle);
+      const threat = this.frightens(t);
       const key = threat ? '' : this.keyOf(t);
       if (!threat && (this.bored.get(key) ?? 0) > this.time) continue;
       // a threat first, the nearest of a kind
-      const score = (threat ? 1000 : t.kind === 'sound' ? 500 : t.kind === 'rider' ? 200 : 100) - d;
+      const score = (threat ? 1000 : t.kind === 'sound' ? 500 : t.kind === 'rider' || t.kind === 'dead' ? 200 : 100) - d;
       if (score > bestScore) {
         bestScore = score;
         best = t;
       }
-      if (threat && (t.kind === 'sound' || d < MIND.shyAt) && (!fright || d < Math.hypot(fright.x - i.x, fright.z - i.z))) fright = t;
+      const near = t.kind === 'sound' || d < (t.kind === 'dead' ? MIND.deadAt : MIND.shyAt);
+      if (threat && near && (!fright || d < Math.hypot(fright.x - i.x, fright.z - i.z))) fright = t;
     }
     if (best) {
       const key = this.keyOf(best);
@@ -273,8 +311,8 @@ export class HorseMind {
         this.heedT = best.kind === 'sound' && this.attend ? this.heedT : 0;
       }
       this.heedT += i.dt;
-      this.attend = { x: best.x, y: 0.6, z: best.z };
-      const threat = best.kind === 'wolf' || (best.kind === 'sound' && !!best.startle);
+      this.attend = { x: best.x, y: best.kind === 'dead' ? 1.6 : 0.6, z: best.z };
+      const threat = this.frightens(best);
       if (!threat && this.heedT > MIND.heedFor) this.bored.set(key, this.time + MIND.bored);
     } else {
       this.attend = null;
@@ -283,6 +321,15 @@ export class HorseMind {
       this.heedT = 0;
     }
     return fright;
+  }
+
+  /** Whether a thing frightens him: a wolf; a startling sound, but thunder only until chapter 12's first; the Host's
+   * riders until chapter 10's (order 5.10a). */
+  frightens(t: Thing): boolean {
+    if (t.kind === 'wolf') return true;
+    if (t.kind === 'sound') return !!t.startle && !(t.thunder && this.learned.thunder);
+    if (t.kind === 'dead') return !this.learned.dead;
+    return false;
   }
 
   /** A thing's place, in 10 m squares, by kind: the same rider moving a little is the same rider. */
@@ -311,9 +358,18 @@ export class HorseMind {
     this.tz = i.z;
     this.pace = 0;
     this.arrive = 1.2;
-    const threat = this.heedKind === 'wolf' || this.heedT > 0 && this.heedKind === 'sound';
+    const threat = this.heedKind === 'wolf' || this.heedT > 0 && this.heedKind === 'sound' || this.heedKind === 'dead' && !this.learned.dead;
     switch (this.act) {
       case 'come': {
+        // green to the herd (until chapter 14's first): he answers it first, and goes toward it before he turns
+        if (this.herdLeft > 0) {
+          this.herdLeft -= i.dt;
+          this.tx = this.herdAt.x;
+          this.tz = this.herdAt.z;
+          this.pace = P.trot;
+          this.arrive = 4;
+          break;
+        }
         // held up (by a trunk or a rock the way was pulled tight past): a fresh way from where he stands
         if (!Number.isNaN(this.callX) && this.path.length && !this.seeking) {
           const left = this.pathLeft(i);

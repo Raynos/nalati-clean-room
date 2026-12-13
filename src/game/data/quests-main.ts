@@ -271,6 +271,8 @@ export const MAIN_QUESTS: QuestDef[] = [
       {
         text: 'Fight the ghost host from the saddle', objectives: [{ type: 'kill', archetype: 'ghostRider', mounted: true, count: 5, text: 'Ghost riders unhorsed' }],
         marker: 'riders_ridge',
+        // his first (order 5.10a; play/firsts.ts): through the Host he learns to stand when the dead ride past
+        setOnDone: ['first:dead'],
       },
       {
         text: 'Bring down Kara Bek, the Host\'s standard-bearer', objectives: [{ type: 'kill', enemy: 'ghost_bek', count: 1 }], marker: 'ridge_bek',
@@ -310,7 +312,8 @@ export const MAIN_QUESTS: QuestDef[] = [
       {
         text: 'Bring down the Storm Walker: only from the saddle',
         objectives: [{ type: 'kill', enemy: 'storm_walker', mounted: true, count: 1, text: 'Storm Walker brought down' }], marker: 'q_storm_walker',
-        setOnDone: ['storm:broken'],
+        // his first (order 5.10a; play/firsts.ts): under the Storm Walker he learns not to shy at thunder
+        setOnDone: ['storm:broken', 'first:thunder'],
         outro: [{ who: 'player', text: 'The giant comes apart into rain. In the wet grass something blue still beats, like a heart.' }],
       },
       {

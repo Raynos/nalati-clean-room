@@ -24,6 +24,12 @@ export const FIRSTS: readonly First[] = [
   { id: 'reins', quest: 'mq_bow', step: 2, words: 'He holds his line with the reins dropped.' },
   { id: 'water', quest: 'mq_courier', step: 1, words: 'He takes water now, and the steep path.' },
   { id: 'night', quest: 'ch7_mares', step: 1, words: 'He runs in the dark now. He went after the mares at a gallop with no moon.' },
+  // order 5.10a: the three that change his mind (horse-mind.ts Learned)
+  { id: 'dead', quest: 'mq_riders', step: 2, words: 'He stands when the dead ride past. He stood on the ridge while the Host went by.' },
+  { id: 'thunder', quest: 'mq_storm', step: 2, words: 'He no longer shies at thunder. He carried you in under the storm.' },
+  // chapter 14, The Empty Meadow, is not built yet: the order that builds it gives it this quest id, and sets
+  // first:herd at the step where the herd is turned from the mound
+  { id: 'herd', quest: 'ch14_meadow', step: 2, words: 'He chose you over the herd. It ran for the mound, and he stayed.' },
 ];
 
 /** Whether he has learned a first: its flag, or (a save from before the flag) his chapter past that step. */

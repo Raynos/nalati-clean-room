@@ -585,7 +585,7 @@ export class Game {
       onBolt: (x, z) => {
         const d = Math.hypot(x - this.player.pos.x, z - this.player.pos.z);
         // he hears it, and close it startles him (until chapter 12's first)
-        this.horseSense.sound(x, z, 400, Math.hypot(x - this.steed.x, z - this.steed.z) < 60);
+        this.horseSense.sound(x, z, 400, Math.hypot(x - this.steed.x, z - this.steed.z) < 60, true);
         audio.play(d < 45 ? 'lightning_crack' : 'thunder_far', { x, y: ground(x, z), z, vol: 1 });
         if (d < 120) audio.play('thunder_near', { vol: clamp(1.1 - d / 120, 0.2, 1) });
         this.rig.shake(clamp(0.9 - d / 70, 0, 0.9));
@@ -1320,8 +1320,10 @@ export class Game {
     const T = this.horseSense.things;
     T.length = 0;
     for (const a of this.combat.enc.actors) {
-      if (!a.alive || a.room || a.def.archetype !== 'wolf') continue;
-      T.push({ kind: 'wolf', x: a.x, z: a.z, hidden: a.hidden });
+      if (!a.alive || a.room) continue;
+      if (a.def.archetype === 'wolf') T.push({ kind: 'wolf', x: a.x, z: a.z, hidden: a.hidden });
+      // the Host's riders (order 5.10a): he shies from them until chapter 10's first, and then stands for them
+      else if (a.def.archetype === 'ghostRider') T.push({ kind: 'dead', x: a.x, z: a.z });
     }
     const job = this.job?.job;
     if (job && job.wolfState !== 'gone') T.push({ kind: 'wolf', x: job.wolf.x, z: job.wolf.z, hidden: job.wolfState === 'lie' });
@@ -1825,6 +1827,11 @@ export class Game {
     }
     // green at water and the steep path until chapter 5's first (order 6.2, firsts.ts)
     player.green = learned(this.logic, 'water') ? null : GREEN;
+    // his firsts that change his mind (order 5.10a): the dead (chapter 10), thunder (12), you over the herd (14)
+    const ml = this.horseSense.mind.learned;
+    ml.dead = learned(this.logic, 'dead');
+    ml.thunder = learned(this.logic, 'thunder');
+    ml.herd = learned(this.logic, 'herd');
     // shy of the dark until chapter 7's first: on the chase after the mares he learns to run at night (order 6.5)
     player.nightShy = phase === 'night' && !learned(this.logic, 'night');
     player.update(dt, input, rig);
