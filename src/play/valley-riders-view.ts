@@ -13,6 +13,7 @@ import { Gait } from '../actors/gait.ts';
 import { horseRig } from '../actors/horse-body.ts';
 import { HorseHerd } from '../actors/horse-herd.ts';
 import { Human, type HumanLook } from '../actors/humanoid.ts';
+import { FarRiders } from './far-riders.ts';
 import { HumanAnimator } from '../actors/animator.ts';
 import { newAnim, type QuadAnim } from '../actors/quadruped.ts';
 import type { Figure } from '../actors/figure.ts';
@@ -24,6 +25,12 @@ import { CALL_LINE, type OpenAt, type RiderNow, ValleyRiders } from './valley-ri
 const BUILT = { fetch: 62, keep: 40, letGo: 95 };
 /** Beyond this he is not drawn; beyond the second his figure is not moved. */
 const DRAWN = 320, POSED = 160;
+/**
+ * Past `far` m a rider is his far figure, in the saddle or on his feet (far-riders.ts: all ten one draw of some two
+ * thousand triangles), not his V1 figure (15.6k triangles and two draws each) or his built one; and on the phone his
+ * horse's near level is drawn inside `near` m. The phone's budget for all ten is 50k triangles and ten draws.
+ */
+const FAR = { desktop: { far: 160, near: 25 }, phone: { far: 40, near: 12 } };
 /** The clip each gesture is made with, by him and by the player, and how long it takes. */
 export const GESTURE_CLIP: Record<GestureKind, [clip: string, seconds: number]> = {
   greet: ['wave', 1.4], thanks: ['thank', 1.5], point: ['point', 1.5], whip: ['whip', 1.6],
@@ -89,6 +96,7 @@ export class ValleyRidersView {
   private pickEl: HTMLDivElement;
   private pickT = -1;
   private cam = new THREE.Vector3();
+  private far: FarRiders;
   /** a rider's answer said aloud: his name and his line (the HUD's chat, order 4.7) */
   onSay: ((who: string, text: string) => void) | null = null;
 
@@ -99,6 +107,8 @@ export class ValleyRidersView {
     this.horses = new HorseHerd(RIDERS.length, engine, { tack: true });
     this.horses.count = 0;
     this.group.add(this.horses.mesh);
+    this.far = new FarRiders(RIDERS.map((r) => ({ skin: 0xc68a5e, trousers: 0x3a2e28, boots: 0x3a2418, ...r.look })));
+    this.group.add(this.far.mesh);
     RIDERS.forEach((r, i) => {
       const look: HumanLook = { skin: 0xc68a5e, hair: 0x1a1210, trousers: 0x3a2e28, boots: 0x3a2418, ...r.look };
       const human = new Human(look, engine);
@@ -197,9 +207,14 @@ export class ValleyRidersView {
     for (let i = 0; i < S.now.length; i++) {
       const n = S.now[i], b = this.bodies[i];
       const dc = Math.hypot(n.hx - cam.x, n.hz - cam.z);
+      const F = FAR[this.engine.quality.tier];
       const drawn = n.present && dc < DRAWN && !this.hidden.has(n.def.id);
-      b.human.root.visible = drawn;
-      if (b.figure) b.figure.root.visible = drawn;
+      this.horses.near = F.near;
+      // far off, in the saddle or on his feet (not between): his far figure, placed below
+      const farOff = drawn && (b.ride >= 1 || b.ride <= 0) && Math.hypot(n.x - cam.x, n.z - cam.z) > F.far;
+      b.human.root.visible = drawn && !farOff;
+      if (b.figure) b.figure.root.visible = drawn && !farOff;
+      if (!farOff) this.far.hide(i);
       // his built body: near, always (fetched one at a time, from a little farther than it must be on)
       if (drawn && !b.asked && !this.fetching && dc < BUILT.fetch) void this.dress(i);
       else if (b.figure && (!drawn || dc > BUILT.letGo)) this.undress(i);
@@ -254,12 +269,14 @@ export class ValleyRidersView {
       b.yaw += wrapAngle(faceTo - b.yaw) * Math.min(1, dt * (n.speed > 0.2 ? 10 : 4));
       _qg.setFromAxisAngle(_up, b.yaw);
       this.horses.seat(k, _seat, _q);
+      if (farOff && b.ride >= 1) this.far.place(i, _seat, _q);
       if (b.ride >= 1) {
         h.root.position.copy(_seat);
         h.root.quaternion.copy(_q);
       } else if (b.ride <= 0) {
         h.root.position.set(n.x, gy, n.z);
         h.root.quaternion.copy(_qg);
+        if (farOff) this.far.place(i, h.root.position, _qg, true);
       } else {
         h.root.position.set(n.x, gy, n.z).lerp(_seat, b.ride);
         h.root.quaternion.copy(_qg).slerp(_q, b.ride);
@@ -291,8 +308,8 @@ export class ValleyRidersView {
       const rel = wrapAngle(toPlayer - (b.ride > 0.5 ? n.hyaw : b.yaw));
       s.lookYaw = damp(s.lookYaw, (ans || dp < 8) && Math.abs(rel) < 1.6 ? clamp(rel, -1.1, 1.1) * 0.8 : 0, 5, dt);
       const dcr = Math.hypot(n.x - cam.x, n.z - cam.z);
-      if (dcr < POSED) b.anim.update(dt);
-      if (b.figure && dcr < POSED) b.figure.pose({ dt, talk: ans && ans.t < 1.6 ? 1 : 0, mood: ans ? 'warm' : 'calm' });
+      if (dcr < POSED && !farOff) b.anim.update(dt);
+      if (b.figure && dcr < POSED && !farOff) b.figure.pose({ dt, talk: ans && ans.t < 1.6 ? 1 : 0, mood: ans ? 'warm' : 'calm' });
 
       // ---- his name, and his answer under it
       if (dcr < 42) {
@@ -309,6 +326,7 @@ export class ValleyRidersView {
         else this.tagPool.push(t);
       }
     }
+    this.far.flush();
     this.horses.count = slots;
     if (slots) this.horses.commit();
   }
