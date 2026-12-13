@@ -30,7 +30,7 @@ export const G = {
   uNoiseTex: { value: null as THREE.Texture | null },
   /** The brush's dabs (src/gfx/hand.ts makeDabTexture). */
   uDabTex: { value: null as THREE.Texture | null },
-  /** The river's stones (src/gfx/hand.ts makeStoneTexture). */
+  /** The river's stones (src/world/ground-paint.ts makeStoneTexture). */
   uStoneTex: { value: null as THREE.Texture | null },
   /** The standing trees' shadows on the ground past the shadow map's reach (flora.ts): r is 1 in shade. */
   uTreeShadeTex: { value: null as THREE.Texture | null },

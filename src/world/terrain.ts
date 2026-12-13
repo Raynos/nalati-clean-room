@@ -3,7 +3,9 @@
 
 import * as THREE from 'three';
 import { G, GLSL_COMMON, GLSL_GROUND, GLSL_LIGHT, GLSL_SHADOW, globalUniforms } from '../gfx/globals.ts';
-import { HAND, HAND_TERRAIN_VERT, handBackFrag, handGrass, handTerrainFrag } from '../gfx/hand.ts';
+import { HAND, handGrass } from '../gfx/hand.ts';
+import { HAND_TERRAIN_VERT, handTerrainFrag } from './ground-paint.ts';
+import { handBackFrag } from './ranges.ts';
 import { CELL, GRID_MIN, GRID_N, type Zone, baseHeight, farForest, farGully, newSurface } from './layout.ts';
 
 export const MASK_N = 416;

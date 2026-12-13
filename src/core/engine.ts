@@ -11,7 +11,8 @@
 import * as THREE from 'three';
 import { G, makeDepthMaterial } from '../gfx/globals.ts';
 import { makeCloudTexture, makeNoiseTexture } from '../gfx/textures.ts';
-import { HAND, makeDabTexture, makeStoneTexture } from '../gfx/hand.ts';
+import { HAND, makeDabTexture } from '../gfx/hand.ts';
+import { makeStoneTexture } from '../world/ground-paint.ts';
 import { clamp, damp } from './math.ts';
 
 export interface Quality {
