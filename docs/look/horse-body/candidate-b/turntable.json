@@ -1,0 +1,136 @@
+{
+ "body": "horse-body",
+ "variant": "b",
+ "label": "candidate B of the horse's body (order 2.7), in V1's bay, a rider seated",
+ "build": "head",
+ "rev": "bc6037f",
+ "gait": "walk",
+ "dists": [
+  2,
+  20
+ ],
+ "secs": 8,
+ "fps": 30,
+ "view": [
+  874,
+  402,
+  2
+ ],
+ "fov": 50,
+ "eye": 1.6,
+ "hour": 10.5,
+ "weather": "clear",
+ "spot": {
+  "x": 185,
+  "z": -180,
+  "y": 52.03207206726074,
+  "bearing": 0.5235987755982988,
+  "sunScore": 0.999,
+  "clearBearings": 72,
+  "half": 10.45
+ },
+ "sun": [
+  0.39794197700913303,
+  0.6649870797842746,
+  0.6320082014135936
+ ],
+ "made": [
+  {
+   "name": "turn-2m",
+   "kind": "turn",
+   "d": 2,
+   "gait": "stand",
+   "frames": 240,
+   "secs": 8,
+   "fps": 30,
+   "mp4": "turn-2m.mp4",
+   "jpg": "turn-2m.jpg",
+   "bytes": 3239364,
+   "crf": 22,
+   "width": 1748,
+   "lens": [
+    186,
+    53.61,
+    -178.27
+   ]
+  },
+  {
+   "name": "pass-walk-2m",
+   "kind": "walk",
+   "d": 2,
+   "gait": "walk",
+   "frames": 240,
+   "secs": 8,
+   "fps": 30,
+   "mp4": "pass-walk-2m.mp4",
+   "jpg": "pass-walk-2m.jpg",
+   "bytes": 3957188,
+   "crf": 25,
+   "width": 1748,
+   "lens": [
+    186,
+    53.61,
+    -178.27
+   ],
+   "path": [
+    [
+     175.95,
+     -174.78
+    ],
+    [
+     191.58,
+     -183.8
+    ]
+   ]
+  },
+  {
+   "name": "turn-20m",
+   "kind": "turn",
+   "d": 20,
+   "gait": "stand",
+   "frames": 240,
+   "secs": 8,
+   "fps": 30,
+   "mp4": "turn-20m.mp4",
+   "jpg": "turn-20m.jpg",
+   "bytes": 2476786,
+   "crf": 22,
+   "width": 1748,
+   "lens": [
+    195,
+    53.58,
+    -162.68
+   ]
+  },
+  {
+   "name": "pass-walk-20m",
+   "kind": "walk",
+   "d": 20,
+   "gait": "walk",
+   "frames": 240,
+   "secs": 8,
+   "fps": 30,
+   "mp4": "pass-walk-20m.mp4",
+   "jpg": "pass-walk-20m.jpg",
+   "bytes": 2539435,
+   "crf": 25,
+   "width": 1748,
+   "lens": [
+    195,
+    53.58,
+    -162.68
+   ],
+   "path": [
+    [
+     175.95,
+     -174.78
+    ],
+    [
+     191.58,
+     -183.8
+    ]
+   ]
+  }
+ ],
+ "date": "2026-12-13"
+}

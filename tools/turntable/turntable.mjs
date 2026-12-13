@@ -114,7 +114,7 @@ function readme(m) {
   L.push(`# ${m.body}${m.variant ? ' ' + m.variant : ''} on the turntable`, '');
   L.push(`${m.label}, judged moving at ${m.dists.join(' m, ')} m (V2-BUILD 7.2).`);
   L.push(`Shot by \`node tools/turntable/turntable.mjs --body ${m.body}${m.variant ? ' --variant ' + m.variant : ''} --build ${m.build}\` on ${m.date},`);
-  L.push(`on the ${m.build === 'control' ? 'control (untouched V1, `.control/dist`)' : m.build === 'head' ? 'our build (this checkout)' : 'build at ' + m.build}, REV ${m.rev}.`, '');
+  L.push(`on ${m.build === 'control' ? 'the control (untouched V1, `.control/dist`)' : m.build === 'head' ? 'our build (this checkout)' : 'the build at ' + m.build}, REV ${m.rev}.`, '');
   L.push('How: the game\'s own ground and light (10:30, clear sky, no enemies),');
   L.push(`flat open ground at (${m.spot.x.toFixed(0)}, ${m.spot.z.toFixed(0)}); the lens on bearing ${deg(m.spot.bearing)} degrees`);
   L.push('from him (chosen of the bearings that see his hooves and back at every');
