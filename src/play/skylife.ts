@@ -114,6 +114,9 @@ function chestY(def: EnemyDef, mounted: boolean): number {
   return (isBeast(def.archetype) ? 0.55 : 1.2) * def.scale;
 }
 
+/** The share of the wind's speed that carries the eagle aloft (her own steering makes up the rest). */
+const EAGLE_DRIFT = 0.5;
+
 /**
  * Aqqanat, the golden eagle. Plain-data flight state for the renderer:
  * x, y, z (body centre), yaw (heading), pitch (radians, + nose up), bank
@@ -190,6 +193,7 @@ export class Eagle {
   private landing = false;
   /** Launch heading. */
   private lh = 0;
+  private readonly wv = { x: 0, z: 0 };
 
   constructor(logic: Logic, bus: Bus, host: EagleHost, marks: readonly WorldMark[] = WAKING_STONES) {
     this.logic = logic;
@@ -424,6 +428,12 @@ export class Eagle {
     this.vy += clamp(vyWant - this.vy, -10 * dt, 10 * dt);
     this.x += Math.sin(this.yaw) * this.hs * dt;
     this.z += Math.cos(this.yaw) * this.hs * dt;
+    // she rides the wind: a soaring bird is carried downwind, and her circle slides with it until she works back
+    if (this.host.windAt) {
+      const w = this.host.windAt(this.x, this.z, this.wv);
+      this.x += w.x * EAGLE_DRIFT * dt;
+      this.z += w.z * EAGLE_DRIFT * dt;
+    }
     this.y += this.vy * dt;
     this.floor(clear);
     let f = 0;
