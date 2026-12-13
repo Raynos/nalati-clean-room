@@ -1,7 +1,8 @@
 // The people and the animals of order 2.9 (docs/V2-BUILD.md 7.2): each file in
 // public/bodies/ is a body the game can draw. This test reads each one as the
 // game does and fails when:
-//   - it is over 7.2's nearest count, 14,000 triangles, a vertex has no
+//   - it is over 7.2's nearest count, 14,000 triangles (the player's rider,
+//     who is always near the lens, may have 28,000), a vertex has no
 //     weight, or a bone its mover needs is missing;
 //   - a person's first eighteen bones are not V1's, in V1's order and at V1's
 //     places (the game's animator moves the body by them);
@@ -35,6 +36,8 @@ import { horseFromDisk } from './horse-fixture.ts';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const MOST = 14000;
+/** the player's rider is always near the lens: the lead's budget for him alone (2026-12-13) */
+const MOST_OF: Record<string, number> = { rider: 28000 };
 
 function read(name: string): BodyFile {
   const path = join(root, 'public/bodies', name + '.glb');
@@ -43,7 +46,7 @@ function read(name: string): BodyFile {
   const file = parseBody(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer);
   const glb = file.glb;
   const triangles = glb.index.length / 3;
-  assert.ok(triangles <= MOST, `${name}: ${triangles} triangles is within 7.2's nearest count`);
+  assert.ok(triangles <= (MOST_OF[name] ?? MOST), `${name}: ${triangles} triangles is within 7.2's nearest count`);
   for (let v = 0; v < glb.weights.length / 4; v++) {
     const sum = glb.weights[v * 4] + glb.weights[v * 4 + 1] + glb.weights[v * 4 + 2] + glb.weights[v * 4 + 3];
     assert.ok(Math.abs(sum - 1) < 1e-3, `${name}: vertex ${v} has its weights`);

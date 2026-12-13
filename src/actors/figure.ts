@@ -170,6 +170,11 @@ export class Figure extends SkinBody {
   private iCorner: [number, number];
   private iEye: [number, number];
   private lidShut: number;
+  private lidLow: number;
+  private jawOpen: number;
+  private fingers: { fing1: number; second: number; third: number; thumb2: number; thumb3: number } | null = null;
+  private iChain: { second: number[]; third: number[]; thumb2: number; thumb3: number }[] = [];
+  private socketed: THREE.ShaderMaterial[] = [];
   /** the face's mood as it is now, eased toward the one asked */
   private face = [0, 0, 0, 0, 0];
   private said = 0;
@@ -192,8 +197,29 @@ export class Figure extends SkinBody {
     this.iLidLow = this.at('lidLow');
     this.iBrow = [this.at('browL'), this.at('browR')];
     this.iCorner = [this.at('cornerL'), this.at('cornerR')];
-    const faceOf = file.extras.face as { lidShut?: number } | undefined;
+    const faceOf = file.extras.face as { lidShut?: number; lidLow?: number; jawOpen?: number; eye?: number[]; open?: number[] } | undefined;
     this.lidShut = faceOf?.lidShut ?? 0.62;
+    this.lidLow = faceOf?.lidLow ?? this.lidShut * 2;
+    this.jawOpen = faceOf?.jawOpen ?? 0.135;
+    // a hand whose fingers have joints of their own (the rider built in Blender): what fing1 and fing2 are
+    // given is shared out to them
+    const fg = file.extras.fingers as Figure['fingers'] | undefined;
+    if (fg && this.has('idx2L')) {
+      this.fingers = fg;
+      this.iChain = ['L', 'R'].map((sd) => ({
+        second: ['idx', 'mid', 'rng', 'pnk'].map((n) => this.at(n + '2' + sd)),
+        third: ['idx', 'mid', 'rng', 'pnk'].map((n) => this.at(n + '3' + sd)),
+        thumb2: this.at('thumb2' + sd),
+        thumb3: this.at('thumb3' + sd),
+      }));
+    }
+    // the eye in its socket, for the materials that draw it (figure-material.ts)
+    for (const m of this.materials) {
+      if (!m.uniforms.uHeadInv) continue;
+      this.socketed.push(m);
+      if (faceOf?.eye) (m.uniforms.uEye.value as THREE.Vector4).fromArray(faceOf.eye);
+      if (faceOf?.open) (m.uniforms.uEyeOpen.value as THREE.Vector4).fromArray(faceOf.open);
+    }
     this.iEye = [this.at('eyeL'), this.at('eyeR')];
     this.iFing = [[this.at('fing1L'), this.at('fing2L'), this.at('thumbL')], [this.at('fing1R'), this.at('fing2R'), this.at('thumbR')]];
     this.iSkirt = [this.at('skirtL'), this.at('skirtR')];
@@ -369,9 +395,17 @@ export class Figure extends SkinBody {
     for (let side = 0; side < 2; side++) {
       const sg = side === 0 ? 1 : -1, c = side === 0 ? holdL : gripR;
       const [f1, f2, th] = this.iFing[side];
-      B[f1].rotation.set(0, 0, -sg * (0.15 + c * 1.25));
+      const fg = this.fingers;
+      B[f1].rotation.set(0, 0, -sg * (0.15 + c * 1.25) * (fg ? fg.fing1 : 1));
       B[f2].rotation.set(0, 0, -sg * (0.2 + c * 1.35));
       B[th].rotation.set(c * 0.25, -sg * c * 0.5, -sg * c * 0.45);
+      if (fg) {
+        const ch = this.iChain[side], z2 = B[f2].rotation.z;
+        for (const i of ch.second) B[i].rotation.z = z2 * fg.second;
+        for (const i of ch.third) B[i].rotation.z = z2 * fg.third;
+        B[ch.thumb2].rotation.z = -sg * c * fg.thumb2;
+        B[ch.thumb3].rotation.z = -sg * c * fg.thumb3;
+      }
     }
 
     // ---- skirts on the thighs; in the saddle they lie further out, over the horse
@@ -437,7 +471,7 @@ export class Figure extends SkinBody {
     // eye as it looks up or down, and a smile or a hard look narrows them from below
     const sh = clamp(Math.max(shut, o.shut ?? 0), 0, 1);
     B[this.iLid].rotation.x = sh * this.lidShut * 0.9 + ex * 0.55 + squint * 0.03;
-    B[this.iLidLow].rotation.x = -(sh * 0.1 + squint * 0.11) * this.lidShut * 2 + ex * 0.3;
+    B[this.iLidLow].rotation.x = -(sh * 0.1 + squint * 0.11) * this.lidLow + ex * 0.3;
     for (let k = 0; k < 2; k++) {
       const sd = k === 0 ? 1 : -1;
       const ib = this.iBrow[k], ic = this.iCorner[k];
@@ -450,9 +484,15 @@ export class Figure extends SkinBody {
         rc.z - rh.z - cornerOut * 0.6 + Math.max(0, round) * 0.001,
       );
     }
-    B[this.iJaw].rotation.x = open * 0.135 + talk * 0.008;
+    B[this.iJaw].rotation.x = open * this.jawOpen + talk * 0.008;
 
     this.root.updateMatrixWorld(true);
+    if (this.socketed.length) {
+      // the world into the head's own space at rest
+      const rh = this.rest[BONE.head];
+      _m.copy(B[BONE.head].matrixWorld).invert();
+      for (const m of this.socketed) (m.uniforms.uHeadInv.value as THREE.Matrix4).makeTranslation(rh.x, rh.y, rh.z).multiply(_m);
+    }
   }
 
   /** The middle of a fist, in the world: 0 his left, 1 his right. A rein he holds ends here. */
@@ -467,6 +507,7 @@ export class Figure extends SkinBody {
   }
 }
 const _eul = new THREE.Euler();
+const _m = new THREE.Matrix4();
 
 /** A person of order 2.9 by name: public/bodies/<name>.glb. */
 export async function loadFigure(name: 'rider' | 'marat' | 'far-rider', engine: Engine | null, coat?: BodyCoat, seed = 0): Promise<Figure> {

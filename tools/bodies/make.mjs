@@ -6,12 +6,20 @@
 //
 //   node tools/bodies/make.mjs            all of them
 //   node tools/bodies/make.mjs sheep wolf only these
+//
+// The rider is no longer made here: public/bodies/rider.glb and its maps in
+// public/bodies/rider/ are built in Blender by script in the rider's room and
+// put here by its tools/port.mjs (docs/look/rider/README.md). `all of them`
+// leaves him be; naming him writes the old body built in code over him.
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { countsOf, writeBodyGlb } from './kit.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
+
+/** bodies that come from elsewhere now, which a run without names must not write over */
+export const PORTED = ['rider'];
 
 /** every body: its name and how it is built ({ model, skeleton, extras }) */
 export const MAKERS = {
@@ -29,7 +37,7 @@ export async function make(name) {
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
-  const names = process.argv.slice(2).length ? process.argv.slice(2) : Object.keys(MAKERS);
+  const names = process.argv.slice(2).length ? process.argv.slice(2) : Object.keys(MAKERS).filter((n) => !PORTED.includes(n));
   mkdirSync(join(ROOT, 'public/bodies'), { recursive: true });
   for (const name of names) {
     if (!MAKERS[name]) throw new Error('no body ' + name);
