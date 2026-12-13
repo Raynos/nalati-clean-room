@@ -172,6 +172,9 @@ export class Game {
     this.steed.y = zone.heightAt(this.steed.x, this.steed.z);
     this.steed.yaw = 2.6;
     this.player.steed = this.steed;
+    // order 2.7: a candidate body for the horse, worn only when asked for (?horse=a or b)
+    const wear = this.params.get('horse');
+    if (wear === 'a' || wear === 'b') void this.steed.wearBody(wear).catch((e) => console.warn('no horse body', wear, e));
     // a dismount (or a throw) steps down on open ground the rider can reach from the saddle, never into a
     // rock, a trunk or a tent beside the horse (docs/SAVES.md: every teleport goes through open ground)
     this.player.footAt = (x, z, fromX, fromZ) =>

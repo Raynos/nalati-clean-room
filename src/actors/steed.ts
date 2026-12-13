@@ -8,6 +8,7 @@ import type { Engine } from '../core/engine.ts';
 import { clamp, damp, dampAngle, lerp, wrapAngle } from '../core/math.ts';
 import { GAIT_TABLE, Gait, LH, RH, gaitNumber, type FootEvent } from './gait.ts';
 import { HORSE, HORSE_RIG, QuadMesh, newAnim, trunkTransform, type CoatLook, type QuadAnim } from './quadruped.ts';
+import type { HorseBody, HorseCoat } from './horse-body.ts';
 
 /** The four gaits' speeds, m/s: the gait table's (V1's own). */
 export const GAITS = { walk: GAIT_TABLE[0].speed, trot: GAIT_TABLE[1].speed, canter: GAIT_TABLE[2].speed, gallop: GAIT_TABLE[3].speed };
@@ -23,7 +24,13 @@ export class Steed {
   readonly bare: QuadMesh;
   wild = false;
   /** His stride: gait, phase, lead, this step's footfalls, and the pose he is drawn in. */
-  readonly stride = new Gait(HORSE_RIG);
+  stride = new Gait(HORSE_RIG);
+  /**
+   * The body of order 2.7, when he wears one (`?horse=a` or `b`; off by
+   * default): a skinned body that takes the stride's pose by its own joints.
+   * V1's body is hidden under it, and the stride is the model on that body's rig.
+   */
+  body: HorseBody | null = null;
   /** What the shader and the rider are handed besides the pose. Its phase and gait are the stride's, set each update. */
   readonly anim: QuadAnim = newAnim();
   x = 0;
@@ -68,9 +75,13 @@ export class Steed {
   private lastX = NaN;
   private lastZ = NaN;
   private heightAt: (x: number, z: number) => number;
+  private engine: Engine;
+  private coat: CoatLook;
 
   constructor(engine: Engine, heightAt: (x: number, z: number) => number, coat: CoatLook = { coat: 0x2a1c16, points: 0x0c0a09, white: 0.9 }) {
     this.heightAt = heightAt;
+    this.engine = engine;
+    this.coat = coat;
     this.quad = new QuadMesh(HORSE, 1, engine, { tack: true, seed: 7, posed: true });
     this.quad.count = 1;
     this.quad.setCoat(0, coat, 0.37);
@@ -78,6 +89,16 @@ export class Steed {
     this.bare.count = 1;
     this.bare.setCoat(0, coat, 0.37);
     this.bare.mesh.visible = false;
+  }
+
+  /** Wear a body of order 2.7 by its name (public/horse/<name>.glb), in a coat (his own unless one is given). His stride starts again on that body's rig. */
+  async wearBody(name: string, coat?: HorseCoat): Promise<void> {
+    const { loadHorseBody } = await import('./horse-body.ts');
+    const body = await loadHorseBody(name, this.engine, coat ?? this.coat);
+    this.body?.dispose(this.engine);
+    this.engine.scene.add(body.root);
+    this.body = body;
+    this.stride = new Gait(body.rig);
   }
 
   get gait(): number {
@@ -191,6 +212,13 @@ export class Steed {
       }
     }
     if (this.sinceFirst > 2) this.strideRate = 0;
+    if (this.body) {
+      this.quad.mesh.visible = false;
+      this.bare.mesh.visible = false;
+      this.body.root.visible = this.visible;
+      this.body.pose(m, { dt, x: this.x, y: this.y + this.air, z: this.z, yaw: this.yaw, pitch: this.pitch, head: a.head, lean: a.turn, rear: a.rear, time: this.time });
+      return;
+    }
     const q = this.wild ? this.bare : this.quad;
     this.quad.mesh.visible = this.visible && !this.wild;
     this.bare.mesh.visible = this.visible && this.wild;
@@ -202,6 +230,10 @@ export class Steed {
 
   /** World transform of the saddle. */
   seat(pos: THREE.Vector3, quat: THREE.Quaternion): void {
+    if (this.body) {
+      this.body.seat(pos, quat);
+      return;
+    }
     _p.set(0, HORSE.seat[0], HORSE.seat[1]);
     trunkTransform(HORSE, this.anim, _p, _q, this.stride.trunk);
     _e.set(-this.pitch, this.yaw, 0);

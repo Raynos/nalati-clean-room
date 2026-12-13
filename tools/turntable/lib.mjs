@@ -41,8 +41,9 @@ let sessions = 0;
  * Open the build with the stage and the body loaded and set up.
  * size: [w, h, dpr] of the view. Returns the feel lib's handle plus setup, shoot.
  */
-export async function openStage(url, { body, size, rule }) {
-  const session = `nalati-media-${process.pid}-${++sessions}`;
+export async function openStage(url, { body, size, rule, session: named, variant }) {
+  // a session of its own, or the one it is told to use (a lane that is given a set of session names)
+  const session = named || `nalati-media-${process.pid}-${++sessions}`;
   const pages = ['tools/feel/page.js', 'tools/turntable/stage.js', `tools/turntable/bodies/${body}.js`];
   if (!existsSync(join(ROOT, pages[2]))) throw new Error('no body file ' + pages[2]);
   const G = await openGame(url, { session, pages, noSetup: true });
@@ -51,7 +52,7 @@ export async function openStage(url, { body, size, rule }) {
       await G.P.viewport(size[0], size[1], size[2]);
       await G.P.eval(`MEDIA_ADAPTER.layout('d'); 0`);
     }
-    G.setup = await G.eval(`STAGE.setup(${JSON.stringify(body)}, ${JSON.stringify(rule || null)})`, 180000);
+    G.setup = await G.eval(`STAGE.setup(${JSON.stringify(body)}, ${JSON.stringify(rule || null)}, ${JSON.stringify(variant || null)})`, 180000);
     G.size = size;
     /**
      * Run a shot: STAGE.start(kind, opts); for each frame it freezes on, call

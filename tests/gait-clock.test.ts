@@ -82,7 +82,7 @@ console.log('ok   the horse has no stride table and none of V1\'s hoof timers');
   }
   // nothing else makes a gait model's rig or a pose
   const rigs = grep(/\bmakeRig\(/).map((l) => l.split(':')[0]);
-  assert.deepEqual([...new Set(rigs)], ['src/actors/quadruped.ts'], 'one rig for the horse, made beside its body');
+  assert.deepEqual([...new Set(rigs)].sort(), ['src/actors/horse-body.ts', 'src/actors/quadruped.ts'], 'a rig is made only beside a horse\'s body: V1\'s, and the body of order 2.7');
   console.log(`ok   ${made.length} horse meshes in ${makers.length} files, each posed by a gait model`);
 }
 

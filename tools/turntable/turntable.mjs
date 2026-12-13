@@ -15,6 +15,8 @@
 //   node tools/turntable/turntable.mjs                     V1's horse on the control
 //   node tools/turntable/turntable.mjs --build head        on our build
 //   --body <name>     a body file in tools/turntable/bodies/ (default v1-horse)
+//   --variant <x>     which of a body's variants (horse-body: the candidate's letter)
+//   --session <name>  the browser session to use (default one of its own)
 //   --build <b>       control | head | <folder of a built game> (default: the
 //                     body's home: v1-horse on the control, any other on head)
 //   --gait <g>        the walk-past's gait: walk trot canter gallop (default walk)
@@ -70,7 +72,7 @@ const tmp = mkdtempSync(join(tmpdir(), 'nalati-turntable-'));
 try {
   srv = await serveBuild(build, say);
   say(`turntable: ${body} on ${build} (${srv.rev}) at ${srv.url}; distances ${dists.join(', ')} m; turn and a pass at a ${gait}; ${secs} s at ${fps} fps`);
-  G = await openStage(srv.url, { body, size: SIZE });
+  G = await openStage(srv.url, { body, size: SIZE, session: a.session, variant: a.variant });
   const spot = await G.eval(`STAGE.spot(${JSON.stringify({ dists, gait, secs })})`, 120000);
   say(`spot: (${spot.x.toFixed(1)}, ${spot.z.toFixed(1)}) y ${spot.y.toFixed(2)}, lens bearing ${(spot.bearing * 180 / Math.PI).toFixed(0)} deg (${spot.clearBearings} clear of 72; sun score ${spot.sunScore}); session ${G.session}`);
   const made = [];
@@ -92,7 +94,7 @@ try {
     }
   }
   if (G.errors.length) say('page errors: ' + G.errors.slice(0, 3).join(' | '));
-  const meta = { body, label: G.setup.body.label, build, rev: srv.rev, gait, dists, secs, fps, view: SIZE, fov: 50, eye: 1.6, hour: 10.5, weather: 'clear', spot, sun: G.setup.sun, made, date: new Date().toISOString().slice(0, 10) };
+  const meta = { body, variant: a.variant || null, label: G.setup.body.label, build, rev: srv.rev, gait, dists, secs, fps, view: SIZE, fov: 50, eye: 1.6, hour: 10.5, weather: 'clear', spot, sun: G.setup.sun, made, date: new Date().toISOString().slice(0, 10) };
   writeFileSync(join(out, 'turntable.json'), JSON.stringify(meta, null, 1) + '\n');
   writeFileSync(join(out, 'README.md'), readme(meta));
   say(`turntable: done, ${made.length} clips and ${made.length} sheets in ${relative(ROOT, out)}`);
@@ -109,10 +111,10 @@ process.exit(code);
 function readme(m) {
   const deg = (r) => ((r * 180) / Math.PI).toFixed(0);
   const L = [];
-  L.push(`# ${m.body} on the turntable`, '');
+  L.push(`# ${m.body}${m.variant ? ' ' + m.variant : ''} on the turntable`, '');
   L.push(`${m.label}, judged moving at ${m.dists.join(' m, ')} m (V2-BUILD 7.2).`);
-  L.push(`Shot by \`node tools/turntable/turntable.mjs --body ${m.body} --build ${m.build}\` on ${m.date},`);
-  L.push(`on the ${m.build === 'control' ? 'control (untouched V1, `.control/dist`)' : m.build === 'head' ? 'our build (this checkout)' : 'build at ' + m.build}, REV ${m.rev}.`, '');
+  L.push(`Shot by \`node tools/turntable/turntable.mjs --body ${m.body}${m.variant ? ' --variant ' + m.variant : ''} --build ${m.build}\` on ${m.date},`);
+  L.push(`on ${m.build === 'control' ? 'the control (untouched V1, `.control/dist`)' : m.build === 'head' ? 'our build (this checkout)' : 'the build at ' + m.build}, REV ${m.rev}.`, '');
   L.push('How: the game\'s own ground and light (10:30, clear sky, no enemies),');
   L.push(`flat open ground at (${m.spot.x.toFixed(0)}, ${m.spot.z.toFixed(0)}); the lens on bearing ${deg(m.spot.bearing)} degrees`);
   L.push('from him (chosen of the bearings that see his hooves and back at every');
