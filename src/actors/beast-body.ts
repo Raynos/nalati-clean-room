@@ -150,6 +150,44 @@ export const BOAR: BeastKind = {
   fallen: 0.2,
 };
 
+/**
+ * The leopard: long and low on thick legs. He walks with his head carried level with his back and his tail in a long
+ * low curve, bounds off his haunches, and stalks with his belly at the grass.
+ */
+export const LEOPARD: BeastKind = {
+  name: 'leopard',
+  gaits: [
+    { speed: 1.3, stride: 0.9, duty: 0.66, down: [0.25, 0.75, 0, 0.5], lift: 0.045, bounce: 0.004, beats: 2, flex: 0 },
+    { speed: 3.0, stride: 1.25, duty: 0.48, down: [0.5, 0, 0, 0.5], lift: 0.06, bounce: 0.01, beats: 2, flex: 0.04 },
+    { speed: 8.6, stride: 2.4, duty: 0.22, down: [0.6, 0.48, 0, 0.12], lift: 0.14, bounce: 0.035, beats: 1, flex: 0.22 },
+  ],
+  comfort: 0.12,
+  neck: ['neck1', 'neck2', 'head'],
+  tail: ['tail1', 'tail2', 'tail3', 'tail4'],
+  cannon: { follow: [0.8, 0.55], fold: [0.85, 0.6] },
+  graze: [0.7, 0.35, 0.1],
+  alert: [-0.3, -0.16, 0.22],
+  carry: [0.1, 0.06, -0.1],
+  glide: { share: 0.36, most: 0.09, sink: 0.07 },
+  tailRest: 0,
+  tailRun: 0.3,
+  earTurn: 0.5,
+  earBack: 0.9,
+  lie: { drop: 0.36, fore: [-0.95, 1.5, 1.52], hind: [1.02, -1.25, 1.48], neck: [0.3, 0.05, -0.25], pitch: 0 },
+  crouch: { drop: 0.17, blades: 0.05, neck: [0.42, 0.05, -0.34] },
+};
+
+/**
+ * The coats a leopard wears, by an enemy's look. The points are the rings and spots; the white is under him, on his
+ * chin and inside his legs; the warm is the buff along his back.
+ */
+export const LEOPARD_COATS: Record<string, PeltCoat> = {
+  snow: { coat: 0xb9b09a, points: 0x1c1917, white: 0xe6e0d2, warm: 0xb89868 },
+  white: { coat: 0xc9c5b9, points: 0x2c2926, white: 0xece8de, warm: 0xbfb08e },
+  smoke: { coat: 0x86858a, points: 0x141317, white: 0xcfcdc6, warm: 0x8e826c },
+  ghost: { coat: 0xb4c0d0, points: 0x3d4a62, white: 0xe4eaf0, warm: 0xa2b0c4 },
+};
+
 /** The coats a boar wears, by an enemy's look. Dark bristle; the pale is the straw of its tips and the grizzle of the jowls. */
 export const BOAR_COATS: Record<string, PeltCoat> = {
   brown: { coat: 0x5b4a3b, points: 0x1d1714, white: 0x9c8f78, warm: 0x7b5a3d },
@@ -780,7 +818,7 @@ function sized(K: BeastKind, name: string, s: number): BeastKind {
     glide: K.glide && { share: K.glide.share, most: K.glide.most * s, sink: K.glide.sink * s },
   };
 }
-const KINDS: Record<string, BeastKind> = { sheep: SHEEP, wolf: WOLF, 'wolf-yearling': sized(WOLF, 'wolf-yearling', 0.86), boar: BOAR };
+const KINDS: Record<string, BeastKind> = { sheep: SHEEP, wolf: WOLF, 'wolf-yearling': sized(WOLF, 'wolf-yearling', 0.86), boar: BOAR, leopard: LEOPARD };
 
 /** The kind a body's file is of, by the file's name. */
 export function beastKind(name: string): BeastKind {

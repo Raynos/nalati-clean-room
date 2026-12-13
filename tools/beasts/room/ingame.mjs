@@ -37,7 +37,11 @@ const BEASTS = {
   kokzhal: { id: 'wolf_rare', archetype: 'wolf', look: 'blue', scale: 1.3 },
   'grey-mother': { id: 'grey_mother', archetype: 'wolf', look: 'silver', scale: 1.5 },
   boar: { id: 'boar', archetype: 'boar', look: 'brown', scale: 1 },
-  leopard: { id: 'leopard', archetype: 'leopard', look: 'snow', scale: 1 },
+  leopard: { id: 'leopard', archetype: 'leopard', look: 'smoke', scale: 1 },
+  'snow-leopard': { id: 'leopard_snow', archetype: 'leopard', look: 'white', scale: 1 },
+  'smoke-on-the-rocks': { id: 'leopard_rare', archetype: 'leopard', look: 'ghost', scale: 1.3 },
+  'ak-bars': { id: 'ak_bars', archetype: 'leopard', look: 'snow', scale: 1.5 },
+  tusker: { id: 'boar_tusker', archetype: 'boar', look: 'black', scale: 1.12 },
 };
 /** what it shows: the game's pose, how far through it, m/s over the ground, frames before the picture */
 const SHOWS = {

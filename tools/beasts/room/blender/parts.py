@@ -259,7 +259,7 @@ def nose(mk):
     for s in (1, -1):
         d = np.linalg.norm((verts - np.array((s * r[0] * 0.55, c[1] - r[1] * 0.1, c[2] + r[2] * 0.75))) / np.array((r[0] * 0.42, r[1] * 0.5, r[2] * 0.6)), axis=1)
         verts[:, 2] -= np.clip(1 - d, 0, 1) ** 2 * r[2] * 0.55
-    return [mk.obj('Nose', verts, faces, WET_BLACK, 'head')]
+    return [mk.obj('Nose', verts, faces, A.NOSE.get('colour', WET_BLACK), 'head')]
 
 
 # ---------------------------------------------------------------- the lower jaw, the teeth, the tongue
@@ -399,6 +399,8 @@ def tail(mk):
 def claws(mk):
     if getattr(A, 'FEET', 'paws') == 'hooves':
         return hooves(mk)
+    if getattr(A, 'FEET', 'paws') == 'soft':
+        return []                                                        # a cat's claws are drawn in
     out = []
     for kind, table in (('f', A.FORE), ('h', A.HIND)):
         y, zf, zb, xc, wo, wi, e = table[-2]

@@ -53,7 +53,7 @@ function read(name: string): BeastFiles {
 }
 
 let bad = 0;
-for (const name of names.length ? names : ['wolf', 'wolf-yearling', 'boar']) {
+for (const name of names.length ? names : ['wolf', 'wolf-yearling', 'boar', 'leopard']) {
   const files = read(name);
   const glb = files.file.glb;
   const longest = LONGER * Math.max(1, (Number(files.file.extras.marks?.height) || 0.8) / 0.8);
