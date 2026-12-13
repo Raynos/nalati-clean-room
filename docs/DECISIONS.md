@@ -3512,3 +3512,31 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
     are specified for the graphics lane.
   - Proof: tests/mares.test.ts (3), with the fights as stand-ins, and
     the horn and the drive seen in a built game.
+- 2026-12-13 · 4.2-4.5 · The opening, bot end to end (f0ba02a).
+  - At mq_bow:4 the bot keeps the saddle. It rides a ring round the
+    wolf at a canter, with the stick on the reins and the look free.
+    It gallops clear of a wolf under 9 m and shoots back.
+  - With two weapons or more, a tap of swap takes the wheel's next
+    slice, not the bow. The bot now takes the bow's own slice.
+  - One run from a new save to mq_courier:0: 359 game seconds, 0
+    deaths, 113 damage, level 4 (run-2026-12-13T18-28-21.log).
+  - Gap: Erbol walks his day now (5.3). At mq_bow:0 the bot looked
+    for him at his post five times before it found him.
+- 2026-12-13 · gate · first-load-return and replay (8e65b73, a6a7a31).
+  - The new settings pushed the pause's Ride on below a phone's
+    screen. Ride on, Save now, Unstuck and Photo mode now stand above
+    the tabs. Start a new journey stays at the foot.
+  - The replay drift is the trees (d2bf64f). A trunk stands within
+    reach of the walker 15 s in. He slides 0.33 m and brushes the
+    hunter's yurt at 50 s. The ride is recorded again on V2 (HEAD
+    5e137b9); V1's replay was already in v1-red.json.
+  - dde4524 does not change either check.
+- 2026-12-13 · 4.9a · Blow and tell mechanics (5e137b9).
+  - Hit-stop is the graphics book's 9.7: light 50 ms, heavy 90, kill
+    80, a boss's last 260, a crit 30 more, a far shot 25. Heavy is
+    the fighting body's force of 0.7. The couched lance is heavy.
+  - No foe but a boss winds up for less than 0.35 s. Below level 4
+    none winds up for less than 0.7 s, as before. The wolf's run-in
+    bite and the mother's combo set their windup directly; they now
+    go through the same rule.
+  - The look of a blow and of a tell is the graphics lane's.
