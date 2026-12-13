@@ -3738,3 +3738,46 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
     - A blow does not knock him off the wall.
     - Chapter 6's step still says reach; the story lane can wait on
       the flag.
+- 2026-12-13 · 5.10 · The song (fc2a4b5).
+  - The journal has a Song page beside Tales and Lessons. It is
+    Saule's song: a verse for each chapter done (play/song.ts
+    CHAPTERS, all 16 written), and a line for each deed, sung into
+    the chapter it was done in.
+  - The deeds sung, each once:
+    - a medal in a race or a kokpar
+    - a call answered well: the flock whole, the herd turned, the
+      caravan through, the foals in, the dead followed unseen
+    - a rare or elite beast brought down
+    - the first find of each kind, and each tune
+    - each side quest seen through
+    - each of the horse's firsts, in the chapter that taught it
+  - Once every built chapter is done, deeds go in a last verse, "The
+    Summer Goes On".
+  - The lines are kept in the save (blob 'song'). Chapters are found
+    by their titles, so chapters 9, 11, 13 and 14 sing as soon as
+    they are built.
+  - Proof: tests/song.test.ts. A bot plays the chain to chapter 12
+    with seven deeds between, saves and reloads. The song has the 10
+    built chapters' verses, each deed's line in its own chapter, the
+    firsts in theirs, and nothing more.
+  - Not done: the Song page uses the Lessons rows' look. Saule
+    singing it at the end is the last chapter's.
+- 2026-12-13 · 5.10a · His firsts (35b1138), on the story lane's
+  play/firsts.ts. Chapter 7's 'night' is the story lane's (3af55c3).
+  - 'dead': set by chapter 10's fight with the Host. Before it, a
+    rider of the Host within 30 m makes him shy, ridden or loose.
+    After it, he stands, his head on them.
+  - 'thunder': set by chapter 12's Storm Walker. Before it, a strike
+    within 60 m startles him at once. A sound is heard in one frame,
+    so a startling sound no longer waits for his ears; before this,
+    thunder never made him shy. After it, he stands for thunder. Any
+    other startling sound still startles him.
+  - 'herd': chapter 14 is not built. Its quest id is 'ch14_meadow',
+    and the order that builds it sets first:herd. Before it, whistled
+    with the wild herd within 60 m, he trots to the herd for 4 s
+    first. After it, he comes straight to you.
+  - Proof: tests/firsts-mind.test.ts. For each, the behaviour is there
+    before and gone after; chapters 10 and 12 are played through the
+    logic. Each has its line in the song.
+- 2026-12-13 · Item icons (c5460db). The four herbs and berries of
+  5.12a have colours of their own, and the icon test counts 106.
