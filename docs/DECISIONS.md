@@ -645,3 +645,8 @@ line once written. Approaches are named here before their first try.
   The sites sheet's two ford routes follow the drove way.
 - 2026-12-13 · 2.2 · Owed and not run by this lane: the quick swarm
   the book asks of an order that changes solid ground.
+- 2026-12-13 · 2.2 · The corner's targets are not remade with the cut
+  ground: they were paintings made over V1 frames by a Codex worker's
+  image tool. Cameras are re-pinned; anchor B stands 0.84 m lower, so
+  B1's target is from the old eye. Its remake is owed to the first
+  round of the look loop (2.10), by the same means as 0.6.
