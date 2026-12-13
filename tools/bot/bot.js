@@ -18,6 +18,8 @@ import { gearScore } from '/src/game/progression.ts';
 import { WAKING_STONES } from '/src/play/skylife.ts';
 import { WATER, lipAt, wayUp } from '/src/game/climb.ts';
 import { VERSE } from '/src/play/verse.ts';
+import { WALKER } from '/src/play/table.ts';
+import { createDrover } from '../move/drover.js';
 import { EYRIE } from '/src/game/data/climbs.ts';
 import { SHADOW_HOUR } from '/src/game/puzzles.ts';
 import { SITE } from '/src/game/site.ts';
@@ -794,6 +796,120 @@ function* backToSaule() {
     steerDir(t.x - P().x, t.z - P().z, 0.45);
     yield;
   }
+}
+
+/**
+ * Chapter 12's move down (order 7.7): tell the elder the crossing (--via, the bridge unless asked), then bring the camp
+ * down as tools/move/page.js does, steered by the move's own drover (tools/move/drover.js): rope loads at the high
+ * camp, then keep the back of the herd to the road camp.
+ */
+function* moveDown() {
+  const via = B.opts.via === 'ford' ? 'ford' : 'bridge';
+  const key = keyNow();
+  for (let n = 0; n < 4 && !g.move && keyNow() === key; n++) {
+    if (!['bridge', 'ford'].some((v) => g.logic.hasFlag('move:via:' + v))) yield* talkTo('elder', 'via:' + via);
+    for (let k = 0; k < 60 * 5 && !g.move; k++) {
+      B.doing = 'the move down: waiting for it to begin';
+      yield;
+    }
+  }
+  if (!g.move) return note('the move down never began');
+  const J = g.move.job;
+  log(`the move down by the ${J.route.via}, ${J.route.length} m`);
+  const drover = createDrover(J.route, {});
+  let thr = 0.3;
+  for (let k = 0; k < 60 * 60 * 40 && keyNow() === key && J.phase !== 'done'; k++) {
+    if (!g.player.mounted && g.player.canRide && hyp(g.steed.x - P().x, g.steed.z - P().z) < 3) {
+      g.player.mount();
+      yield;
+      continue;
+    }
+    const taken = new Set(J.riders.map((q) => q.load));
+    const cmd = drover.tick({
+      dt: DT, rider: { x: P().x, z: P().z }, phase: J.phase,
+      loads: J.loads.map((l, i) => ({ id: l.id, x: l.x, z: l.z, roped: l.roped, taken: taken.has(i) })),
+      herd: J.moving.map((h) => { const f = J.along(h.animal); return { id: h.id, x: h.animal.x, z: h.animal.z, s: f.s, off: f.off, panic: h.animal.panic }; }),
+      brink: J.route.brink,
+    });
+    const d = dist(cmd.x, cmd.z);
+    const sp = Math.abs(g.player.mounted ? g.steed.speed : hyp(g.player.vel.x, g.player.vel.z));
+    const pace = d < 0.3 ? 0 : cmd.speed;
+    thr = clamp(thr + (pace < 0.05 ? -0.08 : sp < pace ? 0.02 : -0.03), 0, 1);
+    C.my = thr;
+    if (d >= 0.3) C.yaw = yawTo(cmd.x - P().x, cmd.z - P().z);
+    B.doing = `the move down: ${cmd.mode}, ${J.phase}, lead ${Math.round(J.lead)} of ${J.route.length} m`;
+    if (k % (60 * 30) === 0) log(`move: ${J.phase} lead ${Math.round(J.lead)} herd ${J.moving.length} lost ${J.result().lostAnimals.length}`);
+    yield;
+  }
+  const r = J.result();
+  log(`the move down: ${r.phase} in ${Math.round(r.secs)} s; loads dry ${r.dry} wet ${r.wet} lost ${r.lost}; mares in ${J.save().mares.join(', ') || 'none'}; lost ${r.lostAnimals.map((a) => a.id + ' ' + a.why).join(', ') || 'none'}`);
+}
+
+/**
+ * Chapter 12's Storm Walker (order 7.7) by passes alone: gallop in at him, strike only once under him (within
+ * WALKER.under of his middle), carry on out the far side, wheel at 30 m and come again; never into a stroke shown on
+ * the ground (a circle or a cone about to fall on the line ahead turns him off it).
+ */
+function* walkerPasses() {
+  const key = keyNow();
+  let out = 0, outYaw = 0, passes = 0, under = 0, hpWas = -1;
+  for (let k = 0; k < 60 * 60 * 15 && keyNow() === key; k++) {
+    const w = g.combat.enc.actors.find((a) => a.alive && a.def.id === 'storm_walker');
+    if (!w) {
+      B.doing = 'the Storm Walker: riding onto the Table';
+      yield* travelTo(poi('storm_ground').x, poi('storm_ground').z, { tol: 12, mount: 'yes', timeout: 30 });
+      continue;
+    }
+    if (!g.player.mounted) {
+      yield* mountUp();
+      continue;
+    }
+    drinkIfLow();
+    if (hpWas >= 0 && w.hp < hpWas - 0.5) {
+      const d = dist(w.x, w.z);
+      if (d <= WALKER.under + 0.3) under++;
+    }
+    hpWas = w.hp;
+    const dx = w.x - P().x, dz = w.z - P().z, d = hyp(dx, dz);
+    let yaw;
+    if (out > 0) {
+      out -= DT;
+      yaw = outYaw;
+      if (d > 30) out = 0;
+    } else {
+      // aim a little ahead of him (he walks his round at 9 m/s) so the line runs under him
+      const lead = Math.min(0.8, d / 16);
+      yaw = yawTo(w.x + w.vx * lead - P().x, w.z + w.vz * lead - P().z);
+      if (d < WALKER.under && g.player.act !== 'melee' && B.frames % 4 === 0) C.tap.add('attack');
+      if (d < 1.5 || (d < 6 && Math.abs(wrap(Math.atan2(dx, dz) - g.player.yaw)) > 1.4)) {
+        // through: on out the far side
+        passes++;
+        out = 2.6;
+        outYaw = yawTo(Math.sin(g.player.yaw), Math.cos(g.player.yaw));
+        yaw = outYaw;
+      }
+    }
+    // a stroke shown on the ground ahead, about to fall: turn off the line
+    for (const tl of g.combat.enc.telegraphs) {
+      if (tl.actor !== w) continue;
+      const left = tl.dur - tl.t;
+      const sp = Math.max(4, Math.abs(g.steed.speed));
+      const ax = P().x + Math.sin(g.player.yaw) * sp * left, az = P().z + Math.cos(g.player.yaw) * sp * left;
+      const r = tl.shape === 'circle' ? tl.size + 1.5 : tl.size + 1;
+      const inCone = tl.shape !== 'cone' || Math.abs(wrap(Math.atan2(ax - tl.x, az - tl.z) - tl.yaw)) < tl.width / 2 + 0.3;
+      if (hyp(ax - tl.x, az - tl.z) < r && inCone) {
+        const side = (ax - tl.x) * Math.cos(g.player.yaw) - (az - tl.z) * Math.sin(g.player.yaw) >= 0 ? 1 : -1;
+        yaw = wrap(yaw + side * 1.0);
+        break;
+      }
+    }
+    C.yaw = yaw;
+    C.my = 1;
+    if (g.steed.stamina > 8) C.hold.add('sprint');
+    B.doing = `passes under the Storm Walker hp ${Math.round(w.hp)}/${w.maxHp} at ${d.toFixed(0)}m (${passes} passes)`;
+    yield;
+  }
+  log(`the Storm Walker: ${passes} passes, ${under} blows under him`);
 }
 
 function* dismount() {
@@ -2519,10 +2635,14 @@ function planFor(key) {
     case 'ch11_verse:2': return climbVeil();
     case 'ch11_verse:3': return readVerse();
     case 'ch11_verse:4': return backToSaule();
-    case 'mq_storm:1': return (function* () {
+    // chapter 12 (order 7.7): the elder told the crossing in the same talk; the move down; Kozhakhmet (a talk); the
+    // Table; the Storm Walker by passes alone; the Heart to the elder (a talk)
+    case 'mq_storm:0': return talkTo('elder', 'via:' + (B.opts.via === 'ford' ? 'ford' : 'bridge'));
+    case 'mq_storm:1': return moveDown();
+    case 'mq_storm:3': return (function* () {
       yield* travelTo(poi('storm_ground').x, poi('storm_ground').z, { tol: 25, mount: 'yes' });
     })();
-    case 'mq_storm:2': return hunt(first, [{ x: 190, z: -186, r: 20 }], { mounted: true, range: 200 });
+    case 'mq_storm:4': return walkerPasses();
     case 'mq_barrow:0': return useDoor('barrow_door', BARROW_DOOR.x, BARROW_DOOR.z + 2.2);
     case 'mq_barrow:1': return barrowHall();
     case 'mq_barrow:2': return barrowChasm();

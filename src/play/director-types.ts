@@ -69,7 +69,7 @@ export interface DialogueOption {
   /** Logic option id ('accept:<q>', 'vendor', 'activity:<a>', 'rest', 'bye') or director ids ('rest:<phase>'). */
   id: string;
   text: string;
-  kind: 'accept' | 'turnin' | 'vendor' | 'activity' | 'rest' | 'bye';
+  kind: 'accept' | 'turnin' | 'vendor' | 'activity' | 'rest' | 'choice' | 'bye';
 }
 
 /** The conversation the UI draws. One line at a time; options appear on the last line. */

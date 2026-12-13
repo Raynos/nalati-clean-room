@@ -13,7 +13,7 @@ import { stackOf } from './data/items.ts';
 import { MEDAL_RANK } from './data/activities.ts';
 import { GATHER, HEALER, MILKING } from './data/gathering.ts';
 import { SIDE_FATES, sideOffered } from './data/quests-side.ts';
-import { CHAIN_INSERTS, RETIRED_BOUNTIES } from './data/quests-chapters.ts';
+import { CHAIN_INSERTS, RETIRED_BOUNTIES, TABLE } from './data/quests-chapters.ts';
 import { SAVE_BACKUP_KEY, SAVE_FILE_MARK, SAVE_KEY, type SaveIds, sanitizeProgress } from './saves.ts';
 import {
   type Buff, MAX_LEVEL, XP_TO_NEXT, computeDamageToEnemy, computeDamageToPlayer, deriveStats, gearScore, levelMult,
@@ -38,10 +38,10 @@ export interface StorageLike {
 }
 
 export interface TalkOption {
-  /** 'accept:<questId>', 'vendor', 'activity:<activityId>', 'rest' or 'bye'. */
+  /** 'accept:<questId>', 'vendor', 'activity:<activityId>', 'rest', 'via:<crossing>' (order 7.7) or 'bye'. */
   id: string;
   label: string;
-  kind: 'accept' | 'turnin' | 'vendor' | 'activity' | 'rest' | 'bye';
+  kind: 'accept' | 'turnin' | 'vendor' | 'activity' | 'rest' | 'choice' | 'bye';
 }
 export interface TalkResult { npc: NpcDef; lines: DialogueLine[]; options: TalkOption[] }
 export interface ObjectiveLine { text: string; have: number; need: number; done: boolean }
@@ -335,6 +335,9 @@ const STEPS_ADDED: Record<string, { at: number; n: number; flag: string; past: s
   mq_stones: { at: 0, n: 1, flag: 'steps:mq_stones:6.7', past: [] },
   // the Host riding past, before the fight (order 7.2): a save at the fight or past it has his first
   mq_riders: { at: 2, n: 1, flag: 'steps:mq_riders:7.2', past: ['first:dead'] },
+  // the move down, before Kozhakhmet (order 7.7): a save at V1's first step plays it; one on the Table or past it has
+  // it behind it, and his first
+  mq_storm: { at: 1, n: 2, flag: 'steps:mq_storm:7.7', past: ['move:down', 'first:thunder'] },
 };
 
 function freshState(): SaveState {
@@ -927,6 +930,8 @@ export function createLogic(bus: Bus, world: WorldQuery, storage?: StorageLike, 
       const verb = a.kind === 'race' ? 'Race' : a.kind === 'kokpar' ? 'Ride in the' : 'Ride';
       out.push({ id: `activity:${aid}`, label: `${verb} ${a.kind === 'kokpar' ? 'kokpar' : a.name}`, kind: 'activity' });
     }
+    // chapter 12 (order 7.7): the elder asks the way over the river, until the camp has set off by one
+    if (npcId === 'elder' && crossingAsked()) for (const c of TABLE.crossings) out.push({ id: `via:${c.via}`, label: c.label, kind: 'choice' });
     if (npc.vendor?.length) out.push({ id: 'vendor', label: 'Trade', kind: 'vendor' });
     if (npcId === 'bard') out.push({ id: 'rest', label: 'Rest by the fire', kind: 'rest' });
     // the first name opens a seat at the elder's fire (order 5.8)
@@ -971,7 +976,18 @@ export function createLogic(bus: Bus, world: WorldQuery, storage?: StorageLike, 
       if (!ok) return null;
       return { npc, lines, options: options(npcId) };
     }
+    // the way over the river, told the elder (order 7.7): the game begins the move down by it (src/play/table.ts)
+    if (optionId.startsWith('via:') && npcId === 'elder' && crossingAsked()) {
+      const c = TABLE.crossings.find((x) => x.via === optionId.slice(4));
+      if (c) setFlag(TABLE.via + c.via);
+    }
     return null;
+  }
+
+  /** Chapter 12's crossing is still to be told the elder: its step is on and no crossing is set. */
+  function crossingAsked(): boolean {
+    const p = S.quests[TABLE.quest];
+    return !!p && !p.done && p.step === TABLE.ask && !TABLE.crossings.some((c) => flags.has(TABLE.via + c.via));
   }
 
   function speaker(who: string): string {

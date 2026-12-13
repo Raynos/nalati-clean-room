@@ -289,5 +289,18 @@ export const CHAIN_INSERTS: ReadonlyArray<{ quest: string; after: string; clean:
   { quest: MEADOW_QUEST, after: GOLD_QUEST, clean: ['meadow:horn', 'meadow:up', 'meadow:turned', 'meadow:stays', 'first:herd'] },
 ];
 
+/**
+ * Chapter 12, Tengri's Table (order 7.7; V1's mq_storm, src/play/table.ts). It opens with the move down: at step `ask`
+ * the elder is told the way over the river (logic.ts offers the two crossings), which sets `via` + the crossing; the
+ * game begins the move by it, and sets `down` when the camp is in at the road camp.
+ */
+export const TABLE = {
+  quest: 'mq_storm', ask: 1, via: 'move:via:', down: 'move:down',
+  crossings: [
+    { via: 'bridge', label: 'The bridge: slow, and dry' },
+    { via: 'ford', label: 'The ford: quick, and wet' },
+  ],
+} as const;
+
 /** Bounties retired from the board (order 6.5: Karabas lives). A save that holds one is paid for it and has it closed. */
 export const RETIRED_BOUNTIES: ReadonlySet<string> = new Set(['b_karabas']);

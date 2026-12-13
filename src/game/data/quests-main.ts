@@ -329,12 +329,36 @@ export const MAIN_QUESTS: QuestDef[] = [
       { who: 'bard', text: 'It is a terrible verse. I think it is also a true one.' },
     ],
     steps: [
+      // order 7.7 (src/play/table.ts): the move down opens the chapter. The elder asks the way over the river, and the
+      // camp comes down to the road camp in the storm (src/game/move.ts); his first is on the way
       {
-        text: 'Ride to the Sky Meadow and find Kozhakhmet', objectives: [{ type: 'talk', npc: 'horsemaster' }], marker: 'herd_yurt',
+        text: 'The storm is coming down off the Table onto the high camp: go to the elder', objectives: [{ type: 'talk', npc: 'elder' }], marker: 'elder_yurt',
+        outro: [
+          { who: 'elder', text: 'It has come down off the Table. We cannot sit up here under it. The camp goes down tonight, all of it, to the road.' },
+          { who: 'elder', text: 'The river will be up by the time we reach it. The bridge is slow, one beast at a time, and keeps the felts dry.' },
+          { who: 'elder', text: 'The ford is quick, and everything goes in wet.' },
+          { who: 'elder', text: 'You have the young eyes. Which way?' },
+        ],
+      },
+      {
+        text: 'Tell the elder the way over the river, and bring the camp down to the road camp',
+        objectives: [{ type: 'flag', flag: 'move:down', text: 'The camp at the road camp' }], marker: 'elder_yurt',
+        setOnDone: ['first:thunder'],
+        outro: [
+          { who: 'elder', text: 'Down. What the storm took, it took. We will count it in the morning.' },
+          { who: 'elder', text: 'Kozhakhmet would not come. He is up there with his horses, under that thing.' },
+          { who: 'elder', text: 'Ride back up to him, and go alone: nobody else is going near the Table tonight.' },
+        ],
+      },
+      {
+        text: 'Ride back up alone to the Sky Meadow and find Kozhakhmet', objectives: [{ type: 'talk', npc: 'horsemaster' }], marker: 'herd_yurt',
         outro: [
           { who: 'horsemaster', text: 'So it has come to this. Look at the Table. That cloud has sat there for nine days.' },
           { who: 'horsemaster', text: 'It has legs of rain and a spear of fire. Only a horse is fast enough to stay out of its way.' },
           { who: 'horsemaster', text: 'Do not fight it on foot. Ride in, strike, ride away. Your horse is braver than you think.' },
+          // order 7.7: the strokes are shown before they fall, and the pass goes in under him between them
+          { who: 'horsemaster', text: 'Watch the grass. Where the fire will fall, the ground shows it first.' },
+          { who: 'horsemaster', text: 'Go in under him between the strokes, at a gallop, and out the other side.' },
         ],
       },
       {
@@ -342,10 +366,11 @@ export const MAIN_QUESTS: QuestDef[] = [
         setOnStart: ['storm:summon'],
       },
       {
-        text: 'Bring down the Storm Walker: only from the saddle',
+        // order 7.7 (src/play/table.ts WALKER): only a pass at a canter or more tells on him; one struck under him tells most
+        text: 'Bring down the Storm Walker in passes: ride in under him between the strokes',
         objectives: [{ type: 'kill', enemy: 'storm_walker', mounted: true, count: 1, text: 'Storm Walker brought down' }], marker: 'q_storm_walker',
-        // his first (order 5.10a; play/firsts.ts): under the Storm Walker he learns not to shy at thunder
-        setOnDone: ['storm:broken', 'first:thunder'],
+        // (his first, not to shy at thunder, is on the move down now: order 7.7)
+        setOnDone: ['storm:broken'],
         outro: [{ who: 'player', text: 'The giant comes apart into rain. In the wet grass something blue still beats, like a heart.' }],
       },
       {

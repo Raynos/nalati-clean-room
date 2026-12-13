@@ -14,6 +14,7 @@ import { BESIDE, HostRidge } from './host-ridge.ts';
 import type { AudioEngine } from '../audio/audio.ts';
 import { ActSound } from './act-sound.ts';
 import { type Saule, VERSE, Verse } from './verse.ts';
+import { Table, type TableBeat } from './table.ts';
 
 export interface SealsHost {
   logic: Logic;
@@ -48,6 +49,15 @@ const VERSE_SAID: Record<string, [string, string]> = {
   parted: ['Behind the Veil', 'A gust parts the water: climb'],
   read: ['The verse', 'The words cut in the rock. The journal has them now'],
   sung: ['The Verse No One Sings', 'Saule sings it'],
+};
+
+/** Chapter 12's beats on the screen (order 7.7). */
+const TABLE_SAID: Partial<Record<TableBeat | 'crossing', [string, string]>> = {
+  storm: ['Tengri\'s Table', 'The storm is coming down off the Table onto the camp. Go to the elder'],
+  move: ['The move down', 'Tell the elder the way over the river: the bridge, or the ford'],
+  crossing: ['The move down', 'Rope what you can reach. The camp goes when the storm breaks'],
+  alone: ['Back up alone', 'Ride back up to the Sky Meadow, to Kozhakhmet'],
+  walker: ['The Storm Walker', 'Ride in under him between the strokes. Each stroke shows on the ground before it falls'],
 };
 
 /** A companion's body: a person of the cast on a horse of the cast, fetched when first shown. */
@@ -98,6 +108,8 @@ class Body {
 export class SealsJob {
   readonly ridge: HostRidge;
   readonly verse: Verse;
+  /** chapter 12 (order 7.7): its beats; the move down is begun by the game (table.ts moveWant) */
+  readonly table: Table;
   private readonly host: SealsHost;
   private readonly seen: Array<{ x: number; z: number; onLine: boolean }> = [];
   private readonly outriders: Array<{ x: number; z: number }> = [];
@@ -119,6 +131,12 @@ export class SealsJob {
       this.sound.job('ridge', e);
     };
     this.verse = new Verse(host.logic);
+    this.table = new Table(host.logic);
+    this.table.onEvent = (e) => {
+      const s = TABLE_SAID[e];
+      if (s) host.hud.banner(s[0], '', s[1], e === 'storm' || e === 'walker');
+      if (e === 'walker') host.audio.stinger('boss_intro');
+    };
     this.saule = host.cast ? new Body(() => host.cast!(), 'bard') : null;
     this.verse.onEvent = (e) => {
       this.sound.job('verse', e);
@@ -178,6 +196,8 @@ export class SealsJob {
     for (const a of this.host.enc.actors) if (a.alive && a.mounted && !a.hidden && a.group === VERSE.outriders.group) out.push({ x: a.x, z: a.z });
     const gust = this.host.gust ? this.host.gust(VERSE.veil.x, VERSE.veil.z) : 1;
     this.verse.update(dt, { x: r.x, y: r.y ?? 0, z: r.z, mounted: r.mounted }, { outriders: out, gust });
+    // chapter 12: its beats said
+    this.table.update();
     // the water behind the fall parts in a gust (the climb's first hold of each reach is under it)
     WATER.parted = this.verse.parted;
     this.saule?.show(this.verse.saule);

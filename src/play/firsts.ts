@@ -26,7 +26,8 @@ export const FIRSTS: readonly First[] = [
   { id: 'night', quest: 'ch7_mares', step: 1, words: 'He runs in the dark now. He went after the mares at a gallop with no moon.' },
   // order 5.10a: the three that change his mind (horse-mind.ts Learned)
   { id: 'dead', quest: 'mq_riders', step: 2, words: 'He stands when the dead ride past. He stood on the ridge while the Host went by.' },
-  { id: 'thunder', quest: 'mq_storm', step: 2, words: 'He no longer shies at thunder. He carried you in under the storm.' },
+  // chapter 12 (order 7.7): on the move down, in the storm
+  { id: 'thunder', quest: 'mq_storm', step: 1, words: 'He no longer shies at thunder. He brought the camp down through the storm.' },
   // chapter 14, The Empty Meadow (order 8.2): at the mound's door he stops, looks at the herd, and comes back
   { id: 'herd', quest: 'ch14_meadow', step: 3, words: 'He chose you over the herd. It ran for the mound, and he stayed.' },
 ];

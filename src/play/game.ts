@@ -77,6 +77,7 @@ import { campPoi, currentSite } from '../game/site.ts';
 import { MaresView } from './mares-view.ts';
 import { EndgameJob } from './endgame-job.ts';
 import { SealsJob } from './seals-job.ts';
+import { TABLE, moveWant } from './table.ts';
 import CREDITS_MD from '../ui/credits-md.ts';
 import { creditsHtml } from '../ui/screen/credits.ts';
 import type { MoveUp } from '../game/move-up.ts';
@@ -286,6 +287,8 @@ export class Game {
   flock: StagedFlock | null = null;
   /** The move down (order 7.5), begun by a door fixture until chapter 12 begins it, or put back from the save; else null. */
   move: StagedMove | null = null;
+  /** chapter 12's move down is being staged (order 7.7) */
+  private moveAsked = false;
   /** The corner's own sounds while its job is on (order 2.11). */
   cornerSound: CornerSound | null = null;
   /** Each hoof heard as the gait model puts it down, on the ground under it; and the score's beat from them (2.11). */
@@ -2051,6 +2054,15 @@ export class Game {
     }
     this.endgame.update(dt, sr);
     this.seals.update(dt, sr);
+    // chapter 12 (order 7.7, table.ts): the move down begun by the crossing the elder was told; in, the step is done
+    const mw = moveWant(this.logic, this.move ? this.move.job.phase : null);
+    if (mw === 'done') this.logic.setFlag(TABLE.down);
+    else if (mw && !this.moveAsked) {
+      this.moveAsked = true;
+      void this.startMove({ via: mw.start, seed: 1 + (this.logic.day % 97) }).finally(() => {
+        this.moveAsked = false;
+      });
+    }
     this.wildlife.update(dt, this.time, sr, combat.enc.actors);
     this.birds.update(dt, this.time, sr);
     let nw = 0;

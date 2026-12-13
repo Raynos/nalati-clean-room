@@ -569,7 +569,15 @@ test('full playthrough: arrival to the Sleeper in Gold', () => {
   done('ch11_verse');
   assert.equal(L.questState('mq_storm'), 'active', 'and chapter 12 follows it');
 
-  // 9. Tengri's Table, plus the vistas and The Leopard and the Snow on the way (order 8.6; tests/snow.test.ts climbs it)
+  // 12. Tengri's Table (order 7.7; tests/chapter12.test.ts plays its beats): the elder asks the way over the river and
+  // the camp comes down to the road camp in the storm; his first is on the way
+  talk(r, 'elder');
+  assert.deepEqual(L.talk('elder').options.filter((o) => o.kind === 'choice').map((o) => o.id), ['via:bridge', 'via:ford'], 'the elder asks the way');
+  L.choose('elder', 'via:ford');
+  assert.ok(L.hasFlag('move:via:ford') && !L.talk('elder').options.some((o) => o.kind === 'choice'), 'told once');
+  L.setFlag('move:down');
+  assert.ok(L.hasFlag('first:thunder'), 'his first, on the move down');
+  // then, plus the vistas and The Leopard and the Snow on the way (order 8.6; tests/snow.test.ts climbs it)
   phase(r, 'day');
   acceptFrom(r, 'healer', 'sq_snow');
   enter(r, 'glacier_lake');

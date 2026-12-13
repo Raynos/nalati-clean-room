@@ -9,6 +9,7 @@ import { CRITTER, CRITTER_STATE } from '../src/game/ai/critters.ts';
 import type { Actor } from '../src/game/ai/types.ts';
 import type { GameEvents, TimePhase } from '../src/game/contract.ts';
 import { type Logic, SAVE_KEY, SAVE_VERSION, type SaveState, createLogic } from '../src/game/logic.ts';
+import { DATA } from '../src/game/data/index.ts';
 import type { EncounterHost } from '../src/play/encounter-types.ts';
 import { Encounters } from '../src/play/encounters.ts';
 import {
@@ -600,8 +601,15 @@ test('weather: rain-only and breeze forcing; storm value feeds Encounters', () =
   w.dispose();
 });
 
+// chapter 12's steps onto the Table and at the Walker (order 7.7 put the move down and Kozhakhmet before them)
+const STORM_STEPS = DATA.quests.mq_storm.steps;
+const STORM_STEP = {
+  reach: STORM_STEPS.findIndex((s) => s.objectives.some((o) => o.type === 'reach' && o.poi === 'storm_ground')),
+  kill: STORM_STEPS.findIndex((s) => s.objectives.some((o) => o.type === 'kill' && o.enemy === 'storm_walker')),
+};
+
 test('weather: the mq_storm storm sits on Tengri\'s Table, deepens when the rider enters, ends ~10 s after the Storm Walker', () => {
-  const r = rig('mq_storm', 1, ['unlock:eagle', 'storm:summon'], 11);
+  const r = rig('mq_storm', STORM_STEP.reach, ['unlock:eagle', 'storm:summon', 'steps:mq_storm:7.7'], 11);
   const h = new WeatherTestHost();
   const w = new Weather(r.logic, r.bus, h, { seed: 6, firstStorm: 1e9 });
   const sg = getPoi('storm_ground');
@@ -615,7 +623,7 @@ test('weather: the mq_storm storm sits on Tengri\'s Table, deepens when the ride
   // ride in: the quest step completes on poi:enter
   place(r, sg.x, sg.z);
   r.bus.emit('poi:enter', { poi: 'storm_ground' });
-  assert.equal(r.logic.progress('mq_storm')!.step, 2);
+  assert.equal(r.logic.progress('mq_storm')!.step, STORM_STEP.kill);
   for (let t = 0; t < 10; t += 0.1) w.update(0.1, r.rider);
   assert.equal(w.source, 'quest');
   assert.ok(w.cell.strength > 0.95 && w.storm > 0.85 && w.storm > outside, `inside: ${w.cell.strength} / ${w.storm}`);

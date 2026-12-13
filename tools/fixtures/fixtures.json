@@ -404,8 +404,8 @@
    "kind": "door",
    "what": "fight",
    "title": "The Storm Walker, from the saddle",
-   "source": "mq_storm:2; spawn q_storm_walker",
-   "step": "mq_storm:2",
+   "source": "mq_storm:4 (order 7.7: the move down and Kozhakhmet come first); spawn q_storm_walker",
+   "step": "mq_storm:4",
    "ground": {
     "place": "Tengri's Table",
     "x": 160,
@@ -1656,8 +1656,8 @@
    "kind": "door",
    "what": "set piece",
    "title": "The giant in the storm",
-   "source": "mq_storm:1 (storm:summon); spawn q_storm_walker; the quest storm",
-   "step": "mq_storm:1",
+   "source": "mq_storm:3 (storm:summon); spawn q_storm_walker; the quest storm",
+   "step": "mq_storm:3",
    "ground": {
     "place": "The edge of Tengri's Table",
     "x": 150,

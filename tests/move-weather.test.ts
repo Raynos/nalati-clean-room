@@ -46,7 +46,7 @@ function rig(quest: string, step: number, rider: SkyRider): { bus: Emitter<GameE
     quests[id] = { id, step: 0, counts: [], done: true };
   }
   quests[quest] = { id: quest, step, counts: [0, 0, 0], done: false };
-  const state: Partial<SaveState> = { level: 11, quests, completions, flags: ['unlock:bow', 'unlock:horse', 'storm:summon'], tracked: quest };
+  const state: Partial<SaveState> = { level: 11, quests, completions, flags: ['unlock:bow', 'unlock:horse', 'storm:summon', 'steps:mq_storm:7.7'], tracked: quest };
   storage.setItem(SAVE_KEY, JSON.stringify({ v: SAVE_VERSION, state }));
   const logic = createLogic(bus, { phase: () => 'night', playerPos: () => rider, isMounted: () => true }, storage, { seed: 5 });
   assert.ok(logic.load(), 'crafted save loads');

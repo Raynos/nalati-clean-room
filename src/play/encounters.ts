@@ -41,6 +41,7 @@ import { kindOf } from '../game/ai/kinds.ts';
 import { BOSS_BONUS, stanceForce } from '../game/data/stances.ts';
 import { getPoi } from '../world/layout.ts';
 import { BURST_KHAN } from './dungeon-plan.ts';
+import { WALKER, walkerBlow } from './table.ts';
 import type {
   ActorHit, BodySize, EncounterHost, LiveTelegraph, MeleeSweep, PlayerHit, PlayerShot, PlayerState, Projectile,
 } from './encounter-types.ts';
@@ -564,7 +565,8 @@ export class Encounters {
     }
     this.computeBody(a, rec.body);
     if (this.physics) {
-      rec.col = this.physics.addActor(rec.body.radius, rec.body.height, a);
+      // (the Storm Walker stops a horse only at a post between his legs: a rider passes in under him, order 7.7)
+      rec.col = this.physics.addActor(def.archetype === 'giant' ? WALKER.legs : rec.body.radius, rec.body.height, a);
       rec.col.setPosition(a.x, a.y, a.z);
       rec.colOn = !a.hidden;
       if (a.hidden) rec.col.setEnabled(false);
@@ -1523,6 +1525,8 @@ export class Encounters {
       amount = r.amount;
       hit.crit = r.crit;
     } else amount = Math.max(0, Math.round(direct));
+    // the Storm Walker (order 7.7, table.ts): only a pass at a canter or more tells on him, and one under him most
+    if (a.def.archetype === 'giant') amount = Math.round(amount * walkerBlow(hi ? hi.mounted : false, hi ? hi.gallop : 0, Math.hypot(fromX - a.x, fromZ - a.z)));
     if (a.mem.exposed === 1) amount = Math.round(amount * 1.5);
     if (a.pose === 'block' && force < 0.7) {
       const off = Math.abs(angleDelta(a.yaw, Math.atan2(fromX - a.x, fromZ - a.z)));

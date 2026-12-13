@@ -2,7 +2,7 @@
 // is there before its chapter and gone after it, for good, and the song has its line.
 //  - chapter 10 (mq_riders, the Host riding past him on the ridge, order 7.2): before, a rider of the Host going by within 30 m makes
 //    him shy, under the rider and loose; after, he stands for them, his ears and head on them;
-//  - chapter 12 (mq_storm, the Storm Walker brought down): before, thunder close makes him shy; after, he stands;
+//  - chapter 12 (mq_storm, the camp brought down in the storm, order 7.7): before, thunder close makes him shy; after, he stands;
 //  - chapter 14 (The Empty Meadow; not built yet, so its flag): before, whistled with the wild herd 30 m off, he goes
 //    to the herd first; after, he comes straight to you.
 // The mind is run on flat open ground (pure: no world); the chapters are played through the logic.
@@ -119,7 +119,7 @@ test('chapter 10: before, he shies from the Host riding by; after it has ridden 
   return `"${f.words}"`;
 });
 
-test('chapter 12: before, thunder close makes him shy; after the Storm Walker, he stands for it', () => {
+test('chapter 12: before, thunder close makes him shy; after the move down, he stands for it', () => {
   const { L, song } = logic();
   let t = 0;
   // a strike 40 m off, heard the frame it is made, every 3 s
@@ -127,7 +127,7 @@ test('chapter 12: before, thunder close makes him shy; after the Storm Walker, h
     t += DT;
     return Math.floor(t / 3) !== Math.floor((t - DT) / 3) ? [{ kind: 'sound', x: 40, z: 0, range: 400, startle: true, thunder: true }] : [];
   };
-  playTo(L, 'mq_storm', 2);
+  playTo(L, 'mq_storm', FIRSTS.find((x) => x.id === 'thunder')!.step);
   t = 0;
   const before = ridden({ ...GREEN, thunder: learned(L, 'thunder') }, 10, storm);
   assert.ok(before.shied, 'green, he shies at the thunder');
