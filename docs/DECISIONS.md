@@ -3462,3 +3462,28 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
     person, wherever their day has taken them.
   - Proof: tools/gate/lens.mjs passes all ten scenarios on a scratch
     build.
+- 2026-12-13 · 5.4a · V1's side quests on V2's systems (fdb063e).
+  - Kept: Five Lost Lambs and the Grey Mother. "No count to fill" is
+    read as no count on the screen: the lambs' line is done or not,
+    and the riders' chat says where one bleats.
+  - A kept quest, finished, is kept under side:<id> for 24 h. The
+    Grey Mother dead holds Wolves at the Flock for that day: her pack
+    scatters, as Marat says it will.
+  - Folded quests are no longer offered by their givers. A save that
+    has one running keeps it to the end.
+  - Pelts and tusks go to the board. Tusks for Handles is a new job:
+    two tusks, 220 xp. The race and kokpar debuts are their
+    activities.
+  - Ribbons, petroglyphs and feathers are open finds, as caches
+    always were. The high places are the vistas.
+  - Caches, lotus and Ak Bars are offered as V1 had them until 8.5
+    and 8.6 build their stories.
+  - The folded quests' XP is gone. The full playthrough still reaches
+    level 15 at the barrow, on the board's jobs.
+  - Their gifts (the tumar, the bronze axe, the iron javelins, the
+    eagle bow, the birch bow) are still sold or dropped.
+  - Not done: tools/bot/side.js still lists the folded ones; it gives
+    each up when no giver offers it.
+  - Proof: tests/side-quests.test.ts (4), with the lambs on the
+    director's real finds and the real snatch, the Grey Mother's kill
+    a stand-in. Also chat.test.ts (14) and logic.test.ts.
