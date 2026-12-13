@@ -12,7 +12,12 @@ import { DATA } from '../src/game/data/index.ts';
 import { CHAIN_INSERTS, FEAST_QUEST } from '../src/game/data/quests-chapters.ts';
 import { SAVE_KEY, SAVE_VERSION, createLogic } from '../src/game/logic.ts';
 import { UP } from '../src/game/move-up.ts';
-import { FEAST, Feast, type FeastHost, type FeastRider, householdLines } from '../src/play/feast.ts';
+import { FEAST, Feast, type FeastHost, type FeastRider, herdPasture, householdLines } from '../src/play/feast.ts';
+import { Herd, type HerdWorld } from '../src/game/ai/herd.ts';
+import { HOUSES } from '../src/game/move.ts';
+import { SITE_POIS } from '../src/game/site.ts';
+import { HERDER_FIRES } from '../src/play/falling.ts';
+import { HALF, STORM_TABLE, baseHeight, getPoi, getZone } from '../src/world/layout.ts';
 
 let passed = 0;
 function test(name: string, fn: () => string | void): void {
@@ -177,6 +182,51 @@ test('a save already past it (in chapter 10) has it done, with what a clean run 
   assert.equal(L.questState(FEAST_QUEST), 'done');
   for (const f of CHAIN_INSERTS.find((c) => c.quest === FEAST_QUEST)!.clean) assert.ok(L.hasFlag(f), f);
   assert.equal(L.questState('mq_riders'), 'active');
+});
+
+test('the ring stands on clear flat ground, and while the feast is on the herd grazes 40 m and more off its rope', () => {
+  const R = FEAST.ring;
+  // 15 m and more from its rope to any fire, yurt or camp place, and to the standing stones round the Table
+  const places: Array<[string, { x: number; z: number }]> = [
+    ...HERDER_FIRES.map((f) => [f.name, f] as [string, { x: number; z: number }]),
+    ...Object.entries(SITE_POIS.high).map(([k, p]) => ['the high camp\'s ' + k, p] as [string, { x: number; z: number }]),
+    ...Object.entries(HOUSES).map(([k, h]) => [k + '\'s yurt', h.high] as [string, { x: number; z: number }]),
+    ['the Horse-Master\'s yurt', getPoi('herd_yurt')],
+  ];
+  for (const [name, p] of places) assert.ok(Math.hypot(p.x - R.x, p.z - R.z) - R.r - 3 >= 15, `${name} is 15 m off the rope`);
+  const stones = Math.abs(Math.hypot(R.x - STORM_TABLE.x, R.z - STORM_TABLE.z) - (STORM_TABLE.r - 2.4)) - R.r;
+  assert.ok(stones >= 15, `the Table's stones ${stones.toFixed(0)} m off the rope`);
+  let lo = 1e9, hi = -1e9;
+  for (let r = 0; r <= R.r + 3; r += 1.5) for (let a = 0; a < 24; a++) {
+    const h = baseHeight(R.x + Math.cos((a / 24) * Math.PI * 2) * r, R.z + Math.sin((a / 24) * Math.PI * 2) * r);
+    lo = Math.min(lo, h);
+    hi = Math.max(hi, h);
+  }
+  assert.ok(hi - lo < 1, `flat: ${(hi - lo).toFixed(2)} m of rise under the ring and its row`);
+  // the herd of the Running Ground: sent off while the feast is on, home once it is done
+  const zone = getZone();
+  const w = {
+    time: 0, heightAt: (x: number, z: number) => zone.heightAt(x, z),
+    blocked: (x: number, z: number) => Math.abs(x) > HALF - 1 || Math.abs(z) > HALF - 1 || zone.waterDepthAt(x, z) > 0.6 || zone.slopeAt(x, z) > 0.7,
+    player: { x: 0, z: 0, speed: 0, mounted: false, concealed: false }, wolves: new Float32Array(16), wolfCount: 0, cue: () => {},
+  } as unknown as HerdWorld;
+  const herd = new Herd(300, { seed: 1234 });
+  const { L } = logic(new MemStorage());
+  for (let n = 0; n < 900 && L.questState(FEAST_QUEST) !== 'active'; n++) L.debugStep();
+  const to = herdPasture(L)!;
+  assert.deepEqual(to, FEAST.pasture, 'sent off while the feast is on');
+  herd.homeX = herd.rangeX = to.x;
+  herd.homeZ = herd.rangeZ = to.z;
+  let near = 1e9;
+  for (let t = 0; t < 180; t += 1 / 30) {
+    (w as { time: number }).time = t;
+    herd.update(1 / 30, w);
+    if (t > 50) for (let i = 0; i < herd.n; i++) near = Math.min(near, Math.hypot(herd.x[i] - R.x, herd.z[i] - R.z) - R.r);
+  }
+  assert.ok(near >= 40, `the nearest horse ${near.toFixed(0)} m off the rope`);
+  for (let n = 0; n < 900 && L.questState(FEAST_QUEST) === 'active'; n++) L.debugStep();
+  assert.equal(herdPasture(L), null, 'home again once it is done');
+  return `stones ${stones.toFixed(0)} m off, rise ${(hi - lo).toFixed(2)} m, nearest horse ${near.toFixed(0)} m off the rope`;
 });
 
 test('every fixture kept loads and plays on to the end', () => {

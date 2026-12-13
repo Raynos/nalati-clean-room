@@ -70,7 +70,7 @@ import { Birds, EAGLE, Eagle, Happenings, WAKING_STONES, Weather, Wildlife } fro
 import { Calls, SIGN_RANGE } from './calls.ts';
 import { HerdRun, RUN } from './herd-run.ts';
 import { Mares } from './mares.ts';
-import { FEAST, Feast } from './feast.ts';
+import { FEAST, Feast, herdPasture } from './feast.ts';
 import { FeastView } from './feast-view.ts';
 import { GREEN, learned } from './firsts.ts';
 import { EagleGuide, guides, showsArrow } from './eagle-guide.ts';
@@ -2049,6 +2049,14 @@ export class Game {
     if (kb && this.mares.karabasGone) kb.mem.despawn = 1;
     // chapter 9 (order 7.1): its beats; while he bolts he holds his own line at a gallop, against the rein
     this.feast.update(dt, { x: player.pos.x, z: player.pos.z, yaw: player.mounted ? steed.yaw : player.yaw, mounted: player.mounted });
+    // (and while it is on, the Running Ground's herd grazes off away from the ring: feast.ts herdPasture)
+    {
+      const h = this.riding.herd, home = herdPasture(this.logic) ?? getPoi('herd_range');
+      if (h.homeX !== home.x || h.homeZ !== home.z) {
+        h.homeX = h.rangeX = home.x;
+        h.homeZ = h.rangeZ = home.z;
+      }
+    }
     // (the feast as seen, 7.1: the ring, the cloth and the guests, made when the chapter first shows them)
     if (this.feastView || (this.feast.beat !== 'idle' && this.feast.beat !== 'done')) {
       this.feastView ??= new FeastView(engine, (x, z) => world.ground(x, z));

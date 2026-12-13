@@ -5,7 +5,7 @@
 //   0 the knots    Sarybai's knots go out by the four roads and the camps come in: FEAST.comeIn s of play after the
 //                  step begins, each road's riders said as they arrive.
 //   1 the feast    talk to Marat: the household whose flock you brought up says how it came (the save's move up).
-//   2 the bout     in the ring by the fire, on foot, against Qaisar of the Naiman (spawn group feast_champion): at
+//   2 the bout     in the ring on the Table, on foot, against Qaisar of the Naiman (spawn group feast_champion): at
 //                  FEAST.yields of his strength he yields. In the saddle the ring is not entered (said once).
 //   3 the council  talk to Sarybai: three elders argue and the camps vote to leave the valley at the summer's end.
 //   4 down         ride down with the camps to the kokpar field (in the saddle).
@@ -24,7 +24,6 @@ import { FEAST_QUEST } from '../game/data/quests-chapters.ts';
 import { RIDERS } from '../game/data/riders.ts';
 import type { Logic } from '../game/logic.ts';
 import { UP } from '../game/move-up.ts';
-import { SITE } from '../game/site.ts';
 import { moveUpArrived } from './move-up-job.ts';
 
 export const FEAST = {
@@ -32,8 +31,14 @@ export const FEAST = {
   comeIn: 40,
   /** Qaisar yields at this share of his strength */
   yields: 0.35,
-  /** the ring by the fire at the high camp, and its radius, m */
-  ring: { x: SITE.high.x + 16, z: SITE.high.z + 18, r: 9 },
+  /**
+   * the ring on the flat of the Table above the high camp, facing the camp's fire, and its radius, m: its rope 19 m
+   * and more from any prop, fire or yurt (the stones of the Sky Circuit the nearest), 54 m from the camp's fire (it
+   * stood on the high pasture fire and its lean-to, at the high camp + (16, 18), until the feast board showed it)
+   */
+  ring: { x: 184, z: -193, r: 9 },
+  /** while the feast is on, the Running Ground's herd grazes here, its nearest horse 40 m and more off the rope */
+  pasture: { x: 205, z: -100 },
   /** the kokpar field (layout.ts poi kokpar_field) */
   field: { x: -74, z: 108 },
   /** the match is put to this hour as it begins (dusk), and night falls this long into it, s */
@@ -83,6 +88,11 @@ export interface FeastHost {
 export interface FeastRider { x: number; z: number; yaw: number; mounted: boolean }
 
 const wrap = (a: number): number => Math.atan2(Math.sin(a), Math.cos(a));
+
+/** Where the Running Ground's herd grazes now: away from the ring while the feast is on, else at home (null). */
+export function herdPasture(L: Pick<Logic, 'questState'>): { x: number; z: number } | null {
+  return L.questState(FEAST_QUEST) === 'active' ? FEAST.pasture : null;
+}
 
 /** Marat's lines: how the flock came up, from the save's move up (move-up-job.ts). */
 export function householdLines(L: Pick<Logic, 'kept'>): DialogueLine[] {
