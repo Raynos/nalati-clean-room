@@ -1,6 +1,6 @@
 {
   "place": "zone",
-  "about": "The zone board's fixed cameras (docs/REMASTER-ZONE.md; tools/look/zone-board.mjs): twelve places and one beast. `views` is the spec: where each stands (x east, z south, metres), the compass bearing it looks along (degrees clockwise from north), its pitch (degrees, up is positive) and its eye height above the ground. A view may also carry `spawn`, beasts placed for its frames (kind, x, z, yaw), and `rider`, where the hidden rider stands meanwhile, far enough off that they do not notice him. `anchors` and `cameras` are written from the views by `node tools/look/zone-board.mjs --pin`, which measures the ground in a build under each new view and leaves every pinned camera as it is. Never move a view once a board is filed against it: add another instead. 13-wolf was added after the first boards; a board shot before it has no tile for it.",
+  "about": "The zone board's fixed cameras (docs/REMASTER-ZONE.md; tools/look/zone-board.mjs): twelve places and three beasts. `views` is the spec: where each stands (x east, z south, metres), the compass bearing it looks along (degrees clockwise from north), its pitch (degrees, up is positive) and its eye height above the ground. A view may also carry `spawn`, beasts placed for its frames (kind, x, z, yaw), and `rider`, where the hidden rider stands meanwhile, far enough off that they do not notice him. `anchors` and `cameras` are written from the views by `node tools/look/zone-board.mjs --pin`, which measures the ground in a build under each new view and leaves every pinned camera as it is. Never move a view once a board is filed against it: add another instead. 13-wolf was added after the first boards; a board shot before it has no tile for it.",
   "frame": {
     "d": [2560, 1440, 1],
     "p": [402, 874, 2]
@@ -42,11 +42,21 @@
       "10-far-vista": 23.231,
       "11-yurts": 0.44,
       "12-river-reach": -4.174,
-      "13-wolf": 3.169
+      "13-wolf": 3.169,
+      "14-boar": 2.008,
+      "15-leopard": 71.442
     },
     "added": {
       "13-wolf": {
         "build": "94bd0de",
+        "on": "2026-12-13"
+      },
+      "14-boar": {
+        "build": "614de31",
+        "on": "2026-12-13"
+      },
+      "15-leopard": {
+        "build": "614de31",
         "on": "2026-12-13"
       }
     }
@@ -64,7 +74,9 @@
     {"id":"10-far-vista","x":160,"z":86,"bearing":300,"pitch":-2,"eye":1.6,"where":"West of the Golden Mound","looks":"west to camp and peaks"},
     {"id":"11-yurts","x":24,"z":86,"bearing":350,"pitch":-3,"eye":1.6,"where":"Among the camp's yurts","looks":"north to two of them"},
     {"id":"12-river-reach","x":-18,"z":204,"bearing":0,"pitch":-5,"eye":1.6,"where":"The south ramp at the ford","looks":"north over the river"},
-    {"id":"13-wolf","x":-128,"z":84,"bearing":20,"pitch":-8,"eye":1.6,"where":"The Wolf Meadows' road","looks":"a wolf at 6 m","rider":[-165.6,187.4],"spawn":[{"kind":"wolf","x":-125.95,"z":78.36,"yaw":1.57}]}
+    {"id":"13-wolf","x":-128,"z":84,"bearing":20,"pitch":-8,"eye":1.6,"where":"The Wolf Meadows' road","looks":"a wolf at 6 m","rider":[-165.6,187.4],"spawn":[{"kind":"wolf","x":-125.95,"z":78.36,"yaw":1.57}]},
+    {"id":"14-boar","x":125,"z":243.2,"bearing":30,"pitch":-8,"eye":1.6,"where":"Heron Marsh's south bank","looks":"a boar at 6 m","rider":[36,114],"spawn":[{"kind":"boar","x":128,"z":238,"yaw":2.09}]},
+    {"id":"15-leopard","x":-130,"z":-179.8,"bearing":330,"pitch":-8,"eye":1.6,"where":"The Leopard Crags' shelf, by the tarn","looks":"a leopard at 6 m","rider":[-2,-114],"spawn":[{"kind":"leopard","x":-133,"z":-185,"yaw":2.09}]}
   ],
   "anchors": [
     {"id":"01-camp","x":36,"z":114,"faces":"N","note":"The camp's south edge"},
@@ -79,7 +91,9 @@
     {"id":"10-far-vista","x":160,"z":86,"faces":"N","note":"West of the Golden Mound"},
     {"id":"11-yurts","x":24,"z":86,"faces":"N","note":"Among the camp's yurts"},
     {"id":"12-river-reach","x":-18,"z":204,"faces":"N","note":"The south ramp at the ford"},
-    {"id":"13-wolf","x":-128,"z":84,"faces":"N","note":"The Wolf Meadows' road"}
+    {"id":"13-wolf","x":-128,"z":84,"faces":"N","note":"The Wolf Meadows' road"},
+    {"id":"14-boar","x":125,"z":243.2,"faces":"N","note":"Heron Marsh's south bank"},
+    {"id":"15-leopard","x":-130,"z":-179.8,"faces":"N","note":"The Leopard Crags' shelf, by the tarn"}
   ],
   "cameras": [
     {"id":"01-camp","anchor":"01-camp","index":1,"kind":"eye","pos":[36,1.994,114],"at":[36,1.122,104.038],"bearingDeg":0,"pitchDeg":-5,"fov":{"d":50,"p":66},"hours":[13,18.5],"phone":true},
@@ -94,6 +108,8 @@
     {"id":"10-far-vista","anchor":"10-far-vista","index":1,"kind":"eye","pos":[160,24.831,86],"at":[151.345,24.482,81.003],"bearingDeg":300,"pitchDeg":-2,"fov":{"d":50,"p":66},"hours":[13,18.5],"phone":true},
     {"id":"11-yurts","anchor":"11-yurts","index":1,"kind":"eye","pos":[24,2.04,86],"at":[22.266,1.517,76.165],"bearingDeg":350,"pitchDeg":-3,"fov":{"d":50,"p":66},"hours":[13,18.5],"phone":true},
     {"id":"12-river-reach","anchor":"12-river-reach","index":1,"kind":"eye","pos":[-18,-2.574,204],"at":[-18,-3.446,194.038],"bearingDeg":0,"pitchDeg":-5,"fov":{"d":50,"p":66},"hours":[13,18.5],"phone":true},
-    {"id":"13-wolf","anchor":"13-wolf","index":1,"kind":"eye","pos":[-128,4.769,84],"at":[-124.613,3.377,74.695],"bearingDeg":20,"pitchDeg":-8,"fov":{"d":50,"p":66},"hours":[13,18.5],"phone":true,"rider":[-165.6,187.4],"spawn":[{"kind":"wolf","x":-125.95,"z":78.36,"yaw":1.57}]}
+    {"id":"13-wolf","anchor":"13-wolf","index":1,"kind":"eye","pos":[-128,4.769,84],"at":[-124.613,3.377,74.695],"bearingDeg":20,"pitchDeg":-8,"fov":{"d":50,"p":66},"hours":[13,18.5],"phone":true,"rider":[-165.6,187.4],"spawn":[{"kind":"wolf","x":-125.95,"z":78.36,"yaw":1.57}]},
+    {"id":"14-boar","anchor":"14-boar","index":1,"kind":"eye","pos":[125,3.608,243.2],"at":[129.951,2.216,234.624],"bearingDeg":30,"pitchDeg":-8,"fov":{"d":50,"p":66},"hours":[13,18.5],"phone":true,"rider":[36,114],"spawn":[{"kind":"boar","x":128,"z":238,"yaw":2.09}]},
+    {"id":"15-leopard","anchor":"15-leopard","index":1,"kind":"eye","pos":[-130,73.042,-179.8],"at":[-134.951,71.65,-188.376],"bearingDeg":330,"pitchDeg":-8,"fov":{"d":50,"p":66},"hours":[13,18.5],"phone":true,"rider":[-2,-114],"spawn":[{"kind":"leopard","x":-133,"z":-185,"yaw":2.09}]}
   ]
 }
