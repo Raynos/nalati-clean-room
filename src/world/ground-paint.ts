@@ -508,6 +508,9 @@ vec3 handGround(vec2 xz, float y, vec3 N, float dist, float rnd, out float wrap,
   // lichen grey-green where the rock faces the sky, dark water streaks where it hangs
   rock = mix(rock, hex(106., 112., 84.), smoothstep(0.6, 0.85, N.y + (sM.g - 0.5) * 0.4) * 0.6);
   rock *= 1.0 - smoothstep(0.62, 0.86, texture2D(uSoilTex, vec2(dot(xz, vec2(0.11, 0.07)), y * 0.035)).r) * 0.25 * (1.0 - N.y);
+  // behind a face's blocks the ground is the face's own recess: steep rock ground is as dark as the joints between
+  // the blocks, so a face is blocks standing out of dark stone and not boulders piled on a tan slope (cliffs, pass 3)
+  rock *= mix(0.46, 1.0, smoothstep(0.5, 0.88, N.y));
   // (scree lies below rock: it needs the rock mask's reach, and a steep slope only widens the fan)
   float screeW = HQ(0.0, m1.b * 2.4 + max(0.86 - N.y, 0.0) * 0.8 * step(0.04, m1.b) - 0.42 + e * 0.3) * (1.0 - rockW) * (1.0 - bankReach) * (1.0 - dirtW);
   vec4 sS = texture2D(uSoilTex, xz / (SOIL_TILE * 0.55) + 0.21);

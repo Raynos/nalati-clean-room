@@ -212,6 +212,14 @@ export function rockMaterial(): THREE.ShaderMaterial {
         float along = dot(vWorld.xz, vec2(-hz.y, hz.x));
         float sr = texture2D(uSoilTex, vec2(along * 0.31, vWorld.y * 0.012 + along * 0.02)).r;
         float streak = smoothstep(0.5, 0.78, sr) * steep;
+        // the mountain's beds run through every wall of a face, dipping a little: bands of paler and darker stone a
+        // few metres thick with a dark parting between them, read from the world and not from the wall, so a face
+        // built of many walls is one face (cliffs, pass 3)
+        float dipY = vWorld.y + vWorld.x * 0.11 + vWorld.z * 0.05 + (sM.r - 0.5) * 1.4;
+        float bedT = texture2D(uSoilTex, vec2(dipY * 0.047, 0.37)).g;
+        float part = 1.0 - smoothstep(0.0, 0.07, abs(fract(dipY * 0.31 + bedT * 0.9) - 0.5));
+        alb *= mix(1.0, mix(0.8, 1.16, smoothstep(0.3, 0.7, bedT)), steep * 0.8);
+        alb *= 1.0 - 0.3 * part * steep;
         // and under the Veil the wall is wet through: dark, and where it is wettest the stone shines
         vec2 fl = uWetFoot.xz - uWetTop.xz;
         float ft = clamp(dot(vWorld.xz - uWetTop.xz, fl) / max(dot(fl, fl), 1e-3), 0.0, 1.0);
