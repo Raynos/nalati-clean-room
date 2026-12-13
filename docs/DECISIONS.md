@@ -4750,3 +4750,22 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
   46 m inside the gate, flat, 20 m and more off the road, 40 m from the
   Kings Road fire and 37 m from the red camp. Shora's fight is his own;
   the bounty's words and the door fixture's facing follow him.
+- 2026-12-13 · graphics lane · Chapter 14, pass 1 (8.2; ba2f9f4).
+  - The Host's four: a small herd of their own drawn in the
+    ghosts' spirit light (pale, lit from within), a pale rider on
+    each. They were plain dark horses with no riders.
+  - The flanks: each rider sits his horse as a far figure in his
+    own coat, sash and hat, found by his id; Karabas and his two
+    in red with black hats. They were riderless.
+  - All seventeen riders are one draw (far-riders.ts), about 300
+    triangles each; the Host's herd is one herd more. Not measured
+    on the phone.
+  - A mare turned carries her head up.
+  - Chapter 16's freed herd and the horn's riders are drawn by the
+    same view, so the horn's riders gained their figures too. Not
+    shot.
+  - Board: docs/look/zone/meadow1/board.jpg, the drive's start at
+    18:30 and at 22:00.
+  - Not done: the dead as built bodies (the far figure is boxes
+    inside 10 m); bone horses; a mare fading into the mound; the
+    held look back at the door.
