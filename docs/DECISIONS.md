@@ -4228,3 +4228,13 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
     214 s game time, no deaths (the ride past 36 s, five unhorsed in 29 s).
   - Not done: the look of a laid rider and the javelin thrown from the saddle (notes-for-fable); no door fixture
     for the ride past.
+- 2026-12-13 · graphics lane · The stallions' coats, pass 1 (4.4; f39602f).
+  - A grey is dappled and a dun has a dark stripe from withers to tail,
+    in the body's shader (src/actors/horse-body.ts `coatMarks`). Which
+    he is, is read from the coat colour itself (linear): pale and under
+    0.14 saturation is a grey, pale and over 0.5 a dun. No new uniform,
+    so every body-drawn horse of those colours gets it.
+  - Board: docs/look/zone/coats1/board.jpg.
+  - Not done: the herd's shader (src/actors/horse-herd.ts, which another
+    lane holds) has no marks, so the two stallions drawn as herd slots
+    are still plain; no leg bars on the dun; the "looks back" pose.
