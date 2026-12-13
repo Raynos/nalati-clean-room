@@ -1401,3 +1401,27 @@ line once written. Approaches are named here before their first try.
   the same solve: 4887, 9273, 22200). What is left is at lift-off and
   in late stance, where the table's stance outreaches the leg (k up
   to 1.17 at the canter and gallop): not yet within the limits.
+- 2026-12-13 · 2.10 · Round 5 of the look loop is filed: a round of
+  light, and the Codex worker counts none of round 4's twenty-one
+  items cleared (its list is form, material, density and dressing).
+  That is the first of the two rounds that stop the loop, so round 6
+  is all items. Approaches named for round 6. Crown (T4): a poplar's
+  two lowest bunches hang either side of its fork and clear of the
+  wood, the rest overlap up the leader, and the top one is a point of
+  small leaves. Fir (F4): the lowest tier's boughs spread and are
+  narrow, so the shaft is bare under them. Bark (K4): the edge between
+  two bark faces wanders ring to ring, and the bend has a ring of its
+  own. Post (P4): eight unequal hewn faces and a slanted cut top.
+  Leaf (G4): a grass leaf leaves its root steeply and bows over, the
+  outer leaves of a fan lowest; a blade's values end in points down
+  its middle; ears are few; a seed stalk bows and its head is short,
+  tapered and hung to one side. Bank (B4): the brow's swath rolls down
+  the cut bank in one piece, earth shows only where the face is
+  steepest, and the bar's gravel stops at the face's foot. Cascade
+  (W4): the stream's ribbon has rows between its points where the bed
+  drops, and lies over the highest ground under it. Range (R4): a
+  massif at the head of the north road's valley, side ranges whose
+  height goes with the square of the ridge, snow in a gully's bed in
+  its shade value, far fir belts kept to their spurs with lower
+  teeth. Stones (S4): the big stone on the bar's crest under the
+  rail, cobbles fewer, the shallows a waterline.
