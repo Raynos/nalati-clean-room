@@ -1785,3 +1785,27 @@ line once written. Approaches are named here before their first try.
   spreading that search over frames. The bot's mountUp only walks to a
   horse within 14 m (tools/bot/bot.js, not this lane's). A horse that
   truly cannot reach the rider still leaves the bot waiting.
+
+- The gaits' capped pass: no change was kept. Measured with
+  tools/horse/deform.ts at all four gaits, whole hide 99-in-100 and the
+  worst pop (mm/s):
+
+  | gait   | before      | upper travel cut | fold smoothed |
+  |--------|-------------|------------------|---------------|
+  | walk   | 0.50 / 25   | 0.51 / 24        | 0.50 / 1170   |
+  | trot   | 0.71 / 110  | 0.73 / 110       | 0.71 / 1106   |
+  | canter | 0.92 / 339  | 0.91 / 293       | 0.92 / 912    |
+  | gallop | 1.14 / 319  | 1.23 / 496       | 1.14 / 923    |
+
+  The travel cut lowered the blade turn from 0.55 to 0.4 (max 0.5 to
+  0.35), the glide from 0.12 to 0.07 (share 0.25 to 0.15) and the hip
+  from 0.3 to 0.22. Less upper travel leaves the lower leg to lengthen
+  and roll more. The whole hide is set by joint stretch at the stifle,
+  hock, knee and fetlock: skin weights, not travel.
+
+  The corners in the knee, hock and droop formulas are never reached by
+  the four sourced gaits, which give their own swing fold. The fold's
+  0 clamp is not hit either: each curve ends flat at 0. Smoothing them
+  only added a step at lift-off.
+
+  The pops are elsewhere. Not reached: finding them.
