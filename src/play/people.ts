@@ -73,6 +73,11 @@ const LET_GO_PAST = 70;
 // (a body's maps are about 26 MB on the card: at most this many are held at once, fewer on a phone. docs/FEEL.md,
 // the load budget)
 const MOST_HELD = 5, MOST_HELD_PHONE = 3;
+/**
+ * How far a person is drawn, m. On the phone 80 (a figure there is a few pixels tall on its screen): each of the
+ * thirteen costs one to three draws, and the phone tier's worst zone camera was over its 200 with them all drawn.
+ */
+const SHOW = 150, SHOW_PHONE = 80;
 const _look = { x: 0, y: 0, z: 0 };
 
 const HABITS: Record<string, LoopPose> = { smith: 'hammer', bard: 'sit', healer: 'stir', child: 'idle', elder: 'idle', steward: 'guard', kokpar: 'guard' };
@@ -282,11 +287,12 @@ export class People {
     this.tags.length = 0;
     let held = 0;
     for (const p of this.list) if (p.body || p.asked) held++;
-    const most = this.engine.quality.tier === 'phone' ? MOST_HELD_PHONE : MOST_HELD;
+    const phone = this.engine.quality.tier === 'phone';
+    const most = phone ? MOST_HELD_PHONE : MOST_HELD;
     for (const p of this.list) {
       this.live(p, dt, hour, talking === p.id);
       const dc = Math.hypot(p.x - cam.x, p.z - cam.z);
-      const show = dc < 150 && !p.inside;
+      const show = dc < (phone ? SHOW_PHONE : SHOW) && !p.inside;
       if (show !== p.shown) {
         p.shown = show;
         p.human.root.visible = show;

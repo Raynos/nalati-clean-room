@@ -188,11 +188,14 @@ export class WorldViews {
   /** The waterfall's lip and foot (set by the game): mist boils where it strikes and drifts off the pool. */
   fall: { top: THREE.Vector3; foot: THREE.Vector3 } | null = null;
   private fallAcc = 0;
+  /** how far a find's own mesh is drawn, m: 70 on the phone, where the zone's worst camera was over 200 draws */
+  private pickupR = Infinity;
 
   constructor(engine: Engine, physics: Physics, director: Director, fx: Fx) {
     this.director = director;
     this.fx = fx;
 
+    if (engine.quality.tier === 'phone') this.pickupR = 70;
     // ---- archery butts (their colliders are part of the solid world: play/solids.ts)
     void physics;
     const mat = paintMaterial({ wrap: 0.4, brush: 0.2, brushScale: 3 });
@@ -377,9 +380,11 @@ export class WorldViews {
     for (const it of this.items) {
       const p = it.p;
       const on = p.shown && !p.taken;
-      if (it.mesh) it.mesh.visible = on;
-      if (!on) continue;
       const d = Math.hypot(p.x - cam.x, p.z - cam.z);
+      // on the phone a find is drawn within `pickupR` (each is a draw of its own, and two with its shadow; its beam
+      // and glint still show it from afar)
+      if (it.mesh) it.mesh.visible = on && d < this.pickupR;
+      if (!on) continue;
       if (d > 160) continue;
       if (p.kind === 'lamb' && nl < 8) {
         const an = this.anim;
