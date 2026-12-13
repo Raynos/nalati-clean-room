@@ -2533,3 +2533,35 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
     saved no triangles.
   - Not done: the far walls are the same 140 triangles everywhere. A
     lighter phone level would win back most of the triangles.
+
+- 2026-12-13 · zone 8 · The sheep and the flocks (41f69b1, d5800db,
+  91b58bc; the pictures docs/look/beasts/sheep.jpg, sheep-fleeces.jpg,
+  flock.jpg, flock-wild.jpg, flock-wild-phone.jpg).
+  - The sheep is a Kyrgyz fat-tailed ewe in fleece, 0.70 m at the
+    withers, built by script like the other beasts on the wolf's 32
+    bones. It replaces the code-built sheep.glb: `sheep` is now in
+    PORTED in tools/bodies/make.mjs, so the code builder leaves it be.
+  - Four fleeces (cream 46 percent, rust-pointed 24, russet 18, black
+    12) by a sheep's own number. The job's flock and the valley's
+    grazing flocks both use them.
+  - The fleece hangs from the trunk: the trunk's hide keeps three tenths
+    of the legs' pull (FLEECE in the anatomy). Without it the wool tore
+    at a gallop.
+  - Her gallop's stride is 1.6 m (was 2.0) and her jaw stays shut at a
+    run. Her grazing neck turns were retuned for the new joints.
+  - The grazing flocks: a sheep near the lens takes one of a pool of
+    bodies (14 inside 70 m on the desktop, 5 inside 32 m on the phone,
+    nearest first); the rest stay V1's instanced blocks in the same
+    fleeces. A body is its own draws, so 34 of them is too many.
+  - Their files are asked for once the rider has left the place he was
+    first seen at, so nothing is on the title's path. skyviews.ts cannot
+    see the title card, and game.ts is not this lane's.
+  - The phone's maps: every beast's relief and coat are also written at
+    512 (each channel halved alone) and the phone tier loads those. By
+    the load budget's rule (twice the raw size) that is 4 MB a beast
+    against 17 MB; not measured. Files: sheep 325 + 154 kB, wolf
+    335 + 168, boar 260 + 186, leopard 343 + 224.
+  - Not done: the sheep's head is plain (no Roman nose, little
+    modelling), her wool's cards read as flakes close to, and she has
+    no lamb. The near level of 14 sheep at once is 191,000 triangles.
+    No phone frame or page-memory figure was taken.
