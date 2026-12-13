@@ -1527,3 +1527,23 @@ line once written. Approaches are named here before their first try.
   the 22 items of r7/GAPS.md stay listed there for later. There is no
   round 8. The look lane goes on to the hand's frame cost, then 4.8a
   across the valley, then 4.8's places at two rounds each.
+- 2026-12-13 · 3.3 · Attack turns are one board for every enemy near
+  the rider, not one per spawn group (`src/game/ai/common.ts`). Below
+  level 4 one enemy attacks at a time; from level 4 two on foot and
+  three in the saddle, as V1 allowed per group. A turn is held from
+  the windup to the blow, and while an archer's shot is in the air.
+  Bosses still take none. With the wolves, the yearlings and the
+  raiders beside a level 3 rider for 90 s, never two at once.
+- 2026-12-13 · 3.3 · The camera on foot in a fight turns, once the
+  look thumb has rested 0.35 s, just far enough to keep the nearest
+  enemy that has turned on him (the one winding up first) inside the
+  middle 55% of the upright frame, out to 16 m. Its boom is cut by
+  tree trunks always, and on foot by bodies too. In the saddle it is
+  as it was.
+- 2026-12-13 · 3.3 · Guard, flinch, stagger and fall are one set for
+  the player, the riders, the raiders and the dead
+  (`src/game/fight-body.ts`), on V1's enemy numbers: a stagger is
+  0.25 + 0.25 × force s (to 0.5, more if unseen), a knock-down 1.3 s.
+  So the player now staggers when struck on foot, for the knock's
+  length as force (knock / 5), and a flinch is the same 0.35 s on
+  everyone. The motion itself stays V1's until 3.4a.
