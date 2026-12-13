@@ -48,7 +48,7 @@ const muteScript = (keys) => `(() => {
     get onmessage() { return super.onmessage; }
   };
 })();`;
-const KIND_NAMES = { sfx: 'sound effects', loop: 'ambient loops', music: 'music states', stinger: 'stingers' };
+const KIND_NAMES = { sfx: 'sound effects', gait: 'gaits on grounds', loop: 'ambient loops', music: 'music states', stinger: 'stingers' };
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 

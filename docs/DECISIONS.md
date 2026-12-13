@@ -913,3 +913,19 @@ line once written. Approaches are named here before their first try.
   reads both plates in every fight and fails when either is unnamed
   or the two stand together. Then the polish, by eye on the three
   views and at an iPhone's insets.
+- 2026-12-13 · 2.11 · Approach A for the corner's sound, named before
+  its first try: all of it made in code, on V1's synth and engine, no
+  recorded file. Nobody can hear a recording to choose it, CLAP is not
+  installed to score one, and a decoded recording costs page memory
+  the same per second as a synthesised buffer (DECISIONS 2.1g's 59 MB).
+  So no file is added, none is credited and 7.12's sound line is not
+  exercised. Each hoof is played from the gait model's own footfall
+  event (Steed.onFootfall), at that foot, on the ground under that foot
+  (grass, gravel, road, the ford's water, the bridge's boards), shaped
+  by the gait at play time, so twenty gait-and-ground pairs cost five
+  buffers and one new recipe (gravel). The dombra's part is played on
+  footfalls while he is ridden, from note buffers the score already
+  has. A warning is a play call that names its warning; the same call
+  puts its seen twin on screen, a mark at the edge toward its source.
+  A recorder outside the game logs every call of a ride frame by frame,
+  and the engine renders that log offline for a clip with sound.

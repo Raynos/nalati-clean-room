@@ -34,6 +34,8 @@ import { SETTINGS_KEY, clearOwnSaves, nukeLegacySaves, readWhere } from '../game
 import { People } from './people.ts';
 import { Cast } from './cast.ts';
 import type { StagedJob } from './corner-job.ts';
+import { CornerSound, Hoofbeats, groundOf, warn, type Ground as HoofGround } from './corner-sound.ts';
+import { Twins, type TwinKind } from '../ui/twins.ts';
 import { Barrow } from '../world/barrow.ts';
 import { Riding } from './riding.ts';
 import { RidingViews } from './ridingviews.ts';
@@ -153,6 +155,12 @@ export class Game {
    * begins it (startJob), and with none this is null and the game is V1's.
    */
   job: StagedJob | null = null;
+  /** The corner's own sounds while its job is on (order 2.11). */
+  cornerSound: CornerSound | null = null;
+  /** Each hoof heard as the gait model puts it down, on the ground under it; and the score's beat from them (2.11). */
+  hoofbeats!: Hoofbeats;
+  /** The seen twin of every warning sound (P8): a mark on screen in the frame the warning sounds. */
+  twins!: Twins;
   /** seconds since the job's drive failed: the beat begins again after a breath (rule 6) */
   private jobFailT = 0;
   private jobLines: ObjectiveLine[] = [{ text: '', have: 0, need: 0, done: false }];
@@ -256,6 +264,7 @@ export class Game {
     // ---- the HUD
     const ui = document.getElementById('ui') as HTMLElement;
     this.hud = createHud(ui, input, this.bus);
+    this.twins = new Twins(ui);
     this.combat.onMarker = (k) => this.hud.mark(k);
     this.combat.onPlayerHurt = (amount, fx, fz) => {
       const p = this.player.pos;
@@ -657,6 +666,22 @@ export class Game {
     job.job.onPay = () => this.hud.banner('Work done', 'The flock is in the fold', '', false);
     job.place();
     job.job.begin();
+    const J = job.job;
+    const steed = this.steed;
+    this.cornerSound = new CornerSound(this.audio, this.twins, {
+      ground: (x, z) => this.world.ground(x, z),
+      wade: (x, z) => this.world.wade(x, z),
+      mare: steed,
+      mareHead: () => steed.headPos(new THREE.Vector3()),
+    }, {
+      sheep: J.sheep,
+      wolf: J.wolf,
+      get wolfState() {
+        return J.wolfState;
+      },
+      broke: J.broke,
+      mareAttends: (r) => J.mareAttends(r),
+    });
     this.hudT = 0;
     return job;
   }
@@ -1039,6 +1064,7 @@ export class Game {
   private stepSound(mounted: boolean): SfxId {
     const p = this.player.pos;
     const s = this.world.surface(p.x, p.z);
+    if (this.world.props.deckAt(p.x, p.z) !== undefined) return mounted ? 'hoof_wood' : 'step_wood';
     const wet = this.world.wade(p.x, p.z) > 0.05;
     if (wet) return mounted ? 'hoof_water' : 'step_water';
     if (s.snow > 0.5) return mounted ? 'hoof_grass' : 'step_snow';
@@ -1047,14 +1073,34 @@ export class Game {
     return mounted ? 'hoof_grass' : 'step_grass';
   }
 
+  /** The ground under a place as a hoof hears it: the bridge's boards, the ford's water, gravel, rock, road, grass. */
+  groundAt(x: number, z: number): HoofGround {
+    const w = this.world;
+    const s = w.surface(x, z);
+    return groundOf({ deck: w.props.deckAt(x, z) !== undefined, wade: w.wade(x, z), gravel: s.gravel, rock: s.rock, road: s.road });
+  }
+
+  /** Sound a warning and put its seen twin on screen, in the same frame (P8). */
+  warn(kind: TwinKind, id: SfxId, x: number, y: number, z: number, vol = 1): void {
+    warn(this.audio, this.twins, kind, id, x, y, z, { vol });
+  }
+
   private wireAudio(): void {
     const p = this.player;
     const a = this.audio;
+    // each hoof is heard on the step the gait model puts it down, at that foot, on the ground under it (order 2.11)
+    this.hoofbeats = new Hoofbeats(a, (x, z) => this.groundAt(x, z));
+    this.steed.onFootfall = (e) => this.hoofbeats.footfall(e, this.steed.stride.lead, this.steed.stride.dir);
     p.onStep = (mounted, strength) => {
-      // a hoof is heard where the gait model put it down; a footstep where the walker is
-      const at = mounted ? this.steed.hoof : p.pos;
-      a.play(this.stepSound(mounted), { x: at.x, y: at.y, z: at.z, vol: 0.5 + strength * 0.5, pitch: 0.94 + Math.random() * 0.12 });
-      if (mounted && strength > 0.9) this.rig.shake(0.035);
+      // the pitch's draw is kept when mounted, so the seeded stream (?media, replays, the swarm) is V1's
+      const pitch = 0.94 + Math.random() * 0.12;
+      if (mounted) {
+        if (strength > 0.9) this.rig.shake(0.035);
+        return;
+      }
+      // a footstep where the walker is
+      const at = p.pos;
+      a.play(this.stepSound(false), { x: at.x, y: at.y, z: at.z, vol: 0.5 + strength * 0.5, pitch });
     };
     p.onJump = () => a.play('jump', { vol: 0.7 });
     // the burst: the lens opens with the surge
@@ -1228,6 +1274,8 @@ export class Game {
     // the reins: both hands when unarmed, the left alone when the right holds a weapon (animator.ts, riding)
     this.reinHands.both = player.anim.s.stance === 'none';
     steed.heldBy = player.mounted ? this.reinHands : null;
+    this.hoofbeats.tick(dt);
+    this.hoofbeats.ridden = player.mounted;
     steed.update(dt, !player.mounted && this.calling <= 0);
     const rd = this.rider;
     rd.x = player.pos.x;
@@ -1324,6 +1372,7 @@ export class Game {
     }
     this.people.update(dt, player.pos.x, player.pos.y, player.pos.z, engine.camera.position);
     if (this.job) this.updateJob(dt);
+    this.cornerSound?.update(dt);
     this.cast.update(dt);
 
     // ---- the khan tears out of his mound: earth and gold thrown at the sky, and your horse comes to you
@@ -1533,6 +1582,7 @@ export class Game {
       }
     }
     rig.update(rawDt, input, player.camera(), physics);
+    this.twins.update(rawDt, engine.camera);
     this.view.update(rawDt, engine.camera, {
       show: rig.fp, cls: player.rangedClass === 'javelin' ? 'javelin' : 'bow', draw: player.draw, aim: rig.aim, lookX: input.lookX, lookY: input.lookY,
       speed: player.speed, mounted: player.mounted, stride: steed.stride.phase, throwT: player.throwProgress, time: this.time,

@@ -218,9 +218,24 @@ export class Section {
       }
     }
   }
-  /** Schedule a note. */
+  /** Schedule a note. While a ridden horse is playing the dombra's part (MusicDirector.hoofbeat), the state's own is held. */
   n(inst: Inst, a: number, t: number, vel = 1, o: { b?: number; dur?: number; pan?: number; rate?: number } = {}): void {
+    if (inst === 'dombra' && this.dir.ridden(this.state)) return;
     this.dir.note(this.bus, inst, a, t, vel, o);
+  }
+  /**
+   * The gallop's beat is a stride: pull the grid toward the stride's first footfall, a third of the way each stride,
+   * so the strum falls on the hoof and a footfall a frame late does not make the tune lurch.
+   */
+  lock(now: number): void {
+    const sd = this.stepDur();
+    const spb = this.def.stepsPerBeat;
+    const beat = sd * spb;
+    let t = this.nextT;
+    for (let s = this.step; s % spb !== 0; s++) t += sd;
+    let err = t - now;
+    if (err > beat / 2) err -= beat;
+    this.nextT = Math.max(now, this.nextT - err * 0.34);
   }
   /** Degree → midi in this state's scale. */
   d(d: number, root = this.def.root): number {
@@ -529,6 +544,37 @@ function noteKey(inst: Inst, a: number, b: number): string {
   return `m:${inst}:${a}:${b}`;
 }
 
+// ---------------------------------------------------------------- the horse plays the dombra
+
+/**
+ * The states whose dombra the ridden horse plays from his footfalls (P8: sparse at a walk, full at a gallop). The
+ * gallop's own tune already runs at his stride, and is held to his feet instead (Section.lock); a fight, a boss, the
+ * storm, the dark under the mounds, the title and the win keep their own.
+ */
+const RIDE_STATES: ReadonlySet<MusicState> = new Set<MusicState>(['explore_day', 'explore_dusk', 'explore_night', 'camp']);
+/** how long after his last footfall the dombra stays his, s (a walk's stride is 1.05 s) */
+const RIDE_HOLD = 1.6;
+/** the open strings, D3 and A3: every state has them warm (the title's and the day's keys) */
+const OPEN_LO = 50;
+const OPEN_HI = 57;
+/**
+ * The tune his feet pick out, a degree of the state's own scale for each beat after the first: four strides make a
+ * phrase. The walk plays the stride's first beat only, the trot two, the canter three, the gallop four.
+ */
+const RIDE_KUI: ReadonlyArray<readonly number[]> = [
+  [0, 2, 4, 2],
+  [1, 2, 4, 5],
+  [4, 2, 1, 0],
+  [2, 1, 0, -1],
+];
+/** a beat's weight at each gait: walk, trot, canter, gallop (beat 0 is the stride's first foot) */
+const RIDE_VEL: ReadonlyArray<readonly number[]> = [
+  [0.42, 0, 0.26, 0],
+  [0.5, 0.36],
+  [0.7, 0.42, 0.5],
+  [0.85, 0.48, 0.55, 0.6],
+];
+
 // ---------------------------------------------------------------- director
 
 interface MVoice {
@@ -550,6 +596,12 @@ export class MusicDirector {
   /** The ridden horse's strides a second, eased; 0 when there is none (setStride). */
   strideRate = 0;
   targetStrideRate = 0;
+  /** until when, on the context clock, the dombra is the ridden horse's (hoofbeat) */
+  rideUntil = 0;
+  /** strides counted, for the phrase his feet pick out */
+  rideStride = 0;
+  /** the dombra notes each footfall played: [context time, midi, gait, beat] (the last 64, for tests and tools) */
+  readonly rideLog: Array<[number, number, number, number]> = [];
   voices: MVoice[] = [];
   seed = (Math.random() * 1e9) | 0;
   maxVoices = 26;
@@ -568,6 +620,51 @@ export class MusicDirector {
 
   prewarmStingers(prio: number): void {
     for (const id of Object.keys(STINGERS) as StingerId[]) for (const k of stingerKeys(STINGERS[id]())) this.host.want(k, prio);
+  }
+
+  /** True while the ridden horse is playing the dombra's part in this state. */
+  ridden(state: MusicState): boolean {
+    return RIDE_STATES.has(state) && this.host.ctx.currentTime < this.rideUntil;
+  }
+
+  /**
+   * A beat of the ridden horse's feet (AudioEngine.hoofbeat): gait 1 walk .. 4 gallop, beat its count in the stride.
+   * In a state the horse plays, the dombra's note is struck now, on the footfall: one a stride at the walk, then two,
+   * three and four, from the open strings and the state's own scale. Only notes already rendered are played, so his
+   * part costs no buffer the score did not have. At the gallop the tune's own grid is pulled to his first foot.
+   */
+  hoofbeat(gait: number, beat: number): void {
+    const s = this.cur;
+    if (!s || gait < 1 || gait > 4) return;
+    const now = this.host.ctx.currentTime;
+    if (s.state === 'gallop') {
+      if (beat === 0) s.lock(now);
+      return;
+    }
+    if (!RIDE_STATES.has(s.state)) return;
+    this.rideUntil = now + RIDE_HOLD;
+    if (beat === 0) this.rideStride++;
+    const vels = RIDE_VEL[gait - 1];
+    const vel = vels[beat] ?? 0;
+    if (vel <= 0) return;
+    const b = vel > 0.6 ? 1 : 0;
+    const play = (midi: number, v: number, at: number): void => {
+      const key = noteKey('dombra', midi, b);
+      const alt = noteKey('dombra', midi, 1 - b);
+      if (!this.host.get(key) && !this.host.get(alt)) return;
+      this.note(s.bus, 'dombra', midi, at, v, { b, dur: 1.2 });
+      this.rideLog.push([at, midi, gait, beat]);
+      if (this.rideLog.length > 64) this.rideLog.shift();
+    };
+    const row = RIDE_KUI[this.rideStride % RIDE_KUI.length];
+    if (beat === 0) {
+      play(OPEN_LO, vel * 0.8, now);
+      // from the canter up the first beat is a strum: the low string, then the tune's note over it
+      if (gait >= 3) play(s.d(row[0]), vel, now + 0.014);
+      else if (gait === 1 && this.rideStride % 2 === 0) play(OPEN_HI, vel * 0.7, now + 0.02);
+    } else {
+      play(s.d(row[beat % row.length]), vel, now);
+    }
   }
 
   /** The ridden horse's strides a second, from his footfalls; 0 when no horse is ridden. */
@@ -624,7 +721,9 @@ export class MusicDirector {
     if (!buf && inst === 'dombra') buf = this.host.get(noteKey(inst, a, 1 - b));
     if (!buf) {
       this.host.want(key, o.stinger ? 9 : 5);
-      return;
+      // offline the asset is rendered on the spot, so it may be there now
+      buf = this.host.get(key);
+      if (!buf) return;
     }
     if (this.voices.length >= this.maxVoices) {
       const v = this.voices.shift()!;
