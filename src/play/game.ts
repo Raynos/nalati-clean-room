@@ -86,6 +86,8 @@ import { paintMap } from '../ui/mappaint.ts';
 import { FOLD, HALF, POIS, braidDist, streamDist } from '../world/layout.ts';
 import { Climbing } from './climbing.ts';
 import { climbRoutes } from '../game/data/climbs.ts';
+import { PuzzleRoom } from './puzzles.ts';
+import { makePuzzles } from '../game/data/puzzles.ts';
 
 const _f = new THREE.Vector3();
 const _aimAt = { x: 0, y: 0, z: 0 };
@@ -684,6 +686,12 @@ export class Game {
     });
     this.skyViews = new SkyViews(engine, this.eagle, this.weather, this.wildlife, this.birds, ground);
     this.combat.fx.wind = this.weather.field;
+    // the four puzzles (order 6.1a): the hour, the wind, the water and the stones
+    this.puzzles = new PuzzleRoom(this.player, makePuzzles((x, z) => zone.heightAt(x, z)), {
+      hour: () => world.sky.hour, wind: () => this.weather.field,
+      setFlag: (f) => this.logic.setFlag(f), hasFlag: (f) => this.logic.hasFlag(f), give: (it) => this.logic.add(it, 1),
+      banner: (t, l) => this.hud.banner(t, '', l, true), getBlob: (k) => this.logic.getBlob(k), setBlob: (k, v) => this.logic.setBlob(k, v),
+    }, engine.scene);
     engine.scene.add(this.skyViews.group);
     this.worldViews = new WorldViews(engine, physics, this.director, this.combat.fx);
     this.worldViews.fall = { top: this.world.water.fallTop, foot: this.world.water.fallFoot };
@@ -1022,6 +1030,8 @@ export class Game {
   private readonly eagleGuide = new EagleGuide();
   /** Climbing on marked ledges (order 6.1). */
   readonly climbing: Climbing;
+  /** The four puzzles (order 6.1a). */
+  readonly puzzles: PuzzleRoom;
   private readonly eagleCam = { pos: new THREE.Vector3(), look: new THREE.Vector3(), fov: 50, blend: 1 };
   private pickT = 0;
   /** Frame a vista: the land it looks over, the rider at the foot of the frame. */
@@ -1123,6 +1133,7 @@ export class Game {
     const pr = sporting ? null : this.director.prompt;
     // on the wall, or under a marked lip (order 6.1)
     const climbWord = sporting ? '' : this.climbing.prompt();
+    const puzzleWord = sporting || climbWord ? '' : this.puzzles.prompt();
     if (pr) {
       this.prompt.icon = pr.icon === 'hand' || pr.icon === 'pick' ? 'interact' : pr.icon === 'board' ? 'scroll' : pr.icon;
       this.prompt.text = pr.text;
@@ -1130,6 +1141,10 @@ export class Game {
     } else if (climbWord) {
       this.prompt.icon = 'jump';
       this.prompt.text = climbWord;
+      hs.prompt = this.prompt;
+    } else if (puzzleWord) {
+      this.prompt.icon = 'interact';
+      this.prompt.text = puzzleWord;
       hs.prompt = this.prompt;
     } else if (this.riding.canLeap && !player.mounted) {
       this.prompt.icon = 'horse';
@@ -1843,8 +1858,10 @@ export class Game {
     ml.herd = learned(this.logic, 'herd');
     // shy of the dark until chapter 7's first: on the chase after the mares he learns to run at night (order 6.5)
     player.nightShy = phase === 'night' && !learned(this.logic, 'night');
+    if (!this.frozen) this.puzzles.input(input);
     player.update(dt, input, rig);
     this.climbing.update(dt, rig);
+    this.puzzles.update(dt);
     // ---- never stuck: buried, wedged, in a crease, out of or under the world (docs/SAVES.md); deep water is swum (7.17)
     // (on the wall he hangs still and off the ground: that is the climb, not a trap)
     if (player.alive && !player.frozen && !player.bronc && !player.climbing && !this.frozen && !this.fading && !director.dialogue && this.front.open === '' && dt > 0) {
