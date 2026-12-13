@@ -5048,3 +5048,55 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
   - Board: docs/look/zone/host-fall/board.jpg.
   - Still wrong: his sabre stays bright for half a second as he
     fades; not shot by day or on the phone's tier.
+- 2026-12-13 · load lane · The summer goes on, part 2 (8.7).
+  - The camp moves with the grass: a day at each camp. At dawn
+    of each day after the one it came in it goes to the other
+    (road camp <-> high camp), by the move down's route either
+    way (move.ts Trip; the up way is the route reversed), calm:
+    no thunder, and the river takes no one (summer.ts campWant).
+  - On point: told to the elder (choices point:on / point:off),
+    the camp waits for him at dawn until 11 and sets out when he
+    is within 60 m of it; he ropes the loads and drives the herd
+    as on the move down. Without him (or he did not come) it is
+    staged in at the other camp, pitched, while he is 160 m from
+    both, and the site moves there.
+  - What sets out is what came down in chapter 12; what a
+    summer's move leaves behind comes in by itself (the next
+    sets out whole again). Its own blob, 'summerMove'; chapter
+    12's 'move' blob is kept as it was. Each staged move puts
+    away the one before it, so the camp's beasts stand once.
+  - The sixth call, hap_storm_walker (after mq_khan, level 16,
+    420 s, any hour): the Storm Walker at 20 (storm_walker_20,
+    a twin) on the Table in a forced storm; up to four of the
+    ten gather on a ring 30 m round him (valley-riders.ts
+    gather); his kill finishes it ('felled'), else 'walked'.
+  - V1's rares: unchanged from V1 (same groups, same respawn
+    900 and 1200, same encounter respawn); the barrow's two at
+    20 after the Khan. Nothing to do.
+  - tests/gait-clock.test.ts had failed since f163337 (the
+    moves' far HorseHerds): it now lists move-job.ts and
+    move-up-view.ts and checks move-job's herd is posed by each
+    cast horse's own gait model.
+  - The bot (tools/summer) over three clock-days saw the camp
+    move each dawn (day 1 on point, ridden in by the drover in
+    713 s with no thunder; days 2 and 3 on their own), the board
+    deal 3 a day, the rivals faster each day, five calls with a
+    rider on the flank, the Walker at 20 with four riders 30 m
+    round him and 'felled', the barrow at 20, V1's four rares on
+    their places, and no page error. Not yet seen whole: on
+    point the drover brought the string in but none of the herd
+    (twelve fell behind on the way up; the node test brings all
+    eleven in); the wild herd 109 m short of its dawn pasture
+    on day 1, after the ride.
+  - Lotus Ledge on the phone: the gate's phone-draws check has a
+    tenth place there (the graphics lane's camera C1, the lens
+    held on the Snow Crag at 13h): 138 draws, 1.09 M triangles on
+    the phone's tier. The 1,992k first reported there was read by
+    tools/look/shoot-cameras.mjs, whose phone frame is the
+    desktop's high tier at the phone's size (?media&q=high&shots;
+    the file's queryPhone is not used). Culling instanced trees
+    and walls by instance, for the lens and the shadow box, was
+    tried: 1,992k to 1,240k on that frame and 1,035k to 813k on
+    the phone, the picture the same; not kept, as the phone is
+    under its budget there (the patch is in the load lane's
+    notes for the graphics lane).
