@@ -223,7 +223,10 @@ export class Steed {
     const fz = Math.cos(this.yaw);
     const hf = this.heightAt(this.x + fx * 0.75, this.z + fz * 0.75);
     const hb = this.heightAt(this.x - fx * 0.75, this.z - fz * 0.75);
-    this.pitch = damp(this.pitch, this.swimming ? SWIM.pitch : clamp(Math.atan2(hf - hb, 1.5), -0.5, 0.5), this.swimming ? 3 : 8, dt);
+    // (halted on a slope he stands over his legs, his back nearer level than the hill: with his body laid along a steep
+    // meadow and his hocks in the grass, a stand read as the start of a rear. At a walk and faster he takes the slope.)
+    const stand = 0.55 + 0.45 * clamp(Math.abs(this.speed) / 2.5, 0, 1);
+    this.pitch = damp(this.pitch, this.swimming ? SWIM.pitch : clamp(Math.atan2(hf - hb, 1.5), -0.5, 0.5) * stand, this.swimming ? 3 : 8, dt);
     // the stride: it goes by the ground he covered, not by the speed he was asked for
     const m = this.stride;
     const dist = Number.isNaN(this.lastX) ? 0 : Math.hypot(this.x - this.lastX, this.z - this.lastZ);
