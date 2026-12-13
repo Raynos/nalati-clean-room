@@ -28,6 +28,7 @@ import { type Ground, type Spot as GroundSpot, barrowGround, nearestOpen, openAt
 import { type Rescue, Unstuck, campWake, leaveRide } from './unstuck.ts';
 import { SETTINGS_KEY, clearOwnSaves, nukeLegacySaves, readWhere } from '../game/saves.ts';
 import { People } from './people.ts';
+import { Cast } from './cast.ts';
 import { Barrow } from '../world/barrow.ts';
 import { Riding } from './riding.ts';
 import { RidingViews } from './ridingviews.ts';
@@ -98,6 +99,8 @@ export class Game {
   readonly view: ViewModel;
   readonly director: Director;
   readonly people: People;
+  /** The new bodies of order 2.9 (the people, the sheep, the wolf). Empty until one is asked for. */
+  readonly cast: Cast;
   readonly barrow: Barrow;
   readonly riding: Riding;
   readonly rideViews: RidingViews;
@@ -476,6 +479,7 @@ export class Game {
     if (this.director.goldOpen()) this.barrow.setGoldOpen(true, true);
     this.people = new People(engine, this.logic, this.director);
     engine.scene.add(this.people.group);
+    this.cast = new Cast(engine, (x, z) => world.ground(x, z));
     this.menus = new Menus(ui, {
       logic: this.logic,
       bus: this.bus,
@@ -1198,6 +1202,7 @@ export class Game {
       rig.cine = null;
     }
     this.people.update(dt, player.pos.x, player.pos.y, player.pos.z, engine.camera.position);
+    this.cast.update(dt);
 
     // ---- the khan tears out of his mound: earth and gold thrown at the sky, and your horse comes to you
     if (this.burstT > 0) {

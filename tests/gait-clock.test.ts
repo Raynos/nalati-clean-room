@@ -124,6 +124,7 @@ const NOT_A_HORSE: Array<{ path: string; has: string; moves: string }> = [
   { path: 'src/play/actorviews.ts', has: 'an.phase += (dt * s) / strideLength(k.spec,', moves: 'wolves, leopards and boars' },
   { path: 'src/play/skyviews.ts', has: 'this.phase[i] += (dt * sp) / (K.spec.stride[', moves: 'sheep, deer, ibex and marmots' },
   { path: 'src/play/herons.ts', has: 'h.phase += dt * flap', moves: 'a heron\'s wings' },
+  { path: 'src/actors/beast-body.ts', has: 'if (moving) this.phase += dist / stride;', moves: 'the sheep and the wolf of order 2.9' },
   { path: 'src/dev/debug.ts', has: 'else an.phase += (dt * [0, 1.4, 3, 6, 9]', moves: 'the beasts of the debug line (wolf, leopard, boar)' },
 ];
 {
