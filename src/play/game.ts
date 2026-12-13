@@ -2054,6 +2054,9 @@ export class Game {
     }
     this.endgame.update(dt, sr);
     this.seals.update(dt, sr);
+    // chapter 11: Saule out with you is drawn by the chapter, not at the fire as well
+    if (this.seals.verse.saule.shown) this.people.away.add('bard');
+    else this.people.away.delete('bard');
     // chapter 12 (order 7.7, table.ts): the move down begun by the crossing the elder was told; in, the step is done
     const mw = moveWant(this.logic, this.move ? this.move.job.phase : null);
     if (mw === 'done') this.logic.setFlag(TABLE.down);

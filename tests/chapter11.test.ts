@@ -26,6 +26,9 @@ import { Climbing } from '../src/play/climbing.ts';
 import { Song } from '../src/play/song.ts';
 import { CUT_VERSE, VERSE, VERSE_QUEST, Verse, type VerseRider } from '../src/play/verse.ts';
 import { buildWorld } from './world-fixture.ts';
+import { WARD } from '../src/game/ai/brains.ts';
+import type { EncounterHost } from '../src/play/encounter-types.ts';
+import { Encounters } from '../src/play/encounters.ts';
 
 let passed = 0;
 function test(name: string, fn: () => string | void): void {
@@ -279,6 +282,44 @@ test('in the valley\'s wind the water parts every quarter minute or so, for long
     out.push(`${runs} gusts, longest shut ${worst.toFixed(0)} s`);
   }
   return out.join('; ');
+});
+
+test('the outriders ride for Saule, not only for you; one you strike turns on you a while, then goes for her again', () => {
+  const bus = new Emitter<GameEvents>();
+  const L = createLogic(bus, { phase: () => 'night', playerPos: () => enc.player, isMounted: () => true }, new MemStorage(), { seed: 4 });
+  const host: EncounterHost = { heightAt: () => 0, blocked: () => false, roomAnchor: () => null, storm: () => 0, hitPlayer: () => true };
+  const enc: Encounters = new Encounters(L, bus, null, host, { seed: 4 });
+  const Q0 = { x: 2000, z: 2000 };
+  Object.assign(enc.player, { x: Q0.x - 40, z: Q0.z, y: 0, mounted: true, alive: true });
+  // Saule 40 m the other way, riding on east at a canter
+  Object.assign(WARD, { on: true, x: Q0.x + 40, z: Q0.z, vx: 0, vz: 0, mounted: true });
+  const o = enc.spawn(VERSE.outriders.enemy, Q0.x, Q0.z + 20, { group: VERSE.outriders.group })!;
+  o.mem.provoked = 1;
+  o.mem.ward = 1;
+  const toSaule = () => Math.hypot(o.x - WARD.x, o.z - WARD.z);
+  const toYou = () => Math.hypot(o.x - enc.player.x, o.z - enc.player.z);
+  let t = 0, reached = -1;
+  for (; t < 20 && reached < 0; t += 1 / 60) {
+    enc.update(1 / 60, t, 'night');
+    if (toSaule() < VERSE.reach) reached = t;
+  }
+  assert.ok(reached >= 0, `he rides to her (${toSaule().toFixed(1)} m off her, ${toYou().toFixed(1)} m off you)`);
+  // struck by you as he rides on past her, he turns on you
+  for (let k = 0; k < 90; k++, t += 1 / 60) enc.update(1 / 60, t, 'night');
+  Object.assign(enc.player, { x: o.x - 30, z: o.z });
+  enc.damage(o, 1, 'sabre', enc.player.x, enc.player.z, 0.3);
+  const d0 = toYou();
+  let closest = d0;
+  for (let k = 0; k < 60 * WARD.turn; k++, t += 1 / 60) {
+    enc.update(1 / 60, t, 'night');
+    closest = Math.min(closest, toYou());
+  }
+  assert.ok(closest < 10, `struck, he comes at you (${d0.toFixed(0)} m, then as near as ${closest.toFixed(1)} m)`);
+  // and when it is over, back for her
+  for (let k = 0; k < 60 * (WARD.turn + 4) && toSaule() > VERSE.reach; k++, t += 1 / 60) enc.update(1 / 60, t, 'night');
+  assert.ok(toSaule() <= VERSE.reach + 1, `then back to her (${toSaule().toFixed(1)} m)`);
+  WARD.on = false;
+  return `at her in ${reached.toFixed(1)} s`;
 });
 
 test('saves: past chapter 10 in V1 it is behind you, read and sung; with chapter 10 done it is taken up; in chapter 10 it comes next', () => {

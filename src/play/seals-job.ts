@@ -14,6 +14,7 @@ import { BESIDE, HostRidge } from './host-ridge.ts';
 import type { AudioEngine } from '../audio/audio.ts';
 import { ActSound } from './act-sound.ts';
 import { type Saule, VERSE, Verse } from './verse.ts';
+import { WARD } from '../game/ai/brains.ts';
 import { Table, type TableBeat } from './table.ts';
 
 export interface SealsHost {
@@ -156,7 +157,10 @@ export class SealsJob {
     if (!spawn) return;
     for (const p of this.verse.outriderSpots()) {
       const a = spawn.call(this.host.enc, VERSE.outriders.enemy, p.x, p.z, { group: VERSE.outriders.group });
-      if (a) a.mem.provoked = 1;
+      if (!a) continue;
+      a.mem.provoked = 1;
+      // they ride for her, not only for you (brains.ts WARD): struck, one turns on you a while
+      a.mem.ward = 1;
     }
   }
 
@@ -195,7 +199,18 @@ export class SealsJob {
     out.length = 0;
     for (const a of this.host.enc.actors) if (a.alive && a.mounted && !a.hidden && a.group === VERSE.outriders.group) out.push({ x: a.x, z: a.z });
     const gust = this.host.gust ? this.host.gust(VERSE.veil.x, VERSE.veil.z) : 1;
+    const S = this.verse.saule;
+    const sx = S.x, sz = S.z;
     this.verse.update(dt, { x: r.x, y: r.y ?? 0, z: r.z, mounted: r.mounted }, { outriders: out, gust });
+    // the outriders' mark: Saule on the escort (brains.ts WARD), her way as she goes
+    WARD.on = this.verse.beat === 'escort' && S.shown;
+    WARD.x = S.x;
+    WARD.z = S.z;
+    // (put back at the fire she has no speed)
+    const jump = Math.hypot(S.x - sx, S.z - sz) > VERSE.pace * 2 * Math.max(dt, 1 / 60);
+    WARD.vx = dt > 0 && !jump ? (S.x - sx) / dt : 0;
+    WARD.vz = dt > 0 && !jump ? (S.z - sz) / dt : 0;
+    WARD.mounted = S.mounted;
     // chapter 12: its beats said
     this.table.update();
     // the water behind the fall parts in a gust (the climb's first hold of each reach is under it)

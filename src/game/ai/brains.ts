@@ -18,7 +18,7 @@ import {
 } from './common.ts';
 import { stone, wight, wightArcher } from './dead.ts';
 import { ghostRider, raider } from './riders.ts';
-import type { Actor, AiWorld, Brain, HitEvent } from './types.ts';
+import type { Actor, AiPlayer, AiWorld, Brain, HitEvent } from './types.ts';
 
 export { resetBoards as resetAi } from './common.ts';
 
@@ -180,8 +180,52 @@ function post(a: Actor, w: AiWorld, arch: Arch): void {
   if (!Number.isFinite(m.spd)) m.spd = 0;
 }
 
+/**
+ * Who an escort's riders go for (chapter 11's outriders, order 7.3): an actor with `mem.ward = 1` thinks of WARD (Saule,
+ * set each frame by the chapter) as the one it fights, wherever the rider is; struck by him, it turns on him for
+ * `turn` s and then goes for her again. The brain has one target, so it is shown her in his place.
+ */
+export const WARD = { on: false, x: 0, z: 0, vx: 0, vz: 0, mounted: true, turn: 6 };
+const wardView: AiPlayer = { x: 0, y: 0, z: 0, vx: 0, vz: 0, yaw: 0, speed: 0, alive: true, mounted: true, concealed: false, room: '' };
+
 /** The brain for an enemy def (stateless: share one per def or per archetype). */
 export function createBrain(def: EnemyDef): Brain {
+  const brain = shellBrain(def);
+  return {
+    init: (a, w) => brain.init(a, w),
+    update(a, w, dt) {
+      const m = a.mem;
+      if (m.ward !== 1 || !WARD.on || (m.wardOff ?? 0) > w.time) {
+        brain.update(a, w, dt);
+        return;
+      }
+      const real = w.player;
+      Object.assign(wardView, real);
+      wardView.x = WARD.x;
+      wardView.z = WARD.z;
+      wardView.y = w.heightAt(WARD.x, WARD.z);
+      wardView.vx = WARD.vx;
+      wardView.vz = WARD.vz;
+      wardView.speed = Math.hypot(WARD.vx, WARD.vz);
+      wardView.mounted = WARD.mounted;
+      wardView.concealed = false;
+      w.player = wardView;
+      try {
+        brain.update(a, w, dt);
+      } finally {
+        w.player = real;
+      }
+    },
+    onHit(a, w, hit) {
+      // struck by the rider, an escort's rider turns on him a while
+      if (a.mem.ward === 1) a.mem.wardOff = w.time + WARD.turn;
+      brain.onHit(a, w, hit);
+    },
+  };
+}
+
+/** The shell round an archetype's brain. */
+function shellBrain(def: EnemyDef): Brain {
   const arch = ARCHS[def.archetype];
   return {
     init(a: Actor, w: AiWorld): void {

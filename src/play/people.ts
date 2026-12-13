@@ -93,6 +93,8 @@ export class People {
   private director: Director;
   private markT = 0;
   private tagPool: TagInfo[] = [];
+  /** people out with you in a chapter, drawn by it in their place (chapter 11's Saule): not seen or spoken to here */
+  readonly away = new Set<string>();
   private engine: Engine;
   /** one body is fetched at a time, so a village come upon does not arrive in one frame */
   private fetching = false;
@@ -238,7 +240,7 @@ export class People {
       it.y = p.y;
       it.yaw = n.yaw;
       // inside, they are still to be had at their door: spoken to, they come out (`mine` above)
-      it.radius = TALK_R;
+      it.radius = this.away.has(p.id) ? 0 : TALK_R;
     }
   }
 
@@ -292,7 +294,7 @@ export class People {
     for (const p of this.list) {
       this.live(p, dt, hour, talking === p.id);
       const dc = Math.hypot(p.x - cam.x, p.z - cam.z);
-      const show = dc < (phone ? SHOW_PHONE : SHOW) && !p.inside;
+      const show = dc < (phone ? SHOW_PHONE : SHOW) && !p.inside && !this.away.has(p.id);
       if (show !== p.shown) {
         p.shown = show;
         p.human.root.visible = show;
