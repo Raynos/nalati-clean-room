@@ -898,12 +898,12 @@
    "source": "spawn gate_shora",
    "step": "mq_stones:0",
    "ground": {
-    "place": "The Kings Road gate",
+    "place": "The Kings Road, below the old mound inside the gate",
     "x": 212,
     "z": -6,
     "face": [
-     226,
-     -12
+     202,
+     18
     ],
     "r": 8
    },

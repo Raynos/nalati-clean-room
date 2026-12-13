@@ -338,7 +338,7 @@ export const BOUNTIES: QuestDef[] = [
     { type: 'kill', enemy: 'boar_rare', count: 1 }, 'Kill Kaban-Ata in the Poplar Shallows', 'poplar_kaban', 530, 70, { requires: ['mq_wolves'] }),
   bounty('b_cull_raiders', 'Horse Thieves on the Roads', 6, 'Barymta raiders ride the roads by day. Unhorse six of them.',
     { type: 'kill', archetype: 'raider', count: 6, text: 'Raiders unhorsed' }, 'Defeat six raiders on the roads', 'crossroads', 800, 80, { requires: ['mq_horse'] }),
-  bounty('b_shora', 'Shora the Scarred', 9, 'Shora waits by the Kings Road gate for lone travellers. He wears their earrings.',
+  bounty('b_shora', 'Shora the Scarred', 9, 'Shora waits below the old mound inside the Kings Road gate for lone travellers. He wears their earrings.',
     { type: 'kill', enemy: 'raider_rare', count: 1 }, 'Defeat Shora near the Kings Road gate', 'gate_shora', 980, 110, { requires: ['mq_horse'] }),
   bounty('b_karabas', 'Karabas, Bek of the Stolen Herds', 7, 'The raider-bek has camped at the Wolf Road gate with half the stolen horses in the valley.',
     { type: 'kill', enemy: 'raider_bek', count: 1 }, 'Defeat Karabas at the Wolf Road gate', 'gate_west', 1100, 160, { requires: ['mq_courier'], repeatable: false }),

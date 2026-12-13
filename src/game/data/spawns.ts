@@ -36,7 +36,8 @@ export const SPAWNS: SpawnGroup[] = [
   // the riders in red opened the mounds for grave gold until chapter 13 (order 8.1): from then they ride with the valley
   { id: 'mound_robbers', enemy: 'raider_robber', count: 2, poi: 'great_mound', radius: 20, respawn: 180, phases: DAY, unlessFlag: 'red:valley' },
   { id: 'plateau_thieves', enemy: 'raider_outrider', count: 2, x: 220, z: -150, radius: 14, respawn: 180, phases: DAY },
-  { id: 'gate_shora', enemy: 'raider_rare', count: 1, x: 226, z: -12, radius: 10, respawn: 900, phases: DAY },
+  // Shora keeps off the Kings Road on the flat below the old mound, 46 m inside the gate: clear of its keeper (gates.ts)
+  { id: 'gate_shora', enemy: 'raider_rare', count: 1, x: 202, z: 18, radius: 10, respawn: 900, phases: DAY },
   // Karabas's camp at the Wolf Road gate and its guard are retired (order 6.5): he lives, and is met at the red camp
 
   // ---------------------------------------------------------------- crags (7-10)
