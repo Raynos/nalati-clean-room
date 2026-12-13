@@ -243,3 +243,9 @@ line once written. Approaches are named here before their first try.
   and nothing waits for Jake. Each candidate set also goes to Jake as
   progress photos; if his pick arrives before the winner is finished,
   his pick wins and is filed as his.
+- 2026-12-13 · 1.13 · Ship 1's end proof failed: gate and control pass,
+  but the quick swarm on main (93c27a9) passed 0/5 where V1 passed 1;
+  seed 3 now wedges at (104,37,-96). Per section 5 the fault is fixed
+  on main ahead of other work: no src/ merges (A6 waits) until a
+  core-fix lane finds whether the stage-2 merges changed behaviour or
+  only the order of random draws. The link still shows stage 0.

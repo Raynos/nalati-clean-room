@@ -38,9 +38,9 @@ short form is here.
 
 ## In hand
 
-- 1.13 ship 1 (with 2.1a's media re-shoot).
+- 1.13 ship 1: HELD. Quick swarm 0/5 (seed 3 newly wedged); core-fix
+  lane bisecting. A6 (2.1d, done) waits to merge.
 - 2.7 horse body, two candidates (horse lane).
-- 2.1d A6 talk camera.
 
 ## Next
 
@@ -49,7 +49,7 @@ short form is here.
 
 ## Blocked
 
-None.
+src/ merges, until seed 3's wedge is understood (DECISIONS).
 
 ## Environment
 
