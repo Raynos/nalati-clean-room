@@ -337,6 +337,8 @@ export function resetBoards(): void {
 
 /** The level below which one enemy attacks at a time. */
 export const FAIR_LEVEL = 4;
+/** The shortest windup below FAIR_LEVEL, s (wolves wound up for 0.4 to 0.6 s: V2-PLAN Appendix A2). */
+export const FAIR_WINDUP = 0.7;
 
 /** How many enemies, of every group, may attack the player at once: one below level 4, else 3 mounted and 2 on foot. */
 export const attackLimit = (w: AiWorld): number => ((w.player.level ?? FAIR_LEVEL) < FAIR_LEVEL ? 1 : w.player.mounted ? 3 : 2);
@@ -380,6 +382,8 @@ export function dropToken(a: Actor): void {
  */
 export function begin(a: Actor, w: AiWorld, p: Pose, dur: number, attack: string): boolean {
   if (!a.mem.solo && !takeToken(a, w)) return false;
+  // fair first (order 4.9): below level 4 every windup is long enough to see over the grass and to answer
+  if (p === 'windup' && !a.mem.solo && a.def.tier !== 'boss' && (w.player.level ?? FAIR_LEVEL) < FAIR_LEVEL) dur = Math.max(dur, FAIR_WINDUP);
   setPose(a, p, dur, attack);
   return true;
 }

@@ -71,10 +71,11 @@ void main() {
   float y = uFlatY > -9000.0 ? uFlatY : terrainHeight(w);
   vec3 wp = vec3(w.x, y + 0.09, w.y);
   gl_Position = projectionMatrix * viewMatrix * vec4(wp, 1.0);
-  // drawn where it lies, but depth-tested 0.9 m nearer so grass blades do not bury it
+  // drawn where it lies, but depth-tested up to 2.4 m nearer so grass taller than a saddle does not bury it
+  // (0.9 m hid it in the Wolf Meadows: V2-PLAN Appendix A2); a rise of ground between still does
   vec3 toCam = uCamPos - wp;
   float dist = length(toCam);
-  vec4 near = projectionMatrix * viewMatrix * vec4(wp + toCam / max(dist, 0.001) * min(0.9, dist * 0.5), 1.0);
+  vec4 near = projectionMatrix * viewMatrix * vec4(wp + toCam / max(dist, 0.001) * min(2.4, dist * 0.5), 1.0);
   gl_Position.z = near.z / near.w * gl_Position.w;
 }
 `;

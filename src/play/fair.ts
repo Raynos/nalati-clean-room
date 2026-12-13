@@ -1,0 +1,139 @@
+// Fair first (V2-PLAN 5, order 4.9): the field gives an attacker away.
+//
+//   - Grass parts where a beast moves: a wolf, a leopard or a boar running
+//     through the grass near the rider leaves it pressed behind it (the trail
+//     of src/world/press.ts), and the one coming at him, or else the nearest
+//     on the move, pushes the grass aside round itself (the grass's pushers,
+//     two of the four: the rider and his horse keep theirs).
+//   - A blow from behind is heard first: an enemy that begins an attack on him
+//     from off the picture is heard, and its seen twin put up (src/ui/twins.ts),
+//     the moment it begins, before the blow can land.
+//
+// What to do is worked out here from the actors, the rider and the lens; what
+// is pressed, pushed and played is done by the caller (src/play/combat.ts).
+// No three.js.
+
+import { wrapAngle } from '../core/math.ts';
+import type { Actor } from '../game/ai/types.ts';
+
+export const FAIR = {
+  /** a beast this near the rider, m, and moving at least `moving` m/s, parts the grass */
+  near: 40,
+  moving: 0.6,
+  /** it presses a print every `stride` m of its way, `print` m wide (times its size), this hard */
+  stride: 0.7,
+  print: 0.42,
+  firm: 0.75,
+  /** pushers: how many of the grass's four the beasts may have, and how wide one is (times its size), m */
+  pushers: 2,
+  push: 1.25,
+  /** the one coming at him pushes wider: the grass lies down round a wolf as it gathers to spring */
+  pushAttack: 1.9,
+  /** an attack begun this near, m, and this far off the middle of the picture past its edge, rad, is heard first */
+  hear: 24,
+  offEdge: 0.17,
+} as const;
+
+/** The beasts that move through the grass (the archetypes of src/play/actorviews.ts's quadrupeds that hunt). */
+export const PARTS_GRASS = new Set(['wolf', 'leopard', 'boar']);
+
+export interface Rider {
+  x: number;
+  z: number;
+  room: string;
+}
+
+/** What the grass is told this frame. */
+export interface Parting {
+  /** prints: x, z, width, way x, way z, how hard */
+  prints: Array<[number, number, number, number, number, number]>;
+  /** pushers: x, y, z, width */
+  pushes: Array<[number, number, number, number]>;
+}
+
+/** An attack begun out of the picture, to be heard first. */
+export interface Heard {
+  a: Actor;
+  /** wolf for a wolf, blow for any other */
+  kind: 'wolf' | 'blow';
+}
+
+interface Track {
+  x: number;
+  z: number;
+  /** where it last pressed */
+  px: number;
+  pz: number;
+  speed: number;
+  attack: string;
+}
+
+export class FairFirst {
+  private tracks = new Map<number, Track>();
+  readonly parting: Parting = { prints: [], pushes: [] };
+  readonly heard: Heard[] = [];
+
+  /**
+   * One frame: `yaw` is the lens's (src/core/camera.ts: it looks along -sin, -cos), `halfW` half the picture's
+   * width as an angle, rad.
+   */
+  update(dt: number, actors: readonly Actor[], rider: Rider, yaw: number, halfW: number): void {
+    const P = this.parting;
+    P.prints.length = 0;
+    P.pushes.length = 0;
+    this.heard.length = 0;
+    const seen = new Set<number>();
+    const pushOrder: Array<[number, Actor, number]> = [];
+    for (const a of actors) {
+      if (!a.alive || a.hidden || a.room !== rider.room) continue;
+      const dx = a.x - rider.x;
+      const dz = a.z - rider.z;
+      const d = Math.hypot(dx, dz);
+      if (d > Math.max(FAIR.near, FAIR.hear)) continue;
+      seen.add(a.id);
+      let t = this.tracks.get(a.id);
+      const fresh = !t;
+      if (!t) {
+        t = { x: a.x, z: a.z, px: a.x, pz: a.z, speed: 0, attack: a.attack };
+        this.tracks.set(a.id, t);
+      }
+      const mx = a.x - t.x;
+      const mz = a.z - t.z;
+      t.speed = dt > 0 ? Math.hypot(mx, mz) / dt : 0;
+      t.x = a.x;
+      t.z = a.z;
+
+      // heard first: an attack on him begun out of the picture
+      const began = !fresh && a.aggro && a.attack !== '' && t.attack === '' && a.pose !== 'recover';
+      t.attack = a.attack;
+      if (began && d < FAIR.hear) {
+        const off = Math.abs(wrapAngle(Math.atan2(-dx, -dz) - yaw));
+        if (off > halfW + FAIR.offEdge) this.heard.push({ a, kind: a.def.archetype === 'wolf' ? 'wolf' : 'blow' });
+      }
+
+      // the grass parts
+      if (!PARTS_GRASS.has(a.def.archetype) || d > FAIR.near) continue;
+      const size = a.def.scale ?? 1;
+      const moving = t.speed > FAIR.moving;
+      if (moving) {
+        const gone = Math.hypot(a.x - t.px, a.z - t.pz);
+        if (gone >= FAIR.stride) {
+          P.prints.push([a.x, a.z, FAIR.print * size, a.x - t.px, a.z - t.pz, FAIR.firm]);
+          t.px = a.x;
+          t.pz = a.z;
+        }
+      } else {
+        t.px = a.x;
+        t.pz = a.z;
+      }
+      const coming = a.aggro && a.attack !== '' && a.pose !== 'recover';
+      if (coming || moving) pushOrder.push([coming ? d - 1000 : d, a, coming ? FAIR.pushAttack * size : FAIR.push * size]);
+    }
+    for (const id of this.tracks.keys()) if (!seen.has(id)) this.tracks.delete(id);
+    pushOrder.sort((p, q) => p[0] - q[0]);
+    for (let i = 0; i < pushOrder.length && i < FAIR.pushers; i++) {
+      const [, a, w] = pushOrder[i];
+      P.pushes.push([a.x, a.y, a.z, w]);
+    }
+  }
+}

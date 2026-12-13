@@ -17,6 +17,8 @@ import type { Actor, StrikeSpec } from '../game/ai/types.ts';
 import { Fx } from '../gfx/fx.ts';
 import { Floaters, type PlateInfo } from '../ui/floaters.ts';
 import { ActorViews } from './actorviews.ts';
+import { FairFirst } from './fair.ts';
+import { warn, type TwinSink } from './corner-sound.ts';
 import { ShotViews } from './shotviews.ts';
 import { Encounters } from './encounters.ts';
 import { blockedAt, floorAt } from './dungeon-plan.ts';
@@ -54,6 +56,19 @@ export interface SkillBlow {
 }
 
 const _aim = { x: 0, y: 0, z: 0 };
+
+/** What an attack begun out of the picture sounds like, by kind (order 4.9: a blow from behind is heard first). */
+const HEARD_SFX: Partial<Record<string, SfxId>> = {
+  wolf: 'wolf_growl',
+  leopard: 'leopard_snarl',
+  boar: 'boar_grunt',
+  stone: 'stone_step',
+  giant: 'giant_step',
+  wight: 'wight_rattle',
+  wightArcher: 'wight_rattle',
+  ghostRider: 'ghost_wail',
+  raider: 'cloth',
+};
 
 const CUE_SFX: Record<string, SfxId> = {
   howl: 'wolf_howl', wake: 'stone_wake', petrify: 'stone_crumble', slam: 'stone_slam', stomp: 'giant_step', rise: 'wight_moan',
@@ -176,6 +191,30 @@ export class Combat implements EncounterHost {
     if (p.mounted && p.alive && p.speed > 9.5) this.trample();
     this.views.update(dt);
     this.markFoe();
+    this.fairFirst(dt);
+  }
+
+  /** Where a warning's seen twin goes up (the game's src/ui/twins.ts; none in a test). */
+  twins: TwinSink | null = null;
+  private readonly fair = new FairFirst();
+
+  /** Fair first (order 4.9): the grass parts where a beast moves, and a blow begun off the picture is heard first. */
+  private fairFirst(dt: number): void {
+    const p = this.player;
+    const cam = this.engine.camera;
+    const halfW = Math.atan(Math.tan((cam.fov * Math.PI) / 360) * cam.aspect);
+    const f = this.fair;
+    f.update(dt, this.enc.actors, { x: p.pos.x, z: p.pos.z, room: p.room }, this.rig.yaw, halfW);
+    if (p.room === '') {
+      for (const [x, z, w, dx, dz, k] of f.parting.prints) this.world.press(x, z, w, dx, dz, k);
+      for (const [x, y, z, w] of f.parting.pushes) this.world.push(x, y, z, w);
+    }
+    for (const h of f.heard) {
+      const a = h.a;
+      const sfx = HEARD_SFX[a.def.archetype] ?? 'cloth';
+      if (this.twins) warn(this.audio, this.twins, h.kind, sfx, a.x, a.y + 0.8, a.z, { vol: 1 });
+      else this.audio.play(sfx, { x: a.x, y: a.y + 0.8, z: a.z, vol: 1 });
+    }
   }
 
   /**

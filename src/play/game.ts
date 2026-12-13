@@ -283,6 +283,8 @@ export class Game {
     // a person's name over their head, tapped, is a gesture (V2-BUILD 7.16; order 5.1 gives the riders their answers)
     this.combat.floaters.onTagTap = () => input.tap('gesture');
     this.twins = new Twins(ui);
+    // a blow begun out of the picture is heard first, and its twin put up (order 4.9)
+    this.combat.twins = this.twins;
     this.combat.onMarker = (k) => this.hud.mark(k);
     this.combat.onPlayerHurt = (amount, fx, fz) => {
       const p = this.player.pos;

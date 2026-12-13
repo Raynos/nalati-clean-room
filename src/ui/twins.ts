@@ -13,7 +13,7 @@ import type * as THREE from 'three';
 import { Vector3 } from 'three';
 
 /** The warnings a mark can stand for. */
-export type TwinKind = 'wolf' | 'mare' | 'ewe';
+export type TwinKind = 'wolf' | 'mare' | 'ewe' | 'blow';
 
 const GLYPH: Record<TwinKind, string> = {
   // a wolf's head from the front: two ears up, the muzzle down
@@ -21,6 +21,8 @@ const GLYPH: Record<TwinKind, string> = {
   // a horse's head in profile, ears pricked
   mare: '<path d="M8 20.5 8.6 12C8.8 8 11 5.2 13.6 4.2L14.4 1.8 15.5 4.4C18.4 6 20.6 9.6 20.3 13.2H17.4L15.2 11.3 13.6 20.5Z" fill="currentColor"/>',
   // a ewe: a round fleece with a dark face
+  // a blow coming (order 4.9, a blow from behind heard first): a blade's curved sweep and its point
+  blow: '<path d="M4 18.5C7.5 10 13 5.6 20.5 4 17.6 9.6 12.6 14.6 5.6 19.6Z" fill="currentColor"/><path d="M3.2 20.8 6.4 17.6" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>',
   ewe: '<path d="M5.5 12.5a3 3 0 0 1 3-4.2 3.4 3.4 0 0 1 6.4-.3 3 3 0 0 1 3.6 4.5 3 3 0 0 1-3 4 3.4 3.4 0 0 1-6.2.2 3 3 0 0 1-3.8-4.2Z" fill="currentColor"/><path d="M17.2 10.4c1.6-.3 3 .6 3.1 2.2.1 1.4-1 2.6-2.6 2.4" fill="#1c1712"/>',
 };
 
@@ -35,6 +37,7 @@ const CSS = `
 #twins .twin[data-kind="wolf"] .disc { color: #f0c49a; }
 #twins .twin[data-kind="mare"] .disc { color: #f6efe0; }
 #twins .twin[data-kind="ewe"] .disc { color: #f6efe0; }
+#twins .twin[data-kind="blow"] .disc { color: #f3b38a; }
 `;
 
 /** how long a mark stays, and when it begins to fade, s */

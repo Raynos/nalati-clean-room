@@ -313,7 +313,8 @@ export class ActorViews {
       case 'alert': head = 0.7; break;
       case 'stalk': head = -0.55; break;
       case 'howl': head = 1; rear = 0.2; break;
-      case 'windup': head = -0.35; rear = -0.14 * clamp(a.poseT / Math.max(0.05, a.poseDur), 0, 1); break;
+      // gathering to spring the head comes up and the haunches sink (it went down, into the grass: Appendix A2)
+      case 'windup': head = 0.6; rear = -0.2 * clamp(a.poseT / Math.max(0.05, a.poseDur), 0, 1); break;
       case 'strike': head = 0.25; act = 1; break;
       case 'recover': head = 0; break;
       case 'charge': head = -0.6; break;
