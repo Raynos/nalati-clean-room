@@ -94,7 +94,7 @@ export interface ActivityOffer {
 
 export interface RivalView {
   name: string;
-  /** Cosmetic key: coat + clothes ('red', 'blue', 'white', 'black', 'gold'). */
+  /** Cosmetic key: coat + clothes ('red', 'blue', 'white', 'black', 'gold', 'naiman'). */
   look: string;
   x: number;
   y: number;

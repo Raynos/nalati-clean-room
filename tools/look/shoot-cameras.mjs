@@ -246,6 +246,14 @@ const ITEMS = `(() => {
       if (st.coat) A.g.steed.setCoat(st.coat);
       // (stage.mark: what the eagle has found is held lit at [x, z], as seen from stage.markDist metres, 6.3)
       if (st.mark) A.g.goalMark.held = { x: st.mark[0], z: st.mark[1], dist: st.markDist || 60 };
+      // (stage.rivals: riders of the races and of kokpar stood for the frame, each {look, x, z, yaw, speed}: the riding
+      // views are shown them in place of a race's own rivals)
+      if (st.rivals) {
+        const V = A.g.rideViews, R0 = V.riding;
+        const list = st.rivals.map((r, i) => ({ name: 'r' + i, y: 0, has: false, done: false, ...r }));
+        V.riding = new Proxy(R0, { get: (t, k) => { if (k === 'race') return { state: 'done' }; if (k === 'kokpar' || k === 'ghost') return null; if (k === 'rivals') return list; const v = Reflect.get(t, k); return typeof v === 'function' ? v.bind(t) : v; } });
+        await M.secs(st.rivalsWait || 4);
+      }
       // (stage.mares: the stolen mares held in their drive, 3.6: {x, z, yaw}, nine mares in a bunch going that way at
       // a trot and the three raiders riding behind them. The chapter's own stepping is held off for the frame.)
       if (st.mares) {

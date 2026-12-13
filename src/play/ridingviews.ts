@@ -17,7 +17,7 @@ import { HumanAnimator } from '../actors/animator.ts';
 import { STALLIONS, type Riding } from './riding.ts';
 import type { FinishResult, RivalView } from './riding-types.ts';
 
-const RIVAL_LOOK: Record<string, string> = { red: 'kokpar', blue: 'coat_blue', white: 'herder', black: 'raider_black', gold: 'steward' };
+const RIVAL_LOOK: Record<string, string> = { red: 'kokpar', blue: 'coat_blue', white: 'herder', black: 'raider_black', gold: 'steward', naiman: 'raider_dust' };
 /**
  * The rivals' bodies, built in Blender by script (docs/look/people/README.md): the file of public/bodies/ each
  * rides in, and the cloth of that file he wears (its own when none is named). He is V1's figure until his body is
@@ -25,8 +25,12 @@ const RIVAL_LOOK: Record<string, string> = { red: 'kokpar', blue: 'coat_blue', w
  */
 const RIVAL_BODY: Record<string, [file: string, cloth?: string]> = {
   red: ['kokpar'], blue: ['racer'], white: ['racer', 'coat_white'], black: ['raider-hood'], gold: ['steward'],
+  // (the Naiman, the second kokpar side, 5.6: the kokpar rider's body in another clan's ochre)
+  naiman: ['kokpar', 'rider_ochre'],
 };
-const RIVAL_COAT: Record<string, number> = { red: 1, blue: 3, white: 6, black: 2, gold: 5 };
+const RIVAL_COAT: Record<string, number> = { red: 1, blue: 3, white: 6, black: 2, gold: 5, naiman: 2 };
+/** The Naiman ride dark horses, no two alike beside each other: dark bay and black (HORSE_COATS). */
+const NAIMAN_COATS = [2, 3, 3, 2];
 
 const _p = new THREE.Vector3();
 const _q = new THREE.Quaternion();
@@ -260,7 +264,7 @@ export class RidingViews {
       const built = RIVAL_BODY[r.look], mine = body;
       // (the figure's code and its shaders are fetched when a rival first needs them: they are not on the title's path)
       if (built) void import('../actors/figure.ts').then(({ dress }) => dress(human, built[0], this.engine, this.group, { seed: i, look: built[1], alive: () => this.rivals[i] === mine })).then((f) => (mine.figure = f));
-      this.rivalHorses.setCoat(i, HORSE_COATS[RIVAL_COAT[r.look] ?? 0], 0.2 + i * 0.17);
+      this.rivalHorses.setCoat(i, HORSE_COATS[r.look === 'naiman' ? NAIMAN_COATS[i % 4] : (RIVAL_COAT[r.look] ?? 0)], 0.2 + i * 0.17);
     }
     const an = body.horse;
     const stride = body.stride;

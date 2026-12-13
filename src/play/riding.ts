@@ -1370,7 +1370,7 @@ class KokparMatch {
     this.result.activity = def.id;
     this.rv.forEach((k, i) => {
       k.view.name = team.names[i];
-      k.view.look = team.style === 'barge' ? 'black' : RIVAL_LOOKS[i];
+      k.view.look = team.style === 'barge' ? 'naiman' : RIVAL_LOOKS[i];
       k.skill = team.skill[i];
       k.maxV = 11.5 + 2 * k.skill;
       k.react = 1.0 - 0.5 * k.skill;
