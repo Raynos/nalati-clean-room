@@ -5,8 +5,13 @@
 
 import * as THREE from 'three';
 
-/** Cut `geo` into chunks `cell` m square on the ground; each is a geometry with its own bounds. */
-export function chunk(geo: THREE.BufferGeometry, cell: number): THREE.BufferGeometry[] {
+/**
+ * Cut `geo` into chunks `cell` m square on the ground; each is a geometry with its own bounds. A chunk of fewer than
+ * `least` triangles (a corner of a thing the grid cut off, a lone post) goes into the largest chunk beside it, if one
+ * of the eight around it has `least`: a draw and a shadow saved for a few dozen triangles (the load lane: the river
+ * camp drew nine such slivers on the phone).
+ */
+export function chunk(geo: THREE.BufferGeometry, cell: number, least = 0): THREE.BufferGeometry[] {
   const pos = geo.getAttribute('position');
   const index = geo.getIndex();
   const tris = index ? index.count / 3 : pos.count / 3;
@@ -20,6 +25,21 @@ export function chunk(geo: THREE.BufferGeometry, cell: number): THREE.BufferGeom
     let list = cells.get(key);
     if (!list) cells.set(key, (list = []));
     list.push(t);
+  }
+  if (least > 0) {
+    const small = [...cells].filter(([, l]) => l.length < least);
+    for (const [key, list] of small) {
+      const [i, j] = key.split(',').map(Number);
+      let best: number[] | null = null;
+      for (let di = -1; di <= 1; di++) for (let dj = -1; dj <= 1; dj++) {
+        const l = cells.get(i + di + ',' + (j + dj));
+        if (l && l !== list && l.length >= least && (!best || l.length > best.length)) best = l;
+      }
+      if (best) {
+        for (const t of list) best.push(t);
+        cells.delete(key);
+      }
+    }
   }
   const names = Object.keys(geo.attributes);
   const out: THREE.BufferGeometry[] = [];

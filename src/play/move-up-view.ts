@@ -201,7 +201,14 @@ export class MoveUpView {
       st.speed = 0;
       st.lean = 0;
       r.anim.update(dt);
-      r.figure?.pose({ dt });
+      // the phone's budget: past 25 m he is V1's figure, not his built body (as the stolen mares' raiders; the load lane)
+      const cam = this.engine?.camera.position;
+      const built = this.engine?.quality.tier !== 'phone' || !cam || Math.hypot(m.riders[k].x - cam.x, m.riders[k].z - cam.z) < 25;
+      if (r.figure) {
+        r.figure.root.visible = built;
+        r.human.mesh.visible = !built;
+        if (built) r.figure.pose({ dt });
+      }
     }
     this.mounts.count = nr;
     this.mounts.commit();

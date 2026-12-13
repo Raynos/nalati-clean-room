@@ -416,9 +416,11 @@ export class SkyViews {
     const feather = paintMaterial({ wrap: 0.55, sheen: 0.4, brush: 0.3, brushScale: 5, doubleSide: true });
     this.bird = buildEagle(feather);
     this.bird.root.visible = false;
+    // (on the phone the body and the inner wings cast, not the feet and the wing tips: three draws, the load lane)
+    const phone = engine.quality.tier === 'phone';
     for (const m of this.bird.meshes) {
       m.frustumCulled = false;
-      engine.castShadow(m);
+      if (!phone || m === this.bird.meshes[0] || this.bird.arms.some((a) => a === m.parent)) engine.castShadow(m);
     }
     this.group.add(this.bird.root);
 

@@ -20,8 +20,18 @@
 import { type SiteId, currentSite, setSite } from '../game/site.ts';
 import { MoveDown, MOVE, MARES, roadCamp, type MoveSave, type MoveWorld, type Via } from '../game/move.ts';
 import type { HorseCoat } from '../actors/horse-body.ts';
+import { HorseHerd } from '../actors/horse-herd.ts';
+import { newAnim } from '../actors/quadruped.ts';
+import type { Engine } from '../core/engine.ts';
 import type { HorseMember, PersonMember } from './cast.ts';
 import { packLoad } from './pack-loads.ts';
+
+/**
+ * On the phone a horse of the herd or the string past this from the camera is drawn in the wild herd's body
+ * (instanced, striding the cheap way), not his own: the move's 24 bodies were some 400k triangles, scene and shadow,
+ * on the climb (the load lane, the phone's draw check). A far pack horse is drawn bare, his load with his own body.
+ */
+const FAR_PHONE = 18;
 
 const FOAL = 0.62;
 /**
@@ -48,6 +58,8 @@ const ease = (v: number, to: number, rate: number, dt: number): number => v + (t
 /** What the move needs of the game to be played in it. */
 export interface MoveGame {
   physics: MoveWorld['physics'];
+  /** the far horses' herd body (on the phone) is drawn with it */
+  engine?: Engine;
   player: {
     pos: { x: number; y: number; z: number };
     vel: { x: number; z: number };
@@ -114,17 +126,57 @@ export async function startMoveJob(game: MoveGame, o: { seed?: number; via?: Via
   if (kept) job.load(kept);
   const names = new Map(MARES.map((m) => [m.name, m]));
 
+  // on the phone the far horses are the herd's body (FAR_PHONE): one instanced herd bare, one in tack
+  const engine = game.engine?.quality?.tier === 'phone' ? game.engine : null;
+  const cam = engine?.camera.position ?? null;
+  const far = (x: number, z: number): boolean => !!cam && Math.hypot(x - cam.x, z - cam.z) > FAR_PHONE;
+  // (made at the first frame: the herd's body reads the horse's file, which the cast's first horse has loaded)
+  let farHerds: { bare: HorseHerd; tack: HorseHerd } | null = null;
+  const farOf: Array<{ m: HorseMember; herd: 'bare' | 'tack'; coat: HorseCoat; scale: number; shown: () => boolean }> = [];
+  const farAnim = newAnim();
+  /** which horse each slot of the two far herds holds (a slot given another horse is given his coat) */
+  const slotOf = { bare: [] as HorseMember[], tack: [] as HorseMember[] };
+  const drawFar = (): void => {
+    if (!engine) return;
+    if (!farHerds) {
+      farHerds = { bare: new HorseHerd(job.herd.length, engine), tack: new HorseHerd(job.loads.length, engine, { tack: true }) };
+      engine.scene.add(farHerds.bare.mesh, farHerds.tack.mesh);
+    }
+    const n = { bare: 0, tack: 0 };
+    for (let i = 0; i < farOf.length; i++) {
+      const f = farOf[i], m = f.m;
+      if (!f.shown() || !far(m.x, m.z) || !m.gait) continue;
+      const herd = farHerds[f.herd], k = n[f.herd]++;
+      if (slotOf[f.herd][k] !== m) {
+        slotOf[f.herd][k] = m;
+        herd.setCoat(k, f.coat, (i * 0.37) % 1);
+      }
+      const g = m.gait;
+      farAnim.phase = g.ridePhase;
+      farAnim.gait = g.number;
+      farAnim.head = m.speed < 0.5 ? -0.5 : 0.3;
+      herd.place(k, m.x, world.ground(m.x, m.z), m.z, m.yaw, f.scale);
+      herd.setStride(k, g, farAnim, m.speed);
+    }
+    for (const k of ['bare', 'tack'] as const) {
+      farHerds[k].count = n[k];
+      farHerds[k].commit();
+    }
+  };
+
   // the herd: horses of the cast's own, bare
   for (const h of job.herd) {
     const a = h.animal;
-    const m = await cast.horse({ x: a.x, z: a.z, yaw: a.yaw }, MARE_COATS[(h.dam || h.id).split(':')[1]], false);
+    const coat = MARE_COATS[(h.dam || h.id).split(':')[1]];
+    const m = await cast.horse({ x: a.x, z: a.z, yaw: a.yaw }, coat, false);
     if (h.dam) m.body.root.scale.setScalar(FOAL);
+    farOf.push({ m, herd: 'bare', coat, scale: h.dam ? FOAL : 1, shown: () => h.state !== 'lost' });
     m.mind = (b) => {
       b.x = a.x;
       b.z = a.z;
       b.yaw = a.yaw;
       b.speed = a.speed;
-      b.visible = h.state !== 'lost';
+      b.visible = h.state !== 'lost' && !far(a.x, a.z);
       b.attend = a.panic > 0 ? { x: job.thunder.x, y: world.ground(job.thunder.x, job.thunder.z) + 1, z: job.thunder.z } : null;
     };
   }
@@ -132,9 +184,11 @@ export async function startMoveJob(game: MoveGame, o: { seed?: number; via?: Via
   const packs: HorseMember[] = [];
   const carried: Array<{ visible: boolean }> = [];
   for (const l of job.loads) {
-    const m = await cast.horse({ x: l.x, z: l.z, yaw: l.yaw }, PACK_COATS[packs.length % PACK_COATS.length], true);
+    const coat = PACK_COATS[packs.length % PACK_COATS.length];
+    const m = await cast.horse({ x: l.x, z: l.z, yaw: l.yaw }, coat, true);
     // (his load on his back: the felts, the lattice and poles, the door and crown ring, the anvil, the chests)
     carried.push(packLoad(m.body, l.what, (packs.length * 0.37) % 1));
+    farOf.push({ m, herd: 'tack', coat, scale: 1, shown: () => l.state !== 'lost' });
     packs.push(m);
     let px = l.x, pz = l.z;
     m.mind = (b, dt) => {
@@ -146,7 +200,7 @@ export async function startMoveJob(game: MoveGame, o: { seed?: number; via?: Via
       b.yaw = l.yaw;
       b.speed = ease(b.speed, Math.min(4, sp), 6, dt);
       // a load lies at its place until it is roped; lost, its beast is not in the string
-      b.visible = l.state !== 'lost';
+      b.visible = l.state !== 'lost' && !far(l.x, l.z);
     };
   }
   // the camp's two riders
@@ -212,6 +266,7 @@ export async function startMoveJob(game: MoveGame, o: { seed?: number; via?: Via
       rin.vx = player.mounted ? Math.sin(steed.yaw) * steed.speed : player.vel.x;
       rin.vz = player.mounted ? Math.cos(steed.yaw) * steed.speed : player.vel.z;
       job.step(dt, rin);
+      drawFar();
       // what happened, said
       for (; seen < job.events.length; seen++) {
         const e = job.events[seen];
@@ -252,6 +307,7 @@ export async function startMoveJob(game: MoveGame, o: { seed?: number; via?: Via
     },
     dispose() {
       job.dispose();
+      if (farHerds) for (const h of [farHerds.bare, farHerds.tack]) h.mesh.removeFromParent();
     },
   };
 }

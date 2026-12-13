@@ -3,6 +3,7 @@
 // by a look table. The model faces +z, y up; the character's left is +x.
 
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { MeshBuilder, col, paintMaterial } from '../gfx/materials.ts';
 import type { Engine } from '../core/engine.ts';
 import type { WeaponClass } from '../game/contract.ts';
@@ -933,7 +934,9 @@ export class Human {
   }
 
   private shadow(m: THREE.Mesh): void {
-    if (!this.engine) return;
+    // (on the phone what he carries casts none: a sabre's shadow is under a texel of its map there, and each is a
+    // draw of its own, four for the player alone; the load lane, the phone's draw budget)
+    if (!this.engine || this.engine.quality?.tier === 'phone') return;
     this.engine.castShadow(m);
     this.shadowed.push(m);
   }
@@ -946,15 +949,30 @@ export class Human {
     for (const m of this.slings) m.geometry.dispose();
     this.scabbard?.geometry.dispose();
     this.bowCase?.geometry.dispose();
+    this.quiver?.geometry.dispose();
     this.meleeMesh = this.rangedMesh = this.quiver = this.shield = this.scabbard = this.bowCase = null;
     this.slings.length = 0;
     this.bow = null;
     this.meleeClass = g.melee?.cls ?? null;
     this.rangedClass = g.ranged?.cls ?? null;
-    /** a thing's slings: from its ties (in its own frame, as it hangs) up to the sash it hangs from */
+    /**
+     * a thing's slings: from its ties (in its own frame, as it hangs) up to the sash it hangs from. They are put into
+     * the thing's own mesh (one material): a scabbard, a quiver and a bow case were six draws with their slings, three
+     * now (the load lane, the phone's draw budget). Called before the thing is given its shadow, which shares its mesh.
+     */
     const sling = (group: THREE.Group, thing: THREE.Mesh, ties: ReadonlyArray<THREE.Vector3>, to: Array<[number, number, number]>): void => {
       thing.updateMatrix();
       const m = slingMesh(ties.map((t, i) => [t.clone().applyMatrix4(thing.matrix), new THREE.Vector3(to[i][0], to[i][1], to[i][2]).sub(group.position)]));
+      m.geometry.applyMatrix4(thing.matrix.clone().invert());
+      const one = mergeGeometries([thing.geometry, m.geometry]);
+      if (one) {
+        one.computeBoundingSphere();
+        thing.geometry.dispose();
+        m.geometry.dispose();
+        thing.geometry = one;
+        return;
+      }
+      m.geometry.applyMatrix4(thing.matrix);
       group.add(m);
       this.slings.push(m);
       this.shadow(m);
@@ -968,8 +986,8 @@ export class Human {
         this.scabbard.position.copy(SABRE_AT);
         this.scabbard.rotation.copy(SABRE_TURN);
         this.hipSide.add(this.scabbard);
-        this.shadow(this.scabbard);
         sling(this.hipSide, this.scabbard, SCABBARD_TIES, [[0.158, 0.045, 0.05], [0.15, 0.045, -0.06]]);
+        this.shadow(this.scabbard);
       }
     }
     if (g.ranged?.cls === 'bow') {
@@ -978,14 +996,14 @@ export class Human {
       this.quiver.position.copy(QUIVER_AT);
       this.quiver.rotation.copy(QUIVER_TURN);
       this.hipQuiver.add(this.quiver);
-      this.shadow(this.quiver);
       sling(this.hipQuiver, this.quiver, QUIVER_TIES, [[-0.158, 0.045, -0.02], [-0.125, 0.045, -0.105]]);
+      this.shadow(this.quiver);
       this.bowCase = bowCaseMesh(gearLook(g.ranged.look));
       this.bowCase.position.copy(BOW_AT);
       this.bowCase.rotation.copy(BOW_TURN);
       this.hipCase.add(this.bowCase);
-      this.shadow(this.bowCase);
       sling(this.hipCase, this.bowCase, BOW_CASE_TIES, [[0.158, 0.045, -0.02], [0.125, 0.045, -0.105]]);
+      this.shadow(this.bowCase);
     } else if (g.ranged?.cls === 'javelin') {
       this.rangedMesh = weaponMesh('javelin', g.ranged.look);
       this.shadow(this.rangedMesh);

@@ -358,15 +358,24 @@ export class WorldViews {
     // ---- archery butts (their colliders are part of the solid world: play/solids.ts)
     void physics;
     const mat = paintMaterial({ wrap: 0.4, brush: 0.2, brushScale: 3 });
-    let laneMark: THREE.BufferGeometry | null = null;
-    for (const t of director.targets) {
+    // (the long lane's marks are felt on a pole under a pennant, to be told from the camp's straw butts at 40 m)
+    // one instanced mesh a kind: the camp's seven butts were seven draws and their shadows (the load lane)
+    for (const lane of [false, true]) {
+      const ts = director.targets.filter((t) => !!t.lane === lane);
+      if (!ts.length) continue;
       const drop = 1.1;
-      // (the long lane's marks are felt on a pole under a pennant, to be told from the camp's straw butts at 40 m)
-      const mesh = new THREE.Mesh(t.lane ? (laneMark ??= laneMarkGeometry(drop)) : buttGeometry(drop), mat);
-      mesh.position.set(t.x, t.y, t.z);
-      mesh.rotation.y = t.yaw;
-      engine.castShadow(mesh);
-      this.group.add(mesh);
+      const im = new THREE.InstancedMesh(lane ? laneMarkGeometry(drop) : buttGeometry(drop), mat, ts.length);
+      const o = new THREE.Object3D();
+      ts.forEach((t, i) => {
+        o.position.set(t.x, t.y, t.z);
+        o.rotation.set(0, t.yaw, 0);
+        o.updateMatrix();
+        im.setMatrixAt(i, o.matrix);
+      });
+      im.instanceMatrix.needsUpdate = true;
+      im.computeBoundingSphere();
+      engine.castShadow(im);
+      this.group.add(im);
     }
 
     // ---- pickups
