@@ -2205,3 +2205,19 @@ line once written. Approaches are named here before their first try.
   Not done: no armour, capes or mantle; the helmet is a plain dome; the
   wight is not yet a corpse; the dead's skin still takes the living
   skin's red in its shade.
+
+- 2026-12-13 · zone 8 · The leopard, first pass (aff32f4; the board
+  docs/look/beasts/leopard.jpg).
+  - Every leopard is a snow leopard, built by the wolf's build on the
+    wolf's bones: tools/beasts/room/build.sh leopard --bake --lods. The
+    four looks are one body and one coat map in four sets of colours.
+  - Its rings are laid on the hide in two measures (along him, round him),
+    not as shells in space about it: a ring in space is cut wherever its
+    middle is off the hide.
+  - Its gallop's stride is 2.4 m with a quarter less bend in the back than
+    the wolf's. A longer stride drew the flank's web past the hide check's
+    limit and lifted a planted foot 3.8 cm.
+  - It is 0.72 m at the shoulder, V1's size, so its reach and its hits
+    stand as they were.
+  - No photograph of a snow leopard is in the reference set. It is owed a
+    look against real photographs: the paws and the face first.
