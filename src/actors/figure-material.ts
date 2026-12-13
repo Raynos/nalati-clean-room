@@ -5,7 +5,11 @@
 //   <kind>_base    colour (sRGB); the hair's alpha is its coverage (cards and the hat's fur shells)
 //   <kind>_normal  the fine relief, in the frame the fragment's own derivatives give (+y up the image)
 //   <kind>_orm     r occlusion, g roughness, b thin (1 an ear, which the sun comes through; a half is the
-//                  upper lid's skin, whose normal is taken from the surface as it lies when the lid is down)
+//                  upper lid's skin, whose normal is taken from the surface as it lies when the lid is down).
+//                  A face's occlusion is the shade its own shape keeps (the orbit, under the nose, the folds):
+//                  the sun throws no shadow of a brow on the face, so a face's values hang on it, and it is
+//                  taken as grey shade. An eye's occlusion is the lids' shade on the ball, baked as the eye
+//                  looks straight out: it is taken off the sun's light too
 // The body's file names a material for each part of the mesh; the kinds are below. 'wet' is the cornea: a clear
 // shell over the eye that adds what it throws back (the sun's glint, a window of sky) and nothing of its own.
 // Whether a body under the hand keeps its maps is the lead's call (2026-12-13: it does, for now).
@@ -132,7 +136,8 @@ void main() {
     // from near, the upper lid's own shadow lies on the ball: its thickness stands off the eye, and the iris goes
     // back under it (a painted eye has none)
     float close = 1.0 - smoothstep(1.4, 3.0, length(uCamPos - vWorld));
-    socket *= mix(1.0, mix(1.0, 0.42, smoothstep(0.3, 0.92, ey)) * mix(1.0, 0.72, smoothstep(0.55, 1.0, abs(ex))), near * close);
+    // (most of that shadow is in the eye's own map now; this is what stays with the socket when the eye turns)
+    socket *= mix(1.0, mix(1.0, 0.72, smoothstep(0.3, 0.92, ey)) * mix(1.0, 0.86, smoothstep(0.55, 1.0, abs(ex))), near * close);
     wetLine = smoothstep(-1.1, -0.96, ey) * (1.0 - smoothstep(-0.96, -0.8, ey)) * (1.0 - smoothstep(0.7, 1.0, abs(ex))) * near * close;
   }
 #endif
@@ -173,7 +178,8 @@ void main() {
   float alpha = 1.0;
   float isHair = 0.0;
 #if FIG_KIND == SKIN
-  m.xy *= 0.8 * (1.0 - lidz);
+  // (the relief at its full strength: the folds of a face are baked into it, deeper than the mesh holds them)
+  m.xy *= 1.0 - lidz;
   ao = mix(ao, 1.0, lidz);
   thin = smoothstep(0.75, 1.0, thin);
 #elif FIG_KIND == HAIR
@@ -193,6 +199,10 @@ void main() {
   // the lids keep the sky and the sun off the ball's edges
   s.ao = ao * socket;
   s.shadow = shadow * mix(1.0, socket, 0.85);
+#if FIG_KIND == EYE
+  // (the lids' shade on the ball is a cast shadow: the sun is over the lid)
+  s.shadow *= mix(1.0, ao, 0.8);
+#endif
 #if FIG_KIND != CLOTH
   // (the shade side's edge in his own colour: the sky's is a blue line under a nose and a violet braid)
   s.edge = 0.8;
@@ -223,19 +233,21 @@ void main() {
   // ---- what is a person's own, after the light
 #if FIG_KIND == SKIN
   {
-    // what a face's own shape shades goes red, never grey (the blood shows where the light is least)
+    // what a face's own shape shades is shade: a face reads by its values, the lit planes against the orbit, the
+    // nose's underside and the folds. Only a little of the light lost there comes back, as the blood's red (face
+    // round 3: half of it came back, and every hollow of a face was an orange glow, not a shade)
     Surface open = s;
     open.ao = 1.0;
-    col += alb * (lightFill(open) + uSunColor * key * 0.5) * vec3(0.52, 0.27, 0.22) * (1.0 - s.ao);
+    col += alb * (lightFill(open) + uSunColor * key * 0.5) * vec3(0.15, 0.065, 0.05) * (1.0 - s.ao);
     // what faces down on him is lit by his own coat and chest in the sun, which the land's bounce does not know:
-    // under the nose and the jaw is a soft warm shade, never a dark smudge
-    col += alb * uSunColor * vec3(0.2, 0.135, 0.1) * (smoothstep(0.3, -0.4, Np.y) * 0.9 * cloudShadow(vWorld) * mix(1.0, s.ao, 0.5));
+    // under the nose and the jaw is a warm shade, not a black one (half what it was: it filled the shade it lit)
+    col += alb * uSunColor * vec3(0.1, 0.07, 0.055) * (smoothstep(0.3, -0.4, Np.y) * 0.9 * cloudShadow(vWorld) * mix(1.0, s.ao, 0.5));
     // skin in shade is not flat: the sunlit ground before him and his own lit clothes throw a warm light back into
-    // it, most when the sun is behind him, and the blood in it shows
-    col += alb * uSunColor * vec3(0.17, 0.105, 0.07) * ((1.0 - key) * cloudShadow(vWorld) * mix(0.55, 1.0, s.ao) * (0.6 + 0.4 * saturate(-Np.y + 0.3)));
-    // the red at the edge of the light, where the key is going round him
+    // it, most when the sun is behind him (two thirds of what it was)
+    col += alb * uSunColor * vec3(0.11, 0.074, 0.054) * ((1.0 - key) * cloudShadow(vWorld) * mix(0.55, 1.0, s.ao) * (0.6 + 0.4 * saturate(-Np.y + 0.3)));
+    // the red at the edge of the light, where the key is going round him (under a half of what it was)
     float join = smoothstep(0.0, 0.22, key) * (1.0 - smoothstep(0.22, 0.6, key));
-    col += alb * uSunColor * vec3(0.36, 0.085, 0.035) * join;
+    col += alb * uSunColor * vec3(0.16, 0.045, 0.02) * join;
     // the sun through an ear is red (the light's own way through a thin thing is a leaf's yellow)
     col += alb * uSunColor * vec3(0.5, 0.1, 0.05) * (thin * saturate(-ndl) * 0.2 * cloudShadow(vWorld));
   }
