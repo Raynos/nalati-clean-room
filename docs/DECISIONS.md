@@ -1725,3 +1725,12 @@ line once written. Approaches are named here before their first try.
   photos, in Blender if the generator can't reach it; the rider's face
   is rebuilt to read at 2-6 m in the painted look (lead's call, Jake
   may overrule); the gaits go back to the motion lane.
+- 2026-12-13 · look · Jake, seeing the five targets beside the game: the
+  generated mockups "look like paintings, they don't look like in game
+  screenshots of a game with a painterly shader"; the look to aim at is
+  Clair Obscur's art style and shaders. The generated targets are retired
+  as look targets. The bar is stylized realism: real geometry and
+  proportions, painted-detail materials, strong cinematic light and
+  atmosphere, judged against screenshots of that kind of game (private
+  reference, never committed) and real photos of Nalati. Its approach and
+  finish only; no asset, character or place of it is copied.
