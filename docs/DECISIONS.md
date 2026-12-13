@@ -2810,3 +2810,9 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
     Pulling the far line to 25 m would meet it at the cost of the built
     faces at 25 to 40 m.
   - The props are 64 m chunks that cull: 75 meshes, a view draws 12-21.
+- 2026-12-13 · A body's maps after a lost drawing context (013eecf). This
+  replaces the line above that said they do not come back.
+  - The phone keeps each body map's file bytes and decodes them again
+    on webglcontextlost. On restore the maps upload as they were.
+  - Tested with WEBGL_lose_context on the phone tier while riding.
+    Before, the rider came back black; now he comes back whole.
