@@ -4559,3 +4559,22 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
   - Board: docs/look/zone/move-up1/board.jpg, at the start only.
   - Not done: seen on the road and climbing; a lost ewe; the dusk
     light that grows as you climb; the sheep's legs do not step.
+- 2026-12-13 · load lane · The phone's draw sweep (de5e004, 359ac17).
+  - Past 25 m on the phone, an enemy, and a raider of the stolen
+    mares, is V1's figure, not his built body (four draws and their
+    shadows each).
+  - Flora's phone grid is 3 across, not 4. Two of the camp's people
+    wear built bodies at a time on the phone, not three.
+  - Proxy phone, draws median/max, triangles max, after:
+
+    | Spot                     | Draws   | Tris max |
+    |--------------------------|---------|----------|
+    | the stolen mares' drive  | 195/222 | 1.49 M   |
+    | (96,50), no chapter      | 181/186 | 1.33 M   |
+    | the river camp (36,122)  | 199/207 | 1.14 M   |
+    | the ford                 | 174/180 | 1.04 M   |
+    | the feast ring           | 166/171 | 1.16 M   |
+    | the move up at the camp  | 200/223 | 1.31 M   |
+
+  - Not enough yet: the camp and the move up sit at 200, with
+    one-second peaks to 223. The gate has no draw check.
