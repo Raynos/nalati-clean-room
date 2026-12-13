@@ -79,3 +79,6 @@ else, backend, engine, game stuff, audio, music." So:
 - Opus (loop): 8, the five calls, races, kokpar, the board.
 - Opus (sound and people): 7, then the chat and the people's days.
 - Opus (load): 4.7a, the systems of 9, photo mode; owns the budget.
+
+Usage: `tools/usage/probe.sh` reads the week's usage (all models and
+Fable) from Claude Code's /usage panel; see tools/usage/README.md.

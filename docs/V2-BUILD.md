@@ -158,7 +158,11 @@ and high buys more of them. They are among the five. Where an order asks
 for competing candidates, each session makes one and the reviewers
 choose blind. Nothing else runs on Fable: not you, not a reviewer, not
 any other lane. If Fable is over its limit, the lane runs on Opus at
-high effort, the stage report says so, and nothing waits.
+high effort, the stage report says so, and nothing waits. To read the
+week's usage for all models and for Fable, run `tools/usage/probe.sh`
+(see `tools/usage/README.md`). Jake's later rule (DECISIONS, 2026-12-13)
+narrows this: one Fable lane at high or medium effort, owning all
+graphics, breadth first.
 
 **The Codex worker.** The graphics bible's section 11.10 gives
 targets and gap lists to one Codex session under `hc`, on
