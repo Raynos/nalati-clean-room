@@ -41,7 +41,7 @@
 import * as THREE from 'three';
 import type { Engine } from '../core/engine.ts';
 import { GLSL_COMMON, GLSL_LIGHT, GLSL_SHADOW, globalUniforms } from '../gfx/globals.ts';
-import { makeRig, type Gait, type GaitRig } from './gait.ts';
+import { makeRig, setGaitSource, type Gait, type GaitRig, type GaitSource } from './gait.ts';
 import { parseHorseGlb, type HorseGlb, type HorseMarks } from './horse-glb.ts';
 import type { HumanAnimator } from './animator.ts';
 import type { Human, HumanLook } from './humanoid.ts';
@@ -555,13 +555,15 @@ export class HorseBody {
       const lifted = F.down ? 0 : Math.max(0, F.h);
       // the hoof's turn: flat to the ground it stands on, or the swing's own; a lifted hind hoof hangs toe down
       let th = (F.down ? F.slope - o.pitch : F.th) - (L.hind ? this.trunkHind : this.trunkFore);
-      if (L.hind && !F.down) th -= Math.min(REACH.droopMax, REACH.droop * lifted);
+      // (a gait from a source gives the hoof's own turn and the knee's or hock's fold, and the hoof is not hung more)
+      const fold0 = F.down ? NaN : F.fold;
+      if (L.hind && !F.down && !Number.isFinite(fold0)) th -= Math.min(REACH.droopMax, REACH.droop * lifted);
       if (fold > 0) {
         // let go: the leg draws up half folded, where it will lie
         _v.set(lerp(_v.x, L.sx, fold), lerp(_v.y, L.hind ? 0.42 : 0.4, fold), lerp(_v.z, L.S + (L.hind ? 0.24 : 0.14), fold));
         th = lerp(th, L.hind ? -0.5 : -0.8, fold);
       }
-      this.short[f] = this.solve(L, _v.x, _v.y, _v.z, th, F.down && !F.free && fold === 0, fold > 0 ? Math.max(lifted, 0.3 * fold) : lifted);
+      this.short[f] = this.solve(L, _v.x, _v.y, _v.z, th, F.down && !F.free && fold === 0, fold > 0 ? Math.max(lifted, 0.3 * fold) : lifted, fold > 0 ? NaN : fold0);
       this.roll[f] = this.rolled;
       this.stretch[f] = this.stretched;
     }
@@ -658,7 +660,7 @@ export class HorseBody {
    * One leg, in the frame it hangs in at rest: put the sole's middle at
    * (tx, ty, tz) with the hoof turned th. Returns how far it fell short, m.
    */
-  private solve(L: Leg, tx: number, ty: number, tz: number, th: number, planted: boolean, lifted: number): number {
+  private solve(L: Leg, tx: number, ty: number, tz: number, th: number, planted: boolean, lifted: number, want = NaN): number {
     const B = this.bones;
     // the leg works in one plane; the splay swings that plane about the top pivot to hold the sole
     const ex = tx - L.cx, ey = ty - L.C[0];
@@ -675,7 +677,10 @@ export class HorseBody {
 
     // the fold wanted of the swing: the knee by the hoof's backward turn, the hock by the lift
     let fold = 0;
-    if (!planted) fold = L.hind ? Math.min(REACH.hockMax, REACH.hock * lifted) : clamp(REACH.knee * Math.max(0, -th), 0, REACH.kneeMax);
+    if (!planted) {
+      if (Number.isFinite(want)) fold = clamp(want, 0, L.hind ? REACH.hockMax : REACH.kneeMax);
+      else fold = L.hind ? Math.min(REACH.hockMax, REACH.hock * lifted) : clamp(REACH.knee * Math.max(0, -th), 0, REACH.kneeMax);
+    }
     // the fore leg: upper arm b, then forearm and cannon as one strut c that the knee's fold shortens.
     // the hind leg: thigh and cannon keep their angle to each other (stifle and hock open as one), so they are one
     // bone V, and the gaskin is the other; the hock's own fold turns the cannon within V.
@@ -1155,14 +1160,29 @@ let _loaded: HorseGlb[] | null = null;
 let _rig: GaitRig | null = null;
 /** The body's three levels, fetched and read once for every horse in the game. The game waits for this as it starts. */
 export function loadHorseFiles(): Promise<HorseGlb[]> {
-  _files ??= Promise.all(
-    HORSE_FILES.map(async (name) => {
+  _files ??= Promise.all([
+    ...HORSE_FILES.map(async (name) => {
       const res = await fetch(import.meta.env.BASE_URL + 'horse/' + name);
       if (!res.ok) throw new Error('no horse body ' + name + ' (' + res.status + ')');
       return parseHorseGlb(await res.arrayBuffer());
     }),
-  ).then((files) => useHorseFiles(files));
+    loadWalkSource(),
+  ]).then((all) => useHorseFiles(all.slice(0, HORSE_FILES.length) as HorseGlb[]));
   return _files;
+}
+
+/**
+ * The bake-off's walks (order 2.8): `?walk=1` or `?walk=2` strides every horse's walk by one of the two candidate
+ * walks in public/horse/ (made by tools/horse/motion/); without it the walk is V1's motion, as before. The names do
+ * not say which route made which.
+ */
+export const WALK_SOURCES = ['1', '2'];
+async function loadWalkSource(): Promise<void> {
+  const which = typeof location === 'undefined' ? null : new URLSearchParams(location.search).get('walk');
+  if (!which || !WALK_SOURCES.includes(which)) return;
+  const res = await fetch(import.meta.env.BASE_URL + 'horse/walk-' + which + '.json');
+  if (!res.ok) throw new Error('no walk ' + which + ' (' + res.status + ')');
+  setGaitSource(1, (await res.json()) as GaitSource);
 }
 /** Hand the game the body's levels, already read (a test reads them from disk). */
 export function useHorseFiles(files: HorseGlb[]): HorseGlb[] {

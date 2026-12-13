@@ -18,3 +18,5 @@ tools/swarm/out/
 tools/clips/out/
 # the screens tool's run reports (order 2.12); the stills, clips and boards are in docs/look/screen
 tools/screen/out/
+# the horse-walk board's references (order 2.8), copied from nalati-side/refs by tools/horse/motion/board.mjs --refs: never committed
+docs/look/horse-walk/refs/

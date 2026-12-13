@@ -175,7 +175,48 @@ export interface LegRig {
   bend: number;
 }
 
+/**
+ * A gait's motion taken from a source outside this file (the bake-off, order 2.8: gaits from a free motion library or
+ * read from film, fitted to this body by tools/horse/motion/): the trunk over the stride and each foot's swing. The
+ * table's footfalls stay the table's; the source gives what happens between them.
+ */
+export interface GaitSource {
+  /** the trunk at even phases of the stride, phase 0 the stride's start (LH down): bounce m, pitch rad (nose up), flex rad, nod (the pose's nod) */
+  bounce: number[];
+  pitch: number[];
+  flex: number[];
+  nod: number[];
+  /**
+   * each foot's swing, LF RF LH RH, at even shares of it from lift-off to landing: the sole's height over the ground
+   * (m), the share of the way from where it left to where it lands, the hoof's turn (rad, the toe forward positive),
+   * and the fold (rad) of the knee (a fore leg) or the hock (a hind leg) past the leg's own
+   */
+  swing: { h: number[]; p: number[]; th: number[]; fold: number[] }[];
+}
+
+/** A curve at even steps over 0..1 (or round a stride, `loop`), at t. */
+export function curveAt(c: readonly number[], t: number, loop = false): number {
+  const n = c.length;
+  if (loop) {
+    const x = fract(t) * n;
+    const i = Math.floor(x) % n;
+    return c[i] + (c[(i + 1) % n] - c[i]) * (x - Math.floor(x));
+  }
+  const x = clamp(t, 0, 1) * (n - 1);
+  const i = Math.min(n - 2, Math.floor(x));
+  return c[i] + (c[i + 1] - c[i]) * (x - i);
+}
+
+/** Sources for whole gait numbers (1 walk .. 4 gallop); a rig made after one is set bakes it. */
+const SOURCES: (GaitSource | null)[] = [null, null, null, null, null];
+/** Take a gait's motion from a source (null: V1's motion again). Rigs made from now on stride by it. */
+export function setGaitSource(gait: number, src: GaitSource | null): void {
+  SOURCES[gait] = src;
+}
+
 export interface GaitRig {
+  /** the source each gait's motion was baked from, or null for V1's */
+  src: (GaitSource | null)[];
   legs: LegRig[];
   /** the height the trunk pitches and flexes about */
   bodyY: number;
@@ -241,6 +282,7 @@ export function makeRig(spec: RigSpec): GaitRig {
   const half = spec.spine[spec.spine.length - 1].z;
   const F = spec.front, H = spec.hind;
   const rig: GaitRig = {
+    src: SOURCES.slice(),
     legs: [legRig(F, 1, false, half), legRig(F, -1, false, half), legRig(H, 1, true, half), legRig(H, -1, true, half)],
     bodyY: (F.hip[0] + H.hip[0]) * 0.5 + 0.08,
     rearY: H.hip[0] * 0.5, rearZ: H.hip[1], buckY: F.hip[0] * 0.5, buckZ: F.hip[1],
@@ -440,6 +482,7 @@ function bake(R: GaitRig): void {
   for (let g = 1; g <= 4; g++) {
     const row = GAIT_TABLE[g - 1];
     const d = row.duty, S = row.stride;
+    const src = R.src[g];
     const leads: Float32Array[] = [];
     for (const lead of [1, -1]) {
       if (lead < 0 && g < 3) { leads.push(leads[0]); continue; }
@@ -447,7 +490,13 @@ function bake(R: GaitRig): void {
       for (let k = 0; k < POSES; k++) {
         const ph = k / POSES;
         const o = k * POSE_SIZE;
-        v1Trunk(g, ph + V1_SHIFT[g], t, o + 24);
+        if (src) {
+          // the source's trunk (on the left lead the same, the feet mirrored)
+          t[o + 24] = curveAt(src.bounce, ph, true);
+          t[o + 25] = curveAt(src.pitch, ph, true);
+          t[o + 26] = curveAt(src.flex, ph, true);
+          t[o + 27] = curveAt(src.nod, ph, true);
+        } else v1Trunk(g, ph + V1_SHIFT[g], t, o + 24);
         const bounce = t[o + 24], pitch = t[o + 25], flex = t[o + 26];
         for (let f = 0; f < 4; f++) {
           const L = R.legs[f];
@@ -456,9 +505,15 @@ function bake(R: GaitRig): void {
           if (psi < d) z = L.centre + (d / 2 - psi) * S;
           else {
             const u = (psi - d) / (1 - d);
-            v1Swing(L, g, u, _sw);
-            h = _sw.h; th = _sw.th; strut = strutIn(u);
-            z = mix(L.centre - (d / 2) * S, L.centre + (d / 2) * S, ease(u));
+            if (src) {
+              const sw = src.swing[lead < 0 && g >= 3 ? MIRROR[f] : f];
+              h = curveAt(sw.h, u); th = curveAt(sw.th, u);
+            } else {
+              v1Swing(L, g, u, _sw);
+              h = _sw.h; th = _sw.th;
+            }
+            strut = strutIn(u);
+            z = mix(L.centre - (d / 2) * S, L.centre + (d / 2) * S, progress(R, g, lead, f, u));
           }
           _m[0] = L.x; _m[1] = L.soleY + h; _m[2] = z;
           trunkInv(R, L, bounce, pitch, flex, 0, 0, _m);
@@ -469,6 +524,16 @@ function bake(R: GaitRig): void {
     }
     R.table.push(leads);
   }
+}
+
+/**
+ * How far along its swing, from where it left the ground to where it lands, foot f is at u of the way through it in
+ * time: the source's own share, or V1's easing.
+ */
+function progress(R: GaitRig, g: number, lead: number, f: number, u: number): number {
+  const src = g > 0 ? R.src[g] : null;
+  if (!src) return ease(u);
+  return curveAt(src.swing[lead < 0 && g >= 3 ? MIRROR[f] : f].p, u);
 }
 
 /** The table's pose for a gait and lead at a stride phase, between its two nearest poses. */
@@ -572,13 +637,15 @@ class Foot {
   /** the swing's height (m, at scale 1) and hoof turn as last drawn */
   h = 0;
   th = 0;
+  /** the knee's or hock's fold in the swing as the gait's source has it (rad), or NaN: the body's own */
+  fold = NaN;
 }
 
 const _pose = new Float32Array(POSE_SIZE);
 const _abc = [0, 0, 0];
 const _p = [0, 0, 0];
 const _t = [0, 0];
-const _shape = { h: 0, th: 0 };
+const _shape = { h: 0, th: 0, fold: NaN };
 
 export class Gait {
   readonly rig: GaitRig;
@@ -752,10 +819,18 @@ export class Gait {
   }
 
   /** The table's swing for foot f at u of the way through: the sole's height over flat ground and the hoof's turn. */
-  private swing(f: number, u: number, out: { h: number; th: number }): void {
+  private swing(f: number, u: number, out: { h: number; th: number; fold: number }): void {
     const g = this.gait;
+    out.fold = NaN;
     if (g === 0) { out.h = 0.07 * Math.sin(Math.PI * u); out.th = 0; return; }
     const R = this.rig, L = R.legs[f];
+    const src = R.src[g];
+    if (src) {
+      // the source's own swing (backing, run in reverse)
+      const sw = src.swing[this.lead < 0 && g >= 3 ? MIRROR[f] : f], v = this.dir > 0 ? u : 1 - u;
+      out.h = curveAt(sw.h, v); out.th = curveAt(sw.th, v); out.fold = curveAt(sw.fold, v);
+      return;
+    }
     const d = GAIT_TABLE[g - 1].duty;
     const psi = this.dir > 0 ? d + u * (1 - d) : 1 - u * (1 - d);
     lookup(R, g, this.lead, footfall(g, this.lead, 1, f) + psi, _pose);
@@ -837,7 +912,7 @@ export class Gait {
           this.swing(f, F.u, _shape);
           F.oh = F.h - _shape.h * slow;
           F.oth = F.th - _shape.th * slow;
-          this.swingFrom(F, F.ax, F.az);
+          this.swingFrom(F, f, F.ax, F.az);
         }
       }
     }
@@ -894,12 +969,17 @@ export class Gait {
     }
   }
 
+  /** How far along its way foot f's swing is at u of the way through it in time (backing, V1's easing). */
+  private prog(f: number, u: number): number {
+    return this.dir > 0 ? progress(this.rig, this.gait, this.lead, f, u) : ease(u);
+  }
+
   /** A foot's swing starts, or starts again, from the world place (x, z): kept as its place beside the body. */
-  private swingFrom(F: Foot, x: number, z: number): void {
+  private swingFrom(F: Foot, f: number, x: number, z: number): void {
     const dx = x - this.x, dz = z - this.z;
     F.bx = dx * this.cy - dz * this.sy;
     F.bz = dx * this.sy + dz * this.cy;
-    F.e0 = ease(F.u);
+    F.e0 = this.prog(f, F.u);
   }
 
   /** Foot f leaves the ground: by the schedule (psi past the duty), or early because the leg ran out. */
@@ -913,7 +993,7 @@ export class Gait {
     F.quick = early && d - psi > 0.25 * d;
     F.lift = false;
     F.u = early ? 0 : Math.min(0.99, over / (1 - d));
-    this.swingFrom(F, F.px, F.pz);
+    this.swingFrom(F, f, F.px, F.pz);
     F.oh = 0; F.oth = 0;
     if (early) this.earlyLifts++;
   }
@@ -958,7 +1038,7 @@ export class Gait {
           if (g > 0 && psi >= d) {
             F.down = false; F.quick = false;
             F.u = (psi - d) / (1 - d); F.c1 = c + 1 - psi;
-            this.swingFrom(F, F.ax, F.az);
+            this.swingFrom(F, f, F.ax, F.az);
             F.oh = 0; F.oth = 0;
           } else {
             this.plantAt(F, ground, F.ax, F.az);
@@ -986,7 +1066,7 @@ export class Gait {
           if ((off > COMFORT * scale || F.lift) && (up === 0 || (up === 1 && !this.feet[DIAGONAL[f]].down))) {
             this.emit(f, false, F.px, F.py, F.pz, this.phase);
             F.down = false; F.u = 0; F.oh = 0; F.oth = 0; F.lift = false; F.quick = false;
-            this.swingFrom(F, F.px, F.pz);
+            this.swingFrom(F, f, F.px, F.pz);
             up++;
           }
         }
@@ -1018,23 +1098,24 @@ export class Gait {
       // ---- the leg
       if (F.free) {
         P[o] = fa; P[o + 1] = fb; P[o + 2] = fc; P[o + 3] = 0;
-        F.h = 0; F.th = 0;
+        F.h = 0; F.th = 0; F.fold = NaN;
       } else {
         let wx: number, wy: number, wz: number, th: number, strut: number;
         if (F.down) {
           wx = F.px; wy = F.py; wz = F.pz;
           th = F.slope - this.pitch;
           strut = 1;
-          F.h = 0; F.th = 0;
+          F.h = 0; F.th = 0; F.fold = NaN;
         } else {
           // V1's swing: eased, beside the body, from where the foot left the ground to where it would come down now
-          const e = F.e0 < 1 ? clamp((ease(F.u) - F.e0) / (1 - F.e0), 0, 1) : 1;
+          const e = F.e0 < 1 ? clamp((this.prog(f, F.u) - F.e0) / (1 - F.e0), 0, 1) : 1;
           this.landing(f, 0, half, i.speed, i.turn, g > 0, _t);
           wx = mix(this.x + F.bx * this.cy + F.bz * this.sy, _t[0], e);
           wz = mix(this.z - F.bx * this.sy + F.bz * this.cy, _t[1], e);
           this.swing(f, F.u, _shape);
           F.h = _shape.h * slow + F.oh * w;
           F.th = _shape.th * slow + F.oth * w;
+          F.fold = _shape.fold * slow;
           wy = this.groundAt(ground, wx, wz) + Math.max(0, F.h) * scale;
           th = F.th;
           strut = strutIn(F.u);
