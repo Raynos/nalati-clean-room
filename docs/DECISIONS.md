@@ -4131,3 +4131,19 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
     tests/move-weather.test.ts; the browser bot tools/move/move.mjs:
     bridge pass (12 of 12, 9 dry, the door left unroped), ford pass
     (11 of 12, 9 wet), the road camp the same after a reload.
+- 2026-12-13 · graphics lane · The herders' fires and the finds with no
+  body, pass 1 (5.12, 5.9, 5.12a; c0d4ebe).
+  - Each of the eight fires (src/play/falling.ts) is a stone ring, a pot
+    on three sticks, a felt lean-to with a red ridge, a bedroll and a
+    log, with a fire and a smoke (src/world/props.ts `herderFires`).
+    The grass is trodden to earth 3.4 to 6.4 m round each: a pad in
+    src/world/layout.ts `surfaceAt`, so the ground paints it too.
+  - 'wall', 'tune', 'wormwood', 'thyme', 'buckthorn', 'currant' have
+    bodies (src/play/worldviews.ts `foundGeometry`). They are built in
+    code, as the pickups before them are, not in Blender. Small things
+    stand on a boulder and herbs are drawn 1.3 to 2.2 times life, since
+    a find under 0.6 m is lost in the meadow's grass.
+  - Board: docs/look/zone/finds1/board.jpg.
+  - Not done: the tune's herder himself (only his stone, felt, flute and
+    cap); no pluck pose; the fires' smoke was not checked from 150 m;
+    thyme in the tall wolf meadows did not show in its frame.
