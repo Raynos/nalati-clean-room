@@ -322,6 +322,23 @@ function peltGeometry(file: BodyFile): THREE.BufferGeometry {
   }
   return geo;
 }
+const _bare = new WeakMap<BodyFile, THREE.BufferGeometry>();
+/**
+ * The same geometry without its crown (a stag's antlers: the last `pelt.crown` triangles of its file, pack.mjs): a
+ * hind's. It is the whole one's own buffers drawn short, so it costs no memory.
+ */
+function bareGeometry(file: BodyFile): THREE.BufferGeometry {
+  let geo = _bare.get(file);
+  if (!geo) {
+    const whole = peltGeometry(file), crown = ((file.extras.pelt as { crown?: number } | undefined)?.crown ?? 0) * 3;
+    geo = new THREE.BufferGeometry();
+    for (const k of Object.keys(whole.attributes)) geo.setAttribute(k, whole.attributes[k]);
+    geo.setIndex(whole.index);
+    geo.setDrawRange(0, Math.max(0, file.glb.index.length - crown));
+    _bare.set(file, geo);
+  }
+  return geo;
+}
 
 type V2 = [number, number];
 interface Leg {
@@ -428,6 +445,9 @@ export class BeastBody extends SkinBody {
   private seed: number;
   /** a furred body's levels, nearest first, and which is drawn */
   private levels: THREE.BufferGeometry[] = [];
+  /** the levels with the kind's crown, and without it */
+  private crowned: THREE.BufferGeometry[] = [];
+  private bare: THREE.BufferGeometry[] = [];
   level = 0;
   /** triangles of each level */
   readonly counts: number[] = [];
@@ -466,7 +486,8 @@ export class BeastBody extends SkinBody {
   /** A furred body: its own material and geometry in place of the plain ones, and its further levels. */
   private fur(file: BodyFile, engine: Engine | null, coat: BodyCoat | PeltCoat | undefined, more: BeastMore): void {
     const files = [file, ...(more.levels ?? []).filter((f) => f.glb.uv && f.glb.uv2 && f.glb.bones.length === file.glb.bones.length)];
-    this.levels = files.map(peltGeometry);
+    this.levels = this.crowned = files.map(peltGeometry);
+    this.bare = files.map(bareGeometry);
     for (const f of files) this.counts.push(f.glb.index.length / 3);
     const mat = peltMaterial(coat ?? WOLF_COATS.grey, more.maps ?? null);
     for (const m of this.materials) m.dispose();
@@ -482,6 +503,11 @@ export class BeastBody extends SkinBody {
         proxy.geometry = this.mesh.geometry;
       });
     }
+  }
+
+  /** Whether it wears its kind's crown (a stag's antlers) or goes bare-headed (a hind): pose() draws it so from the next frame. */
+  setCrown(on: boolean): void {
+    if (this.crowned.length) this.levels = on ? this.crowned : this.bare;
   }
 
   /** The coat's colours (a furred body's four). */

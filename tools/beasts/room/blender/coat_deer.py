@@ -38,7 +38,8 @@ def coat(P, Nrm, part, have, kit):
     dark = np.where(neck, np.maximum(dark, mane), dark)
     front = sstep(-0.2, 0.6, nz)
     socks = sstep(0.66, 0.30, y)
-    dark = np.where(leg, np.maximum(dark, (0.35 + 0.45 * front) * socks + 0.15 * cloud), dark)
+    # (eased in below the leg's top: nothing covers that line now the legs have no locks)
+    dark = np.where(leg, np.maximum(dark, (0.35 + 0.45 * front) * socks + 0.15 * cloud * sstep(0.70, 0.56, y)), dark)
     ear = head & (y > 1.752) & (x > 0.07) & (z < 0.96)
     dark = np.where(ear, 0.30 + 0.45 * sstep(0.2, -0.4, nz), dark)
     muzzle = sstep(1.14, 1.27, z)
@@ -50,13 +51,14 @@ def coat(P, Nrm, part, have, kit):
     pale = np.zeros(y.shape)
     pale = np.where(hull & ~head, 0.28 * under * sstep(0.2, -0.3, z - 0.3) + 0.92 * patch, pale)
     inner = sstep(0.4, -0.3, Nrm[..., 0] * np.sign(P[..., 0]))
-    pale = np.where(leg, 0.40 * inner * sstep(0.30, 0.60, y), pale)
+    # (eased in below the leg's top, as the dark is: the belly's pale ends at no line across the gaskin)
+    pale = np.where(leg, pale + (0.40 * inner * sstep(0.30, 0.60, y) - pale) * sstep(0.70, 0.58, y), pale)
     e = np.array(A.EYE['at'])
     ring = np.clip(1 - np.linalg.norm((Pm - e) / np.array((0.040, 0.034, 0.046)), axis=-1), 0, 1) ** 0.8
     pale = np.where(head, np.maximum(0.55 * ring, 0.6 * sstep(1.50, 1.47, y) * sstep(1.20, 1.28, z)), pale)
     pale = np.where(ear, 0.70 * sstep(0.1, 0.6, nz), pale)
-    pale = np.where(jaw, 0.62, pale)
-    dark = np.where(jaw, 0.10, dark)
+    pale = np.where(jaw, 0.30, pale)
+    dark = np.where(jaw, 0.22, dark)
     pale = np.where(tail, 0.75 * sstep(0.2, -0.3, -nz), pale)
 
     # ---- the warm: red in the flanks and the shoulders
@@ -71,18 +73,18 @@ def coat(P, Nrm, part, have, kit):
 
     # ---- the tone
     # (no streaks: a summer coat is short and smooth; the tone is broad, darker toward the back and lighter low)
-    tone = 0.5 + 0.12 * (cloud - 0.5) + 0.04 * (fine - 0.5) + np.where(hull & ~head & ~neck & ~leg, -0.08 * (sstep(0.75, 1.25, y) - 0.5), 0.0)
+    tone = 0.5 + 0.12 * (cloud - 0.5) + 0.04 * (fine - 0.5) + np.where(hull & ~head & ~neck, -0.08 * (sstep(0.75, 1.25, y) - 0.5), 0.0)
     # the coat's colour follows the muscle: lighter on the shoulder, the ribs and the haunch, darker in the hollows
     # between them
     def at(cy, cz, ry, rz):
         return np.exp(-(((y - cy) / ry) ** 2 + ((z - cz) / rz) ** 2))
-    side = np.where(hull & ~head & ~leg, sstep(0.05, 0.12, x), 0.0)
+    side = np.where(hull & ~head, sstep(0.05, 0.12, x), 0.0)
     swell = side * (at(0.99, 0.50, 0.20, 0.10) + 0.7 * at(0.98, 0.08, 0.22, 0.18) + at(1.02, -0.52, 0.20, 0.14))
-    groove = side * (at(1.00, 0.285, 0.24, 0.05) + at(1.06, -0.27, 0.15, 0.08) + 0.8 * at(1.10, 0.66, 0.20, 0.045) + 0.6 * at(0.96, -0.69, 0.18, 0.03))
-    dark = np.clip(dark + 0.26 * groove * (1 - pale), 0, 1)
-    pale = np.clip(pale + 0.12 * swell * (1 - dark), 0, 1)
+    groove = side * (at(1.00, 0.285, 0.24, 0.08) + at(1.06, -0.27, 0.15, 0.10) + 0.8 * at(1.10, 0.66, 0.20, 0.045) + 0.6 * at(0.96, -0.69, 0.18, 0.03))
+    dark = np.clip(dark + 0.12 * groove * (1 - pale), 0, 1)
+    pale = np.clip(pale + 0.08 * swell * (1 - dark), 0, 1)
     warm = warm * (1 - 0.5 * groove)
-    tone = tone + 0.10 * swell - 0.14 * groove
+    tone = tone + 0.07 * swell - 0.08 * groove
     # black skin: round the eye, the lips
     liner = np.clip(1 - np.linalg.norm((Pm - e) / np.array((0.024, 0.018, 0.028)), axis=-1), 0, 1) ** 0.6
     lipline = np.interp(z, [s[0][1] for s in A.HULL[-4:]], [s[1][0] for s in A.HULL[-4:]])
@@ -95,10 +97,10 @@ def coat(P, Nrm, part, have, kit):
     warm = warm * (1 - black)
     tone = tone - 0.22 * black
     # how much the coat's grain shows: close hair on the face, the ears and the lower legs
-    lie = np.where(neck, 0.85, 0.22)
+    lie = np.where(neck, 0.85, 0.10)
     lie = np.where(head, 0.35 - 0.2 * muzzle, lie)
     lie = np.where(ear, 0.3, lie)
-    lie = np.where(leg, 0.15, lie)
+    lie = np.where(leg, 0.08, lie)
     lie = np.where(jaw, 0.4, lie)
     z0 = np.zeros(y.shape)
     return (np.where(have, dark, z0), np.where(have, pale, z0), np.where(have, warm, z0), np.where(have, tone, 0.5), np.where(have, lie, z0))
@@ -112,36 +114,20 @@ def _ss(a, b, v):
 
 def fur_rule(p, n, sheet):
     """What grows at a place of the hide: (length m, lift deg, how thick it grows 0..1.5, the way it lies, how wide
-    a lock is for its length) or None. A sleek summer coat with no locks on the back and the flanks; the neck shaggy,
-    with a mane hanging under the throat; longer hair on the brisket, the belly and the rump's patch; the face, the
-    ears and the legs from the knee and the hock down close-haired, with no locks."""
+    a lock is for its length) or None. A sleek summer coat: the neck alone is shaggy, with a mane hanging under the
+    throat. (Locks on the belly, the brisket and the rump's patch stood off him as a woolly fringe, and in his own
+    shade they took the sky's blue.)"""
     x, y, z = abs(p[0]), p[1], p[2]
     back = np.array((0.0, -0.25 - 0.5 * abs(n[0]), -1.0))
     down = np.array((0.0, -1.0, -0.2))
-    if sheet == 3:
-        return None
-    if sheet == 1:
-        if y < 0.50:
-            return None
-        return (0.032, 10, 0.6, down * 0.7 + back * 0.3, 0.65)
-    if sheet == 2:
-        if y < 0.56:
-            return None
-        return (0.034, 10, 0.6, down * 0.6 + back * 0.4, 0.65)
+    if sheet != 0:
+        return None                                                      # the legs: close-haired all the way up
     if z > 0.955 - 0.25 * (y - 1.50) and y > 1.42:
-        if z > 1.10:
-            return None                                                  # the face
-        return (0.022, 10, 0.7, np.array((0.0, -0.3, -1.0)), 0.6)        # the forehead and the cheek
+        return None                                                      # the head
     if z > 0.60 and y > 0.86:
         # the neck: shaggy on its sides, a mane under the throat
         under = _ss(0.1, -0.5, n[1])
         return (float(0.050 + 0.075 * under), float(14 + 22 * under), 1.5 + 1.0 * under, down * (0.6 + 0.4 * under) + back * 0.6, 0.42)
-    if n[1] < -0.5:
-        return (0.050, 22, 0.9, np.array((0.0, -0.3, -1.0)), 0.55)       # the belly
-    if z < -0.60 and n[2] < -0.3:
-        return (0.046, 18, 1.1, down, 0.5)                               # the rump's patch
-    if z > 0.40 and y < 0.95:
-        return (0.050, 16, 0.9, down * 0.6 + back * 0.6, 0.5)            # the brisket
     # the rest of him is sleek in summer: the hide's own grain, no locks
     return None
 

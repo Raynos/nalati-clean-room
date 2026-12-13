@@ -114,17 +114,31 @@ try {
     }
     if (args.includes('--wild')) {
       // a grazing flock of the valley's own, from near (its sheep in their bodies) and from far (most of them blocks)
-      let seen = await page.ev('BEASTSHOT.wild()', 60000);
-      for (const [d, eye, fov, b] of [[13, 2.6, 50, 0.6], [38, 7, 36, 0.6], [95, 16, 22, 0.6]]) {
+      // (--wild deer: a band of the valley's deer, from nearer, since a band is three)
+      const deer = args[args.indexOf('--wild') + 1] === 'deer', KIND = deer ? 1 : 0;
+      // (the lens stands at --bearing if one is given: a band at a wood's edge is hidden from most sides)
+      const WB = args.includes('--bearing') ? BEARING : 0.6;
+      // (--band n: the nth band from the best; --wild-lens d,eye,fov/...: its own distances)
+      const BAND = Number(opt('band', 0));
+      // (--whole: the lens looks at the middle of the band, not at one of it)
+      const WHOLE = args.includes('--whole');
+      const WL = opt('wild-lens') ? opt('wild-lens').split('/').map((l) => l.split(',').map(Number)) : null;
+      let seen = await page.ev(`BEASTSHOT.wild(${KIND}, ${BAND}, ${WHOLE})`, 60000);
+      for (const [d, eye, fov, b = WB] of WL ?? (deer ? [[9, 1.9, 44], [24, 3.2, 36], [70, 9, 20]] : [[13, 2.6, 50], [38, 7, 36], [95, 16, 22]])) {
         await page.ev(`(WALKCLIP.aim = () => { BEASTSHOT.aim(${d}, ${eye}, ${b}, ${fov}, 0.4); }, WALKCLIP.step(30))`, 60000);
-        for (let i = 0; i < 40 && !(seen = await page.ev('BEASTSHOT.wild()', 60000)).bodies && d < 60; i++) await page.ev('WALKCLIP.step(5)', 60000);
+        for (let i = 0; i < 40 && !(seen = await page.ev(`BEASTSHOT.wild(${KIND}, ${BAND}, ${WHOLE})`, 60000)).bodies && d < 60; i++) await page.ev('WALKCLIP.step(5)', 60000);
         await page.ev(`(WALKCLIP.aim = () => { BEASTSHOT.aim(${d}, ${eye}, ${b}, ${fov}, 0.4); }, WALKCLIP.step(40))`, 60000);
-        seen = await page.ev('BEASTSHOT.wild()', 60000);
-        say(`wild flock at ${d} m: ${JSON.stringify(seen)}`);
-        await label(`a grazing flock, ${d} m: ${seen.round} sheep, ${seen.bodies} in bodies`);
+        seen = await page.ev(`BEASTSHOT.wild(${KIND}, ${BAND}, ${WHOLE})`, 60000);
+        say(`wild ${deer ? 'deer' : 'flock'} at ${d} m: ${JSON.stringify(seen)}`);
+        await label(deer ? `the valley's deer, ${d} m: ${seen.bodies} in bodies` : `a grazing flock, ${d} m: ${seen.round} sheep, ${seen.bodies} in bodies`);
         writeFileSync(join(frames, String(shots.length).padStart(3, '0') + '.jpg'), await page.P.shot(W, H, 1, 93));
         shots.push('wild');
       }
+    }
+    if (opt('hinds')) {
+      // --hinds n: hinds by the stag (the same body, bare-headed), as the valley's bands have them
+      await page.ev(`BEASTSHOT.hinds(${Number(opt('hinds'))}, ${AX}, ${AZ}, ${AYAW})`, 60000);
+      for (let i = 0; i < 80 && (await page.ev('(BEASTSHOT.others || []).length', 60000)) < Number(opt('hinds')); i++) await page.ev('WALKCLIP.step(5)', 60000);
     }
     for (const [d, eye, at, fov] of args.includes('--flock') || args.includes('--wild') ? [] : LENS) {
       for (const show of WANT) {

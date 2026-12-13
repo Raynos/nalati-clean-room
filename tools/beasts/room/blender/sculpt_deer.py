@@ -18,8 +18,8 @@ def shapes(ell, bar, side):
         # ---- the back and the ribs
         bar([(0.060, 1.250, -0.450), (0.065, 1.240, -0.050), (0.060, 1.270, 0.300)], 0.070, 0.012),   # the long back muscle
         ell((0.190, 0.980, 0.080), (0.080, 0.230, 0.190), 0.050, way=(1, -0.2, 0)),                   # the ribs' swell
-        ell((0.175, 1.060, -0.270), (0.080, 0.170, 0.090), -0.060, way=(1, 0, 0)),                    # the flank's hollow, under the loin
-        ell((0.185, 1.000, 0.285), (0.080, 0.250, 0.055), -0.055, way=(1, 0, 0)),                     # the hollow behind the shoulder and the elbow
+        ell((0.175, 1.060, -0.270), (0.080, 0.170, 0.110), -0.048, way=(1, 0, 0)),                    # the flank's hollow, under the loin
+        ell((0.185, 1.000, 0.285), (0.080, 0.250, 0.085), -0.042, way=(1, 0, 0)),                     # the hollow behind the shoulder and the elbow
         ell((0.130, 1.100, 0.660), (0.075, 0.200, 0.050), -0.040, way=(1, 0, 0.3)),                   # the hollow before the shoulder, where the neck sets on
         ell((0.165, 0.960, -0.690), (0.065, 0.200, 0.035), -0.026, way=(1, 0, -0.4)),                 # the groove down the back of the haunch
         # ---- the quarters

@@ -107,8 +107,12 @@ def write(path, levels, marks):
     """levels: [{name, body: [objects]}] nearest first."""
     doc = dict(name=rig.A.NAME, skeleton=rig.A.SKELETON, marks=marks, levels=[])
     for lv in levels:
-        s = join([soup(o, sharp=lv.get('sharp', {}).get(o.name)) for o in lv['body']])
-        doc['levels'].append(dict(name=lv['name'], body={
+        # a crown (antlers, horns: objects named Antler...) is written last, and the level says how many triangles it is:
+        # the game draws a bare-headed one of the kind (a hind) from the same file by leaving them off
+        crown = [o for o in lv['body'] if o.name.startswith('Antler')]
+        soups = [soup(o, sharp=lv.get('sharp', {}).get(o.name)) for o in [o for o in lv['body'] if o not in crown] + crown]
+        s = join(soups)
+        doc['levels'].append(dict(name=lv['name'], crown=sum(len(c['index']) for c in soups[len(soups) - len(crown):]) if crown else 0, body={
             'position': np.round(s['position'], 5).ravel().tolist(), 'normal': np.round(s['normal'], 4).ravel().tolist(),
             'uv': np.round(s['uv'], 5).ravel().tolist(), 'uv2': np.round(s['uv2'], 5).ravel().tolist(),
             'color': np.round(s['color'], 4).ravel().tolist(),

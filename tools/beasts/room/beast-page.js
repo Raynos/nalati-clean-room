@@ -55,11 +55,26 @@ window.BEASTSHOT = {
     return n;
   },
   /**
-   * A grazing flock of the valley's own (skyviews.ts): its bodies are asked for, and the lens is set by aim() on the
-   * sheep with the most sheep round her. Says how many sheep are in the world, how many within 80 m of her, and how
-   * many of the sky views' bodies are drawn.
+   * `n` hinds by a stag stood for his picture, as the valley's bands have them (skyviews.ts): the stag's body drawn
+   * bare-headed. They stand behind him and off his far flank from the lens, one with her head down.
    */
-  wild() {
+  hinds(n, x, z, yaw) {
+    const G = window.__game;
+    this.others = this.others || [];
+    const places = [[2.9, 3.4, 0.5, 1], [4.4, 5.0, -0.8, 0], [3.6, 7.5, 0.2, 1]];
+    for (let i = 0; i < n; i++) {
+      const [t, d, turn, graze] = places[i % places.length];
+      const at = { x: x + Math.sin(yaw + t) * d, z: z + Math.cos(yaw + t) * d, yaw: yaw + turn };
+      void G.cast.beast('deer', at, i % 2 ? 'grey' : 'tawny', i * 0.31 + 0.2).then((m) => { m.kind = 'sheep'; m.body.setCrown(false); m.graze = graze; m.alert = graze ? 0 : 0.5; this.others.push(m); });
+    }
+    return n;
+  },
+  /**
+   * A grazing flock of the valley's own (skyviews.ts), or with `kind` 1 a band of its deer: the bodies are asked for,
+   * and the lens is set by aim() on the one with the most of its kind round it. Says how many of the kind are in the
+   * world, how many within 80 m of that one, and how many of the sky views' bodies are drawn.
+   */
+  wild(kind = 0, band = 0, whole = false) {
     const G = window.__game, C = G.wildlife.critters, V = G.skyViews;
     V.fetchEwes();
     // what the sky views' step costs, a frame, since this was last asked
@@ -73,17 +88,38 @@ window.BEASTSHOT = {
     const ms = V.cost.n ? Math.round((V.cost.ms / V.cost.n) * 1000) / 1000 : 0;
     V.cost.ms = V.cost.n = 0;
     const sheep = [];
-    for (let i = 0; i < C.n; i++) if (C.kind[i] === 0 && C.state[i] !== 4) sheep.push(i);
+    for (let i = 0; i < C.n; i++) if (C.kind[i] === kind && C.state[i] !== 4) sheep.push(i);
     if (!sheep.length) return { sheep: 0 };
     const near = (i, r) => sheep.filter((j) => Math.hypot(C.x[j] - C.x[i], C.z[j] - C.z[i]) < r).length;
     // (the nearest good flock to the rider: a flock far from him is not kept up by the valley's life)
     const p = G.player.pos;
-    const best = sheep.map((i) => [near(i, 12) * 30 - Math.hypot(C.x[i] - p.x, C.z[i] - p.z), i]).sort((a, b) => b[0] - a[0])[0][1];
+    // (`band`: not the best of them but the next, or the one after: a band of deer in a wood cannot be seen. Of the
+    // deer it is a stag that is looked at (one in three: skyviews.ts), and the one chosen is kept: they wander)
+    const key = kind + ':' + band;
+    if (this.picked !== key || C.state[this.pick] === 4) {
+      const ranked = sheep.filter((i) => kind !== 1 || i % 3 === 0).map((i) => [near(i, 12) * 30 - Math.hypot(C.x[i] - p.x, C.z[i] - p.z), i]).sort((a, b) => b[0] - a[0]);
+      let best = ranked[0][1];
+      for (let k = 0, left = band; k < ranked.length && left > 0; k++) {
+        // the next one that is not of the last band
+        if (Math.hypot(C.x[ranked[k][1]] - C.x[best], C.z[ranked[k][1]] - C.z[best]) > 40) { best = ranked[k][1]; left--; }
+      }
+      this.pick = best;
+      this.picked = key;
+    }
+    const best = this.pick;
     if (this.m) G.cast.remove(this.m);
     this.m = null;
     this.speed = 0;
-    this.a = { id: -1, cast: true, def: { scale: 1 }, x: C.x[best], y: G.world.ground(C.x[best], C.z[best]), z: C.z[best], yaw: 0, pose: 'idle' };
-    return { sheep: sheep.length, round: near(best, 80), from: Math.round(Math.hypot(C.x[best] - p.x, C.z[best] - p.z)), bodies: V.ewes.filter((b) => b.root.visible).length, levels: V.ewes.filter((b) => b.root.visible).map((b) => b.level).join(''), ms };
+    this.a = { id: -1, cast: true, def: { scale: 1 }, x: C.x[best], y: G.world.ground(C.x[best], C.z[best]), z: C.z[best], yaw: C.yaw[best], pose: 'idle' };
+    if (whole) {
+      // the whole band: the lens looks at the middle of those within 40 m of the one chosen
+      const of = sheep.filter((j) => Math.hypot(C.x[j] - C.x[best], C.z[j] - C.z[best]) < 40);
+      this.a.x = of.reduce((t, j) => t + C.x[j], 0) / of.length;
+      this.a.z = of.reduce((t, j) => t + C.z[j], 0) / of.length;
+      this.a.y = G.world.ground(this.a.x, this.a.z);
+      this.a.yaw = 0;
+    }
+    return { sheep: sheep.length, round: near(best, 80), from: Math.round(Math.hypot(C.x[best] - p.x, C.z[best] - p.z)), bodies: V.worn[kind].bodies.filter((b) => b.root.visible).length, levels: V.worn[kind].bodies.filter((b) => b.root.visible).map((b) => b.level).join(''), state: Array.from(C.state.slice(best, best + 1)), at: [Math.round(C.x[best]), Math.round(C.z[best])], home: [Math.round(C.homeX[best]), Math.round(C.homeZ[best])], band: sheep.filter((j) => Math.hypot(C.homeX[j] - C.homeX[best], C.homeZ[j] - C.homeZ[best]) < 5).map((j) => [Math.round(C.x[j]), Math.round(C.z[j])]), lens: G.rig.cam.position.toArray().map((v) => Math.round(v * 10) / 10), ms };
   },
   /** what it shows from now: a pose of the game's, how far through it (0..1), how fast it goes over the ground, m/s */
   show(pose, through, speed, alive) {

@@ -8,7 +8,8 @@ import { clamp, damp } from '../core/math.ts';
 import { G, globalUniforms } from '../gfx/globals.ts';
 import { MeshBuilder, col, paintMaterial } from '../gfx/materials.ts';
 import { QuadMesh, WOLF, newAnim, type CoatLook, type QuadSpec } from '../actors/quadruped.ts';
-import { SHEEP_COATS, loadBeastFiles, makeBeast, sheepCoat, type BeastBody, type BeastFiles } from '../actors/beast-body.ts';
+import { DEER_COATS, SHEEP_COATS, deerCoat, loadBeastFiles, makeBeast, sheepCoat, type BeastBody, type BeastFiles } from '../actors/beast-body.ts';
+import type { PeltCoat } from '../actors/pelt-material.ts';
 import type { Birds, Eagle, Weather, Wildlife } from './skylife.ts';
 
 type Ring = QuadSpec['spine'][number];
@@ -218,20 +219,151 @@ function buildEagle(mat: THREE.Material): EagleModel {
 /** The sheep's frame (lost lambs use it too). */
 export const SHEEP: QuadSpec = KINDS[0].spec;
 
+/** a wild beast's number for its coat */
+const coatSeed = (i: number): number => i * 0.173 + 0.5;
+
+interface Near {
+  cap: number;
+  take: number;
+  leave: number;
+}
+/** A kind of the valley's wild beasts that wears a body near the lens. */
+interface Worn {
+  /** the body's file: public/bodies/<file>.glb */
+  file: string;
+  desktop: Near;
+  phone: Near;
+  /** one beast's coat by its number; its size beside the body's own; whether it wears the kind's crown (a stag's antlers) */
+  coat: (i: number) => PeltCoat;
+  size: (i: number) => number;
+  crown: (i: number) => boolean;
+}
 /**
- * The grazing flocks' sheep near the lens wear the flock's own body (beast-body.ts: the fleece, the lopped ears, her
- * own gaits and grazing). A sheep that comes inside `take` m of the lens is given one of `cap` bodies and keeps it
- * until she is `leave` m off; past that she is V1's block in the same fleece. Inside `take` a block is never drawn
- * (seen near, V1's block is a smooth lump a quarter again her size): while the body's files are on their way,
- * and when every body is on a nearer sheep, she is not drawn. The desktop's cap is the camp's flock of 18, so the
- * fold is whole; the phone has fewer bodies and nearer (and draws them at the middle level: beast-body.ts).
+ * The valley's sheep and deer near the lens wear their kind's own body (beast-body.ts: the coat, the ears, their own
+ * gaits and grazing). One that comes inside `take` m of the lens is given one of `cap` bodies and keeps it until it
+ * is `leave` m off; past that it is V1's block in the same coat. Inside `take` a block is never drawn (seen near,
+ * V1's block is a smooth lump a quarter again the beast's size): while the body's files are on their way, and when
+ * every body is on a nearer beast, it is not drawn. The phone has fewer bodies and nearer (and draws them at the
+ * middle level: beast-body.ts).
+ *
+ * Sheep: the desktop's cap is the camp's flock of 18, so the fold is whole.
+ * Deer: there are fifteen in the valley and they are seen from far off (they bolt at 32 m), so the desktop gives
+ * every one in sight a body. One in three is a stag; the rest are hinds: the stag's body, smaller, without antlers.
  */
-const EWES = { desktop: { cap: 18, take: 70, leave: 80 }, phone: { cap: 5, take: 32, leave: 40 } };
-const FLEECES = Object.values(SHEEP_COATS);
-/** the same fleeces on V1's block */
-const FLEECE_BLOCKS: CoatLook[] = FLEECES.map((f) => ({ coat: f.coat, points: f.points, white: 0 }));
-/** a wild sheep's number for her fleece */
-const fleeceSeed = (i: number): number => i * 0.173 + 0.5;
+const WORN: (Worn | null)[] = [
+  { file: 'sheep', desktop: { cap: 18, take: 70, leave: 80 }, phone: { cap: 5, take: 32, leave: 40 }, coat: (i) => sheepCoat(coatSeed(i)), size: () => 1, crown: () => true },
+  { file: 'deer', desktop: { cap: 15, take: 150, leave: 162 }, phone: { cap: 6, take: 44, leave: 52 }, coat: (i) => deerCoat(coatSeed(i)), size: (i) => (i % 3 === 0 ? 1.06 : 0.92), crown: (i) => i % 3 === 0 },
+  null,
+  null,
+];
+/** every coat of the bodies', as V1's block wears it */
+const BLOCKS = new Map<PeltCoat, CoatLook>([...Object.values(SHEEP_COATS), ...Object.values(DEER_COATS)].map((f) => [f, { coat: f.coat, points: f.points, white: 0 }]));
+
+/** One kind's bodies, and which beast wears each. */
+class Bodies {
+  readonly bodies: BeastBody[] = [];
+  /** which beast has each body (-1 none), and which body each beast has */
+  private owner: number[] = [];
+  private of: Int16Array;
+  private seen: boolean[] = [];
+  /** how far each body's beast is from the lens */
+  private dist: number[] = [];
+  private files: BeastFiles | null = null;
+  private asked = false;
+  private failed = false;
+  private worn: Worn;
+  private engine: Engine;
+  private group: THREE.Group;
+
+  constructor(worn: Worn, beasts: number, engine: Engine, group: THREE.Group) {
+    this.worn = worn;
+    this.engine = engine;
+    this.group = group;
+    this.of = new Int16Array(beasts).fill(-1);
+  }
+
+  /** the body's files have come (or will not) */
+  get ready(): boolean {
+    return !!this.files || this.failed;
+  }
+
+  /** Fetch the body's files (public/bodies/<file>.glb, its levels and maps), once. */
+  fetch(): void {
+    if (this.asked) return;
+    this.asked = true;
+    try {
+      loadBeastFiles(this.worn.file).then((f) => (this.files = f), () => (this.failed = true));
+    } catch {
+      // (no page to fetch from)
+      this.failed = true;
+    }
+  }
+
+  /** V1's block in a beast's own coat */
+  block(i: number, or: CoatLook): CoatLook {
+    return BLOCKS.get(this.worn.coat(i)) ?? or;
+  }
+
+  /** how big a beast's body is beside the file's own */
+  size(i: number): number {
+    return this.worn.size(i);
+  }
+
+  /** The body a wild beast wears this frame, if it has or may take one; null and it is drawn as V1's block; false
+   * and it is not drawn (inside the bodies' range with every body on a nearer beast). */
+  take(i: number, d: number): BeastBody | null | false {
+    const R = this.worn[this.engine.quality.tier];
+    let b = this.of[i];
+    if (b >= 0 && d > R.leave) {
+      this.of[i] = -1;
+      this.owner[b] = -1;
+      this.bodies[b].root.visible = false;
+      return null;
+    }
+    if (b < 0) {
+      if (d > R.take) return null;
+      // (a body that will never come leaves the block, not a gap)
+      if (!this.files) return this.failed ? null : false;
+      b = this.owner.indexOf(-1);
+      if (b < 0 && this.bodies.length >= R.cap) {
+        // every body is taken: the nearest beasts have them, so one further off than this gives its up (and is
+        // not drawn from the next frame); a metre's grace keeps two at one distance from trading every frame
+        let far = 0;
+        for (let k = 1; k < this.bodies.length; k++) if (this.dist[k] > this.dist[far]) far = k;
+        if (this.dist[far] < d + 1) return false;
+        this.of[this.owner[far]] = -1;
+        b = far;
+      } else if (b < 0) {
+        b = this.bodies.length;
+        const body = makeBeast(this.files, this.engine, this.worn.coat(i), coatSeed(i));
+        this.bodies.push(body);
+        this.owner.push(-1);
+        this.seen.push(false);
+        this.dist.push(0);
+        this.group.add(body.root);
+      }
+      this.bodies[b].setCoat(this.worn.coat(i));
+      this.bodies[b].setCrown(this.worn.crown(i));
+      this.owner[b] = i;
+      this.of[i] = b;
+    }
+    this.seen[b] = true;
+    this.dist[b] = d;
+    return this.bodies[b];
+  }
+
+  /** After a frame's beasts: a body whose beast was not drawn (gone, or out of sight's range) is put back. */
+  sweep(): void {
+    for (let b = 0; b < this.bodies.length; b++) {
+      if (!this.seen[b] && this.owner[b] >= 0) {
+        this.of[this.owner[b]] = -1;
+        this.owner[b] = -1;
+        this.bodies[b].root.visible = false;
+      }
+      this.seen[b] = false;
+    }
+  }
+}
 
 const RAIN = 4400;
 const BOX = new THREE.Vector3(26, 18, 26);
@@ -252,15 +384,8 @@ export class SkyViews {
   private head: Float32Array;
   private anim = newAnim();
   private engine: Engine;
-  private ewes: BeastBody[] = [];
-  /** which sheep has each body (-1 none), and which body each sheep has */
-  private eweOwner: number[] = [];
-  private eweOf: Int16Array;
-  private eweSeen: boolean[] = [];
-  /** how far each body's sheep is from the lens */
-  private eweDist: number[] = [];
-  private eweFiles: BeastFiles | null = null;
-  private eweAsked = false;
+  /** the bodies of each kind that wears one (WORN), by the critter's kind */
+  private worn: (Bodies | null)[];
   /** where the rider was first seen, and whether he has left it: the bodies are not asked for until he has (the title waits for nothing) */
   private home: { x: number; z: number } | null = null;
   private away = false;
@@ -285,7 +410,7 @@ export class SkyViews {
     this.birds = birds;
     this.heightAt = heightAt;
     this.engine = engine;
-    this.eweOf = new Int16Array(wild.critters.cap).fill(-1);
+    this.worn = WORN.map((w) => (w ? new Bodies(w, wild.critters.cap, engine, this.group) : null));
 
     // ---- the eagle
     const feather = paintMaterial({ wrap: 0.55, sheen: 0.4, brush: 0.3, brushScale: 5, doubleSide: true });
@@ -467,74 +592,25 @@ export class SkyViews {
     mesh.geometry = b.build();
   }
 
-  /** `rx, ry, rz, ryaw`: where the rider's shoulder is, for the perched eagle. */
-  /**
-   * Fetch the grazing sheep's body (public/bodies/sheep.glb, its levels and maps), once. update() asks when the first
-   * sheep comes near after the rider has moved off; the boards ask at once.
-   */
-  /** the grazing sheep's body has come (a board waits for it before it shoots) */
+  /** the wild beasts' bodies have come (a board waits for them before it shoots) */
   get ewesReady(): boolean {
-    return !!this.eweFiles;
+    return this.worn.every((w) => !w || w.ready);
   }
 
+  /**
+   * Fetch the wild beasts' bodies (the sheep's and the deer's: WORN), once. update() asks when the rider has moved
+   * off; the boards ask at once.
+   */
   fetchEwes(): void {
-    if (this.eweAsked) return;
-    this.eweAsked = true;
-    try {
-      loadBeastFiles('sheep').then((f) => (this.eweFiles = f), () => undefined);
-    } catch {
-      // (no page to fetch from)
-    }
+    for (const w of this.worn) w?.fetch();
   }
 
-  /** The body a wild sheep wears this frame, if she has or may take one; null and she is drawn as V1's block; false
-   * and she is not drawn (inside the bodies' range with every body on a nearer sheep). */
-  private ewe(i: number, d: number): BeastBody | null | false {
-    const R = EWES[this.engine.quality.tier];
-    let b = this.eweOf[i];
-    if (b >= 0 && d > R.leave) {
-      this.eweOf[i] = -1;
-      this.eweOwner[b] = -1;
-      this.ewes[b].root.visible = false;
-      return null;
-    }
-    if (b < 0) {
-      if (d > R.take) return null;
-      if (!this.eweFiles) return false;
-      b = this.eweOwner.indexOf(-1);
-      if (b < 0 && this.ewes.length >= R.cap) {
-        // every body is taken: the nearest sheep have them, so one further off than she is gives hers up (and is
-        // not drawn from the next frame); a metre's grace keeps two sheep at one distance from trading every frame
-        let far = 0;
-        for (let k = 1; k < this.ewes.length; k++) if (this.eweDist[k] > this.eweDist[far]) far = k;
-        if (this.eweDist[far] < d + 1) return false;
-        this.eweOf[this.eweOwner[far]] = -1;
-        b = far;
-        this.ewes[b].setCoat(sheepCoat(fleeceSeed(i)));
-      } else if (b < 0) {
-        b = this.ewes.length;
-        const body = makeBeast(this.eweFiles, this.engine, sheepCoat(fleeceSeed(i)), fleeceSeed(i));
-        this.ewes.push(body);
-        this.eweOwner.push(-1);
-        this.eweSeen.push(false);
-        this.eweDist.push(0);
-        this.group.add(body.root);
-      } else {
-        this.ewes[b].setCoat(sheepCoat(fleeceSeed(i)));
-      }
-      this.eweOwner[b] = i;
-      this.eweOf[i] = b;
-    }
-    this.eweSeen[b] = true;
-    this.eweDist[b] = d;
-    return this.ewes[b];
-  }
-
+  /** `rx, ry, rz, ryaw`: where the rider's shoulder is, for the perched eagle. */
   update(dt: number, cam: THREE.Vector3, rx: number, ry: number, rz: number, ryaw: number, underground: boolean, fp = 0): void {
     this.time += dt;
     if (!this.home) this.home = { x: rx, z: rz };
     else if (!this.away && Math.hypot(rx - this.home.x, rz - this.home.z) > 1) {
-      // the rider has moved off (the title is behind him): the grazing sheep's body is asked for now, not when the
+      // the rider has moved off (the title is behind him): the wild beasts' bodies are asked for now, not when the
       // first sheep is near, so a flock he rides up to is in its bodies and not missing while they come
       this.away = true;
       this.fetchEwes();
@@ -591,7 +667,8 @@ export class SkyViews {
       const x = C.x[i];
       const z = C.z[i];
       if (Math.abs(x - cam.x) > 170 || Math.abs(z - cam.z) > 170) continue;
-      const body = kind === 0 ? this.ewe(i, Math.hypot(x - cam.x, z - cam.z)) : null;
+      const worn = this.worn[kind];
+      const body = worn ? worn.take(i, Math.hypot(x - cam.x, z - cam.z)) : null;
       if (body === false) continue;
       if (!body && counts[kind] >= K.cap) continue;
       const k = body ? -1 : counts[kind]++;
@@ -603,7 +680,7 @@ export class SkyViews {
       const size = K.scale * (0.9 + ((i * 37) % 10) * 0.02);
       if (body) {
         body.root.visible = true;
-        body.pose({ dt, x, y: this.wild.y[i], z, yaw: C.yaw[i], ground: this.heightAt, scale: size / K.scale, graze: clamp(-this.head[i], 0, 1), alert: clamp((this.head[i] - 0.25) / 0.45, 0, 1) });
+        body.pose({ dt, x, y: this.wild.y[i], z, yaw: C.yaw[i], ground: this.heightAt, scale: (size / K.scale) * worn!.size(i), graze: clamp(-this.head[i], 0, 1), alert: clamp((this.head[i] - 0.25) / 0.45, 0, 1) });
         continue;
       }
       an.phase = this.phase[i];
@@ -614,17 +691,10 @@ export class SkyViews {
       an.rear = kind === 3 && alert ? 0.85 : 0;
       pool.place(k, x, this.wild.y[i], z, C.yaw[i], size);
       pool.setAnim(k, an);
-      pool.setCoat(k, kind === 0 ? FLEECE_BLOCKS[FLEECES.indexOf(sheepCoat(fleeceSeed(i)))] : K.coats[i % K.coats.length], (i * 0.173) % 1);
+      const own = K.coats[i % K.coats.length];
+      pool.setCoat(k, worn ? worn.block(i, own) : own, (i * 0.173) % 1);
     }
-    // a body whose sheep was not drawn this frame (gone, or out of sight's range) is put back
-    for (let b = 0; b < this.ewes.length; b++) {
-      if (!this.eweSeen[b] && this.eweOwner[b] >= 0) {
-        this.eweOf[this.eweOwner[b]] = -1;
-        this.eweOwner[b] = -1;
-        this.ewes[b].root.visible = false;
-      }
-      this.eweSeen[b] = false;
-    }
+    for (const w of this.worn) w?.sweep();
     for (let k = 0; k < this.pools.length; k++) {
       this.pools[k].count = counts[k];
       if (counts[k]) this.pools[k].commit();

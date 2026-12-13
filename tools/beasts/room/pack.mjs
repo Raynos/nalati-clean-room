@@ -116,7 +116,8 @@ function pack(as, at, marks) {
       name: as, marks,
       // the maps: public/bodies/<dir>/<dir>-n.webp, -c.webp, and the fur's locks (-f.webp, or the shared file `fur`
       // names); and the other levels of this body, nearest first
-      pelt: { dir: doc.maps ?? doc.name, ...(fur ? { fur } : {}), levels: [FILES.mid.replace('.glb', ''), FILES.far.replace('.glb', '')] },
+      // (and `crown`: how many triangles at the end of this level are its antlers or horns, if it has any)
+      pelt: { dir: doc.maps ?? doc.name, ...(fur ? { fur } : {}), levels: [FILES.mid.replace('.glb', ''), FILES.far.replace('.glb', '')], ...(lv.crown ? { crown: lv.crown } : {}) },
     };
     const glb = writeBeastGlb(body, skeleton, extras);
     writeFileSync(join(out, FILES[lv.name]), glb);

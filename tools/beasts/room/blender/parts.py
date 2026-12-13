@@ -485,7 +485,7 @@ def antlers(mk):
         return []
     out = []
     base = np.array(spec['colour'], dtype=float)
-    tip = np.array((0.55, 0.47, 0.34, base[3]))
+    tip = np.array(tuple(spec.get('tip', (0.55, 0.47, 0.34))) + (base[3],))
     for sfx, sign in (('_L', 1), ('_R', -1)):
         verts, faces, mask = [], [], []
         for run in spec['runs']:
@@ -515,6 +515,7 @@ def fur(mk, tail_obj, level='near'):
     rng = np.random.default_rng(5)
     cover, widen, two = dict(near=(float(os.environ.get('BEAST_FUR', getattr(A, 'FUR_COVER', 1.72))), 1.0, True), mid=(0.8 * getattr(A, 'FUR_COVER', 1.72) / 1.72, 1.6, False))[level]
     bend = getattr(A, 'FUR_BEND', 0.05)
+    GRIZZLE = getattr(A, 'FUR_GRIZZLE', True)
     tiles = FUR_COLS * FUR_ROWS
     verts, uvs, roots, faces, masks, norms = [], [], [], [], [], []
 
@@ -539,6 +540,9 @@ def fur(mk, tail_obj, level='near'):
         tu, tv = tile % FUR_COLS, tile // FUR_COLS
         flip = rng.random() < 0.5
         own = float(rng.random())
+        if not GRIZZLE:
+            # (the game paints pale bands near the tips of the locks numbered over 0.45: this coat has none)
+            own *= 0.44
         rows = 3 if (two and L > bend) else 2
         at = len(verts)
         root = p + n * 0.003 - d * L * 0.12

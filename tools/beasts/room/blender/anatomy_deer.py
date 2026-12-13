@@ -179,6 +179,8 @@ ANTLERS = dict(
     ])
 # the fur: how thick the cards stand for their size, and how long a lock is before it is bent in the middle
 FUR_COVER = 1.1
+# a stag's mane is one dark brown: no pale bands near its tips
+FUR_GRIZZLE = False
 FUR_BEND = 0.07
 
 
