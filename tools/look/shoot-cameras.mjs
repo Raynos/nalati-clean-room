@@ -273,6 +273,15 @@ const ITEMS = `(() => {
         for (const [c, s] of [[g.sarybai, -1], [g.karabas, 1]]) Object.assign(c, { x: p.x + s * 3.2, z: p.z + 1.5, yaw: 0, shown: true, mounted: true });
         await M.secs(st.goldWait || 7);
       }
+      // (stage.meadow: chapter 14's drive begun at the Running Ground, 8.2: the herd, the Host's four behind it and
+      // the riders on the flanks, run for stage.meadowWait seconds)
+      if (st.meadow) {
+        const m = A.g.endgame.meadow;
+        m.sync = () => {};
+        m.beat = 'drive';
+        m.setDrive();
+        await M.secs(st.meadowWait || 3);
+      }
       // (stage.bow: the first-person hands held up for the frame, 4.5: {cls: 'bow' | 'javelin', draw: 0..1, held: s})
       if (st.bow) {
         const v = A.g.view, u = v.update.bind(v), t0 = performance.now();
