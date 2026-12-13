@@ -7,6 +7,7 @@
 // painting instead of a collage of assets.
 
 import * as THREE from 'three';
+import { WIND_GLSL } from '../core/wind.ts';
 
 export const G = {
   uTime: { value: 0 },
@@ -33,8 +34,10 @@ export const G = {
   uShadowMatrix: { value: new THREE.Matrix4() },
   /** x texel size, y fade start (m), z fade end (m), w bias */
   uShadowParams: { value: new THREE.Vector4(1 / 2048, 55, 70, 0.0016) },
-  /** xy direction (unit), z strength 0..1, w gust phase speed */
-  uWind: { value: new THREE.Vector4(0.8, 0.6, 0.5, 1) },
+  /** The one wind (src/core/wind.ts): xy direction (unit), z base strength m/s, w gust gain. The weather writes it each frame. */
+  uWind: { value: new THREE.Vector4(1, 0, 2.5, 0.8) },
+  /** The wind's clock, s (the weather's). */
+  uWindT: { value: 0 },
   /** x rain wetness 0..1, y lightning flash 0..1, z night 0..1, w storm darkness 0..1 */
   uWeather: { value: new THREE.Vector4(0, 0, 0, 0) },
   uHeightTex: { value: null as THREE.Texture | null },
@@ -77,7 +80,6 @@ uniform float uNearFade;
 uniform sampler2D uNoiseTex;
 uniform sampler2D uCloudTex;
 uniform vec4 uCloud;
-uniform vec4 uWind;
 uniform vec4 uWeather;
 uniform vec4 uWorld;
 uniform vec4 uStorm;
@@ -109,15 +111,9 @@ float cloudShadow(vec3 wp) {
   return (1.0 - c * uCloud.w) * (1.0 - storm * 0.78);
 }
 
-// Wind gust fronts: long bright bands rolling downwind across the grass.
-float windGust(vec2 xz) {
-  vec2 d = uWind.xy;
-  vec2 p = xz * 0.0052 - d * uTime * 0.04 * uWind.w;
-  float a = texture2D(uCloudTex, p).a;
-  float b = texture2D(uCloudTex, p * 3.3 + 0.37 - d * uTime * 0.03 * uWind.w).b;
-  return smoothstep(0.34, 0.82, a * 0.72 + b * 0.42);
-}
-
+// The one wind: gust fronts rolling downwind across the valley, the same
+// function the processor reads (src/core/wind.ts).
+${WIND_GLSL}
 // Firelight: warm pools round the nearest flames, the one warm thing in a blue night.
 vec3 fireLight(vec3 wp, vec3 N, float wrap) {
   vec3 sum = vec3(0.0);

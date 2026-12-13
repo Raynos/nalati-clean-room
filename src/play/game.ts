@@ -8,6 +8,7 @@ import { frameLog } from '../core/frame-log.ts';
 import { CameraRig } from '../core/camera.ts';
 import { GROUP, Physics } from '../core/physics.ts';
 import { clamp, damp } from '../core/math.ts';
+import { WIND_UNIT } from '../core/wind.ts';
 import { World } from '../world/world.ts';
 import { getPoi } from '../world/layout.ts';
 import { Player } from '../actors/player.ts';
@@ -388,6 +389,7 @@ export class Game {
     const ground = (x: number, z: number): number => world.ground(x, z);
     this.eagle = new Eagle(this.logic, this.bus, {
       heightAt: ground,
+      windAt: (x, z, out) => this.weather.windAt(x, z, out),
       damageEnemy: (id, amount, x, z) => {
         const a = this.combat.enc.actors.find((q) => q.id === id);
         if (a && a.alive) this.combat.enc.damage(a, amount, 'eagle', x, z, 0.6);
@@ -454,6 +456,7 @@ export class Game {
       onBurst: (_f, x, z) => audio.play('cloth', { x, y: ground(x, z) + 2, z, vol: 0.9 }),
     });
     this.skyViews = new SkyViews(engine, this.eagle, this.weather, this.wildlife, this.birds, ground);
+    this.combat.fx.wind = this.weather.field;
     engine.scene.add(this.skyViews.group);
     this.worldViews = new WorldViews(engine, physics, this.director, this.combat.fx);
     this.worldViews.fall = { top: this.world.water.fallTop, foot: this.world.water.fallFoot };
@@ -1132,6 +1135,12 @@ export class Game {
     }
     this.skills.update(dt);
     this.weather.update(dt, sr);
+    // the one wind: the shaders get the very numbers the processor evaluates with
+    {
+      const F = this.weather.field;
+      G.uWind.value.set(F.W.x, F.W.y, F.W.z, F.W.w);
+      G.uWindT.value = F.t;
+    }
     world.sky.storm = damp(world.sky.storm, this.weather.storm, 1.2, dt);
     G.uCloud.value.z = damp(G.uCloud.value.z, clamp(0.4 + this.weather.cloud * 0.8, 0.3, 0.97), 0.5, dt);
     this.eagle.update(dt, sr, combat.enc.actors);
@@ -1412,7 +1421,12 @@ export class Game {
       audio.setEnclosure(below ? 1 : 0);
     }
     audio.loop('cave_drone', below ? 0.55 : 0);
-    audio.loop('wind', below ? 0 : 0.35 + world.sky.storm * 0.5 + this.weather.wind.gust * 0.25, 0.4);
+    // the wind's sound is the one wind where you stand: louder with its speed, and a front swells it as it passes
+    {
+      const w = this.weather.wind;
+      const ws = Math.hypot(w.x, w.z);
+      audio.loop('wind', below ? 0 : 0.2 + clamp(ws / WIND_UNIT, 0, 2.4) * 0.3 + world.sky.storm * 0.2 + w.gust * 0.25, clamp(0.2 + ws / 12, 0.2, 1));
+    }
     // water is heard before it is seen: the braided river, the stream down the valley, the fall
     {
       const px = player.pos.x;

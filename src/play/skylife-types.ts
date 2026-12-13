@@ -82,6 +82,8 @@ export interface MarkedThing {
 export interface EagleHost {
   /** Ground height (surface). */
   heightAt(x: number, z: number): number;
+  /** The one wind over (x, z), m/s, the way it blows (the weather's windAt). Aloft she drifts on it. */
+  windAt?(x: number, z: number, out: { x: number; z: number }): { x: number; z: number };
   /** The strike landed: apply `amount` to the actor with this id (e.g. enc.damage(actor, amount, 'eagle', x, z, 0.6)). */
   damageEnemy(id: number, amount: number, x: number, z: number): void;
   /** Feathers and a screech at the hit point. Called just before damageEnemy. */

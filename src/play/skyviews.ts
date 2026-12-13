@@ -239,6 +239,7 @@ export class SkyViews {
   private flockFlap: THREE.InstancedBufferAttribute;
   private rain: THREE.LineSegments;
   private rainMat: THREE.ShaderMaterial;
+  private readonly rainWind = { x: 0, z: 0 };
   private bolts: { mesh: THREE.Mesh; ring: THREE.Mesh; seed: number }[] = [];
   private boltMat: THREE.ShaderMaterial;
   private m = new THREE.Matrix4();
@@ -336,14 +337,15 @@ export class SkyViews {
     rgeo.setAttribute('position', new THREE.BufferAttribute(base, 3));
     rgeo.setAttribute('aEnd', new THREE.BufferAttribute(end, 1));
     this.rainMat = new THREE.ShaderMaterial({
-      uniforms: { uTime: globalUniforms().uTime, uCamPos: globalUniforms().uCamPos, uBox: { value: BOX }, uWindXZ: { value: new THREE.Vector2() }, uRain: { value: 0 } },
+      uniforms: { uTime: globalUniforms().uTime, uCamPos: globalUniforms().uCamPos, uBox: { value: BOX }, uFall: { value: new THREE.Vector3(0, -19, 0) }, uFallOff: { value: new THREE.Vector3() }, uRain: { value: 0 } },
       vertexShader: /* glsl */ `
         attribute float aEnd;
-        uniform float uTime; uniform vec3 uCamPos; uniform vec3 uBox; uniform vec2 uWindXZ;
+        uniform float uTime; uniform vec3 uCamPos; uniform vec3 uBox; uniform vec3 uFall; uniform vec3 uFallOff;
         varying float vA;
         void main() {
-          vec3 fall = vec3(uWindXZ.x * 0.5, -1.0, uWindXZ.y * 0.5) * 19.0;
-          vec3 p = position + fall * uTime;
+          // the drops fall at 19 m/s and drift with the one wind where you stand (uFall); uFallOff is how far they have come
+          vec3 fall = uFall;
+          vec3 p = position + uFallOff;
           p = mod(p - uCamPos + uBox * 0.5, uBox) - uBox * 0.5 + uCamPos;
           p += normalize(fall) * aEnd * (0.7 + fract(position.x * 3.7) * 0.9);
           vA = 1.0 - aEnd * 0.7;
@@ -532,7 +534,14 @@ export class SkyViews {
     else G.uStorm.value.w = 0;
     this.rain.visible = W.rain > 0.02;
     this.rainMat.uniforms.uRain.value = W.rain;
-    (this.rainMat.uniforms.uWindXZ.value as THREE.Vector2).set(W.wind.x * 0.12, W.wind.z * 0.12);
+    {
+      // rain slants with the wind over the camera and is carried by it
+      W.windAt(cam.x, cam.z, this.rainWind);
+      const fall = (this.rainMat.uniforms.uFall.value as THREE.Vector3).set(this.rainWind.x * 1.14, -19, this.rainWind.z * 1.14);
+      const off = this.rainMat.uniforms.uFallOff.value as THREE.Vector3;
+      off.addScaledVector(fall, dt);
+      off.set(off.x % BOX.x, off.y % BOX.y, off.z % BOX.z);
+    }
     this.rain.geometry.setDrawRange(0, Math.floor(RAIN * Math.min(1, 0.25 + W.rain)) * 2);
     for (let i = 0; i < this.bolts.length; i++) {
       const v = this.bolts[i];

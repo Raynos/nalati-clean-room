@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { GLSL_HEIGHT, globalUniforms } from './globals.ts';
 import { P, Particles } from './particles.ts';
+import type { WindField } from '../core/wind.ts';
 
 export type HitMaterial = 'flesh' | 'stone' | 'bone' | 'ghost' | 'armor' | 'gold';
 
@@ -143,6 +144,9 @@ export interface TelegraphLike {
 
 export class Fx {
   readonly particles: Particles;
+  /** The one wind (set by the game): dust and smoke leave on it. */
+  wind: WindField | null = null;
+  private readonly w = { x: 0, z: 0 };
   readonly group = new THREE.Group();
   private arcs: Arc[] = [];
   private tels: Tel[] = [];
@@ -194,9 +198,25 @@ export class Fx {
   dust(x: number, y: number, z: number, amount: number, r = 0.62, g = 0.54, b = 0.42, spread = 0.4): void {
     const p = this.particles;
     const n = Math.max(1, Math.round(amount * 4));
+    // it drifts off downwind
+    const w = this.windHere(x, z, 0.6);
     for (let i = 0; i < n; i++) {
-      p.emit(P.puff, x + rnd(spread), y + 0.05 + r01() * 0.15, z + rnd(spread), rnd(1.1), 0.5 + r01() * 0.9, rnd(1.1), 0.7 + r01() * 0.6, 0.12 + r01() * 0.1, 0.45 + amount * 0.35 + r01() * 0.3, r, g, b, -0.2, 1.6);
+      p.emit(P.puff, x + rnd(spread), y + 0.05 + r01() * 0.15, z + rnd(spread), w.x + rnd(1.1), 0.5 + r01() * 0.9, w.z + rnd(1.1), 0.7 + r01() * 0.6, 0.12 + r01() * 0.1, 0.45 + amount * 0.35 + r01() * 0.3, r, g, b, -0.2, 1.6);
     }
+  }
+
+  /** The one wind over (x, z) times k, m/s (still air when the game has given none). */
+  windHere(x: number, z: number, k: number): { x: number; z: number } {
+    const w = this.w;
+    if (!this.wind) {
+      w.x = 0;
+      w.z = 0;
+      return w;
+    }
+    this.wind.at(x, z, w);
+    w.x *= k;
+    w.z *= k;
+    return w;
   }
 
   /** Blades of grass and petals flying off a cut or a hoof. */

@@ -19,6 +19,7 @@
 // elements past the frame). Typed arrays never change identity.
 
 import { TAU, angleDelta, clamp, clamp01, damp, makeRng, smoothstep, wrapAngle } from '../core/math.ts';
+import { type WindVec, WindField } from '../core/wind.ts';
 import { CRITTER, type CritterKind, Critters } from '../game/ai/critters.ts';
 import type { AnimalWorld } from '../game/ai/herd.ts';
 import type { Archetype, Bus, EnemyDef, QuestDef, TimePhase } from '../game/contract.ts';
@@ -113,6 +114,9 @@ function chestY(def: EnemyDef, mounted: boolean): number {
   return (isBeast(def.archetype) ? 0.55 : 1.2) * def.scale;
 }
 
+/** The share of the wind's speed that carries the eagle aloft (her own steering makes up the rest). */
+const EAGLE_DRIFT = 0.5;
+
 /**
  * Aqqanat, the golden eagle. Plain-data flight state for the renderer:
  * x, y, z (body centre), yaw (heading), pitch (radians, + nose up), bank
@@ -189,6 +193,7 @@ export class Eagle {
   private landing = false;
   /** Launch heading. */
   private lh = 0;
+  private readonly wv = { x: 0, z: 0 };
 
   constructor(logic: Logic, bus: Bus, host: EagleHost, marks: readonly WorldMark[] = WAKING_STONES) {
     this.logic = logic;
@@ -423,6 +428,12 @@ export class Eagle {
     this.vy += clamp(vyWant - this.vy, -10 * dt, 10 * dt);
     this.x += Math.sin(this.yaw) * this.hs * dt;
     this.z += Math.cos(this.yaw) * this.hs * dt;
+    // she rides the wind: a soaring bird is carried downwind, and her circle slides with it until she works back
+    if (this.host.windAt) {
+      const w = this.host.windAt(this.x, this.z, this.wv);
+      this.x += w.x * EAGLE_DRIFT * dt;
+      this.z += w.z * EAGLE_DRIFT * dt;
+    }
     this.y += this.vy * dt;
     this.floor(clear);
     let f = 0;
@@ -839,7 +850,10 @@ export class Weather {
   rain = 0;
   cloud = 0.2;
   flash = 0;
+  /** The wind at the rider (m/s, the way it blows) and its gust front there (0..1): the one wind, sampled. */
   readonly wind = { x: 2, z: 0, gust: 0 };
+  /** The one wind (src/core/wind.ts), everywhere: the game copies it into the shaders' uWind / uWindT each frame. */
+  readonly field = new WindField();
   readonly cell: StormCell = { active: false, x: 0, z: 0, r: 80, vx: 0, vz: 0, strength: 0, lightning: false };
   /** Lightning: telegraphs ('warn') and strikes ('strike'). Stable array; pooled elements. */
   readonly bolts: Bolt[] = [];
@@ -884,9 +898,6 @@ export class Weather {
   private windBaseT = 2.5;
   private windNext = 0;
   private gustNext = 4;
-  private gustT = 0;
-  private gustDur = 2;
-  private gustAmp = 0;
   private baseCloud = 0.2;
   private nextBolt = 4;
 
@@ -972,10 +983,12 @@ export class Weather {
     if (this.rain < 1e-4 && rainT === 0) this.rain = 0;
     const near = c.active ? c.strength * (1 - smoothstep(c.r, c.r * 3.5, Math.hypot(rider.x - c.x, rider.z - c.z))) : 0;
     const breezeBoost = this.source === 'forced' && this.fKind === 'breeze' ? near * 6 : 0;
-    const mag = (this.windBase + near * 4 + this.storm * 7 + breezeBoost) * (under ? 0.1 : 1);
-    const gk = 1 + 0.6 * this.wind.gust;
-    this.wind.x = Math.sin(this.windAng) * mag * gk;
-    this.wind.z = Math.cos(this.windAng) * mag * gk;
+    // the one wind: its base strength rises near a storm; a storm's fronts hit harder
+    const base = this.windBase + near * 4 + this.storm * 7 + breezeBoost;
+    this.field.set(this.windAng, base, 0.8 + this.storm * 0.7, this.time);
+    this.field.at(rider.x, rider.z, this.wind);
+    this.wind.gust = this.field.gust(rider.x, rider.z);
+    const mag = base * (under ? 0.1 : 1);
     this.cloud = damp(this.cloud, Math.max(this.baseCloud, 0.3 + 0.7 * near * (this.fKind === 'breeze' && this.source === 'forced' ? 0.3 : 1)), 0.15, dt);
     this.flash = damp(this.flash, 0, 4.5, dt);
     if (this.flash < 1e-3) this.flash = 0;
@@ -1002,18 +1015,22 @@ export class Weather {
       this.windBaseT = 1.5 + r() * 4.5;
       this.baseCloud = 0.08 + r() * 0.32;
     }
-    this.windAng += angleDelta(this.windAng, this.windAngT) * (1 - Math.exp(-0.05 * dt));
+    // it turns slowly (a front far out swings with it, so not fast), and its strength drifts
+    this.windAng += angleDelta(this.windAng, this.windAngT) * (1 - Math.exp(-0.02 * dt));
     this.windBase = damp(this.windBase, this.windBaseT, 0.08, dt);
+    // V1's gust clock is gone (the gusts are the field's fronts), but its dice are still thrown on its
+    // schedule: the storms roll on the same generator, and fall as they did
     this.gustNext -= dt;
     if (this.gustNext <= 0) {
       this.gustNext = 3 + r() * 7;
-      this.gustT = 0;
-      this.gustDur = 1.5 + r() * 1.5;
-      this.gustAmp = 0.3 + r() * 0.7;
+      r();
+      r();
     }
-    this.gustT += dt;
-    const g = this.gustT < this.gustDur ? Math.sin((this.gustT / this.gustDur) * Math.PI) * this.gustAmp : 0;
-    this.wind.gust = clamp01(Math.max(g, this.storm * 0.4 * (0.5 + 0.5 * Math.sin(this.time * 1.7))));
+  }
+
+  /** The one wind over (x, z), m/s, the way it blows. */
+  windAt(x: number, z: number, out?: WindVec): WindVec {
+    return this.field.at(x, z, out);
   }
 
   /** Which quest storm (index into QUEST_STORMS) applies now, or -1. */

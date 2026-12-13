@@ -15,6 +15,7 @@
 
 import * as THREE from 'three';
 import { GLSL_COMMON, GLSL_LIGHT, GLSL_SHADOW, globalUniforms } from '../gfx/globals.ts';
+import { WIND_GLSL } from '../core/wind.ts';
 import { MeshBuilder } from '../gfx/materials.ts';
 import type { Engine } from '../core/engine.ts';
 import { clamp01, lerp, makeRng } from '../core/math.ts';
@@ -944,10 +945,18 @@ void quadAnimate(inout vec3 p, inout vec3 n) {
     // mane streams
     float fl = aData.y;
     if (fl > 0.0) {
-      float sp = 0.3 + g * 0.5;
-      p.x += sin(uTime * (3.0 + g) + p.z * 6.0 + seed * 9.0) * 0.03 * fl * sp;
+      // the one wind over the body: it combs the mane downwind, and a gust lifts it and sets it flying
+      mat4 wm = modelMatrix * instanceMatrix;
+      vec2 wo = wm[3].xz;
+      float wg = windGust(wo);
+      float wl = windLevel(windSpeed(wo));
+      vec3 wd = transpose(mat3(wm)) * vec3(uWind.x, 0.0, uWind.y);
+      wd /= max(length(wd), 1e-4);
+      float sp = 0.3 + g * 0.5 + wg * 0.9;
+      p.x += sin(uTime * (3.0 + g + wg * 4.0) + p.z * 6.0 + seed * 9.0) * 0.03 * fl * sp;
       p.z -= fl * fl * 0.07 * g * 0.5;
-      p.y += fl * 0.035 * g * (0.6 + 0.4 * sin(uTime * 7.0 + p.z * 9.0));
+      p.xz += wd.xz * fl * fl * 0.1 * wl;
+      p.y += fl * 0.035 * g * (0.6 + 0.4 * sin(uTime * 7.0 + p.z * 9.0)) + fl * 0.05 * wg * (0.7 + 0.3 * sin(uTime * 9.0 + p.z * 11.0));
     }
   } else if (part > 5.5) {
     float w = aRig.y;
@@ -1022,6 +1031,7 @@ void main() {
 
 const QUAD_DEPTH_VERT = /* glsl */ `
 uniform float uTime;
+${WIND_GLSL}
 ${QUAD_VERT_CORE}
 void main() {
   vec3 p = position;
@@ -1212,7 +1222,7 @@ export class QuadMesh {
     if (engine) {
       const depth = new THREE.ShaderMaterial({
         defines,
-        uniforms: { uTime: globalUniforms().uTime, ...rig },
+        uniforms: { uTime: globalUniforms().uTime, uWind: globalUniforms().uWind, uWindT: globalUniforms().uWindT, ...rig },
         vertexShader: QUAD_DEPTH_VERT,
         fragmentShader: `void main(){ gl_FragColor = vec4(1.0); }`,
         side: THREE.DoubleSide,

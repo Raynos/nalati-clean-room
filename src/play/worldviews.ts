@@ -168,6 +168,9 @@ interface Item {
   twinkle: number;
 }
 
+/** Smoke leaves at this fraction of the wind's speed (V1 sent it east at 0.35 m/s, whatever the weather). */
+const SMOKE_CARRY = 0.25;
+
 export class WorldViews {
   readonly group = new THREE.Group();
   /** Distance to the nearest burning fire (for the crackle). */
@@ -286,7 +289,10 @@ export class WorldViews {
       // the flame: fat and yellow at the root, thin and red as it climbs
       p.emit(P.glow, f.x + rnd(s), f.y + r01() * 0.12 * size, f.z + rnd(s), rnd(0.2), 0.9 + r01() * 1.2 * (0.6 + size * 0.5), rnd(0.2), 0.3 + r01() * 0.4, 0.26 * size + 0.1, 0.02, 2.6, 1.0 + r01() * 0.6, 0.18, -0.5, 0.8);
       if (r01() < 0.1) p.emit(P.streak, f.x + rnd(s), f.y + 0.2, f.z + rnd(s), rnd(0.8), 1.8 + r01() * 2.2, rnd(0.8), 0.7 + r01() * 0.7, 0.035, 0.0, 3.2, 1.5, 0.35, -0.3, 0.5);
-      if (f.kind !== 'torch' && size > 0.7 && r01() < 0.16) p.emit(P.puff, f.x + rnd(0.1), f.y + 0.8, f.z + rnd(0.1), rnd(0.15) + 0.25, 0.7 + r01() * 0.5, rnd(0.15), 2.6 + r01() * 1.6, 0.25, 1.5, 0.3, 0.3, 0.36, -0.12, 0.25);
+      if (f.kind !== 'torch' && size > 0.7 && r01() < 0.16) {
+        const w = this.fx.windHere(f.x, f.z, SMOKE_CARRY);
+        p.emit(P.puff, f.x + rnd(0.1), f.y + 0.8, f.z + rnd(0.1), rnd(0.15) + w.x, 0.7 + r01() * 0.5, rnd(0.15) + w.z, 2.6 + r01() * 1.6, 0.25, 1.5, 0.3, 0.3, 0.36, -0.12, 0.25);
+      }
     }
   }
 
@@ -327,7 +333,9 @@ export class WorldViews {
         this.acc[slot] += dt * 2.2;
         while (this.acc[slot] >= 1) {
           this.acc[slot] -= 1;
-          P0.emit(P.puff, s.x + rnd(0.08), s.y, s.z + rnd(0.08), 0.35 + rnd(0.12), 0.8 + r01() * 0.4, rnd(0.12), 3.6 + r01() * 1.6, 0.22, 1.9, 0.5, 0.5, 0.56, -0.1, 0.2);
+          // smoke leaves the hole on the one wind there: a gust passing lays the plume over
+          const w = this.fx.windHere(s.x, s.z, SMOKE_CARRY);
+          P0.emit(P.puff, s.x + rnd(0.08), s.y, s.z + rnd(0.08), w.x + rnd(0.12), 0.8 + r01() * 0.4, w.z + rnd(0.12), 3.6 + r01() * 1.6, 0.22, 1.9, 0.5, 0.5, 0.56, -0.1, 0.2);
         }
       }
       slot++;
