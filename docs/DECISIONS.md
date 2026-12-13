@@ -5100,3 +5100,21 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
     the phone, the picture the same; not kept, as the phone is
     under its budget there (the patch is in the load lane's
     notes for the graphics lane).
+- 2026-12-13 · chain-fix lane · What the rehearsal's bot found,
+  fixed in the game.
+  - Chapter 7: Karabas is met mounted, not on foot as V2-BUILD's
+    chapter 7 beat 6 and mares.ts had him (the lead's call:
+    riders against riders is the act's theme; a raider is a
+    rider in brains.ts). The step reads "Karabas rides out of
+    his camp: meet him in the saddle"; the picket line's banner
+    sends you to your horse; at half his strength he wheels his
+    horse away. On foot the bot landed no blow in 400 s; in the
+    saddle, 8 blows in 16 s.
+  - Chapter 5: the elder walked his evening day home while the
+    step waited on the Lotus Ride, which only he starts. A
+    person who hosts an activity an active step wants now keeps
+    to his post with a '?' over him (people.ts).
+  - Chapter 13: the dead at the door press the attack on a man
+    on foot (riders.ts PRESS: in to 2.6 m and the sabre, no long
+    pass, no leash). The door took 305 s with the fight 120 m
+    off; now about 40 s at the door.
