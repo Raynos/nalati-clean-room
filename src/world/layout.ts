@@ -1102,6 +1102,12 @@ export class Zone {
       const fd = Math.abs(x - f.x) + Math.abs(z - f.z);
       if (fd < 16) pad = Math.max(pad, (1 - smoothstep(3.4, 6.4, Math.hypot(x - f.x, z - f.z) + (n2 - 0.5) * 2.4)) * 0.85);
     }
+    // the red camp, and the picket line east of it where the stolen mares stand (order 3.6 and 6.5; props.ts redCamp;
+    // the places are src/play/mares.ts MARES_AT): trodden to earth among the tents and under the rope
+    if (x > 160 && x < 214 && z > -34 && z < 6) {
+      pad = Math.max(pad, (1 - smoothstep(8.5, 13, Math.hypot(x - 179.5, z + 11.5) + (n2 - 0.5) * 4)) * 0.85);
+      pad = Math.max(pad, (1 - smoothstep(2.4, 4.6, Math.hypot(Math.max(0, Math.abs(x - 196.3) - 11), z + 19.6) + (n2 - 0.5) * 2.2)) * 0.85);
+    }
     // before the Grey Mother's den the grass is worn to earth by the pack's coming and going
     pad = Math.max(pad, (1 - smoothstep(5, 9.5, Math.hypot(x + 201, z - 104) + (n2 - 0.5) * 5)) * 0.85);
     // the goat track to Lotus Ledge: a thread of bare earth up the bluff, the one sign there is a way

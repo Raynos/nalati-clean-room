@@ -273,6 +273,8 @@ export class Props {
     this.fold();
     this.area = 'herders';
     this.herderFires();
+    this.area = 'redcamp';
+    this.redCamp();
 
     // in chunks of PROP_CHUNK m, each culled on its own: one mesh of all of them was 65k triangles 307 m across,
     // drawn at every view (the load lane)
@@ -1198,6 +1200,118 @@ export class Props {
    * stones with a fire in it, a small pot on three sticks, a lean-to of felt on two forked poles with its back to the
    * wind, and a log to sit on. Its smoke stands over it, to be seen from far off.
    */
+  /**
+   * The red camp (orders 3.6 and 6.5; the places are src/play/mares.ts MARES_AT): four tents of red felt round a
+   * cold fire, Karabas's the largest with a black horsetail standard at its door, and east of them the picket line,
+   * a rope on five stakes where the stolen mares stand tied, walled behind with rock.
+   */
+  private redCamp(): void {
+    const k = this.k, b = k.b;
+    /** a sheet of felt between four corners, seen from both sides: its outer face and its darker inside */
+    const sheet = (p: number[][], out: C, inn: C): void => {
+      const u = [p[1][0] - p[0][0], p[1][1] - p[0][1], p[1][2] - p[0][2]], v = [p[3][0] - p[0][0], p[3][1] - p[0][1], p[3][2] - p[0][2]];
+      const n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+      const l = Math.hypot(n[0], n[1], n[2]) || 1;
+      const a = p.map((q) => b.vert(q[0], q[1], q[2], n[0] / l, n[1] / l, n[2] / l, out));
+      b.quad(a[0], a[1], a[2], a[3]);
+      const c = p.map((q) => b.vert(q[0] - (n[0] / l) * 0.02, q[1] - (n[1] / l) * 0.02, q[2] - (n[2] / l) * 0.02, -n[0] / l, -n[1] / l, -n[2] / l, inn));
+      b.quad(c[3], c[2], c[1], c[0]);
+    };
+    /** a ridge tent: its door looks along `yaw`; `len` along the ridge, `w` the half width at the ground, `h` the ridge */
+    const tent = (x: number, z: number, yaw: number, len: number, w: number, h: number): void => {
+      const fx = Math.sin(yaw), fz = Math.cos(yaw), sx = Math.cos(yaw), sz = -Math.sin(yaw);
+      const at = (along: number, side: number, up: number): number[] => {
+        const px = x + fx * along + sx * side, pz = z + fz * along + sz * side;
+        return [px, this.y(px, pz) + up, pz];
+      };
+      const red = k.tone(0x8e2a22, 0.07), redD = k.tone(0x7a2420, 0.06), inside = col(0x3a1614), band = col(0x1c1614);
+      const F = len / 2, B = -len / 2;
+      for (const s of [-1, 1]) {
+        // a slope, from the ridge to the ground, and a dark band along its foot
+        const top0 = at(F, 0, h), top1 = at(B, 0, h), low0 = at(F, s * w, 0.34), low1 = at(B, s * w, 0.34), g0 = at(F, s * w * 1.02, 0.0), g1 = at(B, s * w * 1.02, 0.0);
+        if (s > 0) { sheet([top1, top0, low0, low1], s > 0 ? red : redD, inside); sheet([low1, low0, g0, g1], band, inside); }
+        else { sheet([top0, top1, low1, low0], redD, inside); sheet([low0, low1, g1, g0], band, inside); }
+        // the door's flap on this side, drawn half back
+        const d0 = at(F, s * w, 0.0), d1 = at(F, s * w * 0.42, 0.0), d2 = at(F, s * w * 0.2, h * 0.8), d3 = at(F, 0, h);
+        const tri = [d0, d1, d2, d3];
+        if (s > 0) sheet([tri[0], tri[3], tri[2], tri[1]], redD, inside); else sheet([tri[0], tri[1], tri[2], tri[3]], redD, inside);
+      }
+      // its back is closed
+      const b0 = at(B, -w, 0), b1 = at(B, w, 0), bt = at(B, 0, h);
+      sheet([b0, bt, bt, b1], k.tone(0x842620, 0.05), inside);
+      // the dark of its mouth, a little inside the door
+      const m0 = at(F - 0.5, -w * 0.5, 0), m1 = at(F - 0.5, w * 0.5, 0), mt = at(F - 0.5, 0, h * 0.82);
+      sheet([m1, mt, mt, m0], col(0x120c0b), col(0x120c0b));
+      // the poles: two crossed at each end, standing over the ridge, and the ridge pole
+      for (const e of [F, B]) for (const s of [-1, 1]) {
+        const foot = at(e, s * w * 0.98, -0.1), head = at(e, -s * 0.22, h + 0.5);
+        k.beam(foot[0], foot[1], foot[2], head[0], head[1], head[2], 0.045, col(WOOD_D), 5);
+      }
+      const r0 = at(F + 0.25, 0, h + 0.02), r1 = at(B - 0.25, 0, h + 0.02);
+      k.beam(r0[0], r0[1], r0[2], r1[0], r1[1], r1[2], 0.04, col(WOOD), 5);
+      // stones on its skirts
+      for (let i = 0; i < 5; i++) for (const s of [-1, 1]) {
+        const q = at(B + (i + 0.5) * (len / 5), s * (w + 0.12), 0.06);
+        k.stone(q[0], q[1], q[2], 0.2, 0.12, 0.16, k.tone(STONE_D, 0.14), k.rnd() * 6);
+      }
+    };
+    // Karabas's tent, its door to the fire, and a black horsetail standard beside the door
+    tent(176, -6, Math.atan2(180 - 176, -12 + 6), 5.2, 2.5, 2.7);
+    {
+      const x = 178.4, z = -6.6, y = this.y(x, z);
+      k.beam(x, y - 0.2, z, x, y + 3.5, z, 0.035, col(WOOD_D), 5);
+      b.push().translate(x, y + 3.55, z).scale(0.07, 0.09, 0.07).add(new THREE.IcosahedronGeometry(1, 0), col(0x8a8a8e)).pop();
+      for (let i = 0; i < 4; i++) {
+        const a = i * 1.57 + 0.4;
+        k.beam(x + Math.sin(a) * 0.03, y + 3.45, z + Math.cos(a) * 0.03, x + Math.sin(a) * 0.2, y + 2.7, z + Math.cos(a) * 0.2, 0.04, col(0x17140f), 4);
+      }
+    }
+    // three smaller tents, their doors to the fire
+    for (const [x, z] of [[185.5, -7.5], [172.5, -15.5], [180.5, -19.5]]) tent(x, z, Math.atan2(180 - x, -12 - z), 3.6, 1.8, 2.0);
+    // the cold fire: a ring of stones, charred ends and grey ash, no flame and no smoke
+    {
+      const x = 180, z = -12, y = this.y(x, z);
+      for (let i = 0; i < 9; i++) {
+        const a = (i / 9) * Math.PI * 2;
+        k.stone(x + Math.sin(a) * 0.75, y + 0.08, z + Math.cos(a) * 0.75, 0.24, 0.15, 0.18, k.tone(STONE_D, 0.15), a);
+      }
+      b.push().translate(x, y + 0.04, z).add(new THREE.CylinderGeometry(0.55, 0.62, 0.06, 9), col(0x6c6862)).pop();
+      for (let i = 0; i < 4; i++) {
+        const a = i * 1.7 + 0.3;
+        k.beam(x + Math.sin(a) * 0.5, y + 0.07, z + Math.cos(a) * 0.5, x - Math.sin(a) * 0.1, y + 0.16, z - Math.cos(a) * 0.1, 0.05, col(0x1a1512), 5);
+      }
+      // a log to sit on and a saddle left on it
+      k.beam(x + 1.6, y + 0.16, z - 1.0, x + 2.3, y + 0.16, z + 0.9, 0.17, col(WOOD_D), 7);
+    }
+    // the picket line: five stakes, the rope from head to head with a sag between, a tie hanging at each mare's place
+    {
+      const z = -18.6, x0 = 184.6, x1 = 208.0;
+      const rope = col(0xb9a680);
+      let px = 0, py = 0;
+      for (let i = 0; i <= 4; i++) {
+        const x = x0 + ((x1 - x0) * i) / 4, y = this.y(x, z);
+        k.beam(x, y - 0.25, z, x, y + 1.28, z, 0.055, col(WOOD_D), 6);
+        if (i) {
+          const mx = (px + x) / 2, my = (py + y) / 2 + 1.02;
+          k.beam(px, py + 1.2, z, mx, my, z, 0.016, rope, 4);
+          k.beam(mx, my, z, x, y + 1.2, z, 0.016, rope, 4);
+        }
+        px = x;
+        py = y;
+      }
+      for (let i = 0; i < 12; i++) {
+        const x = 190 + (i - 2) * 1.8, y = this.y(x, z);
+        k.beam(x, y + 1.1, z, x + 0.05, y + 0.72, z - 0.12, 0.011, rope, 3);
+      }
+      // rock behind the line, where a horse cannot go: a wall of boulders, some great, some small
+      for (let i = 0; i < 15; i++) {
+        const x = 184 + i * 1.7 + (k.rnd() - 0.5) * 0.8, zz = -23.6 - k.rnd() * 1.4, s = 0.7 + k.rnd() * 0.9, y = this.y(x, zz);
+        k.stone(x, y + s * 0.34, zz, s * 1.25, s * 0.8, s, k.tone(i % 3 ? STONE : STONE_D, 0.14), k.rnd() * 6, k.rnd() * 0.25);
+        if (i % 2) k.stone(x + 0.8, y + 0.16, zz + 0.9, 0.42, 0.3, 0.36, k.tone(STONE_L, 0.12), k.rnd() * 6);
+      }
+    }
+  }
+
   private herderFires(): void {
     const k = this.k;
     HERDER_FIRES.forEach((f, n) => {
