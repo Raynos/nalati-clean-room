@@ -1,0 +1,142 @@
+// The people and the animals of order 2.9 (docs/V2-BUILD.md 7.2): each file in
+// public/bodies/ is a body the game can draw. This test reads each one as the
+// game does and fails when:
+//   - it is over 7.2's nearest count, 14,000 triangles, a vertex has no
+//     weight, or a bone its mover needs is missing;
+//   - a person's first eighteen bones are not V1's, in V1's order and at V1's
+//     places (the game's animator moves the body by them);
+//   - the sheep or the wolf, moved over level ground at a stand, a walk and a
+//     run, leaves a planted foot off the ground or a leg short of its
+//     footfall; or the wolf lying is not down in the grass;
+//   - a person walked, then put in a saddle, has a number that is not a
+//     number, a boot off its stirrup's tread or a hand off its rein, seated
+//     or standing in the stirrups; or standing does not lift his seat.
+// Run: node tests/bodies.test.ts
+
+import assert from 'node:assert/strict';
+import { existsSync, readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import * as THREE from 'three';
+import { BeastBody, SHEEP, WOLF } from '../src/actors/beast-body.ts';
+import { Figure, type Mount } from '../src/actors/figure.ts';
+import { BONE, BONE_COUNT, REST } from '../src/actors/humanoid.ts';
+import { parseBody, type BodyFile } from '../src/actors/skin-body.ts';
+
+const root = join(dirname(fileURLToPath(import.meta.url)), '..');
+const MOST = 14000;
+
+function read(name: string): BodyFile {
+  const path = join(root, 'public/bodies', name + '.glb');
+  assert.ok(existsSync(path), `public/bodies/${name}.glb is there (node tools/bodies/make.mjs)`);
+  const bytes = readFileSync(path);
+  const file = parseBody(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer);
+  const glb = file.glb;
+  const triangles = glb.index.length / 3;
+  assert.ok(triangles <= MOST, `${name}: ${triangles} triangles is within 7.2's nearest count`);
+  for (let v = 0; v < glb.weights.length / 4; v++) {
+    const sum = glb.weights[v * 4] + glb.weights[v * 4 + 1] + glb.weights[v * 4 + 2] + glb.weights[v * 4 + 3];
+    assert.ok(Math.abs(sum - 1) < 1e-3, `${name}: vertex ${v} has its weights`);
+  }
+  assert.equal(file.extras.name, name, `${name}: the file says whose body it is`);
+  return file;
+}
+const finite = (body: { bones: THREE.Bone[] }, what: string): void => {
+  for (const b of body.bones) for (const e of b.matrixWorld.elements) assert.ok(Number.isFinite(e), `${what}: ${b.name} is somewhere`);
+};
+const dt = 1 / 60;
+
+// ---- the sheep and the wolf
+for (const [name, kind, speeds] of [['sheep', SHEEP, [0, 0.9, 5]], ['wolf', WOLF, [0, 1.3, 8]]] as const) {
+  const file = read(name);
+  const said: string[] = [];
+  for (const speed of speeds) {
+    const body = new BeastBody(file, null, kind);
+    const sole = [0, 0, 0];
+    let z = 0, off = 0, short = 0, downs = 0;
+    for (let i = 0; i < 60 * 6; i++) {
+      z += speed * dt;
+      body.pose({ dt, x: 0, y: 0, z, yaw: 0 });
+      if (i < 90) continue;
+      for (let f = 0; f < 4; f++) {
+        body.sole(f, sole);
+        assert.ok(Number.isFinite(sole[0] + sole[1] + sole[2]), `${name}: foot ${f} is somewhere at ${speed} m/s`);
+        if (body.feet[f].down) {
+          downs++;
+          short = Math.max(short, body.short[f]);
+          off = Math.max(off, Math.abs(sole[1]));
+        }
+      }
+    }
+    finite(body, `${name} at ${speed} m/s`);
+    assert.ok(downs > 0, `${name}: a foot is on the ground at ${speed} m/s`);
+    assert.ok(off < 0.03, `${name}: a planted foot stays on the ground at ${speed} m/s (${(off * 100).toFixed(1)} cm off)`);
+    assert.ok(short < 0.05, `${name}: every planted leg reaches its footfall at ${speed} m/s (${(short * 100).toFixed(1)} cm short)`);
+    said.push(`${speed} m/s ${(off * 100).toFixed(1)} cm off, ${(short * 100).toFixed(1)} cm short`);
+  }
+  console.log(`ok   ${name}: ${file.glb.index.length / 3} triangles, ${file.glb.bones.length} bones; planted feet and reach: ${said.join('; ')}`);
+}
+{
+  // the wolf lies: his back comes down into the grass, and he gets up again
+  const body = new BeastBody(read('wolf'), null, WOLF);
+  const p = new THREE.Vector3();
+  for (let i = 0; i < 120; i++) body.pose({ dt, x: 0, y: 0, z: 0, yaw: 0 });
+  const up = body.bonePos('spine2', p).y;
+  for (let i = 0; i < 240; i++) body.pose({ dt, x: 0, y: 0, z: 0, yaw: 0, lie: 1 });
+  const down = body.bonePos('spine2', p).y;
+  finite(body, 'the wolf lying');
+  for (let i = 0; i < 240; i++) body.pose({ dt, x: 0, y: 0, z: 0, yaw: 0, lie: 0 });
+  const again = body.bonePos('spine2', p).y;
+  assert.ok(down < up - 0.3, `the wolf lying is down in the grass (his back at ${down.toFixed(2)} m, standing ${up.toFixed(2)} m)`);
+  assert.ok(Math.abs(again - up) < 0.02, 'the wolf gets up again');
+  console.log(`ok   the wolf lies with his back at ${down.toFixed(2)} m (standing ${up.toFixed(2)} m) and gets up again`);
+}
+
+// ---- the people
+const V1 = ['root', 'hips', 'spine', 'chest', 'neck', 'head', 'armL', 'foreL', 'handL', 'armR', 'foreR', 'handR', 'thighL', 'shinL', 'footL', 'thighR', 'shinR', 'footR'];
+/** a saddle in the air: the seat, the treads and the reins where the mare's tack has them */
+const saddle = (stand: number): Mount => ({
+  gait: 1, phase: 0, lean: 0,
+  seat(pos, quat) { pos.set(0, 1.42, 0.08); quat.identity(); },
+  stirrup(side, out) { return out.set(side === 0 ? 0.36 : -0.36, 0.8, 0.24); },
+  rein(side, out) { return out.set(side === 0 ? 0.08 : -0.08, 1.66 + stand * 0.13, 0.37 + stand * 0.1); },
+});
+for (const name of ['rider', 'marat', 'far-rider'] as const) {
+  const file = read(name);
+  const glb = file.glb;
+  assert.equal(V1.length, BONE_COUNT);
+  V1.forEach((n, i) => {
+    assert.equal(glb.bones[i].name, n, `${name}: bone ${i} is V1's ${n}`);
+    for (let k = 0; k < 3; k++) assert.ok(Math.abs(glb.bones[i].head[k] - REST[i][k]) < 1e-4, `${name}: ${n} is where V1 has it`);
+  });
+  const body = new Figure(file, null);
+  // on foot: a walk
+  let z = 0;
+  for (let i = 0; i < 60 * 4; i++) {
+    z += 1.4 * dt;
+    body.pose({ dt, x: 0, y: 0, z, yaw: 0 });
+  }
+  finite(body, `${name} walking`);
+  assert.ok(body.speed > 1.2 && body.speed < 1.6, `${name}: he knows how fast he is walked (${body.speed.toFixed(2)} m/s)`);
+  // in the saddle: seated, then standing in the stirrups
+  const p = new THREE.Vector3(), q = new THREE.Vector3();
+  const seatY: number[] = [];
+  for (const stand of [0, 1]) {
+    const m = saddle(stand);
+    for (let i = 0; i < 180; i++) body.pose({ dt, mount: m, stand });
+    finite(body, `${name} in the saddle`);
+    assert.ok(body.short < 0.01, `${name}: boots and hands reach, stand ${stand} (${(body.short * 100).toFixed(1)} cm short)`);
+    for (let side = 0; side < 2; side++) {
+      // the ball of the foot is on the tread: under the ankle and ahead of it
+      body.bonePos(side === 0 ? 'footL' : 'footR', p);
+      m.stirrup(side, q);
+      assert.ok(Math.abs(p.x - q.x) < 0.04 && p.y - q.y > 0.05 && p.y - q.y < 0.12 && q.z - p.z > 0.04 && q.z - p.z < 0.14, `${name}: boot ${side} is on its tread, stand ${stand}`);
+      body.bonePos(side === 0 ? 'handL' : 'handR', p);
+      m.rein(side, q);
+      assert.ok(p.distanceTo(q) < 0.12, `${name}: hand ${side} is at its rein, stand ${stand} (${(p.distanceTo(q) * 100).toFixed(0)} cm)`);
+    }
+    seatY.push(body.bones[BONE.hips].getWorldPosition(p).y);
+  }
+  assert.ok(seatY[1] - seatY[0] > 0.12, `${name}: standing in the stirrups lifts his seat (${((seatY[1] - seatY[0]) * 100).toFixed(0)} cm)`);
+  console.log(`ok   ${name}: ${glb.index.length / 3} triangles, ${glb.bones.length} bones, V1's eighteen first; walks, sits with boots on the treads and hands at the reins, and stands ${((seatY[1] - seatY[0]) * 100).toFixed(0)} cm off the saddle`);
+}

@@ -188,6 +188,8 @@ const ang = (dy: number, dz: number): number => Math.atan2(dz, -dy);
 const wrap = (a: number): number => Math.atan2(Math.sin(a), Math.cos(a));
 const damp = (k: number, dt: number): number => 1 - Math.exp(-k * dt);
 const FEET = ['f_L', 'f_R', 'h_L', 'h_R'];
+/** how much of a leg's slack (bent at rest to straight) a stride may use, and how much of the stance's half-length it must hold */
+const SINK = { give: 0.55, reach: 1.0 };
 
 export class BeastBody extends SkinBody {
   readonly kind: BeastKind;
@@ -198,6 +200,7 @@ export class BeastBody extends SkinBody {
   gait = 0;
   /** how far each leg fell short of its foot this pose, m */
   readonly short = new Float32Array(4);
+  private sink = 0;
 
   private legs: Leg[] = [];
   private iRoot: number;
@@ -327,7 +330,17 @@ export class BeastBody extends SkinBody {
     const reach = (duty * stride) / 2;
 
     // ---- the trunk
-    const drop = lie * (K.lie?.drop ?? 0) + crouch * (K.crouch?.drop ?? 0);
+    // it sinks into its stride: as far as its legs need to hold a foot on the ground from one end of its stance to the other
+    let need = 0;
+    if (moving) {
+      for (const L of this.legs) {
+        const h = L.C[0] - L.F[0], z0 = Math.abs(L.F[1] - L.C[1]);
+        const d0 = Math.hypot(h, z0), most = d0 + (L.a + L.b + L.c - d0) * SINK.give;
+        need = Math.max(need, h - Math.sqrt(Math.max(0.01, most * most - (z0 + reach * SINK.reach) ** 2)));
+      }
+    }
+    this.sink += (Math.max(0, need) - this.sink) * damp(6, dt);
+    const drop = lie * (K.lie?.drop ?? 0) + crouch * (K.crouch?.drop ?? 0) + this.sink * (1 - lie);
     const bounce = bounceA * Math.cos(ph * Math.PI * 2 * beats + 0.6);
     const gather = flexA * Math.sin(ph * Math.PI * 2 + 0.9);
     // the slope under it, fore to hind

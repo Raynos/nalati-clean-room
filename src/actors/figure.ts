@@ -260,6 +260,22 @@ export class Figure extends SkinBody {
     }
     this.root.updateMatrixWorld(true);
     this.short = 0;
+    if (mount) {
+      // he stands no higher than his legs are long: the seat comes down until both boots reach their treads
+      let over = 0;
+      for (let side = 0; side < 2; side++) {
+        const thigh = B[side === 0 ? BONE.thighL : BONE.thighR], shin = B[side === 0 ? BONE.shinL : BONE.shinR], foot = B[side === 0 ? BONE.footL : BONE.footR];
+        mount.stirrup(side, cT);
+        cT.y += 0.088 * this.scale;
+        thigh.getWorldPosition(cV);
+        const d = cV.distanceTo(cT), most = (shin.position.length() + foot.position.length()) * this.scale * 0.975;
+        if (d > most) over = Math.max(over, ((d - most) * d) / Math.max(0.05, cV.y - cT.y));
+      }
+      if (over > 0) {
+        B[BONE.hips].position.y -= over / this.scale;
+        this.root.updateMatrixWorld(true);
+      }
+    }
 
     if (mount) {
       // the horse's own axes at the saddle
