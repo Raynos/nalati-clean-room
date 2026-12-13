@@ -3,7 +3,7 @@
 
 import assert from 'node:assert/strict';
 import { CRITTER, CRITTER_STATE, Critters } from '../src/game/ai/critters.ts';
-import { HERD_STATE, HORSE_ROLE, Herd, type HerdWorld } from '../src/game/ai/herd.ts';
+import { HERD_STATE, HORSE_ROLE, Herd, type HerdWorld, SpatialGrid } from '../src/game/ai/herd.ts';
 import { HALF, getPoi, getZone } from '../src/world/layout.ts';
 import { HORSE_BODY, capsuleGap } from '../src/game/bodies.ts';
 
@@ -337,6 +337,18 @@ const results: string[] = [];
   assert.ok(worstHH <= 0.4, `two horses overlapped ${worstHH.toFixed(2)} m`);
   assert.ok(worstP <= 0.05, `a horse overlapped the rider ${worstP.toFixed(2)} m`);
   results.push(`bodies apart: horses overlap at most ${worstHH.toFixed(2)} m (grazing ${calm.toFixed(2)}), the rider ${Math.max(0, worstP).toFixed(2)} m`);
+}
+
+// ------------------------------------------------------------ a grid before its first build
+
+{
+  // Riding asks its grid who is near the rider before the herd's first step (a load beside the herd): a grid not
+  // yet built must find no one, not chain horse 0 to itself and never return (the mid-tame save froze so)
+  const g = new SpatialGrid(161);
+  const xs = new Float32Array(161), zs = new Float32Array(161);
+  assert.equal(g.query(191.2, -139.4, 12, xs, zs, new Int32Array(64)), 0);
+  assert.equal(g.query(0, 0, 12, xs, zs, new Int32Array(64)), 0);
+  results.push('a grid not yet built finds no one');
 }
 
 // ------------------------------------------------------------ herd timing

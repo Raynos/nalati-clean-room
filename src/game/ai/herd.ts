@@ -76,7 +76,9 @@ export class SpatialGrid {
     this.cell = cell;
     this.min = min;
     this.dim = Math.ceil(size / cell);
-    this.head = new Int32Array(this.dim * this.dim);
+    // (empty until built: a query before the first build finds no one; zeros would chain horse 0 to itself and a
+    // query would never end, which froze a load beside the herd before its first step)
+    this.head = new Int32Array(this.dim * this.dim).fill(-1);
     this.next = new Int32Array(Math.max(1, cap));
   }
   ci(v: number): number {
