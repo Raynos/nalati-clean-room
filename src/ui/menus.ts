@@ -244,6 +244,10 @@ const CSS = `
 .set .tg.on { background: #c99a3c; } .set .tg.on::after { transform: translateX(22px); }
 .pn-btns { display: flex; flex-direction: column; gap: 9px; margin-top: 16px; }
 .pn-btns .btn { padding: 13px; font-size: 15px; }
+/* the pause's own row stands above its tabs, never scrolled under the settings off a phone's screen */
+.pn-btns.pn-main { flex: none; flex-direction: row; flex-wrap: wrap; gap: 7px; margin: 8px 12px 0; }
+.pn-main .btn { flex: 1 1 28%; padding: 11px 4px; font-size: 13px; }
+.pn-main .btn:first-child { flex-basis: 100%; font-size: 15px; }
 .set .seg { flex: 2.1; display: flex; border-radius: 9px; overflow: hidden; border: 1px solid var(--line); }
 .set .seg button { flex: 1; min-height: 44px; box-sizing: border-box; padding: 9px 0; text-align: center; font-size: 12px; font-weight: 600; color: #cfc8ba; background: rgba(255,255,255,0.05); border-right: 1px solid var(--line); }
 .set .seg button:last-child { border-right: 0; }
@@ -826,8 +830,9 @@ export class Menus {
           + (this.fileNote ? `<div class="set-note">${esc(this.fileNote)}</div>` : '')
           + (thumbs ? TOUCH_GUIDE : `<div class="keys"><kbd>WASD</kbd> move · <kbd>Shift</kbd> run, burst · <kbd>Space</kbd> jump · <kbd>Ctrl</kbd> dodge, ease (hold at a stand: get down) · <kbd>C</kbd> stay low · <kbd>LMB</kbd> strike / loose · <kbd>RMB</kbd> guard / aim · <kbd>1</kbd> the weapon's move · <kbd>Q</kbd> the other move (hold: bow or blade) · <kbd>E</kbd> what the prompt names · <kbd>R</kbd> whistle · <kbd>F</kbd> eagle · <kbd>G</kbd> a gesture · <kbd>Tab</kbd> next enemy · <kbd>H</kbd> drink · <kbd>M</kbd> map · <kbd>B</kbd> bag · <kbd>J</kbd> song · <kbd>Esc</kbd> pause, as they begin (the Keys page changes them)</div>`);
       }
-      html = `${this.head('Rest a Moment')}${tabs}<div class="pn-body">${body}
-        <div class="pn-btns"><button class="btn" data-a="close">Ride on</button><button class="btn alt" data-a="save">Save now</button><button class="btn alt" data-a="unstuck">Unstuck</button>${this.d.photo ? '<button class="btn alt" data-a="photo">Photo mode</button>' : ''}<button class="btn red" data-a="wipe" data-v="0">Start a new journey</button></div></div>`;
+      // Ride on and its fellows above the tabs: the settings grew past a phone's screen and put them under it
+      html = `${this.head('Rest a Moment')}<div class="pn-btns pn-main"><button class="btn" data-a="close">Ride on</button><button class="btn alt" data-a="save">Save now</button><button class="btn alt" data-a="unstuck">Unstuck</button>${this.d.photo ? '<button class="btn alt" data-a="photo">Photo mode</button>' : ''}</div>${tabs}<div class="pn-body">${body}
+        <div class="pn-btns"><button class="btn red" data-a="wipe" data-v="0">Start a new journey</button></div></div>`;
     }
     pn.innerHTML = `<div class="pn-sheet">${html}</div>`;
     const body = pn.querySelector('.pn-body') as HTMLElement | null;
