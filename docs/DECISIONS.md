@@ -2816,3 +2816,31 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
     on webglcontextlost. On restore the maps upload as they were.
   - Tested with WEBGL_lose_context on the phone tier while riding.
     Before, the rider came back black; now he comes back whole.
+- 2026-12-13 · The valley's deer (9e85d70, d891095, eabb578, ef1ec22).
+  - The deer is a maral stag, built as the other beasts are on the
+    wolf's 32 bones: 10,324 / 3,494 / 877 triangles, maps 1024 (512 on
+    the phone). DEER in beast-body.ts holds his gaits: walk 1.3, trot
+    3.6, gallop 10.5 m/s, the critters' own speeds.
+  - Antlers are tubes on the head's bone (ANTLERS in a beast's
+    measures). The builder writes them last in each level and the file
+    says how many triangles they are (pelt.crown), so a hind is the
+    stag's file drawn short: BeastBody.setCrown(false). No second file,
+    no second set of buffers.
+  - He is sleek: locks only on the neck and the tail. On a short coat
+    the locks read as stamps and a woolly fringe, and the bake's hair
+    grain as wood grain; his trunk's grain is a tenth of the wolf's.
+    His form is in the game mesh (shoulder, ribs, flank, haunch), with
+    the coat lighter on the swells and darker in the hollows.
+  - Sky views: one pool of bodies a kind (WORN in skyviews.ts). Deer:
+    the desktop gives all fifteen a body within 150 m, since they are
+    seen from far off and bolt at 32 m; the phone gives six within
+    44 m, at the middle level. One in three is a stag, a hind is 0.92
+    of his size beside his 1.06.
+  - If a kind's body cannot be fetched, that kind stays V1's blocks at
+    every distance. Before, a sheep near the lens was then not drawn.
+  - The zone board has a seventeenth camera, 17-deer.
+  - Not done: a hind has the stag's neck and mane; no calf; no velvet.
+    Locks in a beast's own shade take the sky's blue (the pelt's
+    sheen): seen on the mane's shaded side, and true of every beast.
+    Cost by the budget's rule, not measured: 16 MB of maps on the
+    desktop, 4 MB on the phone.
