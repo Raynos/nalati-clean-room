@@ -86,7 +86,8 @@ if (record && !control) die('--record works only with --control');
 // side by side (each with an 8-worker stuck scan and its own browsers) doubled
 // the load and skewed each other's clocks. A gate waits for the one running,
 // then starts its own clock. A lock whose pid is gone is taken over.
-if (!flag('self-test')) {
+// The gate's own self-test runs child gates; they inherit the parent's hold.
+if (!flag('self-test') && !process.env.NALATI_GATE_HELD) {
   const LOCK = join(tmpdir(), 'nalati-gate.lock');
   const alive = (pid) => { try { process.kill(pid, 0); return true; } catch { return false; } };
   const nap = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
@@ -101,6 +102,7 @@ if (!flag('self-test')) {
   const free = () => { try { if (readFileSync(LOCK, 'utf8') === String(process.pid)) unlinkSync(LOCK); } catch {} };
   process.on('exit', free);
   // a gate killed outright leaves its pid in the lock; the next gate sees it gone
+  process.env.NALATI_GATE_HELD = String(process.pid);
   T0 = Date.now();
 }
 
