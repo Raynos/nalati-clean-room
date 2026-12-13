@@ -72,10 +72,10 @@ function lookFor(a: Actor): string {
 const BUILT_BODY: Record<string, [file: string, cloth?: string]> = {
   raider_brown: ['raider'], raider_red: ['raider', 'raider_red'], raider_wolfskin: ['raider', 'raider_wolfskin'],
   raider_black: ['raider-hood'], raider_dust: ['raider-hood', 'raider_dust'], raider_scar: ['raider-helm'],
-};
   wight_bone: ['wight'], wight_gold: ['wight', 'wight_gold'], wight_crowned: ['wight', 'wight_crowned'],
   ghost_pale: ['ghost'], ghost_frost: ['ghost', 'ghost_frost'], ghost_void: ['ghost', 'ghost_void'], ghost_black: ['ghost', 'ghost_black'],
   guardian_gilded: ['guardian'], khan_gold: ['khan'],
+};
 
 function gearFor(a: Actor): HumanGear {
   const id = a.def.id;
