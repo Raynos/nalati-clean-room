@@ -39,7 +39,7 @@
     cap: null, done: false, err: '', result: null, rule: null, spotInfo: null,
     eye: 1.6, fov: 50,
 
-    async setup(name, rule) {
+    async setup(name, rule, variant) {
       body = (window.NALATI_BODIES || {})[name];
       if (!body) throw new Error('no body ' + name + ' (tools/turntable/bodies/' + name + '.js)');
       S.rule = rule || null;
@@ -49,7 +49,8 @@
       const enc = g().combat.enc;
       if (!enc.__mediaScan) { enc.__mediaScan = enc.scan.bind(enc); enc.scan = () => {}; }
       A().clear();
-      const facts = body.setup();
+      // a body may come in variants (a candidate's letter) and may need to load before it stands
+      const facts = await body.setup(variant);
       A().trailer.hud(false);
       facts.hiddenOthers = S.hideOthers();
       return { feel, body: { name: body.name, label: body.label, gaits: body.gaits }, facts, sun: S.sun() };
