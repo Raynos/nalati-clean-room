@@ -1636,3 +1636,16 @@ line once written. Approaches are named here before their first try.
   coat's colour, 0.2 at most). It was a fixed uAmbSky * 0.2, which
   drew a blue line round a dark horse's belly, chest and legs. The
   one body and the herd share the rule (HORSE_LIGHT_GLSL).
+- 2026-12-13 · 2.10 · The hand's cost on the phone's frame, profiled at
+  A1 with the GPU's own timer and one build for each read switched off
+  (45 minutes, the machine under the other lanes' load, so it reads to
+  about 0.3 ms). The dearest thing rounds 5 to 7 added was the ground's
+  read of the far tree-shade mask, about 0.6 ms of a 3 ms frame: every
+  ground pixel read it at the mask's full size, and far pixels lie
+  metres apart on it. Approach: the ground reads it only past the shadow
+  map's reach, at the mip its marks are the size of, and on the high and
+  ultra tiers only (uFarShade, engine.ts); below them the ground does
+  not read it and the grass alone carries the far shade. The drove way's
+  two noise reads are made only near its line, and the gravel hem's
+  wander rides the gravel's own noise read. Nothing else those rounds
+  added measured above the noise.
