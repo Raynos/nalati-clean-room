@@ -7,13 +7,11 @@ Each done order's command and last line is in its merge commit.
 
 - 0.1, 0.1a control and tools: tag v1-control = c24e8d3; "errors: 0".
 - 0.2 refs: ~/nalati-refs/INDEX.tsv, 174 refs, every bar 3+ (B15: 4).
-- 0.3 compare page: 0.3-horse-walk/RESULT.md, both controls passed.
-- 0.4, 0.4a briefs, ledger, inventory: "owed 1085 ... none without".
+- 0.3 compare page: both controls passed. 0.4, 0.4a briefs, ledger, inventory: "owed 1085 ... none without".
 - 0.5 ground, map: sites.ts "sites: all checks pass".
 - 0.6 look: 60 frames, 5 targets, the hand (0.6-hand/RESULT.md).
 - 0.7 frame log: gate "PASS commit = HEAD, 48 frames".
 - 0.8 feel: `feel.mjs stop --runs 3` "PASS 8 figures, 3 runs agree".
-- 0.9 captures: four pages built (0.9-*/page); reviews in hand.
 - 1.1 gate: self-test "pass, fail, fail, fail, pass".
 - 1.2 stuck scan: --control "1 traps (mounted 1)".
 - 1.3 lens: FAILs "a talk under cover [A6]".
@@ -23,7 +21,7 @@ Each done order's command and last line is in its merge commit.
 - 1.7 replay: play --times 3 "worst 0.000 m ... events the same: 186".
 - 1.8 fixtures: "PASS 42 of 42 door", "23 of 23 save" (1 V1 red).
 - 1.10 listening: "listen: PASS all 150 heard over -60 dBFS".
-- 0.9 reviews: 8 filed, all controls passed; 0.9-FAULTS.md (232).
+- 0.9 captures, reviews: 8 filed, controls passed; 0.9-FAULTS.md (232).
 - 1.9 clips: lead ran stones-wake, "PASS 1 of 1 clip on the control".
 - 1.11 probes: 14 checks; 1.11b tests run alone first.
 - 1.12 V1 fails by name: `pnpm gate` "pass: 22 checks, red exactly as
