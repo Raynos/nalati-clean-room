@@ -64,14 +64,18 @@ function lookFor(a: Actor): string {
 }
 
 /**
- * The raiders' bodies, built in Blender by script (docs/look/people/README.md): the file of public/bodies/ each
- * look wears, and the cloth of that file it wears (its own when none is named). A raider is V1's figure until his
- * body is read, and then that body follows the figure joint for joint.
+ * The bodies of the people the zone fights, built in Blender by script (docs/look/people/README.md): the file of
+ * public/bodies/ each of V1's looks wears, and the cloth of that file it wears (its own when none is named). Each
+ * is V1's figure until his body is read, and then that body follows the figure joint for joint. The stone warriors
+ * and the Storm Walker are not people: they stay V1's.
  */
-const RAIDER_BODY: Record<string, [file: string, cloth?: string]> = {
+const BUILT_BODY: Record<string, [file: string, cloth?: string]> = {
   raider_brown: ['raider'], raider_red: ['raider', 'raider_red'], raider_wolfskin: ['raider', 'raider_wolfskin'],
   raider_black: ['raider-hood'], raider_dust: ['raider-hood', 'raider_dust'], raider_scar: ['raider-helm'],
 };
+  wight_bone: ['wight'], wight_gold: ['wight', 'wight_gold'], wight_crowned: ['wight', 'wight_crowned'],
+  ghost_pale: ['ghost'], ghost_frost: ['ghost', 'ghost_frost'], ghost_void: ['ghost', 'ghost_void'], ghost_black: ['ghost', 'ghost_black'],
+  guardian_gilded: ['guardian'], khan_gold: ['khan'],
 
 function gearFor(a: Actor): HumanGear {
   const id = a.def.id;
@@ -118,7 +122,7 @@ interface View {
   anim: QuadAnim;
   // person
   human: Human | null;
-  /** a raider's built body, once read: it is drawn in his figure's place and follows it */
+  /** a fighter's built body, once read: it is drawn in his figure's place and follows it */
   figure: Figure | null;
   ha: HumanAnimator | null;
   stance: Stance;
@@ -255,17 +259,17 @@ export class ActorViews {
       v.ha = new HumanAnimator(h, seed);
       v.scale *= h.scale;
       this.group.add(h.root);
-      const built = a.def.archetype === 'raider' ? RAIDER_BODY[lookFor(a)] : undefined;
+      const built = BUILT_BODY[lookFor(a)];
       if (built) void this.dress(v, h, built[0], built[1]);
       if (a.def.archetype === 'wight' || a.def.archetype === 'wightArcher') v.buried = a.pose === 'sleep' ? 1 : 0;
     }
     this.views.set(a.id, v);
   }
 
-  /** Fetch a raider's built body and put it on his figure (he may be gone by the time it is read). */
+  /** Fetch a fighter's built body and put it on his figure (he may be gone by the time it is read). The fire in the eyes of the dead is his look's. */
   private async dress(v: View, h: Human, file: string, cloth?: string): Promise<void> {
     const { dress } = await import('../actors/figure.ts');
-    v.figure = await dress(h, file, this.engine, this.group, { seed: v.seed, look: cloth, alive: () => this.views.get(v.a.id) === v });
+    v.figure = await dress(h, file, this.engine, this.group, { seed: v.seed, look: cloth, glow: h.look.eyes, alive: () => this.views.get(v.a.id) === v });
   }
 
   private freeFrom(pool: { views: View[] }, v: View, coatOf: (o: View) => void): void {
@@ -565,9 +569,9 @@ export class ActorViews {
     }
     ha.update(dt);
     if (v.figure) {
-      // his built body goes where his figure went, at his size (the figure's own height is in the body's)
+      // his built body goes where his figure went, at his size (V1's, and the height his own file names)
       v.figure.pose({ dt });
-      v.figure.root.scale.setScalar((v.scale / h.scale) * v.figure.scale);
+      v.figure.root.scale.setScalar(v.scale * v.figure.scale);
     }
     if (ha.step && v.scale > 2.5 && s.speed > 0.2) this.onStep?.(a, a.x, a.y, a.z, 2);
   }

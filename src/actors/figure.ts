@@ -259,6 +259,11 @@ export class Figure extends SkinBody {
     }
   }
 
+  /** The fire in the eyes of the dead: a colour the eye gives off by itself, in any light. */
+  glow(hex: number): void {
+    for (const m of this.materials) if (m.uniforms.uGlow) (m.uniforms.uGlow.value as THREE.Color).set(hex).multiplyScalar(1.6);
+  }
+
   /** He was moved as one piece (a turntable, a cut): no stride is owed for it. */
   warp(): void {
     this.lastX = NaN;
@@ -552,14 +557,15 @@ export async function loadFigure(name: string, engine: Engine | null, coat?: Bod
 /**
  * Put a built body on a V1 figure the game already moves (a raider, a rival rider): its file is fetched, the body
  * is added to `parent` and follows him joint for joint, and his own mesh is hidden. `look`: the cloth it wears, if
- * its file has a map for it (SkinBody.wear). `alive` is asked once the file is read: false, and no body is made
+ * its file has a map for it (SkinBody.wear). `glow`: the fire in his eyes, for the dead. `alive` is asked once the file is read: false, and no body is made
  * (he left the game meanwhile). Answers the body, or null if there is none: V1's figure stays. Whoever asked poses
  * it every frame after the figure's own animator, and disposes it with him.
  */
-export async function dress(human: Human, name: string, engine: Engine | null, parent: THREE.Object3D, o: { seed?: number; look?: string; alive?: () => boolean } = {}): Promise<Figure | null> {
+export async function dress(human: Human, name: string, engine: Engine | null, parent: THREE.Object3D, o: { seed?: number; look?: string; glow?: number; alive?: () => boolean } = {}): Promise<Figure | null> {
   try {
     const body = await loadFigure(name, engine, undefined, o.seed ?? 0);
     if (o.look) await body.wear(o.look).catch(() => false);
+    if (o.glow !== undefined) body.glow(o.glow);
     if (o.alive && !o.alive()) {
       body.dispose();
       return null;

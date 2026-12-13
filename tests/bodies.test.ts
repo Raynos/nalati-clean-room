@@ -127,11 +127,11 @@ const person = (name: string): BodyFile => {
   });
   return file;
 };
-// ---- the valley's people, the riders he races (src/play/ridingviews.ts, RIVAL_BODY) and the raiders
-// (src/play/actorviews.ts, RAIDER_BODY): each has a body, and it can be walked
+// ---- the valley's people, the riders he races (src/play/ridingviews.ts, RIVAL_BODY) and the people the zone
+// fights (src/play/actorviews.ts, BUILT_BODY): each has a body, and it can be walked
 {
   const said: string[] = [];
-  for (const name of [...new Set([...Object.values(BODY_OF), 'racer', 'raider', 'raider-hood', 'raider-helm'])].sort()) {
+  for (const name of [...new Set([...Object.values(BODY_OF), 'racer', 'raider', 'raider-hood', 'raider-helm', 'wight', 'ghost', 'guardian', 'khan'])].sort()) {
     const file = person(name);
     const body = new Figure(file, null);
     let z = 0;
@@ -142,7 +142,7 @@ const person = (name: string): BodyFile => {
     finite(body, `${name} walking`);
     said.push(`${name} ${file.glb.index.length / 3}`);
   }
-  console.log(`ok   the valley's people, the rival riders and the raiders, V1's eighteen bones first, each walked: ${said.join(', ')} triangles`);
+  console.log(`ok   the valley's people, the rival riders and the people the zone fights, V1's eighteen bones first, each walked: ${said.join(', ')} triangles`);
 }
 for (const name of ['rider', 'marat', 'far-rider'] as const) {
   const file = person(name);

@@ -53,6 +53,8 @@ uniform sampler2D uOrm;
 uniform float uHole;
 uniform vec4 uTint;
 uniform float uOpacity;
+// (the fire in the eyes of the dead: the eye gives it off by itself)
+uniform vec3 uGlow;
 // the head's own space at rest (for the eye in its socket), the eye (x, y, z, radius) and its opening
 // (toward the nose, toward the temple, up, down), metres
 uniform mat4 uHeadInv;
@@ -250,6 +252,9 @@ void main() {
   col *= mix(1.0, 0.6, smoothstep(1.4, 3.0, length(uCamPos - vWorld)));
 #endif
   col += moonRim(alb, N, vWorld) * (1.0 - isHair * 0.7);
+#if FIG_KIND == EYE
+  col += uGlow;
+#endif
   col = mix(col, uTint.rgb, uTint.w);
   gl_FragColor = vec4(applyHaze(col, vWorld), alpha);
 }`;
@@ -267,6 +272,7 @@ export function figureMaterial(kind: FigureKind, maps: FigureMaps | null, hole =
       uHole: { value: hole ? 1 : 0 },
       uTint: { value: new THREE.Vector4(1, 1, 1, 0) },
       uOpacity: { value: 1 },
+      uGlow: { value: new THREE.Color(0, 0, 0) },
       uHeadInv: { value: new THREE.Matrix4() },
       uEye: { value: new THREE.Vector4(0.032, 1.695, 0.0665, 0.0127) },
       uEyeOpen: { value: new THREE.Vector4(0.0176, 0.014, 0.0056, 0.0054) },

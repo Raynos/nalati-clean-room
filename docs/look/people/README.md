@@ -1,7 +1,8 @@
 # The people, built in Blender by script
 
 Marat, the rider on the far bank, the thirteen people of the valley, the
-raiders and the riders he races each have a body of their own now. Every one
+riders he races and the people the zone fights (raiders, the dead, the host,
+the Guardian and Altyn Khan) each have a body of their own now. Every one
 is the rider's base
 (`docs/look/rider/README.md`) built again by the rider's clean room
 (`~/projects/game-demos/nalati-rider-clean-room`) with numbers of their own:
@@ -12,6 +13,7 @@ image-to-3D, no downloaded model. One pass each; the gaps are at the end.
 ![sheet 2](sheet-2.jpg)
 ![sheet 3](sheet-3.jpg)
 ![sheet 4](sheet-4.jpg)
+![sheet 5](sheet-5.jpg)
 
 A row a person: the head from 0.8 m (right side, right three-quarter, front,
 left three-quarter, left side), then half of them from 2 m (front,
@@ -25,7 +27,8 @@ sky) by
 | 1     | marat, far-rider, elder, smith, healer            |
 | 2     | hunter, bard, trader, aruzhan, timur              |
 | 3     | kokpar, steward, horsemaster, berkutchi, racer    |
-| 4     | raider, raider-hood, raider-helm                  |
+| 4     | raider, raider-hood, raider-helm, wight, ghost    |
+| 5     | guardian, khan                                    |
 
 ## Who is who
 
@@ -48,7 +51,11 @@ sky) by
 | racer       | rivals: blue, white        | borik  | none      | 13,044 |
 | raider      | brown, red, wolfskin bands | borik  | short     | 13,772 |
 | raider-hood | black, dust bands          | cowl   | moustache | 11,240 |
-| raider-helm | Shora the Scarred          | cap    | short     | 13,372 |
+| raider-helm | Shora the Scarred          | helmet | short     | 13,372 |
+| wight       | the barrow's dead          | helmet | none      | 11,474 |
+| ghost       | the riders of the host     | helmet | none      | 11,564 |
+| guardian    | the Guardian of the Vault  | helmet | none      | 11,474 |
+| khan        | Altyn Khan                 | crown  | long      | 13,402 |
 
 Everyone is under the 14,000 triangles `tests/bodies.test.ts` holds anyone
 but the player to: the room's first level down, cut to fit (a beard's shells
@@ -93,9 +100,9 @@ In the room, for each name of `blender/people.py`:
     tools/build.sh <name> 1024
     node tools/port.mjs <name> <this checkout> <name> 1 npc
 
-## Raiders and rivals
+## Fighters and rivals
 
-V1 made each raider and each rival rider from a look. Each is still V1's
+V1 made each fighter and each rival rider from a look. Each is still V1's
 figure and animator; `dress` (`src/actors/figure.ts`) fetches a built body,
 which follows the figure joint for joint, carries what he holds and takes his
 flash and fade. V1's mesh is hidden. If the file cannot be read, V1's figure
@@ -109,23 +116,42 @@ stays.
 | raider_black    | raider-hood | its own         |
 | raider_dust     | raider-hood | raider_dust     |
 | raider_scar     | raider-helm | its own         |
+| wight_bone      | wight       | its own         |
+| wight_gold      | wight       | wight_gold      |
+| wight_crowned   | wight       | wight_crowned   |
+| ghost_pale      | ghost       | its own         |
+| ghost_frost     | ghost       | ghost_frost     |
+| ghost_void      | ghost       | ghost_void      |
+| ghost_black     | ghost       | ghost_black     |
+| guardian_gilded | guardian    | its own         |
+| khan_gold       | khan        | its own         |
 | rival red       | kokpar      | its own         |
 | rival blue      | racer       | its own         |
 | rival white     | racer       | coat_white      |
 | rival black     | raider-hood | its own         |
 | rival gold      | steward     | its own         |
 
-The tables are `RAIDER_BODY` (`src/play/actorviews.ts`) and `RIVAL_BODY`
+The dead, the host and the two in gold are built at a man's height: the game
+gives them V1's sizes (the Guardian stands three times a man). The fire in
+their eyes is V1's colour for the look, given off by the eye itself
+(`Figure.glow`). A ghost rider is seen through, as V1's was, by the body's
+fade. The stone warriors and the Storm Walker are not people and stay V1's.
+
+The tables are `BUILT_BODY` (`src/play/actorviews.ts`) and `RIVAL_BODY`
 (`src/play/ridingviews.ts`). A second cloth map is built in the room by
 `tools/build.sh <name> 1024 1 <look>`.
 
 ## Known gaps
 
 - One pass each. No face has been tuned beyond its first numbers.
-- Wights, ghost riders, the guardian and the khan are still V1's figures.
-- The wolfskin raider has no pelt collar. The scarred raider wears a cap in
-  iron's colour, not a helmet, and has no scar. The cowl does not cover the
-  mouth.
+- The wolfskin raider has no pelt collar. The scarred raider has no scar. The
+  cowl does not cover the mouth.
+- The helmet is a plain dome: no nasal, no aventail, no plume. Nobody wears
+  armour: V1's plates, capes and the khan's mantle are not built.
+- The wight is a pale thin man, not yet a corpse. The crowned wight and the
+  crowned ghost wear the helmet in the crown's colour. The four ghost looks
+  share one skin.
+- The dead's skin still takes the living skin's red in its shade.
 - Several fur hats are close in shape; only their colours differ.
 - The valley's women share the men's coat cut.
 - Nobody has an animation of their own beyond V1's joints.
