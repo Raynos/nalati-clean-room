@@ -15,6 +15,8 @@ import {
   travelTo, mountUp, dismount, wait, talkTo, restUntil, hunt, steerDir,
 } from './bot.js';
 import { VISTAS } from '/src/play/placements.ts';
+import { lipAt, wayUp } from '/src/game/climb.ts';
+import { SNOW_CRAG } from '/src/game/data/climbs.ts';
 
 // ------------------------------------------------------------------ the agenda
 
@@ -32,13 +34,13 @@ const AGENDA = [
   ['b_kokzhal', 'bounty', 'mq_wolves', 5],
   ['sq_petroglyphs', 'quest', 'mq_horse', 5],
   ['courier_lotus', 'act', 'mq_courier', 1],
-  ['sq_lotus', 'quest', 'mq_courier', 6],
   ['sq_caches', 'quest', 'mq_horse', 6],
   ['race_dragon', 'act', 'mq_horse', 4],
   ['race_sky', 'act', 'mq_horse', 4],
   ['sq_vistas', 'quest', 'mq_eagle', 6],
   ['sq_feathers', 'quest', 'mq_eagle', 7],
-  ['sq_ak_bars', 'quest', 'mq_eagle', 9],
+  // V1's Flower of the Snow and The White Leopard, told as one climb (order 8.6)
+  ['sq_snow', 'quest', 'mq_eagle', 9],
   ['b_faceless', 'bounty', 'mq_riders', 10],
   // chores a player does with the panels (only when asked for with --side-only: the touch slice)
   ['chore_shop', 'act', 'mq_horse', 1],
@@ -356,7 +358,16 @@ function* doObjectives(key) {
         yield* collectPickups(o.kind);
         break;
       case 'reach':
+        if (o.poi === 'lotus_ledge' && !(yield* climbLedge())) yield* wait(5);
         yield* reachPoi(o);
+        break;
+      case 'flag':
+        if (o.flag === 'climb:snow') yield* climbSnow();
+        else if (o.flag === 'snow:lotus') yield* pickSnowLotus();
+        else {
+          note(`no plan for the flag ${o.flag} in ${key}`);
+          yield* wait(10);
+        }
         break;
       case 'kill': {
         const { spots, opt } = huntFor(o, qid);
@@ -748,8 +759,9 @@ function* ledgeHunt(o, spots, opt) {
     return false;
   };
   const quest = () => {
-    const q = g.logic.active().find((x) => x.id === 'sq_ak_bars');
-    return !q || q.step > 0;
+    // The Leopard and the Snow (8.6): its second step is Ak Bars
+    const q = g.logic.active().find((x) => x.id === 'sq_snow');
+    return !q || q.step > 1;
   };
   for (let round = 0; round < 5 && !quest(); round++) {
     st.climbs++;
@@ -796,6 +808,49 @@ function* ledgeHunt(o, spots, opt) {
     log(`ledge: ${f.id} ${f.taken ? 'taken' : 'NOT taken'}`);
   } else if (!f) log(`ledge: no feather shown on the ledge (${g.director.pickups.filter((p) => onLedgeXZ(p.x, p.z)).map((p) => p.id + (p.taken ? ' taken' : ' hidden')).join(', ') || 'none'})`);
   log(`ledge: ${quest() ? 'Ak Bars dead' : 'Ak Bars NOT dead'}; climbs ${st.climbs}, falls ${st.falls.length}${st.falls.length ? ' (' + st.falls.join(' | ') + ')' : ''}; leopard attacks ${JSON.stringify(st.attacks)}; leopards off the ledge ${st.enemyOff.length ? st.enemyOff.join(' | ') : 'none'}; hits taken ${st.hits} (${Math.round(st.hpLost)} hp)`);
+}
+
+/**
+ * The Snow Crag (order 8.6): up the goat track if he is not on the ledge, to the crag's foot, jump at its low lip, then
+ * the way up (climb.ts wayUp) on the stick and jump until he stands on its crown (tests/snow.test.ts's bot, on the page).
+ */
+function* climbSnow() {
+  if (!(yield* climbLedge())) return;
+  B.doing = 'climbing the Snow Crag';
+  const c = g.climbing.climber;
+  const t0 = B.t;
+  for (let k = 0; k < 60 * 120 && !g.logic.hasFlag('climb:snow'); k++) {
+    C.mx = C.my = 0;
+    if (c.on) {
+      if (c.mode === 'hang' && c.hold) {
+        const w = wayUp(c.hold);
+        const p = lipAt(c.hold.ledge, c.hold.s);
+        const along = Math.cos(g.rig.yaw) * p.tx - Math.sin(g.rig.yaw) * p.tz;
+        C.mx = w.side * (along < 0 ? -1 : 1);
+        C.my = w.up;
+        C.yaw = g.rig.yaw;
+        if (w.jump) C.tap.add('jump');
+      }
+    } else if (!onLedge() && P().y < 82) {
+      note(`snow crag: off the ledge at ${P().x.toFixed(0)},${P().y.toFixed(0)},${P().z.toFixed(0)}`);
+      return;
+    } else {
+      steerDir(SNOW_CRAG.x - P().x, SNOW_CRAG.z + SNOW_CRAG.r - P().z, 0.6);
+      if (dist(SNOW_CRAG.x, SNOW_CRAG.z) < SNOW_CRAG.r + 0.9 && g.player.body.grounded) C.tap.add('jump');
+    }
+    yield;
+  }
+  log(`snow crag: ${g.logic.hasFlag('climb:snow') ? 'on the crown' : 'NOT up'} at ${P().y.toFixed(1)} m after ${(B.t - t0).toFixed(0)} s`);
+}
+
+/** On the crown: press to pick the snow lotus (endgame-job.ts's act, snow.ts). */
+function* pickSnowLotus() {
+  if (!g.logic.hasFlag('climb:snow')) yield* climbSnow();
+  for (let k = 0; k < 60 * 6 && !g.logic.hasFlag('snow:lotus'); k++) {
+    if (k % 20 === 0) C.tap.add('interact');
+    yield;
+  }
+  if (!g.logic.hasFlag('snow:lotus')) note(`snow lotus: not picked (rider at ${P().x.toFixed(0)},${P().y.toFixed(0)},${P().z.toFixed(0)})`);
 }
 
 /** After a finish: at the post, press interact as a rider getting down would until 8 s after the finish (the post must not

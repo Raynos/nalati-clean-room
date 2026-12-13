@@ -236,6 +236,41 @@ export const SIDE_QUESTS: QuestDef[] = [
   },
 ];
 
+// ------------------------------------------------------------ the side stories (V2-PLAN 6, "Two side stories")
+
+/**
+ * Side stories V2 tells beside the main line, out of V1's threads. The Leopard and the Snow (order 8.6): V1's two
+ * quests on the crags, Flower of the Snow and The White Leopard, as one climb on foot to the snow line (src/play/snow.ts;
+ * the climb is data/climbs.ts's Snow Crag).
+ */
+export const SIDE_STORIES: QuestDef[] = [
+  {
+    id: 'sq_snow', title: 'The Leopard and the Snow', kind: 'side', level: 8, giver: 'healer', requires: ['mq_eagle'],
+    summary: 'The snow lotus grows at the snow line, on the crag behind Lotus Ledge, and Ak Bars hunts on the ledge.',
+    intro: [
+      { who: 'healer', text: 'The whole camp dreams the same dream: a gold man walking. The snow lotus is the cure.' },
+      { who: 'healer', text: 'The best of it grows at the snow line, on the crown of the Snow Crag behind Lotus Ledge.' },
+      { who: 'healer', text: 'Old Bakyt says Ak Bars, the White Leopard, hunts on that ledge this summer, and she hunts people.' },
+      { who: 'healer', text: 'Go up the goat track on foot. Mind her. Bring me one flower from the top, and tell me what you saw.' },
+    ],
+    steps: [
+      { text: 'Up the goat track to Lotus Ledge, on foot', objectives: [{ type: 'reach', poi: 'lotus_ledge' }], marker: 'lotus_ledge' },
+      { text: 'Meet Ak Bars, the White Leopard, on Lotus Ledge', objectives: [{ type: 'kill', enemy: 'ak_bars', count: 1 }], marker: 'lotus_ledge' },
+      { text: 'Climb the Snow Crag by its marked ledges to the snow line', objectives: [{ type: 'flag', flag: 'climb:snow', text: 'Up the Snow Crag' }], marker: 'lotus_ledge' },
+      { text: 'Pick the snow lotus on the crown of the crag', objectives: [{ type: 'flag', flag: 'snow:lotus', text: 'Snow lotus' }], marker: 'lotus_ledge' },
+      {
+        text: 'Bring the snow lotus to Apa Gulzhan', objectives: [{ type: 'talk', npc: 'healer' }], marker: 'healer_yurt',
+        outro: [
+          { who: 'healer', text: 'One flower from the snow line. I will steep it tonight, and the children will sleep.' },
+          { who: 'healer', text: 'And Ak Bars? Then Bakyt\'s chicks are safe. Wear her pelt with respect. She was queen of those rocks.' },
+          { who: 'healer', text: 'You saw the whole valley from up there. Whoever climbs for the lotus drinks the first cup.' },
+        ],
+      },
+    ],
+    reward: { xp: 2200, tenge: 180, items: [{ item: 'draught', count: 3 }, { item: 'kumis_old', count: 3 }, { item: 'honey', count: 2 }] },
+  },
+];
+
 // ------------------------------------------------------------ what became of each (order 5.4a)
 
 /**
@@ -245,13 +280,14 @@ export const SIDE_QUESTS: QuestDef[] = [
  *   keep), the chat talks of it, and `holds` keeps those calls from going up while it is kept
  * - board / race / kokpar / find / gathering: no longer offered; `ref` is what took its place (a job of jobs.ts, an
  *   activity, a kind of find in placements.ts, taken by anyone, not counted for a quest)
+ * - story: no longer offered; told in a side story of its own, `ref` (SIDE_STORIES), that takes it in with another
  * - later: offered as V1 had it until the order in `ref` builds what takes its place
  */
 export interface SideFate {
-  fate: 'kept' | 'board' | 'race' | 'kokpar' | 'find' | 'gathering' | 'later';
+  fate: 'kept' | 'board' | 'race' | 'kokpar' | 'find' | 'gathering' | 'story' | 'later';
   /** what took its place, in words */
   into: string;
-  /** its id: a job, an activity, a kind of find, or the order still to build it */
+  /** its id: a job, an activity, a kind of find, a side story's quest, or the order still to build it */
   ref: string;
   /** kept: what the valley keeps for a day when it is done */
   keeps?: string;
@@ -269,10 +305,10 @@ export const SIDE_FATES: Record<string, SideFate> = {
   sq_kokpar: { fate: 'kokpar', into: 'kokpar\'s two matches and its ranks (5.6)', ref: 'kokpar' },
   sq_petroglyphs: { fate: 'find', into: 'the petroglyphs, lines of the old song, finds anyone may read (5.9)', ref: 'petroglyph' },
   sq_caches: { fate: 'later', into: 'The Forty: each hoard put back in its mound', ref: '8.5' },
-  sq_lotus: { fate: 'later', into: 'The Leopard and the Snow: one climb to the snow line', ref: '8.6' },
+  sq_lotus: { fate: 'story', into: 'The Leopard and the Snow (8.6): one climb to the snow line, and the snow lotus on the crown of the Snow Crag', ref: 'sq_snow' },
   sq_vistas: { fate: 'find', into: 'the five high places, views anyone may stand in (5.9)', ref: 'vista' },
   sq_feathers: { fate: 'gathering', into: 'eagle feathers, picked from the saddle by anyone (5.9; 5.12a)', ref: 'feather' },
-  sq_ak_bars: { fate: 'later', into: 'The Leopard and the Snow: one climb to the snow line', ref: '8.6' },
+  sq_ak_bars: { fate: 'story', into: 'The Leopard and the Snow (8.6): Ak Bars is met on Lotus Ledge on the way up the Snow Crag', ref: 'sq_snow' },
 };
 
 /** Whether a giver still offers a side quest: kept ones, and those whose order is still to come. */

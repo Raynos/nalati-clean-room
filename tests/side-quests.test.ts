@@ -115,6 +115,10 @@ test('every one of the thirteen has its line, and what it names is there', () =>
           assert.equal(PICKUP_QUEST[f.ref], undefined, `${id}: ${f.ref} is open to everyone, not held for a quest`);
         }
         break;
+      case 'story':
+        assert.equal(DATA.quests[f.ref]?.kind, 'side', `${id}: told in the side story ${f.ref}`);
+        assert.ok(sideOffered(f.ref), `${id}: its story ${f.ref} is offered`);
+        break;
       case 'later':
         assert.ok(/^\d+\.\d+$/.test(f.ref), `${id}: names its order`);
         assert.ok(sideOffered(id), `${id}: offered until ${f.ref}`);

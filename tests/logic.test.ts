@@ -476,11 +476,7 @@ test('full playthrough: arrival to the Sleeper in Gold', () => {
   enter(r, 'camp');
   talk(r, 'elder');
   done('mq_eagle');
-  // side: snow lotus, a bounty, a caravan
-  acceptFrom(r, 'healer', 'sq_lotus');
-  pickup(r, 'snow_lotus', 6);
-  talk(r, 'healer');
-  done('sq_lotus');
+  // side: a bounty, a caravan
   const board = L.bountyBoard();
   assert.equal(board.length, 3);
   const raiders = board.find((q) => q.id === 'b_cull_raiders') ? 'b_cull_raiders' : board[0].id;
@@ -566,15 +562,17 @@ test('full playthrough: arrival to the Sleeper in Gold', () => {
   assert.ok(L.spawnActive(DATA.spawns.find((g) => g.id === 'ridge_bek_again')!, 'night'), 'and he rides for it');
   L.abandon('b_kara_bek');
 
-  // 9. Tengri's Table, plus the vistas and the White Leopard on the way
+  // 9. Tengri's Table, plus the vistas and The Leopard and the Snow on the way (order 8.6; tests/snow.test.ts climbs it)
   phase(r, 'day');
-  acceptFrom(r, 'eagle_hunter', 'sq_ak_bars');
+  acceptFrom(r, 'healer', 'sq_snow');
   enter(r, 'glacier_lake');
   enter(r, 'lotus_ledge');
   killGroup(r, 'ledge_leopard', 1);
   killGroup(r, 'ledge_ak_bars', 1);
-  talk(r, 'eagle_hunter');
-  done('sq_ak_bars');
+  L.setFlag('climb:snow');
+  L.setFlag('snow:lotus');
+  talk(r, 'healer');
+  done('sq_snow');
   enter(r, 'herd_range');
   killGroup(r, 'plateau_thieves', 2, { mounted: true });
   enter(r, 'herd_yurt');

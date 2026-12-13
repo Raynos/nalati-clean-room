@@ -2,7 +2,7 @@
 
 import type { QuestDef } from '../contract.ts';
 import { MAIN_QUESTS } from './quests-main.ts';
-import { BOUNTIES, HAPPENING_QUESTS, SIDE_QUESTS } from './quests-side.ts';
+import { BOUNTIES, HAPPENING_QUESTS, SIDE_QUESTS, SIDE_STORIES } from './quests-side.ts';
 import { JOBS } from './jobs.ts';
 import { CHAIN_INSERTS, CHAPTER_7, CHAPTER_9, CHAPTER_13, CHAPTER_14 } from './quests-chapters.ts';
 
@@ -18,5 +18,5 @@ for (const ins of CHAIN_INSERTS) CHAIN.splice(CHAIN.findIndex((q) => q.id === in
 export const MAIN_ORDER: string[] = CHAIN.map((q) => q.id);
 
 export const QUESTS: Record<string, QuestDef> = Object.fromEntries(
-  [...CHAIN, ...SIDE_QUESTS, ...BOUNTIES, ...JOBS, ...HAPPENING_QUESTS].map((q) => [q.id, q]),
+  [...CHAIN, ...SIDE_QUESTS, ...SIDE_STORIES, ...BOUNTIES, ...JOBS, ...HAPPENING_QUESTS].map((q) => [q.id, q]),
 );

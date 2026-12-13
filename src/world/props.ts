@@ -15,6 +15,7 @@ import type { Engine } from '../core/engine.ts';
 import { MeshBuilder, col, paintMaterial } from '../gfx/materials.ts';
 import { CORRAL, DUNGEON_MOUND, FOLD, GREAT_MOUND, MOUNDS, STORM_TABLE, getPoi, type Zone } from './layout.ts';
 import { hash2 } from '../core/math.ts';
+import { SNOW_CRAG } from '../game/data/climbs.ts';
 import { HERDER_FIRES } from '../play/falling.ts';
 import { chunk } from './chunks.ts';
 
@@ -1426,6 +1427,22 @@ export class Props {
         k.stone(ex2 + ox + 0.06, by + 0.24, ez2 + oz + 0.06, 0.07, 0.075, 0.08, col(0xf4efe4), 0, 0);
         k.box(ex2 + ox + 0.12, by + 0.23, ez2 + oz + 0.12, 0.025, 0.025, 0.05, col(0xd8b040), yaw, 0.3);
       }
+    }
+
+    // ---- the Snow Crag at the back of Lotus Ledge (order 8.6): the climb to the snow line (src/game/data/climbs.ts
+    // SNOW_CRAG, its ledges). Its solid is a cylinder from 4 m under the ledge to its crown. The look is a stand-in
+    // until the graphics lane draws it (scratchpad notes-for-fable.md, "the Snow Crag"): drums of grey rock, a cap of
+    // snow. (No random draws here, so every prop after it stands as it did.)
+    {
+      const S = SNOW_CRAG;
+      const sy = this.y(S.x, S.z + S.r + S.at);
+      this.cylCol(S.x, sy - 4, S.z, S.r, S.top + 4);
+      const drums = 6;
+      for (let i = 0; i < drums; i++) {
+        const y0 = sy - 4 + ((S.top + 4) * i) / drums;
+        k.cyl(S.x, y0, S.z, S.r - 0.02 - i * 0.004, S.r - 0.02, (S.top + 4) / drums + 0.02, col(i % 2 ? STONE : STONE_L), 14);
+      }
+      k.cyl(S.x, sy + S.top - 0.04, S.z, S.r - 0.3, S.r + 0.02, 0.12, col(0xf2f4f8), 14);
     }
 
     // ---- Eagle Rock: a prow of ground standing out of the hillside over the valley, boulders shouldering its

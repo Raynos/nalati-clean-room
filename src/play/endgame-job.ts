@@ -15,6 +15,8 @@ import { MEADOW_AT, MEADOW_TUNE, Meadow } from './meadow.ts';
 import { MeadowView } from './meadow-view.ts';
 import { Sunrise } from './sunrise.ts';
 import { Forty, fortyRiders } from './forty.ts';
+import { Snow } from './snow.ts';
+import { SnowView } from './snow-view.ts';
 
 export interface EndgameHost {
   logic: Logic;
@@ -118,6 +120,8 @@ export class EndgameJob {
   private readonly meadowView: MeadowView;
   readonly sunrise: Sunrise;
   readonly forty: Forty;
+  readonly snow: Snow;
+  private readonly snowView: SnowView;
   private lastAt = { x: 0, z: 0 };
   private readonly sunriseView: MeadowView;
   private readonly host: EndgameHost;
@@ -169,6 +173,15 @@ export class EndgameJob {
       const n = fortyRiders(host.logic);
       host.hud.banner('The Forty', 'The gold is back in its mound', n ? `${n} of the Forty still ride with him` : 'None of the Forty will ride with him', false);
     };
+    // The Leopard and the Snow (order 8.6): the crown of the Snow Crag, its view and its flower
+    this.snow = new Snow(host.logic);
+    this.snow.onEvent = (e) => {
+      if (e === 'top') host.hud.banner('The Snow Crag', 'The highest place in the valley', 'The snow at your feet; below, the lake, the camp\'s smoke, the river and the Field of Kings', true);
+      else host.hud.banner('The Leopard and the Snow', 'The snow lotus', 'Bring it down to Apa Gulzhan', false);
+      host.audio.stinger(e === 'top' ? 'dawn' : 'quest_done');
+    };
+    this.snowView = new SnowView((x, z) => host.ground(x, z));
+    host.engine.scene.add(this.snowView.group);
     this.sunriseView = new MeadowView(host.engine, (x, z) => host.ground(x, z));
     host.engine.scene.add(this.sunriseView.group);
   }
@@ -183,13 +196,15 @@ export class EndgameJob {
     if (this.sunrise.canHorn(r)) return 'Blow the Host\'s horn';
     const f = this.forty.actHere(r);
     if (f) return f;
+    const s = this.snow.actHere(r);
+    if (s) return s;
     return this.gold.actHere(r);
   }
 
   /** The rider pressed to act and actHere said yes. */
   press(): void {
     if (this.sunrise.beat === 'chase') this.sunrise.horn(this.khan());
-    else if (!this.forty.press(this.lastAt)) this.act = true;
+    else if (!this.forty.press(this.lastAt) && !this.snow.press(this.lastAt)) this.act = true;
   }
 
   update(dt: number, r: EndgameRider): void {
@@ -200,6 +215,8 @@ export class EndgameJob {
     this.meadowView.update(dt, this.meadow);
     this.sunrise.update(dt, r, this.khan());
     this.forty.update(this.khan());
+    this.snow.update(r);
+    this.snowView.update(this.snow.growing);
     const on = this.sunrise.beat === 'ford' || this.sunrise.beat === 'again' || this.sunrise.beat === 'bay';
     this.sunriseView.show(dt, on, this.sunrise.herd, [], this.sunrise.riders);
     // Karabas fights beside you at the door

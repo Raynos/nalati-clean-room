@@ -23,7 +23,9 @@ export const PICKUP_QUEST: Record<string, string | undefined> = {
   // V1's quests for these are folded into the finds (5.4a, quests-side.ts SIDE_FATES): open to everyone
   ribbon: undefined,
   petroglyph: undefined,
-  snow_lotus: 'sq_lotus',
+  // the cirque's lotus is anyone's since Flower of the Snow went into The Leopard and the Snow (8.6), whose flower is
+  // on the crown of the Snow Crag
+  snow_lotus: undefined,
   feather: undefined,
   cache: undefined,
   // order 5.9's two new kinds are open to everyone, as caches are
