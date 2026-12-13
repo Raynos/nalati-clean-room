@@ -2127,3 +2127,44 @@ line once written. Approaches are named here before their first try.
   wolfskin raider has no pelt collar; the scarred raider's helmet is a
   cap in iron's colour, not a helmet; the cowl does not cover the
   mouth as V1's did.
+- 2026-12-13 · bot · The bow chain no longer stalls in the river
+  (a163446; swarm seed 4 at 90e2875, "BLOCKED mq_bow:2"). Two causes:
+  - The bow's stand-off walked straight at a sleeping wolf_hunter
+    62-77 m off, across the river; the horse will not enter deep
+    water, so the bot stood still for 900 s. Past 44 m the bow now
+    travels by the nav grid to within 34 m, and a target that neither
+    moves nor is hit for 30 s is avoided for 60 s.
+  - The game equips the first ranged item picked up, so a javelin
+    held the ranged slot and its kills did not count as bow kills.
+    equipBest and bestUpgrade now put any bow over a non-bow there.
+  The test: run.mjs gains `--place x,z` and `--ranged ID`. From
+  mq_bow:2, placed mounted in the river at -177,163 with jav_iron:
+  the old bot is BLOCKED at 400 s, the new one has three bow kills in
+  30 s. Seed 4 at a163446 passed mq_bow:2 in 17 s.
+- 2026-12-13 · zone 10 · The camp pass, first (docs/REMASTER-ZONE.md,
+  thing 10; acacef8, board 5647075 in docs/look/zone/props-pass1/).
+  The camp's built things are made in Blender by script
+  (tools/camp/blender/camp.py, run by tools/camp/build.sh) into
+  public/camp/camp.bin, like the rocks: yurt, summer yurt, post, rail,
+  lash, stake, hurdle, arba, balbal and trough, each in a near build
+  and a lite one. Per vertex the file carries sky occlusion (cast in
+  Blender, the ground blocking), a material id and wear.
+  - src/world/camp-kit.ts draws them on surface()/lightSurface with
+    painted detail by material: felt mottle, seams, dirt and roof
+    smoke, the lattice's diamonds through the felt; the ornament band's
+    sawtooth in the band's colour; wood grain and edge wear; twisted
+    rope; lichen on stone; the reed screen's wool diamonds. One height
+    feeds nrmHeight, faded past 18-45 m; uDetail 0 on the phone.
+  - props.ts places them, one mesh an area (camp, kings, landmarks,
+    fold) so each is culled. The old painted builds still run, into a
+    builder that is thrown away, so the colliders, the smoke and the
+    random numbers everything after them draws stay as they were.
+    Without the file the old builds stand.
+  - One yurt in three (by place) is the summer one, its lower felt
+    rolled up over a patterned reed screen. The phone gets the lite
+    builds: cut detail by tier, never the thing.
+  Frame cost, before and after, 3 rounds: 01-camp phone 4.3→4.8 ms,
+  desktop 8.3→8.3; 11-yurts phone 3.9→4.1, desktop 9.4→9.2.
+  Not done: tethers and a foal line, saddles on the rail, hay, the
+  bridge, the ribbon pole and the drying line are still the old
+  painted builds; the arba's bed planks read small.
