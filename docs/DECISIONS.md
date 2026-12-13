@@ -4769,3 +4769,15 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
   - Not done: the dead as built bodies (the far figure is boxes
     inside 10 m); bone horses; a mare fading into the mound; the
     held look back at the door.
+- 2026-12-13 · graphics lane · The barrow's grille, pass 1 (8.3;
+  01d392f). A bronze grille stands across the chasm stair's mouth
+  (x 145.8, z 42.5 to 45.5, the hall of the Forty's east door):
+  eleven upright bars to spear points, three bands, the Forty's
+  ring and bar three times on the middle band. It grinds up into
+  the roof over some seconds once the ossuary is solved, and is up
+  already on a later load. One draw, drawn by the puzzle room
+  (src/play/puzzles.ts). Board: docs/look/zone/grille1/board.jpg.
+  Not done: a collider (the director still turns you back with a
+  toast while it is down); dust and a sound as it rises; the
+  hounds' bone look (enemies.ts holds another lane's hunks); the
+  Guardian's second phase; built in code, not in Blender.
