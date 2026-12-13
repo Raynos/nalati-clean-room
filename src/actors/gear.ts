@@ -1,5 +1,6 @@
 // Weapons and carried gear: sabre, spear, axe, recurve bow, javelin, quiver,
-// shield. Rigid painted meshes that hang off a humanoid's hand or back.
+// shield, and what a weapon is carried in: the sabre's scabbard, the bow's
+// case. Rigid painted meshes that hang off a humanoid's hand, hip or back.
 //
 // Axes (in the hand bone's frame, arm hanging down): -y runs down the forearm
 // to the fingers, +z is forward out of the fist. Blades and hafts held in the
@@ -322,6 +323,107 @@ export function quiverMesh(look: GearLook): THREE.Mesh {
     const oz = ((k * 7) % 3) * 0.012 - 0.012;
     bar(b, V(ox, 0.4, oz), V(ox * 1.2, 0.56 + (k % 2) * 0.03, oz), 0.004, 0.004, col(0xc8b078), FWD);
     bar(b, V(ox * 1.2, 0.5, oz), V(ox * 1.2, 0.6 + (k % 2) * 0.03, oz), 0.016, 0.003, fl, FWD);
+  }
+  return new THREE.Mesh(b.build(), gearMaterial());
+}
+
+/** The sabre blade's middle line and half width at f (0 the guard .. 1 the point), in the sabre's own frame. */
+const blade = (f: number): [number, number, number] => [0.085 + f * 0.82, -f * f * 0.17, 0.026 * (1 - f * f * 0.75) + 0.003];
+const BRASS = 0xc8a050;
+
+/** A run of flat six-sided rings, joined: each ring is [middle, across (half, unit), along the flat (half, unit), colour]. */
+function sleeve(b: MeshBuilder, rings: Array<[THREE.Vector3, THREE.Vector3, number, THREE.Vector3, number, THREE.Color]>, capEnd = true): void {
+  const rows: number[][] = [];
+  for (const [c, ax, ht, ay, hw, colour] of rings) {
+    const row: number[] = [];
+    // round the flat's two edges
+    for (const [sx, sy] of [[0, 1], [1, 0.55], [1, -0.55], [0, -1], [-1, -0.55], [-1, 0.55]]) {
+      const p = c.clone().addScaledVector(ax, sx * ht).addScaledVector(ay, sy * hw);
+      const n = ax.clone().multiplyScalar(sx * 1.6).addScaledVector(ay, sy).normalize();
+      row.push(b.vert(p.x, p.y, p.z, n.x, n.y, n.z, colour));
+    }
+    rows.push(row);
+  }
+  for (let i = 0; i < rows.length - 1; i++) {
+    for (let k = 0; k < 6; k++) {
+      const k1 = (k + 1) % 6;
+      b.tri(rows[i][k], rows[i][k1], rows[i + 1][k]);
+      b.tri(rows[i][k1], rows[i + 1][k1], rows[i + 1][k]);
+    }
+  }
+  if (capEnd) {
+    const last = rows[rows.length - 1];
+    for (let k = 1; k < 5; k++) b.tri(last[0], last[k], last[k + 1]);
+  }
+}
+
+/**
+ * A sabre's scabbard, in the sabre's own frame: it follows the blade's curve from the guard past the point, so a
+ * sabre set at the same place lies in it to the guard, and it stays at the hip when the sabre is drawn. Dark
+ * leather, a brass throat, two brass bands that its slings hang from, a brass chape.
+ */
+export function scabbardMesh(look: GearLook): THREE.Mesh {
+  const b = new MeshBuilder();
+  const leather = col(0x3a2114), lit = col(0x4c2c1a), brass = col(look.accent === 0xb8281e ? BRASS : look.accent);
+  // (the rings run from the flat's upright round to -x, so their faces look out)
+  const X = V(-1, 0, 0);
+  const rings: Parameters<typeof sleeve>[1] = [];
+  const stops: Array<[number, THREE.Color]> = [
+    [-0.012, brass], [0.07, brass], [0.071, leather], [0.2, lit], [0.27, leather], [0.271, brass], [0.3, brass], [0.301, leather],
+    [0.5, lit], [0.7, leather], [0.86, leather], [0.861, brass], [0.97, brass], [1.045, brass],
+  ];
+  for (const [f, colour] of stops) {
+    const [z, y, hw] = blade(Math.min(f, 1));
+    const [z1, y1] = blade(Math.min(f, 1) + 0.01);
+    // the flat's own upright, square to the blade's line here
+    const along = V(0, y1 - y, z1 - z).normalize();
+    const ay = V(0, along.z, -along.y);
+    const over = f > 1 ? (f - 1) * 0.82 : 0;
+    const c = V(0, y, z).addScaledVector(along, over);
+    const band = colour === brass ? 0.0025 : 0;
+    rings.push([c, X, (f > 1 ? 0.007 : 0.0125 - f * 0.003) + band, ay, (f > 1 ? 0.012 : hw + 0.0085) + band, colour]);
+  }
+  sleeve(b, rings);
+  return new THREE.Mesh(b.build(), gearMaterial());
+}
+/** Where a scabbard's two slings are tied to it (its bands, on the blade's back), in the sabre's own frame. */
+export const SCABBARD_TIES: ReadonlyArray<THREE.Vector3> = [0.035, 0.285].map((f) => {
+  const [z, y, hw] = blade(f);
+  return V(0, y + hw + 0.006, z);
+});
+
+/**
+ * A bow case (a saadak), in the bow's own frame: a flat leather pocket that takes the strung bow's lower limb to
+ * just under the grip, so the grip and the upper limb stand out of it. It stays at the hip when the bow is drawn.
+ */
+export function bowCaseMesh(look: GearLook): THREE.Mesh {
+  const b = new MeshBuilder();
+  const leather = col(0x6a3d20), dark = col(0x4a2a16), trim = col(look.wrap), brass = col(BRASS);
+  const X = V(1, 0, 0), Y = V(0, 1, 0);
+  // z down the limb, then the pocket's two edges in y: the string's side is straight, the other follows the
+  // limb's bend out and back in to its tip; the mouth is as wide as the widest of the limb, which goes in first
+  const stops: Array<[number, number, number, THREE.Color]> = [
+    [-0.1, 0.042, 0.2, trim], [-0.114, 0.042, 0.204, trim], [-0.115, 0.04, 0.206, brass], [-0.128, 0.04, 0.208, brass],
+    [-0.129, 0.042, 0.207, leather], [-0.25, 0.046, 0.214, leather], [-0.33, 0.049, 0.218, dark], [-0.331, 0.047, 0.22, trim],
+    [-0.345, 0.047, 0.22, trim], [-0.346, 0.049, 0.218, leather], [-0.45, 0.054, 0.214, leather], [-0.52, 0.058, 0.188, dark],
+    [-0.565, 0.062, 0.152, dark], [-0.566, 0.06, 0.154, brass], [-0.6, 0.068, 0.122, brass], [-0.615, 0.08, 0.105, brass],
+  ];
+  const rings: Parameters<typeof sleeve>[1] = stops.map(([z, y0, y1, colour]) => [V(0, (y0 + y1) / 2, z), X, z < -0.59 ? 0.011 : 0.019, Y, (y1 - y0) / 2, colour]);
+  sleeve(b, rings);
+  return new THREE.Mesh(b.build(), gearMaterial());
+}
+/** Where a bow case's two slings are tied to it (its mouth, front and back), in the bow's own frame. */
+export const BOW_CASE_TIES: ReadonlyArray<THREE.Vector3> = [V(0, 0.046, -0.108), V(0, 0.198, -0.108)];
+/** Where a quiver's two slings are tied to it (under its mouth, at its two edges), in the quiver's own frame. */
+export const QUIVER_TIES: ReadonlyArray<THREE.Vector3> = [V(-0.058, 0.42, 0), V(0.058, 0.42, 0)];
+
+/** Slings: thin straps, each from a place on a thing to where it hangs from (both in the frame they are built in). */
+export function slingMesh(runs: Array<[THREE.Vector3, THREE.Vector3]>, colour = 0x2e1a10): THREE.Mesh {
+  const b = new MeshBuilder();
+  const c = col(colour);
+  for (const [from, to] of runs) {
+    const dir = to.clone().sub(from).normalize();
+    bar(b, from, to, 0.009, 0.0035, c, Math.abs(dir.x) > 0.9 ? UP : V(1, 0, 0));
   }
   return new THREE.Mesh(b.build(), gearMaterial());
 }

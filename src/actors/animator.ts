@@ -294,6 +294,8 @@ export class HumanAnimator {
     this.time += dt;
     const time = this.time;
     const riding = s.ride;
+    // in the saddle what hangs at his hip lies out along the horse's side (a body that only borrows this animator has none)
+    (this.h as Partial<Human>).rideGear?.(riding);
 
     // ---------------- locomotion
     const sp = s.speed * (1 - riding);

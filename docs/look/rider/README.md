@@ -67,6 +67,29 @@ writes the old body built in code over him.
   to the neck is a turn. A shadow still lies under the jaw in front light.
 - Smile and speech are still by bones (the game's reader has no shape keys).
 
+## What he carries (2026-12-13)
+
+![his sabre, bow and quiver, on foot and in the saddle](gear.jpg)
+
+Jake saw him from behind in play and read two bows and a sabre in his
+hand: V1 slung the bare bow across his back with the quiver over its
+middle, and hung naked steel at his right hand. Now, as a steppe rider
+carried them (`src/actors/humanoid.ts`, meshes in `src/actors/gear.ts`):
+
+- the sabre in a leather scabbard with brass bands, slung from the sash
+  on his left hip, hilt forward for a draw across the body; the scabbard
+  stays at the hip when the sabre is out;
+- the bow in its case (a saadak) behind that hip, the lower limb in the
+  case, the grip and the upper limb behind his left arm;
+- the quiver at his right hip, behind his hand;
+- nothing on his back but his braid (a spear or a javelin still goes
+  there).
+
+In the saddle the animator turns each about where it hangs: the scabbard
+lies along her flank, the case and the quiver along his thighs. Every V1
+figure carries its gear the same way (raiders, guards). The bow in hand
+is the game's first-person view, so the board has no third-person draw.
+
 ## Known gaps (2026-12-13)
 
 - He is the everyday player (`src/main.ts` asks the cast to wear him), with

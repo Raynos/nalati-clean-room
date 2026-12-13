@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { MeshBuilder, col, paintMaterial } from '../gfx/materials.ts';
 import type { Engine } from '../core/engine.ts';
 import type { WeaponClass } from '../game/contract.ts';
-import { Bow, gearLook, quiverMesh, shieldMesh, weaponMesh } from './gear.ts';
+import { BOW_CASE_TIES, Bow, QUIVER_TIES, SCABBARD_TIES, bowCaseMesh, gearLook, quiverMesh, scabbardMesh, shieldMesh, slingMesh, weaponMesh } from './gear.ts';
 
 export const BONE = {
   root: 0, hips: 1, spine: 2, chest: 3, neck: 4, head: 5,
@@ -789,8 +789,34 @@ export function buildHumanGeometry(L: HumanLook): THREE.BufferGeometry {
 // ---------------------------------------------------------------- the figure
 
 const _geo = new Map<string, THREE.BufferGeometry>();
-// stowed bow: limbs up the back on a slant, belly to the side
-const BOW_BACK = new THREE.Matrix4().makeBasis(new THREE.Vector3(0, 0, -1), new THREE.Vector3(-0.906, 0.42, 0), new THREE.Vector3(0.42, 0.906, 0));
+// What he carries when it is not in his hand, as a steppe rider carried it (fitted to the rider built in
+// Blender: his sash is at 1.0 to 1.04 m, his hips 0.15 m to a side, his arm hangs at 0.2 to 0.25 m):
+//  - the sabre in its scabbard, slung from the sash on his left hip, the hilt forward of his hand for a draw
+//    across the body, the point down and back; an axe hangs there by its head;
+//  - the bow in its case (a saadak) behind that hip: the lower limb in the case, the grip and the upper limb
+//    standing up behind his left arm;
+//  - the quiver at his right hip, behind his hand, its mouth up and a little back.
+// Nothing is on his back but a spear or a javelin. Places are in the hips' own frame (the joint is at 0.98 m).
+/** where the sabre's sling hangs from the sash, and the sabre's grip from there */
+const SABRE_HANG = new THREE.Vector3(0.166, 0.03, 0.03);
+const SABRE_AT = new THREE.Vector3(0.0005, 0.033, 0.086);
+const SABRE_TURN = new THREE.Euler(2.3, 0.1, 0);
+/** where the bow case hangs from, and the bow's grip from there: the bow nearly upright, leaning back and in */
+const CASE_HANG = new THREE.Vector3(0.172, 0.03, -0.085);
+const BOW_AT = new THREE.Vector3(0.028, 0.07, -0.045);
+// the bow stands on its lower limb, its flat against his side and its string to the back: it leans back
+// (0.35 rad) and its top in toward his shoulder (0.1 rad)
+const BOW_TURN = new THREE.Euler(-(Math.PI / 2 + 0.35), 0, 0.1, 'ZYX');
+/** where the quiver hangs from, and its foot from there: it leans back (0.3 rad), its flat against his side */
+const QUIVER_HANG = new THREE.Vector3(-0.172, 0.03, -0.08);
+const QUIVER_AT = new THREE.Vector3(-0.03, -0.33, 0.085);
+const QUIVER_TURN = new THREE.Euler(-0.3, Math.PI / 2, 0);
+// In the saddle each turns about where it hangs (rad): the scabbard's point lifts and swings out to lie along
+// the horse's flank; the bow case and the quiver tip forward to lie along his thigh, as they were carried
+// mounted, the bow's upper limb low behind him.
+const SABRE_RIDE = { lift: 0.32, out: 0.28 };
+const CASE_RIDE = { tip: 0.62, out: 0.06 };
+const QUIVER_RIDE = { tip: 0.55, out: 0.06 };
 let _depth: THREE.ShaderMaterial | null = null;
 function skinnedDepth(): THREE.ShaderMaterial {
   if (!_depth) {
@@ -833,12 +859,17 @@ export class Human {
   readonly gripL = new THREE.Group();
   private back = new THREE.Group();
   private hipSide = new THREE.Group();
+  private hipCase = new THREE.Group();
+  private hipQuiver = new THREE.Group();
+  private scabbard: THREE.Mesh | null = null;
+  private bowCase: THREE.Mesh | null = null;
+  private slings: THREE.Mesh[] = [];
   private meleeMesh: THREE.Mesh | null = null;
   private rangedMesh: THREE.Mesh | null = null;
   bow: Bow | null = null;
   /** Hide everything carried (first person draws its own hands). */
   setGearVisible(v: boolean): void {
-    this.gripR.visible = this.gripL.visible = this.back.visible = this.hipSide.visible = v;
+    this.gripR.visible = this.gripL.visible = this.back.visible = this.hipSide.visible = this.hipCase.visible = this.hipQuiver.visible = v;
     if (this.shield) this.shield.visible = v;
   }
   private quiver: THREE.Mesh | null = null;
@@ -892,8 +923,12 @@ export class Human {
     this.bones[BONE.handL].add(this.gripL);
     this.back.position.set(0, 0.06, -0.15);
     this.bones[BONE.chest].add(this.back);
-    this.hipSide.position.set(0.19, 0.04, -0.02);
+    this.hipSide.position.copy(SABRE_HANG);
     this.bones[BONE.hips].add(this.hipSide);
+    this.hipCase.position.copy(CASE_HANG);
+    this.bones[BONE.hips].add(this.hipCase);
+    this.hipQuiver.position.copy(QUIVER_HANG);
+    this.bones[BONE.hips].add(this.hipQuiver);
     if (engine) engine.castShadow(this.mesh, skinnedDepth());
   }
 
@@ -904,24 +939,53 @@ export class Human {
   }
 
   setGear(g: HumanGear): void {
-    for (const m of [this.meleeMesh, this.rangedMesh, this.quiver, this.shield]) m?.removeFromParent();
+    for (const m of [this.meleeMesh, this.rangedMesh, this.quiver, this.shield, this.scabbard, this.bowCase, ...this.slings]) m?.removeFromParent();
     this.bow?.group.removeFromParent();
     for (const m of this.shadowed) this.engine?.removeShadow(m);
     this.shadowed.length = 0;
-    this.meleeMesh = this.rangedMesh = this.quiver = this.shield = null;
+    for (const m of this.slings) m.geometry.dispose();
+    this.scabbard?.geometry.dispose();
+    this.bowCase?.geometry.dispose();
+    this.meleeMesh = this.rangedMesh = this.quiver = this.shield = this.scabbard = this.bowCase = null;
+    this.slings.length = 0;
     this.bow = null;
     this.meleeClass = g.melee?.cls ?? null;
     this.rangedClass = g.ranged?.cls ?? null;
+    /** a thing's slings: from its ties (in its own frame, as it hangs) up to the sash it hangs from */
+    const sling = (group: THREE.Group, thing: THREE.Mesh, ties: ReadonlyArray<THREE.Vector3>, to: Array<[number, number, number]>): void => {
+      thing.updateMatrix();
+      const m = slingMesh(ties.map((t, i) => [t.clone().applyMatrix4(thing.matrix), new THREE.Vector3(to[i][0], to[i][1], to[i][2]).sub(group.position)]));
+      group.add(m);
+      this.slings.push(m);
+      this.shadow(m);
+    };
     if (g.melee) {
       this.meleeMesh = weaponMesh(g.melee.cls, g.melee.look, g.lance);
       this.shadow(this.meleeMesh);
+      if (g.melee.cls === 'sabre') {
+        // the scabbard stays at the hip, slung from the sash at the hip and behind it
+        this.scabbard = scabbardMesh(gearLook(g.melee.look));
+        this.scabbard.position.copy(SABRE_AT);
+        this.scabbard.rotation.copy(SABRE_TURN);
+        this.hipSide.add(this.scabbard);
+        this.shadow(this.scabbard);
+        sling(this.hipSide, this.scabbard, SCABBARD_TIES, [[0.158, 0.045, 0.05], [0.15, 0.045, -0.06]]);
+      }
     }
     if (g.ranged?.cls === 'bow') {
       this.bow = new Bow(gearLook(g.ranged.look));
       this.quiver = quiverMesh(gearLook(g.ranged.look));
-      this.quiver.position.set(-0.1, -0.3, 0.0);
-      this.quiver.rotation.set(0, 0, 0.5);
-      this.back.add(this.quiver);
+      this.quiver.position.copy(QUIVER_AT);
+      this.quiver.rotation.copy(QUIVER_TURN);
+      this.hipQuiver.add(this.quiver);
+      this.shadow(this.quiver);
+      sling(this.hipQuiver, this.quiver, QUIVER_TIES, [[-0.158, 0.045, -0.02], [-0.125, 0.045, -0.105]]);
+      this.bowCase = bowCaseMesh(gearLook(g.ranged.look));
+      this.bowCase.position.copy(BOW_AT);
+      this.bowCase.rotation.copy(BOW_TURN);
+      this.hipCase.add(this.bowCase);
+      this.shadow(this.bowCase);
+      sling(this.hipCase, this.bowCase, BOW_CASE_TIES, [[0.158, 0.045, -0.02], [0.125, 0.045, -0.105]]);
     } else if (g.ranged?.cls === 'javelin') {
       this.rangedMesh = weaponMesh('javelin', g.ranged.look);
       this.shadow(this.rangedMesh);
@@ -951,10 +1015,15 @@ export class Human {
         this.back.add(m);
         m.position.set(0.05, 0.1, -0.03);
         m.rotation.set(0, 0, 2.7);
+      } else if (this.meleeClass === 'axe') {
+        // an axe hangs by its head from the sash, the haft down and back
+        this.hipSide.add(m);
+        m.position.set(0.03, -0.42, -0.385);
+        m.rotation.set(-0.85, 0, 0);
       } else {
         this.hipSide.add(m);
-        m.position.set(0, 0, 0);
-        m.rotation.set(2.25, 0.12, 0);
+        m.position.copy(SABRE_AT);
+        m.rotation.copy(SABRE_TURN);
       }
     }
     if (this.bow) {
@@ -964,9 +1033,9 @@ export class Human {
         g.position.set(0, 0, 0);
         g.rotation.set(0, 0, 0);
       } else {
-        this.back.add(g);
-        g.position.set(0.03, -0.08, -0.03);
-        g.quaternion.setFromRotationMatrix(BOW_BACK);
+        this.hipCase.add(g);
+        g.position.copy(BOW_AT);
+        g.rotation.copy(BOW_TURN);
         this.bow.setDraw(0);
         this.bow.arrow.visible = false;
       }
@@ -983,6 +1052,16 @@ export class Human {
         j.rotation.set(0, 0, -2.75);
       }
     }
+  }
+
+  /**
+   * In the saddle (k 1; 0 on foot) what hangs at his hip swings out to lie along the horse's side and not in it.
+   * His animator says so each frame.
+   */
+  rideGear(k: number): void {
+    this.hipSide.rotation.set(SABRE_RIDE.lift * k, -SABRE_RIDE.out * k, 0);
+    this.hipCase.rotation.set(-CASE_RIDE.tip * k, 0, CASE_RIDE.out * k);
+    this.hipQuiver.rotation.set(-QUIVER_RIDE.tip * k, 0, -QUIVER_RIDE.out * k);
   }
 
   /** Hit flash 0..1 and tint. */
