@@ -397,6 +397,10 @@ ${HAND ? G_BLADE : BLADE}
   // colour: the ground palette, a touch of its own, lighter and warmer at the tip
   float nn = texture2D(uNoiseTex, xz * 0.013).r * 0.55 + texture2D(uNoiseTex, xz * 0.06).g * 0.45;
   vec3 base = grassColor(xz, m2, m3, nn);
+  // (the far ground, pass 1: the meadow has a grain. Swaths of 30 to 60 m a tone darker and cooler or lighter and
+  // warmer, and tussocks of a few metres inside them: the ground's paint carries the same two, ground-paint.ts)
+  float swath = smoothstep(0.28, 0.72, texture2D(uNoiseTex, xz * 0.0042 + 0.31).g);
+  base *= mix(vec3(0.72, 0.8, 0.78), vec3(1.16, 1.14, 1.0), swath) * mix(0.88, 1.08, texture2D(uNoiseTex, xz * 0.057).r);
   base *= 0.9 + r2 * 0.24;
   vec3 tip = base * mix(1.22, 1.45, r1) + vec3(0.02, 0.025, 0.0);
   tip = mix(tip, hex(226., 208., 120.), tall * (0.18 + r1 * 0.34)); // seed heads

@@ -403,8 +403,14 @@ vec3 handGround(vec2 xz, float y, vec3 N, float dist, float rnd, out float wrap,
   // the biomes meet at edges, not in washes
   vec4 q2 = vec4(HQ(0.5, m2.r + e * 0.3), m2.g, 0.6 * HQ(0.3, m2.b + e * 0.2), HQ(0.5, m2.a + e * 0.3));
   vec4 q3 = vec4(HQ(0.5, m3.r + e * 0.3), HQ(0.55, m3.g + e * 0.1), HQ(0.5, m3.b + e * 0.3), HQ(0.5, m3.a + e * 0.3));
+  // (the far ground, pass 1: past the blades a hillside of cut yellow shapes on one flat green read as paint. Out
+  // there the tall grass and the turf come in as washes broken by the swath's own noise, and as a tint, not a field)
+  float farG = smoothstep(uGrassRange * 0.5, uGrassRange * 1.15, dist);
+  float brk = (hN(xz, 0.021).r - 0.5) * 0.6 + (nBlotch - 0.5) * 0.5;
+  q2.r = mix(q2.r, smoothstep(0.15, 0.85, m2.r + brk) * 0.7, farG);
+  q3.b = mix(q3.b, smoothstep(0.15, 0.85, m3.b + brk) * 0.75, farG);
   // two greens a swath
-  vec3 grass = grassColor(xz, q2, q3, mix(0.22, 0.78, HQ(0.5, nBlotch + (rnd - 0.5) * 0.1)));
+  vec3 grass = grassColor(xz, q2, q3, mix(0.22, 0.78, mix(HQ(0.5, nBlotch + (rnd - 0.5) * 0.1), smoothstep(0.3, 0.7, nBlotch), farG)));
   float far = smoothstep(uGrassRange * 0.6, uGrassRange, dist);
   float pressK = pressAt(xz).z;
   // under the blades the hollow, and the dark loam between their roots, so the grass sits in the ground: the sward's
@@ -426,7 +432,13 @@ vec3 handGround(vec2 xz, float y, vec3 N, float dist, float rnd, out float wrap,
   // (flowers drift on the meadow, not down the river's cut bank: its face is turf from the brow to the shelf)
   float bankTurf = (xz.y > RIVER_Z0 && xz.y < RIVER_Z1 ? 1.0 - smoothstep(5.0, 8.0, y - (WATER_LEVEL)) : 0.0) * HQ(0.36, length(N.xz) / max(N.y, 0.2));
   // (far off a drift is a tint in the grass, broken by the grass between the flowers: never a field of one colour)
-  col = mix(col, mix(col, flCol, 0.6), fl * (0.3 + 0.3 * hN(xz, 0.31).r) * far * (1.0 - bankTurf));
+  col = mix(col, mix(col, flCol, 0.6), fl * (0.3 + 0.3 * hN(xz, 0.31).r) * far * (1.0 - bankTurf) * mix(1.0, 0.4, farG));
+  // (the far meadow has a grain and a form: swaths of 30 to 60 m a little darker or lighter, tussocks of a few metres
+  // inside them, and a hillside's flank that leans from the sun a tone under the flank that faces it)
+  // (the swaths and the tussocks are the blades' own, grass.ts, so the ground and the grass on it are one meadow)
+  float swath = smoothstep(0.28, 0.72, textureLod(uNoiseTex, xz * 0.0042 + 0.31, 0.0).g);
+  float flank = smoothstep(0.3, 0.95, dot(N, normalize(uSunDir)));
+  col *= mix(vec3(0.72, 0.8, 0.78), vec3(1.16, 1.14, 1.0), swath) * mix(0.88, 1.08, hN(xz, 0.057).r) * mix(1.0, mix(0.78, 1.08, flank), farG);
   grassK = q3.a;
 
   // ---- trodden earth: the roads' own lines (makeRoadTexture). A cart road is two wheel ruts of packed earth with a
