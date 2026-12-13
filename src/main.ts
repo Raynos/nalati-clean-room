@@ -1,7 +1,12 @@
+import { loading } from './ui/screen/loading.ts';
+
 const params = new URLSearchParams(location.search);
+// the loading screen is up before the game's own code is fetched (appendix A, item 12)
+loading.start();
 
 function fail(e: unknown): void {
   console.error(e);
+  loading.drop();
   const pre = document.createElement('pre');
   pre.style.cssText = 'position:fixed;inset:0;color:#fff;padding:20px;white-space:pre-wrap;z-index:99';
   pre.textContent = String((e as Error)?.stack ?? e);
@@ -11,11 +16,15 @@ function fail(e: unknown): void {
 async function boot(): Promise<void> {
   if (params.has('model') || params.has('cam')) {
     const { bootDebug } = await import('./dev/debug.ts');
+    loading.drop();
     await bootDebug();
   } else {
     const { Game } = await import('./play/game.ts');
-    const game = await Game.create(document.getElementById('game') as HTMLCanvasElement);
+    loading.set(0.3);
+    const game = await Game.create(document.getElementById('game') as HTMLCanvasElement, (f) => loading.set(0.3 + f * 0.65));
     game.start();
+    // the screen lifts once the game has drawn a frame under it
+    requestAnimationFrame(() => requestAnimationFrame(() => loading.done()));
   }
 }
 
