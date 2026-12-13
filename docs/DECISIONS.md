@@ -1738,3 +1738,12 @@ line once written. Approaches are named here before their first try.
   square metre, breadth first, the ten biggest things first. The ten,
   their lanes and the rules are in docs/REMASTER-ZONE.md. Faces start
   from Pine Hollow's techniques (Jake).
+- 2026-12-13 · 1.8 · A save fixture's place check follows the save rule.
+  When the save's world stamp is not the build's (and its core stamp
+  neither), logic.load() drops its place by design and the game wakes
+  the rider at the chapter's safe place (Game.homeSpot: the road in
+  before the arrival, the camp fire after). `fixture.mjs load-all`
+  then checks he woke within 10 m of that place; with a stamp that
+  matches it still checks 10 m from the saved place. On today's
+  build all 23 control fixtures are from another world, and all 23
+  pass (7ee9c15).
