@@ -1042,3 +1042,43 @@ bow; the horse's middle is the middle of his trunk by his own bones:
   is on, at 40 m and on the ground 12 m off;
 - a wall 1.6 m behind his middle: the lens comes to 1.2 m behind
   him and stays 3.1 m over his feet (his head is 2.2 m up).
+
+## The gaits' sound (order 2.11)
+
+Each hoof is played on the frame the gait model puts that foot down,
+where it came down, on the ground under it (`src/play/corner-sound.ts`
+Hoofbeats). The gait shapes the one recipe a ground has as it plays
+(`GAIT_HOOF`). Starting values, 2026-12-13, not yet tuned against
+play: the reviewers settle them at gate 1. V1 played one hoof sound a
+step at one hoof point, its level 0.5 to 1.0 from the step's strength.
+
+| A hoof's level (and pitch) at  | Fore        | Hind | V1          |
+|--------------------------------|-------------|------|-------------|
+| a stand (a foot shifted)       | 0.32 (1.04) | 0.32 | none        |
+| a walk                         | 0.46 (1.03) | 0.41 | 0.5 to 1.0, |
+| a trot                         | 0.64 (1.00) | 0.58 | one a step, |
+| a canter                       | 0.82 (0.97) | 0.75 | at one hoof |
+| the gallop                     | 1.00 (0.94) | 0.95 | point       |
+| a jump's landing, galloping    | 1.20        | 1.14 | land sound  |
+| a foot set down again off beat | x 0.55      |      | none        |
+
+Each hoof's pitch is also spread 0.97 to 1.03 at random. The score
+takes a beat a footfall, one for feet that come down together: walk
+4 a stride, trot 2, canter 3, gallop 4. In the day's, dusk's, night's
+and the camp's music the ridden horse plays the dombra's part from
+those beats (the state's own dombra held while he does, and 1.6 s
+after his last), from the open strings D3 and A3 and the state's
+scale; the gallop's own tune is pulled to his first foot instead.
+Under node (`tests/corner-sound.test.ts`), dombra notes a second:
+walk 2.4, trot 2.9, canter 7.0, gallop 11.5.
+
+Measured in the running game by `node tools/sound/sound.mjs` (the
+job's bot by the fold approach, seed 2, 88 s, the phone view): 425
+footfalls, each heard on its own frame at that foot; heard on grass,
+gravel, road, the bridge's boards and the ford's water (walk on
+grass 88, trot on grass 82, walk on gravel 55, trot on gravel 35,
+walk on water 33, canter on gravel 28, trot on wood 25, canter on
+wood 23, trot on road 15, canter on grass 15, canter on water 15,
+walk on wood 7, trot on water 3, walk on road 1); 303 beats to the
+score. Every gait on every ground (twenty pairs) is on the listening
+page, two strides each, as the game plays them.
