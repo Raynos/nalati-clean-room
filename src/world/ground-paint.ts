@@ -378,7 +378,7 @@ vec3 stoneCol(float id) {
   c = mix(c, hex(150., 118., 82.), step(0.83, fract(id * 7.13)) * 0.7);
   return mix(c, hex(94., 90., 84.), step(0.88, fract(id * 5.29)));
 }
-vec3 handGround(vec2 xz, float y, vec3 N, float dist, float rnd, out float wrap, out float ao, out float grassK, out vec3 Nd, out float wet) {
+vec3 handGround(vec2 xz, float y, vec3 N, float dist, float rnd, out float wrap, out float ao, out float grassK, out vec3 Nd, out float wet, out float sward) {
   // a seam between two grounds wanders a stroke wide: each dab reads the maps a little to its own side
   vec2 uv = worldUv(xz + (hDab.rg - 0.5) * hDabW * 1.1);
   float ml = max(log2(hW / 1.5), 0.0);
@@ -407,10 +407,12 @@ vec3 handGround(vec2 xz, float y, vec3 N, float dist, float rnd, out float wrap,
   vec3 grass = grassColor(xz, q2, q3, mix(0.22, 0.78, HQ(0.5, nBlotch + (rnd - 0.5) * 0.1)));
   float far = smoothstep(uGrassRange * 0.6, uGrassRange, dist);
   float pressK = pressAt(xz).z;
-  // under the blades the hollow, and the dark loam between their roots, so the grass sits in the ground; past them
-  // the canopy itself. Where the grass was trodden it lies flat and shows its side to the sky
+  // under the blades the hollow, and the dark loam between their roots, so the grass sits in the ground: the sward's
+  // floor as dark as a blade's root (the blades' root occlusion, about 0.22); past them the canopy itself. Where the
+  // grass was trodden it lies flat and shows its side to the sky
   vec3 loam = earthCol(mot, sM.g, hex(46., 38., 29.), hex(70., 56., 40.), hex(88., 66., 42.));
-  vec3 col = grass * mix(vec3(0.42, 0.56, 0.6), vec3(1.0), max(far, pressK * 0.8));
+  vec3 col = grass * mix(vec3(0.2, 0.28, 0.24), vec3(1.0), max(far, pressK * 0.8));
+  sward = (1.0 - max(far, pressK * 0.8));
   col = mix(col, loam, 0.2 * (1.0 - far) * (1.0 - pressK) * smoothstep(0.2, 0.8, sF.r + (sM.g - 0.5) * 0.4));
   // flowers in drifts: flat patches
   float fl = HQ(0.56, m2.g * 0.62 + hN(xz, 0.05).g * 0.5) * step(0.08, m2.g);
@@ -557,6 +559,8 @@ vec3 handGround(vec2 xz, float y, vec3 N, float dist, float rnd, out float wrap,
   wrap = mix(wrap, 0.35, snowW);
   // the creases are darker: a rut, a crack, the grit between stones
   ao = (1.0 - q2.b * 0.75) * (1.0 - rut * 0.12 * dirtW * nearD);
+  // (the sward's floor is only where the blades stand: not on the road, the gravel, the scree, the rock or the snow)
+  sward *= (1.0 - dirtW) * (1.0 - gravW) * (1.0 - screeW * 0.9) * (1.0 - rockW) * (1.0 - snowW);
   return col;
 }
 `;
@@ -588,8 +592,8 @@ void main() {
   hDab = hDabAt(vWorld.xz, H_COMB, hDabW);
   hJit = vJit * 0.4 + (hDab.g - 0.5) * 0.9;
   float rnd = hDab.r;
-  float wrap; float ao; float grassK; vec3 Nd; float wet;
-  vec3 col = handGround(c.xz, c.y, N, hDist, rnd, wrap, ao, grassK, Nd, wet);
+  float wrap; float ao; float grassK; vec3 Nd; float wet; float sward;
+  vec3 col = handGround(c.xz, c.y, N, hDist, rnd, wrap, ao, grassK, Nd, wet, sward);
   // a gust is a band of the lit value crossing the swath; the far ground runs the same band
   float far = smoothstep(uGrassRange * 0.6, uGrassRange, hDist);
   col *= 1.0 + HQ(0.5 + hJit * 0.3, windGust(vWorld.xz)) * 0.3 * far * grassK;
@@ -604,6 +608,8 @@ void main() {
   // high tier the ground does not read it at all, uFarShade 0: there the grass alone carries the far shade)
   if (shFar * uFarShade > 0.0) shSun -= shFar * textureLod(uTreeShadeTex, worldUv(c.xz), max(log2(hW * uWorld.y * 1024.0) + 0.5, 0.0)).r;
   s.shadow = clamp(shSun, 0.0, 1.0) * cloudShadow(vWorld);
+  // the blades shade the floor between them: half the sun's key under cover, inside the grass's range
+  s.shadow *= 1.0 - 0.5 * sward;
   s.ao = ao;
   s.wrap = wrap;
   // dry earth and rock 0.9, wet mud and stone 0.3 (the rain's own wet is the light's)
