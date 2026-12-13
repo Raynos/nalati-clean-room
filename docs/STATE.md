@@ -1,8 +1,7 @@
 # Nalati V2: state
 
 Stage 0 shipped; stage 1 shipping; stage 2, the corner, begun. Read `docs/V2-BUILD.md` section 2 first.
-Each done order's command and last line is in its merge commit; the
-short form is here.
+Each done order's command and last line is in its merge commit.
 
 ## Orders done
 
