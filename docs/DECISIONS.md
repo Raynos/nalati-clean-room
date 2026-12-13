@@ -5167,12 +5167,15 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
     the far figure is boxes at 12 m, and discs under 0.6 m
     grass do not show without the turf opened.
   - Nothing is built until the first hoard goes back. While
-    it plays, on the phone's tier: 10 draws and 53k triangles
-    more, for six seconds.
-  - Found: that phone camera (on the mound at (84, 62), the
-    rider and his horse shown) draws 273 draws and 1,812k
-    triangles before the change. None of the gate's cameras
-    stands there with the rider shown.
+    it plays, on the phone's tier: 10 draws and 35k triangles
+    more, for six seconds (143 to 153 draws, 1,116k to 1,151k
+    triangles, the rider and his horse shown, from behind him
+    at the mound at (84, 62)).
+  - Corrected: this entry first said that camera drew 273
+    draws and 1,812k triangles on the phone. That was the
+    desktop's tier at the phone's frame size: the camera tool
+    loaded the desktop's query for phone frames until it was
+    fixed the same day. On the phone's tier it is in budget.
   - Staged by stage.forty in the camera tool. Checks: forty 3
     pass, tsc clean. Gate owed.
   - Board: docs/look/zone/forty-gold/board.jpg.
