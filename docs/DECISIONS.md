@@ -4707,3 +4707,20 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
   - While ch9_feast is active the Running Ground herd's home and
     range are (205, -100): simulated on the zone, its nearest horse
     stays 42 m off the rope (40 asked).
+- 2026-12-13 · graphics lane · Chapter 13, pass 1 (8.1; 0fa0b5d).
+  - Karabas: the raider's body in its red cloth, on a black horse.
+    He was the brown raider on a bay. He has no body of his own
+    yet: he differs from his riders only by his horse.
+  - The gold: two woven saddle-bags behind the saddle, a gold
+    plaque under each flap, on Sarybai's horse and on Karabas's,
+    shown through the carry only.
+  - The lights on the ridge: fourteen pale points along
+    GHOST_PATHS[0], a rider's hand above the ground, each a set
+    size on the screen (5 px). Lit and wavering through the door
+    beat, out one after another through the ridge beat's 6 s.
+    One draw.
+  - Board: docs/look/zone/gold1/board.jpg. From the door at 21:00
+    about six of the fourteen show past the ground between.
+  - Not done: Sarybai kneeling and the plaques laid at the door;
+    Karabas's walk and blows at the door; the companions on foot
+    have no walk; built in code, not in Blender.
