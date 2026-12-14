@@ -70,6 +70,9 @@ export interface MenuDeps {
   photo?: { enter(): void; exit(): void; hour(h?: number): number; snap(): Promise<Blob | null> };
   /** Saule's song as it stands (order 5.10, play/song.ts): the journal's Song page. */
   song?(): Verse[];
+  /** The staged beats heard so far (order 4.1a, play/staging.ts), and one heard again from the journal. */
+  heard?(): Array<{ key: string; title: string; chapter: number }>;
+  replay?(key: string): void;
   /** Sleep in your yurt until the sky reaches a phase (order 5.8; the game's rest, faded). */
   rest?(phase: TimePhase): void;
   /** Where the struck yurt would be pitched now, or why not (order 5.8). */
@@ -117,6 +120,8 @@ const CSS = `
 .tk-rule { height: 1px; background: linear-gradient(90deg, var(--gold), rgba(233, 200, 118, 0)); margin-bottom: 9px; opacity: 0.7; }
 .tk-line { font: 500 16px/1.45 inherit; min-height: 70px; text-shadow: 0 1px 2px rgba(0,0,0,0.8); }
 .tk-line.me { color: #cfe2ff; font-style: italic; }
+.tk-skip { position: absolute; top: calc(var(--st) + 14px); right: calc(var(--sr) + 14px); z-index: 1; padding: 9px 15px; border-radius: 18px; background: rgba(20, 18, 28, 0.62); border: 1px solid var(--line); font: 600 12px/1 inherit; letter-spacing: 0.14em; text-transform: uppercase; color: #e9dcc0; }
+.tk-skip:active { background: rgba(233, 200, 118, 0.22); }
 .tk-next { position: absolute; right: 2px; bottom: -4px; font-size: 18px; color: var(--gold); animation: tk-nudge 0.9s ease-in-out infinite; }
 @keyframes tk-nudge { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(4px); } }
 .tk-opts { display: flex; flex-direction: column; gap: 7px; margin-top: 10px; }
@@ -347,7 +352,7 @@ export class Menus {
     }
     const root = document.createElement('div');
     root.className = 'mn';
-    root.innerHTML = `<div class="tk"><div class="tk-box"><div class="tk-who"><b></b><i></i></div><div class="tk-rule"></div><div class="tk-line"></div><div class="tk-next">${icon('jump')}</div><div class="tk-opts"></div></div></div><div class="job"></div><div class="pn"></div>`;
+    root.innerHTML = `<div class="tk"><button class="tk-skip" data-skip="1">Skip</button><div class="tk-box"><div class="tk-who"><b></b><i></i></div><div class="tk-rule"></div><div class="tk-line"></div><div class="tk-next">${icon('jump')}</div><div class="tk-opts"></div></div></div><div class="job"></div><div class="pn"></div>`;
     parent.appendChild(root);
     this.root = root;
     this.tk = root.querySelector('.tk') as HTMLDivElement;
@@ -377,7 +382,12 @@ export class Menus {
       e.preventDefault();
       e.stopPropagation();
       const t = (e.target as HTMLElement).closest('button') as HTMLButtonElement | null;
-      if (t?.dataset.o) {
+      if (t?.dataset.skip) {
+        // the staging kit's skip (order 4.1a): to the answers, or the talk's end
+        this.d.sound('page');
+        this.typed = this.tkLine.length;
+        this.d.director.skip();
+      } else if (t?.dataset.o) {
         this.d.sound('tick');
         this.d.director.choose(t.dataset.o);
       } else this.next();
@@ -798,7 +808,10 @@ export class Menus {
       } else {
         const act = L.active().slice().sort((a, b) => (L.data.quests[a.id].kind === 'main' ? -1 : 0) - (L.data.quests[b.id].kind === 'main' ? -1 : 0));
         const rows = act.map((p) => this.quest(L.data.quests[p.id], 'log')).join('');
-        html = `${this.head('Journal')}${tabs}<div class="pn-body">${rows || '<div class="pn-empty">No tasks. The steppe is wide: ride and listen.</div>'}</div>`;
+        // what was said on the way, to hear again (order 4.1a), the latest first
+        const heard = (this.d.heard?.() ?? []).slice().reverse();
+        const said = heard.length ? `<div class="ls-n">Heard on the way</div>${heard.map((b) => `<div class="ls" data-a="replay" data-v="${esc(b.key)}"><div class="ls-h">${icon('talk')}<b>${esc(b.title)}</b><i style="font-size:12px;opacity:0.6">Chapter ${b.chapter}</i></div></div>`).join('')}` : '';
+        html = `${this.head('Journal')}${tabs}<div class="pn-body">${rows || '<div class="pn-empty">No tasks. The steppe is wide: ride and listen.</div>'}${said}</div>`;
       }
     } else if (this.open === 'sheet') {
       const tabs = `<div class="pn-tabs"><button class="${this.tab === 'rider' ? 'on' : ''}" data-a="tab" data-v="rider">Rider</button><button class="${this.tab === 'horse' ? 'on' : ''}" data-a="tab" data-v="horse">Horse</button></div>`;
@@ -1040,6 +1053,11 @@ export class Menus {
         this.sel = this.sel === v ? '' : v;
         D.sound('page');
         break;
+      case 'replay':
+        // a beat heard again (order 4.1a): the journal shuts and the talk is played over the world
+        this.close();
+        D.replay?.(v);
+        return;
       case 'tab':
         this.tab = v;
         this.sel = '';

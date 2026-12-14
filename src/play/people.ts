@@ -93,6 +93,8 @@ export class People {
   private director: Director;
   private markT = 0;
   private tagPool: TagInfo[] = [];
+  /** who a talk's line is set round by the staging kit (play/staging.ts `facing`): they turn to face him */
+  facing: string | null = null;
   /** people out with you in a chapter, drawn by it in their place (chapter 11's Saule): not seen or spoken to here */
   readonly away = new Set<string>();
   /**
@@ -304,7 +306,8 @@ export class People {
       this.markT = 0.7;
       this.refreshMarks();
     }
-    const talking = this.director.dialogue?.npc ?? null;
+    // the one the staging kit sets the line round turns to him (order 4.1a), else the one the talk is with
+    const talking = this.director.dialogue ? this.facing ?? this.director.dialogue.npc : null;
     for (const t of this.tags) this.tagPool.push(t);
     this.tags.length = 0;
     let held = 0;

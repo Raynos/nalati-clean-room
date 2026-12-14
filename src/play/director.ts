@@ -102,6 +102,8 @@ export class Director {
   private readonly noOptions: DialogueOption[] = [];
   private session: Session | null = null;
   private readonly queue: Session[] = [];
+  /** talks kept waiting by a fight (breakOff), shown once it is over */
+  private held = false;
   private readonly viewed = new Set<string>();
 
   private readonly player: DirectorPlayer = { x: 0, y: 0, z: 0, yaw: 0, mounted: false, room: null, alive: true };
@@ -122,7 +124,14 @@ export class Director {
     this.refreshPickups();
 
     const refresh = (): void => this.refreshPickups();
-    this.offs.push(bus.on('dialogue', (e) => this.enqueue({ npc: null, lines: e.lines, index: 0, options: this.noOptions, vendor: false, then: e.then })));
+    this.offs.push(bus.on('dialogue', (e) => {
+      // said on the move (order 4.1a): riding at speed or in a fight, no card stops him
+      if (e.lines.length && this.host.aside?.(e.lines)) {
+        e.then?.();
+        return;
+      }
+      this.enqueue({ npc: null, lines: e.lines, index: 0, options: this.noOptions, vendor: false, then: e.then });
+    }));
     this.offs.push(bus.on('quest:step', () => {
       this.reannounce = true;
       refresh();
@@ -286,6 +295,15 @@ export class Director {
       return;
     }
 
+    // a talk kept waiting by a fight (breakOff) comes once the fight is over
+    if (this.held && !this.session && !this.shop && !this.board && !this.host.threat?.()) {
+      this.held = false;
+      const next = this.queue.shift();
+      if (next) {
+        this.session = next;
+        this.show();
+      }
+    }
     this.watchKhan(dt);
     this.discover();
     if (this.underground) {
@@ -433,6 +451,8 @@ export class Director {
       const d = Math.sqrt(dx * dx + dz * dz);
       if (d > it.radius || Math.abs(it.y - P.y) > REACH_DY + (P.mounted ? 1 : 0)) continue;
       if (!this.offered(it)) continue;
+      // no talk is begun with a fight on him (order 4.1a)
+      if (it.kind === 'npc' && this.host.threat?.()) continue;
       const cos = d > 0.05 ? (dx * fx + dz * fz) / d : 1;
       const score = d + (1 - cos) * FACING_W;
       if (score < bs) {
@@ -726,6 +746,46 @@ export class Director {
     const next = this.queue.shift();
     if (next && !this.session) this.session = next;
     this.show();
+  }
+
+  /** The talk's skip (order 4.1a): to its answers if it has any but a farewell, else to its end. */
+  skip(): void {
+    const s = this.session;
+    if (!s) return;
+    if (s.options.some((o) => o.kind !== 'bye')) {
+      if (s.index < s.lines.length - 1) {
+        s.index = s.lines.length - 1;
+        this.show();
+      }
+      return;
+    }
+    this.close();
+  }
+
+  /**
+   * A fight has come (order 4.1a): the talk ends now, its ending run. What waited behind it with no answers is said
+   * on the move if the host takes it, else it waits as before.
+   */
+  breakOff(): void {
+    if (!this.session) return;
+    const s = this.session;
+    this.session = null;
+    s.then?.();
+    for (let i = 0; i < this.queue.length; i++) {
+      const q = this.queue[i];
+      if (q.npc || q.options.length || !this.host.aside?.(q.lines)) continue;
+      this.queue.splice(i--, 1);
+      q.then?.();
+    }
+    this.held = this.queue.length > 0;
+    this.dialogue = null;
+    this.prompt = null;
+  }
+
+  /** A beat heard again from the journal (order 4.1a): its lines on the card, as a scripted talk, never on the move. */
+  replay(lines: DialogueLine[]): void {
+    if (!lines.length) return;
+    this.enqueue({ npc: null, lines: lines.slice(), index: 0, options: this.noOptions, vendor: false });
   }
 
   private closeDialogueOnly(): void {

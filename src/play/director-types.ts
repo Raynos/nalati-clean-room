@@ -2,7 +2,7 @@
 // dialogue sessions, shops, doors, pickups, POI discovery, archery butts, the
 // barrow; no three.js, no DOM) and the presentation (game.ts, HUD, views).
 
-import type { TimePhase } from '../game/contract.ts';
+import type { DialogueLine, TimePhase } from '../game/contract.ts';
 import type { Actor } from '../game/ai/types.ts';
 import type { Zone } from '../world/layout.ts';
 import type { Pickup } from './placements.ts';
@@ -138,6 +138,13 @@ export interface DirectorHost {
   onKhanBurst?(khan: Spot): void;
   /** Ground height on the surface (default: the baked Zone). */
   heightAt?(x: number, z: number): number;
+  /**
+   * The staging kit (order 4.1a, play/staging.ts): scripted lines that come while he rides at speed or is in a fight
+   * are said on the move, not on a card. True: they were taken (their ending is run at once).
+   */
+  aside?(lines: DialogueLine[]): boolean;
+  /** An enemy in reach or a blow just taken: no talk is offered (order 4.1a). */
+  threat?(): boolean;
 }
 
 export interface DirectorOpts {
