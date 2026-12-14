@@ -5814,3 +5814,28 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
   A match lost by riding off says "You rode off the field". The line
   is not drawn on the ground: the pennants are the field's edge, and
   the warning is said where they are passed. Game 12e3c47.
+- 2026-12-13 · the staging kit (4.1a) · One kit stages every talk
+  (src/play/staging.ts, stage-shots.ts). Four shots: two people,
+  over his shoulder, over the speaker's, wide. A staged beat names
+  a shot a line (chapters 1 to 4: eleven beats); every other talk
+  is the two-shot. A shot is searched round the pair on the side
+  of the line the beat began on, and taken only when the lens is
+  in no land, prop, body or horse, both faces are in frame above
+  the card, and no solid, horse's neck (Gate 4 B3) or other head
+  is between it and a face; a two-shot or wide keeps 1.3 m off
+  posts. Failing that: the two-shot, the wide, the other side,
+  then the game's own lens. A far voice inside a staged talk
+  holds the shot. On foot he turns to the speaker and the speaker
+  to him. Skip: the card's button, to the answers, else the end.
+  The journal's tales replay the beats heard. No talk is offered
+  with a foe turned on him within 11 m or a blow in the last
+  2.5 s; one under way breaks off. Lines in the saddle above a
+  walk, or in a fight, are said on the move: low on the screen
+  over the highest thumb they would cross, 1.4 s + 0.42 s a word.
+  Proved at 402x874 with the lens watch: 17 beat passes, 72 lines,
+  each skipped and replayed, 0 bad frames; a line read at 8.6 m/s
+  under no thumb; the first minute plays back the same. Not made:
+  the ewe across Marat's knees, the sabre handed up, Marat leading
+  the mare away (placeholders, specs in notes-for-fable.md). Wide
+  shots hold small faces on a phone. Game 68b3007. Board:
+  docs/look/opening/staging/board.jpg.
