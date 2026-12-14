@@ -5181,3 +5181,27 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
   - Board: docs/look/zone/forty-gold/board.jpg.
   - Still wrong: at night the man is dim on a bright horse;
     the horse's bow hardly reads; the stele is a plain box.
+- 2026-12-13 · graphics lane · The horse's check at a waking
+  stone is seen (6.7).
+  - When the horse is stopped by a stone that is awake, his
+    forefeet throw clods and a low dust at the stone's foot
+    and press the grass forward, and grit sifts down the
+    stone's face. From a canter he rears; when the forefeet
+    come down, 0.72 s on, the ground is thrown again.
+  - How hard it is thrown goes by his speed (1.2 to 8.2 m/s).
+    On a road, gravel, rock or a pad there is more dust and
+    less turf in the clods than in a meadow.
+  - It fires once a check: again only after 0.6 s clear of
+    the stone. `Fx.check` and `Fx.sift` in src/gfx/fx.ts,
+    `foreDust` and `stoneWall` in src/play/combat.ts.
+  - Cost: particles in the pool already drawn. No new draw
+    and no new mesh. Not measured on the phone's tier.
+  - Staged by stage.check in the camera tool. A stone is a
+    statue by day: give the camera an hour from 19.
+  - Checks: chapter8 7 pass, encounters 22 pass, tsc clean
+    on src. Gate owed.
+  - Board: docs/look/zone/stones-check/board.jpg.
+  - Still wrong: the clods are lost in a metre of grass, so
+    in a meadow only the dust reads, and at dusk it takes the
+    sky's pink. No sound of its own. The trot's check is
+    faint.
