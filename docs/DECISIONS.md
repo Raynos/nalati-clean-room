@@ -5648,3 +5648,23 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
   waterline. The Veil and its cascade look as before. Tests
   deep-water 10 and cliffs 8 pass. Game 7659162. Board:
   docs/look/zone/stream1.
+- 2026-12-13 · the opening (4.2, 4.3) · Chapters 1 and 2 were
+  V1's (walk to the camp; six wolves) in V2's chain. Now chapter 1
+  is Marat on the south bank lending his old mare, the drive of
+  the twelve over the ford, through his fold and into the corral
+  (nine or more), Sarybai's welcome with the sabre handed up, and
+  a wolf and then a pair from the saddle. Chapter 2 is the ride
+  west, getting down at the grass, one wolf and then three on
+  foot with Whirlwind shown, and Marat taking his mare back. The
+  drive is the corner's job played onward (one job, two gates),
+  not the corner's job followed by the flock job: one drive, one
+  HUD, and a herder that already passes it. The lent mare is the
+  game's one steed (no second horse body). Old saves map by
+  logic.ts STEPS_REMADE: V1's chapter 1 goes back to Marat, V1's
+  chapter 2 goes back to the ride west with the mare lent and the
+  kills toward six dropped, and a save past chapter 2 is
+  untouched. Chapter 1's xp went from 350 to 320 to keep chapter
+  2's arrival at 2.23. The staging kit (4.1a) was never built,
+  so the beats are plain talks; Marat sitting with the ewe and
+  the sabre handed up are placeholders (notes for Fable). Game
+  2c81581, bot bb0da67. Board: docs/look/opening.
