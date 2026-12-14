@@ -5891,3 +5891,31 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
   to the entry above: the wind test was run after it was
   written, 4 passed.) Game 4383ab6. Board:
   docs/look/zone/storm-sky1.
+- 2026-12-13 · the step's mark under the mounds (Gate 4,
+  boss-guardian, last-fifteen) · A barrow group's place was its
+  POI, the door in the field (the Sleeper's, the Golden Mound's
+  crown), so below ground the distance ran to a point on the
+  grass and rose going on into the next room, and the arrow was
+  hidden besides: the eagle guides once she is his, and she
+  cannot go under the earth. The reviewer went into the ossuary
+  (a dead end once its stones are set) and never found the way
+  east to the chasm. Now src/play/barrow-way.ts runs the way over
+  dungeon-plan's floors and doors (and the span's ends and gap)
+  to the step's room: its anchor, or for the hall its east door,
+  since that step is to cross it. The mark is the farthest door
+  on the way in clear sight with 0.35 m either side, so it never
+  leads across a jamb or off the span; the distance is the way's
+  length (it may rise a few tenths at a jamb; the readout is in
+  5 m). The grille counts as shut until the ossuary's stones are
+  set. The arrow is shown below ground whether or not the eagle
+  is his. On the grass a barrow step marks the barrow's door and
+  its distance runs on down to the room. Also the hall's horse
+  burials lie against their walls (z 37.8 and 50.2, from 38.2 and
+  49.8): 0.66 m from a post and 0.4 m from the wall they left a
+  notch narrower than the rider, where he froze at 125.4, 48.7
+  with the hounds circling; a test now holds every gap in a room
+  shut or 0.9 m open. The ossuary corner (139.7, 21.3) was not a
+  trap on HEAD: he walks out of it every way but into the walls,
+  in the controller headless and in the built game with the
+  wights there; the reviewer was looking for the way on. Tests
+  barrow-way 6 pass (new). Game 64b7575.
