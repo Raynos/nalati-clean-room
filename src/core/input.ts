@@ -81,6 +81,8 @@ export function keyName(code: string): string {
 
 /** A flick of the looking thumb (the next enemy): down and up inside `ms`, `px` or more apart. */
 const FLICK = { ms: 250, px: 60 };
+/** px: one mouse event moves the look this far at most (a jump of the cursor is not a look) */
+const MOUSE_JUMP = 120;
 
 /** Arrows and WASD: read every frame in update(), not through KEYS. */
 const MOVE_KEYS = ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'];
@@ -150,6 +152,8 @@ export class Input {
   blocked = false;
   /** Mouse is captured (desktop). */
   locked = false;
+  /** The browser refused the pointer lock: the mouse looks by dragging. */
+  noLock = false;
   readonly settings: InputSettings = { mouse: 0.0023, touch: 0.0062, touchAccel: 0.55, invertY: false, aimToggle: false, pad: 1, leftHanded: false };
   /** The keys as they are now (order 4.7a): a code to what it presses, the tap-and-holds, and the four ways' keys. */
   private keyMap: Record<string, Btn | Btn[]> = { ...KEYS };
@@ -249,6 +253,11 @@ export class Input {
     document.addEventListener('visibilitychange', () => this.clear());
     document.addEventListener('pointerlockchange', () => {
       this.locked = document.pointerLockElement === el;
+      if (this.locked) this.noLock = false;
+    });
+    // a browser that will not lock the pointer: the mouse looks by dragging instead (pmove)
+    document.addEventListener('pointerlockerror', () => {
+      this.noLock = true;
     });
     el.addEventListener('pointerdown', (e) => this.pdown(e));
     el.addEventListener('pointermove', (e) => this.pmove(e));
@@ -341,7 +350,7 @@ export class Input {
     if (e.pointerType === 'mouse') {
       this.touch = false;
       if (this.blocked) return;
-      if (!this.locked) {
+      if (!this.locked && !this.noLock) {
         this.el.requestPointerLock?.();
         return;
       }
@@ -385,9 +394,15 @@ export class Input {
 
   private pmove(e: PointerEvent): void {
     if (e.pointerType === 'mouse') {
-      if (this.locked && !this.blocked) {
-        this.lookX += e.movementX * this.settings.mouse * this.lookScale;
-        this.lookY -= e.movementY * this.settings.mouse * this.lookScale * (this.settings.invertY ? -1 : 1);
+      // relative motion under pointer lock, so the mouse never runs off the window's edge; where the browser refuses
+      // the lock, the same relative motion while a button is held (a drag). One event's jump is capped: a cursor
+      // carried across the window to a button (or the browser's own spike as the lock is taken) is not a look that
+      // throws the lens at the sky (Gate 4, ctl-3: after each lock the picture tipped up until it was mostly sky)
+      if ((this.locked || (this.noLock && e.buttons)) && !this.blocked) {
+        const mx = Math.max(-MOUSE_JUMP, Math.min(MOUSE_JUMP, e.movementX));
+        const my = Math.max(-MOUSE_JUMP, Math.min(MOUSE_JUMP, e.movementY));
+        this.lookX += mx * this.settings.mouse * this.lookScale;
+        this.lookY -= my * this.settings.mouse * this.lookScale * (this.settings.invertY ? -1 : 1);
       }
       return;
     }

@@ -35,6 +35,8 @@ import { BUTTS, LANE_MARKS } from './placements.ts';
 /** Butts and lane marks keep the fight's men and horses off them (clip QA B): ground within this of one is shut. */
 const MARK_CLEAR = 1.3;
 const MARKS = [...BUTTS, ...LANE_MARKS];
+/** s the foe the camera keeps in the picture on foot is held before a nearer one takes its place (markFoe) */
+const FOE_KEEP = 2.5;
 import type { ActorHit, EncounterHost, LiveTelegraph, PlayerHit, Projectile } from './encounter-types.ts';
 
 const _a = new THREE.Vector3();
@@ -98,6 +100,9 @@ export class Combat implements EncounterHost {
   carded = false;
   /** A minigame owns the rider (set by the game each frame): enemies do not engage. */
   away = false;
+  /** The foe the camera keeps on foot, and how long it has been the one (markFoe). */
+  private foeKept: Actor | null = null;
+  private foeT = 0;
 
   private engine: Engine;
   private world: World;
@@ -210,7 +215,7 @@ export class Combat implements EncounterHost {
     const free = p.mounted && p.alive && !!st && Math.abs(st.speed) >= REINS.speed && p.hand === 'ranged' && Math.abs(this.input.moveX) < 0.05 && this.input.moveY < 0.15;
     if (this.reins.update(dt, free, st ? st.yaw : 0)) this.bus.emit('reins:held', {});
     this.views.update(dt);
-    this.markFoe();
+    this.markFoe(dt);
     this.fairFirst(dt);
   }
 
@@ -245,22 +250,36 @@ export class Combat implements EncounterHost {
    * What he is fighting, for the camera on foot (order 3.3): the nearest enemy that has turned on him, within 16 m
    * and in his room, the one whose turn it is first. None in the saddle.
    */
-  private markFoe(): void {
+  private markFoe(dt: number): void {
     const p = this.player;
     const tg = p.camera();
     const foe = (tg.foe ??= { x: 0, y: 0, z: 0, r: 0 });
     foe.r = 0;
-    if (p.mounted || !p.alive) return;
+    if (p.mounted || !p.alive) {
+      this.foeKept = null;
+      return;
+    }
     let best: Actor | null = null;
     let bd = 16;
+    let kept = Infinity;
     for (const a of this.enc.actors) {
       if (!a.alive || a.hidden || !a.aggro || a.room !== p.room) continue;
       // the one winding up or striking counts as nearer than he is
       const d = Math.hypot(a.x - p.pos.x, a.z - p.pos.z) * (a.attack !== '' && a.pose !== 'recover' ? 0.6 : 1);
+      if (a === this.foeKept) kept = d;
       if (d < bd) {
         bd = d;
         best = a;
       }
+    }
+    // the one he fights is kept a while: a pack circling him hands the nearest round every second, and the camera
+    // swung to each in turn (Gate 4, ctl-2); another takes its place once it is gone, far, or held FOE_KEEP s and
+    // the other is plainly nearer
+    this.foeT += dt;
+    if (this.foeKept && kept < 16 && best !== this.foeKept && (this.foeT < FOE_KEEP || bd > kept * 0.6)) best = this.foeKept;
+    if (best !== this.foeKept) {
+      this.foeKept = best;
+      this.foeT = 0;
     }
     if (!best) return;
     foe.x = best.x;
