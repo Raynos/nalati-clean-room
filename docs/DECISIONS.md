@@ -6333,3 +6333,13 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
   seen face on is still one plane with one shade; the real fix is the
   flora kit's near tier (smaller, more cards at the crown's underside and
   rim, plan B7 step 3). A bough's cut end shows as a black spike.
+- 2026-12-14 · 8.10 Gate 4 · B9 night, pass 2 (graphics lane, 17bae0c): the
+  trees had no moonlit side (moonRim is on bodies only). The leaf material
+  (src/world/trees.ts, every level, the far stands too) adds a cold light
+  on the crown's moon side (the key is the moon by night, so uSunDir):
+  0.5 of (albedo 0.8 + 0.012) in the moon's blue, a 0.2 rim on that side,
+  by uWeather.z (the stars), half in cast shade, times the crown's
+  occlusion. Seen at 23:00 (gfx/cams-night.json), at 20:30 and on the
+  phone tier. Board docs/look/zone/night-trees1/board.jpg. Not tried: a
+  storm at night. The bark has no moon side yet (dark trunks between lit
+  crowns read well, so left).
