@@ -5483,3 +5483,23 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
     walls as stacked cubes. The evening change is small at half
     size; the far vista shows it most.
   - Board: docs/look/zone/far-ground2/board.jpg.
+- 2026-12-13 · gate · The tests that stood a fight at (2000, 2000)
+  to keep the valley's groups away (chapter 10's Host, chapter 11's
+  outriders, the joust) stand it at (0, 100), inside the fight's
+  zone, where no group of the night or day is near. Since 0740eb3 a
+  rider's marks are held inside FIGHT_EDGE (238 m), so out at 2000 m
+  every rider turned for the middle and never met the rider. The
+  game is right (the zone ends at 246 m); the tests' ground was
+  stale. Their figures are 998b5ed's to the digit.
+- 2026-12-13 · A4 · The tracker's waymark counts a bank near the
+  horse's limit (over 0.85 m in a metre) 8 dearer a metre and a cell
+  off its foot 2 dearer, as the bot's nav has since 998b5ed. At the
+  Coiling Dragon's bend at (88, -108) it pointed back up the climb
+  (171 degrees off the way down the road); it now points down it.
+- 2026-12-13 · A3 · Since 998b5ed the way home in chapter 4 comes
+  down the Shepherds Ramp and along the Kings Road. Shora waits at
+  (190, 44), radius 8, on the flat below the old mound, 47 m off
+  that way (a rare sees 39 m); at (202, 18) he was 24 m off. The
+  Field's four stones stand within 15 m of their waking stone, not
+  18: the way passed 14 m off a level-10 stone. The door fixture
+  rare-shora stands and spawns him at his place.
