@@ -45,6 +45,8 @@ import { itemIcon } from '../ui/item-icons.ts';
 
 /** the weapon wheel's lit one moves on this often while the hold lasts, s */
 const WHEEL_STEP_S = 0.7;
+/** the look (rad) that aims the weapon wheel all the way to a slice: about 40 px of a mouse at the usual speed */
+const WHEEL_AIM = 0.1;
 import type { GestureKind } from '../game/data/riders.ts';
 import { Cast, type BeastMember } from './cast.ts';
 import type { StagedJob } from './corner-job.ts';
@@ -1900,6 +1902,12 @@ export class Game {
   private wheelLit = 0;
   private wheelT = -1;
   private wheelTapped = -1;
+  /**
+   * The look moved while the wheel is open (the mouse under its lock, the pad's right stick), kept as a stick inside
+   * WHEEL_AIM of its middle: past half of it the slice that way is lit, and the ring stops going round (Gate 4, Codex
+   * B12: in the barrow, the bow up and the mouse locked, moving the pointer over the icons lit nothing). x right, y down.
+   */
+  private readonly wheelAim = { x: 0, y: 0, on: false };
 
   /** every weapon the rider carries, blades first, the one in hand marked */
   private weapons(): typeof this.wheelList {
@@ -1935,14 +1943,36 @@ export class Game {
       this.wheelLit = (cur + 1) % this.wheelList.length;
       this.wheelT = 0;
       this.wheelTapped = -1;
+      Object.assign(this.wheelAim, { x: 0, y: 0, on: false });
       this.hud.onWheel = (i) => (this.wheelTapped = i);
+      this.hud.onWheelAim = (i) => {
+        this.wheelLit = i;
+        this.wheelAim.on = true;
+      };
       this.hud.wheel(this.wheelList, this.wheelLit);
       return;
     }
     input.pressed.delete('swap');
     this.wheelT += rawDt;
+    // the look aims the wheel and does not turn the picture while it is open
+    const aim = this.wheelAim;
+    aim.x += input.lookX;
+    aim.y -= input.lookY * (input.settings.invertY ? -1 : 1);
+    input.lookX = input.lookY = 0;
+    const al = Math.hypot(aim.x, aim.y);
+    if (al > WHEEL_AIM) {
+      aim.x *= WHEEL_AIM / al;
+      aim.y *= WHEEL_AIM / al;
+    }
+    if (al > WHEEL_AIM * 0.5) {
+      // slice i stands at (i / n) of a turn from the top, clockwise (quiet.ts wheel)
+      const n = this.wheelList.length;
+      const turn = (Math.atan2(aim.y, aim.x) + Math.PI / 2) / (Math.PI * 2);
+      this.wheelLit = ((Math.round(turn * n) % n) + n) % n;
+      aim.on = true;
+    }
     // the lit one goes round while it is held, a turn of the ring in under a breath at five weapons
-    if (this.wheelTapped < 0 && this.wheelT > WHEEL_STEP_S) {
+    if (this.wheelTapped < 0 && !aim.on && this.wheelT > WHEEL_STEP_S) {
       this.wheelT = 0;
       this.wheelLit = (this.wheelLit + 1) % this.wheelList.length;
     }

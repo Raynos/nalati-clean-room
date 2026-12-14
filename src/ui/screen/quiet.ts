@@ -556,6 +556,8 @@ export class QuietHud implements HudApi {
 
   /** a slice of the weapon wheel tapped: its place in the list */
   onWheel: ((i: number) => void) | null = null;
+  /** the pointer come over a slice: its place in the list (lit, taken when the hold ends) */
+  onWheelAim: ((i: number) => void) | null = null;
   private wheelKey = '';
   /**
    * The weapon wheel (order 4.7): every weapon the rider carries round a ring at the middle of the screen, the
@@ -582,6 +584,10 @@ export class QuietHud implements HudApi {
         e.preventDefault();
         e.stopPropagation();
         this.onWheel?.(Number(b.dataset.i));
+      }));
+      // a mouse's pointer over a slice lights it (Gate 4, Codex B12: the pointer crossed the icons and nothing lit)
+      el.querySelectorAll<HTMLElement>('.wh-s').forEach((b) => b.addEventListener('pointerenter', (e) => {
+        if (e.pointerType === 'mouse') this.onWheelAim?.(Number(b.dataset.i));
       }));
     }
     el.classList.add('on');

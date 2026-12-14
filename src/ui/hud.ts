@@ -88,6 +88,8 @@ export interface HudApi {
   wheel(list: Array<{ id: string; icon: string; name: string; cur: boolean }> | null, lit: number): void;
   /** a slice of the wheel tapped */
   onWheel: ((i: number) => void) | null;
+  /** the pointer come over a slice of the wheel: it is lit, to be taken when the hold ends */
+  onWheelAim?: ((i: number) => void) | null;
   /** A line of chat (order 4.7): who said it and what. A desktop keeps the last few by its minimap. */
   say(who: string, text: string): void;
   update(dt: number, s: HudState): void;
