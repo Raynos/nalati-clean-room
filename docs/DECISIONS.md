@@ -5631,3 +5631,20 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
   more; about 2,500 triangles in the one cloth mesh.
   phone-draws not rerun (no draw added). Game 1e6b3b9. Board:
   docs/look/zone/banners1.
+- 2026-12-13 · the stream as water (Gate 4, B8) · The "flat
+  white sheets on the ground by the path" are the Snow Lotus
+  stream where it meets the camp road at (-32, 88), on both
+  tiers. Three causes in water.ts. The river's riffle rule
+  (bed rising 0.012 to 0.09 over 2.2 m) fired everywhere on the
+  stream, since the height map's grain alone is that much: for
+  the stream it is 0.07 to 0.3, the shallow term 0.22 not 0.6,
+  the edge's foam 0.4 of the river's, and short of a true drop
+  foam is capped at lace (want 0.42). A drop counted where the
+  bed fell away under a level surface (below the road): it now
+  needs water under 0.3 to 0.55 m deep. The ribbon was 1.5 m
+  half wide at bed + 0.5 m, but the banks reach that height
+  2 m out, so its edge hung in the air: it is 2.4 m on level
+  reaches (1.5 down drops) and its alpha fades at the
+  waterline. The Veil and its cascade look as before. Tests
+  deep-water 10 and cliffs 8 pass. Game 7659162. Board:
+  docs/look/zone/stream1.
