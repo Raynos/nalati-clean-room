@@ -5863,3 +5863,17 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
   Not seen in the door itself, only held by the camera tool's
   new `stage.front`. Tests skylife 19 pass (one new). Game
   4b04a73. Board: docs/look/zone/storm-front1.
+- 2026-12-13 · the storm's shade on the land (Gate 4, B10) · The
+  lead's note on the first pass: the sky went slate and the
+  camps stayed in full sun. A global uniform `uFrontShade` (the
+  front's x, z, the reach of its shade, how far built) is read
+  by `cloudShadow` in GLSL_COMMON, which every lit surface
+  already calls: the sun's light is cut by up to 0.8 within
+  0.45 of the reach, thinning to nothing at 1.1 of it; the
+  reach is 180 m at k 0 and 480 m at k 1. The sky also drops
+  the whole valley's key by 0.4 times k to the power 1.5 and
+  the sky's and ground's ambient by 0.12 and 0.15 times k (the
+  high cloud that runs ahead of a storm). Fires and lamps keep
+  their light, so they show in the shade. Tests: wind 's shader
+  text test not rerun (it reads GLSL_COMMON's wind only);
+  tsc clean. Game 91189bf. Board: docs/look/zone/storm-front2.
