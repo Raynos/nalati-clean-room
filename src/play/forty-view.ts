@@ -357,10 +357,12 @@ export class FortyView {
     const y = w.ground(g.x, g.z);
     const fx = Math.sin(g.yaw), fz = Math.cos(g.yaw);
     const pitch = Math.atan2(w.ground(g.x + fx, g.z + fz) - w.ground(g.x - fx, g.z - fz), 2) * 0.6;
-    this.stride.step({ dt, x: g.x, y, z: g.z, yaw: g.yaw, speed: g.speed, dist: g.speed * dt, turn: 0, scale: 1.04 });
+    // (the gait model steps his horse and hands the body its pose, as every drawn horse's: tests/gait-clock.test.ts)
+    const gait = this.stride;
+    gait.step({ dt, x: g.x, y, z: g.z, yaw: g.yaw, speed: g.speed, dist: g.speed * dt, turn: 0, scale: 1.04 });
     const an = this.anim;
-    an.phase = this.stride.ridePhase;
-    an.gait = this.stride.number;
+    an.phase = gait.ridePhase;
+    an.gait = gait.number;
     an.turn = going ? 0.5 * (1 - smooth(T.turn, T.turn + 1.7, t)) : 0;
     // head up and watching; then the bow; then carried as he goes
     const bow = smooth(T.bow[0], T.bow[0] + 0.45, t) * (1 - smooth(T.bow[1] - 0.35, T.bow[1], t));
@@ -368,7 +370,7 @@ export class FortyView {
     an.rear = 0;
     const seen = smooth(T.seen[0], T.seen[1], t), thin = 1 - smooth(T.thin[0], T.thin[1], t);
     this.pale.place(0, g.x, y, g.z, g.yaw, 1.04, pitch);
-    this.pale.setStride(0, this.stride, an, g.speed);
+    this.pale.setStride(0, gait, an, g.speed);
     this.pale.setShare(0, Math.min(seen, thin ** 1.4));
     this.pale.count = seen > 0.01 && thin > 0.01 ? 1 : 0;
     this.pale.commit();
