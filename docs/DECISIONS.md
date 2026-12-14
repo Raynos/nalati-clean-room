@@ -6002,3 +6002,38 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
   still a name; past 6 m the grass in front hides the hollow.
   Tests: fair 3 pass; tsc clean. Game 07c08d5. Board:
   docs/look/zone/wolves-grass1.
+- 2026-12-13 · the HUD clear of the rider and the ride (Gate 4,
+  B20, B21, B23) · Causes. (1) quiet.ts stack() never placed the
+  rider's plate (.q-me), so on a phone the step's lines and chat
+  landed on his name. (2) The race box sat at st+138 on a dark
+  plate. (3) xp and tenge floated over the horse in the saddle.
+  (4) The title used a nowrap ellipsis. (5) Map names were drawn
+  centred, with no edge clamp and no collisions. (6) Bag cells
+  were icons only. (7) A phone layout played on keys showed no
+  keys. (8) fair.ts heard blows within 24 m; the Storm Walker
+  strikes from 40 m. Now the plate is first under the step, and
+  upright the stack keeps to the top third, dropping the feed,
+  then the chat. The race readout takes the step's place (top
+  left on desktop and landscape), its middle third measured
+  empty. The title wraps to two lines. Steps name their key
+  (stepVerb in logic.ts), and phone buttons show keys when
+  played by keyboard or pad. On desktop the prompt sits above
+  the plate. Map names are placed by map-labels.ts, and a name
+  that can only overlap is left out (4 of 33 on a phone). Bag
+  items are named. Bosses are heard to 90 m (edge mark seen).
+  Chat lines are held through a fight or bout, and a fight
+  clears the shown line. Tests: map-labels, step-keys, fair;
+  pnpm test and tsc clean. Game e5eeca1. Board:
+  docs/look/gates/8.10-gate4/fixes-hud. Gate owed.
+- 2026-12-13 · the riders' chat true and once (Gate 4, B17) ·
+  Causes. (1) No-repeat was keyed by text, but the herd line
+  names the place, so each rider re-said it. (2) The storm line
+  took any cell in range; quest and move cells stand still.
+  (3) FindSense had no cool-down. Now each line has a fact key,
+  spent five minutes for every speaker, and a call is said once
+  each time it goes up. The storm line needs a cell closing on
+  the speaker at 0.5 m/s or more. The horse turns his head once
+  in 240 s at most. Not changed: game.ts does not pass Chat its
+  busy flag (the HUD holds lines instead), and a wolves call can
+  go up during mq_khan (Happenings, not chat). Tests: chat,
+  finds. Game e2ee803.
