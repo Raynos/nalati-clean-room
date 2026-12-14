@@ -5680,3 +5680,13 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
   so the beats are plain talks; Marat sitting with the ewe and
   the sabre handed up are placeholders (notes for Fable). Game
   2c81581, bot bb0da67. Board: docs/look/opening.
+- 2026-12-13 · the hit's flash (Gate 4, B8, B9) · The "whole
+  screen washed orange at a hit" is engine.fx.flash, added to
+  every pixel in the last pass (src/core/engine.ts): red
+  (0.55, 0.06, 0.04) for a blow taken, gold (0.5, 0.4, 0.15)
+  for a level. A flash whose brightest channel is under 0.7 is
+  now 0.6 of itself at the frame's edges and 0.12 in the
+  middle; from 0.7 to 1.2 it eases back to the whole frame, so
+  lightning (1.6 to 2.0) is as before. The callers are
+  untouched. Seen held in the engine at all three strengths.
+  Game 90fb48c. Board: docs/look/zone/hit-flash1.
