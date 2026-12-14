@@ -830,8 +830,8 @@ export class Menus {
       const range = (label: string, key: keyof Prefs, lo: number, hi: number, step: number): string =>
         `<div class="set"><label>${label}</label><input type="range" min="${lo}" max="${hi}" step="${step}" value="${Number(p[key]).toFixed(2)}" data-s="${key}" data-a="noop"></div>`;
       const tg = (label: string, act: string, on: boolean): string => `<div class="set"><label>${label}</label><button class="tg${on ? ' on' : ''}" data-a="${act}"></button></div>`;
-      const seg = (label: string, act: string, now: string, opts: ReadonlyArray<readonly [string, string]>): string =>
-        `<div class="set"><label>${label}</label><div class="seg">${opts.map(([v, n]) => `<button class="${now === v ? 'on' : ''}" data-a="${act}" data-v="${v}">${n}</button>`).join('')}</div></div>`;
+      const seg = (label: string, act: string, now: string, opts: ReadonlyArray<readonly [string, string]>, wide = false): string =>
+        `<div class="set${wide ? ' wide' : ''}"><label>${label}</label><div class="seg">${opts.map(([v, n]) => `<button class="${now === v ? 'on' : ''}" data-a="${act}" data-v="${v}">${n}</button>`).join('')}</div></div>`;
       const tabs = `<div class="pn-tabs">${([['play', 'Settings'], ['hands', 'Hands and screen'], ['keys', 'Keys']] as const).map(([v, n]) => `<button class="${this.ptab === v ? 'on' : ''}" data-a="ptab" data-v="${v}">${n}</button>`).join('')}</div>`;
       let body = '';
       if (this.ptab === 'hands') {
@@ -842,8 +842,12 @@ export class Menus {
           + (thumbs ? TOUCH_GUIDE : '');
       } else if (this.ptab === 'keys') {
         const I = this.d.input;
-        body = BINDABLE.map((b) => `<div class="set kb"><label>${b.word}</label><button class="key${this.listening === b.id ? ' on' : ''}" data-a="bind" data-v="${b.id}"${b.key === 'Escape' ? ' disabled' : ''}>${this.listening === b.id ? 'Press a key' : esc(I.binds[b.id] ? keyName(I.binds[b.id]) : 'none')}</button></div>`).join('')
-          + `<div class="set-note">Click a key's button, then press the key you want. Esc keeps the old one. A key given to one thing is taken from any other. The mouse strikes and guards.</div>`
+        // the mouse's strike and guard head the list, as rows the keys' own size: they were a clause at the foot of the
+        // note under it, read after a scroll if at all (Gate 4, Codex B12)
+        const mouse = ([['Strike; loose', 'Left mouse'], ['Guard; aim', 'Right mouse']] as const)
+          .map(([w, k]) => `<div class="set kb"><label>${w}</label><span class="key fixed">${k}</span></div>`).join('');
+        body = mouse + BINDABLE.map((b) => `<div class="set kb"><label>${b.word}</label><button class="key${this.listening === b.id ? ' on' : ''}" data-a="bind" data-v="${b.id}"${b.key === 'Escape' ? ' disabled' : ''}>${this.listening === b.id ? 'Press a key' : esc(I.binds[b.id] ? keyName(I.binds[b.id]) : 'none')}</button></div>`).join('')
+          + `<div class="set-note">Click a key's button, then press the key you want. Esc keeps the old one. A key given to one thing is taken from any other.</div>`
           + `<div class="pn-btns"><button class="btn alt" data-a="keysback">Every key back where it began</button></div>`;
       } else {
         body = range('Look speed: touch', 'lookTouch', 0.4, 2.2, 0.05)
@@ -852,7 +856,7 @@ export class Menus {
           + tg('Invert look up / down', 'inv', p.invert)
           + tg('Right-click aim: click to aim, click again to let go', 'aimtoggle', p.aimToggle)
           + range('Music', 'music', 0, 1, 0.02) + range('Sound', 'sound', 0, 1, 0.02) + range('Voices', 'voices', 0, 1, 0.02) + range('The world', 'world', 0, 1, 0.02)
-          + seg('Graphics', 'gfx', this.gfx, [['auto', 'Auto'], ['phone', 'Light'], ['low', 'Smooth'], ['medium', 'Balanced'], ['high', 'Rich']])
+          + seg('Graphics', 'gfx', this.gfx, [['auto', 'Auto'], ['phone', 'Light'], ['low', 'Smooth'], ['medium', 'Balanced'], ['high', 'Rich']], true)
           + `<div class="set-note">Trees and grass follow a new setting on the next start. Your place is kept: if a tree grows where you stood, you wake beside it.</div>`
           + `<div class="pn-btns"><button class="btn alt" data-a="savefile">Write the journey to a file</button><button class="btn alt" data-a="loadfile">Read a journey from a file</button></div>`
           + (this.fileNote ? `<div class="set-note">${esc(this.fileNote)}</div>` : '')

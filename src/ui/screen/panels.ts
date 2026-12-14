@@ -208,7 +208,23 @@ export const PANEL_CSS = `
 .mn .set .key { min-width: 120px; padding: 7px 12px; font: 600 11px/1 var(--f-ui); letter-spacing: 0.12em; text-transform: uppercase; color: var(--cream); background: rgba(248, 241, 223, 0.06); border: 1px solid var(--line); border-radius: 3px; }
 .mn .set .key.on { border-color: var(--brass); color: var(--brass); }
 .mn .set .key:disabled { opacity: 0.45; }
-.mn .set-note { margin: 6px 0 10px; font: 400 12px/1.45 var(--f-ui); color: rgba(248, 241, 223, 0.62); }
+/* the mouse's two, which no key changes: read as plainly as the keys, not greyed as Esc is (Gate 4, Codex B12) */
+.mn .set .key.fixed { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; border-color: rgba(230, 199, 128, 0.35); background: none; }
+.mn .set-note { margin: 6px 0 10px; font: 400 13px/1.45 var(--f-ui); color: rgba(248, 241, 223, 0.82); }
+/* a row whose choices are many (Graphics): its name above, its choices the row's whole width, where five crowded
+   beside the name and Smooth met Balanced at a phone's width (Gate 4, Codex B20) */
+.mn .set.wide { flex-wrap: wrap; row-gap: 8px; }
+.mn .set.wide label { flex: 1 1 100%; }
+.mn .set.wide .seg { flex: 1 1 100%; }
+.mn .set.wide .seg button { padding: 9px 4px; letter-spacing: 0.03em; }
+/* a list that runs on fades at the edge it runs past, so a row cut there reads as more below (or above), not as
+   covered; with nothing under it the body ends clear of the sheet's horns (Gate 4, Codex B20 shop, keys) */
+.mn .pn-body { --fade-b: 22px; -webkit-mask-image: linear-gradient(transparent, #000 12px, #000 calc(100% - var(--fade-b)), transparent); mask-image: linear-gradient(transparent, #000 12px, #000 calc(100% - var(--fade-b)), transparent); }
+.mn .pn-body:last-child { --fade-b: 40px; padding-bottom: 44px; }
+.mn .it-row .nm span { color: rgba(248, 241, 223, 0.8); }
+.mn .pn-foot .pn-empty { color: rgba(248, 241, 223, 0.78); }
+/* the map's legend in from the sheet's lower horns and centred, where Quest and Vistas sat on them (Gate 4, Codex B20) */
+.mn .mp-leg { justify-content: center; padding: 10px 44px 16px; }
 /* a shape beside every colour (order 4.7a): an item's worth is its colour and its marks, one diamond for fine to a star for legendary */
 .mn .it.has.r-fine::after, .mn .it.has.r-rare::after, .mn .it.has.r-epic::after, .mn .it.has.r-legendary::after { position: absolute; right: 3px; top: 2px; font: 700 8px/1 var(--f-ui); letter-spacing: 1px; color: currentColor; pointer-events: none; }
 .mn .it.has.r-fine::after { content: '◆'; color: #86dc90; }
