@@ -16,6 +16,7 @@ export interface DroverView {
   loads: Array<{ id: string; x: number; z: number; roped: boolean; taken: boolean }>;
   herd: Array<{ id: string; x: number; z: number; s: number; off: number; panic: number }>;
   brink?: [number, number];
+  river?: [number, number];
 }
 export interface DroverCmd {
   x: number;
