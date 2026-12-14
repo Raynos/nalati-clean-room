@@ -5503,3 +5503,16 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
   Field's four stones stand within 15 m of their waking stone, not
   18: the way passed 14 m off a level-10 stone. The door fixture
   rare-shora stands and spawns him at his place.
+- 2026-12-13 · save-fault · A save made in the Khan's chase wakes
+  to the chase. The save keeps his health while he rides the
+  steppe (blobs.khan, no SAVE_VERSION bump: blobs are free-form).
+  Loaded with khan:phase2 set and khan:fallen not, he comes back
+  out on the broken mound, mounted, at the saved health held under
+  his phase's line (60%, or 28% once khan:phase3 is set), so phase
+  3 follows from the health. A save without the blob (older) wakes
+  at that line: the chase's start. Horn blown and turned, he is
+  held at bay at the ford; horn blown, not turned, he goes for the
+  ford again. The door act4-saddle, re-made on d98c032, wakes with
+  him 61 m off at 2,743 hp; the bot breaks him in 24 s (before: no
+  Khan in 900 s). Tests: encounters (save round trip, old saves,
+  the cap), chapter16 (the last ride from a save, at bay).
