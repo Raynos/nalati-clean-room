@@ -6,6 +6,8 @@ import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 export const name = 'stretch';
+/** it judges state only: it may run beside another such check (gate.mjs) */
+export const pair = true;
 
 export async function run(ctx) {
   const { stretchRun } = await import(pathToFileURL(join(ctx.root, 'tools/gate/stretch.mjs')).href);

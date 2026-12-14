@@ -16,6 +16,8 @@ import { openGame, sessionName, VIEWS } from '../probes/page.mjs';
 import { navSource, srcFor } from '../probes/nav.mjs';
 
 export const name = 'tracker';
+/** it judges state only: it may run beside another such check (gate.mjs) */
+export const pair = true;
 export const item = 'A4';
 
 const LIMIT = 60;

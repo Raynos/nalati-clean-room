@@ -12,6 +12,8 @@
 import { openGame, sessionName, VIEWS } from '../probes/page.mjs';
 
 export const name = 'deep-water';
+/** it judges state only: it may run beside another such check (gate.mjs) */
+export const pair = true;
 export const item = 'A15';
 
 const SPOT = { x: -186, z: -194 };

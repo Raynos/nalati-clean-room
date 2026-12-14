@@ -13,6 +13,8 @@
 import { openGame, sessionName } from '../probes/page.mjs';
 
 export const name = 'tier';
+/** it judges state only: it may run beside another such check (gate.mjs) */
+export const pair = true;
 export const item = 'A17';
 
 const isPhone = (q) => q && (q.name === 'phone' || q.tier === 'phone');

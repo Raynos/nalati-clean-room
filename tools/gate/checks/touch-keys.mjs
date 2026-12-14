@@ -12,6 +12,8 @@
 import { openGame, sessionName, VIEWS } from '../probes/page.mjs';
 
 export const name = 'touch-keys';
+/** it judges state only: it may run beside another such check (gate.mjs) */
+export const pair = true;
 export const item = 'A14';
 
 /** obs: { touched, afterKey, guide, keyList } */

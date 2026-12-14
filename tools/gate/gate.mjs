@@ -14,6 +14,7 @@
 //   --checks <dir>     where the machines are (default tools/gate/checks)
 //   --expected <file>  the expected red (default tools/gate/expected-red.json)
 //   --no-base          skip the type check, tests, build and self-test
+//   --one-lane         every browser check one at a time, `pair` or not (to compare)
 //
 // A machine is a module in the checks folder:
 //   export const name = 'frame-log';        // one word, the line's name
@@ -21,13 +22,15 @@
 //   export const browser = false;           // optional: it opens no browser (default true)
 //   export const timeout = 300;             // optional: seconds it may take (default 420)
 //   export const alone = true;              // optional: it runs after every other lane has ended
+//   export const pair = true;               // optional: it judges only state (no time, frame gap, draw,
+//                                           // sound or memory figure), so it may run beside another such
 //   export async function run(ctx) { return { ok: true, line: '...' }; }
 // ctx: { mode: 'branch' | 'control', root, dist, serve, log, signal }
 //   root   the repo (or the harness worktree) the machine belongs to
 //   dist   the built game to look at: dist/ or .control/dist
 //   serve  async () => url of dist under `vite preview` on a free port above
-//          26184; started on first call, shared by every check, stopped when
-//          the gate ends
+//          26184; started on first call, one a browser lane (two when two
+//          checks run at once), stopped when the gate ends
 //   log    (text) => appends to tools/gate/out/<name>.log
 //   signal an AbortSignal the gate fires when the check runs past its time;
 //          tools/gate/spawn.mjs's runChild kills its child on it
@@ -45,8 +48,10 @@
 // no clock, run four at once beside the machines, as the stuck scan does, and
 // the one tests line comes when both parts are done. Then the type check, the
 // self-test, the build and every machine that opens no browser start at once;
-// the machines that open a browser run one at a time, after the build, against
-// one shared preview server. Lines print as each ends. Last, a machine marked
+// the machines that open a browser run after the build: first those marked
+// `pair`, two at a time, each on its own page and preview server; then every
+// other, which measures, one at a time with no browser beside it. Lines print
+// as each ends. Last, a machine marked
 // `alone` (the first load's clock, order 1.10a) runs with nothing else beside it,
 // for the same reason as the tests: a load timed beside the stuck scan's workers
 // is the stuck scan's time, not the game's.
@@ -72,6 +77,7 @@ const opt = (n, d) => { const i = args.indexOf('--' + n); return i >= 0 ? args[i
 const control = flag('control');
 const record = flag('record');
 const noBase = flag('no-base');
+const oneLane = flag('one-lane');
 const OUT = join(here, 'out');
 mkdirSync(OUT, { recursive: true });
 
@@ -136,9 +142,10 @@ function readRed(file) {
     .filter((n) => !String(n).endsWith(TIMEOUT) && !String(n).startsWith('swarm:'));
 }
 
-// ------------------------------------------------------------ the server
+// ------------------------------------------------------------ the servers
 
-let server = null;
+/** a preview server a browser lane: lane 0, and lane 1 for the second of two checks run at once */
+const servers = new Map();
 async function freePort(from) {
   for (let p = from; p < from + 200; p++) {
     const ok = await new Promise((done) => {
@@ -150,14 +157,20 @@ async function freePort(from) {
   }
   throw new Error('no free port above ' + from);
 }
-let serving = null;
-function serve() {
-  // one server for every check, even two asking at once
-  if (!serving) serving = startServer().catch((e) => { serving = null; throw e; });
-  return serving;
+const serving = new Map();
+let starting = Promise.resolve();
+function serve(lane = 0) {
+  // one server a lane for every check in it, even two asking at once; started one after another, so two lanes
+  // never pick the same free port
+  if (!serving.has(lane)) {
+    const p = starting.then(() => startServer(lane));
+    starting = p.catch(() => {});
+    serving.set(lane, p.catch((e) => { serving.delete(lane); throw e; }));
+  }
+  return serving.get(lane);
 }
-async function startServer() {
-  if (server) return server.url;
+async function startServer(lane) {
+  if (servers.has(lane)) return servers.get(lane).url;
   const port = await freePort(26185);
   const vite = join(repo, 'node_modules/.bin/vite');
   // (--bypass-lock: vite 8 refuses a preview while another lane's preview of this checkout runs; this one has its
@@ -165,7 +178,7 @@ async function startServer() {
   const child = spawn(vite, ['preview', '--outDir', dist, '--port', String(port), '--strictPort', '--host', '127.0.0.1', '--bypass-lock'],
     { cwd: repo, stdio: ['ignore', 'pipe', 'pipe'], detached: true });
   const url = `http://127.0.0.1:${port}/`;
-  server = { child, url };
+  servers.set(lane, { child, url });
   child.stdout.on('data', (d) => appendFileSync(join(OUT, 'preview.log'), d));
   child.stderr.on('data', (d) => appendFileSync(join(OUT, 'preview.log'), d));
   for (let i = 0; i < 100; i++) {
@@ -175,10 +188,11 @@ async function startServer() {
   throw new Error('vite preview did not answer on ' + url);
 }
 function stopServer() {
-  if (!server) return;
-  try { process.kill(-server.child.pid, 'SIGTERM'); } catch {}
-  server = null;
-  serving = null;
+  for (const s of servers.values()) {
+    try { process.kill(-s.child.pid, 'SIGTERM'); } catch {}
+  }
+  servers.clear();
+  serving.clear();
 }
 process.on('exit', stopServer);
 process.on('SIGINT', () => { stopServer(); process.exit(130); });
@@ -226,7 +240,7 @@ async function loadChecks() {
     if (typeof c.run !== 'function') die(`${f} exports no run function`);
     out.push({
       name: c.name || basename(f, '.mjs'), item: c.item ?? null, run: c.run,
-      browser: c.browser !== false, alone: c.alone === true, secs: Number(c.timeout) > 0 ? Number(c.timeout) : CHECK_SECS,
+      browser: c.browser !== false, alone: c.alone === true, pair: c.pair === true, secs: Number(c.timeout) > 0 ? Number(c.timeout) : CHECK_SECS,
     });
   }
   return out;
@@ -315,8 +329,8 @@ const ctx = {
   serve,
   log: null,
 };
-const runCheck = async (c) => {
-  const r = await runOne(c, { ...ctx, log: (s) => appendFileSync(join(OUT, c.name + '.log'), s + '\n') });
+const runCheck = async (c, lane = 0) => {
+  const r = await runOne(c, { ...ctx, serve: () => serve(lane), log: (s) => appendFileSync(join(OUT, c.name + '.log'), s + '\n') });
   results.push(r);
   print(r);
 };
@@ -343,10 +357,16 @@ const build = steps.find((s) => s.name === 'build');
 const lanes = [
   ...(testsLane ? [testsLane] : []),
   ...steps.filter((s) => s !== build && s !== tests).map(runStep),
-  ...checks.filter((c) => !c.browser && !c.alone).map(runCheck),
+  ...checks.filter((c) => !c.browser && !c.alone).map((c) => runCheck(c)),
   (async () => {
     if (build) await runStep(build);
-    for (const c of checks.filter((k) => k.browser && !k.alone)) await runCheck(c);
+    // the checks that judge only state, two at once, each on its own page and server; then each that measures
+    // (time, frame gaps, draws, sound, memory) with no browser beside it
+    const queue = checks.filter((k) => k.browser && !k.alone && k.pair);
+    await Promise.all((oneLane ? [0] : [0, 1]).map(async (lane) => {
+      for (let c = queue.shift(); c; c = queue.shift()) await runCheck(c, lane);
+    }));
+    for (const c of checks.filter((k) => k.browser && !k.alone && !k.pair)) await runCheck(c);
   })(),
 ];
 await Promise.all(lanes);

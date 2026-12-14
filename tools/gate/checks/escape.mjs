@@ -14,6 +14,8 @@
 import { openGame, sessionName, VIEWS } from '../probes/page.mjs';
 
 export const name = 'escape';
+/** it judges state only: it may run beside another such check (gate.mjs) */
+export const pair = true;
 export const item = 'A9';
 
 /** obs: [{ what, before: {...open}, after: {...open} }]; open: { panel, talk, shop } */

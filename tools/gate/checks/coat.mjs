@@ -21,6 +21,8 @@
 import { openGame, sessionName, VIEWS } from '../probes/page.mjs';
 
 export const name = 'coat';
+/** it judges state only: it may run beside another such check (gate.mjs) */
+export const pair = true;
 export const item = 'A10';
 
 /** [vendor, coat]: every coat a vendor sells in V1, each a different look */

@@ -15,6 +15,8 @@
 import { openGame, sessionName, VIEWS } from '../probes/page.mjs';
 
 export const name = 'aim-toggle';
+/** it judges state only: it may run beside another such check (gate.mjs) */
+export const pair = true;
 export const item = 'A8';
 
 /** obs: { rows: [labels], setting: label | null, turnedOn, afterFirst, afterSecond } */
