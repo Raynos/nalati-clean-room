@@ -5592,3 +5592,20 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
   rocks-near.bin +170 KB. Tried and dropped: turned-in ends on
   every piece (dense cliffs lost their cover), one outcrop piece
   (a row of the same hut). Board: docs/look/zone/outcrops1.
+- 2026-12-13 · the rider's form (3c) · From 4 m behind he read as
+  a box with a ball at each top corner. The cause was not the
+  sleeve head's size alone: his arms hang outside the coat's
+  shoulder (the rig's arm joints are 21 cm off the spine, the
+  coat's shoulder ended at 20), so any sleeve head showed as a
+  puff beside a square corner. Lowering the head alone left a
+  notch. The coat's shoulder now falls from the neck and runs out
+  over the head of the arm to 21.5 cm (a dropped shoulder, as a
+  chapan is cut), and the sleeve begins 1.4 cm lower, inside it.
+  The waist is 13.6 cm half wide where it was 14.6, the skirt's
+  top follows, and the blades are 5 mm fuller. The braid's tuft
+  is one closed tapered loft of 64 triangles, opaque, where four
+  alpha cards broke into dots; its tie is a third wider so it
+  shows. No joint moved. 27,938 to 27,914 triangles, the next
+  level 13,786; no draw more. Game 3a339b8, rider room 4064344.
+  Honest size: plain in the 4 m crop and the close lens, small
+  in the whole play frame. Board: docs/look/zone/rider-form1.
