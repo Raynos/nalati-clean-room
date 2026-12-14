@@ -423,6 +423,13 @@ export function leafMaterial(k: TreeKit, atlas: TreeAtlas, o: LeafOpts = {}): TH
         if (length(vWorld.xz - uCamPos.xz) < uShadowParams.z) sh *= mix(uShadeK.y, 1.0, sunShadow(vWorld + uSunDir * vPush + N * 0.25, dot(N, uSunDir)));
         s.shadow = sh;
         vec3 col = lightSurface(s, vWorld);
+        // (Gate 4, B9 night, pass 2: a wood by night was one flat dark) the moon's side of each crown takes a cold
+        // light, by the crown's roundness, so tree stands apart from tree; at its edge a third of a body's moon rim
+        {
+          float mside = smoothstep(-0.2, 0.7, dot(N, uSunDir));
+          float mrim = pow(1.0 - saturate(abs(dot(N, normalize(uCamPos - vWorld)))), 2.4);
+          col += (alb * 0.8 + 0.012) * vec3(0.4, 0.54, 0.95) * (mside * 0.5 + mrim * 0.2 * mside) * mix(0.45, 1.0, sh) * ao * uWeather.z;
+        }
         gl_FragColor = vec4(applyHaze(col, vWorld), a);
       }`,
     side: THREE.DoubleSide,
