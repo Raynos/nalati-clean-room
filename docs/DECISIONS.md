@@ -6433,3 +6433,11 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
   cams-rock.json. Board docs/look/zone/bank-rock1/board.jpg. Still wrong:
   the ribbon's ends at a causeway are straight cuts, with no culvert or
   ford stones; the ledges are evenly spaced.
+- 2026-12-14 · 8.10 Gate 4 · B9 hit flash, pass 2 (graphics lane, ab6240a):
+  in figure-, body- and pelt-material the flash was mix(col, uTint.rgb,
+  w), a flat white figure at w 1. It is now mix(col, col * 1.7 +
+  uTint.rgb * (0.06 + 0.5 * rim^2), w), rim = 1 - |N.V|. The flash's
+  timing (actorviews.ts, 1 decaying at 7/s; beast-body.ts at 0.7) is
+  unchanged. Seen held (gfx/st/flash.sh) on a Captain and a wolf by day.
+  Board docs/look/zone/hit-flash2/board.jpg. The V1 humanoid and the
+  quadruped's own flashes (far tiers) are unchanged.
