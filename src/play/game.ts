@@ -28,7 +28,7 @@ import { createHud } from '../ui/screen/index.ts';
 import { ViewModel } from '../actors/viewmodel.ts';
 import { Director } from './director.ts';
 import type { Spot } from './director-types.ts';
-import { SURFACE_OUT, VAULT_LANDING, roomAt } from './dungeon-plan.ts';
+import { ENTRY, SURFACE_OUT, VAULT_LANDING, roomAt } from './dungeon-plan.ts';
 import { addSolids } from './solids.ts';
 import { type Ground, type Spot as GroundSpot, barrowGround, nearestOpen, openAt, placeToSave, resumeAt, rideSpot, stepDownAt, surfaceGround } from './safe-ground.ts';
 import { HorseSense, senseGround } from './horse-sense.ts';
@@ -61,6 +61,7 @@ import { layWalks } from './people-days.ts';
 import { Twins, type TwinKind } from '../ui/twins.ts';
 import { stanceFor } from '../game/data/stances.ts';
 import { waymark } from './waymark.ts';
+import { barrowWay, roomGoal } from './barrow-way.ts';
 import { Barrow } from '../world/barrow.ts';
 import { RIDING, Riding, STALLIONS } from './riding.ts';
 import { FindSense, eagleMarks, snatchFind } from './finds.ts';
@@ -117,6 +118,9 @@ const _f = new THREE.Vector3();
 const _aimAt = { x: 0, y: 0, z: 0 };
 
 const NO_TAGS: Game['people']['tags'] = [];
+/** The barrow's doors shut to the step's way: none, or the grille at the hall's east door (order 8.3). */
+const NO_DOORS: ReadonlySet<string> = new Set();
+const GRILLE_SHUT: ReadonlySet<string> = new Set(['d_hall_e']);
 
 /** What a call's result means, as the banner says it when it ends. */
 const CALL_KEPT: Record<string, string> = {
@@ -293,6 +297,8 @@ export class Game {
   private questMark: { x: number; z: number } | null = null;
   /** where the tracked quest goes; the mark may be a waymark on the way (src/play/waymark.ts) */
   private questGoal: { x: number; z: number } | null = null;
+  /** under the mounds: the way's length past the mark (src/play/barrow-way.ts), added to the step's distance */
+  private questRest = 0;
   private prompt = { icon: 'talk', text: '' };
   /** the prompt is your yurt's (order 5.8) */
   private yurtPrompt = false;
@@ -1370,8 +1376,37 @@ export class Game {
     if (p) return campPoi(currentSite(this.logic), p) ?? p;
     const g = this.logic.data.spawns.find((q) => q.id === id);
     if (!g) return null;
+    // a group under the mounds is reached by the barrow's door (the Sleeper's place is the Golden Mound over his
+    // room: from the door in the field the step pointed 60 m on at the mound's crown)
+    if (g.room) return POIS.find((q) => q.id === 'barrow_door') ?? null;
     if (g.poi) return POIS.find((q) => q.id === g.poi) ?? null;
     return { x: g.x ?? 0, z: g.z ?? 0 };
+  }
+
+  /**
+   * Under the mounds the step's mark leads on door by door to the room its group is in (or out by the stair to a
+   * goal on the grass), and its distance is the way's length (Gate 4, boss-guardian and last-fifteen: a barrow
+   * group's place was the door in the field, so the mark pointed back the way he came and the distance rose as he
+   * went deeper). The grille is shut to the way until the ossuary's stones are set. On the grass a step in the
+   * barrow marks its door, and its distance is to the door and on down to the room.
+   */
+  private barrowMark(id: string, at: { x: number; z: number }): void {
+    const g = this.logic.data.spawns.find((q) => q.id === id);
+    const L = this.logic;
+    const shut = L.hasFlag('puzzle:barrow') || L.hasFlag('barrow:chasm') ? NO_DOORS : GRILLE_SHUT;
+    const goal = g?.room ? roomGoal(g.room) : { x: at.x, z: at.z };
+    if (!goal) return;
+    const P = this.player;
+    if (!P.room) {
+      if (!g?.room) return;
+      this.questRest = barrowWay(ENTRY.x, ENTRY.y, ENTRY.z, ENTRY.room!, goal, shut)?.dist ?? 0;
+      return;
+    }
+    const w = barrowWay(P.pos.x, P.pos.y, P.pos.z, P.room, goal, shut);
+    if (!w) return;
+    this.questGoal = null;
+    this.questMark = { x: w.x, z: w.z };
+    this.questRest = w.rest;
   }
 
   /** An enemy turned on him in reach, or a blow just taken (order 4.1a): no talk begins, one under way ends. */
@@ -1531,9 +1566,12 @@ export class Game {
         };
         this.questGoal = mp;
         this.questMark = mp && waymark(player.pos.x, player.pos.z, mp, world.zone, world);
+        this.questRest = 0;
+        if (m && mp) this.barrowMark(m, mp);
       } else {
         hs.quest = null;
         this.questGoal = this.questMark = null;
+        this.questRest = 0;
       }
       const J = this.job?.job;
       if (J && !J.onward) {
@@ -1572,13 +1610,14 @@ export class Game {
       hs.questRev++;
     }
     const goal = this.questGoal ?? this.questMark;
-    if (hs.quest && goal) hs.quest.dist = Math.hypot(goal.x - player.pos.x, goal.z - player.pos.z);
+    if (hs.quest && goal) hs.quest.dist = Math.hypot(goal.x - player.pos.x, goal.z - player.pos.z) + this.questRest;
 
     // minimap markers
     const mk = hs.markers;
     mk.length = 0;
-    // the way-marker is gone once the eagle is yours: she is the guide (order 6.3)
-    if (this.questMark && showsArrow(this.logic)) mk.push({ x: this.questMark.x, z: this.questMark.z, kind: 'quest' });
+    // the way-marker is gone once the eagle is yours: she is the guide (order 6.3); but she cannot follow him under
+    // the earth, so in the barrow the mark is shown (Gate 4, boss-guardian)
+    if (this.questMark && (showsArrow(this.logic) || player.room)) mk.push({ x: this.questMark.x, z: this.questMark.z, kind: 'quest' });
     if (this.pin.at) mk.push({ x: this.pin.at.x, z: this.pin.at.z, kind: 'pin' });
     if (player.canRide && !player.mounted) mk.push({ x: steed.x, z: steed.z, kind: 'horse' });
     for (const a of combat.enc.actors) if (a.alive && a.aggro && !a.hidden) mk.push({ x: a.x, z: a.z, kind: 'enemy' });

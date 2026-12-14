@@ -213,9 +213,12 @@ export const OBSTACLES: Obstacle[] = [
     { room: 'hall_forty', kind: 'pillar' as const, x, z: 40, r: 0.6, h: 7 },
     { room: 'hall_forty', kind: 'pillar' as const, x, z: 48, r: 0.6, h: 7 },
   ]),
+  // (Gate 4, last-fifteen: a burial 0.4 m off its wall and 0.66 m from a post made a notch narrower than the rider
+  // between them, and he wedged in it at 125.4, 48.7 with the hounds circling. Laid against the wall, each is a
+  // metre or more from every post and nothing is left behind it)
   ...[125, 129, 137, 141].flatMap((x) => [
-    { room: 'hall_forty', kind: 'horse' as const, x, z: 38.2, r: 0.8, h: 1.2 },
-    { room: 'hall_forty', kind: 'horse' as const, x, z: 49.8, r: 0.8, h: 1.2 },
+    { room: 'hall_forty', kind: 'horse' as const, x, z: 37.8, r: 0.8, h: 1.2 },
+    { room: 'hall_forty', kind: 'horse' as const, x, z: 50.2, r: 0.8, h: 1.2 },
   ]),
   // the ossuary: four stone coffins round Tolagai's place
   ...[[128, 23.5], [128, 28.5], [138, 23.5], [138, 28.5]].map(([x, z]) => ({ room: 'ossuary', kind: 'sarcophagus' as const, x, z, r: 1.0, h: 1.1 })),
