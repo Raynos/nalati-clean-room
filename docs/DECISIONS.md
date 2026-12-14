@@ -5543,3 +5543,18 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
       straight tube with no taper to the waist. The braid's tip
       breaks into dots.
   - Board: docs/look/zone/rider-back1/board.jpg.
+- 2026-12-13 · save-fault · Chapter 14's drive that blocked the
+  bot from a new game was the game's fault. No state from earlier
+  chapters was involved: every drive starts fresh in setDrive. The
+  fault was chance. The last driven pair (a mare and her foal) ran
+  in a panic before a rider pressing them. The Host and the flank
+  riders follow the herd's middle, so the pair was never out of
+  reach and never at the door, and the drive ran 900 m west off
+  the map and never ended. The test's own bot policy got stuck in 4
+  of 40 simulated drives. Now a mare or foal more than 60 m wide of
+  the way is ridden back to it by the Host (as a stray is) until
+  she is within 24 m: 0 of 160 stuck, all pass on the first try.
+  Proof: run.mjs --load of the chain lane's ch7:7 save on c91b23d
+  played into chapter 14 and through the drive (8 of 10 turned,
+  try 1, 139 s) to mq_barrow:0, with no BLOCKED. Test: chapter14,
+  "a drive pressed wide of its way" (fails on the old meadow.ts).
