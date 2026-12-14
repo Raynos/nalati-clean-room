@@ -6441,3 +6441,28 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
   unchanged. Seen held (gfx/st/flash.sh) on a Captain and a wolf by day.
   Board docs/look/zone/hit-flash2/board.jpg. The V1 humanoid and the
   quadruped's own flashes (far tiers) are unchanged.
+- 2026-12-14 · 8.10 Gate 4 · B6 the wolf's tell (B6 lane, f9f302b) ·
+  Cause, logged frame by frame in act1-foot: the reviewers' "rear,
+  muzzle up" was the lunge's leap (head 0.5 to 1.7 m, muzzle 20 to 35
+  degrees up), not the windup. The windup was 0.7 s (FAIR_WINDUP at
+  level 2) of the same crouch the wolf circles in, with its head 0.44 m
+  up in grass whose median top is 0.8 m. It was never above the grass,
+  and it was behind the rider in 43% of lunges' windup frames and 90%
+  of close bites'. Now a wolf's windup is a stare (beast-body.ts STARE,
+  actorviews `stares`): it stops, its head comes up level over the
+  grass on him (0.81 m), ears up, haunches down, in the windup pan.
+  Its windup holds WOLF_TELL 0.6 s (a combo's next bite 0.45). fair.ts
+  marks a beast the picture hides (off it, behind the rider, under
+  FAIR.thumb), and the wolf circles to FAIR.open first, or waits
+  WOLF_LENS.wait 3 s. Coat: grey and yearling are darker, with a
+  near-black saddle and a paler face, ruff and legs (colours only). The
+  plant also draws its one frame as the stalk. In browser runs a windup
+  as it is showed the stare for 15 to 22 frames, and planted it showed
+  none. Fight, 2 x 80 s, a standing rider at HEAD against this: 19.5
+  and 20.5 windups, 77 and 73 hp lost; a rider who guards while a
+  windup is in the picture lost 58.5 and 52.5. Fight length was not
+  measured, as the scripted cuts did not land. Leopards and boars keep
+  the old gather. warn-body.mjs passes. Board
+  docs/look/gates/8.10-gate4/b6-tell (42bb5fd). Still wrong: from in
+  front the stare reads as a wolf standing tall; the leap still rears
+  nose up; at 6 m a yearling is 25 px tall.
