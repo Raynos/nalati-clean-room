@@ -21,7 +21,8 @@ import { MASK_N } from './terrain.ts';
 import { ROCK_NAMES, type RockLevel, loadRockFile, rockKit, rockMarks, rockMaterial, setWetFall } from './rocks.ts';
 import { SNOW_CRAG, snowBase } from '../game/data/climbs.ts';
 
-export const CLIFF_NAMES = ['cliff-a', 'cliff-b', 'cliff-c'] as const;
+/** Two walls for the cliffs' faces and two outcrops for the steep hills (tools/rocks/blender/rocks.py CROPS). */
+export const CLIFF_NAMES = ['cliff-a', 'cliff-b', 'cliff-c', 'cliff-d'] as const;
 export const SCREE_NAMES = ['scree-a', 'scree-b'] as const;
 
 /** A wall's or a patch's place: its matrix (the wall's x along the face, y up it, z out of it). */
@@ -38,6 +39,8 @@ const WALL = 8;
 const STEEP = 1.3;
 /** And only where the steep band rises this far (m): a real cliff, not a bank on a hill. */
 const CLIFF_RISE = 18;
+/** A bank on a hill: a steep band at least this high (m) takes small outcrops. */
+const BANK_RISE = 7;
 /**
  * The rock's joints (the walls' second pass): a wall's face stands on one of twelve bearings and at one of three
  * leans, the same over the whole massif, as jointed rock parts along a few sets of planes. Each wall on its own
@@ -46,10 +49,18 @@ const CLIFF_RISE = 18;
  */
 const JOINT_STEP = Math.PI / 6;
 const JOINT_OFF = 0.19;
+/**
+ * How far the ground at a wall's end may lie below the wall's middle, m at scale 1: the wall goes 4 m down from its
+ * middle, so past this its foot at that end has under a metre in the ground.
+ */
+const HANG = 3.1;
+/** A hill's outcrop and not a cliff's wall: where the ground rises under this (m a metre, 60 degrees) in a steep band lower than this (m). */
+const CROP_RISE = 1.75;
+const CROP_BAND = 34;
 /** The two leans back from plumb, rad: on ground over 63 degrees, and under it. */
 const LEANS = [0.05, 0.14];
 /** The beds each kind of wall was built with (tools/rocks/blender/rocks.py CLIFFS: a bed's rise a metre along it). */
-const KIND_DIP = [0.05, -0.07, 0];
+const KIND_DIP = [0.05, -0.07, 0, 0.04];
 /** The beds' dip over the land, rad: one slow fold, so the walls of a bluff are bedded alike whatever their kind. */
 export function bedDip(x: number, z: number): number {
   return 0.05 * Math.sin(x * 0.011 + 1.3) * Math.cos(z * 0.009 - 0.4) + 0.02;
@@ -106,7 +117,7 @@ export function cliffPlaces(zone: Zone, keepOut: (x: number, z: number) => boole
     const iz = Math.round(z / st);
     const y = zone.heightAt(x, z);
     if (y < WATER_Y + 1.5 || zone.waterDepthAt(x, z) > 0) continue;
-    const s = 1.0 + hash2(ix, iz, 402) * 0.35;
+    let s = 1.0 + hash2(ix, iz, 402) * 0.35;
     const gap = 5.0 * s;
     let near = false;
     // (and the nearest wall already standing within 12 m: this one stands as it does, where it nearly can)
@@ -132,7 +143,12 @@ export function cliffPlaces(zone: Zone, keepOut: (x: number, z: number) => boole
     if (near) continue;
     // only a real cliff: the steep band it stands in rises 18 m or more (a bank of 10 to 15 m on a meadow's hill is
     // left to the outcrops: a wall there read as a dry-stone wall)
-    if (steepBand(zone, x, z) < CLIFF_RISE) continue;
+    // (3b: but a bank of 7 m or more is rock all the same, and the ground paints it so: bare, it was a flat grey
+    // stain on the hill. It takes the outcrops at two thirds of their size, each a bedded lump 5 or 6 m across that
+    // stands a man's height out of the slope, with the bank's own ground between them)
+    const band = steepBand(zone, x, z);
+    if (band < BANK_RISE) continue;
+    if (band < CLIFF_RISE) s *= 0.84;
     // the face: out of the hill, on the joint bearing nearest the fall of the ground over the wall's own width (not
     // of the metre under its middle), and near plumb, so every wall's beds lie level and every ledge is a level
     // bench (leant three quarters of the way to the ground's pitch, as the first build was, a wall's top tipped the
@@ -151,7 +167,11 @@ export function cliffPlaces(zone: Zone, keepOut: (x: number, z: number) => boole
     const stood = by as Stood | null;
     if (stood && Math.abs(turnTo(stood[4], yaw0)) < JOINT_STEP * 0.75) yaw = stood[4];
     if (stood && rise > 1.6 && rise < 2.5) lean = stood[5];
-    const kind = Math.floor(hash2(ix, iz, 405) * 3);
+    // (3b) the piece: on a steep hill, a low band of ground under 60 degrees with grass round it, one of the two
+    // outcrops (their ends and tops turn back into the slope, so each swells out of the hill; a wall there stood off
+    // the grass as a box, and a hill of them was a stair of cubes); on a cliff's face one of the two walls, which
+    // overlap and keep the face covered
+    const kind = (band < CLIFF_RISE || (rise < CROP_RISE && band < CROP_BAND) ? 2 : 0) + (hash2(ix, iz, 405) < 0.5 ? 0 : 1);
     const back0 = Math.min(2.4, Math.max(0, (WALL * 0.5) / rise - WALL * 0.5 * Math.tan(lean) - 1.5));
     const deep = s * (0.85 + hash2(ix, iz, 404) * 0.3);
     const m = new THREE.Matrix4();
@@ -186,11 +206,20 @@ export function cliffPlaces(zone: Zone, keepOut: (x: number, z: number) => boole
     // (a wall turned to a joint's bearing whose end would hang out over the drop, a slab in the air, or stand in the
     // Veil's falling water, lies along its own ground instead; and one that still stands in the water goes back
     // into the face behind it)
-    if ((lay(yaw, 0) > 4.5 || (fall && inSheet(m, fall))) && yaw !== yaw0) {
+    let hang = lay(yaw, 0);
+    if ((hang > 4.5 || (fall && inSheet(m, fall))) && yaw !== yaw0) {
       yaw = yaw0;
-      lay(yaw, 0);
+      hang = lay(yaw, 0);
     }
-    if (fall) for (let more = 0.8; more < 2.5 && inSheet(m, fall); more += 0.8) lay(yaw, more);
+    // (3b: and one whose end still stands clear of its ground, its underside in the air, goes back into the hill
+    // until that end is in the ground, or is not built: on a hill of grass such a wall stood off the slope as a box)
+    let sunk = 0;
+    while (hang > HANG * s && sunk < 2.4) {
+      sunk += 0.8;
+      hang = lay(yaw, sunk);
+    }
+    if (hang > (HANG + 0.6) * s) continue;
+    if (fall) for (let more = 0.8; more < 2.5 && inSheet(m, fall); more += 0.8) lay(yaw, sunk + more);
     if (!wallClear(zone, m, keepOut)) continue;
     out.push({ kind, m, x, z });
     const kk = key(x, y, z);
@@ -545,6 +574,9 @@ export class Cliffs {
     this.midIn = 55 * lod;
     this.nearIn = phone ? 0 : 20;
     const walls = kit && kit['cliff-a'] ? cliffPlaces(zone, keepOut, fall) : [];
+    // (the phone builds every outcrop from the one piece: the second is a draw more wherever a hill's rock is in
+    // the lens, and the phone's draws at the Golden Mound stand at 193 of 200)
+    if (phone) for (const p of walls) if (p.kind === 3) p.kind = 2;
     const scree = kit && kit['scree-a'] ? screePlaces(zone, keepOut, walls) : [];
     const mat = rockMaterial();
     const marks = rockMarks();

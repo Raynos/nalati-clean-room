@@ -44,15 +44,22 @@ test('the cave behind the Veil stays open, and no wall comes down on walkable gr
   }
 });
 
-test('every wall faces out of its hill, on a face over 52 degrees, in a steep band that rises 18 m: a cliff, not a bank on a hill', () => {
+test('every wall faces out of its hill, on a face over 52 degrees, in a steep band that rises 18 m: a cliff, not a bank on a hill; a bank of 7 m takes the outcrops only', () => {
+  let crops = 0;
   for (const p of walls) {
-    assert.ok(steepBand(zone, p.x, p.z) >= 18, `wall at ${p.x}, ${p.z} on a bank`);
+    // (3b: kinds 0 and 1 are the cliffs' walls, 2 and 3 the hills' outcrops)
+    const band = steepBand(zone, p.x, p.z);
+    assert.ok(band >= (p.kind >= 2 ? 7 : 18), `${p.kind >= 2 ? 'outcrop' : 'wall'} at ${p.x}, ${p.z} on a bank of ${band.toFixed(1)} m`);
+    if (band < 18) assert.ok(p.kind >= 2, `wall at ${p.x}, ${p.z} on a bank`);
+    if (p.kind >= 2) crops++;
     const [gx, gz] = grad(p.x, p.z);
     assert.ok(Math.hypot(gx, gz) >= 1.3, `wall at ${p.x}, ${p.z} on a slope of ${Math.hypot(gx, gz).toFixed(2)}`);
     p.m.decompose(o, q, s);
     const f = new THREE.Vector3(0, 0, 1).applyQuaternion(q);
     assert.ok(f.x * -gx + f.z * -gz > 0, `wall at ${p.x}, ${p.z} faces into its hill`);
   }
+  // (measured: 599 outcrops of 1,316; the camp's east hill and the Wolf Meadows' bank are theirs)
+  assert.ok(crops > 350 && crops < walls.length * 0.6, `outcrops: ${crops} of ${walls.length}`);
 });
 
 test('the walls stand as jointed rock does: near plumb with level beds, and most as their nearest neighbour stands', () => {
@@ -62,7 +69,7 @@ test('the walls stand as jointed rock does: near plumb with level beds, and most
     const a = new THREE.Vector3(1, 0, 0).applyQuaternion(q);
     // (off plumb: the face's pitch; the beds' dip: the wall's own x axis off level, less what its kind was built with)
     assert.ok(Math.asin(f.y) < 0.16, `wall at ${p.x}, ${p.z} leans ${Math.asin(f.y).toFixed(2)} rad back`);
-    assert.ok(Math.abs(Math.asin(a.y) + Math.atan([0.05, -0.07, 0][p.kind]) - bedDip(p.x, p.z)) < 0.01, `wall at ${p.x}, ${p.z}: its beds dip ${Math.asin(a.y).toFixed(3)}`);
+    assert.ok(Math.abs(Math.asin(a.y) + Math.atan([0.05, -0.07, 0, 0.04][p.kind]) - bedDip(p.x, p.z)) < 0.01, `wall at ${p.x}, ${p.z}: its beds dip ${Math.asin(a.y).toFixed(3)}`);
     return { p, y: o.y, yaw: Math.atan2(f.x, f.z) };
   });
   let pairs = 0;
@@ -99,8 +106,9 @@ test('the scree lies on ground it can rest on, off the ways and the water', () =
 
 test('the blocks fallen off the walls lie sunk in ground that can hold them, by a wall, off the ways and the water', () => {
   const talus = talusPlaces(zone, keepOut, walls);
-  // (measured: 678 blocks from 968 walls)
-  assert.ok(talus.length > 400 && talus.length < 1100, `fallen blocks: ${talus.length}`);
+  // (measured: 678 blocks from 968 walls; with the banks' outcrops, whose feet stand on ground that holds a block,
+  // 1,300 from 1,316. The game draws the nearest 200 of them, 120 on the phone)
+  assert.ok(talus.length > 400 && talus.length < 1600, `fallen blocks: ${talus.length}`);
   for (const m of talus) {
     const e = m.elements;
     const x = e[12], z = e[14];
@@ -117,7 +125,8 @@ test('the blocks fallen off the walls lie sunk in ground that can hold them, by 
 });
 
 test('the counts the load budget was measured with', () => {
-  assert.ok(walls.length > 800 && walls.length < 1300, `walls: ${walls.length}`);
+  // (3b: 1,316 with the banks' outcrops; 964 before them)
+  assert.ok(walls.length > 800 && walls.length < 1500, `walls: ${walls.length}`);
   assert.ok(scree.length > 250 && scree.length < 700, `scree patches: ${scree.length}`);
 });
 

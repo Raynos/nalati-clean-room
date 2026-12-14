@@ -49,7 +49,10 @@ ROCKS = [
 # triangles at each level
 LEVELS = [('near', 1600), ('mid', 360), ('far', 72)]
 # name, seed, dip (m a metre across)
-CLIFFS = [('cliff-a', 51, 0.05), ('cliff-b', 67, -0.07), ('cliff-c', 83, 0.0)]
+CLIFFS = [('cliff-a', 51, 0.05), ('cliff-b', 67, -0.07), ('cliff-c', 83, 0.0), ('cliff-d', 29, 0.04)]
+# the seeds of the walls that are outcrops (set_back): cliff-c and cliff-d, which the game stands on the steep hills,
+# where a wall has grass round it; cliff-a and cliff-b make the cliffs' faces (src/world/cliffs.ts)
+CROPS = {83, 29}
 # (lite: the phone's far wall)
 CLIFF_LEVELS = [('near', 5000), ('mid', 900), ('far', 140), ('lite', 56)]
 # how far each level of a wall gathers the full build's normals (metres): wider as the level is coarser
@@ -268,6 +271,33 @@ def sky_colours(bm, reach, floor_y, tone_of, lip_of=None):
     return out
 
 
+def set_back(x, yb, W, H, seed, lo=None, hi=None):
+    """How far a wall's face stands back at a place (x across it, yb up its own beds), m.
+    A wall of a cliff (cliff-a, cliff-b) stands among others that overlap it: its ends go back 0.6 m, so no wall
+    shows its outline and the face stays covered, and its top rolls back about a metre, so a face of them is not a
+    stair of level treads.
+    An outcrop (CROPS: cliff-c) stands on a steep hill with grass round it (3b: a wall there, its ends 0.6 m back,
+    stood off the slope as a box with a side 3 m deep, and a hill of them was a stair of cubes). Its two ends turn
+    back into the hill, each its own depth and reach, the turn wandering up it, and its top rolls back, so it is a
+    buttress that swells out of the slope; and each bed (from `lo` to `hi` across) dives to the back over its own
+    last metre and a half, so a bed pinches out into the hill and does not end in a square side."""
+    top = 1.9 + 0.8 * hash1(630, seed) + 0.5 * noise.noise(Vector((x * 0.4, seed * 0.9, 3.0)))
+    ey = min(1.0, max(0.0, (yb - (H - top)) / (top + 0.4)))
+    if seed not in CROPS:
+        ex = min(1.0, max(0.0, (abs(x) - (W / 2 - 1.8)) / 2.4))
+        return ex * ex * (3 - 2 * ex) * 0.6 + ey * ey * (0.9 + 0.4 * hash1(640, seed))
+    dive = 0.0
+    if lo is not None:
+        e2 = min(1.0, max(0.0, 1.0 - min(x - lo, hi - x) / 1.3))
+        dive = e2 * e2 * 2.6
+    wob = noise.noise(Vector((yb * 0.33, seed * 1.7, 0.0)))
+    side = 0 if x < 0 else 1
+    reach = 1.7 + 0.9 * hash1(side + 610, seed) + wob * 0.5
+    depth = 1.2 + 0.8 * hash1(side + 620, seed)
+    ex = min(1.0, max(0.0, (abs(x) - (W / 2 - reach)) / (reach + 0.5)))
+    return ex * ex * (3 - 2 * ex) * depth + ey * ey * (1.5 + 0.6 * hash1(640, seed)) + dive
+
+
 def cliff(name, seed, dip):
     """A wall of bedded stone: strata of blocks, joined into one solid by a voxel remesh, then weathered."""
     rng = random.Random(seed)
@@ -281,13 +311,22 @@ def cliff(name, seed, dip):
         # (a face runs up through two or three beds on one plane, then steps back or out at a ledge: every bed at its
         # own depth was a wall of tiles)
         lout = layers[-1][2] + rng.uniform(-0.05, 0.05) if layers and rng.random() < 0.55 else rng.uniform(-0.65, 0.55)
+        if seed in CROPS:
+            # (an outcrop: more and thinner beds, each more its own depth and all further out. Its ends and top go
+            # back into the hill, and what is left between them must still be a mass of ledges that stands out of it;
+            # three massive beds on one plane were a drum)
+            t = rng.uniform(1.8, 2.6) if rng.random() < 0.3 else rng.uniform(0.9, 1.5)
+            lout = layers[-1][2] + rng.uniform(-0.08, 0.08) if layers and rng.random() < 0.3 else rng.uniform(0.0, 0.75)
+            # (and its top beds do not stand out over the ones under them: a cap on every outcrop was a row of huts)
+            if y + t / 2 > 0.62 * H:
+                lout = min(lout, 0.2 if y + t / 2 < 0.8 * H else -0.1)
         layers.append((y, y + t, lout))
         y += t
     # the joints: a few cracks that run up through several beds, wandering a little, not a brick's bond
     joints = []
     # (pass 3: the joints stand nearly plumb and most beds break on them, as granite and bedded limestone part: square
     # blocks, not a rubble of odd ones)
-    nj = rng.randint(3, 4)
+    nj = rng.randint(3, 4) + (1 if seed in CROPS else 0)
     for k in range(nj):
         x0 = -W / 2 + (k + 0.5 + rng.uniform(-0.3, 0.3)) * W / nj
         joints.append([x0 + rng.uniform(-0.1, 0.1) for _ in layers])
@@ -298,6 +337,11 @@ def cliff(name, seed, dip):
         cuts = sorted(j[li] for j in joints if rng.random() < 0.55)
         # each bed ends where it ends: ragged sides that interlock with the next wall, never one rounded outline
         lo, hi = -W / 2 - rng.uniform(-1.4, 1.0), W / 2 + rng.uniform(-1.4, 1.0)
+        if seed in CROPS:
+            # (an outcrop's upper beds are the shorter, each end its own: its outline is a mound's, not a wall's)
+            t = max(0.0, min(1.0, (y0 + y1) / 2 / H)) ** 2
+            lo += t * (0.2 + 1.3 * hash1(li + 700, seed))
+            hi -= t * (0.2 + 1.3 * hash1(li + 720, seed))
         edges = [lo] + [c for c in cuts if lo + 0.3 < c < hi - 0.3] + [hi]
         row = []
         for x0, x1 in zip(edges[:-1], edges[1:]):
@@ -306,7 +350,7 @@ def cliff(name, seed, dip):
             x1 = x1 - gap
             if x1 - x0 < 0.3:
                 continue
-            front = lout + rng.uniform(-0.07, 0.07)
+            front = lout + rng.uniform(-0.07, 0.07) * (2.5 if seed in CROPS else 1.0)
             # now and then a block has fallen out of the face: an alcove
             if rng.random() < 0.1:
                 front -= rng.uniform(0.5, 1.0)
@@ -351,6 +395,8 @@ def cliff(name, seed, dip):
             if yy < y1:
                 return li, (yy - y0) / (y1 - y0)
         return len(layers) - 1, 1.0
+    # each bed's own two ends (set_back)
+    ends = {li: (row[0][0], row[-1][1]) for li, row in enumerate(fronts) if row}
     # weathering: the arrises chipped and rounded, the faces rippled, more on the front than the beds
     for v in bm.verts:
         p = v.co
@@ -361,10 +407,11 @@ def cliff(name, seed, dip):
         bow = noise.noise(Vector((p.x * 0.16, p.y * 0.16, seed * 0.37))) * 0.7
         # and the wall's own sides and top go back into the hill, so where walls overlap their middles meet in one face
         # and no wall shows its outline (each one read as a cushion when its edges stood as proud as its middle)
-        ex = min(1.0, max(0.0, (abs(p.x) - (W / 2 - 1.8)) / 2.4))
-        ey = min(1.0, max(0.0, (p.y - p.x * dip - (H - 1.6)) / 2.0))
-        back = (ex * ex * (3 - 2 * ex) + ey * ey * (3 - 2 * ey)) * 0.6
+        # (less the nearer a place is to the wall's back, which stays where it is: an end block is a thin one)
+        lo, hi = ends.get(layer_at(p)[0], (-W / 2, W / 2))
+        back = set_back(p.x, p.y - p.x * dip, W, H, seed, lo, hi) * min(1.0, max(0.0, (p.z + D) / (D - 0.6)))
         # (pass 3: a face stays a face. The swell over metres was 26 cm and made every block a pillow; it is 5 cm)
+        # (a bed's end that has dived to the wall's back is cut away with the back, below: it is in the hill)
         v.co = p + v.normal * (w * 0.045 + w1 * 0.05 + w2 * 0.014) + Vector((0, 0, bow - back))
     bm.normal_update()
     # the back and the bottom are in the hill: cut away
@@ -398,8 +445,11 @@ def cliff(name, seed, dip):
             xm = (x0 + x1) / 2
             above = [f for a0, a1, f, _ in fronts[li + 1] if a0 <= xm <= a1]
             if above and f0 - above[0] > 0.3 and rng.random() < 0.7:
-                marks.append((round(xm + rng.uniform(-0.3, 0.3), 3), round(y1 + xm * dip, 3), round((f0 + above[0]) / 2 + 0.05, 3)))
-    return ob, colours, marks, dict(blocks=blocks, seed=seed, dip=dip, W=W, H=H, D=D)
+                # (on the ledge where the face now stands; none where it has turned back into the hill)
+                sb = set_back(xm, y1, W, H, seed, *ends[li])
+                if sb < 1.0:
+                    marks.append((round(xm + rng.uniform(-0.3, 0.3), 3), round(y1 + xm * dip, 3), round((f0 + above[0]) / 2 + 0.05 - sb, 3)))
+    return ob, colours, marks, dict(blocks=blocks, seed=seed, dip=dip, W=W, H=H, D=D, ends=ends)
 
 
 def slab_level(src, colours, slabs, mode):
@@ -415,11 +465,9 @@ def slab_level(src, colours, slabs, mode):
     for v in src.data.vertices:
         kd.insert(v.co, v.index)
     kd.balance()
-    def zoff(x, y):
+    def zoff(x, y, li):
         bow = noise.noise(Vector((x * 0.16, y * 0.16, seed * 0.37))) * 0.7
-        ex = min(1.0, max(0.0, (abs(x) - (W / 2 - 1.8)) / 2.4))
-        ey = min(1.0, max(0.0, (y - x * dip - (H - 1.6)) / 2.0))
-        return bow - (ex * ex * (3 - 2 * ex) + ey * ey * (3 - 2 * ey)) * 0.6
+        return bow - set_back(x, y - x * dip, W, H, seed, *slabs['ends'][li])
     blocks = slabs['blocks']
     if mode == 'lite':
         beds = {}
@@ -429,6 +477,40 @@ def slab_level(src, colours, slabs, mode):
         for li, row in sorted(beds.items()):
             blocks.append(dict(li=li, x0=min(b['x0'] for b in row), x1=max(b['x1'] for b in row), y0=row[0]['y0'], y1=row[0]['y1'],
                                front=sum(b['front'] for b in row) / len(row), skew=0.0, lean=sum(b['lean'] for b in row) / len(row)))
+    if mode == 'far':
+        # (3b) across the valley a bed's joints are shut: each block runs to the next, and blocks whose faces stand
+        # within a hand of one another are one slab. Open, every joint was a dark line two pixels wide at 200 m and a
+        # wall was a grid of them, a mason's; the beds' ledges and the faces that step are what rock shows from there.
+        beds = {}
+        for b in blocks:
+            beds.setdefault(b['li'], []).append(b)
+        blocks = []
+        for li, row in sorted(beds.items()):
+            row = sorted(row, key=lambda b: b['x0'])
+            run = None
+            for k, b in enumerate(row):
+                x1 = row[k + 1]['x0'] if k + 1 < len(row) else b['x1']
+                if run and abs(run['front'] - b['front']) < 0.1:
+                    run['x1'] = x1
+                    run['skew'] = 0.0
+                else:
+                    run = dict(b, x1=x1)
+                    blocks.append(run)
+    if mode in ('far', 'lite') and seed in CROPS:
+        # (and an outcrop's slab that runs through the place where the wall's end begins to turn back parts there, so the turn
+        # is two or three faces and not one plane from the wall's middle to its end; on the phone's wall, a slab a
+        # bed, its two corners alone would set the whole bed back)
+        for cut in (-(W / 2 - 2.6), W / 2 - 2.6):
+            for b in list(blocks):
+                if not b['x0'] + 0.5 < cut < b['x1'] - 0.5:
+                    continue
+                if mode == 'lite':
+                    # (the phone's: one slab still, its face bent at the two places, 20 triangles and not 36)
+                    b['xs'] = sorted(b.get('xs', [b['x0'], b['x1']]) + [cut])
+                else:
+                    blocks.append(dict(b, x0=cut, skew=0.0))
+                    b['x1'] = cut
+                    b['skew'] = 0.0
     def front_at(li, x):
         for b in blocks:
             if b['li'] == li and b['x0'] - 0.2 <= x <= b['x1'] + 0.2:
@@ -463,8 +545,25 @@ def slab_level(src, colours, slabs, mode):
             # a place on the block: across it, up it (the bed's own height, before the dip), and how far behind its face
             z = b['front'] + b['skew'] * (2 * (x - x0) / (x1 - x0) - 1) + b['lean'] * (y - y0) / (y1 - y0)
             yy = y + x * dip
-            return (x, yy, max(-D, z - back) + zoff(x, yy))
+            # (the back stays where it was while the face turns back to it at the wall's ends and top: a block there is
+            # a thin one, and no end of a wall shows a side three metres deep)
+            if back > D:
+                return (x, yy, -D - 0.6)
+            return (x, yy, max(-D - 0.5, max(-D, z - back) + zoff(x, yy, b['li'])))
         deep = D + 4.0
+        xs = b.get('xs')
+        if xs:
+            # a slab whose face is bent: its front in two or three faces, its top and underside one each
+            lo, hi = [at(x, y0) for x in xs], [at(x, y1) for x in xs]
+            Bl, Bh = [at(x0, y0, deep), at(x1, y0, deep)], [at(x0, y1, deep), at(x1, y1, deep)]
+            for i in range(len(xs) - 1):
+                poly([lo[i], lo[i + 1], hi[i + 1], hi[i]], (0, 0, 1))
+            poly(hi + [Bh[1], Bh[0]], (0, 1, 0))
+            poly(lo + [Bl[1], Bl[0]], (0, -1, 0))
+            poly([lo[0], hi[0], Bh[0], Bl[0]], (-1, 0, 0))
+            poly([lo[-1], hi[-1], Bh[1], Bl[1]], (1, 0, 0))
+            poly([Bl[0], Bl[1], Bh[1], Bh[0]], (0, 0, -1))
+            continue
         F = [at(x0 + bv, y0 + bv), at(x1 - bv, y0 + bv), at(x1 - bv, y1 - bv), at(x0 + bv, y1 - bv)]
         R = [at(x0, y0, bv), at(x1, y0, bv), at(x1, y1, bv), at(x0, y1, bv)]
         B = [at(x0, y0, deep), at(x1, y0, deep), at(x1, y1, deep), at(x0, y1, deep)]
@@ -482,12 +581,12 @@ def slab_level(src, colours, slabs, mode):
     for b in blocks:
         beds.setdefault(b['li'], []).append(b)
     for li, row in beds.items():
-        if len(row) < 2:
+        if len(row) < 2 or mode in ('far', 'lite'):
             continue
         x0, x1 = min(b['x0'] for b in row), max(b['x1'] for b in row)
         y0, y1 = row[0]['y0'], row[0]['y1']
         zc = min(b['front'] for b in row) - 0.45
-        poly([(x, y + x * dip, max(-D + 0.05, zc) + zoff(x, y + x * dip)) for x, y in [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]], (0, 0, 1))
+        poly([(x, y + x * dip, max(-D - 0.55, max(-D + 0.05, zc) + zoff(x, y + x * dip, li))) for x, y in [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]], (0, 0, 1))
     return dict(pos=pos, nor=nor, col=col, idx=idx)
 
 
