@@ -106,7 +106,7 @@ import { G } from '../gfx/globals.ts';
 import { Front } from '../ui/front.ts';
 import { Skills } from './skills.ts';
 import { Menus, type HorseSheet } from '../ui/menus.ts';
-import { paintMap } from '../ui/mappaint.ts';
+import { paintMapSoon } from '../ui/mappaint.ts';
 import { FOLD, HALF, POIS, braidDist, streamDist } from '../world/layout.ts';
 import { Climbing } from './climbing.ts';
 import { climbRoutes } from '../game/data/climbs.ts';
@@ -495,7 +495,8 @@ export class Game {
       this.hud.hurt(amount / this.player.maxHp, bearing + this.rig.view);
     };
     for (const ev of ['quest:started', 'quest:progress', 'quest:step', 'quest:done', 'quest:removed'] as const) this.bus.on(ev, () => (this.hudT = 0));
-    setTimeout(() => (this.hud.mapImage = paintMap(zone, 384)), 50);
+    // (painted in slices once the first frames are drawn: nothing shows it under the title)
+    paintMapSoon(zone, 384, (map) => (this.hud.mapImage = map));
 
     // ---- the world's people, doors, pickups and conversations
     this.fadeEl = document.createElement('div');

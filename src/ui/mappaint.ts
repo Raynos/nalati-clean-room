@@ -1,9 +1,38 @@
 // Paints the zone as a map: soft relief, water, roads, woods. Used by the
-// minimap and the full map screen. Pure canvas 2D, done once at load.
+// minimap and the full map screen. Pure canvas 2D, done once at load: in
+// slices over the first frames (paintMapSoon), not on the title's path.
 
 import { HALF, newSurface, type Zone } from '../world/layout.ts';
 
 export function paintMap(zone: Zone, size = 384): HTMLCanvasElement {
+  const rows = paintRows(zone, size);
+  for (let r = rows.next(); ; r = rows.next()) if (r.done) return r.value;
+}
+
+/**
+ * The map painted a few rows a frame, `budgetMs` of each, from the frame after next; `done` gets it when the last row
+ * is in. Painted whole at once it held the page 0.2 s on the proxy phone just before the title (7.18), where nothing
+ * shows it.
+ */
+export function paintMapSoon(zone: Zone, size: number, done: (map: HTMLCanvasElement) => void, budgetMs = 4): void {
+  const rows = paintRows(zone, size);
+  const slice = (): void => {
+    const t0 = performance.now();
+    for (;;) {
+      const r = rows.next();
+      if (r.done) {
+        done(r.value);
+        return;
+      }
+      if (performance.now() - t0 > budgetMs) break;
+    }
+    requestAnimationFrame(slice);
+  };
+  requestAnimationFrame(() => requestAnimationFrame(slice));
+}
+
+/** The painting, a row at a time: it yields after each row and returns the canvas. */
+function* paintRows(zone: Zone, size: number): Generator<void, HTMLCanvasElement> {
   const cv = document.createElement('canvas');
   cv.width = cv.height = size;
   const ctx = cv.getContext('2d') as CanvasRenderingContext2D;
@@ -63,6 +92,7 @@ export function paintMap(zone: Zone, size = 384): HTMLCanvasElement {
     const t = prevRow;
     prevRow = row;
     row = t;
+    yield;
   }
   ctx.putImageData(img, 0, 0);
   return cv;
