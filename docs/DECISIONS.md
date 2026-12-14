@@ -5839,3 +5839,27 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
   the mare away (placeholders, specs in notes-for-fable.md). Wide
   shots hold small faces on a phone. Game 68b3007. Board:
   docs/look/opening/staging/board.jpg.
+- 2026-12-13 · the storm seen coming (Gate 4, B10) · Chapter
+  12's first step says the storm is coming down off the Table,
+  and no storm cell is on until the step that reaches the
+  Table, so the door's sky was clear. Now the weather keeps a
+  storm front (src/core/storm-front.ts: x, z, k): while
+  mq_storm waits before its reach step, k is 0.35 at the first
+  look and 1 after 240 s of play, and the front stands 300 m
+  beyond the Table (away from the valley's middle) coming in to
+  60 m as it builds; any other lightning cell seen from outside
+  it is a front at its own place. The sky draws it as a mass
+  260 m high and 190 m across seen from the lens: a top line
+  in wide heads bitten by billows, a lit crown a quarter deep,
+  a slate body in rolls, rain under, a flicker inside; the far
+  haze under it goes to its rain; a sun behind it loses its
+  disc and shafts and 0.65 of its key. A module in core holds
+  it, not a line in game.ts, because game.ts held eight hunks
+  of other lanes. Two tries dropped: noise along the horizon
+  alone drew the crown as upright streaks; lighting billows by
+  the noise's slope cut it into white chips. Still wrong: the
+  land under it is not shaded where it stands, only when the
+  sun is behind it; the grass's wind does not rise with it.
+  Not seen in the door itself, only held by the camera tool's
+  new `stage.front`. Tests skylife 19 pass (one new). Game
+  4b04a73. Board: docs/look/zone/storm-front1.
