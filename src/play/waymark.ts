@@ -2,9 +2,9 @@
 // cliff, a straight line to the goal points into the rock. While the rider is on or near such a road, the
 // tracker follows the way over the ground round the climb, in 2 m cells, as the bot's ground counts it
 // (tools/bot/nav.js): no cell steeper than 1.1 m in a metre or in deep water, the steeper and wetter the
-// dearer, the road cheapest; round trunks, boulders and yurts and wide of them; and no step over a brink where
-// the ground falls away like a cliff (the horse's rule). It points at the place 16 m along that way, the
-// waymark, or at the goal once it is closer.
+// dearer, a bank near the horse's limit and its foot dearer still, the road cheapest; round trunks, boulders
+// and yurts and wide of them; and no step over a brink where the ground falls away like a cliff (the horse's
+// rule). It points at the place 16 m along that way, the waymark, or at the goal once it is closer.
 //
 // The cost: the ground round the climb is read once, a few rows a look as he comes within 90 m of the road
 // (about 7,600 cells in 16 looks, 8 s); the way to each goal is laid out from it once,
@@ -29,6 +29,14 @@ export const WAYMARK = {
   /** the steepest cell, m of rise in a metre; water deeper than `deep` of the wading depth */
   steep: 1.1,
   deep: 0.85,
+  /**
+   * a bank near the horse's limit (about 40 degrees, m of rise in a metre): he balks on it and a man slides, so
+   * the way goes round it where it can, `bankCost` dearer a metre, and `footCost` dearer a cell off its foot
+   * (the bot's STEEP_NAV, tools/bot/nav.js: the bank at 88,-70 on the way up held a run twice)
+   */
+  bank: 0.85,
+  bankCost: 8,
+  footCost: 2,
   /** a metre of level grass costs 1; each metre of rise in a metre adds `climb`, each share of the wading depth `wet`; the road takes `road` off */
   climb: 1.6,
   wet: 5,
@@ -76,6 +84,8 @@ interface Patch {
   read: number;
   /** per cell, one bit per heading out of it over a brink, (dj + 1) * 3 + di + 1 */
   brink: Uint16Array;
+  /** per cell, 1 where it is a bank near the horse's limit */
+  bank: Uint8Array;
   line: Pt[];
   /** the way to one goal: from each cell, the next cell (-1: none), laid when the goal changes */
   goal: Pt | null;
@@ -146,7 +156,7 @@ function newPatch(id: string, world: WayWorld): Patch {
         else if (d <= rn) near[k] += WAYMARK.solidCost * (1 - (d - rb) / (rn - rb));
       }
   }
-  return { x0, z0, nx, nz, cost, h, near, read: 0, brink: new Uint16Array(N), line, goal: null, next: new Int32Array(N).fill(-1), dist: new Float32Array(N), done: new Uint8Array(N), open: new Heap() };
+  return { x0, z0, nx, nz, cost, h, near, read: 0, brink: new Uint16Array(N), bank: new Uint8Array(N), line, goal: null, next: new Int32Array(N).fill(-1), dist: new Float32Array(N), done: new Uint8Array(N), open: new Heap() };
 }
 
 /** read `rows` more rows of the ground */
@@ -166,11 +176,13 @@ function readRows(p: Patch, ground: WayGround, world: WayWorld, rows: number): v
         Math.abs(ground.heightAt(x, z + 1) - hk), Math.abs(ground.heightAt(x, z - 1) - hk),
       );
       const wade = world.wade(x, z);
+      if (sl > WAYMARK.bank) p.bank[k] = 1;
       if (sl > WAYMARK.steep || wade > WAYMARK.deep || near[k] < 0) {
         cost[k] = 0;
         continue;
       }
       cost[k] = near[k] + 1 + sl * WAYMARK.climb + wade * WAYMARK.wet - (ground.roadDistAt(x, z) < WAYMARK.roadIn ? WAYMARK.road : 0);
+      if (p.bank[k]) cost[k] += WAYMARK.bankCost;
       // the headings out of it over a brink
       let b = 0;
       for (let dj = -1; dj <= 1; dj++)
@@ -186,7 +198,17 @@ function readRows(p: Patch, ground: WayGround, world: WayWorld, rows: number): v
         }
       p.brink[k] = b;
     }
+  const last = end === nz && p.read < nz;
   p.read = end;
+  // the ground all read: a cell off a bank's foot is dearer too (a horse cuts the corner the way turns at)
+  if (last) {
+    for (let j = 1; j < nz - 1; j++)
+      for (let i = 1; i < nx - 1; i++) {
+        const k = j * nx + i;
+        if (p.bank[k] || cost[k] <= 0) continue;
+        if (p.bank[k - 1] || p.bank[k + 1] || p.bank[k - nx] || p.bank[k + nx]) cost[k] += WAYMARK.footCost;
+      }
+  }
 }
 
 /** a small binary heap of cell indices by key */
