@@ -59,7 +59,8 @@ test('the arrow is on the screen until she is yours, and gone after', () => {
   for (let n = 0; n < 300 && !L.hasFlag('unlock:eagle'); n++) L.debugStep();
   assert.ok(!showsArrow(L) && guides(L), 'she is yours: no arrow');
   const game = readFileSync(new URL('../src/play/game.ts', import.meta.url).pathname, 'utf8');
-  assert.ok(game.includes("if (this.questMark && showsArrow(this.logic)) mk.push({ x: this.questMark.x, z: this.questMark.z, kind: 'quest' });"), 'game.ts draws the way-marker only while showsArrow');
+  // (or under the mounds, where she cannot follow him: Gate 4, boss-guardian)
+  assert.ok(game.includes("if (this.questMark && (showsArrow(this.logic) || player.room)) mk.push({ x: this.questMark.x, z: this.questMark.z, kind: 'quest' });"), 'game.ts draws the way-marker only while showsArrow, or in the barrow');
   assert.equal((game.match(/kind: 'quest' \}\)/g) ?? []).length, 1, 'and nowhere else');
 });
 
