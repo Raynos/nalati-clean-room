@@ -5690,3 +5690,21 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
   lightning (1.6 to 2.0) is as before. The callers are
   untouched. Seen held in the engine at all three strengths.
   Game 90fb48c. Board: docs/look/zone/hit-flash1.
+- 2026-12-13 · the moves start, the saddle is kept (Gate 4, B13,
+  B18, B25) · "No move or drive ever started": the move up ran on
+  its own clock from the step's first frame, so a player at the
+  fire never saw it go; the move down's door was already past the
+  elder's question, so he offered no answer and nothing said what
+  came next; the drive ran but its line ("Six in ten turned") and
+  mark (the far end of the road) told no one how. Now the move up
+  waits, the flock grazing on the road out, until the rider is in
+  the saddle within 30 m of it (UP.takeR), and goes with a banner
+  and the men's call; the tracker's line and mark (move-guide.ts)
+  are the one thing to do now: the flock, the point ahead of it,
+  the next load to rope, the stray, the mare to push out to a
+  flank. The elder answers a told crossing. A load's banners wait
+  for the title card. The save keeps the saddle
+  (blobs.where.mounted), so a save made mounted wakes mounted;
+  Gate 4's eight saddle doors were re-made seated (doors.json
+  wake). A move-up save without `going` goes on if over 30 s old.
+  Game e10becf.
