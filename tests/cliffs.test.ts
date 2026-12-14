@@ -5,7 +5,7 @@
 
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import { bedDip, cliffPlaces, inSheet, screePlaces, steepBand, wallClear } from '../src/world/cliffs.ts';
+import { bedDip, cliffPlaces, inSheet, screePlaces, steepBand, talusPlaces, wallClear } from '../src/world/cliffs.ts';
 import { getPoi, getZone, nearCorner, nearLedgeTrack, nearPad, skyRideDist } from '../src/world/layout.ts';
 import { buildWater } from '../src/world/water.ts';
 import { done, test } from './world-fixture.ts';
@@ -94,6 +94,25 @@ test('the scree lies on ground it can rest on, off the ways and the water', () =
     const [gx, gz] = grad(p.x, p.z);
     assert.ok(1 / Math.hypot(gx, 1, gz) >= 0.62, `scree at ${p.x.toFixed(1)}, ${p.z.toFixed(1)} on a slope over 52 degrees`);
     assert.ok(!keepOut(p.x, p.z) && zone.waterDepthAt(p.x, p.z) <= 0, `scree at ${p.x.toFixed(1)}, ${p.z.toFixed(1)} on a way or in water`);
+  }
+});
+
+test('the blocks fallen off the walls lie sunk in ground that can hold them, by a wall, off the ways and the water', () => {
+  const talus = talusPlaces(zone, keepOut, walls);
+  // (measured: 678 blocks from 968 walls)
+  assert.ok(talus.length > 400 && talus.length < 1100, `fallen blocks: ${talus.length}`);
+  for (const m of talus) {
+    const e = m.elements;
+    const x = e[12], z = e[14];
+    const at = `block at ${x.toFixed(1)}, ${z.toFixed(1)}`;
+    // its flat base (-0.35 of its height scale) under the ground on every side of it: none floats
+    const r = 0.45 * 1.9 * Math.hypot(e[0], e[1], e[2]);
+    const low = Math.min(...[[0, 0], [r, 0], [-r, 0], [0, r], [0, -r]].map(([dx, dz]) => zone.heightAt(x + dx, z + dz)));
+    assert.ok(e[13] - 0.35 * e[5] <= low + 1e-6, `${at} floats`);
+    const [gx, gz] = grad(x, z);
+    assert.ok(Math.hypot(gx, gz) < 0.75, `${at} on a slope it would roll down`);
+    assert.ok(!keepOut(x, z) && zone.waterDepthAt(x, z) <= 0, `${at} on a way or in water`);
+    assert.ok(walls.some((w) => Math.hypot(w.x - x, w.z - z) < 16), `${at} by no wall`);
   }
 });
 

@@ -130,7 +130,7 @@ export function loadRockFile(f: string): Promise<RockKit | null> {
  * snow where a build carries it (its colour's a: 0 snow, 1 bare). `granite` (0 to 1) is the Snow Crag's stone: a
  * cool speckled grey with no beds of its own, its cracks dark.
  */
-export function rockMaterial(granite = 0): THREE.ShaderMaterial {
+export function rockMaterial(granite = 0, joints = 1): THREE.ShaderMaterial {
   // (lit by the light that shades by the normal, src/gfx/light.ts: the rocks have had their pass, so not the hand's)
   return new THREE.ShaderMaterial({
     uniforms: {
@@ -139,6 +139,7 @@ export function rockMaterial(granite = 0): THREE.ShaderMaterial {
       uWetTop: { value: WET_TOP },
       uWetFoot: { value: WET_FOOT },
       uGranite: { value: granite },
+      uJoints: { value: joints },
     },
     vertexShader: /* glsl */ `
       ${GLSL_COMMON}
@@ -170,6 +171,7 @@ export function rockMaterial(granite = 0): THREE.ShaderMaterial {
       uniform vec3 uWetTop;
       uniform vec3 uWetFoot;
       uniform float uGranite;
+      uniform float uJoints;
       varying vec3 vWorld;
       varying vec3 vNormal;
       varying vec4 vColor;
@@ -179,6 +181,54 @@ export function rockMaterial(granite = 0): THREE.ShaderMaterial {
       vec4 tri(vec3 p, vec3 w, float tile) {
         return texture2D(uSoilTex, p.zy / tile) * w.x + texture2D(uSoilTex, p.xz / tile + 0.31) * w.y + texture2D(uSoilTex, p.xy / tile + 0.67) * w.z;
       }
+      // the stone's second joints (cliffs, pass 6), on one plane of the face (u across, v up): the beds split again
+      // into blocks of 0.4 to 1.1 m, each a plane leaning its own way, its arrises worn round where a joint is open,
+      // now and then a corner spalled off. Half the joints are shut, so blocks run on into the next and no course is
+      // laid; a bed's cross joints are one set, slanting together, each bed's its own way. The slabs (2 m) are the
+      // build's; these are the stone's own, at any wall. Returns the lean in u and v (xy), how dark the joint is here
+      // (z), the block's tone (w); spall: 0 to 1. (The face's relief was the soil tile's: its pebbles read as dents
+      // and its stones' crowns as ochre blots. A first try of this, every joint open in even courses, was brickwork.)
+      float bedAt(float k) { return k * 0.5 + (hash12(vec2(k, 4.13)) - 0.5) * 0.28; }
+      vec4 joints(vec2 p, float fw, out float spall) {
+        p.y += 0.07 * sin(p.x * 1.1 + p.y * 1.3) + 0.025 * sin(p.x * 4.1 - p.y * 2.1);
+        // the bed's splits: each row its own height (0.3 to 0.7 m)
+        float ri = floor(p.y / 0.5);
+        if (p.y < bedAt(ri)) ri -= 1.0;
+        else if (p.y >= bedAt(ri + 1.0)) ri += 1.0;
+        float y0 = bedAt(ri), rh = bedAt(ri + 1.0) - y0;
+        float fy = (p.y - y0) / rh;
+        float h1 = hash12(vec2(ri, 17.31));
+        float cw = 0.4 + 0.7 * h1;
+        float slant = (hash12(vec2(ri, 8.83)) - 0.5) * 0.7;
+        float cx = (p.x + h1 * 5.3 + slant * (p.y - y0) + 0.04 * sin(p.y * 4.7 + ri)) / cw;
+        float ci = floor(cx), fx = fract(cx);
+        vec2 id = vec2(ci, ri);
+        float c1 = hash12(id + 3.1), c2 = hash12(id + 9.7), c3 = hash12(id + 21.9);
+        float sx = fx < 0.5 ? -1.0 : 1.0, sy = fy < 0.5 ? -1.0 : 1.0;
+        // metres to the nearest joint across and up
+        float ex = min(fx, 1.0 - fx) * cw, ey = min(fy, 1.0 - fy) * rh;
+        // each joint its own: shut, a hairline, or open 1 to 2.5 cm (a bed's split along a length of 0.9 m)
+        float jx = hash12(vec2(ci + step(0.5, fx), ri) + 5.5);
+        float jy = hash12(vec2(floor(p.x / 0.9), ri + step(0.5, fy)) * 1.7 + 2.2);
+        float wx = jx < 0.5 ? 0.0 : (jx < 0.86 ? 0.0025 : 0.008 + 0.014 * (jx - 0.86) / 0.14);
+        float wy = jy < 0.4 ? 0.0 : (jy < 0.8 ? 0.0025 : 0.008 + 0.016 * (jy - 0.8) / 0.2);
+        float aa = max(fw, 1e-4) * 1.5;
+        // (a joint thinner than the pixel is drawn as wide as the pixel and as faint as it covers it)
+        float dx = (1.0 - smoothstep(wx, wx + aa, ex)) * step(1e-4, wx) * min(1.0, 4.0 * wx / (2.0 * wx + aa)) * (wx < 0.005 ? 0.5 : 1.0);
+        float dy = (1.0 - smoothstep(wy, wy + aa, ey)) * step(1e-4, wy) * min(1.0, 4.0 * wy / (2.0 * wy + aa)) * (wy < 0.005 ? 0.5 : 1.0);
+        // the arris worn round beside a joint, more where it is open: the face turns down into it, so a joint is a
+        // lit edge and a shaded one more than a dark line
+        float bw = 0.05 + 0.08 * c3;
+        float bx = (1.0 - smoothstep(0.0, bw, ex - wx)) * (wx > 0.005 ? 1.0 : 0.45 * step(1e-4, wx));
+        float by = (1.0 - smoothstep(0.0, bw, ey - wy)) * (wy > 0.005 ? 1.0 : 0.45 * step(1e-4, wy));
+        vec2 g = (vec2(c1, c2) - 0.5) * 0.42 + vec2(sx * bx, sy * by) * 0.8;
+        // one block in four has lost a corner: a fresh break, paler, leaning out toward where the corner was
+        float csx = c1 < 0.5 ? -1.0 : 1.0, csy = c3 < 0.5 ? -1.0 : 1.0;
+        float size = 0.1 + 0.16 * c3;
+        spall = step(c2, 0.25) * step(0.5, sx * csx) * step(0.5, sy * csy) * (1.0 - smoothstep(size - aa, size + aa, ex + ey * 1.3));
+        g = mix(g, vec2(sx, sy) * 0.45 + (vec2(c2, c1) - 0.5) * 0.3, spall);
+        return vec4(g, max(dx, dy), c1 * 0.6 + c2 * 0.4);
+      }
       void main() {
         vec3 N = normalize(vNormal);
         vec3 w = abs(N);
@@ -187,6 +237,29 @@ export function rockMaterial(granite = 0): THREE.ShaderMaterial {
         float dist = length(vWorld - uCamPos);
         vec4 sF = tri(vWorld, w, 2.4);
         vec4 sM = tri(vWorld, w, 11.0);
+        // the second joints, read on the plane the stone faces most (sharper than the paint's weights, so a face's
+        // blocks are one set, not two crossed), fading out where a block is under a few pixels (not on granite)
+        vec3 wj = pow(abs(N), vec3(10.0));
+        wj /= wj.x + wj.y + wj.z;
+        // (gone by 28 m: further, a block a few pixels across, they read as a brick wall's tiling)
+        float fk = uJoints * (1.0 - uGranite) * (1.0 - smoothstep(12.0, 28.0, dist));
+        float fwX = length(fwidth(vWorld.zy)), fwZ = length(fwidth(vWorld.xy)), fwY = length(fwidth(vWorld.xz));
+        vec3 jN = vec3(0.0);
+        float jDark = 0.0, jTone = 0.0, jSpall = 0.0;
+        if (fk > 0.001) {
+          float sp;
+          vec4 a = joints(vWorld.zy, fwX, sp);
+          jN += vec3(0.0, a.y, a.x) * wj.x;
+          jDark += a.z * wj.x; jTone += (a.w - 0.5) * wj.x; jSpall += sp * wj.x;
+          a = joints(vWorld.xy + vec2(31.7, 0.0), fwZ, sp);
+          jN += vec3(a.x, a.y, 0.0) * wj.z;
+          jDark += a.z * wj.z; jTone += (a.w - 0.5) * wj.z; jSpall += sp * wj.z;
+          // (the tops split too, more quietly: a ledge is the same stone)
+          a = joints(vWorld.xz + vec2(57.1, 13.3), fwY, sp);
+          jN += vec3(a.x, 0.0, a.y) * wj.y * 0.55;
+          jDark += a.z * wj.y * 0.6; jTone += (a.w - 0.5) * wj.y * 0.6;
+          jN *= fk; jDark *= fk; jTone *= fk; jSpall *= fk;
+        }
         float mot = mix(sM.r, sF.r * 0.45 + sM.r * 0.55, 1.0 - smoothstep(30.0, 90.0, dist));
         // each rock a little its own stone
         float own = hash12(vOrigin.xz * 0.37);
@@ -198,24 +271,35 @@ export function rockMaterial(granite = 0): THREE.ShaderMaterial {
         float bedK = vColor.g + (own - 0.5) * 0.4;
         // (granite weathers in broad soft patches: the fine read's pebbled mottle is the bedded stone's)
         mot = mix(mot, sM.r, uGranite * 0.75);
+        // (the bedded stone's broad patches follow the mottle, not the soil's stones: those were ochre blots on a
+        // face; granite keeps its pass's read)
+        float sMg = mix(1.0 - sM.r, sM.g, uGranite);
         vec3 alb = mix(dark, mid, smoothstep(0.2, 0.72, mot + (bedK - 0.5) * 0.35));
-        alb = mix(alb, warm, smoothstep(0.62, 0.9, sM.g + bedK * 0.3) * (0.45 - 0.3 * uGranite));
+        alb = mix(alb, warm, smoothstep(0.62, 0.9, sMg + bedK * 0.3) * (0.45 - 0.3 * uGranite));
+        // each block of the second joints a little its own tone, and a spalled corner fresh and pale
+        alb *= 1.0 + jTone * 0.3;
+        alb = mix(alb, alb * 1.12 + vec3(0.012, 0.01, 0.008), jSpall * 0.6);
         // (granite's own grain, near: light and dark crystals a finger's width across)
         if (uGranite > 0.0) alb *= mix(1.0, 0.8 + 0.42 * tri(vWorld, w, 0.55).g, uGranite * (1.0 - smoothstep(14.0, 40.0, dist)));
         // a bed's lip and a fracture's arris catch the weather: paler; the creases hold the dark
         alb *= mix(0.55, 1.0, smoothstep(0.15, 0.85, vColor.r));
         alb = mix(alb, alb * 1.28 + 0.015, smoothstep(0.25, 0.8, vColor.b) * 0.7);
         // lichen: pale grey-green rosettes, now and then orange, where the stone faces the sky or the weather
-        float lich = smoothstep(0.08, 0.3, sF.a) * step(0.55, fract(sF.b * 5.7)) * smoothstep(0.45, 0.7, sM.g) * (1.0 - smoothstep(25.0, 60.0, dist));
-        vec3 lc = mix(hex(150., 154., 120.), hex(176., 120., 58.), step(0.86, fract(sF.b * 3.1)) * (1.0 - uGranite));
+        // (a rosette is one of the soil tile's stones read at 0.9 m, a few centimetres across: read at 2.4 m they
+        // were blots a hand wide with stepped rims)
+        vec4 sL = uGranite > 0.5 ? sF : tri(vWorld, w, 0.9);
+        float lich = smoothstep(0.08, 0.3, sL.a) * step(0.55, fract(sL.b * 5.7)) * smoothstep(0.45, 0.7, sMg) * (1.0 - smoothstep(25.0, 60.0, dist));
+        vec3 lc = mix(hex(150., 154., 120.), hex(176., 120., 58.), step(0.86, fract(sL.b * 3.1)) * (1.0 - uGranite));
         alb = mix(alb, lc, lich * smoothstep(-0.2, 0.5, N.y + vColor.r * 0.4) * 0.8);
         // moss on the tops, in the open and out of the sun's full glare: dark green in patches
-        float moss = smoothstep(0.55, 0.85, N.y + (sF.r - 0.5) * 0.5 + (sM.g - 0.5) * 0.6) * smoothstep(0.5, 0.9, vColor.r);
+        float moss = smoothstep(0.55, 0.85, N.y + (sF.r - 0.5) * 0.5 + (sMg - 0.5) * 0.6) * smoothstep(0.5, 0.9, vColor.r);
         alb = mix(alb, mix(hex(62., 78., 38.), hex(92., 104., 52.), sF.r), moss * (0.85 - 0.5 * uGranite));
         // and in the joints and under the ledges, where the sky barely reaches, moss and dark lichen in the cracks
         // (granite's cracks at the snow line hold black lichen, little moss)
-        float crack = (1.0 - smoothstep(0.2, 0.5, vColor.r)) * smoothstep(0.3, 0.62, sF.r * 0.7 + sM.g * 0.5);
+        float crack = (1.0 - smoothstep(0.2, 0.5, vColor.r)) * smoothstep(0.3, 0.62, sF.r * 0.7 + sMg * 0.5);
         alb = mix(alb, mix(mix(hex(44., 58., 32.), hex(76., 90., 46.), sF.g), hex(30., 32., 34.), uGranite * 0.85), crack * 0.75);
+        // the second joints' own dark: an open joint is a line of shadow
+        alb *= 1.0 - 0.6 * jDark;
         // where it meets the ground it is stained with the earth it sits in
         float foot = 1.0 - smoothstep(0.0, 0.35 * vSize, vWorld.y - (vOrigin.y + 0.0));
         alb = mix(alb, alb * vec3(0.78, 0.72, 0.62), foot * 0.6);
@@ -237,7 +321,8 @@ export function rockMaterial(granite = 0): THREE.ShaderMaterial {
         float part = 1.0 - smoothstep(0.0, 0.07, abs(fract(dipY * 0.31 + bedT * 0.9) - 0.5));
         // (granite is not bedded: a quarter of the bands, no partings)
         alb *= mix(1.0, mix(0.8, 1.16, smoothstep(0.3, 0.7, bedT)), steep * (0.8 - 0.6 * uGranite));
-        alb *= 1.0 - 0.3 * part * steep * (1.0 - uGranite);
+        // (near the eye the second joints are the beds' splits, so the partings give way to them)
+        alb *= 1.0 - 0.3 * part * steep * (1.0 - uGranite) * (1.0 - fk);
         // and under the Veil the wall is wet through: dark, and where it is wettest the stone shines
         vec2 fl = uWetFoot.xz - uWetTop.xz;
         float ft = clamp(dot(vWorld.xz - uWetTop.xz, fl) / max(dot(fl, fl), 1e-3), 0.0, 1.0);
@@ -255,11 +340,15 @@ export function rockMaterial(granite = 0): THREE.ShaderMaterial {
         alb = mix(alb, mix(hex(206., 220., 242.), hex(248., 250., 254.), smoothstep(0.3, 0.9, vColor.r) * (0.5 + 0.5 * smoothstep(0.25, 0.7, sM.r))), snowK);
         // the stone's grain: the fine read's height as relief, on the desktop's tier only (snow lies smooth
         // but for the wind's crust on it, broad and shallow)
-        float grain = ((sF.g * 0.03 + sM.g * 0.08) * (1.0 - snowK) * (1.0 - 0.6 * uGranite) + sM.r * 0.035 * snowK) * uDetail;
+        // (the bedded stone's relief is its second joints' leans, and only a broad swell from the mottle: the soil
+        // tile's height, its pebbles and the steps of its bytes, read on a face as dents and contour lines)
+        float rough = mix(0.0, sF.g * 0.03 + sM.g * 0.08, uGranite);
+        float grain = (rough * (1.0 - snowK) * (1.0 - 0.6 * uGranite) + sM.r * 0.035 * snowK) * uDetail;
         vec3 Nm = nrmHeight(N, vWorld, grain, 1.0);
+        Nm = normalize(Nm + jN * (1.0 - snowK));
         Surface s = surface(alb, Nm);
         s.shadow = cloudShadow(vWorld) * sunShadow(vWorld + N * 0.06, dot(N, uSunDir));
-        s.ao = mix(0.35, 1.0, vColor.r);
+        s.ao = mix(0.35, 1.0, vColor.r) * (1.0 - 0.55 * jDark);
         // dry rock 0.9; moss a touch softer; old snow 0.6
         s.rough = mix(mix(mix(0.9, 0.95, moss), 0.38, wet * (0.6 + 0.4 * streak)), 0.6, snowK);
         vec3 col = lightSurface(s, vWorld);

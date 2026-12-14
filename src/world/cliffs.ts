@@ -18,7 +18,7 @@ import { hash2 } from '../core/math.ts';
 import { G, GLSL_COMMON, GLSL_LIGHT, GLSL_SHADOW, globalUniforms } from '../gfx/globals.ts';
 import { type Zone, CELL, GRID_MIN, GRID_N, WATER_Y, getPoi, newSurface } from './layout.ts';
 import { MASK_N } from './terrain.ts';
-import { type RockLevel, loadRockFile, rockKit, rockMarks, rockMaterial, setWetFall } from './rocks.ts';
+import { ROCK_NAMES, type RockLevel, loadRockFile, rockKit, rockMarks, rockMaterial, setWetFall } from './rocks.ts';
 import { SNOW_CRAG, snowBase } from '../game/data/climbs.ts';
 
 export const CLIFF_NAMES = ['cliff-a', 'cliff-b', 'cliff-c'] as const;
@@ -272,6 +272,113 @@ export function wallClear(zone: Zone, m: THREE.Matrix4, keepOut: (x: number, z: 
   return true;
 }
 
+/** The wall's own box (local metres): across, up, and from its back in the hill to its front. */
+const WALL_BOX = { x: 4, y0: -0.4, y1: 8.2, z0: -2.6, z1: 0.6 };
+
+/**
+ * The blocks fallen off the walls (cliffs, pass 6): two to five from every wall over 4 m, each 0.85 to 2.1 m across,
+ * lying 0.5 to 2.6 m out from its foot or, where the ground there is too steep to hold one, as far out and down as
+ * the first ground that can (within 9 m), sunk a quarter into it; never on a way or in the water, and never inside
+ * another wall. Each is the 'block' rock's transform (its base flat at -0.35).
+ */
+export function talusPlaces(zone: Zone, keepOut: (x: number, z: number) => boolean, walls: CliffPlace[]): THREE.Matrix4[] {
+  const out: THREE.Matrix4[] = [];
+  // the walls by 12 m cells, each with its inverse, to test a block against the walls round it
+  const cell = 12;
+  const near = new Map<string, number[]>();
+  const inv = walls.map((w) => new THREE.Matrix4().copy(w.m).invert());
+  walls.forEach((w, i) => {
+    const k = `${Math.floor(w.x / cell)},${Math.floor(w.z / cell)}`;
+    const list = near.get(k) ?? [];
+    list.push(i);
+    near.set(k, list);
+  });
+  const inWall = (p: THREE.Vector3, r: number): boolean => {
+    const cx = Math.floor(p.x / cell), cz = Math.floor(p.z / cell);
+    for (let dx = -1; dx <= 1; dx++) {
+      for (let dz = -1; dz <= 1; dz++) {
+        for (const i of near.get(`${cx + dx},${cz + dz}`) ?? []) {
+          _t.copy(p).applyMatrix4(inv[i]);
+          const s = walls[i].m.elements[5] ** 2 + walls[i].m.elements[4] ** 2 + walls[i].m.elements[6] ** 2;
+          const rl = r / Math.sqrt(s);
+          if (Math.abs(_t.x) < WALL_BOX.x + rl && _t.y > WALL_BOX.y0 - rl && _t.y < WALL_BOX.y1 + rl && _t.z > WALL_BOX.z0 - rl && _t.z < WALL_BOX.z1 + rl) return true;
+        }
+      }
+    }
+    return false;
+  };
+  const foot = new THREE.Vector3();
+  const spot = new THREE.Vector3();
+  const f = new THREE.Vector3();
+  const q = new THREE.Quaternion();
+  const tilt = new THREE.Quaternion();
+  const ax = new THREE.Vector3();
+  walls.forEach((w, i) => {
+    const e = w.m.elements;
+    const s = Math.hypot(e[4], e[5], e[6]);
+    if (WALL * s < 4) return;
+    // out of the face, level
+    f.set(e[8], 0, e[10]).normalize();
+    const n = 2 + Math.floor(hash2(w.x * 7.1, w.z * 3.3, 610) * 4);
+    for (let k = 0; k < n; k++) {
+      const h = (j: number): number => hash2(w.x * 3.7 + k * 1.31, w.z * 5.3 - k * 0.77, 611 + j);
+      foot.set((h(0) - 0.5) * 6.4, 0.2, WALL_BOX.z1).applyMatrix4(w.m);
+      // its scale (the 'block' is 1.9 m across and 1.25 m high at scale 1, its base flat at -0.35) and width, m: a
+      // block under 0.6 m standing out of the ground is lost in the grass
+      const sc = 0.45 + 0.65 * h(1) ** 1.5;
+      const wd = sc * 1.9;
+      // it goes out from the face and down until the ground can hold it: at the foot where the wall stands on a bench
+      // or the floor, further down where it stands high on a steep face (walls stand stacked up a face, and a block
+      // does not rest on a slope over 35 degrees), never more than 9 m out
+      let d = 0.5 + 2.1 * h(2) + wd * 0.5;
+      let gy = 0;
+      let rests = false;
+      for (; d < 9; d += 0.5) {
+        spot.copy(foot).addScaledVector(f, d);
+        gy = zone.heightAt(spot.x, spot.z);
+        if (gy > foot.y + 2.5) break;
+        const slope = Math.hypot(zone.heightAt(spot.x + 1, spot.z) - zone.heightAt(spot.x - 1, spot.z), zone.heightAt(spot.x, spot.z + 1) - zone.heightAt(spot.x, spot.z - 1)) / 2;
+        if (slope < 0.7) {
+          rests = true;
+          break;
+        }
+      }
+      if (!rests) continue;
+      // and it rolls on a little and lies to one side, where the ground still holds it, so the blocks spread in an
+      // apron and do not stand in a row along the foot of the slope
+      const ox = spot.x, oz = spot.z;
+      spot.x += f.x * h(8) * 2.5 + e[0] / s * (h(9) - 0.5) * 3;
+      spot.z += f.z * h(8) * 2.5 + e[2] / s * (h(9) - 0.5) * 3;
+      const g2 = zone.heightAt(spot.x, spot.z);
+      const s2 = Math.hypot(zone.heightAt(spot.x + 1, spot.z) - zone.heightAt(spot.x - 1, spot.z), zone.heightAt(spot.x, spot.z + 1) - zone.heightAt(spot.x, spot.z - 1)) / 2;
+      if (s2 < 0.7 && g2 <= gy + 0.3) gy = g2;
+      else {
+        spot.x = ox;
+        spot.z = oz;
+      }
+      if (foot.y - gy > 9 || keepOut(spot.x, spot.z) || zone.waterDepthAt(spot.x, spot.z) > 0) continue;
+      const sy = sc * (0.75 + 0.25 * h(3));
+      // sunk a quarter of its height below the lowest ground under it, so no side of it hangs over a slope (and its
+      // tip, under 0.18 rad, lifts no edge out)
+      const r = wd * 0.45;
+      const low = Math.min(gy, zone.heightAt(spot.x + r, spot.z), zone.heightAt(spot.x - r, spot.z), zone.heightAt(spot.x, spot.z + r), zone.heightAt(spot.x, spot.z - r));
+      spot.y = low - 0.31 * sy + 0.35 * sy;
+      if (inWall(_u.set(spot.x, gy + sy * 0.4, spot.z), wd * 0.3)) continue;
+      // turned its own way and tipped as it fell
+      q.setFromAxisAngle(_up, h(4) * Math.PI * 2);
+      ax.set(Math.cos(h(5) * 6.283), 0, Math.sin(h(5) * 6.283));
+      tilt.setFromAxisAngle(ax, (h(6) - 0.5) * 0.36);
+      q.premultiply(tilt);
+      out.push(new THREE.Matrix4().compose(spot, q, _s.set(sc, sy, sc * (0.75 + 0.35 * h(7)))));
+    }
+  });
+  return out;
+}
+const _t = new THREE.Vector3();
+const _u = new THREE.Vector3();
+const _s = new THREE.Vector3();
+const _up = new THREE.Vector3(0, 1, 0);
+
 /**
  * Where the scree lies: below the rock, where the ground paints it (the rock's reach, on slopes up to the angle loose
  * stone rests at), a patch every five metres or so, more where the rock is near; now and then on the rock's own
@@ -422,6 +529,8 @@ export class Cliffs {
   private sets: Set[] = [];
   private tufts: THREE.InstancedMesh | null = null;
   private tuftAt: Array<{ x: number; z: number; m: THREE.Matrix4 }> = [];
+  private talus: THREE.InstancedMesh | null = null;
+  private talusAt: Array<{ x: number; z: number; m: THREE.Matrix4 }> = [];
   private midIn: number;
   private nearIn: number;
   private tick = 0;
@@ -442,7 +551,24 @@ export class Cliffs {
     if (kit) {
       CLIFF_NAMES.forEach((name, k) => this.addSet(walls.filter((p) => p.kind === k), kit[name], mat, engine, phone, 160));
       // (the phone draws no far scree: six stones a patch past 38 m are a few pixels, and 58,000 triangles)
-      SCREE_NAMES.forEach((name, k) => this.addSet(scree.filter((p) => p.kind === k), kit[name], mat, engine, phone, 240, !phone));
+      // (the scree in the same paint without the walls' second joints: across a stone a hand wide they were stripes)
+      const screeMat = rockMaterial(0, 0);
+      SCREE_NAMES.forEach((name, k) => this.addSet(scree.filter((p) => p.kind === k), kit[name], screeMat, engine, phone, 240, !phone));
+      // the blocks fallen at the walls' feet, the nearest within the middle build's reach: one draw, and none where no
+      // wall is near (the scree's paint: a block is under the second joints' size)
+      const block = kit[ROCK_NAMES[1]]?.mid;
+      if (block && walls.length) {
+        for (const m of talusPlaces(zone, keepOut, walls)) this.talusAt.push({ x: m.elements[12], z: m.elements[14], m });
+        if (this.talusAt.length) {
+          this.talus = new THREE.InstancedMesh(block, screeMat, Math.min(this.talusAt.length, phone ? 120 : 200));
+          this.talus.count = 0;
+          this.talus.frustumCulled = false;
+          this.talus.matrixAutoUpdate = false;
+          this.group.add(this.talus);
+          if (!phone) engine.castShadow(this.talus);
+          engine.culled?.add(this.talus);
+        }
+      }
       // the ledges' tufts, two or three to a mark, where a wall's ledge is
       const tuft = kit.tuft?.mid;
       if (tuft) {
@@ -570,6 +696,21 @@ export class Cliffs {
       }
       this.tufts.count = n;
       this.tufts.instanceMatrix.needsUpdate = true;
+    }
+    // the fallen blocks near the eye, nearest first
+    if (this.talus) {
+      const cap = this.talus.instanceMatrix.count;
+      const r = this.midIn;
+      const picked: Array<[number, number]> = [];
+      this.talusAt.forEach((t, i) => {
+        const dx = t.x - cam.x, dz = t.z - cam.z;
+        if (Math.abs(dx) < r && Math.abs(dz) < r) picked.push([dx * dx + dz * dz, i]);
+      });
+      if (picked.length > cap) picked.sort((a, b) => a[0] - b[0]);
+      const n = Math.min(cap, picked.length);
+      for (let k = 0; k < n; k++) this.talus.setMatrixAt(k, this.talusAt[picked[k][1]].m);
+      this.talus.count = n;
+      this.talus.instanceMatrix.needsUpdate = true;
     }
     // the Snow Crag's full build inside 46 m (out again past 52)
     const c = this.crag;
