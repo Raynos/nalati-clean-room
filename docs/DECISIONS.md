@@ -5448,3 +5448,38 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
   - tests/chapter10 and chapter11 fail on HEAD 9381461 on the
     horse ("he is ahead, coming", "he rides to her") before their
     fixture test. The other fixture tests pass with 44 saves.
+- 2026-12-13 · graphics lane (Opus) · The far ground, pass 2, and
+  the evening's air (257ed1b).
+  - The cut, stair-stepped edges of roads and rock patches came
+    from the brush: each dab read the ground's masks a dab's width
+    to its own side, and past 30 m a dab is a metre and more.
+    That offset now fades out from 16 to 40 m. Beyond it the masks
+    are read through the ground's own noise at two sizes (about
+    13 m and 3 m, up to 2 m off).
+  - A road's cut and an outcrop's take a second, finer break. Far
+    off, a road's verge softens; an outcrop's edge stays crisp.
+    Scree lies in tongues, not a ring round the rock.
+  - The meadow's tussocks run 0.8 to 1.12, both in the blades
+    (grass.ts) and in the ground.
+  - The light re-key patch the plan names was already taken in
+    baa254d. This pass re-keys 18.6 and 19.7 h only. The air
+    toward the sun is gold, not peach: peach mixed with the blue
+    haze made mauve. The haze, the shade's fill and a cloud's
+    shade carry no red.
+  - Judged by colour picked from real photos (refs, not
+    committed). The rim's far ridges at 18:30 now read
+    (112,127,141) against a dusk photo's (125,136,146); they were
+    (112,125,150). The far vista's hills toward the sun read
+    (146,138,128); they were a pink-grey (147,134,133). The 08:00
+    and 13:00 far ridges already matched (115,133,142), so those
+    keys stay.
+  - Shader and palette only: no draw, no triangle. On the phone
+    tier, 89 to 107 draws and 792k to 860k triangles on the far
+    cameras. Three more noise reads in the ground's fragment.
+    Checks: tsc clean; tests corner-ground 9 and puzzles 8 pass.
+  - Still wrong: a paint-only rock patch on a meadow hill (the
+    wolf meadows) is a flat grey stain with no relief, an issue of
+    form, not edges. The camp's east hill shows mid-level cliff
+    walls as stacked cubes. The evening change is small at half
+    size; the far vista shows it most.
+  - Board: docs/look/zone/far-ground2/board.jpg.
