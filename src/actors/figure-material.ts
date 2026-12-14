@@ -348,7 +348,9 @@ void main() {
   col += uGlow;
 #endif
   col += stoneFire;
-  col = mix(col, uTint.rgb, uTint.w);
+  // a hit: the light flares on the body, most at its edges, so it reads struck and keeps its form (Gate 4, B9: the
+  // whole figure went flat white for a frame and the Captain was erased)
+  col = mix(col, col * 1.7 + uTint.rgb * (0.06 + 0.5 * pow(1.0 - saturate(abs(dot(N, normalize(uCamPos - vWorld)))), 2.0)), uTint.w);
   gl_FragColor = vec4(applyHaze(col, vWorld), alpha);
 }`;
 

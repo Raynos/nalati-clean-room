@@ -119,7 +119,9 @@ void main() {
   col += alb * fireLight(vWorld, N, 0.2);
   col += alb * vec3(0.75, 0.82, 1.0) * uWeather.y * 2.2 * (0.4 + 0.6 * up);
   col += moonRim(alb, N, vWorld);
-  col = mix(col, uTint.rgb, uTint.w);
+  // a hit: the light flares on the body, most at its edges, so it reads struck and keeps its form (Gate 4, B9: it
+  // went flat white for a frame and the figure was erased)
+  col = mix(col, col * 1.7 + uTint.rgb * (0.06 + 0.5 * pow(1.0 - saturate(abs(dot(N, V))), 2.0)), uTint.w);
   gl_FragColor = vec4(applyHaze(col, vWorld), 1.0);
 }`;
 

@@ -174,7 +174,9 @@ void main() {
   col += moonRim(alb, N, vWorld);
   // the dead's eye burns with its own cold light, in any dark
   col += isEye * uGlow;
-  col = mix(col, uTint.rgb, uTint.w);
+  // a hit: the light flares on the body, most at its edges, so it reads struck and keeps its form (Gate 4, B9: it
+  // went flat white for a frame and the beast was erased)
+  col = mix(col, col * 1.7 + uTint.rgb * (0.06 + 0.5 * pow(1.0 - saturate(abs(dot(N, V))), 2.0)), uTint.w);
   gl_FragColor = vec4(applyHaze(col, vWorld), 1.0);
 }`;
 
