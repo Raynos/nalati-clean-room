@@ -35,6 +35,8 @@ import { BUTTS, LANE_MARKS } from './placements.ts';
 /** Butts and lane marks keep the fight's men and horses off them (clip QA B): ground within this of one is shut. */
 const MARK_CLEAR = 1.3;
 const MARKS = [...BUTTS, ...LANE_MARKS];
+/** A beast of the fight (warnBody hides its warnings): a wolf, a leopard, a boar, a hound of the Forty. */
+const beast = (a: Actor | null | undefined): boolean => !!a && (a.def.archetype === 'wolf' || a.def.archetype === 'leopard' || a.def.archetype === 'boar');
 /** s the foe the camera keeps in the picture on foot is held before a nearer one takes its place (markFoe) */
 const FOE_KEEP = 2.5;
 import type { ActorHit, EncounterHost, LiveTelegraph, PlayerHit, Projectile } from './encounter-types.ts';
@@ -225,6 +227,13 @@ export class Combat implements EncounterHost {
 
   /** Where a warning's seen twin goes up (the game's src/ui/twins.ts; none in a test). */
   twins: TwinSink | null = null;
+  /**
+   * `?warn=body` (a review of the beasts' tells, Gate 4 B6): a beast's warnings on the screen are not drawn, neither
+   * its badge (its seen twin) nor its ground arc or charge lane, so only its body can say what it is about to do. Its
+   * sounds, the rider's own HUD and every other foe's warnings are as in play. False in play.
+   */
+  warnBody = false;
+  private readonly telsShown: LiveTelegraph[] = [];
   private readonly fair = new FairFirst();
 
   /** Fair first (order 4.9): the grass parts where a beast moves, and a blow begun off the picture is heard first. */
@@ -242,7 +251,7 @@ export class Combat implements EncounterHost {
       const a = h.a;
       // what an attack begun out of the picture sounds like, by kind (order 4.9; opening-sound.ts)
       const sfx = VOICE[a.def.archetype]?.heard ?? 'cloth';
-      if (this.twins) warn(this.audio, this.twins, h.kind, sfx, a.x, a.y + 0.8, a.z, { vol: 1 });
+      if (this.twins && !(this.warnBody && beast(a))) warn(this.audio, this.twins, h.kind, sfx, a.x, a.y + 0.8, a.z, { vol: 1 });
       else this.audio.play(sfx, { x: a.x, y: a.y + 0.8, z: a.z, vol: 1 });
     }
   }
@@ -370,11 +379,19 @@ export class Combat implements EncounterHost {
     }
   }
 
+  /** The ground warnings less the beasts' (warnBody). */
+  private telsOfMen(): LiveTelegraph[] {
+    const out = this.telsShown;
+    out.length = 0;
+    for (const t of this.enc.telegraphs) if (!beast(t.actor)) out.push(t);
+    return out;
+  }
+
   /** After the camera has moved: everything drawn relative to it. */
   present(dt: number, rawDt: number): void {
     const cam = this.engine.camera;
     this.shots.update(dt, this.enc.projectiles, cam.position);
-    this.fx.telegraphs(this.enc.telegraphs, this.player.room ? this.player.pos.y : undefined);
+    this.fx.telegraphs(this.warnBody ? this.telsOfMen() : this.enc.telegraphs, this.player.room ? this.player.pos.y : undefined);
     // the Storm Walker carries his weather: thunderheads boil round his head and shoulders, light walks inside them, mist pours off his feet
     for (const a of this.enc.actors) {
       if (!a.alive || a.hidden || a.def.archetype !== 'giant') continue;

@@ -81,8 +81,15 @@ export class Twins {
     parent.appendChild(this.root);
   }
 
+  /**
+   * Kinds never put up (`?warn=body`, a review of the beasts' tells: the wolf's badge hidden, so only its body can
+   * say what it is about to do; empty in play).
+   */
+  readonly hidden = new Set<TwinKind>();
+
   /** Put up the twin of a warning at its source, now: it is on screen in this frame. */
   show(kind: TwinKind, x: number, y: number, z: number): void {
+    if (this.hidden.has(kind)) return;
     let m = this.marks.get(kind);
     if (!m) {
       const el = document.createElement('div');

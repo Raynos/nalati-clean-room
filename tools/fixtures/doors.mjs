@@ -23,6 +23,8 @@
 //        for a reviewer: opens the agent-browser session at 402 by 874 (device ratio 2), puts the door's
 //        save in before the game boots (once: a reload after that keeps the reviewer's own progress) and
 //        leaves the browser open on the game at normal speed. Drive it with agent-browser --session <name>.
+//        --warn body: the game draws no beast's badge or ground warning, only its body (Gate 4 B6; for the
+//        controls, all three alike); tools/fixtures/warn-body.mjs checks it
 //   node tools/fixtures/doors.mjs open new|kept --url <served build> --session <name> [--from <kept file>]
 //        the same with no save (a new game: the title's "Begin a new journey"), or with a save kept by `keep`
 //   node tools/fixtures/doors.mjs where --session <name>
@@ -343,7 +345,7 @@ async function keep(session, file) {
 }
 
 /** open the session at 402 by 874 on the game: with a door's save, a kept save, or none (a new game) */
-async function open(base, session, { keys = null, plant = null, label }) {
+async function open(base, session, { keys = null, plant = null, label, warn = null }) {
   const url = await browserUrlAsync(session);
   // the session's own viewport, kept by agent-browser after this command lets go (an override of this
   // connection would go with it)
@@ -355,7 +357,10 @@ async function open(base, session, { keys = null, plant = null, label }) {
     if (keys) await P.initScript(putKeys(keys, nonce));
     if (plant) await P.initScript(readFileSync(join(ROOT, 'tools/compare/faults.js'), 'utf8')
       + `\n;(function plantWhenUp() { const g = window.__game; if (g && g.combat && g.steed && g.hud) { try { window.COMPARE_FAULTS.plant(${JSON.stringify(plant)}, g); } catch (e) { console.warn(e); } } else setTimeout(plantWhenUp, 200); })();`);
-    await P.open(new URL('/', base).href);
+    // --warn body (Gate 4 B6): the game draws no beast's badge or ground warning, only its body (game.ts ?warn=body)
+    const at = new URL('/', base);
+    if (warn) at.searchParams.set('warn', warn);
+    await P.open(at.href);
     for (let i = 0; i < 240; i++) {
       if (await P.eval('!!(window.__game && window.__game.hud && document.readyState === "complete")', 10000).catch(() => false)) break;
       await sleep(500);
@@ -450,16 +455,16 @@ async function main() {
       if (server) throw new Error('open needs --url: serve the build yourself so it outlives this command');
       if (!opt('session')) throw new Error('open needs --session <name>: the browser stays open for you to drive');
       if (arg === 'new') {
-        await open(base, session, { label: 'a new game' });
+        await open(base, session, { label: 'a new game', warn: opt('warn') });
       } else if (arg === 'kept') {
         const f = opt('from');
         if (!f || !existsSync(f)) throw new Error('open kept needs --from <file written by doors.mjs keep>');
-        await open(base, session, { keys: JSON.parse(readFileSync(f, 'utf8')).keys, label: 'the kept save ' + f });
+        await open(base, session, { keys: JSON.parse(readFileSync(f, 'utf8')).keys, label: 'the kept save ' + f, warn: opt('warn') });
       } else {
         const d = arg && doorFor(arg);
         if (!d) throw new Error('no door ' + arg + ' (doors.mjs list)');
         const sv = JSON.parse(readFileSync(join(SAVES, 'door-' + (d.of ?? d.id) + '.json'), 'utf8'));
-        await open(base, session, { keys: sv.keys, plant: plantFor(arg), label: 'door ' + arg });
+        await open(base, session, { keys: sv.keys, plant: plantFor(arg), label: 'door ' + arg, warn: opt('warn') });
       }
       return 0;
     }

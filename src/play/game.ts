@@ -481,6 +481,11 @@ export class Game {
     this.twins = new Twins(ui);
     // a blow begun out of the picture is heard first, and its twin put up (order 4.9)
     this.combat.twins = this.twins;
+    // ?warn=body (a review of the beasts' tells, Gate 4 B6): no beast's badge or ground warning, only its body
+    if (this.params.get('warn') === 'body') {
+      this.combat.warnBody = true;
+      this.twins.hidden.add('wolf');
+    }
     this.combat.onMarker = (k) => this.hud.mark(k);
     this.combat.onPlayerHurt = (amount, fx, fz) => {
       this.hurtAt = this.time;
