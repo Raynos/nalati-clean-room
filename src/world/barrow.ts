@@ -82,19 +82,27 @@ function caveMaterial(masonry: boolean): THREE.ShaderMaterial {
           vec2 uv = vWorld.xz;
           if (abs(N.y) <= 0.7) {
             uv = abs(N.x) > abs(N.z) ? vec2(vWorld.z, vWorld.y * 2.0) : vec2(vWorld.x, vWorld.y * 2.0);
-            uv.x += 0.5 * mod(floor(uv.y), 2.0);
+            // (Gate 4, B8: every wall was one brick, a metre long in a half bond. Each course has its own
+            // length of block, 0.7 to 1.5 m, and its own start, so no two courses and no two walls repeat)
+            float cr = fract(sin(floor(uv.y) * 91.7 + floor((abs(N.x) > abs(N.z) ? vWorld.x : vWorld.z) * 0.5) * 13.3) * 43758.5);
+            uv.x = (uv.x + cr * 7.0) / mix(0.7, 1.5, fract(cr * 17.3));
           }
           vec2 jf = abs(fract(uv) - 0.5);
-          float joint = smoothstep(0.45, 0.49, max(jf.x, jf.y)) * (1.0 - smoothstep(16.0, 38.0, d));
           float bv = fract(sin(dot(floor(uv), vec2(127.1, 311.7))) * 43758.5);
-          alb *= (0.86 + bv * 0.28) * (1.0 - joint * 0.55);
+          float joint = smoothstep(0.45 - bv * 0.015, 0.49, max(jf.x, jf.y)) * (1.0 - smoothstep(16.0, 38.0, d));
+          // one stone in seven is a darker, older one; damp stands in wide stains
+          float old = step(0.86, fract(bv * 7.31));
+          float stain = texture2D(uNoiseTex, (abs(N.y) > 0.7 ? vWorld.xz : vWorld.xy + vWorld.zy) * 0.045).r;
+          alb *= (0.84 + bv * 0.3 - old * 0.16) * (1.0 - joint * 0.55) * mix(0.74, 1.08, smoothstep(0.3, 0.7, stain));
           // each course catches a little light on its upper arris and holds shadow under it
           if (abs(N.y) <= 0.7) alb *= 1.0 + (fract(uv.y) - 0.5) * 0.2 * (1.0 - smoothstep(10.0, 26.0, d));
         #endif
         // every flame breathes on its own beat
         float ph = floor(vWorld.x * 0.21) + floor(vWorld.z * 0.17) * 7.0;
         float fl = 0.88 + 0.08 * sin(uTime * 7.3 + ph) + 0.06 * sin(uTime * 13.1 + ph * 1.7);
-        vec3 torch = vec3(1.75, 0.84, 0.33) * vData.x * fl;
+        // (Gate 4, B9: the barrow was one even torch tan. The baked light is steepened, so each flame holds a
+        // pool and the stone between two flames and in the corners goes to the cold dark)
+        vec3 torch = vec3(1.75, 0.84, 0.33) * pow(vData.x, 1.9) * 1.5 * fl;
         float up = N.y * 0.5 + 0.5;
         vec3 amb = mix(vec3(0.045, 0.032, 0.06), vec3(0.046, 0.06, 0.125), up);
         // where wall meets floor the dark gathers: a band at the level of the rider's feet, fading up the wall and down under any ledge
@@ -103,7 +111,7 @@ function caveMaterial(masonry: boolean): THREE.ShaderMaterial {
         // the rider's lamp: a small warm pool that moves with you
         vec3 toL = uLamp.xyz - vWorld;
         float dl = length(toL);
-        float lamp = uLamp.w / (1.0 + dl * dl * 0.09) * (0.35 + 0.65 * max(dot(N, toL / max(dl, 0.001)), 0.0));
+        float lamp = uLamp.w / (1.0 + dl * dl * 0.16) * (0.35 + 0.65 * max(dot(N, toL / max(dl, 0.001)), 0.0));
         vec3 col = alb * (amb + torch + vec3(1.0, 0.72, 0.46) * lamp) * seat;
         // the cold breath of the deep, under the span
         float deep = smoothstep(-9.5, -22.0, vWorld.y);
@@ -236,6 +244,20 @@ export class Barrow {
     const openingsFor = (fixed: number, alongX: boolean, a0: number, a1: number): Doorway[] =>
       DOORWAYS.filter((d) => (alongX ? Math.abs(d.z - fixed) < 0.06 && Math.abs(d.yaw) < 0.1 : Math.abs(d.x - fixed) < 0.06 && Math.abs(d.yaw) > 0.1) && (alongX ? d.x : d.z) > a0 && (alongX ? d.x : d.z) < a1);
 
+    // (Gate 4, B8: one brick and one red stripe ran through every room. Each room has its own stone and its own
+    // frieze, or none: red and ochre in the antechamber, blue-black and ochre in the hall of the shields, bare pale
+    // stone among the bones and over the chasm, a red nearly gone in the Guardian's vault, ochre and gold by the
+    // Sleeper; the paint is worn off some stones of every frieze)
+    let wallStone = STONE;
+    let frieze: { a: number; b: number; wear: number } | null = { a: OCHRE, b: 0x8a3a22, wear: 0.25 };
+    const LOOKS: Record<string, { stone: number; frieze: { a: number; b: number; wear: number } | null }> = {
+      antechamber: { stone: STONE, frieze: { a: OCHRE, b: 0x8a3a22, wear: 0.25 } },
+      hall: { stone: 0x8a7c68, frieze: { a: 0xa8813a, b: 0x2a3550, wear: 0.3 } },
+      ossuary: { stone: 0x979084, frieze: null },
+      chasm: { stone: 0x767880, frieze: null },
+      vault: { stone: 0x7c7470, frieze: { a: 0x7e3424, b: 0x8a3a22, wear: 0.6 } },
+      gold: { stone: 0x93826a, frieze: { a: 0xb58a2c, b: OCHRE, wear: 0.12 } },
+    };
     /** A wall from (ax, az) to (bx, bz), y0..y1, facing (nx, nz), with holes. `base` is the floor the paint bands hang from. */
     const wall = (ax: number, az: number, bx: number, bz: number, y0: number, y1: number, nx: number, nz: number, opens: Open[], base: number, plain = false): void => {
       const L = Math.hypot(bx - ax, bz - az);
@@ -274,9 +296,14 @@ export class Barrow {
           const k = hash(Math.floor(ax + tx * um + j * 3.3), Math.floor(az + tz * um) + j * 7, 2);
           let c: C;
           if (plain) c = col(rel < -1 ? 0x4c4a48 : STONE, 0.82 + k * 0.3);
-          else if (rel < 1.0) c = col(DADO, 0.85 + k * 0.3);
-          else if (rel > 2.7 && rel < 3.15) c = col((i + Math.floor(ax + az)) % 2 ? OCHRE : 0x8a3a22, 0.9 + k * 0.2);
-          else c = col(STONE, 0.84 + k * 0.3);
+          else if (rel < 1.0) c = col(DADO, 0.85 + k * 0.3).lerp(col(wallStone), 0.25);
+          else if (rel > 2.7 && rel < 3.15 && frieze) {
+            // the room's own frieze, and its paint gone from some of its stones (a ghost of it left)
+            const worn = hash(Math.floor(ax + tx * um * 1.7) + 31, Math.floor(az + tz * um * 1.7) - 17, 11) < frieze.wear;
+            c = col((i + Math.floor(ax + az)) % 2 ? frieze.a : frieze.b, 0.9 + k * 0.2);
+            if (worn) c.lerp(col(wallStone, 0.84 + k * 0.3), 0.72 + k * 0.2);
+          }
+          else c = col(wallStone, 0.84 + k * 0.3);
           S.quad(ax + tx * u0, v0, az + tz * u0, ax + tx * u1, v0, az + tz * u1, ax + tx * u1, v1, az + tz * u1, ax + tx * u0, v1, az + tz * u0, nx, 0, nz, c);
         }
       }
@@ -303,6 +330,8 @@ export class Barrow {
     // ---- the rooms
     for (const r of ROOMS) {
       S.room(r.id);
+      wallStone = LOOKS[r.kind]?.stone ?? STONE;
+      frieze = LOOKS[r.kind] ? LOOKS[r.kind].frieze : frieze;
       const x0 = r.x - r.w / 2;
       const x1 = r.x + r.w / 2;
       const z0 = r.z - r.d / 2;
@@ -365,6 +394,8 @@ export class Barrow {
         slab(x0 + c, x1 - c, z0 + c, z1 - c, () => r.y + r.h, false, 0x3a3020, 1.3);
       } else slab(x0, x1, z0, z1, () => top, false, ROOF, 2);
     }
+    wallStone = STONE;
+    frieze = LOOKS.antechamber.frieze;
 
     // ---- stairs and passages between them
     for (const b of BOXES) {
