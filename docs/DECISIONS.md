@@ -6264,3 +6264,26 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
   grass, a coat that reads against it, windups where the lens can see them)
   and proves the plant removes it; then the same three doors are played
   again by a fresh reviewer.
+- 2026-12-14 · 8.10 Gate 4 · Codex play faults, items 6-8 and B6 fault 7
+  (codex-faults lane) · 6 (move-up, Pitch found only in the bag,
+  "Not in a fight" for minutes): reproduced. The plateau's outriders
+  roam 40-80 m off and turn on a rider at the high camp's edge. On
+  the high camp's ground at chapter 8's last step the world offers
+  "Pitch your yurt here"; only a foe turned on him within 15 m
+  stops it (065a809). With it, lightning: the camp's shelter stood
+  at the river after the camp moved, and a rider standing to pitch
+  took 73 health a bolt; the camp where it stands now shelters
+  (76f17d6). 7 (B16, no sign of the call from afar): no view drew a
+  call's sign. A stand-in column of dust or smoke from the effects
+  pool now rises at the sign, about 36 m (770cbf4); the real sign
+  is the graphics lane's. Below the escarpment, where the reviewer
+  was, the cliff hides any sign under about 140 m: there the call
+  is heard and spoken, not seen. 8 (B25 stuck spots): the banks at
+  (200,-36), (219,-51) and (193,-86) are drops of about 7 m that the
+  horse rightly holds at, but the balk was silent in a fight; the
+  brink now speaks in a fight as the steep rise does (c37dc62).
+  (-127,-23) is the steep rise said since 80f4a68; the chasm fall
+  says so since 80f4a68; the vault corner is item 10's.
+  B6 rerun fault 7 (keys flip in a pack fight): S turned him round
+  to walk at the viewer. With a foe held in the picture, S backs
+  him off at a walk facing it (202172f).
