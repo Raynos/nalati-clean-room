@@ -312,6 +312,35 @@ test('7.17: a test slide: on foot on ground too steep to stand on, pushing up it
   assert.equal(player.lastFall, null, 'a slide is no fall');
 });
 
+// Gate 4 (Codex, call-stampede, B23): walked down the escarpment west of the Running Ground at a run, he went from
+// 210 to 11 health with no blow seen. The slope (about 50 degrees, 55 m down from x 100 to x 45 along z -250) is
+// steeper than his feet keep to at a run, so he left it in hops, each counted a fall of 5 to 7 m from its top
+test('7.17: a run down the escarpment west of the Running Ground is no fall: hops down a slope cost nothing', () => {
+  put('foot', 100, -250, -Math.PI / 2);
+  const y0 = player.pos.y;
+  let falls = 0;
+  player.onFall = () => falls++;
+  for (let i = 0; i < 20 * 60 && player.pos.x > 50; i++) {
+    input.moveX = -1; input.moveY = 0;
+    const r = frame();
+    assert.equal(r, null, `no rescue (${r?.kind})`);
+  }
+  player.onFall = null;
+  console.log(`     down ${f2(y0 - player.pos.y)} m to (${f2(player.pos.x)}, ${f2(player.pos.z)}): ${falls} falls, ${player.hp} of ${player.maxHp} health`);
+  assert.ok(player.pos.x <= 50 && y0 - player.pos.y > 40, 'he got down it');
+  assert.equal(falls, 0, `no fall: ${JSON.stringify(player.lastFall)}`);
+  assert.equal(player.hp, player.maxHp);
+});
+
+test('7.17: a drop of 6 m at a run is still a fall: he rolls and it costs', () => {
+  // the drop tests let him fall from standing; this one is moving at a run, as he is going off a ledge
+  put('foot', camp.x, camp.z, 0, W.ground(camp.x, camp.z) + 6);
+  (player as any).vel.set(5.9, 0, 0);
+  for (let i = 0; i < 4 * 60 && !player.lastFall; i++) frame();
+  const f = player.lastFall;
+  assert.ok(f && f.drop > 5 && f.cost > 0, `the fall: ${JSON.stringify(f)}`);
+});
+
 test('7.17: the horse refuses ground too steep to stand on: ridden up at it he holds below it', () => {
   const sx = S.x + S.nx * 9, sz = S.z + S.nz * 9;
   assert.equal(openAt(W.surface, sx, sz).why, 'open', 'a place below the face to ride up from');

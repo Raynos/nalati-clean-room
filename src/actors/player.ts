@@ -216,6 +216,13 @@ export class Player {
   band: Band = 'dry';
   /** The highest his feet were since they last stood (a fall is measured from it), and seconds of a roll left. */
   private airTop = Number.NaN;
+  /**
+   * The most his feet were over what stood under them since they last stood. A fall is no deeper than this: going
+   * down a slope too steep to keep his feet on, he is off it in hops a few metres long, each only a metre or so
+   * over the ground (Gate 4, B23: walked down the escarpment west of the Running Ground, three hops of 5 to 7 m
+   * took him from 210 to 1 health with no blow seen).
+   */
+  private airClear = 0;
   private rollT = 0;
   /** The last fall: how far (m), the health it cost, and whether it woke him at the fire. */
   lastFall: { drop: number; cost: number; wake: boolean } | null = null;
@@ -356,6 +363,7 @@ export class Player {
     this.vy = vy;
     this.coyote = 0;
     this.airTop = this.pos.y;
+    this.airClear = 0;
   }
 
   teleport(x: number, y: number, z: number, yaw = this.yaw): void {
@@ -364,6 +372,7 @@ export class Player {
     this.vel.set(0, 0, 0);
     this.vy = 0;
     this.airTop = Number.NaN;
+    this.airClear = 0;
     this.rollT = 0;
     this.endSlide();
   }
@@ -1040,14 +1049,20 @@ export class Player {
     const d = _m.set((this.vel.x + ax + this.knock.x) * dt, 0, (this.vel.z + az + this.knock.z) * dt);
     this.slide(dt, d);
     this.slid(dt, body.move(d.x, swim ? this.float(dt, FOOT_WATER.chest) : this.drop(dt), d.z));
-    // a fall is measured from the highest his feet were since they stood; water over the knee breaks it
+    // a fall is measured from the highest his feet were since they stood, and is no deeper than the most they were
+    // over the ground under them on the way (a run down a steep slope is hops, not a fall); water over the knee breaks it
     if (swim || body.grounded || !Number.isFinite(this.airTop)) {
       const top = this.airTop;
+      const clear = this.airClear;
       this.airTop = this.pos.y;
+      this.airClear = 0;
       if (wasAir && body.grounded && !swim && Number.isFinite(top) && this.alive) {
-        if (this.wade <= FOOT_WATER.knee) this.landed(top - this.pos.y);
+        if (this.wade <= FOOT_WATER.knee) this.landed(Math.min(top - this.pos.y, clear));
       }
-    } else this.airTop = Math.max(this.airTop, this.pos.y);
+    } else {
+      this.airTop = Math.max(this.airTop, this.pos.y);
+      this.airClear = Math.max(this.airClear, this.clearance());
+    }
     if (wasAir && body.grounded && fallSpeed < -6 && !swim) this.onLand?.(-fallSpeed);
 
     const s = this.anim.s;
@@ -1291,6 +1306,14 @@ export class Player {
     if (this.threadT > 0 || this.partT > 0) mask &= ~GROUP.TRUNK;
     if (this.slideV > 0) mask &= ~GROUP.ACTOR;
     this.body.setMask(mask);
+  }
+
+  /** How far his feet are over what stands under them (the ground, a rock, a floor), to past a fall that wakes him. */
+  private clearance(): number {
+    const far = FALL.wake + 2;
+    const p = this.pos;
+    const hit = this.physics.raycast(p.x, p.y + 0.05, p.z, 0, -1, 0, far, (this.under ? BARROW_MASK : SURFACE_MASK) & ~GROUP.ACTOR);
+    return hit ? p.y - hit.y : far;
   }
 
   /** The body is inside a trunk (not merely against one). */
