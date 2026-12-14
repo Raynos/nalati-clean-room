@@ -11,7 +11,7 @@ NAME=$1; WHO=$2; TASK=$3; PLAY=$4
 REPO="$(cd "$(dirname "$0")/../.." && pwd)"
 [ -f "$TASK" ] || { echo "no task file: $TASK" >&2; exit 2; }
 LEAD=${HC_TERMINAL_ID:?run from the hc terminal of the lead}
-RULES="Rules for this review: read only, except the one output file the task names. Start no agents or subagents. Never use git -C. Do not edit the repo otherwise."
+RULES="Rules for this review: read only, except the one output file and the shots folder the task names. Start no agents or subagents. Never use git -C. Do not edit the repo otherwise."
 if [ "$PLAY" != "--play" ]; then
   RULES="$RULES Do not run the game."
 fi
