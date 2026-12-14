@@ -37,6 +37,15 @@ import { packLoad } from './pack-loads.ts';
  * on the climb (the load lane, the phone's draw check). A far pack horse is drawn bare, his load with his own body.
  */
 const FAR_PHONE = 18;
+/**
+ * On the phone the camp's two riders past this from the camera are their horses in the far herd's body (in tack),
+ * and the riders are not drawn: a figure on a horse of his own is some ten draws, and the move staged at the high
+ * camp cost a lens looking north from the Forty's mound, 230 m off, 14 to 28 draws (the budget lane, the phone's
+ * draw check). At that reach a rider is a few pixels across.
+ */
+const FAR_RIDERS_PHONE = 120;
+/** The camp riders' horses' coat in the far herd: the horse body's own, which they wear near. */
+const RIDER_COAT: HorseCoat = { coat: 0x7a4526, points: 0x15100d, white: 0 };
 
 const FOAL = 0.62;
 /**
@@ -144,23 +153,23 @@ export async function startMoveJob(game: MoveGame, o: { seed?: number; via?: Via
   // on the phone the far horses are the herd's body (FAR_PHONE): one instanced herd bare, one in tack
   const engine = game.engine?.quality?.tier === 'phone' ? game.engine : null;
   const cam = engine?.camera.position ?? null;
-  const far = (x: number, z: number): boolean => !!cam && Math.hypot(x - cam.x, z - cam.z) > FAR_PHONE;
+  const far = (x: number, z: number, reach = FAR_PHONE): boolean => !!cam && Math.hypot(x - cam.x, z - cam.z) > reach;
   // (made at the first frame: the herd's body reads the horse's file, which the cast's first horse has loaded)
   let farHerds: { bare: HorseHerd; tack: HorseHerd } | null = null;
-  const farOf: Array<{ m: HorseMember; herd: 'bare' | 'tack'; coat: HorseCoat; scale: number; shown: () => boolean }> = [];
+  const farOf: Array<{ m: HorseMember; herd: 'bare' | 'tack'; coat: HorseCoat; scale: number; shown: () => boolean; reach?: number }> = [];
   const farAnim = newAnim();
   /** which horse each slot of the two far herds holds (a slot given another horse is given his coat) */
   const slotOf = { bare: [] as HorseMember[], tack: [] as HorseMember[] };
   const drawFar = (): void => {
     if (!engine) return;
     if (!farHerds) {
-      farHerds = { bare: new HorseHerd(job.herd.length, engine), tack: new HorseHerd(job.loads.length, engine, { tack: true }) };
+      farHerds = { bare: new HorseHerd(job.herd.length, engine), tack: new HorseHerd(job.loads.length + job.riders.length, engine, { tack: true }) };
       engine.scene.add(farHerds.bare.mesh, farHerds.tack.mesh);
     }
     const n = { bare: 0, tack: 0 };
     for (let i = 0; i < farOf.length; i++) {
       const f = farOf[i], m = f.m;
-      if (!f.shown() || !far(m.x, m.z) || !m.gait) continue;
+      if (!f.shown() || !far(m.x, m.z, f.reach) || !m.gait) continue;
       const herd = farHerds[f.herd], k = n[f.herd]++;
       if (slotOf[f.herd][k] !== m) {
         slotOf[f.herd][k] = m;
@@ -229,7 +238,10 @@ export async function startMoveJob(game: MoveGame, o: { seed?: number; via?: Via
       b.z = s.z;
       b.yaw = q.yaw;
       b.speed = q.speed;
+      // (far on the phone: his horse in the far herd's body, and he goes with his horse's body, cast.ts)
+      b.visible = !far(s.x, s.z, FAR_RIDERS_PHONE);
     };
+    farOf.push({ m: horse, herd: 'tack', coat: RIDER_COAT, scale: 1, shown: () => true, reach: FAR_RIDERS_PHONE });
     members.push(horse, await cast.person('far-rider', { x: s.x, z: s.z, yaw: q.yaw }, { on: horse }));
   }
 
