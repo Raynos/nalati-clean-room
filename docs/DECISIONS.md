@@ -5609,3 +5609,10 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
   level 13,786; no draw more. Game 3a339b8, rider room 4064344.
   Honest size: plain in the 4 m crop and the close lens, small
   in the whole play frame. Board: docs/look/zone/rider-form1.
+- 2026-12-13 · the rider's form (3c), a figure put right · The
+  line above gives the arm joint as 21 cm off the spine. rig.py
+  has it at 20 cm (armL at 0.2, 1.45). The 21 cm is the sleeve's
+  centre line (20.7 to 20.9), and its outer edge is at 25.4 to
+  25.8. The coat's shoulder ended at 20.2 to 20.8, on the arm's
+  centre line, so half the arm hung outside it. The reasoning
+  and the change stand.
