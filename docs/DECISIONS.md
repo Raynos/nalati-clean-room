@@ -5919,3 +5919,32 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
   in the controller headless and in the built game with the
   wights there; the reviewer was looking for the way on. Tests
   barrow-way 6 pass (new). Game 64b7575.
+- 2026-12-13 · gate lanes · The browser checks that judge only
+  state (aim-toggle, aspect, coat, deep-water, escape, overlevel,
+  stretch, tier, touch-keys, tracker, wind: `pair`) run two at a
+  time, each on its own page and preview server. One shared page
+  was refused: a check's state would leak into the next. Every
+  check that measures (frame-log, lens, listen, loading, notice,
+  phone-draws, replay) runs after them one at a time, with no
+  browser beside it; the first-load family stays `alone`. On a
+  clean clone of ba9726d it took 9m50s, against 11m06s one at a
+  time (--one-lane), with every verdict the same, and the
+  measuring figures the same within the noise (phone-draws 107.5
+  and 107.2 s, first-load-memory 1197.5 and 1176.9 MB). Gate
+  e202280.
+- 2026-12-13 · bodies on a bank · The swarm on 3ea8a13 failed four
+  runs on bodies. The rider's horse stood up to 1 m into ghost,
+  ghost_lancer, ghost_bek and raider_outrider, and his standing
+  horse into Kara Bek. Each place was beside ground steeper than
+  1.25 m in a metre: the Ridge of Riders and the plateau's rim.
+  The kinds were not missed. The fight's push off the rider gave
+  up whenever its target was blocked, and Combat.blocked counts
+  such a bank shut, so the man stayed in the horse. Now he slips
+  aside along the hold; failing that he is pushed onto the bank
+  anyway (EncounterHost.shut: blocked less the cliffs), since the
+  rider's horse stands on it. Deep water, the zone's edge, a butt
+  and a room's walls stay shut. Test: encounters, a rider into
+  each kind held on a bank, 0.00 m (0.67 to 0.70 m without).
+  Karabas spawning into the rider on foot at the red camp (0.68 m,
+  ten frames, flat ground) did not come again in a bot run through
+  the beat; it is not explained. Game 5f4301f.
