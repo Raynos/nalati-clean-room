@@ -1,18 +1,18 @@
 {
  "id": "door-act1-foot",
  "kind": "save",
- "why": "gate 4's save at the door: Act 1 on foot: six wolves in the tall grass (chapter 2)",
+ "why": "gate 4's save at the door: Act 1 on foot: one wolf, then three, in the tall grass (chapter 2)",
  "door": "act1-foot",
  "what": "fight",
  "act": 1,
  "mode": "foot",
- "title": "Act 1 on foot: six wolves in the tall grass (chapter 2)",
+ "title": "Act 1 on foot: one wolf, then three, in the tall grass (chapter 2)",
  "chapter": "mq_wolves",
- "step": 0,
- "stepText": "Hunt six wolves in the tall grass west of camp",
+ "step": 1,
+ "stepText": "On foot in the tall grass: one wolf",
  "stepKind": "kill",
  "level": 2,
- "botSecs": 35.5,
+ "botSecs": 227.6,
  "at": {
   "x": -50,
   "z": 90,
@@ -24,21 +24,21 @@
   "z": 90,
   "r": 10
  },
- "rev": "9381461",
- "made": "2026-12-14T00:56:09.142Z",
+ "rev": "bb0da67",
+ "made": "2026-12-14T03:02:15.807Z",
  "from": {
-  "key": "mq_wolves:0",
-  "when": "settled",
+  "key": "mq_wolves:1",
+  "when": "start",
   "at": {
-   "x": 12.48,
-   "z": 82.69,
+   "x": -36.92,
+   "z": 91.6,
    "room": ""
   },
-  "hour": 9.35,
+  "hour": 12.82,
   "mounted": false
  },
  "keys": {
-  "nalati.save.v2": "{\"v\":2,\"world\":\"4805e29523def949\",\"core\":\"1ad132c7179fa92c\",\"savedAt\":1797209766825,\"state\":{\"level\":2,\"xp\":150,\"tenge\":27,\"bag\":{\"kumis\":6,\"baursak\":2},\"gear\":{\"melee\":\"sabre_iron\",\"coat\":\"coat_felt\",\"boots\":\"boots_felt\"},\"buffs\":[],\"quests\":{\"mq_arrival\":{\"id\":\"mq_arrival\",\"step\":1,\"done\":true,\"counts\":[1]},\"mq_wolves\":{\"id\":\"mq_wolves\",\"step\":0,\"done\":false,\"counts\":[0]}},\"completions\":{\"mq_arrival\":1},\"tracked\":\"mq_wolves\",\"flags\":[\"levels:20\",\"verb:burst\",\"verb:use\"],\"discovered\":[\"gate_south\",\"gate_north\",\"gate_east\",\"gate_west\",\"start\",\"bridge\",\"camp\",\"crossroads\",\"healer_yurt\",\"smith\",\"ribbon_pole\",\"elder_yurt\"],\"pickups\":[],\"pickupKinds\":{},\"medals\":{},\"best\":{},\"board\":[],\"stock\":{},\"happenings\":{},\"kills\":{},\"blobs\":{\"where\":{\"x\":-50,\"z\":90,\"yaw\":-2.0344439357957027,\"hour\":10.012727272727261,\"hp\":130,\"land\":\"fe884d33\"},\"eagle\":{\"marks\":[]},\"director\":{\"v\":1,\"viewed\":[]}},\"playTime\":36.61666666666587,\"day\":0,\"boardDay\":-1,\"boardDone\":[],\"kept\":{},\"keptUntil\":{}}}",
-  "nalati.save.v2.b": "{\"v\":2,\"world\":\"4805e29523def949\",\"core\":\"1ad132c7179fa92c\",\"savedAt\":1797207729573,\"state\":{\"level\":2,\"xp\":150,\"tenge\":27,\"bag\":{\"kumis\":6,\"baursak\":2},\"gear\":{\"coat\":\"coat_felt\",\"boots\":\"boots_felt\",\"melee\":\"sabre_iron\"},\"buffs\":[],\"quests\":{\"mq_arrival\":{\"id\":\"mq_arrival\",\"step\":1,\"counts\":[1],\"done\":true},\"mq_wolves\":{\"id\":\"mq_wolves\",\"step\":0,\"counts\":[0],\"done\":false}},\"completions\":{\"mq_arrival\":1},\"tracked\":\"mq_wolves\",\"flags\":[\"levels:20\",\"verb:burst\",\"verb:use\"],\"discovered\":[\"gate_south\",\"gate_north\",\"gate_east\",\"gate_west\",\"start\",\"bridge\",\"camp\",\"crossroads\",\"healer_yurt\",\"smith\",\"ribbon_pole\",\"elder_yurt\"],\"pickups\":[],\"pickupKinds\":{},\"medals\":{},\"best\":{},\"board\":[],\"stock\":{},\"happenings\":{},\"kills\":{},\"blobs\":{\"where\":{\"x\":12.476133159484107,\"z\":82.6869979659632,\"yaw\":4.721319412142849,\"hour\":9.346969696969111,\"hp\":130,\"land\":\"25e9d269\"},\"eagle\":{\"marks\":[]},\"director\":{\"v\":1,\"viewed\":[]}},\"playTime\":35.5833333333326,\"day\":0,\"boardDay\":-1,\"boardDone\":[],\"kept\":{},\"keptUntil\":{}}}"
+  "nalati.save.v2": "{\"v\":2,\"world\":\"4805e29523def949\",\"core\":\"1ad132c7179fa92c\",\"savedAt\":1797217332221,\"state\":{\"level\":2,\"xp\":256,\"tenge\":54,\"bag\":{\"kumis\":5,\"baursak\":2,\"berry_buckthorn\":1,\"wolf_pelt\":1,\"wolf_fang\":1},\"gear\":{\"melee\":\"sabre_iron\",\"coat\":\"coat_felt\",\"boots\":\"boots_felt\"},\"buffs\":[],\"quests\":{\"mq_arrival\":{\"id\":\"mq_arrival\",\"step\":5,\"done\":true,\"counts\":[2]},\"mq_wolves\":{\"id\":\"mq_wolves\",\"step\":1,\"done\":false,\"counts\":[0]},\"hap_wolf_raid\":{\"id\":\"hap_wolf_raid\",\"step\":0,\"done\":false,\"counts\":[0]}},\"completions\":{\"mq_arrival\":1},\"tracked\":\"mq_wolves\",\"flags\":[\"levels:20\",\"steps:mq_arrival:4.2\",\"verb:use\",\"lent:mare\",\"verb:whistle\",\"drive:corral\",\"verb:ease\",\"verb:burst\",\"verb:strike\",\"steps:mq_wolves:4.3\",\"wolves:down\"],\"discovered\":[\"gate_south\",\"gate_north\",\"gate_east\",\"gate_west\",\"start\",\"bridge\",\"camp\",\"crossroads\",\"bounty_board\",\"ribbon_pole\",\"elder_yurt\",\"healer_yurt\",\"kurgan_field\",\"barrow_door\"],\"pickups\":[\"buckthorn_1\",\"ribbon_3\"],\"pickupKinds\":{\"buckthorn\":1,\"ribbon\":1},\"medals\":{},\"best\":{},\"board\":[],\"stock\":{},\"happenings\":{\"hap_wolf_raid\":100.03333333333447},\"kills\":{\"wolf_yearling\":3},\"blobs\":{\"where\":{\"x\":-50,\"z\":90,\"yaw\":-2.0344439357957027,\"hour\":10.012424242424231,\"hp\":130,\"land\":\"fe884d33\"},\"eagle\":{\"marks\":[]},\"director\":{\"v\":1,\"viewed\":[]},\"song\":{\"lines\":[{\"ch\":1,\"key\":\"find:ribbon\",\"text\":\"You found a wish-ribbon the wind took from the pole.\"}]}},\"playTime\":227.5633333334061,\"day\":1,\"boardDay\":-1,\"boardDone\":[],\"kept\":{},\"keptUntil\":{}}}",
+  "nalati.save.v2.b": "{\"v\":2,\"world\":\"4805e29523def949\",\"core\":\"1ad132c7179fa92c\",\"savedAt\":1797216894791,\"state\":{\"level\":2,\"xp\":256,\"tenge\":54,\"bag\":{\"kumis\":5,\"baursak\":2,\"berry_buckthorn\":1,\"wolf_pelt\":1,\"wolf_fang\":1},\"gear\":{\"coat\":\"coat_felt\",\"boots\":\"boots_felt\",\"melee\":\"sabre_iron\"},\"buffs\":[],\"quests\":{\"mq_arrival\":{\"id\":\"mq_arrival\",\"step\":5,\"counts\":[2],\"done\":true},\"mq_wolves\":{\"id\":\"mq_wolves\",\"step\":1,\"counts\":[0],\"done\":false},\"hap_wolf_raid\":{\"id\":\"hap_wolf_raid\",\"step\":0,\"counts\":[0],\"done\":false}},\"completions\":{\"mq_arrival\":1},\"tracked\":\"mq_wolves\",\"flags\":[\"levels:20\",\"steps:mq_arrival:4.2\",\"verb:use\",\"lent:mare\",\"verb:whistle\",\"drive:corral\",\"verb:ease\",\"verb:burst\",\"verb:strike\",\"steps:mq_wolves:4.3\",\"wolves:down\"],\"discovered\":[\"gate_south\",\"gate_north\",\"gate_east\",\"gate_west\",\"start\",\"bridge\",\"camp\",\"crossroads\",\"bounty_board\",\"ribbon_pole\",\"elder_yurt\",\"healer_yurt\",\"kurgan_field\",\"barrow_door\"],\"pickups\":[\"buckthorn_1\",\"ribbon_3\"],\"pickupKinds\":{\"buckthorn\":1,\"ribbon\":1},\"medals\":{},\"best\":{},\"board\":[],\"stock\":{},\"happenings\":{\"hap_wolf_raid\":100.98333333333441},\"kills\":{\"wolf_yearling\":3},\"blobs\":{\"where\":{\"x\":-36.92323433607763,\"z\":91.60452291003415,\"yaw\":-1.6172586182922546,\"hour\":12.8202424242388,\"hp\":130,\"land\":\"241d2d2d\"},\"eagle\":{\"marks\":[]},\"director\":{\"v\":1,\"viewed\":[]},\"song\":{\"lines\":[{\"ch\":1,\"key\":\"find:ribbon\",\"text\":\"You found a wish-ribbon the wind took from the pole.\"}]}},\"playTime\":226.61333333340534,\"day\":0,\"boardDay\":-1,\"boardDone\":[],\"kept\":{},\"keptUntil\":{}}}"
  }
 }
