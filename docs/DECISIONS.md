@@ -5780,3 +5780,28 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
   casts a shadow; the chests are cubes and the door three
   blocks (not started). Game 5407e57. Board:
   docs/look/zone/barrow-rooms1.
+- 2026-12-13 · the lens is inside nothing (Gate 4, B26, ctl-1
+  to ctl-3) · The camera kept out of colliders only, and a
+  banner, its pole, an awning, a tent, a lit stone, a cliff's
+  rock and a tree's crown have none. Its boom also stopped
+  0.12 m off what it met. Now whatever is drawn and holds still
+  becomes the lens's own solid (play/lens-solids.ts, GROUP.LENS,
+  which only the camera queries). It is cut into 12 m squares
+  near him, time-sliced. A crown is a shell round its leaves.
+  The lens is kept 0.24 m off what stands. On foot, drawn in
+  close, it goes over his head and looks down at him. It is
+  lifted over a body. A staged shot (a talk's) is kept out the
+  same way: the swarm's r002 had the lens 4.65 m inside a hill.
+  The stick drawn back turns the picture round behind him. The
+  foe the camera keeps is held 2.5 s, so a circling pack no
+  longer swings it. One mouse event looks 120 px at most, so a
+  lock no longer tips the picture at the sky. The lens watch
+  now tests drawn triangles and bodies' bones. Door sweeps
+  (poses with the lens in or against something drawn, HEAD to
+  fix): race-valley 47 to 1, act2-foot 372 to 0, karabas 119
+  to 0, kokpar 19 to 0. Still wrong: about 150 poses at each
+  of kara-bek and the drive's meadow, under a spruce's low
+  skirt where his own pivot is in the leaves. That needs the
+  leaves to dissolve near the lens (asked of Fable). Game
+  ba9726d, 80be56c, af77d15, b2dfb64. Board:
+  docs/look/gates/8.10-gate4/fixes-lens.
