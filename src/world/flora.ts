@@ -1237,6 +1237,8 @@ export class Flora {
       tex.minFilter = THREE.LinearMipmapLinearFilter;
       tex.magFilter = THREE.LinearFilter;
       tex.colorSpace = THREE.NoColorSpace;
+      // (one channel: the ground and the grass read its red, so it is held as red alone, a quarter of the RGBA)
+      tex.format = THREE.RedFormat;
       this.shadeTex = tex;
       G.uTreeShadeTex.value = tex;
       this.shadeDir.set(0, 0, 0);
