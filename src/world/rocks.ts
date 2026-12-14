@@ -286,14 +286,16 @@ export function rockMaterial(granite = 0, joints = 1): THREE.ShaderMaterial {
           jN *= fk; jDark *= fk; jTone *= fk; jSpall *= fk;
         }
         float mot = mix(sM.r, sF.r * 0.45 + sM.r * 0.55, 1.0 - smoothstep(30.0, 90.0, dist));
-        // each rock a little its own stone
-        float own = hash12(vOrigin.xz * 0.37);
+        // the stone's own shade drifts over the land, tens of metres a swing (Gate 4, B7: each piece its own shade by a
+        // hash of where it stood made a face of many walls a quilt, one patch a wall)
+        float own = smoothstep(0.2, 0.8, texture2D(uCloudTex, vWorld.xz * 0.0035 + vec2(0.37, 0.11) + vWorld.y * 0.0021).r);
         // three colours by the mottle, the bed's tone shifting them: grey-brown, a paler weathered grey, ochre
         // (granite: a dark grey, a pale cool grey, and where the others go ochre only a faint rust)
         vec3 dark = mix(hex(70., 66., 62.), hex(62., 64., 68.), uGranite);
         vec3 mid = mix(mix(hex(118., 112., 102.), hex(128., 122., 114.), own), mix(hex(150., 152., 154.), hex(174., 175., 174.), vColor.g), uGranite);
         vec3 warm = mix(hex(136., 108., 76.), hex(158., 142., 124.), uGranite);
-        float bedK = vColor.g + (own - 0.5) * 0.4;
+        // (a mass's own tone from the build is a quiet one: the light, not a tint, tells one mass from the next)
+        float bedK = 0.5 + (vColor.g - 0.5) * 0.45 + (own - 0.5) * 0.4;
         // (granite weathers in broad soft patches: the fine read's pebbled mottle is the bedded stone's)
         mot = mix(mot, sM.r, uGranite * 0.75);
         // (the bedded stone's broad patches follow the mottle, not the soil's stones: those were ochre blots on a

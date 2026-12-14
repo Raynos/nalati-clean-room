@@ -60,6 +60,9 @@ CLIFF_BLUR = {'near': 0.22, 'mid': 0.4, 'far': 0.8, 'lite': 2.4}
 # how much each level's relief is smoothed before it is decimated (iterations)
 CLIFF_CALM = {'near': 0, 'mid': 3, 'far': 16, 'lite': 30}
 SCREES = [('scree-a', 91, 2.0, 2.0), ('scree-b', 97, 1.5, 2.6)]
+# how much of a slab level's face normal is the face's own, the rest the wall's (FACE_N, out and a little up)
+SLAB_FLAT = {'mid': 0.6, 'far': 0.45, 'lite': 0.45}
+FACE_N = Vector((0.0, 0.2, 1.0)).normalized()
 
 
 def say(*a):
@@ -322,50 +325,76 @@ def cliff(name, seed, dip):
                 lout = min(lout, 0.2 if y + t / 2 < 0.8 * H else -0.1)
         layers.append((y, y + t, lout))
         y += t
-    # the joints: a few cracks that run up through several beds, wandering a little, not a brick's bond
-    joints = []
-    # (pass 3: the joints stand nearly plumb and most beds break on them, as granite and bedded limestone part: square
-    # blocks, not a rubble of odd ones)
-    nj = rng.randint(3, 4) + (1 if seed in CROPS else 0)
-    for k in range(nj):
-        x0 = -W / 2 + (k + 0.5 + rng.uniform(-0.3, 0.3)) * W / nj
-        joints.append([x0 + rng.uniform(-0.1, 0.1) for _ in layers])
+    # (Gate 4, B7: every near and middle cliff was "a quilt of square blocks". A bed of 1 to 3.6 m split every 2 m by
+    # joints, each block at its own depth, lean and tone, made a grid of near-square tiles, each with a lit lip and a
+    # dark underside. Real rock (refs: tianshan-river-20m-glacial-gorge) parts into a few big masses, each a plane or
+    # two that catch the sun or turn from it. So the beds go in packages of one to three that break as one, the
+    # joints run up through a whole package, and each mass between two joints is one face, leaning and turned its own
+    # way: tall facets, few ledges, and the light, not a tone, tells one from the next.)
+    # the packages: runs of beds that stand on one face (an outcrop's beds part more often)
+    packs = []
+    li = 0
+    while li < len(layers):
+        n = rng.choice([1, 1, 2] if seed in CROPS else [1, 2, 2, 3])
+        packs.append((li, min(len(layers) - 1, li + n - 1)))
+        li += n
+    # the joints: a few cracks plumb through the wall, each package's own a little to one side, and one in four shut
+    nj = rng.randint(2, 3) + (1 if seed in CROPS else 0)
+    joints = [-W / 2 + (k + 0.5 + rng.uniform(-0.25, 0.25)) * W / nj for k in range(nj)]
     bm = bmesh.new()
-    fronts = []
+    fronts = [[] for _ in layers]
     blocks = []
-    for li, (y0, y1, lout) in enumerate(layers):
-        cuts = sorted(j[li] for j in joints if rng.random() < 0.55)
-        # each bed ends where it ends: ragged sides that interlock with the next wall, never one rounded outline
+    pout = None
+    for pi, (l0, l1) in enumerate(packs):
+        y0, y1 = layers[l0][0], layers[l1][1]
+        # the package's face: as the one under it for the most part, now and then a step out or back
+        if pout is None or rng.random() < 0.45:
+            pout = rng.uniform(-0.5, 0.4)
+        else:
+            pout += rng.uniform(-0.12, 0.12)
+        lout = pout
+        if seed in CROPS:
+            lout = max(lout, 0.0) + 0.2
+            if (y0 + y1) / 2 > 0.62 * H:
+                lout = min(lout, 0.2 if (y0 + y1) / 2 < 0.8 * H else -0.1)
+        cuts = sorted(j + rng.uniform(-0.35, 0.35) for j in joints if rng.random() < 0.75)
+        # each package ends where it ends: ragged sides that interlock with the next wall, never one rounded outline
         lo, hi = -W / 2 - rng.uniform(-1.4, 1.0), W / 2 + rng.uniform(-1.4, 1.0)
         if seed in CROPS:
             # (an outcrop's upper beds are the shorter, each end its own: its outline is a mound's, not a wall's)
             t = max(0.0, min(1.0, (y0 + y1) / 2 / H)) ** 2
-            lo += t * (0.2 + 1.3 * hash1(li + 700, seed))
-            hi -= t * (0.2 + 1.3 * hash1(li + 720, seed))
-        edges = [lo] + [c for c in cuts if lo + 0.3 < c < hi - 0.3] + [hi]
+            lo += t * (0.2 + 1.3 * hash1(pi + 700, seed))
+            hi -= t * (0.2 + 1.3 * hash1(pi + 720, seed))
+        # (a joint is not plumb: it runs up the package at its own slant, so a mass is a trapezoid and not a tile)
+        hgt = y1 - y0
+        edges = [(lo, lo + rng.uniform(-0.3, 0.3))] + [(c, c + rng.uniform(-0.12, 0.12) * hgt) for c in cuts if lo + 0.6 < c < hi - 0.6] + [(hi, hi + rng.uniform(-0.3, 0.3))]
         row = []
-        for x0, x1 in zip(edges[:-1], edges[1:]):
-            # a joint open or nearly shut, so the face is not laid in courses like a wall
-            gap = rng.uniform(0.08, 0.16) if rng.random() < 0.5 else rng.uniform(0.02, 0.05)
-            x1 = x1 - gap
-            if x1 - x0 < 0.3:
+        ptone = rng.random()
+        for (x0, t0), (x1, t1) in zip(edges[:-1], edges[1:]):
+            # a joint open, a crack, or shut (the masses touch, and their two faces meet at an edge, not a slit)
+            r = rng.random()
+            gap = rng.uniform(0.07, 0.14) if r < 0.3 else (rng.uniform(0.02, 0.04) if r < 0.65 else 0.0)
+            x1, t1 = x1 - gap, t1 - gap
+            if min(x1 - x0, t1 - t0) < 0.5:
                 continue
-            front = lout + rng.uniform(-0.07, 0.07) * (2.5 if seed in CROPS else 1.0)
-            # now and then a block has fallen out of the face: an alcove
-            if rng.random() < 0.1:
-                front -= rng.uniform(0.5, 1.0)
-            # each block's face leans: its top set back or hanging out a little, one end standing proud of the other
-            lean = rng.uniform(-0.12, 0.06)
-            skew = rng.uniform(-0.08, 0.08)
-            a, b = y0 + x0 * dip, y1 + x0 * dip
-            c, d = y0 + x1 * dip, y1 + x1 * dip
-            vs = [bm.verts.new(p) for p in [(x0, a, -D), (x1, c, -D), (x1, d, -D), (x0, b, -D),
-                                             (x0, a, front - skew), (x1, c, front + skew), (x1, d, front + skew + lean), (x0, b, front - skew + lean)]]
+            front = lout + rng.uniform(-0.2, 0.2)
+            # now and then a mass has fallen out of the face: an alcove
+            if rng.random() < 0.06:
+                front -= rng.uniform(0.5, 0.9)
+            # each mass is a plane of its own, turned so one end stands proud of the other by enough that the sun finds
+            # one face and leaves the next (8 to 15 degrees), and near plumb (a face leant back to the sky was a pale
+            # shingle); its top is not level: each corner rises into the package over it on its own
+            lean = rng.uniform(-0.05, 0.02) * hgt
+            skew = rng.uniform(0.07, 0.13) * (x1 - x0) * (1 if rng.random() < 0.5 else -1)
+            ya, yb = y1 + rng.uniform(0.0, 0.5), y1 + rng.uniform(0.0, 0.5)
+            vs = [bm.verts.new(p) for p in [(x0, y0 + x0 * dip, -D), (x1, y0 + x1 * dip, -D), (t1, yb + t1 * dip, -D), (t0, ya + t0 * dip, -D),
+                                             (x0, y0 + x0 * dip, front - skew), (x1, y0 + x1 * dip, front + skew), (t1, yb + t1 * dip, front + skew + lean), (t0, ya + t0 * dip, front - skew + lean)]]
             for f in [(0, 1, 2, 3), (4, 7, 6, 5), (0, 4, 5, 1), (3, 2, 6, 7), (0, 3, 7, 4), (1, 5, 6, 2)]:
                 bm.faces.new([vs[i] for i in f])
-            row.append((x0, x1, front + lean * 0.5, rng.random()))
-            blocks.append(dict(li=li, x0=x0, x1=x1, y0=y0, y1=y1, front=front, skew=skew, lean=lean))
-        fronts.append(row)
+            row.append((min(x0, t0), max(x1, t1), front + lean * 0.5, ptone * 0.85 + rng.random() * 0.15, (ya + yb) / 2))
+            blocks.append(dict(li=l0, x0=x0, x1=x1, y0=y0, y1=y1, front=front, skew=skew, lean=lean, t0=t0, t1=t1, ya=ya, yb=yb))
+        for li in range(l0, l1 + 1):
+            fronts[li] = row
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     me = bpy.data.meshes.new(name)
     bm.to_mesh(me)
@@ -441,14 +470,17 @@ def cliff(name, seed, dip):
         y1 = layers[li][1]
         if y1 < 0.3 or y1 > H - 0.2:
             continue
-        for x0, x1, f0, _ in fronts[li]:
+        for x0, x1, f0, _, yt in fronts[li]:
             xm = (x0 + x1) / 2
-            above = [f for a0, a1, f, _ in fronts[li + 1] if a0 <= xm <= a1]
-            if above and f0 - above[0] > 0.3 and rng.random() < 0.7:
-                # (on the ledge where the face now stands; none where it has turned back into the hill)
+            above = [r[2] for r in fronts[li + 1] if r[0] <= xm <= r[1]] if fronts[li + 1] is not fronts[li] else [f0]
+            # (where no mass stands over this one, its whole top is a ledge)
+            above = above or [f0 - 0.6]
+            if f0 - above[0] > 0.2 and rng.random() < 0.8:
+                # (on the ledge where the face now stands, on the mass's own top; none where it has turned back into
+                # the hill)
                 sb = set_back(xm, y1, W, H, seed, *ends[li])
                 if sb < 1.0:
-                    marks.append((round(xm + rng.uniform(-0.3, 0.3), 3), round(y1 + xm * dip, 3), round((f0 + above[0]) / 2 + 0.05 - sb, 3)))
+                    marks.append((round(xm + rng.uniform(-0.3, 0.3), 3), round(yt + xm * dip, 3), round((f0 + above[0]) / 2 + 0.05 - sb, 3)))
     return ob, colours, marks, dict(blocks=blocks, seed=seed, dip=dip, W=W, H=H, D=D, ends=ends)
 
 
@@ -490,11 +522,11 @@ def slab_level(src, colours, slabs, mode):
             run = None
             for k, b in enumerate(row):
                 x1 = row[k + 1]['x0'] if k + 1 < len(row) else b['x1']
+                t1 = row[k + 1].get('t0', x1) if k + 1 < len(row) else b.get('t1', x1)
                 if run and abs(run['front'] - b['front']) < 0.1:
-                    run['x1'] = x1
-                    run['skew'] = 0.0
+                    run.update(x1=x1, t1=t1, yb=b.get('yb', b['y1']), skew=0.0)
                 else:
-                    run = dict(b, x1=x1)
+                    run = dict(b, x1=x1, t1=t1)
                     blocks.append(run)
     if mode in ('far', 'lite') and seed in CROPS:
         # (and an outcrop's slab that runs through the place where the wall's end begins to turn back parts there, so the turn
@@ -508,8 +540,9 @@ def slab_level(src, colours, slabs, mode):
                     # (the phone's: one slab still, its face bent at the two places, 20 triangles and not 36)
                     b['xs'] = sorted(b.get('xs', [b['x0'], b['x1']]) + [cut])
                 else:
-                    blocks.append(dict(b, x0=cut, skew=0.0))
+                    blocks.append(dict(b, x0=cut, t0=cut, skew=0.0))
                     b['x1'] = cut
+                    b['t1'] = cut
                     b['skew'] = 0.0
     def front_at(li, x):
         for b in blocks:
@@ -530,9 +563,13 @@ def slab_level(src, colours, slabs, mode):
             n = -n
         mid = sum(ps, Vector()) / len(ps)
         base = len(pos)
+        # (Gate 4, B7: each face shaded by its own flat normal made a far wall a patchwork of flat shades, one a face;
+        # the normal is drawn part way to the wall's own, as the bible's 5.7 blends a block's, so the masses still
+        # turn to the light and from it but a face of many is one face first)
+        ns = (n * SLAB_FLAT[mode] + FACE_N * (1.0 - SLAB_FLAT[mode])).normalized()
         for q in ps:
             pos.append(tuple(q))
-            nor.append(tuple(n))
+            nor.append(tuple(ns))
             # (its colour is the full build's a little in from the corner: the face's own, not the joint's)
             _, i, _ = kd.find(q + (mid - q) * 0.22 + n * 0.03)
             col.append(tuple(int(max(0, min(255, round(x * 255)))) for x in colours[i]) + (255,))
@@ -541,9 +578,14 @@ def slab_level(src, colours, slabs, mode):
     bv = 0.11 if mode == 'mid' else 0.0
     for b in blocks:
         x0, x1, y0, y1 = b['x0'], b['x1'], b['y0'], b['y1']
-        def at(x, y, back=0.0):
-            # a place on the block: across it, up it (the bed's own height, before the dip), and how far behind its face
-            z = b['front'] + b['skew'] * (2 * (x - x0) / (x1 - x0) - 1) + b['lean'] * (y - y0) / (y1 - y0)
+        # (its top corners: a joint runs up at a slant and a top is not level, so a block is a quad, not a box)
+        t0, t1, ya, yb = b.get('t0', x0), b.get('t1', x1), b.get('ya', y1), b.get('yb', y1)
+        def at(u, v, back=0.0):
+            # a place on the block: across it and up it (0 to 1 each), and how far behind its face
+            xb, xt = x0 + (x1 - x0) * u, t0 + (t1 - t0) * u
+            x = xb + (xt - xb) * v
+            y = y0 + (ya + (yb - ya) * u - y0) * v
+            z = b['front'] + b['skew'] * (2 * u - 1) + b['lean'] * v
             yy = y + x * dip
             # (the back stays where it was while the face turns back to it at the wall's ends and top: a block there is
             # a thin one, and no end of a wall shows a side three metres deep)
@@ -554,8 +596,9 @@ def slab_level(src, colours, slabs, mode):
         xs = b.get('xs')
         if xs:
             # a slab whose face is bent: its front in two or three faces, its top and underside one each
-            lo, hi = [at(x, y0) for x in xs], [at(x, y1) for x in xs]
-            Bl, Bh = [at(x0, y0, deep), at(x1, y0, deep)], [at(x0, y1, deep), at(x1, y1, deep)]
+            us = [(x - x0) / (x1 - x0) for x in xs]
+            lo, hi = [at(u, 0) for u in us], [at(u, 1) for u in us]
+            Bl, Bh = [at(0, 0, deep), at(1, 0, deep)], [at(0, 1, deep), at(1, 1, deep)]
             for i in range(len(xs) - 1):
                 poly([lo[i], lo[i + 1], hi[i + 1], hi[i]], (0, 0, 1))
             poly(hi + [Bh[1], Bh[0]], (0, 1, 0))
@@ -564,9 +607,10 @@ def slab_level(src, colours, slabs, mode):
             poly([lo[-1], hi[-1], Bh[1], Bl[1]], (1, 0, 0))
             poly([Bl[0], Bl[1], Bh[1], Bh[0]], (0, 0, -1))
             continue
-        F = [at(x0 + bv, y0 + bv), at(x1 - bv, y0 + bv), at(x1 - bv, y1 - bv), at(x0 + bv, y1 - bv)]
-        R = [at(x0, y0, bv), at(x1, y0, bv), at(x1, y1, bv), at(x0, y1, bv)]
-        B = [at(x0, y0, deep), at(x1, y0, deep), at(x1, y1, deep), at(x0, y1, deep)]
+        ub, vb = bv / max(0.3, x1 - x0), bv / max(0.3, y1 - y0)
+        F = [at(ub, vb), at(1 - ub, vb), at(1 - ub, 1 - vb), at(ub, 1 - vb)]
+        R = [at(0, 0, bv), at(1, 0, bv), at(1, 1, bv), at(0, 1, bv)]
+        B = [at(0, 0, deep), at(1, 0, deep), at(1, 1, deep), at(0, 1, deep)]
         poly(F, (0, 0, 1))
         if bv:
             for i, out in enumerate([(0, -1, 1), (1, 0, 1), (0, 1, 1), (-1, 0, 1)]):
