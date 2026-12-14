@@ -62,7 +62,7 @@ The move down: the high camp brought down in the storm.
 
 - Save: `tools/fixtures/saves/door-move-down.json`, made at 9381461 by the bot (46 min of play from a new game).
 - Wakes: mq_storm:1, "Tell the elder the way over the river, and bring the camp down to the road camp", level 14, at 163.7, -153.4, 05:35.
-- Act 3, saddle. At the high camp in the storm, after the elder has asked the way over the river. Answer him (bridge or ford) and bring the camp down to the road camp.
+- Act 3, saddle. At the high camp in the storm. The bot has told the elder the bridge (he says so if asked): rope the loads, then bring the camp down to the road camp.
 - Check on 63df8ba: pass; woke 0.0 m from its spot; KeyW moves him; near on waking: raider_outrider@48, raider_outrider@58 (kind@metres).
 
 ## act1-foot

@@ -662,6 +662,11 @@ export class QuietHud implements HudApi {
     const q = s.quest;
     const sig = q ? q.kind + '|' + q.title + '|' + q.lines.map((l) => l.text + l.have + (l.done ? 'x' : '')).join('|') + stepKeys + this.input.bindsRev : '';
     if (sig !== this.waySig) {
+      // the step's words are new (a load, or a move's or a drive's own line, which no quest event tells): they are
+      // opened as a new step is (Gate 4, Codex move-down: the compass said "Here" for five minutes and the line that
+      // said to rope the loads was never shown)
+      const words = (v: string): string => v.replace(/\d+/g, '');
+      if (q && words(sig) !== words(this.waySig)) this.wayT = Math.max(this.wayT, 7);
       this.waySig = sig;
       el.wtitle.textContent = q ? q.title : '';
       const kb = (l: { verb?: string; done: boolean }): string => {
@@ -671,7 +676,8 @@ export class QuietHud implements HudApi {
       el.wlines.innerHTML = q ? q.lines.map((l) => `<div class="${l.done ? 'done' : ''}">${esc(l.text)}${l.need > 1 ? `<em>${l.have}/${l.need}</em>` : ''}${kb(l)}</div>`).join('') : '';
       this.last.wd = -2;
     }
-    if (this.wayT > 0) this.wayT -= dt;
+    // (not spent while the HUD is hidden: under the title card at a load, in a talk, in a menu)
+    if (this.wayT > 0 && !s.hidden) this.wayT -= dt;
     // a desktop keeps the tale's lines open as its tracker wherever it is not an open ride
     const open = this.wayT > 0 || (desktop && !s.mounted && !fight);
     if (this.put('wayOpen', open)) el.way.classList.toggle('open', open);
