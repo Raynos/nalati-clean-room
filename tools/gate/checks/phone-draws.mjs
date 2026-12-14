@@ -23,11 +23,18 @@
 //             string 20 m past the brink of the Coiling Dragon Climb, the herd
 //             behind it, the rider beside the lead beast (the job's place())
 //   crossing  the same, the string's lead 10 m past the bridge's middle
-//   ledge     Lotus Ledge at 13h, the lens held on the Snow Crag (the graphics
-//             lane's camera C1, from the ledge's east end)
+//   ledge     Lotus Ledge at 13h, the rider below its east end facing the
+//             Snow Crag
+//   mound     (read after the feast) the Forty's mound (84, 62) at 18h30,
+//             the rider at its foot as a hoard's gold goes back into it
+//             (8.5), read for the whole moment (400 frames)
 //
-// It fails when any frame read at any place is at 200 draws or more, or at
-// 1.5 M triangles or more, and names the place. The figures are in
+// Every place is read as the player sees it: the rider on his horse (on foot
+// with his horse beside him on the move down's road), the game's own lens
+// behind him, and both in the lens; each read says in how many frames they
+// were. It fails when any frame read at any place is at 200 draws or more, or
+// at 1.5 M triangles or more, or when a place was read with the rider and his
+// horse out of the lens in half its frames or more, and names the place. The figures are in
 // tools/gate/out/phone-draws.log. The load lane's own tool reads the same counts
 // once a second with the processor slowed four times and gives the same draws.
 import { openGame, sessionName } from '../probes/page.mjs';
@@ -50,17 +57,24 @@ export const SPOTS = [
   { id: 'move up', step: 'mq_stones:5', at: [36, 122, Math.PI] },
   // (12 m short of the ring, src/play/feast.ts FEAST.ring, looking at it)
   { id: 'feast', step: 'ch9_feast:1', at: [184, -181, Math.PI] },
+  // the Forty's mound (84, 62) at 18h30 as the gold goes back into it (8.5): the rider on his horse at its foot facing
+  // it, the game's own lens behind him, and the hoard put back as he stands there, so the frames read cover the whole
+  // moment (6 s): the opened turf, the gold, the breath through the grass, the rider of the Forty on his pale horse.
+  // (Before the move down is staged: the staged move's string and herd at the high camp, 280 m off, cost the lens
+  // looking north from here 28 draws and 116k triangles more, and the move down is not under way at the mound.)
+  { id: 'mound', step: 'ch9_feast:1', at: [84, 74.5, Math.PI], hour: 18.5, forty: true },
   { id: 'climb', step: 'ch9_feast:1', move: 'climb' },
   { id: 'crossing', step: 'ch9_feast:1', move: 'crossing' },
-  // Lotus Ledge at 13h, the lens held on the Snow Crag from the ledge's east end, as the graphics lane's camera C1
-  // (cams-crag.json: from (-196, 96, -136) at (-213, 96, -157), 55 degrees), the rider below it facing the crag
-  // (not at its foot, where the climb's own camera takes the lens)
-  { id: 'ledge', step: 'ch9_feast:1', at: [-196, -134, Math.atan2(-17, -21)], hour: 13, cine: { pos: [-196, 96, -136], at: [-213, 96, -157], fov: 55 } },
+  // Lotus Ledge at 13h: the rider on his horse below the ledge's east end facing the Snow Crag, the game's own lens
+  // behind him (not at the crag's foot, where the climb's own camera takes the lens). The graphics lane's camera C1
+  // (cams-crag.json: from (-196, 96, -136) at (-213, 96, -157), 55 degrees) was held here first; it stands 12 to 25 m
+  // over the ground and the rider is never in it, and every place is read with the rider and his horse in the lens.
+  { id: 'ledge', step: 'ch9_feast:1', at: [-196, -134, Math.atan2(-17, -21)], hour: 13 },
 ];
 
 const med = (a) => [...a].sort((x, y) => x - y)[a.length >> 1];
 
-/** obs: { spots: [{ id, draws: [n...], tris: [n...], why? }] } */
+/** obs: { spots: [{ id, draws: [n...], tris: [n...], seen: frames read with the rider and his horse in the lens, why? }] } */
 export function judge(obs) {
   const spots = obs.spots || [];
   if (spots.length < SPOTS.length) return { ok: false, line: `only ${spots.length} of ${SPOTS.length} places read${obs.why ? ': ' + obs.why : ''}` };
@@ -72,6 +86,8 @@ export function judge(obs) {
     say.push(`${s.id} ${med(s.draws)}/${dMax}, ${(tMax / 1e6).toFixed(2)} M`);
     if (dMax >= DRAWS) bad.push(`${s.id} at ${dMax} draws`);
     if (tMax >= TRIS) bad.push(`${s.id} at ${(tMax / 1e6).toFixed(2)} M triangles`);
+    // (what the player sees has him in it: a place read with the rider and his horse out of the lens is not read)
+    if (!(s.seen >= s.draws.length / 2)) bad.push(`${s.id} read with the rider and his horse in the lens in ${s.seen ?? 0} of ${s.draws.length} frames`);
   }
   return bad.length
     ? { ok: false, line: `the phone is over its budget (${DRAWS} draws, ${TRIS / 1e6} M triangles): ${bad.join('; ')}. Draws median/most and triangles most: ${say.join('; ')}` }
@@ -79,11 +95,12 @@ export function judge(obs) {
 }
 
 const fake = (d, t = 1.2e6) => Array.from({ length: 70 }, (_, i) => ({ d: d - (i % 9), t: t - (i % 5) * 1e4 }));
-const spot = (id, d, t) => { const f = fake(d, t); return { id, draws: f.map((x) => x.d), tris: f.map((x) => x.t) }; };
+const spot = (id, d, t) => { const f = fake(d, t); return { id, draws: f.map((x) => x.d), tris: f.map((x) => x.t), seen: f.length }; };
 export const selfTest = [
   { what: 'every place under', ok: true, obs: { spots: SPOTS.map((s) => spot(s.id, 190)) } },
   { what: 'the camp at 208 draws', ok: false, obs: { spots: SPOTS.map((s) => spot(s.id, s.id === 'camp' ? 208 : 190)) } },
   { what: 'the drive at 1.53 M triangles', ok: false, obs: { spots: SPOTS.map((s) => spot(s.id, 190, s.id === 'drive' ? 1.53e6 : 1.2e6)) } },
+  { what: 'the mound read without the rider in the lens', ok: false, obs: { spots: SPOTS.map((s) => (s.id === 'mound' ? { ...spot(s.id, 150), seen: 0 } : spot(s.id, 190))) } },
   { what: 'a place not reached', ok: false, obs: { spots: SPOTS.slice(0, 4).map((s) => spot(s.id, 190)), why: 'the main quest reached none' } },
 ];
 
@@ -126,17 +143,41 @@ const READ = (s) => `(async () => {
   // a held lens: the game's cinematic hold (camera.ts), put back at each of the rig's updates
   const R = G.rig, u0 = R.update;
   if (S.cine) {
-    const v = (a) => G.engine.camera.position.clone().set(a[0], a[1], a[2]);
+    const gy = (a) => (S.cine.ground ? G.world.ground(a[0], a[2]) : 0);
+    const v = (a) => G.engine.camera.position.clone().set(a[0], a[1] + gy(a), a[2]);
     const hold = { pos: v(S.cine.pos), look: v(S.cine.at), fov: S.cine.fov, blend: 1 };
     R.update = function (...a) { R.cine = hold; R.cineW = 1; return u0.apply(R, a); };
   }
   await PROBE.frames(90);
-  const n = S.drive ? 150 : 50;
+  // the Forty's gold put back where the rider stands (every hoard read as found, none yet returned: as the look
+  // lane's stage.forty), and the counts read from that moment
+  if (S.forty) {
+    const L = G.logic, E = G.endgame, V = E.fortyView, p = G.player.pos, hf = L.hasFlag.bind(L);
+    L.pickedUp = () => true;
+    L.hasFlag = (f) => (String(f).startsWith('forty:') ? false : hf(f));
+    if (V && !V.made) { V.make(); for (let i = 0; i < 40 && !V.figure; i++) await PROBE.frames(6); }
+    E.mounted = !!G.player.mounted;
+    E.lastAt = { x: p.x, z: p.z };
+    if (!E.forty.press({ x: p.x, z: p.z })) throw new Error('no hoard goes back into the mound at ' + S.at);
+  }
+  // the rider and his horse drawn in the lens (the player sees them: every place is read with them shown)
+  const cam = G.engine.camera, P0 = cam.position.clone();
+  const inLens = (x, y, z) => { const q = P0.clone().set(x, y, z).project(cam); return Math.abs(q.x) <= 1 && Math.abs(q.y) <= 1 && q.z < 1; };
+  const shown = () => {
+    const pl = G.player, st = G.steed;
+    if (!pl.human.root.visible || !st.visible || !st.body.root.visible) return false;
+    return inLens(pl.pos.x, pl.pos.y + 1, pl.pos.z) || inLens(st.x, st.y + 1.2, st.z);
+  };
+  out.seen = 0;
+  out.mounted = 0;
+  const n = S.drive ? 150 : S.forty ? 100 : 50;
   for (let i = 0; i < n; i++) {
     if (S.drive && i % 30 === 0) put();
     await PROBE.frames(4);
     out.draws.push(G.engine.drawCalls);
     out.tris.push(G.engine.triangles);
+    if (shown()) out.seen++;
+    if (G.player.mounted) out.mounted++;
   }
   if (S.cine) { R.update = u0; R.cine = null; }
   return out;
@@ -155,7 +196,7 @@ export async function run(ctx) {
         if (s.step !== at) { await page.ev(`PROBE.toStep(${JSON.stringify(s.step)})`); at = s.step; }
         const r = await page.ev(READ(s), 120000);
         obs.spots.push({ id: s.id, ...r });
-        ctx.log?.(`${s.id} (${s.step}): draws median ${med(r.draws)} most ${Math.max(...r.draws)}; triangles median ${(med(r.tris) / 1e6).toFixed(2)} M most ${(Math.max(...r.tris) / 1e6).toFixed(2)} M`);
+        ctx.log?.(`${s.id} (${s.step}): draws median ${med(r.draws)} most ${Math.max(...r.draws)}; triangles median ${(med(r.tris) / 1e6).toFixed(2)} M most ${(Math.max(...r.tris) / 1e6).toFixed(2)} M; the rider and his horse in the lens in ${r.seen} of ${r.draws.length} frames read, mounted in ${r.mounted}`);
       } catch (e) {
         obs.why = String(e.message || e).slice(0, 160);
         ctx.log?.(`${s.id}: ${obs.why}`);
