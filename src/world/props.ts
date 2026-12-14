@@ -1299,19 +1299,92 @@ export class Props {
       };
       const red = k.tone(0x8e2a22, 0.07), redD = k.tone(0x7a2420, 0.06), inside = col(0x3a1614), band = col(0x1c1614);
       const F = len / 2, B = -len / 2;
+      // (Gate 4, B8: a tent was a prism of four flat cards. It is felt over a ridge pole: each slope hangs in
+      // from the ridge to its pegs and hangs deeper between them, its foot is drawn in between the pegs' stones,
+      // it is sewn of three widths, bleached at the ridge and dark with wet at the foot; the door's flaps are
+      // folded back and the back wall hangs in. The ridge stands at the height of the ground under its middle
+      // and only the hem follows the ground)
+      const y0 = this.y(x, z), seed = k.rnd() * 6;
+      const PEGS = 5, hyp = Math.hypot(w, h);
+      /** a point of the tent's own space set in the world: the hem on the ground, all above 0.6 m rigid */
+      const set = (along: number, side: number, up: number): number[] => {
+        const px = x + fx * along + sx * side, pz = z + fz * along + sz * side;
+        const f = Math.min(1, Math.max(0, up) / 0.6);
+        return [px, this.y(px, pz) * (1 - f) + y0 * f + up, pz];
+      };
+      /** a slope's felt: u along the ridge from the back to the door, v from the ridge down to the foot */
+      const slope = (s: number, u: number, v: number): number[] => {
+        const slack = 0.5 - 0.5 * Math.cos(u * PEGS * Math.PI * 2); // 0 on a peg's line, 1 half way between two
+        const sag = Math.sin(Math.PI * v) * w * (0.08 + 0.085 * slack * v + 0.03 * Math.sin(u * 7 + seed + s) * Math.sin(v * 3.1));
+        const side = w * v * (1.02 - 0.05 * slack * v * v), up = h * (1 - v) * (1 - 0.05 * Math.sin(Math.PI * u)) + 0.07 * slack * v ** 6;
+        return set(B + u * len, s * (side - (h / hyp) * sag), up - (w / hyp) * sag);
+      };
+      /** felt on a grid of points, seen from both sides; its outer face is the one turned from the tent's middle */
+      const cloth = (P: (i: number, j: number) => number[], ni: number, nj: number, tint: (i: number, j: number) => C): void => {
+        const pts: number[][][] = [];
+        for (let i = 0; i <= ni; i++) { pts.push([]); for (let j = 0; j <= nj; j++) pts[i].push(P(i, j)); }
+        const mid = set(0, 0, h * 0.35);
+        const nrm = (i: number, j: number): number[] => {
+          const a = pts[Math.max(0, i - 1)][j], c = pts[Math.min(ni, i + 1)][j], d = pts[i][Math.max(0, j - 1)], e = pts[i][Math.min(nj, j + 1)];
+          const ux = c[0] - a[0], uy = c[1] - a[1], uz = c[2] - a[2], vx = e[0] - d[0], vy = e[1] - d[1], vz = e[2] - d[2];
+          const n = [uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx], l = Math.hypot(n[0], n[1], n[2]) || 1;
+          return [n[0] / l, n[1] / l, n[2] / l];
+        };
+        const c0 = pts[ni >> 1][nj >> 1], n0 = nrm(ni >> 1, nj >> 1);
+        const turn = n0[0] * (c0[0] - mid[0]) + n0[1] * (c0[1] - mid[1]) + n0[2] * (c0[2] - mid[2]) < 0 ? -1 : 1;
+        const out: number[][] = [], inn: number[][] = [];
+        for (let i = 0; i <= ni; i++) {
+          out.push([]); inn.push([]);
+          for (let j = 0; j <= nj; j++) {
+            const p = pts[i][j], n = nrm(i, j).map((q) => q * turn);
+            out[i].push(b.vert(p[0], p[1], p[2], n[0], n[1], n[2], tint(i, j)));
+            inn[i].push(b.vert(p[0] - n[0] * 0.02, p[1] - n[1] * 0.02, p[2] - n[2] * 0.02, -n[0], -n[1], -n[2], inside));
+          }
+        }
+        for (let i = 0; i < ni; i++) for (let j = 0; j < nj; j++) {
+          if (turn > 0) { b.quad(out[i][j], out[i + 1][j], out[i + 1][j + 1], out[i][j + 1]); b.quad(inn[i][j + 1], inn[i + 1][j + 1], inn[i + 1][j], inn[i][j]); }
+          else { b.quad(out[i][j + 1], out[i + 1][j + 1], out[i + 1][j], out[i][j]); b.quad(inn[i][j], inn[i + 1][j], inn[i + 1][j + 1], inn[i][j + 1]); }
+        }
+      };
+      // the slopes' columns: ten along the ridge, a peg at every second, and three close together at each seam
+      const us: number[] = [];
+      for (let i = 0; i <= 10; i++) us.push(i / 10);
+      for (const q of [1 / 3, 2 / 3]) us.push(q - 0.014, q, q + 0.014);
+      us.sort((p, q) => p - q);
+      const vs = [0, 0.1, 0.25, 0.42, 0.6, 0.76, 0.865, 0.88, 0.94, 1];
+      /** the felt's colour down a slope: bleached at the ridge, darker to the foot, a dark band along the hem */
+      const shade = (c: C, u: number, v: number): C => {
+        if (v > 0.87) return band.clone().multiplyScalar(1 - (v - 0.87) * 2.2);
+        const seam = Math.min(Math.abs(u - 1 / 3), Math.abs(u - 2 / 3)) < 0.005 ? 0.72 : 1;
+        const worn = 0.93 + 0.1 * Math.sin(u * 19 + v * 5 + seed) + 0.06 * Math.sin(u * 47 + v * 13 + seed * 3);
+        return c.clone().multiplyScalar((1.16 - 0.42 * v * v) * seam * worn).lerp(col(0x6a5a4c), 0.16 * (1 - v) + 0.1 * v ** 4);
+      };
       for (const s of [-1, 1]) {
-        // a slope, from the ridge to the ground, and a dark band along its foot
-        const top0 = at(F, 0, h), top1 = at(B, 0, h), low0 = at(F, s * w, 0.34), low1 = at(B, s * w, 0.34), g0 = at(F, s * w * 1.02, 0.0), g1 = at(B, s * w * 1.02, 0.0);
-        if (s > 0) { sheet([top1, top0, low0, low1], s > 0 ? red : redD, inside); sheet([low1, low0, g0, g1], band, inside); }
-        else { sheet([top0, top1, low1, low0], redD, inside); sheet([low0, low1, g1, g0], band, inside); }
-        // the door's flap on this side, drawn half back
-        const d0 = at(F, s * w, 0.0), d1 = at(F, s * w * 0.42, 0.0), d2 = at(F, s * w * 0.2, h * 0.8), d3 = at(F, 0, h);
-        const tri = [d0, d1, d2, d3];
-        if (s > 0) sheet([tri[0], tri[3], tri[2], tri[1]], redD, inside); else sheet([tri[0], tri[1], tri[2], tri[3]], redD, inside);
+        const c = s > 0 ? red : redD;
+        cloth((i, j) => slope(s, us[i], vs[j]), us.length - 1, vs.length - 1, (i, j) => shade(c, us[i], vs[j]));
+        // the door's flap on this side, folded back: from the slope's edge in to the door's edge, bellied out
+        cloth((i, j) => {
+          const t = j / 6, e = i / 6, o = slope(s, 1, 0.2 + 0.8 * t);
+          const door = set(F, s * w * (0.2 + 0.22 * t ** 1.3), h * 0.8 * (1 - t));
+          // two soft folds across it, deeper to the foot, and its free edge turned out
+          const belly = (Math.sin(e * Math.PI * 2.5 + 0.3 + s) * 0.07 * Math.sin(Math.PI * Math.min(1, e * 1.15)) + e ** 3 * 0.12) * (0.25 + 0.75 * t);
+          return [o[0] + (door[0] - o[0]) * e + fx * belly, o[1] + (door[1] - o[1]) * e, o[2] + (door[2] - o[2]) * e + fz * belly];
+        }, 6, 6, (i, j) => shade(redD, 0.12 + (i / 6) * 0.1, 0.2 + 0.8 * (j / 6) > 0.87 ? 0.9 : 0.2 + 0.7 * (j / 6)));
       }
-      // its back is closed
-      const b0 = at(B, -w, 0), b1 = at(B, w, 0), bt = at(B, 0, h);
-      sheet([b0, bt, bt, b1], k.tone(0x842620, 0.05), inside);
+      // its back is closed: felt from one slope's edge to the other's, hanging in a little
+      // (two widths sewn down its middle, and the slopes' dark band along its foot)
+      const es = [0, 0.25, 0.486, 0.5, 0.514, 0.75, 1];
+      cloth((i, j) => {
+        const v = Math.max(0.02, vs[j]), e = es[i], l = slope(-1, 0, v), r = slope(1, 0, v);
+        const belly = Math.sin(Math.PI * v) ** 0.8 * (1 - (e * 2 - 1) ** 2) * w * (0.12 + 0.03 * Math.sin(e * 9 + seed));
+        return [l[0] + (r[0] - l[0]) * e + fx * belly, l[1] + (r[1] - l[1]) * e, l[2] + (r[2] - l[2]) * e + fz * belly];
+      }, es.length - 1, vs.length - 1, (i, j) => shade(redD, i === 3 ? 1 / 3 : 0.1 + es[i] * 0.15, vs[j]));
+      // a guy rope from each end of the ridge to a peg in the ground
+      for (const e of [F, B]) {
+        const top = set(e + Math.sign(e) * 0.2, 0, h), peg = set(e + Math.sign(e) * (h * 0.75), Math.sign(e) * 0.3, 0);
+        if (e < 0) k.beam(top[0], top[1], top[2], peg[0], peg[1] + 0.06, peg[2], 0.012, col(ROPE), 3);
+        if (e < 0) k.beam(peg[0], peg[1] - 0.1, peg[2], peg[0] - fx * Math.sign(e) * 0.07, peg[1] + 0.2, peg[2] - fz * Math.sign(e) * 0.07, 0.022, col(WOOD_D), 4);
+      }
       // the dark of its mouth, a little inside the door
       const m0 = at(F - 0.5, -w * 0.5, 0), m1 = at(F - 0.5, w * 0.5, 0), mt = at(F - 0.5, 0, h * 0.82);
       sheet([m1, mt, mt, m0], col(0x120c0b), col(0x120c0b));
