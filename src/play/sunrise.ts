@@ -115,6 +115,10 @@ export class Sunrise {
     const F = KHAN_FORD;
     this.across = this.herd.filter((h) => Math.hypot(h.x - F.x, h.z - F.z) <= SUNRISE_AT.acrossR).length;
     if (!khan || !khan.alive) return;
+    // a Khan brought back after the turn (a load, a fall) is held at bay where the save says he was turned
+    // (and one brought back on his way to the ford, a fall, goes for the ford again)
+    if (this.beat === 'bay' && khan.mem.south !== 2) khanAtBay(khan);
+    if (this.beat === 'ford' && khan.mem.south !== 1) khanToFord(khan);
     if (this.beat === 'again' && this.t >= SUNRISE_TUNE.againSecs) this.toFord(khan);
     else if (this.beat === 'ford' && Math.hypot(khan.x - F.x, khan.z - F.z) <= SUNRISE_AT.decideR) {
       if (this.across >= SUNRISE_TUNE.need) {

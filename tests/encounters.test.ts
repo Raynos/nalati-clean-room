@@ -10,7 +10,8 @@ import type { Actor } from '../src/game/ai/types.ts';
 import type { GameEvents, HitInfo, TimePhase } from '../src/game/contract.ts';
 import { type Logic, type LootRoll, createLogic } from '../src/game/logic.ts';
 import type { ActorHit, EncounterHost, LiveTelegraph, PlayerHit, Projectile } from '../src/play/encounter-types.ts';
-import { Encounters } from '../src/play/encounters.ts';
+import { Encounters, KHAN_BLOB } from '../src/play/encounters.ts';
+import { KHAN_PHASE } from '../src/game/ai/bosses.ts';
 import { getPoi } from '../src/world/layout.ts';
 
 const DT = 1 / 60;
@@ -393,6 +394,79 @@ test('the Khan stays out of his mound when the rider falls in the chase', () => 
   assert.ok(back.phase >= 2 && back.mounted, `in the saddle (phase ${back.phase})`);
   assert.ok(back.hp <= 6000 && back.hp > 5000, `with the wounds he carried (${back.hp})`);
   assert.ok(Math.hypot(back.x - BURST_KHAN.x, back.z - BURST_KHAN.z) < 30, 'by the broken mound');
+});
+
+test('a save made in the chase wakes to the chase: the Khan abroad, in the saddle, as wounded as he was', () => {
+  // the director keeps the gold chamber anchored while he rides (khanOut): the fake host does the same
+  const ride = (r: Rig): Actor | undefined => {
+    r.host.anchors.gold_chamber = { x: QUIET.x, y: 0, z: QUIET.z, r: 12 };
+    r.enc.player.room = '';
+    run(r, 0.5);
+    return r.enc.actors.find((a) => a.def.archetype === 'khan' && a.alive);
+  };
+  const a = rig('night');
+  a.logic.setFlag('khan:wake');
+  a.logic.setFlag('khan:phase2');
+  const kh = ride(a)!;
+  assert.ok(kh && kh.room === '' && kh.phase === 2 && kh.mounted, 'out on the steppe in the saddle');
+  kh.hp = 5000;
+  run(a, 0.5);
+  assert.deepEqual(a.logic.getBlob(KHAN_BLOB), { hp: 5000 }, 'his health is in the save');
+  const text = a.logic.exportSave()!;
+  assert.ok(text, 'the save reads back');
+
+  // a fresh page loads it: no actor, no slot, nothing carried, only the save
+  const b = rig('night');
+  assert.ok(b.logic.importSave(text).ok && b.logic.load(), 'loaded');
+  assert.ok(b.logic.hasFlag('khan:phase2'), 'the flags came back');
+  const back = ride(b)!;
+  assert.ok(back, 'he is there after the load');
+  assert.equal(back.room, '', 'on the surface, not asleep under the mound');
+  assert.ok(back.phase === 2 && back.mounted && back.mem.awake === 1 && !back.invulnerable, `riding (phase ${back.phase}, pose ${back.pose})`);
+  assert.equal(back.hp, 5000, 'as wounded as the save kept him');
+  assert.ok(Math.hypot(back.x - BURST_KHAN.x, back.z - BURST_KHAN.z) < 30, 'by the broken mound');
+  assert.ok(!b.host.cues.includes('phase2'), 'and he does not burst out again');
+
+  // saved in the last ride, under its line: he comes back in it
+  const c = rig('night');
+  c.logic.setFlag('khan:wake');
+  c.logic.setFlag('khan:phase2');
+  c.logic.setFlag('khan:phase3');
+  c.logic.setBlob(KHAN_BLOB, { hp: 2100 });
+  const last = ride(c)!;
+  assert.ok(last.phase === 3 && last.mounted && last.room === '', `in the last ride (phase ${last.phase})`);
+  assert.equal(last.hp, 2100);
+});
+
+test('an old save made in the chase (no health kept) resumes at the chase\'s start for its phase', () => {
+  for (const [flags, share, phase] of [[['khan:phase2'], KHAN_PHASE.burst, 2], [['khan:phase2', 'khan:phase3'], KHAN_PHASE.ride, 3]] as const) {
+    const r = rig('night');
+    r.logic.setFlag('khan:wake');
+    for (const f of flags) r.logic.setFlag(f);
+    r.host.anchors.gold_chamber = { x: QUIET.x, y: 0, z: QUIET.z, r: 12 };
+    run(r, 0.5);
+    const kh = r.enc.actors.find((a) => a.def.archetype === 'khan' && a.alive)!;
+    assert.ok(kh && kh.room === '' && kh.mounted, `abroad (${flags.join(', ')})`);
+    assert.equal(kh.phase, phase, `phase ${phase}`);
+    assert.ok(Math.abs(kh.hp - share * kh.maxHp) < 1, `at ${share} of his health (${kh.hp})`);
+  }
+  // a kept health above his phase's line (a spoiled or older blob) is held to it
+  const r = rig('night');
+  r.logic.setFlag('khan:wake');
+  r.logic.setFlag('khan:phase2');
+  r.logic.setBlob(KHAN_BLOB, { hp: 99999 });
+  r.host.anchors.gold_chamber = { x: QUIET.x, y: 0, z: QUIET.z, r: 12 };
+  run(r, 0.5);
+  const kh = r.enc.actors.find((a) => a.def.archetype === 'khan' && a.alive)!;
+  assert.ok(Math.abs(kh.hp - KHAN_PHASE.burst * kh.maxHp) < 1, `held to the burst line (${kh.hp})`);
+  // and before the burst he still sleeps in his chamber
+  const s = rig('night');
+  s.logic.setFlag('khan:wake');
+  s.host.anchors.gold_chamber = { x: QUIET.x, y: 0, z: QUIET.z, r: 12 };
+  s.enc.player.room = 'gold_chamber';
+  run(s, 0.5);
+  const sl = s.enc.actors.find((a) => a.def.archetype === 'khan' && a.alive)!;
+  assert.ok(sl.room === 'gold_chamber' && sl.phase === 1 && sl.hp === sl.maxHp, 'asleep and whole under the mound');
 });
 
 test('the Guardian keeps three quarters of his wounds through the challenger\'s fall, and his wights rise once', () => {

@@ -15,7 +15,8 @@ import type { GameEvents } from '../src/game/contract.ts';
 import { HORN_RIDERS, hornRiders } from '../src/game/home.ts';
 import { type Logic, SAVE_KEY, SAVE_VERSION, createLogic } from '../src/game/logic.ts';
 import type { EncounterHost } from '../src/play/encounter-types.ts';
-import { Encounters } from '../src/play/encounters.ts';
+import { BURST_KHAN, roomAnchor } from '../src/play/dungeon-plan.ts';
+import { Encounters, KHAN_BLOB } from '../src/play/encounters.ts';
 import { SUNRISE_AT, SUNRISE_TUNE, Sunrise, answerers } from '../src/play/sunrise.ts';
 import { getZone } from '../src/world/layout.ts';
 
@@ -164,6 +165,45 @@ test('a bot plays the end: the horn, a miss at the ford, a turn, the Khan broken
   assert.deepEqual(events.filter((e) => e !== 'again'), ['horn', 'ford', 'miss', 'ford', 'turned', 'unload']);
   console.log(`# miss at ${tMiss.toFixed(0)} s, back to the loop (${toLoop.toFixed(0)} m from it), turned with ${s.across} across, ${s.riders.length} riders`);
   enc.dispose();
+});
+
+test('a save made in the last ride wakes to it: the Khan abroad and wounded as saved, held at bay if he was turned', () => {
+  for (const turned of [true, false]) {
+    resetBoards();
+    const L = logicAt(2);
+    L.setFlag('khan:horn');
+    if (turned) L.setFlag('khan:turned');
+    L.setBlob(KHAN_BLOB, { hp: 2400 });
+    const bus = new Emitter<GameEvents>();
+    // the director's anchor: the gold chamber stays anchored while he rides the steppe
+    const host: EncounterHost = {
+      heightAt: (x, z) => zone.heightAt(x, z), blocked: () => false, storm: () => 0, hitPlayer: () => false,
+      roomAnchor: (room) => roomAnchor(room, { open: true, awake: false, khanOut: L.hasFlag('khan:phase2') && !L.hasFlag('khan:fallen') }),
+    };
+    const enc = new Encounters(L, bus, null, host, { seed: 16 });
+    const me = { x: BURST_KHAN.x + 20, z: BURST_KHAN.z + 30, mounted: true, speed: 0 };
+    Object.assign(enc.player, { x: me.x, y: zone.heightAt(me.x, me.z), z: me.z, room: '', alive: true, mounted: true, level: 15 });
+    const s = new Sunrise(L, { cover: () => 0, scent: () => 1, light: () => 1 });
+    let t = 0;
+    let k: Actor | undefined;
+    for (let i = 0; i < 40 / DT; i++) {
+      t += DT;
+      enc.update(DT, t, 'dawn');
+      k = enc.actors.find((a) => a.def.archetype === 'khan' && a.alive);
+      s.update(DT, me, k ?? null);
+    }
+    assert.ok(k, 'he is there after the load');
+    assert.ok(k.room === '' && k.mounted && k.phase === 3, `in the last ride (room '${k.room}', phase ${k.phase})`);
+    assert.ok(k.hp <= 2400 && k.hp > 2000, `as wounded as the save kept him (${k.hp})`);
+    if (turned) {
+      assert.equal(s.beat, 'bay');
+      assert.equal(k.mem.south, 2, 'held at bay');
+      assert.ok(Math.hypot(k.x - KHAN_BAY.x, k.z - KHAN_BAY.z) < KHAN_BAY.r + 8, `at the ford (${k.x.toFixed(0)}, ${k.z.toFixed(0)})`);
+    } else {
+      assert.ok(s.beat === 'ford' && k.mem.south === 1, `the horn was blown: he goes for the ford again (beat ${s.beat})`);
+    }
+    enc.dispose();
+  }
 });
 
 console.log(`chapter16: ${passed} passed`);

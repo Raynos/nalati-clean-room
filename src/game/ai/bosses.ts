@@ -503,6 +503,8 @@ export const KHAN_SOUTH: readonly P2[] = [{ x: 30, z: 70 }, { x: -7, z: 82 }, { 
 export const KHAN_FORD: P2 = KHAN_SOUTH[KHAN_SOUTH.length - 1];
 /** Held at bay: he circles here, this far out, at this share of his pace. */
 export const KHAN_BAY = { x: -3, z: 150, r: 7, band: 0.55 } as const;
+/** His share of health at which he bursts out of the mound (phase 2), and at which the last ride begins (phase 3). */
+export const KHAN_PHASE = { burst: 0.6, ride: 0.28 } as const;
 
 /** The horn: off the loop for the South Road. */
 export function khanToFord(a: Actor): void {
@@ -938,7 +940,7 @@ export const khan: Arch = {
     a.superArmor = true;
 
     // ---- phase gates
-    if (a.phase === 1 && m.awake && a.hp <= 0.6 * a.maxHp && a.attack !== 'burst') {
+    if (a.phase === 1 && m.awake && a.hp <= KHAN_PHASE.burst * a.maxHp && a.attack !== 'burst') {
       w.flag('khan:phase2');
       w.cue(a, 'phase2', a.x, a.z);
       a.invulnerable = true;
@@ -946,7 +948,7 @@ export const khan: Arch = {
       setPose(a, 'special', 6, 'burst');
       return;
     }
-    if (a.phase === 2 && a.hp <= 0.28 * a.maxHp) {
+    if (a.phase === 2 && a.hp <= KHAN_PHASE.ride * a.maxHp) {
       w.flag('khan:phase3');
       w.cue(a, 'phase3', a.x, a.z);
       a.phase = 3;

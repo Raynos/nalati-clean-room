@@ -32,7 +32,7 @@
 import { angleDelta, hashStr, makeRng, wrapAngle } from '../core/math.ts';
 import type { ActorCollider, Physics } from '../core/physics.ts';
 import { createBrain, newActor, resetAi } from '../game/ai/brains.ts';
-import { khanAbroad } from '../game/ai/bosses.ts';
+import { KHAN_PHASE, khanAbroad } from '../game/ai/bosses.ts';
 import { MODE } from '../game/ai/common.ts';
 import type { Actor, AiWorld, Brain, HitEvent, ShotSpec, StrikeSpec, TelegraphSpec } from '../game/ai/types.ts';
 import type { Archetype, Bus, EnemyDef, HitInfo, SpawnGroup, TimePhase } from '../game/contract.ts';
@@ -58,6 +58,12 @@ const DESPAWN_RANGE = 170;
 /** Inactive groups / orphaned summons vanish beyond this (or when hidden). */
 const QUIET_RANGE = 60;
 const RESPAWN_CLEAR = 25;
+/**
+ * The save's blob for the Khan out of his mound: `{ hp }`, kept while he rides the steppe, so a save made in the
+ * chase wakes to the chase with him as wounded as he was. No mount or fight is saved (docs/SAVES.md); the flags say he
+ * broke out, and a save without this blob (made before it was kept) resumes him at the chase's start for his phase.
+ */
+export const KHAN_BLOB = 'khan';
 const FAR_TICK_RANGE = 90;
 const FAR_TICK = 0.1;
 const CORPSE_T = 5;
@@ -313,6 +319,8 @@ export class Encounters {
   private time = 0;
   private phase: TimePhase = 'day';
   private nextScan = 0;
+  /** The Khan's health last written to the save's blob (-1: not yet). */
+  private khanKept = -1;
   private nextId = 1;
   private nextTel = 1;
   private nextProj = 1;
@@ -498,6 +506,7 @@ export class Encounters {
     this.combat = false;
     this.bossActor = null;
     this.nextScan = 0;
+    this.khanKept = -1;
     resetAi();
   }
 
@@ -548,6 +557,7 @@ export class Encounters {
       this.cur = prevCur;
       this.curRoom = prevRoom;
     }
+    const carried = !!slot && slot.carryHp > 0;
     if (slot && slot.carryHp > 0) {
       a.hp = Math.min(a.maxHp, slot.carryHp);
       a.mem.mended = 1;
@@ -558,7 +568,10 @@ export class Encounters {
       if (def.archetype === 'guardian' && a.hp <= 0.65 * a.maxHp) a.mem.summoned = 1;
       if (def.archetype === 'giant') a.phase = a.hp <= 0.33 * a.maxHp ? 3 : a.hp <= 0.66 * a.maxHp ? 2 : 1;
     }
-    if (slot && slot.carryAbroad) {
+    // out of his mound, by a fall in the chase or by the save (the flags say he broke out and still rides): he comes
+    // back outside and mounted, never asleep and whole in a chamber the story has broken
+    if (slot && def.archetype === 'khan' && (slot.carryAbroad || this.khanOut())) {
+      this.khanResume(a, carried);
       slot.carryAbroad = false;
       a.room = '';
       a.x = BURST_KHAN.x;
@@ -580,8 +593,50 @@ export class Encounters {
     return a;
   }
 
+  /** The Khan has broken out of his mound (khan:phase2) and has not fallen: the save's flags, as the director reads them. */
+  private khanOut(): boolean {
+    return this.logic.hasFlag('khan:phase2') && !this.logic.hasFlag('khan:fallen');
+  }
+
+  /**
+   * The Khan's health as he comes back out on the steppe: as he stood when the rider fell (`carried`), else as the
+   * save kept it (KHAN_BLOB), else (a save made before the blob was kept) the chase's start for the phase the flags
+   * say. Never above the line he broke out at, nor, once the last ride began, above its line: the phase follows.
+   */
+  private khanResume(a: Actor, carried: boolean): void {
+    const L = this.logic;
+    const cap = (L.hasFlag('khan:phase3') ? KHAN_PHASE.ride : KHAN_PHASE.burst) * a.maxHp;
+    let hp = cap;
+    if (carried) hp = a.hp;
+    else {
+      const kept = L.getBlob<{ hp?: unknown }>(KHAN_BLOB);
+      const v = kept && typeof kept === 'object' ? kept.hp : undefined;
+      if (typeof v === 'number' && Number.isFinite(v) && v > 0) hp = v;
+    }
+    a.hp = Math.max(1, Math.min(cap, hp));
+    // nothing mends out on the steppe, and his gilded guard rose under the mound
+    a.mem.mended = 1;
+    a.mem.sumW = 1;
+    this.khanKept = -1;
+  }
+
+  /** Keep the Khan's health in the save while he rides the steppe (KHAN_BLOB); written only when it changes. */
+  private keepKhan(): void {
+    for (const rec of this.recs) {
+      const a = rec.a;
+      if (!a.alive || a.def.archetype !== 'khan' || a.room !== '' || a.phase < 2) continue;
+      const hp = Math.ceil(a.hp);
+      if (hp !== this.khanKept) {
+        this.khanKept = hp;
+        this.logic.setBlob(KHAN_BLOB, { hp });
+      }
+      return;
+    }
+  }
+
   /** The 4 Hz pass: group activity, despawns, spawns and respawns. */
   private scan(): void {
+    this.keepKhan();
     const p = this.player;
     const time = this.time;
     for (const st of this.groups) st.activeNow = false;

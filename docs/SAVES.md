@@ -16,6 +16,12 @@ One localStorage key, `nalati.save.v2`, holding
   surface. y is never saved; it is the ground's. Below ground the save
   writes the spot outside the barrow door instead.
 - Other blobs: the horse's name, the eagle's marks, the vistas viewed.
+- `blobs.khan` is `{ hp }`, Altyn Khan's health while he rides the
+  steppe (kept by Encounters, `KHAN_BLOB`). Loaded with `khan:phase2`
+  set and `khan:fallen` not, he comes back out on the mound, mounted,
+  at that health (held under his phase's line); a save without it
+  (older) resumes at the chase's start, 60% (or 28% once `khan:phase3`
+  is set). Horn blown and turned, he is held at bay at the ford.
 - No mount, race, fight or barrow room is saved: a load always starts on
   foot, on the surface, the horse beside you.
 
