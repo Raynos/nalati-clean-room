@@ -400,7 +400,8 @@ ${HAND ? G_BLADE : BLADE}
   // (the far ground, pass 1: the meadow has a grain. Swaths of 30 to 60 m a tone darker and cooler or lighter and
   // warmer, and tussocks of a few metres inside them: the ground's paint carries the same two, ground-paint.ts)
   float swath = smoothstep(0.28, 0.72, texture2D(uNoiseTex, xz * 0.0042 + 0.31).g);
-  base *= mix(vec3(0.72, 0.8, 0.78), vec3(1.16, 1.14, 1.0), swath) * mix(0.88, 1.08, texture2D(uNoiseTex, xz * 0.057).r);
+  // (pass 2: the tussocks a step stronger, 0.8 to 1.12, so the meadow between swaths at 100 to 300 m is not smooth)
+  base *= mix(vec3(0.72, 0.8, 0.78), vec3(1.16, 1.14, 1.0), swath) * mix(0.8, 1.12, texture2D(uNoiseTex, xz * 0.057).r);
   base *= 0.9 + r2 * 0.24;
   vec3 tip = base * mix(1.22, 1.45, r1) + vec3(0.02, 0.025, 0.0);
   tip = mix(tip, hex(226., 208., 120.), tall * (0.18 + r1 * 0.34)); // seed heads

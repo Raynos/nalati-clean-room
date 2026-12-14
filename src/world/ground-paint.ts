@@ -379,8 +379,14 @@ vec3 stoneCol(float id) {
   return mix(c, hex(94., 90., 84.), step(0.88, fract(id * 5.29)));
 }
 vec3 handGround(vec2 xz, float y, vec3 N, float dist, float rnd, out float wrap, out float ao, out float grassK, out vec3 Nd, out float wet, out float sward) {
-  // a seam between two grounds wanders a stroke wide: each dab reads the maps a little to its own side
-  vec2 uv = worldUv(xz + (hDab.rg - 0.5) * hDabW * 1.1);
+  // a seam between two grounds wanders a stroke wide: each dab reads the maps a little to its own side.
+  // (the far ground, pass 2: past 30 m a dab is a metre and more, and its offset cut every road's side and every
+  // rock's outline into steps. There the seam wanders by the ground's own noise instead, at two sizes, metres and
+  // a pace, so an outcrop's edge is ragged and a road's verge is worn, and neither is a stair)
+  float dabK = 1.0 - smoothstep(16.0, 40.0, dist);
+  vec2 wFar = vec2(textureLod(uNoiseTex, xz * 0.019 + 0.53, max(log2(hW * 4.9), 0.0)).r, textureLod(uNoiseTex, xz.yx * 0.019 + 0.17, max(log2(hW * 4.9), 0.0)).r) - 0.5;
+  vec2 wNear = hN(xz, 0.11).rg - 0.5;
+  vec2 uv = worldUv(xz + (hDab.rg - 0.5) * hDabW * 1.1 * dabK + wFar * 4.2 + wNear * 1.6);
   float ml = max(log2(hW / 1.5), 0.0);
   vec4 m1 = textureLod(uMask1, uv, ml);
   vec4 m2 = textureLod(uMask2, uv, ml);
@@ -438,13 +444,17 @@ vec3 handGround(vec2 xz, float y, vec3 N, float dist, float rnd, out float wrap,
   // (the swaths and the tussocks are the blades' own, grass.ts, so the ground and the grass on it are one meadow)
   float swath = smoothstep(0.28, 0.72, textureLod(uNoiseTex, xz * 0.0042 + 0.31, 0.0).g);
   float flank = smoothstep(0.3, 0.95, dot(N, normalize(uSunDir)));
-  col *= mix(vec3(0.72, 0.8, 0.78), vec3(1.16, 1.14, 1.0), swath) * mix(0.88, 1.08, hN(xz, 0.057).r) * mix(1.0, mix(0.78, 1.08, flank), farG);
+  col *= mix(vec3(0.72, 0.8, 0.78), vec3(1.16, 1.14, 1.0), swath) * mix(0.8, 1.12, hN(xz, 0.057).r) * mix(1.0, mix(0.78, 1.08, flank), farG);
   grassK = q3.a;
 
   // ---- trodden earth: the roads' own lines (makeRoadTexture). A cart road is two wheel ruts of packed earth with a
   // crown of short grass between them and loose dust and stones to its sides; a trail is one trodden line; a camp
   // or a fold is earth trodden all over
-  float dirtW = HQ(mix(0.58, 0.47, HQ(0.56, hN(xz + 17.3, 0.13).b)), m1.r + e * 0.45);
+  // (a second, finer break on the cut of a road and of rock, and far off a soft one: past the blades the air takes
+  // a verge's last half metre)
+  float fineB = wNear.y * 0.35;
+  float dirtV = m1.r + e * 0.45 + fineB;
+  float dirtW = mix(HQ(mix(0.58, 0.47, HQ(0.56, hN(xz + 17.3, 0.13).b)), dirtV), smoothstep(0.3, 0.7, dirtV), farG);
   // the drove way to the ford is bare earth down its trodden middle, along a line that wanders
   float drove = 0.0;
   {
@@ -514,7 +524,10 @@ vec3 handGround(vec2 xz, float y, vec3 N, float dist, float rnd, out float wrap,
 
   // ---- rock and scree. The rock's own form is pass 5's meshes; here the ground where rock shows through, grey-brown
   // with ochre stains and lichen on the tops, and at the foot of a face the scree: a fan of loose grey stones
-  float rockW = max(HQ(0.5, m1.b + e * 0.4) * (1.0 - bankFace), HQ(0.0, 0.52 - N.y + e * 0.14) * (1.0 - bankReach));
+  float rockV = m1.b + e * 0.4 + fineB;
+  // (an outcrop's edge is crisp: rock stands out of the turf, it does not fade into it)
+  float rockAa = max(fwidth(rockV) * 0.75, 0.035);
+  float rockW = max(smoothstep(0.5 - rockAa, 0.5 + rockAa, rockV) * (1.0 - bankFace), HQ(0.0, 0.52 - N.y + e * 0.14) * (1.0 - bankReach));
   // (no painted beds: level bands read as contour lines round the hill, and the strata are pass 5's meshes)
   vec3 rock = earthCol(sM.r, mix(sM.g, sF.r, nearD), hex(78., 74., 70.), hex(122., 116., 106.), hex(138., 112., 80.));
   // lichen grey-green where the rock faces the sky, dark water streaks where it hangs
@@ -524,7 +537,10 @@ vec3 handGround(vec2 xz, float y, vec3 N, float dist, float rnd, out float wrap,
   // the blocks, so a face is blocks standing out of dark stone and not boulders piled on a tan slope (cliffs, pass 3)
   rock *= mix(0.46, 1.0, smoothstep(0.5, 0.88, N.y));
   // (scree lies below rock: it needs the rock mask's reach, and a steep slope only widens the fan)
-  float screeW = HQ(0.0, m1.b * 2.4 + max(0.86 - N.y, 0.0) * 0.8 * step(0.04, m1.b) - 0.42 + e * 0.3) * (1.0 - rockW) * (1.0 - bankReach) * (1.0 - dirtW);
+  // (and it lies in tongues and spills with turf between, not a grey ring round the rock: pass 2 of the far ground)
+  float screeV = m1.b * 2.4 + max(0.86 - N.y, 0.0) * 0.8 * step(0.04, m1.b) - 0.42 + e * 0.3 + ((nGrav.g - 0.5) * 1.3 + fineB) * smoothstep(0.02, 0.15, m1.b);
+  float screeAa = max(fwidth(screeV) * 0.75, 0.05);
+  float screeW = smoothstep(-screeAa, screeAa, screeV) * (1.0 - rockW) * (1.0 - bankReach) * (1.0 - dirtW);
   vec4 sS = texture2D(uSoilTex, xz / (SOIL_TILE * 0.55) + 0.21);
   vec3 scree = earthCol(sM.r, sF.r, hex(84., 80., 76.), hex(116., 112., 104.), hex(128., 112., 92.));
   // (past the near ground the stones are the scree's own mottle: a stone far off is under a pixel)
