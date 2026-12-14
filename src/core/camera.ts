@@ -130,6 +130,8 @@ const HEAD_OVER = 2.3;
  * first at the road camp).
  */
 const LEAF_KEEP = 2.6;
+/** m: the room behind him a cut looks for before it puts the lens there (clearSide) */
+const SIDE_ROOM = 3;
 /**
  * The lens over the grass (Gate 4 B6 rerun, c3-07: blades across the lens for 2 s in a pack fight): over the blades
  * there (grassAt) times `over`, and `clear` more, which the grass does not lie down for unless the lens is right over it.
@@ -265,11 +267,32 @@ export class CameraRig {
       this.cineW = 0;
       this.cineLast = null;
     }
+    if (physics && !this.fp) this.clearSide(tg, physics);
     this.snapping = true;
     try {
       this.update(0, STILL, tg, physics);
     } finally {
       this.snapping = false;
+    }
+  }
+
+  /**
+   * Put somewhere he did not choose the lens's side of (a waking, a rescue, a travel), the lens is turned to the
+   * nearest side with room behind him for the boom: woken at a herders' fire with his back to a pine, the lens stood
+   * over his head in its boughs (Gate 4, boss-kara-bek at -131,-94).
+   */
+  private clearSide(tg: CameraTarget, physics: Physics): void {
+    const y = tg.pos.y + (tg.mounted ? RIDE.pivot : 1.5);
+    const room = (yaw: number): number => physics.sphereCast(tg.pos.x, y, tg.pos.z, Math.sin(yaw), 0, Math.cos(yaw), 0.25, SIDE_ROOM, LENS_MASK);
+    if (room(this.yaw) >= SIDE_ROOM) return;
+    for (let k = 1; k <= 8; k++) {
+      for (const s of [1, -1]) {
+        const yaw = wrapAngle(this.yaw + s * k * (Math.PI / 8));
+        if (room(yaw) >= SIDE_ROOM) {
+          this.yaw = this.view = this.moveYaw = yaw;
+          return;
+        }
+      }
     }
   }
 

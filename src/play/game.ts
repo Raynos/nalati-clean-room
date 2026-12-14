@@ -1830,7 +1830,8 @@ export class Game {
     player.room = r.room;
     player.setUnderground(r.room !== '');
     rig.yaw = player.yaw + Math.PI;
-    player.teleport(r.x, r.y + 0.1, r.z, player.yaw);
+    // (a cut however short the move: the Unstuck button moved him under 2 m and left the lens in the bank, Gate 4)
+    player.teleport(r.x, r.y + 0.1, r.z, player.yaw, true);
     this.unstuck.reset();
     if (r.room === '') {
       const sp = rideSpot(this.surface, r.x + Math.cos(player.yaw) * 2.4, r.z - Math.sin(player.yaw) * 2.4) ?? r;
@@ -2849,22 +2850,25 @@ export class Game {
           player.room = VAULT_LANDING.room;
           player.setUnderground(true);
           const at = this.settle(VAULT_LANDING, VAULT_LANDING.room);
+          // (his facing and the lens's before he is put there: the teleport puts the lens behind him as he faces)
+          player.yaw = VAULT_LANDING.yaw;
+          rig.yaw = player.yaw + Math.PI;
+          rig.pitch = -0.1;
           player.revive(at.x, at.y + 0.1, at.z);
           this.unstuck.reset();
-          player.yaw = VAULT_LANDING.yaw;
           // a breath before anything on the landing can touch you
           player.iframes = 3;
         } else {
           player.room = '';
           player.setUnderground(false);
           const at = this.settle(home, '');
-          player.revive(at.x, at.y + 0.1, at.z);
-          this.unstuck.reset();
           // (facing into the ring)
           if (ring) player.yaw = Math.atan2(ring.at.x - at.x, ring.at.z - at.z);
+          rig.yaw = player.yaw + Math.PI;
+          rig.pitch = -0.1;
+          player.revive(at.x, at.y + 0.1, at.z);
+          this.unstuck.reset();
         }
-        rig.yaw = player.yaw + Math.PI;
-        rig.pitch = -0.1;
         // the horse waits beside you, where he fits (three metres off the camp wake is the fire's log seat)
         const hs = rideSpot(this.surface, home.x + 3, home.z - 3) ?? { x: home.x + 3, z: home.z - 3 };
         steed.x = hs.x;

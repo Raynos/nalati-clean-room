@@ -372,7 +372,8 @@ export class Player {
     this.airClear = 0;
   }
 
-  teleport(x: number, y: number, z: number, yaw = this.yaw): void {
+  /** @param cut put the camera with him even if he moves only a step (a waking: the lens's facing is new) */
+  teleport(x: number, y: number, z: number, yaw = this.yaw, cut = false): void {
     const dx = x - this.pos.x, dy = y - this.pos.y, dz = z - this.pos.z;
     this.body.teleport(x, y, z);
     this.yaw = yaw;
@@ -386,13 +387,13 @@ export class Player {
     // at his next update (his eye carried with him, the saddle and the room under the earth as they are now)
     const t = this.camTarget;
     const indoors = this.room !== '';
-    const cut = indoors !== t.indoors || dx * dx + dy * dy + dz * dz > PLACED * PLACED;
+    const far = cut || indoors !== t.indoors || dx * dx + dy * dy + dz * dz > PLACED * PLACED;
     t.mounted = this.mounted;
     t.indoors = indoors;
     this.eye.x += dx;
     this.eye.y += dy;
     this.eye.z += dz;
-    if (cut) this.onPlaced?.();
+    if (far) this.onPlaced?.();
   }
 
   /** Sliding down ground too steep to stand on. */
@@ -458,7 +459,7 @@ export class Player {
     this.stamina = this.maxStamina;
     this.deadT = 0;
     this.anim.s.dead = 0;
-    this.teleport(x, y, z);
+    this.teleport(x, y, z, this.yaw, true);
   }
 
   /** True when a skill move may start: alive, not mid-swing, not dashing, not being broken in, not in water to the chest. */

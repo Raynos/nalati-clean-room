@@ -98,4 +98,24 @@ test('a staged shot still held at the cut is kept', () => {
   assert.ok(o.cam.position.distanceTo(shot.pos) < 0.5, `the shot holds (${o.cam.position.distanceTo(shot.pos).toFixed(2)} m from its pose)`);
 });
 
+test('woken with his back to a pine, the lens is turned to the nearest side with room, not put in its boughs', () => {
+  // a trunk 0.5 m behind him where the lens would go (the herders' fire under the kara-bek ridge, -131,-94)
+  const x = 900, z = 900;
+  ph.addStaticCylinder(x, 26, z + 0.75, 0.3, 6, GROUP.TRUNK);
+  const o = make(x, 20, z);
+  o.rig.yaw = 0;
+  o.rig.view = 0;
+  placeOut(o, x, 20, z, ph);
+  const p = o.cam.position;
+  const back = Math.hypot(p.x - x, p.z - z);
+  assert.ok(back > 2.5, `the lens is ${back.toFixed(2)} m back from him`);
+  assert.ok(Math.abs(o.rig.yaw) > 0.3 && Math.abs(o.rig.yaw) < 1.2, `turned the least way round (yaw ${o.rig.yaw.toFixed(2)})`);
+  // and with room behind him the lens keeps the side it was given
+  const q = make(x + 50, 20, z);
+  q.rig.yaw = 0.2;
+  q.rig.view = 0.2;
+  placeOut(q, x + 50, 20, z, ph);
+  assert.ok(Math.abs(q.rig.yaw - 0.2) < 1e-6, `kept its side (yaw ${q.rig.yaw.toFixed(3)})`);
+});
+
 console.log(`# ${passed} passed`);
