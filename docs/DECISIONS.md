@@ -5572,3 +5572,23 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
   uncommitted graphics in the tree). The browser checks, one at a
   time, are 450 to 510 s of it. Nothing else could be cut without
   reading less; the limit stays.
+- 2026-12-13 · hill outcrops (3b) · The stacked cubes on the
+  camp's east hill were the cliffs' walls on a hill: plumb 8 m
+  faces with level tops and 3 m box ends, and at 200 m the far
+  level drew every block with a dark joint, a mason's grid. Now
+  there are two kinds of piece. A wall (cliff-a, cliff-b) keeps
+  its ends, rolls its top back a metre, and at the far level shuts
+  its joints, so a far cliff is long beds. An outcrop (cliff-c,
+  cliff-d) has thinner beds that pinch out, and its ends and top
+  turn back into the slope. cliffs.ts picks the outcrop where the
+  ground rises under 1.75 in 1 and the steep band is under 34 m
+  (the east hill), and on a bank of 7 to 18 m (the Wolf Meadows'
+  grey stain), which had no rock at all. A wall whose end hangs
+  over 3.1 m is sunk up to 2.4 m, or dropped. Walls: 968 to
+  1,316, 599 of them outcrops. The phone builds every outcrop
+  from one piece, to save a draw. Phone, same check on HEAD and
+  after: mound 196 and 196 median (197 at most), climb 167 to
+  170, triangles at most 1.32 M. cliffs.bin +62 KB,
+  rocks-near.bin +170 KB. Tried and dropped: turned-in ends on
+  every piece (dense cliffs lost their cover), one outcrop piece
+  (a row of the same hut). Board: docs/look/zone/outcrops1.
