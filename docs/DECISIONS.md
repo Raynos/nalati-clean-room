@@ -5965,3 +5965,23 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
   times. Not tried: a body nearer the fire than 8 m, a storm
   at night, the phone tier. tsc clean; no test reads these.
   Game 6856f64. Board: docs/look/zone/night-light1.
+- 2026-12-13 · the lens check's self-test · 80be56c keeps every
+  held shot out of the land and what stands, as the boom is. The
+  lens check proves it can fail by holding the lens at a boulder's
+  heart, so it read "a lens pushed into a rock: NOT caught". The
+  game was right. A held shot may now be `raw` (rig.cine.raw, from
+  M.cam's raw: true): put exactly where it says. Only the three
+  must-be-caught scenarios (rock, body, animal) use it. Every
+  talk's, vista's and eagle's shot is still kept out (lens-solids
+  5 pass). Game 4c5faa0.
+- 2026-12-13 · stuck-scan's time · On ba9726d the scan ran past
+  its 420 s (62 s on 5b56421). Its stand-in rig has no moveYaw,
+  which ba9726d's player.ts read, so every try drove the rider
+  with NaN and none gained ground. 4a5906e's fall back to rig.yaw
+  made it 115 s at load 33 on 4c5faa0, 0 traps.
+- 2026-12-13 · memory in the runs · r004 of the swarm on 3ea8a13
+  ended "target crashed" at 20:35 wall, with no figure to read.
+  A bot or swarm run now logs `mem:` once a minute: the script
+  heap, the renderer's geometries, textures and programs, and the
+  fight's actors (tools/bot/mem.mjs). One evaluate a minute, no
+  heap snapshot. Tools 8158012.
