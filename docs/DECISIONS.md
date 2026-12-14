@@ -5340,3 +5340,15 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
     the sheet hides the room; the hearth has coals but no
     flame or smoke; the quilts, bed and chests are boxes; the
     sun's patch takes no shadow from the furniture.
+- 2026-12-13 · budget lane · The move's far riders on the phone
+  (508bea1, the lead's call). Past 120 m the camp's two riders
+  are their horses in the far herd's tacked body, and the
+  riders are not drawn. The pack horses and the herd were
+  already that body past 18 m.
+  - Phone tier, move staged, the Forty's moment at the mound:
+    183/201 draws, 1.45 M before; 175/185, 1.40 M after.
+    Crossing: 176/192 to 160/174.
+  - At 120 m a rider is a few pixels. No frames shot.
+  - tests/gait-clock.test.ts fails on HEAD: it does not list
+    src/play/forty-view.ts (c22323f) among the files that draw
+    horses. That is the graphics lane's to fix.
