@@ -214,7 +214,9 @@ const SKY_LAP: XZ[] = [
 export const RACE_ROUTES: Record<string, RouteDef> = {
   race_valley: makeRoute('race_valley', dedupe([
     // the road leg ends where the Camp Path leaves it (a gate further north sat behind the turn and cried "missed" on a clean run)
-    [-9, 62], ...roadPath('south', -3, 42, 1, 8, 30), [8, -4], [0, -12], [-8, -4], ...roadPath('south', -2, 24, -9, 100, 35),
+    // (round the cairn in three gates 17 to 19 m apart, each its own: Gate 4, race-valley, they were an 11 m loop of
+    // 7 m rings that overlapped, taken in a blur at a gallop)
+    [-9, 62], ...roadPath('south', -3, 42, 1, 8, 30), [12, -10], [0, -22], [-10, -6], ...roadPath('south', -2, 24, -9, 100, 35),
     ...roadPath('camp', -8, 100, 86, 104, 30), [96, 84], [98, 64], [66, 40], [30, 20], [6, 8],
   ]), 1, 3),
   race_dragon: makeRoute('race_dragon', dedupe([

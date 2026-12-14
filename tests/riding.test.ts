@@ -250,6 +250,18 @@ test('race routes: gold is reachable at a gallop, the medal times mean something
   }
 });
 
+test('race routes: round the valley race\'s cairn each gate is its own, its ring clear of the next (Gate 4, race-valley)', () => {
+  // gates 3, 4 and 5 were an 11 m loop of 7 m rings that overlapped, taken in a blur at a gallop
+  const r = RACE_ROUTES.race_valley;
+  for (let i = 2; i < 5; i++) {
+    const a = r.cps[i - 1];
+    const b = r.cps[i];
+    const d = Math.hypot(b.x - a.x, b.z - a.z);
+    assert.ok(d > a.r + b.r + 2, `gates ${i} and ${i + 1} ${d.toFixed(1)} m apart, rings of ${a.r} m`);
+  }
+  assert.ok(Math.hypot(r.cps[4].x - r.cps[2].x, r.cps[4].z - r.cps[2].z) > r.cps[2].r * 2 + 2, 'gates 3 and 5 apart too');
+});
+
 test('race routes: every gate lies ahead of the last (no leg doubles back on the one before)', () => {
   // a gate that sits back along the previous leg flashes "Missed a gate" on a clean run
   for (const id in RACE_ROUTES) {
