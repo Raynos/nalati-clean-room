@@ -1397,3 +1397,38 @@ A shared machine cannot separate a change in the game since 7.4 from
 the load on it. The figure stands as taken. A run on a quiet machine
 is owed before the last report: the same command on the same build,
 alone. The ledger's B27 reads "unfelt: proxy only, device unverified".
+
+## The replay's rides: a known trap (2026-12-14)
+
+A ride (tools/replay/rides) is recorded with real input on frames the
+page draws at its own pace. It is played back on frames pumped as fast
+as the page can go. Up to bafc4ee a recording played back at exactly
+0.000 m from itself. Since then it does not: four recordings of the
+first minute on HEAD were 0.002 to 0.006 m off their own playbacks.
+One on 17bae0c was 7.99 m off. One played back two events more than
+it recorded. The commits between are shader-only (6a5ca22, 17bae0c,
+5456146), so they do not move the rider. Something in the game
+depends on the real clock while recording. The likely cause is a
+compile or a load that ends on a different frame (engine.warm, a
+body's warm in figure.ts), but it was not found.
+
+Playback stays exact: the three playbacks of one ride, run at once at
+load 88, all read 0.002 m with the same events. So the gate's replay
+check holds. A recording can be bad, though, so check each one before
+it is committed:
+
+    node tools/replay/replay.mjs record --out <ride> --url <build>
+    node tools/replay/replay.mjs play <ride> --times 2 --url <build>
+
+Commit the ride only when both playbacks pass with the same events,
+and give the worst metres in the commit. If one is far off, record
+again.
+
+The first minute was recorded again in 8ca1077, for 0a89305's trunk
+bearing. Its slow stretch from 40 to 52 s (x -28 to -34, z 173 to
+140, about 2.7 m/s) is not the trunk bearing. The script holds W
+from frame 1860 ("on at a walk"). Sampled every quarter second, no
+trunk stands within 6 m of him and the horse never balks or holds at
+a rise. The mare walks at 1.9 m/s with a few short bursts to 8.6
+m/s, up a rise of about 5 m over 33 m. The old line, 8 m east, was
+the gentler one.
