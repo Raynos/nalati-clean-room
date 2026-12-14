@@ -6037,3 +6037,19 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
   busy flag (the HUD holds lines instead), and a wolves call can
   go up during mq_khan (Happenings, not chat). Tests: chat,
   finds. Game e2ee803.
+- 2026-12-13 · wolves in the grass, pass 2 (Gate 4, B5) · The
+  first pass's hollow shows only from within about 3 m: from
+  the play lens (2.3 m up) at 6 m the line to a wolf's back
+  passes under the top of 1.3 m grass until 2 m short of him,
+  so no hollow a wolf's width across can show him. Round a
+  beast's push the grass now also bows in a wide dish: to a
+  half at 0.8 of the push's width, whole again at 2.8 of it
+  (1 m and 3.5 m for a wolf). The grass's pushers go from four
+  to six and fair first's share from two to four
+  (FAIR.pushers), so a pack of four all show. Tried first: four
+  hollows with no dish, which was no better than two. Cost: no
+  draw; two more turns of the grass vertex shader's push loop,
+  not timed on a phone. The comment at the head of
+  tests/fair.test.ts still says "the two pushers" (the test
+  reads FAIR.pushers, 4 pass). Game acaa8ef. Board:
+  docs/look/zone/wolves-grass2.
