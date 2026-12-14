@@ -5761,3 +5761,22 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
   Still wrong: the stones on the skirts and the picket's rocks
   are faceted blobs; the lesser mound is not dug open. Game
   930c97c. Board: docs/look/zone/red-tents1.
+- 2026-12-13 · the barrow's rooms (Gate 4, B8, B9) · "One brick
+  and a red stripe through every room, one even torch tan", in
+  src/world/barrow.ts. The stripe was painted by `wall` on every
+  wall alike: now `LOOKS` gives each kind of room its stone and
+  its frieze (antechamber red and ochre; hall blue-black and
+  ochre, with its shields; ossuary and chasm bare; vault a red
+  0.6 worn; gold chamber ochre and gold), and a hash wears the
+  paint off 12 to 60% of a frieze's stones. The masonry was one
+  1 m block in a half bond: each course now has its own block
+  length (0.7 to 1.5 m) and start, one stone in seven is darker,
+  and wide damp stains (0.74 to 1.08) lie over it. The light:
+  the baked torch term is raised to the power 1.9 and times 1.5
+  (a pool at each flame, a tenth of the old light 8 m off), and
+  the rider's lamp falls off at 0.16 d squared (was 0.09). No
+  draw more, no triangle more. tsc clean. Still wrong: courses
+  are all half a metre high; the pools are modest and no pillar
+  casts a shadow; the chests are cubes and the door three
+  blocks (not started). Game 5407e57. Board:
+  docs/look/zone/barrow-rooms1.
