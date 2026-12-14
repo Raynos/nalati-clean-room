@@ -280,7 +280,7 @@ ${GLSL_HEIGHT}
 ${GLSL_GROUND}
 uniform mat4 uShadowMatrix;
 uniform vec4 uShadowParams;
-uniform vec4 uPushers[4];
+uniform vec4 uPushers[6];
 uniform vec4 uFade;   // fadeIn0, fadeIn1, fadeOut0, fadeOut1
 uniform float uWidth;
 
@@ -368,7 +368,8 @@ ${G_SHAPE}
   // negative: the world's push, low) the grass lies nearly flat, a seventh of its height at the middle, and
   // stands again by the edge of the push. The rider and his horse wade as they did
   float low = 0.0;
-  for (int i = 0; i < 4; i++) {
+  float dish = 0.0;
+  for (int i = 0; i < 6; i++) {
     vec4 pu = uPushers[i];
     vec2 dp = xz - pu.xz;
     float d = length(dp);
@@ -377,8 +378,11 @@ ${G_SHAPE}
     bend += (dp / max(d, 0.05)) * k * 0.9;
     press = max(press, k);
     low = max(low, k * step(pu.w, 0.0));
+    // and round a beast the sward bows in a wide dish, to a half at most, so from six metres off, over the grass
+    // that stands between, its back and head show above what is left standing by it
+    dish = max(dish, (1.0 - smoothstep(pw * 0.8, pw * 2.8, d)) * step(pu.w, 0.0) * step(abs(pu.y - gy), 2.5));
   }
-  hgt *= 1.0 - press * 0.45 - low * low * 0.4;
+  hgt *= (1.0 - press * 0.45 - low * low * 0.4) * (1.0 - dish * 0.5 * (1.0 - low));
 
   float blen = length(bend);
   float curve = t * t;

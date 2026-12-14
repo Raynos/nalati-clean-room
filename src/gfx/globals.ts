@@ -64,8 +64,8 @@ export const G = {
   uMask3: { value: null as THREE.Texture | null },
   /** x grid min (m), y 1/extent, z height grid size (texels), w cell size */
   uWorld: { value: new THREE.Vector4(-310, 1 / 620, 311, 2) },
-  /** Up to 4 things that push grass aside: xyz position, w radius. */
-  uPushers: { value: [new THREE.Vector4(), new THREE.Vector4(), new THREE.Vector4(), new THREE.Vector4()] },
+  /** Up to 6 things that push grass aside: xyz position, w radius (negative: a beast's, which lays it flat). */
+  uPushers: { value: [new THREE.Vector4(), new THREE.Vector4(), new THREE.Vector4(), new THREE.Vector4(), new THREE.Vector4(), new THREE.Vector4()] },
   /** The four flames nearest the camera: xyz where, w how strong (0 = out). They warm what stands round them. */
   uFires: { value: [new THREE.Vector4(), new THREE.Vector4(), new THREE.Vector4(), new THREE.Vector4()] },
   /** Local storm cell: xz centre, z radius, w intensity. Darkens what it covers. */

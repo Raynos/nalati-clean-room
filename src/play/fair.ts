@@ -4,7 +4,7 @@
 //     through the grass near the rider leaves it pressed behind it (the trail
 //     of src/world/press.ts), and the one coming at him, or else the nearest
 //     on the move, pushes the grass aside round itself (the grass's pushers,
-//     two of the four: the rider and his horse keep theirs).
+//     four of the six: the rider and his horse keep theirs).
 //   - A blow from behind is heard first: an enemy that begins an attack on him
 //     from off the picture is heard, and its seen twin put up (src/ui/twins.ts),
 //     the moment it begins, before the blow can land.
@@ -24,8 +24,11 @@ export const FAIR = {
   stride: 0.7,
   print: 0.42,
   firm: 0.75,
-  /** pushers: how many of the grass's four the beasts may have, and how wide one is (times its size), m */
-  pushers: 2,
+  /**
+   * pushers: how many of the grass's six the beasts may have, and how wide one is (times its size), m. (Two until
+   * Gate 4, B5: of a pack of three in the Wolf Meadows' grass the third was only a name)
+   */
+  pushers: 4,
   push: 1.25,
   /** the one coming at him pushes wider: the grass lies down round a wolf as it gathers to spring */
   pushAttack: 1.9,
