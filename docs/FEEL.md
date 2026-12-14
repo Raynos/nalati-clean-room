@@ -1363,3 +1363,37 @@ of its own on the phone tier (HorseHerd.budget, 420k triangles with
 its shadows): over it, the level edges come in by a quarter for the
 next frame, and the farther horses drop a level sooner. Well under
 it, the edges go back out by 1% a frame. Desktop has no herd budget.
+
+## The phone (order 9.3)
+
+**Proxy figure, device unverified.** Jake has given no figure from his
+own phone. 7.8's run with the storm on, ten minutes, on a fresh build
+of HEAD 933f9aa (the committed tree only: `git archive`, built to a
+scratch folder and served by `vite preview`), by 7.4's machine:
+`tools/load/run.mjs --n 160 --view phone --secs 600 --storm`. The
+phone is proxy (section 6): headless Chromium at 402 by 874 at 2,
+touch, an iPhone's user agent, the processor slowed four times,
+`?tier=phone`. The first 60 s are not counted.
+
+| Phone, 160, storm | Fewest a s | Median | Under 30 | Draws max | MB   |
+|-------------------|------------|--------|----------|-----------|------|
+| 7.4, at de696f6   | 48         | 60     | 0 s      | 199       | 1054 |
+| 9.3, at 933f9aa   | 26         | 39     | 18 s     | 159       | 1075 |
+
+The 1st percentile second held 28 frames and the longest frame was
+67 ms. Triangles were 0.82 M at the median and 1.42 M at most, and
+draws were 90 at the median. The main thread took 23.7 ms a frame and
+the herd 3.8 ms of it (7.2 at most); 7.4's run took 12.4-12.8 ms and
+1.5-1.7 ms. The herd was at a run in 96% of the counted seconds. There
+were no page errors, rescues or remounts, and the storm held for all
+ten minutes.
+
+**7.8's check fails on this run: 18 seconds held fewer than 30
+frames.** The machine was not quiet. The load average was 15-16
+through the run: two reviewers were playing Gate 4 in their own
+browsers, and other lanes were at work on it. 7.4's run was at 10-16. The
+main thread's frame nearly doubled, and the herd's more than doubled.
+A shared machine cannot separate a change in the game since 7.4 from
+the load on it. The figure stands as taken. A run on a quiet machine
+is owed before the last report: the same command on the same build,
+alone. The ledger's B27 reads "unfelt: proxy only, device unverified".

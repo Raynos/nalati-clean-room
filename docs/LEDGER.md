@@ -35,12 +35,14 @@ Answers are linked, never paraphrased.
 | B24 | The story      | Fifteen minutes that play like a short film | open   |
 | B25 | Nothing wrong  | No snag or trap in 200 runs; no error       | open   |
 | B26 | Nothing wrong  | The lens is inside nothing, ever            | open   |
-| B27 | The phone      | 60 on a ride; never under 30 in the run     | open   |
+| B27 | The phone      | 60 on a ride; never under 30 in the run     | unfelt |
 
 Open states from 0.9 (the table is held to 80 columns, so the words are
 here): "open F" is "open: 0.9 faults filed", listed in
 docs/look/gates/0.9-FAULTS.md; "open N" is "open: V1 has none". A plain
-"open" has no 0.9 page.
+"open" has no 0.9 page. B27's "unfelt" is "unfelt: proxy only, device
+unverified" (order 9.3): its figure is a proxy, and Jake has given none
+from his own phone.
 
 ## How each bar is judged
 
@@ -322,6 +324,10 @@ or the order that builds it), its comparison and its references.
   headless, the processor slowed four times.
 - Unfelt on the device: proxy never closes it; it reads "proxy only,
   device unverified" until Jake gives a figure from his phone.
+- 9.3's proxy figure (docs/FEEL.md, "The phone"): the run with the
+  storm, ten minutes, at 933f9aa: fewest 26 frames a second, median
+  39, 18 s under 30, on a machine at load 15-16. 7.8's check fails on
+  it. A run on a quiet machine is owed.
 - Refs: none; not a picture.
 
 Gaps in the pack, for 0.9's gate-prep: no horse clip at 80 m (B1 is
