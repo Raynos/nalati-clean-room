@@ -16,7 +16,7 @@
 import { readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { ab, browserUrlAsync, closeSession, connect } from '../../media/cdp.mjs';
+import { ab, browserUrlAsync, closeSession, connect, sixty } from '../../media/cdp.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(HERE, '../../..');
@@ -41,6 +41,8 @@ export const sessionName = (probe) => `nalati-bot-probe-${probe}-${process.pid}`
  *             (the first load's machine sets its network line there, order 1.10a)
  *   ready     the page expression that says the game is up (default: __game with its HUD map painted)
  *   bootSecs  how long the boot may take (default 120)
+ *   fps       60: the page draws up to 60 frames a second (agent-browser holds it to 30 by default); a probe on
+ *             the real clock that counts frames asks for it
  */
 export async function openGame(url, opts = {}) {
   const session = opts.session || sessionName('page');
@@ -51,6 +53,7 @@ export async function openGame(url, opts = {}) {
     + readFileSync(join(ROOT, 'tools/media/init.js'), 'utf8') + '\n'
     + (media ? 'if (window.__media) window.__media.fast = true;\n' : '')
     + (opts.pre || '');
+  if (opts.fps === 60) sixty(session);
   const P = await connect(await browserUrlAsync(session));
   // agent-browser closes an idle browser after five minutes of no CLI command
   const ping = setInterval(() => { ab(session, 'get', 'url').catch(() => {}); }, 30000);

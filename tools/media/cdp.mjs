@@ -6,9 +6,20 @@
 // skip the CLI's per-call cost. Node 22+ (global WebSocket).
 import { execFile, execFileSync } from 'node:child_process';
 
+/**
+ * Sessions opened at 60 frames a second. agent-browser's config on this machine holds every page to 30
+ * (/Users/Shared/agent-browser/fps-30.js); a session named here is opened with its fps-60 script instead, and
+ * every call for it names that script too (a call without it would relaunch the browser at 30).
+ */
+const AT_60 = new Set();
+export function sixty(session) {
+  AT_60.add(session);
+}
+
 const abEnv = (session) => {
   const env = { ...process.env, AGENT_BROWSER_SESSION: session };
   delete env.AGENT_BROWSER_INIT_SCRIPTS;
+  if (AT_60.has(session)) env.AGENT_BROWSER_INIT_SCRIPTS = '/Users/Shared/agent-browser/fps-60.js';
   return env;
 };
 

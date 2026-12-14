@@ -5,8 +5,9 @@
 // game's own debugStep (PROBE.toStep), the rider put down at each place by the
 // riding host and the engine's own counts read (renderer.info over the whole
 // frame, the shadow pass and the scene: engine.drawCalls and .triangles) every
-// fourth frame for some 200 frames after 90 to settle, on the page's own
-// clock (not ?media: the media kit's still world draws less than the game):
+// fourth frame for some 200 frames after 3 s to settle, on the page's own
+// clock (not ?media: the media kit's still world draws less than the game),
+// at 60 frames a second as a phone draws:
 //
 //   camp      the river camp, chapter 7 (36, 122)
 //   96,50     the camera at (96, 50) above the meadow, chapter 7
@@ -133,7 +134,9 @@ const MOVE_DOWN = `async (where) => {
 const READ = (s) => `(async () => {
   const G = __game, out = { draws: [], tris: [] };
   await PROBE.start();
-  await PROBE.frames(30);
+  // (the settles are 1 s and 3 s, as when the page was held to 30 frames a second: read at 1.5 s, the mound's
+  // place had not yet put away what it draws at once, 202 draws, and 194 at 3 s)
+  await PROBE.frames(60);
   const S = ${JSON.stringify(s)};
   const mares = () => { const m = G.mares.mares.filter((q) => q.state === 'driven'); let x = 0, z = 0; for (const q of m) { x += q.x; z += q.z; } return m.length ? { x: x / m.length, z: z / m.length } : { x: 112, z: 56 }; };
   const put = () => { if (S.drive) { const c = mares(); G.riding.host.placeRider(c.x - 18, c.z - 4, Math.atan2(18, 4)); } else G.riding.host.placeRider(S.at[0], S.at[1], S.at[2]); };
@@ -148,7 +151,7 @@ const READ = (s) => `(async () => {
     const hold = { pos: v(S.cine.pos), look: v(S.cine.at), fov: S.cine.fov, blend: 1 };
     R.update = function (...a) { R.cine = hold; R.cineW = 1; return u0.apply(R, a); };
   }
-  await PROBE.frames(90);
+  await PROBE.frames(180);
   // the Forty's gold put back where the rider stands (every hoard read as found, none yet returned: as the look
   // lane's stage.forty), and the counts read from that moment
   if (S.forty) {
@@ -186,10 +189,14 @@ const READ = (s) => `(async () => {
 export async function run(ctx) {
   const url = await ctx.serve();
   const obs = { spots: [] };
-  const page = await openGame(url, { session: sessionName('phone-draws'), view: [402, 874, 2], phone: true, media: false, query: 'fresh&tier=phone' });
+  // at 60 frames a second, as a phone draws (agent-browser holds a page to 30 unless asked): the frames counted
+  // are the same, and the moments they cover are the ones written above (the mound's 400 frames, 6 s)
+  const page = await openGame(url, { session: sessionName('phone-draws'), view: [402, 874, 2], phone: true, media: false, query: 'fresh&tier=phone', fps: 60 });
   try {
     const tier = await page.P.eval('__game.engine.quality.tier');
     if (tier !== 'phone') return { ok: false, line: `?tier=phone runs the ${tier} tier` };
+    const cap = await page.P.eval('window.__agentFpsCap || 0');
+    ctx.log?.(`the page is drawn at up to ${cap || 'any number of'} frames a second`);
     let at = '';
     for (const s of SPOTS) {
       try {

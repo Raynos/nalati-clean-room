@@ -40,7 +40,10 @@
 //
 // Order, for speed (order 1.11): the tests run first, alone, because V1's tests
 // hold wall-time budgets (performance.now in ai-herd, ai, physics, skylife) that the
-// stuck scan's workers and the browsers would break. Then the type check, the
+// stuck scan's workers and the browsers would break: those that read the
+// clock (tools/gate/tests.mjs --part timed). The rest of the tests, which read
+// no clock, run four at once beside the machines, as the stuck scan does, and
+// the one tests line comes when both parts are done. Then the type check, the
 // self-test, the build and every machine that opens no browser start at once;
 // the machines that open a browser run one at a time, after the build, against
 // one shared preview server. Lines print as each ends. Last, a machine marked
@@ -157,7 +160,9 @@ async function startServer() {
   if (server) return server.url;
   const port = await freePort(26185);
   const vite = join(repo, 'node_modules/.bin/vite');
-  const child = spawn(vite, ['preview', '--outDir', dist, '--port', String(port), '--strictPort', '--host', '127.0.0.1'],
+  // (--bypass-lock: vite 8 refuses a preview while another lane's preview of this checkout runs; this one has its
+  // own port and serves only the gate's dist)
+  const child = spawn(vite, ['preview', '--outDir', dist, '--port', String(port), '--strictPort', '--host', '127.0.0.1', '--bypass-lock'],
     { cwd: repo, stdio: ['ignore', 'pipe', 'pipe'], detached: true });
   const url = `http://127.0.0.1:${port}/`;
   server = { child, url };
@@ -198,7 +203,13 @@ function sh(name, cmd) {
 
 const BASE = [
   { name: 'typecheck', run: () => sh('typecheck', 'pnpm -s typecheck') },
-  { name: 'tests', run: () => sh('tests', 'pnpm -s test') },
+  // every test file, as `pnpm test` (tools/gate/tests.mjs): those that read the clock first, alone (run); the rest
+  // beside the machines (rest, its log tests-rest.log); the one line, tests, says both
+  {
+    name: 'tests',
+    run: () => sh('tests', 'node tools/gate/tests.mjs --part timed'),
+    rest: () => sh('tests-rest', 'node tools/gate/tests.mjs --part rest'),
+  },
   { name: 'build', run: () => sh('build', 'pnpm -s exec vite build --logLevel warn && echo built dist/') },
   { name: 'gate-self-test', run: () => sh('gate-self-test', 'node tools/gate/self-test.mjs') },
 ];
@@ -309,13 +320,28 @@ const runCheck = async (c) => {
   results.push(r);
   print(r);
 };
-// first, alone: the tests, whose timing budgets must not share the machine with the heavy lanes.
-// Then at once: the other base steps but the build, and the machines that open no browser; the
-// build, then the browser machines one at a time
+// first, alone: the tests that time themselves, whose budgets must not share the machine with the heavy lanes.
+// Then at once: the rest of the tests, the other base steps but the build, and the machines that open no
+// browser; the build, then the browser machines one at a time. The tests' one line comes when both are done.
 const tests = steps.find((s) => s.name === 'tests');
-if (tests) await runStep(tests);
+let testsLane = null;
+if (tests) {
+  const t = Date.now();
+  const first = await tests.run();
+  testsLane = (async () => {
+    const second = await tests.rest();
+    const res = {
+      name: 'tests', item: null, ok: first.ok && second.ok,
+      line: ([first, second].filter((r) => !r.ok).map((r) => r.line).join('; ') || `${first.line}; ${second.line}`).replace(/tests: /g, ''),
+      ms: Date.now() - t,
+    };
+    results.push(res);
+    print(res);
+  })();
+}
 const build = steps.find((s) => s.name === 'build');
 const lanes = [
+  ...(testsLane ? [testsLane] : []),
   ...steps.filter((s) => s !== build && s !== tests).map(runStep),
   ...checks.filter((c) => !c.browser && !c.alone).map(runCheck),
   (async () => {
