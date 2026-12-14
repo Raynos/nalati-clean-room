@@ -6180,3 +6180,25 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
   0.6 of it). Not done: a ridge of hackles; the body has no fur
   to raise and a ridge is geometry. No draw added. Game 072130f.
   Board: docs/look/zone/wolf-windup2.
+- 2026-12-14 · Codex's Gate 4 faults 1-5, reproduced on HEAD first
+  (codex-faults lane) · 1 (B23, call-stampede (46,-251), 210 to 11
+  health, no source): reproduced. Walking down the escarpment west
+  of the Running Ground (about 50 degrees) he leaves the slope in
+  hops of 5-7 m, each a fall from its top: three took 210 to 1. A
+  fall is now no deeper than the most his feet were over what was
+  under them (one ray down a frame in the air); a drop off a ledge
+  costs as before (5d95d50, deep-water test). 2 (kokpar, E after a
+  steal put him down): reproduced; E never gets him down from a
+  match's or a race's countdown to its card, the ease held at a
+  stand still does (9ab1233). 4 (move-down, no crossing choice):
+  the door's save has the bridge told already; since e10becf the
+  elder says so. The step's own line ("Rope the loads") was never
+  shown on a load: the way's lines now open when their words are
+  new and are not spent under the title (13dce18); the door's
+  brief says the bridge is told. 5 (act2-foot, no Cut at
+  the picket): on HEAD Cut comes up in a fight within 2.2 m of a
+  mare's middle, her head 1.4 m from it; 2.8 m now, the nearest
+  mare is cut, and with its wolves down the step counts the mares
+  and its mark is on the nearest tied (4e740da). 3 (B12 wheel):
+  reproduced; the look (locked mouse, pad stick) aims the wheel
+  and a free pointer over a slice lights it (d06afee).
