@@ -81,7 +81,7 @@ test('a graphics tier change keeps the save\'s place: every open spot of the hig
   const lo = createLogic(new Emitter<GameEvents>(), q, s, { world: low.physics.stamp(), core: low.physics.stamp(undefined, true) });
   assert.ok(lo.load());
   assert.ok(!lo.sameWorld && lo.samePlace, 'another forest, the same land: the place is kept');
-  assert.deepEqual(readWhere(lo.getBlob('where')), { x: 12, z: 34, yaw: 0, hour: 10, hp: 90 });
+  assert.deepEqual(readWhere(lo.getBlob('where')), { x: 12, z: 34, yaw: 0, hour: 10, hp: 90, mounted: false });
   // every 4 m of the map: open in the high forest -> resumeAt in the other forests
   let open = 0, kept = 0, moved = 0, home = 0;
   for (let x = -248; x <= 248; x += 4) for (let z = -248; z <= 248; z += 4) {
