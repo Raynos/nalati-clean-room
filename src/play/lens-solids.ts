@@ -34,8 +34,10 @@ const TIERS = 8;
 const SIDES = 8;
 
 interface Square {
+  /** the middle of what its triangles cover, and how far out from it they reach (m, in the plane) */
   x: number;
   z: number;
+  r: number;
   tris: Float32Array;
   handle: StaticHandle | null;
 }
@@ -143,7 +145,9 @@ export class LensSolids {
         continue;
       }
       for (const q of s.squares) {
-        const dq = Math.hypot(q.x - px, q.z - pz) - BUCKET * 0.71;
+        // (from the far reach of its triangles, not its square: a cliff's face is a few triangles tens of metres long,
+        // and one counted from a square far off was not built where it stood over him: the storm-walker's bank)
+        const dq = Math.hypot(q.x - px, q.z - pz) - q.r;
         if (q.handle && dq > FAR) {
           q.handle.remove();
           q.handle = null;
@@ -157,6 +161,33 @@ export class LensSolids {
       if (d > FAR * 3) s.squares = null;
     }
     this.work();
+  }
+
+  /**
+   * He was put somewhere else at once (a travel, a rescue): what is drawn round the new place is taken in and built
+   * now, before the camera is put there, not a square a frame over the next second (the lens stood in the
+   * storm-walker's bank for that second after each respawn). Done under the travel's fade; bounded by `ms`.
+   */
+  placed(px: number, pz: number, ms = 60): void {
+    const t0 = performance.now();
+    this.scanT = RESCAN;
+    this.scan(px, pz);
+    for (const s of this.sources.values()) {
+      if (!s.squares && !s.cutting && s.on && Math.hypot(s.x - px, s.z - pz) - s.half < NEAR) {
+        // (a thing first seen here is taken as still: one that moves loses its solids at the next walk)
+        s.still = Math.max(s.still, 1);
+        s.cutting = true;
+        this.jobs.push(this.cut(s));
+      }
+    }
+    while (this.jobs.length && performance.now() - t0 < ms) {
+      if (this.jobs[0].next().done) this.jobs.shift();
+    }
+    for (const s of this.sources.values()) {
+      for (const q of s.squares ?? []) {
+        if (!q.handle && s.on && q.tris.length && Math.hypot(q.x - px, q.z - pz) - q.r < NEAR) q.handle = this.physics.addStaticTrimesh(q.tris, indices(q.tris.length / 3), GROUP.LENS, 'lens');
+      }
+    }
   }
 
   private work(): void {
@@ -269,9 +300,15 @@ export class LensSolids {
       }
     }
     const squares: Square[] = [];
-    for (const [key, bin] of bins) {
-      const kx = Math.floor(key / 8192) - 4096, kz = (key % 8192) - 4096;
-      squares.push({ x: (kx + 0.5) * BUCKET, z: (kz + 0.5) * BUCKET, tris: new Float32Array(bin), handle: null });
+    for (const bin of bins.values()) {
+      let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+      for (let k = 0; k < bin.length; k += 3) {
+        if (bin[k] < x0) x0 = bin[k];
+        if (bin[k] > x1) x1 = bin[k];
+        if (bin[k + 2] < z0) z0 = bin[k + 2];
+        if (bin[k + 2] > z1) z1 = bin[k + 2];
+      }
+      squares.push({ x: (x0 + x1) / 2, z: (z0 + z1) / 2, r: Math.hypot(x1 - x0, z1 - z0) / 2, tris: new Float32Array(bin), handle: null });
     }
     s.squares = squares;
     s.cutting = false;
@@ -372,7 +409,8 @@ export class LensSolids {
       }
     }
     if (!tri.length) return null;
-    return this.physics.addStaticTrimesh(new Float32Array(verts), new Uint32Array(tri), GROUP.LENS, 'lens');
+    // (its own group: the lens goes into leaves rather than into his head, core/camera.ts)
+    return this.physics.addStaticTrimesh(new Float32Array(verts), new Uint32Array(tri), GROUP.LEAVES, 'lens');
   }
 }
 

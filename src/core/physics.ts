@@ -23,9 +23,12 @@ import { CELL, GRID_MIN } from '../world/layout.ts';
 /** TRUNK: tree trunks. Bodies and shots stop on them like on any STATIC thing; the camera does not (it passes a trunk, the foliage fades around it). */
 /**
  * LENS: what is drawn and holds still, as the camera alone sees it (src/play/lens-solids.ts): a banner and its pole,
- * an awning, a tent, a tree's crown. Nothing walks into it or stops on it; only a query that names it meets it.
+ * an awning, a tent. Nothing walks into it or stops on it; only a query that names it meets it.
+ * LEAVES: a tree's crown, as the camera alone sees it, apart from LENS because the lens may go into leaves when the
+ * other way is into his head (core/camera.ts): the leaves within a metre or so of the lens are not drawn
+ * (world/trees.ts treeHole). Like LENS, only a query that names it meets it.
  */
-export const GROUP = { TERRAIN: 1, STATIC: 2, PLAYER: 4, ACTOR: 8, DUNGEON: 16, TRIGGER: 32, TRUNK: 64, EDGE: 128, LENS: 256 } as const;
+export const GROUP = { TERRAIN: 1, STATIC: 2, PLAYER: 4, ACTOR: 8, DUNGEON: 16, TRIGGER: 32, TRUNK: 64, EDGE: 128, LENS: 256, LEAVES: 512 } as const;
 
 /** The solid world: what the world stamp fingerprints (never the player, actors or triggers). */
 export const SOLID_GROUPS = GROUP.TERRAIN | GROUP.STATIC | GROUP.TRUNK | GROUP.EDGE | GROUP.DUNGEON;
@@ -34,7 +37,7 @@ export const SOLID_GROUPS = GROUP.TERRAIN | GROUP.STATIC | GROUP.TRUNK | GROUP.E
 export const FLORA = 'flora';
 
 /** Default query mask: everything but TRIGGER, PLAYER and the lens's own solids. */
-const DEFAULT_MASK = 0xffff & ~(GROUP.TRIGGER | GROUP.PLAYER | GROUP.LENS);
+const DEFAULT_MASK = 0xffff & ~(GROUP.TRIGGER | GROUP.PLAYER | GROUP.LENS | GROUP.LEAVES);
 
 export interface RayHit {
   x: number;

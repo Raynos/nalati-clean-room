@@ -75,7 +75,7 @@ export interface Shot {
 }
 
 /** What the lens keeps out of: the land, rock and walls, the barrow, trunks, and the lens's own solids. */
-const LENS = (GROUP as Record<string, number>).LENS ?? 0;
+const LENS = ((GROUP as Record<string, number>).LENS ?? 0) | ((GROUP as Record<string, number>).LEAVES ?? 0);
 export const SHOT_SOLID = GROUP.TERRAIN | GROUP.STATIC | GROUP.DUNGEON | GROUP.TRUNK | LENS;
 const THING = SHOT_SOLID & ~GROUP.TERRAIN;
 /** room round the lens: its near plane's ball (0.13 m on a phone) and the lens watch's clearance, and a margin */

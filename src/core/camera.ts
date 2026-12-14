@@ -93,6 +93,9 @@ const _tp = new THREE.Vector3();
 const _o = new THREE.Vector3();
 const _s = new THREE.Vector3();
 const _hp = new THREE.Vector3();
+const _hi = new THREE.Vector3();
+/** m: a pivot in something (a fence, a pole over his head) gives way to one this much higher before his eye (keepOut) */
+const PIVOT_UP = 0.9;
 const _e = new THREE.Euler(0, 0, 0, 'YXZ');
 /**
  * What the lens keeps out of (clip QA C; Gate 4 B26): the land, rock and walls, the barrow, a tree's trunk, and the
@@ -113,9 +116,29 @@ const BOOM_BALL = 0.4;
 /** A body (ACTOR) the lens would be in: it is lifted over it, this far at a time, to this much at most. */
 const BODY_STEP = 0.25;
 const BODY_LIFT = 2.5;
-/** On foot, a lens drawn in nearer him than this (m, in the plane) goes over his head, not into it. */
-const HEAD_REACH = 0.75;
+/**
+ * On foot, a lens drawn in nearer him than this (m, in the plane) goes over his head, not into it: all the way over
+ * from HEAD_REACH * HEAD_IN in (Gate 4 B6 rerun, c1-02: at 0.4 to 0.75 m, half lifted, it stood in his back).
+ */
+const HEAD_REACH = 1.1;
+const HEAD_IN = 0.55;
 const HEAD_OVER = 2.3;
+/**
+ * m: a tree's crown shortens the boom no further than this, and the lens then goes into its leaves, not into him (the
+ * leaves within a metre or so of the lens are not drawn, world/trees.ts). Stopped at a crown he rode under the edge of,
+ * the boom came down to nothing and the lens stood in his head (the swarm, r001 and r002: 1167 and 4096 frames, the
+ * first at the road camp).
+ */
+const LEAF_KEEP = 2.6;
+/**
+ * The lens over the grass (Gate 4 B6 rerun, c3-07: blades across the lens for 2 s in a pack fight): over the blades
+ * there (grassAt) times `over`, and `clear` more, which the grass does not lie down for unless the lens is right over it.
+ */
+const GRASS = { over: 1.15, clear: 0.15 } as const;
+/** rad: on foot in a fight the lens looks up no further than this (B6 rerun c1-08: dragged up from under him into the sky, no wolf in view) */
+const FIGHT_UP = 0.35;
+/** No hand on anything: what the rig reads when it is put with him at once (snap). */
+const STILL = { lookX: 0, lookY: 0, moveX: 0, moveY: 0, wheel: 0, lookScale: 1 } as unknown as Input;
 
 export class CameraRig {
   readonly cam: THREE.PerspectiveCamera;
@@ -180,11 +203,15 @@ export class CameraRig {
   private lift = 0;
   /** rad the picture is tipped down to keep him in it when the lens is drawn in close over him */
   private tilt = 0;
+  /** rad: how far up the lens may look now (FIGHT_UP in a fight on foot, eased to) */
+  private upCap = 0.95;
   private t = 0;
   private fovKick = 0;
   /** Seconds the transition takes. */
   switchTime = 0.34;
   groundAt: (x: number, z: number) => number = () => -1e9;
+  /** m: how tall the grass grows there, 0 where none grows (set by the game, as world/grass.ts grows it). */
+  grassAt: (x: number, z: number) => number = () => 0;
 
   constructor(cam: THREE.PerspectiveCamera) {
     this.cam = cam;
@@ -216,6 +243,36 @@ export class CameraRig {
     this.fovKick += deg;
   }
 
+  /** true for the one pose snap() takes: whatever eases is put where it is going */
+  private snapping = false;
+  /**
+   * The picture cut with him (a teleport, a room changed, a rescue): what was easing toward the old place (the
+   * boom's length, the pivot, the lift over a body, the tilt down at him, a staged shot letting go) is dropped and the
+   * lens is put where it belongs now, at once, before another frame is drawn. The swarm (r001, r002) found the lens
+   * 30 m under the Golden Mound, still in the gold chamber, after "He has broken out of the mound" had moved him out.
+   */
+  snap(tg: CameraTarget, physics: Physics | null): void {
+    this.dist = Infinity;
+    this.pivotY = tg.mounted ? RIDE.pivot : 1.5;
+    this.ride = tg.mounted ? 1 : 0;
+    this.lift = 0;
+    this.tilt = 0;
+    this.open = 0;
+    this.lead = 0;
+    this.turnBack = false;
+    this.eyeInit = false;
+    if (!this.cine) {
+      this.cineW = 0;
+      this.cineLast = null;
+    }
+    this.snapping = true;
+    try {
+      this.update(0, STILL, tg, physics);
+    } finally {
+      this.snapping = false;
+    }
+  }
+
   update(dt: number, input: Input, tg: CameraTarget, physics: Physics | null): void {
     this.t += dt;
     const cam = this.cam;
@@ -236,7 +293,11 @@ export class CameraRig {
     if (lx !== 0 || ly !== 0) this.idle = 0;
     else this.idle += dt;
     const first = this.fp > 0.5 || this.shoulder > 0.5;
-    this.pitch = clamp(this.pitch, first ? -1.25 : -1.05, first ? 1.25 : 0.95);
+    // (on foot in a fight the lens looks up only so far, eased down to it as the fight starts: it stays over the
+    // ground and on the foe, not under him looking at the sky)
+    const upTo = tg.foe && tg.foe.r > 0 && !tg.mounted && !first && !this.wantFirst ? FIGHT_UP : 0.95;
+    this.upCap = this.snapping ? upTo : upTo < this.upCap ? damp(this.upCap, upTo, 5, dt) : upTo;
+    this.pitch = clamp(this.pitch, first ? -1.25 : -1.05, first ? 1.25 : this.upCap);
     if (input.wheel) this.zoom = clamp(this.zoom + input.wheel * 0.08, 0.55, 1.7);
     // a herd in front of the picture opens the boom until its shape is inside the frame, and tips the lens down on it
     const base = lerp(lay.near, lay.far, this.pace);
@@ -343,14 +404,24 @@ export class CameraRig {
       // holds still (a banner and its pole, an awning, a crown), with room for the near plane and a little over; and on
       // foot a body standing behind him (drawn in close, the lens goes over his head: overHead; a body that comes at
       // the lens from the side has it lifted over: overBodies)
-      const hit = physics.sphereCast(_p.x, _p.y, _p.z, _o.x / reach, _o.y / reach, _o.z / reach, BOOM_BALL, reach + 0.3, LENS_MASK | (tg.mounted ? 0 : GROUP.ACTOR));
-      allowed = Math.min(reach, Math.max(0.5, hit - 0.12));
+      const ux = _o.x / reach, uy = _o.y / reach, uz = _o.z / reach;
+      const hit = physics.sphereCast(_p.x, _p.y, _p.z, ux, uy, uz, BOOM_BALL, reach + 0.3, LENS_MASK | (tg.mounted ? 0 : GROUP.ACTOR));
+      // a crown shortens it only so far (LEAF_KEEP): past that the lens goes into the leaves, not into him
+      const leaf = physics.sphereCast(_p.x, _p.y, _p.z, ux, uy, uz, BOOM_BALL, reach + 0.3, GROUP.LEAVES);
+      allowed = Math.min(reach, Math.max(0.5, hit - 0.12), Math.max(LEAF_KEEP, leaf - 0.12));
     }
     if (allowed < this.dist) this.dist = allowed;
     else this.dist = Math.min(allowed, this.dist + dt * 7);
     _tp.copy(_p).addScaledVector(_o, clamp(this.dist / reach, 0, 1));
-    const g = this.groundAt(_tp.x, _tp.z) + 0.3;
-    if (!tg.indoors && _tp.y < g) _tp.y = g;
+    // over the land, and over the grass there (GRASS); a look up that would take the lens down into the grass is let
+    // go of until it is over it, so the lens stays on its boom, back from him, not pushed up into his back
+    const g0 = this.groundAt(_tp.x, _tp.z);
+    const g = g0 + Math.max(0.3, this.grassAt(_tp.x, _tp.z) * GRASS.over + GRASS.clear);
+    if (!tg.indoors && _tp.y < g) {
+      const inGrass = g - Math.max(_tp.y, g0 + 0.3);
+      if (inGrass > 0.02 && pitch > 0 && !this.snapping) this.pitch = Math.max(0, this.pitch - inGrass / Math.max(1, this.dist * 0.8));
+      _tp.y = g;
+    }
     // squeezed in on the horse, the lens goes over the rider's head, not into his back; on foot the same, nearer him
     if (this.ride > 0.5) this.clear(_tp, tg);
     else this.overHead(_tp, tg);
@@ -404,7 +475,7 @@ export class CameraRig {
       const down = Math.atan2(cam.position.y - (tg.pos.y + (tg.mounted ? 1.9 : 1.1)), flat);
       tiltTo = Math.max(0, down - ((cam.fov * Math.PI) / 180) * 0.3 + pitch);
     }
-    this.tilt = tiltTo > this.tilt ? damp(this.tilt, tiltTo, 10, dt) : damp(this.tilt, tiltTo, 3, dt);
+    this.tilt = this.snapping ? tiltTo : tiltTo > this.tilt ? damp(this.tilt, tiltTo, 10, dt) : damp(this.tilt, tiltTo, 3, dt);
     const look = pitch - this.tilt;
 
     // ---- shake
@@ -485,7 +556,12 @@ export class CameraRig {
     let hi = 1;
     // the line in is from the pivot; a pivot in it (it stands out to his side, and he rides past a bole) takes the
     // line from his eye instead, which no trunk or bank can be in
-    const from = this.lensIn(pivot.x, pivot.y, pivot.z, r, physics, indoors) ? eye : pivot;
+    // (first a point higher over his head: a line in from his eye ends in his head)
+    let from = pivot;
+    if (this.lensIn(pivot.x, pivot.y, pivot.z, r, physics, indoors)) {
+      from = _hi.set(pivot.x, pivot.y + PIVOT_UP, pivot.z);
+      if (pivot === eye || this.lensIn(from.x, from.y, from.z, r, physics, indoors)) from = eye;
+    }
     if (this.lensIn(from.x, from.y, from.z, r, physics, indoors)) {
       // the pivot itself is in it (pressed to a bole, under a bank): the farthest clear place on the line, else up
       // from where the lens is, until clear
@@ -536,7 +612,7 @@ export class CameraRig {
     if (d >= HEAD_REACH) return;
     const low = tg.pos.y + HEAD_OVER;
     if (at.y >= low) return;
-    at.y = lerp(low, at.y, smoothstep(HEAD_REACH * 0.55, HEAD_REACH, d));
+    at.y = lerp(low, at.y, smoothstep(HEAD_REACH * HEAD_IN, HEAD_REACH, d));
   }
 
   /** A lens in a body (a beast, a man, the horse: their capsules) is lifted over it, a step at a time. */

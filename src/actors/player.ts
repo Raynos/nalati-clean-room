@@ -100,6 +100,8 @@ const STEEP_Y = Math.cos(0.95);
 const LONG = { half: 0.8, r: 0.4, up: 1.0 };
 /** His nose is this far ahead of his body's capsule: he holds it off what he will not go into. */
 const NOSE = LONG.half + LONG.r - RIDE.r;
+/** m: a teleport this long (or into or out of a room under the earth) is a cut, and the camera is put with him (onPlaced) */
+const PLACED = 2.5;
 /**
  * The jump he takes by himself (V2-BUILD 7.2: "jumps by himself what is under a metre"): at `pace` of a trot or
  * faster, a thing met within his nose and `lead` s of his pace, `square` on (the cosine), seen by a ball `r` wide at
@@ -323,6 +325,8 @@ export class Player {
   onLand: ((speed: number) => void) | null = null;
   onDodge: (() => void) | null = null;
   onMount: ((mounted: boolean) => void) | null = null;
+  /** He was put somewhere else at once (teleport past PLACED m, or into or out of a room): the camera cuts with him. */
+  onPlaced: (() => void) | null = null;
   onDrawStart: (() => void) | null = null;
   onSwap: ((first: boolean) => void) | null = null;
 
@@ -369,6 +373,7 @@ export class Player {
   }
 
   teleport(x: number, y: number, z: number, yaw = this.yaw): void {
+    const dx = x - this.pos.x, dy = y - this.pos.y, dz = z - this.pos.z;
     this.body.teleport(x, y, z);
     this.yaw = yaw;
     this.vel.set(0, 0, 0);
@@ -377,6 +382,17 @@ export class Player {
     this.airClear = 0;
     this.rollT = 0;
     this.endSlide();
+    // the camera goes with him at once, out of the room he left (camera.ts snap): its target is put right now, not
+    // at his next update (his eye carried with him, the saddle and the room under the earth as they are now)
+    const t = this.camTarget;
+    const indoors = this.room !== '';
+    const cut = indoors !== t.indoors || dx * dx + dy * dy + dz * dz > PLACED * PLACED;
+    t.mounted = this.mounted;
+    t.indoors = indoors;
+    this.eye.x += dx;
+    this.eye.y += dy;
+    this.eye.z += dz;
+    if (cut) this.onPlaced?.();
   }
 
   /** Sliding down ground too steep to stand on. */

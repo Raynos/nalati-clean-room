@@ -361,6 +361,13 @@ export class Game {
     this.rig = new CameraRig(engine.camera);
     // the lens keeps over the water as it keeps over the ground: a swimmer's camera never goes under (V2-BUILD 7.17)
     this.rig.groundAt = (x, z) => world.ground(x, z) + world.wade(x, z);
+    // and over the grass, the tall grass's blades as world/grass.ts grows them (Gate 4 B6 rerun, c3-07: blades across
+    // the lens in a pack fight); none on the road, gravel, rock or snow
+    this.rig.grassAt = (x, z) => {
+      const s = world.surface(x, z);
+      const cover = (1 - Math.max(s.road, s.pad * 0.9)) * (1 - s.gravel) * (1 - s.rock) * (1 - s.snow) * (1 - s.forest * 0.55);
+      return (0.42 + 0.78 * s.tall) * clamp(cover * 1.5, 0, 1);
+    };
     this.photo = new PhotoMode(engine.renderer.domElement);
 
     // colliders: the ground, trunks and boulders, props, the butts, the edge walls, and the barrow under the mounds
@@ -388,6 +395,12 @@ export class Game {
     // (his arms wear the coat his body wears, the pale felt with its dark red cuff: they were V1's blue and gold)
     this.view = new ViewModel({ skin: 0xc68a5e, sleeve: 0xe2d8c0, trim: 0x8e2a22 });
     engine.scene.add(this.view.group);
+    // a teleport is a cut: the camera is put with him at once, never a frame behind in the place he left (Gate 4, the
+    // swarm: the lens stayed in the gold chamber once "He has broken out of the mound" had moved him out)
+    this.player.onPlaced = () => {
+      this.lensSolids?.placed(this.player.pos.x, this.player.pos.z);
+      this.rig.snap(this.player.camera(), physics);
+    };
     this.player.teleport(start.x, zone.heightAt(start.x, start.z) + 0.1, start.z, Math.PI);
 
     this.steed = new Steed(engine, (x, z) => world.ground(x, z));
@@ -581,10 +594,10 @@ export class Game {
         steed.y = world.ground(x, z);
         steed.yaw = yaw;
         steed.speed = 0;
-        player.teleport(x, steed.y + 0.1, z, yaw);
-        player.mount();
         rig.yaw = yaw + Math.PI;
         rig.pitch = -0.12;
+        player.teleport(x, steed.y + 0.1, z, yaw);
+        player.mount();
       },
       onLeap: () => {
         const { player, steed } = this;
@@ -1013,8 +1026,8 @@ export class Game {
     if (loaded && !this.params.has('hour') && !this.params.has('level')) {
       const to = resumeAt(this.surface, w, this.homeSpot());
       const yaw = w && to.from === 'saved' ? w.yaw : Math.PI;
-      this.player.teleport(to.x, to.y + 0.1, to.z, yaw);
       this.rig.yaw = yaw + Math.PI;
+      this.player.teleport(to.x, to.y + 0.1, to.z, yaw);
       const sx = to.x + Math.cos(yaw) * 2.4;
       const sz = to.z - Math.sin(yaw) * 2.4;
       const sp = rideSpot(this.surface, sx, sz) ?? to;
@@ -1753,10 +1766,11 @@ export class Game {
       player.setUnderground(player.room !== '');
       // every teleport goes through open ground (docs/SAVES.md)
       const at = this.settle(to, player.room);
-      player.teleport(at.x, at.y + 0.1, at.z, to.yaw);
-      this.unstuck.reset();
+      // (the lens turned first: the teleport puts it with him, behind him as he will face)
       rig.yaw = to.yaw + Math.PI;
       rig.pitch = -0.1;
+      player.teleport(at.x, at.y + 0.1, at.z, to.yaw);
+      this.unstuck.reset();
       this.fadeEl.style.opacity = '0';
       setTimeout(() => (this.fading = false), 250);
     }, 380);
@@ -1815,6 +1829,7 @@ export class Game {
     if (below && r.kind === 'fell') this.hud.banner('You fell', 'Into the dark of ' + roomName(below), r.room ? 'Back where you last stood firm.' : 'You wake outside the barrow\'s door.', false);
     player.room = r.room;
     player.setUnderground(r.room !== '');
+    rig.yaw = player.yaw + Math.PI;
     player.teleport(r.x, r.y + 0.1, r.z, player.yaw);
     this.unstuck.reset();
     if (r.room === '') {
@@ -1824,7 +1839,6 @@ export class Game {
       steed.y = this.world.ground(sp.x, sp.z);
       steed.speed = 0;
     }
-    rig.yaw = player.yaw + Math.PI;
     this.engine.fx.flash.setRGB(0.5, 0.5, 0.5);
     if (r.kind !== 'button' && r.kind !== 'home' && !(below && r.kind === 'fell')) this.hud.banner('Freed', 'Back on open ground', '', false);
   }
