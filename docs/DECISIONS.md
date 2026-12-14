@@ -6388,3 +6388,20 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
   humanoids and the herd (horse-herd.ts), a weapon or tack. Seen held
   (gfx/tel/shoot.sh) day, night and phone; not seen in a fight or on a
   charging wolf. Board docs/look/zone/warn-legs1/board.jpg.
+- 2026-12-14 · the first minute ridden again · The replay check
+  failed 39.0 m from first-minute.json, at event 139 (50 s). The
+  bisect put it on 0a89305: at a gallop the horse bears round a
+  trunk on his line. From 28 s the mare, turned west along the
+  bank, keeps going past a trunk where she stood at it. The
+  change is meant, so the ride was recorded again (8ca1077). It
+  has the same story events (Marat, the mare lent, the whistle,
+  two steps, the saves) and ends 39 m from the old ride. On
+  80368e1's build it plays back 0.002 m from the ride with the
+  same 169 events, alike in all three plays at once at load 88.
+  Not 0.000 as before: since bafc4ee, a recording on HEAD is
+  0.002 to 0.006 m off its playbacks (once 8 m on 17bae0c), and
+  the commits between are shader-only. So something in the game
+  waits on the real clock while recording, likely compiles or
+  loads finishing on different frames. Playback alone is exact,
+  so the check holds. The recording's real-clock wait is not
+  found.
