@@ -626,6 +626,43 @@ export class Engine {
     this.culled.end();
   }
 
+  /**
+   * Link the programs of what is shown before the first frame draws it, side by side and off the page's thread where
+   * the browser can (KHR_parallel_shader_compile, three's compileAsync). Without it the first frame linked each
+   * program in turn as it met it and waited on each: three quarters of a second on the proxy phone before the title
+   * (7.18). One object stands for each material and kind of object (instanced, skinned, shadowed), into the target its
+   * pass draws to, so each program is the one that frame would have made. Resolves when they are all linked.
+   */
+  warm(): Promise<unknown> {
+    const r = this.renderer;
+    const prev = r.getRenderTarget();
+    const jobs: Promise<unknown>[] = [];
+    const pass = (scene: THREE.Scene, cam: THREE.Camera, target: THREE.WebGLRenderTarget | null): void => {
+      r.setRenderTarget(target);
+      const seen = new Set<string>();
+      scene.traverseVisible((o) => {
+        const m = o as THREE.Mesh;
+        if (!m.material || !(m.isMesh || (o as THREE.Points).isPoints || (o as THREE.Line).isLine || (o as THREE.Sprite).isSprite)) return;
+        const mats = Array.isArray(m.material) ? m.material : [m.material];
+        const im = o as THREE.InstancedMesh, sk = o as THREE.SkinnedMesh;
+        const key = mats.map((x) => x.uuid).join() + (im.isInstancedMesh ? (im.instanceColor ? 'I' : 'i') : '') + (sk.isSkinnedMesh ? 's' : '')
+          + (m.morphTargetInfluences ? 'm' : '') + (o.receiveShadow ? 'r' : '');
+        if (seen.has(key)) return;
+        seen.add(key);
+        jobs.push(r.compileAsync(o, cam, scene));
+      });
+    };
+    pass(this.scene, this.camera, this.sceneRT);
+    pass(this.shadowScene, this.shadowCam, this.shadowRT);
+    for (const [mat, target] of [[this.matDown, this.bloomRTs[0] ?? null], [this.matUp, this.bloomRTs[0] ?? null], [this.matFinal, null]] as const) {
+      this.fsMesh.material = mat;
+      r.setRenderTarget(target);
+      jobs.push(r.compileAsync(this.fsScene, this.fsCam));
+    }
+    r.setRenderTarget(prev);
+    return Promise.all(jobs);
+  }
+
   private blit(mat: THREE.ShaderMaterial, target: THREE.WebGLRenderTarget | null): void {
     this.fsMesh.material = mat;
     this.renderer.setRenderTarget(target);

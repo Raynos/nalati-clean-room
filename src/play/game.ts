@@ -1117,7 +1117,11 @@ export class Game {
     input.onGesture = () => audio.unlock();
     // the horse's body is read before the game is made: the steed and every herd wear it from their first frame
     const [world, physics] = await Promise.all([World.create(engine, onProgress), Physics.create(), loadHorseFiles()]);
+    // the world's programs link while the game is made over it, and the game's own after; the first frame (the title,
+    // 7.18) then draws without linking any
+    const warm = engine.warm();
     const game = new Game(engine, world, physics, input, audio);
+    await Promise.all([warm, engine.warm()]);
     onProgress?.(1);
     (window as unknown as { __game: Game }).__game = game;
     return game;
