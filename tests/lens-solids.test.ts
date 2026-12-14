@@ -125,4 +125,17 @@ test('the stick drawn back on foot walks him on one way while the picture comes 
   assert.ok(Math.abs(f.rig.yaw - fy) < 0.2, `in a fight the picture keeps the foe (${(f.rig.yaw - fy).toFixed(2)} rad)`);
 });
 
+test("a staged shot (a talk's) set in a hill is kept out of it, on the line in from what it looks at", () => {
+  const D = 600;
+  // a bank of land behind him, its face 2 m off; the shot asks for a lens 3 m into it
+  ph.addStaticBox(D, 2, D + 6, 6, 4, 4, 0, GROUP.TERRAIN);
+  const o = make(D, D);
+  run(o, 0.5, ph);
+  o.rig.cine = { pos: new THREE.Vector3(D, 1.6, D + 5), look: new THREE.Vector3(D, 1.4, D), fov: 50, blend: 1 };
+  run(o, 2, ph);
+  const p = o.cam.position;
+  assert.equal(ph.overlapsBall(p.x, p.y, p.z, 0.12, GROUP.TERRAIN), false, `the lens (z ${(p.z - D).toFixed(2)}) is out of the bank`);
+  assert.ok(p.z > D + 0.8, `it stands as far toward the shot as the bank lets it (z ${(p.z - D).toFixed(2)})`);
+});
+
 console.log(`# ${passed} lens tests passed`);

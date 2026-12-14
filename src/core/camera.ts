@@ -412,6 +412,9 @@ export class CameraRig {
     // ease, so the move starts and lands softly
     if (c && this.cineW > 0.001) {
       cam.position.lerp(c.pos, this.cineW);
+      // a staged shot, and the way to it, is kept out of the land and what stands as the boom is, on the line in from
+      // what it looks at (the swarm, r002: a talk's shot stood 4.65 m in the hill behind the speaker)
+      if (physics) this.keepOut(cam.position, c.look, this.eyeS, physics, tg.indoors);
       const q = cam.quaternion.clone();
       cam.lookAt(c.look);
       cam.quaternion.slerpQuaternions(q, cam.quaternion.clone(), this.cineW);
