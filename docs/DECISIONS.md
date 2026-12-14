@@ -6251,3 +6251,16 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
   longer judged: it is one reading with the same noise. Three
   runs on HEAD at load 17-30 gave medians of 1197, 1168 and
   1205 MB, so the budget stays close. Tools 1dc1776.
+- 2026-12-14 · 8.10 Gate 4 · B6 rerun (fresh Opus, ?warn=body, key re-dealt:
+  ctl-3 planted) answered "no difference" again. Its answer shows why, and it
+  is the game, not the comparison: the only cue it saw in all three doors was
+  a quarter-second rear with the muzzle up just before contact; the new
+  crouch showed three times in about 25 bites and each time sank into the
+  grass, sat behind the rider or under the right thumb's buttons. So the
+  comparison stays as it is (no second change spent); B6 fails on the game.
+  Lead's call on timing, to make a tell a player can answer: a wolf's windup
+  holds at least 0.6 s for a first bite or lunge and 0.45 s for a combo's
+  next bite. A B6 lane reworks the tell (stare with the head up over the
+  grass, a coat that reads against it, windups where the lens can see them)
+  and proves the plant removes it; then the same three doors are played
+  again by a fresh reviewer.
