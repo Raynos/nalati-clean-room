@@ -5516,3 +5516,30 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
   him 61 m off at 2,743 hp; the bot breaks him in 24 s (before: no
   Khan in 900 s). Tests: encounters (save round trip, old saves,
   the cap), chapter16 (the last ride from a save, at bay).
+- 2026-12-13 · graphics lane (Opus) · The rider from behind,
+  clothes pass 1 (5dd0df4; rider room 79674b0).
+  - From behind at 4 m the coat's back was a flat column ruled by
+    dark, even quilting lines. The plan's folds at the hem, the
+    elbow and the sash's knot were already built, so this pass is
+    the back.
+  - In garments.py, paint only (no mesh, chart or triangle):
+    - two or three drag folds a side run from the shoulder blades
+      down and in to the small of the back, each side its own and
+      each coming and going along its length;
+    - a seam runs down the middle of the back;
+    - the cloth bloused over the sash is in its shade;
+    - the quilting on the body, sleeves and skirts is a faint line
+      that bends with the cloth: 8 to 12% dark, from 22%.
+  - The rider's five coats are painted again and ported. Everyone
+    else wears the same garments.py and takes it at their next
+    rebuild (rider-tools/rollout3.sh, about 9 min).
+  - The rider stays at 27,938 triangles; tests/bodies.test.ts
+    passes (14 ok). No draw is added.
+  - Still wrong:
+    - Through a close lens the change reads, at 18:30 most; at the
+      play lens's 4 m it is small.
+    - From behind the biggest faults are form, not paint. The
+      sleeve heads are puffed like a blouse's. The torso is a
+      straight tube with no taper to the waist. The braid's tip
+      breaks into dots.
+  - Board: docs/look/zone/rider-back1/board.jpg.
