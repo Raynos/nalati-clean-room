@@ -203,4 +203,31 @@ test('the beat is read back from a save: a game loaded at the picket line has th
   assert.equal(M.mares.filter((m) => m.state === 'tied').length, MARES.length, 'with nothing kept of the drive, all twelve are on the line');
 });
 
+// Gate 4 (Codex, act2-foot): the wolves down, "Every mare cut loose" stayed open; at the rope no Cut came up, and the
+// mark stood on the wolves' ground
+test('at the picket a rider a step back from the rope cuts the mare nearest him, and the tracker leads to the next tied', () => {
+  const w = world();
+  w.M.horn(true);
+  for (const f of ['caught', 'turned', 'camp']) w.L.setFlag('mares:' + f);
+  const M = w.M;
+  const r = { ...w.r, mounted: false };
+  M.update(DT, r);
+  assert.equal(M.beat, 'picket');
+  assert.equal(M.picketGuide(r, false), null, 'while the wolves are up the step says the wolves');
+  // the rope runs 1.4 m in front of the mares' middles (props.ts redCamp: z -18.6 against -20); a step back from it
+  const m = M.mares[4];
+  const at = { x: m.x + 0.4, z: m.z + 2.5, speed: 0, mounted: false };
+  assert.equal(M.actHere(at), 'Cut her loose', `a step back from the rope at ${m.name}'s head`);
+  M.update(DT, at, { act: true });
+  assert.equal(m.state, 'loose', 'the mare nearest him is cut, not the first in the line within reach');
+  assert.equal(M.mares.filter((q) => q.state === 'loose').length, 1);
+  const g = M.picketGuide(at, true)!;
+  assert.ok(g, 'the wolves down, the tracker has the mares');
+  assert.equal(g.line.have, 1);
+  assert.equal(g.line.need, MARES.length);
+  const next = M.mares.filter((q) => q.state === 'tied').sort((a, b) => Math.hypot(a.x - at.x, a.z - at.z) - Math.hypot(b.x - at.x, b.z - at.z))[0];
+  assert.deepEqual(g.goal, { x: next.x, z: next.z }, 'the mark is on the nearest still tied');
+  assert.equal(M.actHere({ ...at, z: m.z + 4 }), null, 'from 4 m off the line there is no cut');
+});
+
 console.log(`\n${passed} passed`);

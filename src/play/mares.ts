@@ -71,8 +71,12 @@ export const MARES_TUNE = {
   clearOf: 14,
   loose: 34,
   pass: 6,
-  /** on foot, a mare is cut loose and the tent is searched within these, m */
-  cutR: 2.2,
+  /**
+   * on foot, a mare is cut loose and the tent is searched within these, m. A mare is 2.4 m long, her head at the rope
+   * 1.4 m from her middle: a rider a step back from the rope reaches her (Gate 4, Codex act2-foot: at 2.2 a rider by
+   * the rope found no Cut)
+   */
+  cutR: 2.8,
   tentR: 2.6,
   /** a loose mare follows a rider in the saddle within this, keeping this gap, up to this pace (m/s) */
   followR: 16,
@@ -160,7 +164,7 @@ export class Mares {
         break;
       case 'picket':
         if (input.act && !r.mounted) {
-          const m = this.mares.find((q) => q.state === 'tied' && dist(q, r) < MARES_TUNE.cutR);
+          const m = this.nearestTied(r, MARES_TUNE.cutR);
           if (m) {
             m.state = 'loose';
             this.onEvent?.('cut:' + m.id);
@@ -190,9 +194,38 @@ export class Mares {
   /** What acting here would do now, or null: on foot, cut a tied mare loose, or search the tent. */
   actHere(r: MaresRider): string | null {
     if (r.mounted) return null;
-    if (this.beat === 'picket' && this.mares.some((q) => q.state === 'tied' && dist(q, r) < MARES_TUNE.cutR)) return 'Cut her loose';
+    if (this.beat === 'picket' && this.nearestTied(r, MARES_TUNE.cutR)) return 'Cut her loose';
     if (this.beat === 'tent' && dist(r, MARES_AT.tent) < MARES_TUNE.tentR) return 'Search the tent';
     return null;
+  }
+
+  /** The tied mare nearest the rider within `reach` m, or null. */
+  private nearestTied(r: { x: number; z: number }, reach = Infinity): MareNow | null {
+    let best: MareNow | null = null;
+    let bd = reach;
+    for (const q of this.mares) {
+      if (q.state !== 'tied') continue;
+      const d = dist(q, r);
+      if (d < bd) {
+        bd = d;
+        best = q;
+      }
+    }
+    return best;
+  }
+
+  /**
+   * The picket's tracker (Gate 4, Codex act2-foot: the wolves down, "Every mare cut loose" stayed open, the mark on
+   * the wolves' ground, and nothing said where to stand): at the picket with its wolves down, the line counts the
+   * mares cut loose and says where to cut, and the mark is on the nearest still tied. Null in any other beat.
+   */
+  picketGuide(at: { x: number; z: number }, wolvesDown: boolean): { line: { text: string; have: number; need: number; done: boolean }; goal: { x: number; z: number } } | null {
+    if (this.beat !== 'picket' || !wolvesDown) return null;
+    const m = this.nearestTied(at);
+    if (!m) return null;
+    const tied = this.mares.filter((q) => q.state === 'tied' || q.state === 'loose');
+    const have = tied.filter((q) => q.state === 'loose').length;
+    return { line: { text: 'Cut every mare loose: on foot at her head by the rope', have, need: tied.length, done: false }, goal: { x: m.x, z: m.z } };
   }
 
   /** The drive's middle: the driven mares' (or, with none left, where the drive was going). */

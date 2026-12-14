@@ -92,7 +92,7 @@ import { creditsHtml } from '../ui/screen/credits.ts';
 import type { MoveUp } from '../game/move-up.ts';
 import { MOVE_UP_AFTER, finishMoveUp, keepMoveUp, moveUpDue, resumeMoveUp, yurtUpHigh } from './move-up-job.ts';
 import { type Guide, meadowGuide, moveDownGuide, moveUpGuide } from './move-guide.ts';
-import { MEADOW_QUEST } from '../game/data/quests-chapters.ts';
+import { MARES_QUEST, MEADOW_QUEST } from '../game/data/quests-chapters.ts';
 import { CIRCLE, captainOnFoot, circleShut } from './stones.ts';
 import { MoveUpView } from './move-up-view.ts';
 import { type WakeSpot, arenaWake, wakeAt } from './falling.ts';
@@ -1376,6 +1376,12 @@ export class Game {
     if (quest === MOVE_UP_AFTER) return moveUpGuide(this.moveUp);
     if (quest === TABLE.quest && this.logic.progress(quest)?.step === TABLE.ask && this.move?.job.trip.kind === 'down') return moveDownGuide(this.move.job, at);
     if (quest === MEADOW_QUEST) return meadowGuide(this.endgame.meadow, at);
+    // the picket (chapter 7): its wolves down, the mares cut loose and the nearest still tied (Gate 4, Codex act2-foot)
+    if (quest === MARES_QUEST) {
+      const p = this.logic.progress(quest);
+      const kill = p ? this.logic.data.quests[quest]?.steps[p.step]?.objectives[0] : undefined;
+      return this.mares.picketGuide(at, !!p && !!kill && kill.type === 'kill' && (p.counts[0] ?? 0) >= (kill.count ?? 1));
+    }
     return null;
   }
 
