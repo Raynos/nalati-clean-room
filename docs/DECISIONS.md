@@ -5301,3 +5301,42 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
     along, and the bridge's box marked as deck where it is
     river (998b5ed). No hole and no bad collider.
   - A call's Quest Complete banner shows the xp it paid.
+- 2026-12-13 · graphics lane · The inside of your yurt (5.8a,
+  pass 2).
+  - While the "Your Yurt" panel is open the lens stands in the
+    room, a step inside the door, turning slowly. Closing the
+    panel gives the lens back to the rider.
+  - The room is one piece built in Blender
+    (tools/camp/blender/inside.py, tools/camp/build-inside.sh):
+    the lattice and its felt, the woven band, the roof poles
+    to the crown's ring, the rugs, the hearth and cauldron,
+    the chests and quilts at the place of honour, the bed, the
+    table, the tack rail, the door. 10.2k triangles; 4.5k on
+    the phone.
+  - Its light is its own (src/play/yurt-inside.ts): the sky
+    through the ring, the sun's patch, the hearth, and what
+    the room throws back. The ring and the hearth are baked
+    per vertex. The fire is higher at night.
+  - The sun's patch goes by the hour as if the door faced
+    south, whichever way the yurt is pitched, so it crosses
+    the place of honour in the eye's sight. The sun's height
+    is the world's.
+  - It is drawn last over a cleared depth, so nothing of the
+    world outside shows in it. The world is still drawn
+    behind it.
+  - On a screen 900 px wide or more the panel's sheet keeps
+    to the right (540 px) and the scrim is light with no
+    blur. On a narrower screen the sheet covers the room.
+  - Cost: one draw. Fetched when the panel first opens, not
+    at the start: 192 KB packed (90 KB on the phone). With
+    the panel open on the phone's tier: 114 draws, 985k
+    triangles.
+  - Staged by stage.inside in the camera tool. Checks: home
+    9 pass, tsc clean on src, the panel opened and closed in
+    a browser. Gate owed.
+  - Board: docs/look/zone/yurt-inside/board.jpg.
+  - Still wrong: the rack's tack and the wall's trophies are
+    not in the room (they still stand outside); on a phone
+    the sheet hides the room; the hearth has coals but no
+    flame or smoke; the quilts, bed and chests are boxes; the
+    sun's patch takes no shadow from the furniture.
