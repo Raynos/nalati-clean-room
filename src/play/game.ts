@@ -1163,8 +1163,10 @@ export class Game {
    * 7.8's one dust system for the herd; ?rundust=0 is section 6's first cut). */
   private readonly puff = (x: number, z: number): void => this.combat.fx.dust(x, this.world.ground(x, z) + 0.1, z, 0.5, 0.6, 0.53, 0.42, 0.8);
   private runDust(dt: number): void {
+    // (only while the call is on: an ended call stays `on` until the next, and its front, stopped, held the herd at a
+    // gallop at the brink until then, off its pasture by the hour)
     const on = this.calls.on;
-    this.herdRun.update(dt, this.player.pos, on && on.kind === 'stampede' ? on.front : null, this.run.dust ? this.puff : null);
+    this.herdRun.update(dt, this.player.pos, on && !on.done && on.kind === 'stampede' ? on.front : null, this.run.dust ? this.puff : null);
   }
 
   /** A vista's framed view in hand (order 4.4): which, how long in, and where the rider stood. */
