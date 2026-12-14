@@ -236,8 +236,6 @@ export class Game {
   private moveUpView: MoveUpView | null = null;
   private feastView: FeastView | null = null;
   private moveUpKeepT = 0;
-  /** What a load has to say on waking (a move waiting, a move taken up), held until the title card is gone (Gate 4) */
-  private wakeSays: Array<[string, string, string, boolean]> = [];
   /** chapter 8 (order 6.7): the circle's word to a rider in the saddle has been said this step */
   private circleSaid = false;
   readonly wildlife: Wildlife;
@@ -323,6 +321,10 @@ export class Game {
   private jobFailT = 0;
   private jobLines: ObjectiveLine[] = [{ text: '', have: 0, need: 0, done: false }];
   private talkWith = '';
+  /** a talk card was up at the last frame (a key that shut it since does nothing more) */
+  private talkOpen = false;
+  /** a panel, a fade or the title held the hands at the last frame */
+  private shutLast = false;
   private talkCam = { pos: new THREE.Vector3(), look: new THREE.Vector3(), fov: 40, blend: 1 };
   private dp = { x: 0, y: 0, z: 0, yaw: 0, mounted: false, room: null as string | null, alive: true, hour: 12 };
 
@@ -1197,7 +1199,7 @@ export class Game {
     this.steed.wild = false;
     if (m.job.phase !== 'done') m.place();
     // taken up from a save at the high camp, the crossing long since told: what to do now is said again (Gate 4)
-    if (o.kept && m.job.trip.kind === 'down' && m.job.phase === 'load') this.wakeSays.push(['The move down', '', 'Rope what you can reach: stand at a load until it is tied. The camp goes when the storm breaks', true]);
+    if (o.kept && m.job.trip.kind === 'down' && m.job.phase === 'load') this.hud.banner('The move down', '', 'Rope what you can reach: stand at a load until it is tied. The camp goes when the storm breaks', true);
     return m;
   }
 
@@ -2007,6 +2009,12 @@ export class Game {
     // ---- menus: keys open them; a panel pauses the world, a conversation only holds the rider still
     const menus = this.menus;
     const director = this.director;
+    // a key that closed a talk card since the last frame (Escape, E) did that and no more: it opens no pause and puts
+    // no rider down (Gate 4 B12: Escape opened the pause over a card; E from the saddle at a talk got him down)
+    const talkShut = this.talkOpen && !director.dialogue;
+    this.talkOpen = !!director.dialogue;
+    if (talkShut || director.dialogue) input.pressed.delete('interact');
+    if (talkShut) input.pressed.delete('pause');
     if (input.hit('pause')) menus.open ? menus.close() : menus.toggle('pause');
     if (input.hit('bag')) menus.toggle('bag');
     if (input.hit('quests')) menus.toggle('quests');
@@ -2021,6 +2029,10 @@ export class Game {
       else menus.close();
     }
     const held = menus.blocking || this.fading;
+    // a panel or the title shut, the mouse is taken back for the lens (input.relock)
+    const shut = held || this.front.open !== '';
+    if (this.shutLast && !shut) input.relock();
+    this.shutLast = shut;
     if (held && !input.blocked && document.pointerLockElement) document.exitPointerLock();
     input.blocked = held || this.frozen || this.front.open !== '';
     // your yurt's panel stands in its room: the lens goes inside while it is open (the sheet docked right on a wide screen)
@@ -2125,6 +2137,8 @@ export class Game {
 
     // breaking a horse, racing, at kokpar: the rider cannot answer a blow, so nobody starts a fight with him
     combat.away = this.riding.busy;
+    // under a talk card or the title no fight starts and no blow lands (Gate 4: Qaisar's first blows came under a card)
+    combat.carded = !!director.dialogue || this.front.open !== '';
     combat.update(dt, this.time, phase);
     physics.step(dt);
 
@@ -2327,7 +2341,7 @@ export class Game {
     if (!this.moveUp && moveUpDue(this.logic)) {
       this.moveUp = resumeMoveUp(this.logic, { cover: () => 0, scent: () => 1, light: () => (this.world.sky.phase === 'night' ? 0.7 : 1) });
       // (the camp waits on the road out for him: said as the move is taken up, here or from a save)
-      if (!this.moveUp.going) this.wakeSays.push(['The move up', '', 'The camp waits on the road out with Marat\'s flock. Ride to it in the saddle and take the point', true]);
+      if (!this.moveUp.going) this.hud.banner('The move up', '', 'The camp waits on the road out with Marat\'s flock. Ride to it in the saddle and take the point', true);
       this.moveUp.onEvent = (e) => {
         if (e.type === 'go') this.hud.banner('The move up', '', 'You have the point. Lead them up the road at a walk; the camp\'s riders hold the flanks', false);
         else if (e.type === 'cross') this.hud.banner('The crossroads', 'Four roads, and the flock wants all of them', '', false);
@@ -2507,8 +2521,6 @@ export class Game {
       this.whereT = 4;
       if (this.front.open !== 'title' && !combat.enc.actors.some((a) => a.alive && a.aggro && a.def.tier === 'boss')) this.notePlace();
     }
-    // what the load had to say, said once the title card is gone
-    if (this.front.open === '' && this.wakeSays.length) for (const s of this.wakeSays.splice(0)) this.hud.banner(...s);
     // ---- the title card: a slow drift behind the rider, looking north to the snow range
     if (this.front.open === 'title') {
       const t = (this.titleT += rawDt);

@@ -91,6 +91,11 @@ export class Combat implements EncounterHost {
   onPlayerDeath: (() => void) | null = null;
   /** Seconds since the player last dealt or took damage. */
   calm = 99;
+  /**
+   * A talk card or the title is up (set by the game each frame): no foe engages him and no blow lands, so a fight
+   * never starts under a card (Gate 4, act3-foot: Qaisar struck under a villager's card and under the title).
+   */
+  carded = false;
   /** A minigame owns the rider (set by the game each frame): enemies do not engage. */
   away = false;
 
@@ -184,11 +189,11 @@ export class Combat implements EncounterHost {
     s.alive = p.alive;
     s.mounted = p.mounted;
     s.concealed = p.concealed;
-    s.away = this.away;
+    s.away = this.away || this.carded;
     s.room = p.room;
     s.radius = p.mounted ? 0.62 : 0.32;
     s.height = p.mounted ? 2.5 : 1.76;
-    s.untouchable = p.iframes > 0 || p.frozen || !p.alive;
+    s.untouchable = p.iframes > 0 || p.frozen || !p.alive || this.carded;
     s.blocking = p.blocking;
     this.enc.update(dt, time, phase);
     // the stance's guard (order 3.4): Falcon's parry is in hitPlayer; the steps and the set spear here

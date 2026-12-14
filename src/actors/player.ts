@@ -1067,9 +1067,13 @@ export class Player {
     const dropped = live && first && this.reinsFree && !line;
     if (first && line) this.keptTilt = tilt;
     else if (!first) this.keptTilt = 0;
+    // aiming from the saddle never stops him (Gate 4 B12: the right button held the horse with no word): with the aim
+    // up and the thumb let go he keeps the pace he has until it is eased or let go of
+    const aimHold = live && first && !dropped && !line && input.held('aim') && !!steed && Math.abs(steed.speed) > 0.5;
     if (dropped) tilt = this.keptTilt;
+    else if (aimHold) tilt = Math.max(this.keptTilt, clamp(Math.abs(steed.speed) / (GAITS.canter * steed.speedMul), 0, 1) * steed.reach);
     // a thumb lifted for a moment loses nothing; let go, the reins are slack: he holds no gait
-    if (line || dropped) this.slackT = 0;
+    if (line || dropped || aimHold) this.slackT = 0;
     else if (!live || (this.slackT += dt) > HOLD.slack) steed.slack();
     // the stick's edge (it presses sprint, as V1's does) asks for the gallop once each time the thumb comes to it
     const rim = live && input.held('sprint');

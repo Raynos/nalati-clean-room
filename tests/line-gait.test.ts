@@ -309,4 +309,25 @@ test('on foot Shift is the run and Ctrl the dodge, as V1 has them, and a pad\'s 
   player.onDodge = player.onJump = null;
 });
 
+test('aiming from the saddle never stops him: the thumb let go with the aim up, he keeps his pace (Gate 4 B12)', () => {
+  put(C.x - 20, C.z, 0, 1);
+  const was = player.reinsFree;
+  player.reinsFree = false;
+  player.hand = 'ranged';
+  const press = (b: string, down: boolean): void => (input as unknown as Record<string, (b: string) => void>)[down ? 'press' : 'release'](b);
+  key('KeyW', true);
+  secs(3);
+  const going = Math.abs(steed.speed);
+  assert.ok(going > 4, `he goes on the stick with the bow up (${f1(going)} m/s)`);
+  press('aim', true);
+  key('KeyW', false);
+  secs(3);
+  assert.ok(Math.abs(steed.speed) > going * 0.8, `aiming, the thumb let go, he keeps his pace (${f1(going)} to ${f1(Math.abs(steed.speed))} m/s)`);
+  press('aim', false);
+  secs(3);
+  assert.ok(Math.abs(steed.speed) < 1, `the aim let go and no thumb, the reins are slack and he stands (${f1(Math.abs(steed.speed))} m/s)`);
+  player.hand = 'none';
+  player.reinsFree = was;
+});
+
 done();

@@ -316,6 +316,25 @@ export class Input {
     this.release(b);
   }
 
+  /**
+   * Take the mouse back as a panel or a card closes (Gate 4 B12: after the map, and after the title's "Ride on", the
+   * mouse turned nothing until the canvas was clicked again). The browser grants it only on a fresh click or key; a
+   * refused ask is quiet, and the next click on the canvas takes it as before. Never on a touch screen or a pad.
+   */
+  relock(): void {
+    if (this.locked || this.touch || this.padLast || document.pointerLockElement) return;
+    // asked only with a fresh gesture in hand (the click or key that shut the panel): an ask the browser must refuse
+    // would be taken for a browser that never locks (pointerlockerror)
+    const ua = (navigator as Navigator & { userActivation?: { isActive: boolean } }).userActivation;
+    if (!ua?.isActive) return;
+    try {
+      const p = this.el.requestPointerLock?.() as unknown as Promise<void> | undefined;
+      p?.catch?.(() => {});
+    } catch {
+      // refused without a gesture: the next click takes it
+    }
+  }
+
   private pdown(e: PointerEvent): void {
     this.onGesture?.();
     this.padLast = false;
