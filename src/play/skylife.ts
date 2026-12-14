@@ -31,6 +31,7 @@ import type {
   BirdsHost, Bolt, EagleHost, EagleSave, EagleState, HappeningsHost, HappeningsOpts, MarkedThing, SkyEnemy, SkyRider,
   StormCell, WeatherHost, WeatherKind, WeatherOpts, WildlifeHost, WorldMark,
 } from './skylife-types.ts';
+import { storyHold } from './story-hold.ts';
 
 const G = 9.81;
 const MAX_STEP = 0.1;
@@ -1365,7 +1366,9 @@ export class Weather {
  * one whose def allows the phase, whose quest is available, whose level is at
  * most the player's + 1, and whose place (poi or x/z) is within `range` of the
  * rider. Each happening rests `repeatGap` seconds after it ran. Nothing starts
- * while the rider is underground or tied up (host.busy): the roll waits for him.
+ * while the rider is underground or tied up (host.busy), or while a story beat
+ * holds the valley (story-hold.ts: the Khan, the barrow, a boss): the roll waits
+ * for him. A happening already running is never cut short.
  */
 export class Happenings {
   /** Seconds until the next start is allowed. */
@@ -1443,7 +1446,7 @@ export class Happenings {
       this.wait = Math.max(this.wait, this.gap * 0.5);
       return;
     }
-    if (this.wait > 0 || isUnder(rider) || this.host.busy?.()) return;
+    if (this.wait > 0 || isUnder(rider) || this.host.busy?.() || storyHold(this.logic)) return;
     this.pick.length = 0;
     for (const id of this.ids) if (this.eligible(id, phase, rider.x, rider.z)) this.pick.push(id);
     while (this.pick.length) {

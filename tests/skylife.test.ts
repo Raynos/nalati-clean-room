@@ -16,6 +16,7 @@ import {
   BIOME, BIRD_STATE, BIRDS, Birds, EAGLE, Eagle, Happenings, MAX_SLOPE, WAKING_STONES, WEATHER, Weather, Wildlife,
   dryGround, inShelter,
 } from '../src/play/skylife.ts';
+import { storyHold } from '../src/play/story-hold.ts';
 import type { EagleHost, EagleState, MarkedThing, SkyEnemy, SkyRider, WeatherHost } from '../src/play/skylife-types.ts';
 import { HALF, getPoi, getZone, newSurface } from '../src/world/layout.ts';
 
@@ -741,6 +742,51 @@ test('happenings: none starts while the rider is tied up or underground; the rol
   r.rider.room = '';
   step(3);
   assert.deepEqual(started, ['hap_wolf_raid'], 'free again: the held roll comes at once');
+});
+
+test('happenings: the story holds the valley\'s calls (the Khan, the barrow, a boss); a call up runs out', () => {
+  const corral = getPoi('corral');
+  // the beats that hold, and the ones that do not
+  // (the move down's flag: the rig's save is of this build, not one from before order 7.7 put those steps in)
+  const held = (quest: string, step: number): string => storyHold(rig(quest, step, ['steps:mq_storm:7.7'], 20).logic);
+  assert.equal(held('mq_barrow', 0), '', 'the ride out to the barrow door is the valley\'s own');
+  for (let s = 1; s <= 4; s++) assert.ok(held('mq_barrow', s), `barrow step ${s}`);
+  for (let s = 0; s <= 3; s++) assert.ok(held('mq_khan', s), `khan step ${s}`);
+  assert.equal(held('mq_khan', 4), '', 'the ride home is free');
+  assert.equal(held('mq_storm', 2), '', 'before the Table');
+  assert.ok(held('mq_storm', 3) && held('mq_storm', 4), 'onto the Table and the Walker');
+  assert.equal(held('mq_eagle', 4), '');
+  // the Khan's chase across the Field: nothing goes up by the corral in seven minutes
+  const r = rig('mq_khan', 2, ['khan:wake', 'khan:phase2'], 20);
+  const started: string[] = [];
+  const hap = new Happenings(r.logic, { onHappening: (_d, id) => started.push(id) }, { seed: 1 });
+  place(r, corral.x + 30, corral.z);
+  assert.ok(hap.eligible('hap_wolf_raid', 'day', r.rider.x, r.rider.z), 'the raid would roll here');
+  const step = (sec: number): void => {
+    for (let t = 0; t < sec; t += 0.5) {
+      hap.update(0.5, 'day', r.rider);
+      r.logic.update(0.5);
+    }
+  };
+  step(420);
+  assert.deepEqual(started, [], 'no call or raid during the Khan\'s chase');
+  // a call already up (taken from the board) is not cut short
+  assert.ok(r.logic.startHappening('hap_wolf_raid'));
+  const left = r.logic.happeningLeft('hap_wolf_raid')!;
+  step(10);
+  assert.ok(r.logic.happeningLeft('hap_wolf_raid')! > left - 11, 'the call up keeps its clock');
+  step(left);
+  assert.equal(r.logic.happeningLeft('hap_wolf_raid'), undefined, 'and runs out as it would have');
+  // the Khan fallen, the ride home: the valley's calls come back
+  const home = rig('mq_khan', 4, ['khan:wake', 'khan:phase2', 'khan:phase3', 'khan:fallen'], 20);
+  const after: string[] = [];
+  const hap2 = new Happenings(home.logic, { onHappening: (_d, id) => after.push(id) }, { seed: 1 });
+  place(home, corral.x + 30, corral.z);
+  for (let t = 0; t < 400 && !after.length; t += 0.5) {
+    hap2.update(0.5, 'day', home.rider);
+    home.logic.update(0.5);
+  }
+  assert.equal(after.length, 1, 'a call goes up on the ride home');
 });
 
 test('weather: the Storm Front happening brings a storm over the Running Ground', () => {
