@@ -6224,3 +6224,30 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
   Not done: the pause's settings block is still the screen's
   bulk, a layout call. aeb4900; board in
   docs/look/gates/8.10-gate4/fixes-screens.
+- 2026-12-14 · stuck-scan's guard · When every try drove with
+  NaN, the scan ran out its 420 s with no word. Its self-test
+  now first rides north on open level ground in each mode. If
+  the rider is at NaN, or gains less than a trial's gain, the
+  scan stops in seconds with "SELF-TEST FAILED, no scan" and the
+  reason. On a ba9726d tree it read "the rider went 0.00 m in a
+  4 s try" in 2.2 s. Tools 12f6669.
+- 2026-12-14 · warn=body (Gate 4, B6) · `?warn=body` hides the
+  beasts' warnings in all three control doors: their threat
+  badge, and their ground arc and charge lane. The rider's own
+  HUD and the warnings for men stay. Without the flag nothing
+  changes. tools/fixtures/warn-body.mjs proves it on act1-foot.
+  As the game is, 313 of 371 samples drew a lane and the badge
+  was up in 28. With the flag, 0 of 382 and 0. Game 5ee8c69.
+- 2026-12-14 · the first load on a median of three · One clean
+  build read riding memory 1108 to 1225 MB and the title 4.8 to
+  6.2 s, by when V8 ran its full collection. A single reading
+  passed or failed on noise. The slowed line is now loaded three
+  times, and the title, riding and memory are judged on the
+  median, with all three readings printed. No collection is
+  forced: the peak is what kills a phone's tab. Loads two and
+  three run on their own browsers while the first is stopped in
+  its minute in the background. The family took 99 s, against
+  95 s for one load. The open line's memory is reported, no
+  longer judged: it is one reading with the same noise. Three
+  runs on HEAD at load 17-30 gave medians of 1197, 1168 and
+  1205 MB, so the budget stays close. Tools 1dc1776.
