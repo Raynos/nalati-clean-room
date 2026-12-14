@@ -289,7 +289,8 @@ test('the outriders ride for Saule, not only for you; one you strike turns on yo
   const L = createLogic(bus, { phase: () => 'night', playerPos: () => enc.player, isMounted: () => true }, new MemStorage(), { seed: 4 });
   const host: EncounterHost = { heightAt: () => 0, blocked: () => false, roomAnchor: () => null, storm: () => 0, hitPlayer: () => true };
   const enc: Encounters = new Encounters(L, bus, null, host, { seed: 4 });
-  const Q0 = { x: 2000, z: 2000 };
+  // (flat ground inside the fight's zone: past FIGHT_EDGE, src/game/ai/common.ts, his marks are held at its edge)
+  const Q0 = { x: 0, z: 100 };
   Object.assign(enc.player, { x: Q0.x - 40, z: Q0.z, y: 0, mounted: true, alive: true });
   // Saule 40 m the other way, riding on east at a canter
   Object.assign(WARD, { on: true, x: Q0.x + 40, z: Q0.z, vx: 0, vz: 0, mounted: true });

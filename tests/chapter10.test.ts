@@ -118,7 +118,9 @@ test('a bot plays its beats: night, the ride up, the Host past him until he stan
 
 // ---------------------------------------------------------------- the Host in the real Encounters
 
-const AT = { x: 2000, z: 2000 };
+// Flat ground inside the fight's zone (a rider's marks are held inside FIGHT_EDGE, src/game/ai/common.ts, so a fight
+// stood in past it at 2000 m turns every rider of the Host for the middle), where no group of the night is near.
+const AT = { x: 0, z: 100 };
 function ridge() {
   resetBoards();
   const host: EncounterHost = {

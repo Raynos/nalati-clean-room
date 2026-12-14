@@ -22,7 +22,9 @@ import { GALLOP, bearing, passForce } from '../src/play/pass.ts';
 import { COUCH } from '../src/actors/player.ts';
 
 const DT = 1 / 60;
-const AT = { x: 2000, z: 2000 };
+// Flat ground inside the fight's zone: a rider's marks are held inside FIGHT_EDGE (src/game/ai/common.ts), so a
+// raider stood in past it at 2000 m turns for the middle and never meets the rider.
+const AT = { x: 0, z: 100 };
 let passed = 0;
 function test(name: string, fn: () => string | void): void {
   const line = fn();
