@@ -278,9 +278,12 @@ const START = `(() => {
       try { if (typeof t.fn === 'function') t.fn(...t.a); } catch (e) { console.error(e); }
     }
   };
+  // ready: the game made and the page loaded. Not its map: since 15a89a9 the map is painted over the first frames
+  // (requestAnimationFrame), which the held pump never runs; under virtualNow it paints whole in the first frames
+  // after the thaw, and nothing the run reads waits on it
   const wait = T.setInterval(() => {
     const g = window.__game;
-    if (!g || !g.hud || !g.hud.mapImage || document.readyState !== 'complete') return;
+    if (!g || !g.hud || document.readyState !== 'complete') return;
     T.clearInterval(wait);
     const frame = g.frame;
     g.frame = function (dt) { const r = frame.call(this, dt); tick(dt); return r; };
@@ -395,7 +398,7 @@ async function runOne(o) {
       ok = (await P.eval('window.__swarmReady === true', 10000)) === true;
       if (!ok) await sleep(250);
     }
-    if (!ok) throw new Error('the game was never ready (window.__game and its map)');
+    if (!ok) throw new Error('the game was never ready (window.__game and the page loaded)');
     v.fpsCap = await P.eval('window.__agentFpsCap ?? null');
     L(`watch: ${await P.eval(WATCH)}; fps cap ${v.fpsCap}; seeded ${await P.eval('!!window.__media')}; held at frame ${await P.eval('window.__media.frame')}`);
     // the stretch watch (QA A1): every frame, no body's bone past 1.3 times its rest length

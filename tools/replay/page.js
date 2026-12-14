@@ -166,9 +166,12 @@
 
   // ------------------------------------------------------------ the start
 
+  // ready: the game made and the page loaded. Not its map: since 15a89a9 the map is painted over the first frames
+  // (requestAnimationFrame), which the held pump never runs; under virtualNow it paints whole in the first frames
+  // after the thaw, and nothing the ride reads waits on it
   const wait = setInterval(() => {
     const g = window.__game;
-    if (!g || !g.hud || !g.hud.mapImage || document.readyState !== 'complete') return;
+    if (!g || !g.hud || document.readyState !== 'complete') return;
     clearInterval(wait);
     // a setup may be async (the corner's job is begun through a dynamic import): the first frame waits for it
     let ready = null;
