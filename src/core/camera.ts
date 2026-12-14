@@ -337,7 +337,7 @@ export class CameraRig {
     // against a trunk, a bank under the lens or the lift over the rider's head can leave in the hillside or a bole.
     // The near plane's ball is tested where the lens ends up, and if it is in anything it is drawn in toward the
     // pivot (over the shoulder: the eye) until it is clear
-    if (physics && this.fp < 0.5) this.keepOut(cam.position, this.shoulder > 0.5 ? this.eyeS : _p, physics, tg.indoors);
+    if (physics && this.fp < 0.5) this.keepOut(cam.position, this.shoulder > 0.5 ? this.eyeS : _p, this.eyeS, physics, tg.indoors);
 
     // ---- shake
     const sh = this.trauma * this.trauma;
@@ -405,11 +405,14 @@ export class CameraRig {
   }
 
   /** Draw the lens at `at` in along the line from `from` until its near plane is in nothing solid. */
-  private keepOut(at: THREE.Vector3, from: THREE.Vector3, physics: Physics, indoors: boolean): void {
+  private keepOut(at: THREE.Vector3, pivot: THREE.Vector3, eye: THREE.Vector3, physics: Physics, indoors: boolean): void {
     const r = this.lensR();
     if (!this.lensIn(at.x, at.y, at.z, r, physics, indoors)) return;
     let lo = 0;
     let hi = 1;
+    // the line in is from the pivot; a pivot in it (it stands out to his side, and he rides past a bole) takes the
+    // line from his eye instead, which no trunk or bank can be in
+    const from = this.lensIn(pivot.x, pivot.y, pivot.z, r, physics, indoors) ? eye : pivot;
     if (this.lensIn(from.x, from.y, from.z, r, physics, indoors)) {
       // the pivot itself is in it (pressed to a bole, under a bank): the farthest clear place on the line, else up
       // from where the lens is, until clear
@@ -421,6 +424,18 @@ export class CameraRig {
         if (!this.lensIn(x, y, z, r, physics, indoors)) {
           at.set(x, y, z);
           return;
+        }
+      }
+      // (beside a bole, lifted over his head: a step aside, round a ring a quarter of a metre at a time)
+      for (let s = 0.25; s <= 1; s += 0.25) {
+        for (let k = 0; k < 8; k++) {
+          const a = (k * Math.PI) / 4;
+          const x = at.x + Math.sin(a) * s, z = at.z + Math.cos(a) * s;
+          if (!this.lensIn(x, at.y, z, r, physics, indoors)) {
+            at.x = x;
+            at.z = z;
+            return;
+          }
         }
       }
       for (let k = 1; k <= 8; k++) {
