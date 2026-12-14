@@ -2524,7 +2524,7 @@ export class Game {
     this.pin.update(dt, player.pos.x, player.pos.z, engine.camera.position);
     this.riders.update(dt, world.sky.hour, player.pos.x, player.pos.y, player.pos.z, engine.camera.position);
     // the nearest rider says what is true now; nobody talks over a conversation or under the mounds
-    if (!this.director.dialogue && player.room === '') this.chat.update(rawDt, this.chatNow(), this.riders.sim.now);
+    if (!this.director.dialogue && player.room === '') this.chat.update(rawDt, this.chatNow(), this.riders.sim.now, this.combat.inCombat);
     // a line said on the move (order 4.1a): low on the screen, clear of the thumbs, for as long as it takes to read
     this.rideLine.update(rawDt, this.director.dialogue ? null : this.staging.aside1(rawDt), this.input.touch);
     if (this.job) this.updateJob(dt);
