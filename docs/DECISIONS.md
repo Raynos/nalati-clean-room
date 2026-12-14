@@ -5985,3 +5985,20 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
   heap, the renderer's geometries, textures and programs, and the
   fight's actors (tools/bot/mem.mjs). One evaluate a minute, no
   heap snapshot. Tools 8158012.
+- 2026-12-13 · wolves in the grass (Gate 4, B5) · The Wolf
+  Meadows' grass is taller than a saddle and a yearling is half
+  a metre at the shoulder; a push lowered the grass under a body
+  by 0.45 at most, so the wolf was a name plate. The grass is
+  not made shorter (the place is its tall grass) and the wolf is
+  not drawn through it. `World.push` takes `low` (a beast's):
+  the width goes to the shader negative, and under such a push
+  the grass drops by a further 0.4 times k squared (0.15 of its
+  height at the middle) and is 0.3 darker. src/play/combat.ts
+  passes it for fair first's two pushes; the rider's and his
+  horse's are as they were (tried for all pushes first: the
+  horse stood in a mown ring). Shot in a live fight, six wolves
+  provoked by a script, so before and after are not matched
+  frames. Left: only two beasts have a push, so a third wolf is
+  still a name; past 6 m the grass in front hides the hollow.
+  Tests: fair 3 pass; tsc clean. Game 07c08d5. Board:
+  docs/look/zone/wolves-grass1.
