@@ -188,9 +188,17 @@ export function rockMaterial(granite = 0, joints = 1): THREE.ShaderMaterial {
       // build's; these are the stone's own, at any wall. Returns the lean in u and v (xy), how dark the joint is here
       // (z), the block's tone (w); spall: 0 to 1. (The face's relief was the soil tile's: its pebbles read as dents
       // and its stones' crowns as ochre blots. A first try of this, every joint open in even courses, was brickwork.)
+      // (The lead's note on pass 6: at 5 and 10 m it was still a mason's wall, long straight courses of even blocks
+      // with plumb cross joints. Now a bed's line wanders and steps where a cross joint lets it, its split opens and
+      // pinches out along its length, two blocks in five split again at their own height, the cross joints lean 10
+      // to 30 degrees, and most joints are shut or hairlines.)
       float bedAt(float k) { return k * 0.5 + (hash12(vec2(k, 4.13)) - 0.5) * 0.28; }
+      // a smooth noise along a line, 0 to 1
+      float vn1(float x, float s) { float i = floor(x), f = fract(x); return mix(hash12(vec2(i, s)), hash12(vec2(i + 1.0, s)), f * f * (3.0 - 2.0 * f)); }
       vec4 joints(vec2 p, float fw, out float spall) {
-        p.y += 0.07 * sin(p.x * 1.1 + p.y * 1.3) + 0.025 * sin(p.x * 4.1 - p.y * 2.1);
+        // the beds wander, and step up or down by a hand every metre or so along
+        float sg = floor(p.x + vn1(p.y * 0.7, 3.3) * 0.8);
+        p.y += 0.09 * sin(p.x * 0.9 + p.y * 1.3) + 0.04 * sin(p.x * 3.3 - p.y * 2.1) + (hash12(vec2(sg, 7.7)) - 0.5) * 0.22;
         // the bed's splits: each row its own height (0.3 to 0.7 m)
         float ri = floor(p.y / 0.5);
         if (p.y < bedAt(ri)) ri -= 1.0;
@@ -198,29 +206,46 @@ export function rockMaterial(granite = 0, joints = 1): THREE.ShaderMaterial {
         float y0 = bedAt(ri), rh = bedAt(ri + 1.0) - y0;
         float fy = (p.y - y0) / rh;
         float h1 = hash12(vec2(ri, 17.31));
-        float cw = 0.4 + 0.7 * h1;
-        float slant = (hash12(vec2(ri, 8.83)) - 0.5) * 0.7;
-        float cx = (p.x + h1 * 5.3 + slant * (p.y - y0) + 0.04 * sin(p.y * 4.7 + ri)) / cw;
+        float cw = 0.45 + 0.75 * h1;
+        // a bed's cross joints lean together, 10 to 30 degrees one way or the other
+        float hs = hash12(vec2(ri, 8.83));
+        float slant = (hs < 0.5 ? -1.0 : 1.0) * (0.18 + 0.4 * fract(hs * 7.31));
+        float cx = (p.x + h1 * 5.3 + slant * (p.y - y0) + 0.05 * sin(p.y * 4.7 + ri)) / cw;
         float ci = floor(cx), fx = fract(cx);
         vec2 id = vec2(ci, ri);
         float c1 = hash12(id + 3.1), c2 = hash12(id + 9.7), c3 = hash12(id + 21.9);
         float sx = fx < 0.5 ? -1.0 : 1.0, sy = fy < 0.5 ? -1.0 : 1.0;
         // metres to the nearest joint across and up
         float ex = min(fx, 1.0 - fx) * cw, ey = min(fy, 1.0 - fy) * rh;
-        // each joint its own: shut, a hairline, or open 1 to 2.5 cm (a bed's split along a length of 0.9 m)
+        // the bed's split opens and pinches out along its length: none, a hairline, at most 2 cm
+        float wy = max(0.0, vn1(p.x / 0.9, ri + step(0.5, fy) + 0.5) - 0.5) * 0.05;
+        // two blocks in five split again across, at their own height and tipped: that split a hairline or shut
+        if (c3 < 0.4) {
+          float fc = 0.3 + 0.4 * c2 + (fx - 0.5) * (c1 - 0.5) * 0.5;
+          float dc = abs(fy - fc) * rh;
+          float cut = c1 < 0.55 ? 0.002 : 0.0;
+          if (fy > fc) {
+            c1 = hash12(id + 41.3);
+            c2 = hash12(id + 47.9);
+          }
+          if (dc < ey) {
+            ey = dc;
+            sy = fy > fc ? -1.0 : 1.0;
+            wy = cut;
+          }
+        }
+        // each cross joint its own: most shut or a hairline, one in twelve open 0.6 to 1.8 cm
         float jx = hash12(vec2(ci + step(0.5, fx), ri) + 5.5);
-        float jy = hash12(vec2(floor(p.x / 0.9), ri + step(0.5, fy)) * 1.7 + 2.2);
-        float wx = jx < 0.5 ? 0.0 : (jx < 0.86 ? 0.0025 : 0.008 + 0.014 * (jx - 0.86) / 0.14);
-        float wy = jy < 0.4 ? 0.0 : (jy < 0.8 ? 0.0025 : 0.008 + 0.016 * (jy - 0.8) / 0.2);
+        float wx = jx < 0.55 ? 0.0 : (jx < 0.92 ? 0.002 : 0.006 + 0.012 * (jx - 0.92) / 0.08);
         float aa = max(fw, 1e-4) * 1.5;
         // (a joint thinner than the pixel is drawn as wide as the pixel and as faint as it covers it)
-        float dx = (1.0 - smoothstep(wx, wx + aa, ex)) * step(1e-4, wx) * min(1.0, 4.0 * wx / (2.0 * wx + aa)) * (wx < 0.005 ? 0.5 : 1.0);
-        float dy = (1.0 - smoothstep(wy, wy + aa, ey)) * step(1e-4, wy) * min(1.0, 4.0 * wy / (2.0 * wy + aa)) * (wy < 0.005 ? 0.5 : 1.0);
+        float dx = (1.0 - smoothstep(wx, wx + aa, ex)) * step(1e-4, wx) * min(1.0, 4.0 * wx / (2.0 * wx + aa)) * mix(0.5, 1.0, smoothstep(0.004, 0.01, wx));
+        float dy = (1.0 - smoothstep(wy, wy + aa, ey)) * step(1e-4, wy) * min(1.0, 4.0 * wy / (2.0 * wy + aa)) * mix(0.5, 1.0, smoothstep(0.004, 0.01, wy));
         // the arris worn round beside a joint, more where it is open: the face turns down into it, so a joint is a
         // lit edge and a shaded one more than a dark line
         float bw = 0.05 + 0.08 * c3;
-        float bx = (1.0 - smoothstep(0.0, bw, ex - wx)) * (wx > 0.005 ? 1.0 : 0.45 * step(1e-4, wx));
-        float by = (1.0 - smoothstep(0.0, bw, ey - wy)) * (wy > 0.005 ? 1.0 : 0.45 * step(1e-4, wy));
+        float bx = (1.0 - smoothstep(0.0, bw, ex - wx)) * (0.35 * step(1e-4, wx) + 0.65 * smoothstep(0.004, 0.012, wx));
+        float by = (1.0 - smoothstep(0.0, bw, ey - wy)) * (0.35 * step(1e-4, wy) + 0.65 * smoothstep(0.004, 0.012, wy));
         vec2 g = (vec2(c1, c2) - 0.5) * 0.42 + vec2(sx * bx, sy * by) * 0.8;
         // one block in four has lost a corner: a fresh break, paler, leaning out toward where the corner was
         float csx = c1 < 0.5 ? -1.0 : 1.0, csy = c3 < 0.5 ? -1.0 : 1.0;
@@ -299,7 +324,7 @@ export function rockMaterial(granite = 0, joints = 1): THREE.ShaderMaterial {
         float crack = (1.0 - smoothstep(0.2, 0.5, vColor.r)) * smoothstep(0.3, 0.62, sF.r * 0.7 + sMg * 0.5);
         alb = mix(alb, mix(mix(hex(44., 58., 32.), hex(76., 90., 46.), sF.g), hex(30., 32., 34.), uGranite * 0.85), crack * 0.75);
         // the second joints' own dark: an open joint is a line of shadow
-        alb *= 1.0 - 0.6 * jDark;
+        alb *= 1.0 - 0.5 * jDark;
         // where it meets the ground it is stained with the earth it sits in
         float foot = 1.0 - smoothstep(0.0, 0.35 * vSize, vWorld.y - (vOrigin.y + 0.0));
         alb = mix(alb, alb * vec3(0.78, 0.72, 0.62), foot * 0.6);
