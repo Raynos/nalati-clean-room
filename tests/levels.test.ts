@@ -197,15 +197,24 @@ function mainStory(side?: (r: Rig) => void): { arrive: Record<string, number>; e
     phase(r, was.ph);
     arrive[next] = total(L);
   };
-  // 1. The Summer Road
+  // 1. The Summer Road (order 4.2): Marat's mare, the drive, Sarybai and the sabre, a wolf and a pair from the saddle
+  talk(r, 'shepherd');
+  r.world.mounted = true;
+  r.bus.emit('player:mount', { mounted: true });
+  L.setFlag('drive:corral');
   enter(r, 'bridge');
   enter(r, 'camp');
   talk(r, 'elder');
+  killGroup(r, 'ch1_wolf', 1, { mounted: true });
+  killGroup(r, 'ch1_pair', 2, { mounted: true });
+  r.world.mounted = false;
   fin('mq_arrival');
   look();
-  // 2. Grass Taller Than a Saddle
+  // 2. Grass Taller Than a Saddle (order 4.3): down at the edge, one wolf then three on foot
   enter(r, 'wolf_meadows');
-  killGroup(r, 'q_wolves', 6);
+  L.setFlag('wolves:down');
+  killGroup(r, 'q_wolves_one', 1);
+  killGroup(r, 'q_wolves', 3);
   enter(r, 'camp');
   talk(r, 'elder');
   fin('mq_wolves');

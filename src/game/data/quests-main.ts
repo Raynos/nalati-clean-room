@@ -7,40 +7,78 @@ import type { QuestDef } from '../contract.ts';
 export const MAIN_QUESTS: QuestDef[] = [
   {
     id: 'mq_arrival', title: 'The Summer Road', kind: 'main', level: 1, giver: 'elder',
-    summary: 'Grandfather Sarybai has sent for a rider. Walk up the River Road to the summer camp of Aq Bulaq.',
+    summary: 'Grandfather Sarybai has sent for a rider. Marat the shepherd waits on the south bank with a hurt ewe: bring his flock up to the summer camp of Aq Bulaq.',
     intro: [
       { who: 'player', text: 'The Künes runs loud with snowmelt. Up the road, smoke rises from the yurts of Aq Bulaq.' },
       { who: 'player', text: 'Grandfather Sarybai sent for a rider. Mother sent me. I hope that is the same thing.' },
     ],
+    // order 4.2 (V2-BUILD 10, chapter 1): Marat's ewe and his lent mare, the drive up to the corral, Sarybai's
+    // welcome and the sabre handed up, the wolves at the flock fought from the mare. Marat's lines are stand-ins for
+    // the words lane (section 4, rule 7), as few as the beats need.
     steps: [
-      { text: 'Follow the River Road north to Aq Bulaq Camp', objectives: [{ type: 'reach', poi: 'camp' }], marker: 'camp' },
       {
-        text: 'Find Grandfather Sarybai at the Elder\'s Yurt', objectives: [{ type: 'talk', npc: 'elder' }], marker: 'elder_yurt',
+        text: 'Speak with Marat on the south bank', objectives: [{ type: 'talk', npc: 'shepherd' }], marker: 'start',
+        setOnDone: ['lent:mare'],
+        outro: [
+          { who: 'shepherd', text: 'You are Sarybai\'s rider? Good. This one put her foot in a marmot hole, and I will not leave her.' },
+          { who: 'shepherd', text: 'Take my old mare. She is saddled, she knows the road, and she will not gallop for anyone.' },
+          { who: 'shepherd', text: 'My twelve are on the bank. Over the ford, through my fold and up the road to the corral at camp. Slow behind them.' },
+        ],
+      },
+      { text: 'Mount Marat\'s old mare', objectives: [{ type: 'mount', text: 'In the saddle' }], marker: 'start' },
+      {
+        text: 'Drive the twelve over the ford, through Marat\'s fold and up the road into the corral',
+        objectives: [{ type: 'flag', flag: 'drive:corral', text: 'Nine or more in the corral' }], marker: 'corral',
+      },
+      {
+        text: 'Grandfather Sarybai has watched you bring them in', objectives: [{ type: 'talk', npc: 'elder' }], marker: 'corral',
+        give: [{ item: 'sabre_iron' }],
         outro: [
           { who: 'elder', text: 'So. Kenzhe\'s child. You have your mother\'s chin and, I hope, your father\'s seat on a horse.' },
-          { who: 'player', text: 'I have no horse, Grandfather.' },
-          { who: 'elder', text: 'Then you have a long summer ahead. Good. Long summers make riders.' },
+          { who: 'player', text: 'Grandfather. Something in the grass, by the corral.' },
           { who: 'elder', text: 'Take this kylysh. It is plain, but it is honest. The steppe is not so honest this year.' },
         ],
       },
+      {
+        text: 'A wolf at the flock: ride him down', objectives: [{ type: 'kill', group: 'ch1_wolf', count: 1, mounted: true, text: 'Wolf cut down from the saddle' }], marker: 'ch1_wolf',
+      },
+      {
+        text: 'Two more come out of the grass', objectives: [{ type: 'kill', group: 'ch1_pair', count: 2, mounted: true, text: 'Wolves cut down from the saddle' }], marker: 'ch1_pair',
+      },
     ],
-    reward: { xp: 350, tenge: 20, items: [{ item: 'sabre_iron' }, { item: 'kumis', count: 3 }] },
+    reward: { xp: 320, tenge: 20, items: [{ item: 'kumis', count: 3 }] },
   },
   {
     id: 'mq_wolves', title: 'Grass Taller Than a Saddle', kind: 'main', level: 2, giver: 'elder', requires: ['mq_arrival'],
     summary: 'Wolves are raiding the flock in broad daylight. Thin them in the tall grass west of camp.',
     intro: [
       { who: 'elder', text: 'The wolves come to the flock in daylight now. Wolves are bold when they are hungry, or when they are afraid.' },
-      { who: 'elder', text: 'West of camp the grass grows over a man\'s head. They lie up in it. Go and thin them. Six will teach the rest.' },
+      { who: 'elder', text: 'West of camp the grass grows over a man\'s head. They lie up in it. Go and thin them. Four will teach the rest.' },
       { who: 'elder', text: 'Stay low in the tall grass and keep the wind in your face. Let them come to you.' },
     ],
+    // order 4.3 (V2-BUILD 10, chapter 2): down from the mare at the grass's edge, one wolf then three on foot, one
+    // at a time (ai/common.ts attackLimit below level 4), Whirlwind shown; Marat takes his mare back
     steps: [
-      { text: 'Hunt six wolves in the tall grass west of camp', objectives: [{ type: 'kill', group: 'q_wolves', count: 6, text: 'Wolves slain' }], marker: 'q_wolves' },
+      {
+        text: 'Ride west to the edge of the Wolf Meadows and get down', objectives: [{ type: 'flag', flag: 'wolves:down', text: 'On foot at the grass' }], marker: 'q_wolves_one',
+        outro: [{ who: 'player', text: 'Down, and on foot. A horse in tall grass tells every wolf where I am.' }],
+      },
+      {
+        text: 'On foot in the tall grass: one wolf', objectives: [{ type: 'kill', group: 'q_wolves_one', count: 1, foot: true, text: 'Wolf slain on foot' }], marker: 'q_wolves_one',
+      },
+      {
+        text: 'Three more, one at a time', objectives: [{ type: 'kill', group: 'q_wolves', count: 3, foot: true, text: 'Wolves slain on foot' }], marker: 'q_wolves',
+        setOnStart: ['show:whirlwind'],
+      },
       {
         text: 'Return to Grandfather Sarybai', objectives: [{ type: 'talk', npc: 'elder' }], marker: 'elder_yurt',
+        setOnDone: ['lent:back'],
         outro: [
-          { who: 'elder', text: 'Six, and you are still in one piece. Your father would have brought back seven, but he liked to be admired.' },
+          { who: 'elder', text: 'Four, and you are still in one piece. Your father would have brought back five, but he liked to be admired.' },
           { who: 'elder', text: 'What frightens a wolf in summer? That is the question I keep asking the fire.' },
+          { who: 'shepherd', text: 'My ewe is on her feet again. I will have my mare back now: the high pasture wants her.' },
+          { who: 'player', text: 'I have no horse, Grandfather.' },
+          { who: 'elder', text: 'Then you have a long summer ahead. Good. Long summers make riders.' },
           { who: 'elder', text: 'And still on your own two feet. Go and see Erbol. He knows where the wild herd runs.' },
         ],
       },

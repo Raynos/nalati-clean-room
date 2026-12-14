@@ -38,6 +38,8 @@ export interface CornerOpts {
   showAt?: number;
   /** leave out the flock, Marat or the far-bank rider (a clip of the wolf alone) */
   only?: 'wolf';
+  /** false: no Marat of the cast's own (chapter 1, order 4.2: he is the camp's own, people.ts) */
+  marat?: boolean;
 }
 
 export interface Corner {
@@ -208,14 +210,16 @@ export async function stageCorner(game: CornerGame, cast: Cast, o: CornerOpts = 
   }
 
   // ---- Marat at his fold
-  const marat = await cast.person('marat', { ...SITES.marat, yaw: 0.4 });
-  marat.mind = (m, dt) => {
-    const dx = player.pos.x - m.x, dz = player.pos.z - m.z, d = Math.hypot(dx, dz);
-    m.look = d < 40 ? eye() : null;
-    if (d < 25) m.yaw = turnTo(m.yaw, Math.atan2(dx, dz), 1.2, dt);
-    m.talk = ease(m.talk, d < 5 ? 1 : 0, 3, dt);
-  };
-  C.marat = marat;
+  if (o.marat !== false) {
+    const marat = await cast.person('marat', { ...SITES.marat, yaw: 0.4 });
+    marat.mind = (m, dt) => {
+      const dx = player.pos.x - m.x, dz = player.pos.z - m.z, d = Math.hypot(dx, dz);
+      m.look = d < 40 ? eye() : null;
+      if (d < 25) m.yaw = turnTo(m.yaw, Math.atan2(dx, dz), 1.2, dt);
+      m.talk = ease(m.talk, d < 5 ? 1 : 0, 3, dt);
+    };
+    C.marat = marat;
+  }
 
   // ---- the rider on the far bank
   const fp = SITES.far;

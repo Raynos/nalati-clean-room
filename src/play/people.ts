@@ -95,6 +95,11 @@ export class People {
   private tagPool: TagInfo[] = [];
   /** people out with you in a chapter, drawn by it in their place (chapter 11's Saule): not seen or spoken to here */
   readonly away = new Set<string>();
+  /**
+   * Where a chapter's beat wants someone, in place of their post (opening.ts: Marat with his ewe on the south bank,
+   * Sarybai at the corral): they keep to it, awake, whatever the hour, doing what it says.
+   */
+  readonly story = new Map<string, { x: number; z: number; yaw: number; habit?: LoopPose }>();
   private engine: Engine;
   /** one body is fetched at a time, so a village come upon does not arrive in one frame */
   private fetching = false;
@@ -175,7 +180,16 @@ export class People {
    */
   private live(p: Person, dt: number, hour: number, mine: boolean): void {
     const n = p.now;
-    if (mine) {
+    const story = this.story.get(p.id);
+    if (story && !mine) {
+      n.x = story.x;
+      n.z = story.z;
+      n.yaw = story.yaw;
+      n.doing = 'work';
+      n.habit = story.habit ?? p.habit;
+      n.speed = 0;
+      n.seen = true;
+    } else if (mine) {
       // spoken to: they stop where they are and stay till the talk is done
       n.x = p.x;
       n.z = p.z;
@@ -192,7 +206,7 @@ export class People {
       n.seen = true;
     } else personAt(p.id, hour, this.stormAt(p.post.x, p.post.z), n);
     // the camp's people live their day where the camp stands now: the river camp's day, laid round the current site
-    if (!mine && p.camp && this.site !== 'river') {
+    if (!mine && !story && p.camp && this.site !== 'river') {
       const q = onSite(this.site, n.x, n.z, p.camp);
       n.x = q.x;
       n.z = q.z;

@@ -89,6 +89,24 @@ const breakHorse = (r: Rig, name = 'Tulpar'): void => {
   r.bus.emit('horse:named', { name });
   r.bus.emit('player:mount', { mounted: true, run: 7 });
 };
+/** chapter 1 (order 4.2): Marat lends his mare, the drive into the corral, Sarybai's welcome and sabre, a wolf then a pair from the saddle */
+const chapter1 = (r: Rig): void => {
+  talk(r, 'shepherd');
+  r.world.mounted = true;
+  r.bus.emit('player:mount', { mounted: true });
+  r.logic.setFlag('drive:corral');
+  talk(r, 'elder');
+  killGroup(r, 'ch1_wolf', 1, { mounted: true });
+  killGroup(r, 'ch1_pair', 2, { mounted: true });
+  r.world.mounted = false;
+};
+/** chapter 2 (order 4.3): down at the grass's edge, one wolf then three on foot, back to Sarybai, who has Marat's mare given back */
+const chapter2 = (r: Rig): void => {
+  r.logic.setFlag('wolves:down');
+  killGroup(r, 'q_wolves_one', 1, { mounted: false });
+  killGroup(r, 'q_wolves', 3, { mounted: false });
+  talk(r, 'elder');
+};
 const expectDone = (r: Rig, q: string): void => assert.ok(r.logic.completions(q) > 0 && r.logic.questState(q) !== 'active',`${q} should be done (step ${r.logic.progress(q)?.step}: ${JSON.stringify(r.logic.objectiveLines(q))})`);
 
 let passed = 0;
@@ -105,7 +123,7 @@ test('fresh game starts on the summer road', () => {
   assert.equal(r.logic.level, 1);
   assert.equal(r.logic.questState('mq_arrival'), 'active');
   assert.equal(r.logic.tracked, 'mq_arrival');
-  assert.equal(r.logic.marker(), 'camp');
+  assert.equal(r.logic.marker(), 'start', 'Marat, on the south bank where the road comes in (order 4.2)');
   assert.equal(r.storage.getItem(SAVE_KEY), null, 'constructing logic must not overwrite a save');
   r.logic.reset();
   assert.ok(r.log.includes('quest:started') && r.log.includes('dialogue'), 'reset plays the opening');
@@ -171,9 +189,9 @@ test('inventory: stacks, equip, use, buffs expire, vendor', () => {
 
 test('happenings time out; bounties fill the board', () => {
   const r = rig(3);
-  talk(r, 'elder'); // nothing: player not in camp yet; mq_arrival needs reach first
-  enter(r, 'camp');
-  talk(r, 'elder');
+  talk(r, 'elder'); // nothing: Marat first, on the south bank (order 4.2)
+  assert.equal(r.logic.progress('mq_arrival')?.step, 0);
+  chapter1(r);
   expectDone(r, 'mq_arrival');
   assert.ok(r.logic.startHappening('hap_wolf_raid'));
   assert.equal(r.logic.startHappening('hap_wolf_raid'), false, 'one at a time');
@@ -191,10 +209,8 @@ test('a save made in the bow chapter before its two new steps keeps the step it 
   const storage = new MemStorage();
   const a = rig(4, storage);
   a.logic.reset();
-  enter(a, 'camp');
-  talk(a, 'elder');
-  killGroup(a, 'q_wolves', 6);
-  talk(a, 'elder');
+  chapter1(a);
+  chapter2(a);
   breakHorse(a);
   talk(a, 'hunter');
   assert.ok(a.logic.hasFlag('steps:mq_bow:4.5'), 'the chapter begun in its new order');
@@ -219,10 +235,8 @@ test('save / load round trip mid-quest', () => {
   const storage = new MemStorage();
   const a = rig(4, storage);
   a.logic.reset();
-  enter(a, 'camp');
-  talk(a, 'elder');
-  killGroup(a, 'q_wolves', 6);
-  talk(a, 'elder');
+  chapter1(a);
+  chapter2(a);
   breakHorse(a);
   talk(a, 'hunter');
   for (let i = 0; i < 5; i++) a.bus.emit('target:hit', {});
@@ -285,10 +299,12 @@ const inHand = (r: Rig): string => {
 };
 
 test('7.13: a V1 save keeps what it finished and holds; its chapter in hand follows the new chain', () => {
-  // in the wolves' chapter: still in order, its step and its count kept
+  // in the wolves' chapter: its steps are new (order 4.3), so the hunt begins again at the grass's edge, on Marat's
+  // lent mare (STEPS_REMADE)
   const w = v1Save('mid-kill');
   assert.equal(inHand(w), 'mq_wolves:0');
-  assert.ok((w.logic.progress('mq_wolves')?.counts[0] ?? 0) > 0, 'the wolves already killed still count');
+  assert.equal(w.logic.progress('mq_wolves')?.counts[0] ?? 0, 0, 'the hunt begun again');
+  assert.ok(w.logic.hasFlag('lent:mare') && w.logic.hasFlag('steps:mq_wolves:4.3'));
   // the start and the middle of V1's bow chapter, with no horse yet: the start of the horse chapter, with the bow
   for (const id of ['start-mq_bow', 'mid-hit_target']) {
     const r = v1Save(id);
@@ -344,11 +360,23 @@ test('full playthrough: arrival to the Sleeper in Gold', () => {
     rows.push({ quest: q, level: L.level, xp: L.xp, total: xpForLevel(L.level) + L.xp, kills: r.kills });
   };
 
-  // 1. The Summer Road
+  // 1. The Summer Road (order 4.2): Marat's mare lent, the drive, the sabre handed up, the wolves at the flock
   enter(r, 'start');
-  enter(r, 'bridge');
-  enter(r, 'camp');
+  assert.equal(L.marker(), 'start');
+  talk(r, 'shepherd');
+  assert.ok(L.hasFlag('lent:mare'), 'Marat lends his mare');
+  r.world.mounted = true;
+  r.bus.emit('player:mount', { mounted: true });
+  assert.equal(L.marker(), 'corral');
+  L.setFlag('drive:corral');
+  assert.equal(L.equipped('melee'), undefined, 'no blade before Sarybai hands one up');
   talk(r, 'elder');
+  assert.equal(L.equipped('melee')?.id, 'sabre_iron', 'the plain sabre, handed up');
+  killGroup(r, 'ch1_wolf', 1, { mounted: false });
+  assert.equal(L.progress('mq_arrival')?.step, 4, 'a wolf killed on foot is not one from the mare');
+  killGroup(r, 'ch1_wolf', 1, { mounted: true });
+  killGroup(r, 'ch1_pair', 2, { mounted: true });
+  r.world.mounted = false;
   done('mq_arrival');
   assert.equal(L.equipped('melee')?.id, 'sabre_iron');
   acceptFrom(r, 'shepherd', 'sq_lambs');
@@ -356,16 +384,22 @@ test('full playthrough: arrival to the Sleeper in Gold', () => {
   // jobs, the finds, the activities
   for (const q of ['sq_pelts', 'sq_ribbons']) assert.ok(!talk(r, DATA.quests[q].giver!).options.some((o) => o.id === `accept:${q}`), `${q} folded away`);
 
-  // 2. Wolves in the tall grass
-  assert.equal(L.marker(), 'q_wolves');
+  // 2. Wolves in the tall grass (order 4.3): down at the edge, one then three on foot, Marat's mare given back
+  assert.equal(L.marker(), 'q_wolves_one');
   enter(r, 'wolf_meadows');
+  L.setFlag('wolves:down');
   killGroup(r, 'wm_yearlings', 3);
-  killGroup(r, 'q_wolves', 6);
+  killGroup(r, 'q_wolves_one', 1, { mounted: true });
+  assert.equal(L.progress('mq_wolves')?.step, 1, 'a wolf killed from the saddle is not one on foot');
+  killGroup(r, 'q_wolves_one', 1);
+  assert.ok(L.hasFlag('show:whirlwind'), 'Whirlwind shown as the three come');
+  killGroup(r, 'q_wolves', 3);
   killGroup(r, 'wm_yearlings', 2);
   pickup(r, 'lamb', 2);
   pickup(r, 'ribbon', 3);
   enter(r, 'camp');
   talk(r, 'elder');
+  assert.ok(L.hasFlag('lent:back'), 'Marat has his mare back');
   done('mq_wolves');
 
   // 3. A horse is the wind: the long climb on foot
@@ -503,7 +537,7 @@ test('full playthrough: arrival to the Sleeper in Gold', () => {
   // 8. When the stones wake (order 6.7: Temirkhan's axe before dusk, the circle opens at dusk, and the move up)
   enter(r, 'camp');
   talk(r, 'smith');
-  assert.equal(L.count('axe_bronze'), 1, 'Temirkhan gives the axe');
+  assert.equal(L.count('axe_bronze') + (L.equipped('melee')?.id === 'axe_bronze' ? 1 : 0), 1, 'Temirkhan gives the axe');
   L.setFlag('puzzle:circle');
   phase(r, 'dusk');
   enter(r, 'kurgan_field');

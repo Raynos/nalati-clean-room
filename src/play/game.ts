@@ -45,8 +45,9 @@ import { itemIcon } from '../ui/item-icons.ts';
 /** the weapon wheel's lit one moves on this often while the hold lasts, s */
 const WHEEL_STEP_S = 0.7;
 import type { GestureKind } from '../game/data/riders.ts';
-import { Cast } from './cast.ts';
+import { Cast, type BeastMember } from './cast.ts';
 import type { StagedJob } from './corner-job.ts';
+import { Opening, mareLent } from './opening.ts';
 import type { StagedFlock } from './flock-job.ts';
 import type { StagedMove } from './move-job.ts';
 import type { MoveSave, Trip } from '../game/move.ts';
@@ -298,6 +299,8 @@ export class Game {
    * begins it (startJob), and with none this is null and the game is V1's.
    */
   job: StagedJob | null = null;
+  /** Chapters 1 and 2 (orders 4.2, 4.3): their beats staged; chapter 1's drive is `job`, played onward. */
+  readonly opening: Opening;
   /** The flock's drive to the corral (order 3.2), when a door fixture has begun it; else null. */
   flock: StagedFlock | null = null;
   /** The move down (order 7.5), begun by a door fixture until chapter 12 begins it, or put back from the save; else null. */
@@ -843,6 +846,36 @@ export class Game {
       // the corner's far-bank rider is Erzhan, one of the ten: the cast draws him there
       this.riders.hidden.add('erzhan');
     }
+    // chapters 1 and 2 (orders 4.2, 4.3): Marat and his lent mare, the drive up to the corral, the wolves (opening.ts)
+    this.opening = new Opening({
+      logic: this.logic,
+      player: this.player,
+      steed: this.steed,
+      ground: (x, z) => world.ground(x, z),
+      hud: this.hud,
+      story: this.people.story,
+      post: (id) => this.people.get(id)?.post ?? null,
+      stageRoad: async (o) => {
+        const j = await this.startRoad();
+        if (o.penned) j.job.pen();
+      },
+      road: () => {
+        const j = this.job?.job;
+        return j && j.onward ? { state: j.drive.state, begin: () => j.begin(), place: () => this.job?.place() } : null;
+      },
+      endRoad: () => this.endRoad(),
+      ewe: async (at) => {
+        const e = await this.cast.beast('sheep', at, undefined, 0.77);
+        e.mind = (m) => {
+          m.x = at.x;
+          m.z = at.z;
+          m.yaw = at.yaw;
+        };
+        return e;
+      },
+      dropEwe: (e) => this.cast.remove(e as BeastMember),
+      doorJob: () => (this.job !== null && !this.job.job.onward) || this.flock !== null,
+    });
     this.menus = new Menus(ui, {
       logic: this.logic,
       bus: this.bus,
@@ -1048,14 +1081,51 @@ export class Game {
     if (id === 'move') return this.startMove(o);
     if (id !== 'corner') throw new Error(`no job "${id}"`);
     if (this.job) return this.job;
-    const { startCornerJob } = await import('./corner-job.ts');
-    const job = await startCornerJob(this, o.seed ?? 1);
-    this.job = job;
-    this.steed.wild = false;
-    this.syncPlayer();
+    const job = await this.stageCornerJob(o.seed ?? 1, false);
     job.job.onPay = () => this.hud.banner('Work done', 'The flock is in the fold', '', false);
     job.place();
     job.job.begin();
+    return job;
+  }
+
+  /**
+   * Chapter 1's drive (order 4.2, opening.ts): the corner's job played onward, through the fold's gate and up the road
+   * into the corral. Staged as the chapter begins, so the flock grazes on the bank while Marat lends his mare; the
+   * chapter begins the drive at its step, and its pay is the step's flag.
+   */
+  async startRoad(): Promise<StagedJob> {
+    if (this.job) return this.job;
+    const job = await this.stageCornerJob(1, true);
+    job.job.onPay = () => {
+      this.logic.setFlag('drive:corral');
+      this.hud.banner('The Summer Road', 'The flock is in the corral', '', false);
+    };
+    return job;
+  }
+
+  /** Chapter 1's flock let go: its bodies, its sounds, and Erzhan back among the valley's riders. */
+  private endRoad(): void {
+    const j = this.job;
+    if (!j || !j.job.onward) return;
+    j.job.dispose();
+    const C = j.corner;
+    for (const m of [...C.sheep, C.wolf, C.far, C.farHorse, C.rider, C.mare]) if (m) this.cast.remove(m);
+    this.job = null;
+    this.cast.corner = null;
+    this.cornerSound = null;
+    this.riders.hidden.delete('erzhan');
+    this.syncPlayer();
+  }
+
+  /** The corner's job staged in the game, its sounds with it (the door's, or chapter 1's onward). */
+  private async stageCornerJob(seed: number, onward: boolean): Promise<StagedJob> {
+    const { startCornerJob } = await import('./corner-job.ts');
+    const job = await startCornerJob(this, seed, { onward });
+    this.job = job;
+    // the corner's far-bank rider is Erzhan, one of the ten: the cast draws him there
+    this.riders.hidden.add('erzhan');
+    if (!onward) this.steed.wild = false;
+    this.syncPlayer();
     const J = job.job;
     const steed = this.steed;
     this.cornerSound = new CornerSound(this.audio, this.twins, {
@@ -1204,6 +1274,12 @@ export class Game {
     this.steed.setCoat(STALLIONS[i].coat, 0.37);
   }
 
+  /** Marat's old mare is under him, lent, and no horse is his own: on a door's job, or in chapters 1 and 2 (opening.ts). */
+  private lentMare(): boolean {
+    if (this.logic.hasFlag('unlock:horse')) return false;
+    return (this.job !== null && !this.job.job.onward) || this.flock !== null || mareLent(this.logic);
+  }
+
   private syncPlayer(): void {
     const { logic, player, steed } = this;
     const st = logic.stats();
@@ -1217,9 +1293,9 @@ export class Game {
     const ranged = logic.equipped('ranged');
     player.canRanged = this.dev || (!!ranged && logic.hasFlag('unlock:bow'));
     // on the job the mare is Marat's, lent: he can sit her and owns no horse
-    player.canRide = this.dev || logic.hasFlag('unlock:horse') || this.job !== null || this.flock !== null;
+    player.canRide = this.dev || logic.hasFlag('unlock:horse') || this.lentMare();
     // and she will not gallop (order 2.5)
-    steed.gallops = !((this.job !== null || this.flock !== null) && !logic.hasFlag('unlock:horse'));
+    steed.gallops = !this.lentMare();
     steed.visible = player.canRide;
     // he wears the coat of the one of the three you chose (order 4.4); a save from before the choice, the bay
     if (!steed.wild) this.coatSteed(Math.max(0, STALLIONS.findIndex((t) => logic.hasFlag('horse:coat:' + t.id))));
@@ -1256,7 +1332,7 @@ export class Game {
     hs.xp = logic.xpToNext > 0 ? logic.xp / logic.xpToNext : 1;
     hs.mounted = player.mounted;
     hs.steed = steed.stamina / steed.maxStamina;
-    const lent = (this.job !== null || this.flock !== null) && !logic.hasFlag('unlock:horse');
+    const lent = this.lentMare();
     hs.horseName = player.canRide && !lent ? steed.name : '';
     steed.gallops = !lent;
     hs.holding = player.mounted && steed.holding;
@@ -1401,16 +1477,31 @@ export class Game {
         hs.quest = null;
         this.questGoal = this.questMark = null;
       }
-      if (this.job) {
+      const J = this.job?.job;
+      if (J && !J.onward) {
         // the job's own line in the tracker (the words lane owes these words: docs/DECISIONS.md, order 2.3)
-        const r = this.job.job.result();
+        const r = J.result();
         const l = this.jobLines[0];
         l.text = r.state === 'passed' ? 'The flock is in the fold' : 'Bring the flock through the gate of the fold';
         l.have = r.through;
-        l.need = this.job.job.drive.def.pass;
+        l.need = J.drive.def.pass;
         l.done = r.state === 'passed';
         this.questGoal = this.questMark = FOLD.gate;
         hs.quest = { kind: 'Work', title: "Marat's flock", lines: this.jobLines, dist: 0 };
+      } else if (J && J.drive.state === 'run' && hs.quest) {
+        // chapter 1's drive (order 4.2): the count in the corral, and the way on: the fold's gate until most are
+        // through it, then the corral's
+        const r = J.result();
+        const l = this.jobLines[0];
+        l.text = 'In the corral';
+        l.have = r.through;
+        l.need = J.drive.def.pass;
+        l.done = false;
+        const folded = J.sheep.filter((a) => J.fold.through.has(a.id) || J.drive.gate.through.has(a.id)).length;
+        const goal = folded >= J.drive.def.pass ? J.places.gate : J.places.fold;
+        this.questGoal = goal;
+        this.questMark = waymark(player.pos.x, player.pos.z, goal, world.zone, world);
+        hs.quest.lines = this.jobLines;
       }
       hs.questRev++;
     }
@@ -2007,7 +2098,8 @@ export class Game {
 
     // ---- the wild stallion wears the horse's body until he is yours
     const tame = riding.phase;
-    if (!player.canRide || player.bronc) {
+    // (chapter 1's first beat: Marat's mare stands saddled at his side, opening.ts, and is no wild horse)
+    if ((!player.canRide || player.bronc) && !this.opening.holdsMare) {
       const st = riding.stallion;
       const show = (tame === 'approach' || tame === 'riding' || tame === 'thrown') && st.visible;
       steed.wild = true;
@@ -2312,6 +2404,8 @@ export class Game {
     // it is the straight line. Laid during the first load, their A* and ground tests were 0.4 GB of the load's garbage,
     // all of it at once, and the page's memory at riding over the phone's 1,200 MB
     if (!this.peopleLaid && this.people.open && (this.layWait -= dt) <= 0) this.peopleLaid = layWalks(this.people.open, 1);
+    // chapters 1 and 2: who stands where for the beat, Marat's mare, the drive (opening.ts)
+    this.opening.update(dt);
     this.people.update(dt, player.pos.x, player.pos.y, player.pos.z, engine.camera.position, world.sky.hour);
     this.pin.update(dt, player.pos.x, player.pos.z, engine.camera.position);
     this.riders.update(dt, world.sky.hour, player.pos.x, player.pos.y, player.pos.z, engine.camera.position);

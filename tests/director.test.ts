@@ -341,36 +341,50 @@ test('barrow plan: roomAt / floorAt / blockedAt / anchors', () => {
 
 // ------------------------------------------------------------ interactions and dialogue
 
-test('arrival: POI discovery, then the elder: prompt, talk, outro and the next intro in one session', () => {
+test('arrival: POI discovery, Marat, then the elder: prompt, talk, outro, and the next intro after the wolves', () => {
   const r = rig();
   const L = r.logic;
   assert.equal(L.progress('mq_arrival')?.step, 0);
   at(r, 1.5, 226);
   assert.equal(r.dir.place, 'The Ford');
+  // Marat lends his mare (order 4.2; people.ts stands him on the south bank, here he is at his post)
+  goTo(r, 'shepherd');
+  assert.equal(pr(r)?.icon, 'talk');
+  assert.ok(r.dir.interact());
+  const marat = readAll(r);
+  assert.ok(marat.some((l) => l.includes('Take my old mare')), 'Marat lends his mare');
+  while (r.dir.dialogue) r.dir.choose('bye');
+  assert.ok(L.hasFlag('lent:mare'));
+  r.p.mounted = true;
+  r.bus.emit('player:mount', { mounted: true });
+  L.setFlag('drive:corral');
   at(r, 40, 90);
-  assert.equal(L.progress('mq_arrival')?.step, 1, 'reaching the camp');
+  assert.equal(L.progress('mq_arrival')?.step, 3, 'the flock in, Sarybai to speak with');
   assert.equal(r.dir.place, 'Aq Bulaq Camp');
   const n0 = r.events.filter((e) => e === 'poi:enter').length;
-  at(r, 40.1, 90);
-  assert.equal(r.events.filter((e) => e === 'poi:enter').length, n0 + 1, 'a new step re-announces where you stand, once');
-  const before = n0 + 1;
   at(r, 40.2, 90.1);
-  assert.equal(r.events.filter((e) => e === 'poi:enter').length, before, 'once per entry');
+  assert.equal(r.events.filter((e) => e === 'poi:enter').length, n0, 'once per entry');
 
   goTo(r, 'elder');
   assert.equal(pr(r)?.text, 'Talk to Grandfather Sarybai');
   assert.equal(pr(r)?.icon, 'talk');
+  const talks = r.events.filter((e) => e === 'npc:talk').length;
   assert.ok(r.dir.interact());
-  assert.equal(r.events.filter((e) => e === 'npc:talk').length, 1, 'npc:talk emitted once (by Logic)');
+  assert.equal(r.events.filter((e) => e === 'npc:talk').length, talks + 1, 'npc:talk emitted once (by Logic)');
   assert.ok(r.dir.dialogue, 'a dialogue opens');
   assert.equal(r.dir.prompt, null, 'no prompt while talking');
   const lines = readAll(r);
-  assert.ok(lines.some((l) => l.includes('kylysh')), 'the arrival outro');
-  assert.ok(lines.some((l) => l.includes('wolves come to the flock')), 'the next main quest intro');
-  assert.equal(r.dir.dialogue!.speaker, 'Grandfather Sarybai');
-  assert.equal(r.dir.dialogue!.title, 'Aqsaqal of Aq Bulaq');
+  assert.ok(lines.some((l) => l.includes('kylysh')), 'the welcome, and the sabre handed up');
+  const d = r.dir.dialogue as { speaker: string; title?: string } | null;
+  assert.equal(d!.speaker, 'Grandfather Sarybai');
+  assert.equal(d!.title, 'Aqsaqal of Aq Bulaq');
+  while (r.dir.dialogue) r.dir.choose('bye');
+  const wolf = DATA.enemies.wolf_yearling;
+  for (const group of ['ch1_wolf', 'ch1_pair', 'ch1_pair']) r.bus.emit('enemy:killed', { def: wolf, group, x: 0, y: 0, z: 0, mounted: true, weaponClass: 'sabre' });
   assert.ok(L.completions('mq_arrival') > 0 && L.questState('mq_wolves') === 'active');
-  r.dir.choose('bye');
+  r.dir.update(DT, r.p);
+  assert.ok(readAll(r).some((l) => l.includes('wolves come to the flock')), 'the next main quest intro');
+  while (r.dir.dialogue) r.dir.choose('bye');
   assert.equal(r.dir.dialogue, null);
 });
 

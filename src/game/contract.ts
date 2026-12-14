@@ -148,7 +148,8 @@ export interface SpawnGroup {
 
 export type Objective =
   | { type: 'talk'; npc: string; text?: string }
-  | { type: 'kill'; enemy?: string; archetype?: Archetype; tier?: Tier; group?: string; count: number; mounted?: boolean; weaponClass?: WeaponClass; text?: string }
+  /** mounted: only kills from the saddle count; foot: only kills on foot (chapter 2, order 4.3) */
+  | { type: 'kill'; enemy?: string; archetype?: Archetype; tier?: Tier; group?: string; count: number; mounted?: boolean; foot?: boolean; weaponClass?: WeaponClass; text?: string }
   | { type: 'reach'; poi: string; text?: string; mounted?: boolean }
   | { type: 'collect'; item: string; count: number; text?: string }
   | { type: 'pickup'; kind: string; count: number; text?: string; untold?: boolean } // world pickups: 'snow_lotus', 'petroglyph', 'ribbon', 'lamb', 'feather', 'cache'; untold: the screen keeps no count (5.4a)

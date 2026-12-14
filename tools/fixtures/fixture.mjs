@@ -228,7 +228,7 @@ async function loadOne(base, sv, session, control = false) {
  */
 async function expected(sv) {
   const src = (p) => import(new URL(`../../src/${p}`, import.meta.url).href);
-  const [{ DATA }, { CHAIN_INSERTS }, { arrivalLevel, MAX_LEVEL }, { STEPS_ADDED, LEVELS_20 }] = await Promise.all([
+  const [{ DATA }, { CHAIN_INSERTS }, { arrivalLevel, MAX_LEVEL }, { STEPS_ADDED, STEPS_REMADE, LEVELS_20 }] = await Promise.all([
     src('game/data/index.ts'), src('game/data/quests-chapters.ts'), src('game/progression.ts'), src('game/logic.ts'),
   ]);
   const st = JSON.parse(sv.keys['nalati.save.v2'] ?? 'null')?.state ?? {};
@@ -240,7 +240,10 @@ async function expected(sv) {
   let want;
   if (inOrder) {
     const add = STEPS_ADDED[sv.chapter];
-    const step = add && !flags.has(add.flag) && sv.step >= add.at ? Math.min(sv.step + add.n, Q[sv.chapter].steps.length - 1) : sv.step;
+    let step = add && !flags.has(add.flag) && sv.step >= add.at ? Math.min(sv.step + add.n, Q[sv.chapter].steps.length - 1) : sv.step;
+    // a chapter whose steps were made anew (orders 4.2, 4.3: logic.ts STEPS_REMADE): its old step to the new one
+    const re = STEPS_REMADE[sv.chapter];
+    if (re && !flags.has(re.flag)) step = re.to[Math.max(0, Math.min(sv.step, re.to.length - 1))];
     want = { chapter: sv.chapter, step };
   } else want = { chapter: order.find((id) => !fin(id)) || 'none', step: 0 };
   let level = sv.level;

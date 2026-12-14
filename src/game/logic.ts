@@ -357,6 +357,19 @@ export const STEPS_ADDED: Record<string, { at: number; n: number; flag: string; 
   mq_storm: { at: 1, n: 2, flag: 'steps:mq_storm:7.7', past: ['move:down', 'first:thunder'] },
 };
 
+/**
+ * Chapters whose steps were made anew after saves were made in them (orders 4.2 and 4.3: V1's chapters 1 and 2). A
+ * save in one without its flag wakes at a fair beat: V1's step `s` becomes the new step `to[s]`, its count begun
+ * again, with `set[s]`'s flags set. A save past the chapter is not touched.
+ */
+export const STEPS_REMADE: Record<string, { flag: string; to: number[]; set: string[][] }> = {
+  // V1: the road up to camp, then Sarybai. Either begins the chapter again on the south bank, at Marat and his ewe.
+  mq_arrival: { flag: 'steps:mq_arrival:4.2', to: [0, 0], set: [[], []] },
+  // V1: six wolves, then back to Sarybai. The hunt begins at the grass's edge, on Marat's lent mare; the way back is
+  // the way back, where Marat takes her again.
+  mq_wolves: { flag: 'steps:mq_wolves:4.3', to: [0, 3], set: [['lent:mare'], ['lent:mare']] },
+};
+
 function freshState(): SaveState {
   return {
     level: 1, xp: 0, tenge: 15,
@@ -764,6 +777,7 @@ export function createLogic(bus: Bus, world: WorldQuery, storage?: StorageLike, 
     const q = QUESTS[id];
     if (!q || questState(id) !== 'available') return false;
     if (STEPS_ADDED[id]) setFlag(STEPS_ADDED[id].flag);
+    if (STEPS_REMADE[id]) setFlag(STEPS_REMADE[id].flag);
     const p: QuestProgress = { id, step: 0, counts: [], done: false };
     S.quests[id] = p;
     if (!silent) {
@@ -1270,6 +1284,16 @@ export function createLogic(bus: Bus, world: WorldQuery, storage?: StorageLike, 
       if (S.completions[id] && !flags.has(add.flag)) for (const f of add.past) setFlag(f);
       if (p || S.completions[id]) setFlag(add.flag);
     }
+    for (const [id, re] of Object.entries(STEPS_REMADE)) {
+      const p = S.quests[id];
+      if (p && !p.done && !flags.has(re.flag)) {
+        const s = Math.max(0, Math.min(p.step, re.to.length - 1));
+        p.step = re.to[s];
+        p.counts = [];
+        for (const f of re.set[s]) setFlag(f);
+      }
+      if (p || S.completions[id]) setFlag(re.flag);
+    }
   }
 
   /**
@@ -1342,6 +1366,7 @@ export function createLogic(bus: Bus, world: WorldQuery, storage?: StorageLike, 
       (!o.tier || o.tier === def.tier) &&
       (!o.group || o.group === ev.group) &&
       (!o.mounted || ev.mounted) &&
+      (!o.foot || !ev.mounted) &&
       (!o.weaponClass || o.weaponClass === ev.weaponClass);
     // a kill for a side job, or of a rare, an elite or a boss, that the story does not ask for is side work's pay
     // (order 8.8): the story's own fights pay whole, and so does the hunt of plain enemies

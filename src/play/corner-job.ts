@@ -25,16 +25,20 @@
 //  - The drive passes when nine are through the gate. It fails when the time
 //    is up or more than three are lost, and the beat begins again as it was.
 //
-// Until order 4.2 puts it in chapter 1 the job is reached only by a door
-// fixture (tools/fixtures: corner-job) through Game.startJob().
+// The door fixture (tools/fixtures: corner-job) reaches it through
+// Game.startJob(). Chapter 1 (order 4.2) plays it `onward`: the same flock,
+// ford, wolf and fold, and the drive goes on through the fold's gate and up
+// the road (flock-job.ts WAY_UP) to the corral at camp. It passes with nine
+// through the corral's gate; the fold's gate is on the way they know.
 
 import type { CharacterBody, Physics } from '../core/physics.ts';
 import { Drive, type Tally } from '../game/drive.ts';
 import { SENSES, type NoticeWorld } from '../game/notice.ts';
-import { ANIMALS, FIELD, Field, flockOf, type Animal, type Source } from '../game/pressure.ts';
-import { FOLD, FORD } from '../world/layout.ts';
+import { ANIMALS, FIELD, Field, flockOf, type Animal, type Gate, type Source } from '../game/pressure.ts';
+import { CORRAL, FOLD, FORD } from '../world/layout.ts';
 import type { BeastMember, Place } from './cast.ts';
 import { SHEEP_BODY, SITES, flockSpot, type Corner, type CornerGame } from './corner-cast.ts';
+import { WAY_UP } from './flock-job.ts';
 
 export const JOB = {
   /** how many of the dozen through the gate passes the drive */
@@ -138,9 +142,23 @@ export const WAY_HOME: Array<{ x: number; z: number }> = (() => {
   ];
 })();
 
+/**
+ * Chapter 1's way (order 4.2): the way home as far as the fold's gate, and on from it up the River Road and along
+ * the camp road to the corral's gate (flock-job.ts WAY_UP), the way the flock is taken up to camp.
+ */
+export const WAY_ROAD: Array<{ x: number; z: number }> = [...WAY_HOME.slice(0, WAY_HOME.length - 1), ...WAY_UP];
+
 /** The way home from a place: the unit direction to take, or null when the place is off it. */
 export function wayHome(x: number, z: number): { x: number; z: number } | null {
-  const W = WAY_HOME;
+  return along(WAY_HOME, x, z);
+}
+
+/** Chapter 1's way up to the corral from a place, as wayHome. */
+export function wayRoad(x: number, z: number): { x: number; z: number } | null {
+  return along(WAY_ROAD, x, z);
+}
+
+function along(W: ReadonlyArray<{ x: number; z: number }>, x: number, z: number): { x: number; z: number } | null {
   let best = Infinity, at = 0, s = 0;
   for (let i = 0; i < W.length - 1; i++) {
     const a = W[i], b = W[i + 1];
@@ -169,6 +187,11 @@ export function wayHome(x: number, z: number): { x: number; z: number } | null {
   return d < 0.5 ? null : { x: dx / d, z: dz / d };
 }
 
+type GateAt = { x: number; z: number; width: number; fx: number; fz: number };
+
+/** Chapter 1's drive (order 4.2): how long it may take, s, and the ground it keeps to (a ewe farther off is lost). */
+export const ROAD = { limit: 900, bounds: { x: 25, z: 160, r: 150 } } as const;
+
 /** The mare's id in the noticing service (she is no animal of the field), and her senses for the wolf. */
 const MARE = 60000;
 const MARE_SENSES = { ...SENSES.horse, scent: SENSES.horse.scent * JOB.mareNose };
@@ -194,7 +217,11 @@ export class CornerJob {
   /** seconds since the beat began */
   time = 0;
   /** the job's places on the ground (the bot reads them: tools/job) */
-  readonly places = { gate: FOLD.gate, ford: FORD, pen: FOLD.pen, start: JOB.start };
+  readonly places: { gate: GateAt; fold: GateAt; ford: typeof FORD; pen: typeof FOLD.pen; start: typeof JOB.start };
+  /** chapter 1's drive (order 4.2): on through the fold's gate and up the road to the corral, whose gate passes it */
+  readonly onward: boolean;
+  /** the fold's gate: the drive's own, or (onward) on the way */
+  readonly fold: Gate;
   /** the play side puts the rider back where the beat began (a retry) */
   onRestore: (() => void) | null = null;
   /** the play side pays the step */
@@ -207,8 +234,10 @@ export class CornerJob {
   private wolfSpeed = 0;
   private dt = 1 / 60;
 
-  constructor(world: JobWorld, seed = 1, limit: number = JOB.limit) {
+  constructor(world: JobWorld, seed = 1, limit?: number, o: { onward?: boolean } = {}) {
     this.world = world;
+    this.onward = !!o.onward;
+    this.places = { gate: this.onward ? CORRAL.gate : FOLD.gate, fold: FOLD.gate, ford: FORD, pen: FOLD.pen, start: JOB.start };
     const nw: NoticeWorld = {
       cover: (x, z) => (world.tall(x, z) > JOB.tall ? JOB.grass : 0),
       scent: world.scent,
@@ -224,7 +253,7 @@ export class CornerJob {
       this.bodies.set(a.id, b);
     }
     F.move = (a, dx, dz) => this.walk(a, dx, dz);
-    F.way = (a) => wayHome(a.x, a.z);
+    F.way = this.onward ? (a) => wayRoad(a.x, a.z) : (a) => wayHome(a.x, a.z);
     this.rider = F.source('rider', 'rider', JOB.start.x, JOB.start.z, 2.4);
     this.wolf = F.source('wolf', 'wolf', SITES.wolf.x, SITES.wolf.z, JOB.wolf.low);
     this.wolfYaw = Math.atan2(-18 - SITES.wolf.x, 160 - SITES.wolf.z);
@@ -233,8 +262,11 @@ export class CornerJob {
     for (let k = 0; k < 1200; k++) F.step(this.dt);
     this.rider.active = this.wolf.active = true;
     F.time = 0;
-    const gate = F.gate(FOLD.gate);
-    this.drive = new Drive({ id: 'corner', animals: this.sheep.map((a) => a.id), pass: JOB.pass, limit, bounds: { x: FOLD.gate.x, z: FOLD.gate.z, r: JOB.bounds } }, F, gate, {
+    this.fold = F.gate(FOLD.gate);
+    const gate = this.onward ? F.gate(CORRAL.gate) : this.fold;
+    const bounds = this.onward ? { ...ROAD.bounds } : { x: FOLD.gate.x, z: FOLD.gate.z, r: JOB.bounds };
+    const secs = limit ?? (this.onward ? ROAD.limit : JOB.limit);
+    this.drive = new Drive({ id: this.onward ? 'road' : 'corner', animals: this.sheep.map((a) => a.id), pass: JOB.pass, limit: secs, bounds }, F, gate, {
       save: () => this.save(),
       load: (s) => this.load(s),
       pay: () => this.onPay?.(),
@@ -287,7 +319,7 @@ export class CornerJob {
     const D = this.drive;
     if (D.state === 'idle' || D.state === 'failed') return;
     this.time += dt;
-    const F = this.field, G = F.gates[0];
+    const F = this.field, G = D.gate;
 
     // ---- the rider, as the field's source
     const s = this.rider;
@@ -302,10 +334,15 @@ export class CornerJob {
     // ---- the wolf
     this.wolfMind(dt, r);
 
-    // ---- the ones through the gate go on to the pen
+    // ---- the ones through the gate go on to the pen (onward: into the corral's ring, and graze there)
     const pen = FOLD.pen;
     for (const a of this.sheep) {
       if (a.out) continue;
+      if (this.onward) {
+        if (!G.through.has(a.id)) a.to = null;
+        else a.to ??= { x: CORRAL.x + ((a.id % 5) - 2) * 1.5, z: CORRAL.z + 1, r: 4 };
+        continue;
+      }
       if (!G.through.has(a.id)) {
         if (a.to) {
           a.to = null;
@@ -362,7 +399,7 @@ export class CornerJob {
   }
 
   private wolfMind(dt: number, r: RiderIn): void {
-    const K = JOB.wolf, w = this.wolf, W = this.world, G = this.field.gates[0];
+    const K = JOB.wolf, w = this.wolf, W = this.world, G = this.drive.gate;
     if (this.wolfState === 'gone') return;
     const dr = Math.hypot(r.x - w.x, r.z - w.z);
     let ds = Infinity, fx = 0, fz = 0, n = 0;
@@ -424,6 +461,30 @@ export class CornerJob {
     w.height = K.low + (K.high - K.low) * (1 - this.wolfLie);
   }
 
+  /**
+   * A save past chapter 1's drive (order 4.2): the flock is in the corral's ring already, the drive passed and paid,
+   * the wolf gone from his grass.
+   */
+  pen(): void {
+    if (!this.onward) return;
+    const G = this.drive.gate;
+    this.sheep.forEach((a, i) => {
+      a.x = CORRAL.x + ((i % 4) - 1.5) * 2.2;
+      a.z = CORRAL.z + (Math.floor(i / 4) - 1) * 2.4;
+      a.to = { x: CORRAL.x + ((a.id % 5) - 2) * 1.5, z: CORRAL.z + 1, r: 4 };
+      a.panic = 0;
+      for (const g of [this.fold, G]) {
+        g.through.set(a.id, 'calm');
+        g.side.set(a.id, 1);
+      }
+      this.bodies.get(a.id)?.teleport(a.x, this.world.ground(a.x, a.z) + 0.05, a.z);
+    });
+    this.wolfState = 'gone';
+    this.wolf.active = false;
+    this.drive.state = 'passed';
+    this.drive.paid = 1;
+  }
+
   /** Does the mare heed the wolf now? Where he is, for her ears and then her head. */
   mareAttends(r: { x: number; z: number }): boolean {
     const w = this.wolf;
@@ -440,7 +501,7 @@ export class CornerJob {
 
   /** The largest body of the ewes still out, and the ones away from it. */
   flock(): { flock: Animal[]; strays: Animal[] } {
-    const G = this.field.gates[0];
+    const G = this.drive.gate;
     return flockOf(this.sheep.filter((a) => !G.through.has(a.id)), 7);
   }
 
@@ -484,7 +545,7 @@ export interface JobGame extends CornerGame {
   player: CornerGame['player'] & { vel: { x: number; z: number }; crouching: boolean; yaw: number; alive: boolean; teleport(x: number, y: number, z: number, yaw?: number): void; mount(): void; dismount(thrown?: boolean): void };
   world: { ground(x: number, z: number): number; zone: { waterDepthAt(x: number, z: number): number }; surface(x: number, z: number): { tall: number }; sky: { phase: string }; press?(x: number, z: number, r: number, dx?: number, dz?: number, k?: number): void };
   weather: { field: { scentFactor(fx: number, fz: number, tx: number, tz: number): number } };
-  cast: { stageCorner(game: CornerGame): Promise<Corner> };
+  cast: { stageCorner(game: CornerGame, o?: { marat?: boolean }): Promise<Corner> };
   rig: { yaw: number; pitch: number };
 }
 
@@ -498,9 +559,10 @@ export interface StagedJob {
   place(): void;
 }
 
-export async function startCornerJob(game: JobGame, seed = 1): Promise<StagedJob> {
+export async function startCornerJob(game: JobGame, seed = 1, o: { onward?: boolean } = {}): Promise<StagedJob> {
   const { player, steed, world } = game;
-  const corner = await game.cast.stageCorner(game);
+  // chapter 1: Marat is the camp's own (people.ts), not the cast's
+  const corner = await game.cast.stageCorner(game, o.onward ? { marat: false } : {});
   const job = new CornerJob({
     physics: game.physics,
     ground: (x, z) => world.ground(x, z),
@@ -508,7 +570,7 @@ export async function startCornerJob(game: JobGame, seed = 1): Promise<StagedJob
     tall: (x, z) => world.surface(x, z).tall,
     scent: (fx, fz, tx, tz) => game.weather.field.scentFactor(fx, fz, tx, tz),
     light: () => (world.sky.phase === 'night' ? 0.7 : 1),
-  }, seed);
+  }, seed, undefined, { onward: o.onward });
   const eye = (): Place => ({ x: player.pos.x, y: player.pos.y + (player.mounted ? 2.3 : 1.6), z: player.pos.z });
   const wolfAt = (): Place => ({ x: job.wolf.x, y: world.ground(job.wolf.x, job.wolf.z) + 0.6, z: job.wolf.z });
 

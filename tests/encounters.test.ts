@@ -269,24 +269,22 @@ test('a melee sweep kills a wolf: one kill event, loot as granted, corpse cleare
 
 test('a quest kill group comes back while the player waits at its marker (from out of reach)', () => {
   const r = rig('day');
-  // mq_arrival done: mq_wolves step 0 wants six of the three q_wolves
-  r.logic.debugStep();
-  r.logic.debugStep();
-  assert.equal(r.logic.progress('mq_wolves')?.step, 0);
+  // chapter 1 done, and chapter 2 at its three (order 4.3): two of the three q_wolves fall, the step wants the third
+  while (r.logic.progress('mq_wolves')?.step !== 2) r.logic.debugStep();
   const g = r.logic.data.spawns.find((s) => s.id === 'q_wolves')!;
   at(r, g.x!, g.z!);
   run(r, 0.5);
   const first = inGroup(r, 'q_wolves');
   assert.equal(first.length, g.count);
-  for (const a of first) r.enc.damage(a, 1e6, 'sabre', g.x!, g.z!, 0.5);
-  assert.equal(r.logic.progress('mq_wolves')?.counts[0], g.count);
+  for (const a of first.slice(0, 2)) r.enc.damage(a, 1e6, 'sabre', g.x!, g.z!, 0.5);
+  assert.equal(r.logic.progress('mq_wolves')?.counts[0], 2);
   // stand on the marker: nothing may pop in on top of the player, but the pack must come back
   run(r, g.respawn + 2, () => {
     at(r, g.x!, g.z!);
   });
   const back = inGroup(r, 'q_wolves');
   assert.ok(back.length >= 2, `wolves came back while the player stood at the marker (${back.length})`);
-  for (const a of back) assert.ok(Math.hypot(a.homeX - g.x!, a.homeZ - g.z!) < 1e-6, 'they belong to the marked spot');
+  for (const a of back) if (!first.includes(a)) assert.ok(Math.hypot(a.homeX - g.x!, a.homeZ - g.z!) < 1e-6, 'they belong to the marked spot');
   // an ordinary group still waits until the player has gone
   const r2 = rig('day');
   const c = getPoi('wolf_meadows');

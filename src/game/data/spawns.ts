@@ -97,8 +97,15 @@ export const SPAWNS: SpawnGroup[] = [
   { id: 'b_khan', enemy: 'altyn_khan', count: 1, poi: 'great_mound', room: 'gold_chamber', radius: 3, respawn: 0, whenFlag: 'khan:wake', unlessFlag: 'khan:fallen' },
 
   // ---------------------------------------------------------------- story and happenings
-  // three at a time, each back 40 s after it falls (four back every 25 s kept a level 1 rider in a fight he could not leave: A1)
-  { id: 'q_wolves', enemy: 'wolf_yearling', count: 3, x: -62, z: 84, radius: 10, respawn: 40, whenStep: 'mq_wolves:0' },
+  // chapter 1 (order 4.2): wolves at the flock in the corral, fought from Marat's mare on the short grass round it:
+  // one south of the ring, then a pair on the flat to the north-east
+  { id: 'ch1_wolf', enemy: 'wolf_yearling', count: 1, x: 62, z: 128, radius: 3, respawn: 30, whenStep: 'mq_arrival:4' },
+  { id: 'ch1_pair', enemy: 'wolf_yearling', count: 2, x: 102, z: 72, radius: 5, respawn: 30, whenStep: 'mq_arrival:5' },
+  // chapter 2 (order 4.3): on foot in the tall grass west of camp, one wolf just past the grass's edge, then three,
+  // each back 40 s after it falls (four back every 25 s kept a level 1 rider in a fight he could not leave: A1); below
+  // level 4 one comes at a time (ai/common.ts attackLimit)
+  { id: 'q_wolves_one', enemy: 'wolf_yearling', count: 1, x: -58, z: 87, radius: 3, respawn: 40, whenStep: 'mq_wolves:1' },
+  { id: 'q_wolves', enemy: 'wolf_yearling', count: 3, x: -62, z: 84, radius: 10, respawn: 40, whenStep: 'mq_wolves:2' },
   // in the open below the valley mouth, clear of the spruce: this fight is won from the saddle
   { id: 'q_courier_raiders', enemy: 'raider', count: 4, x: -20, z: -62, radius: 10, respawn: 60, whenStep: 'mq_courier:2' },
   { id: 'q_storm_walker', enemy: 'storm_walker', count: 1, poi: 'storm_ground', radius: 6, respawn: 0, whenFlag: 'storm:summon', unlessFlag: 'storm:broken' },
