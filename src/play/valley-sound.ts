@@ -197,6 +197,7 @@ export const RIDE_SOUND = {
     goal: { sfx: 'kokpar_score', vol: 1, also: 'crowd_cheer' },
     lost: { sfx: 'kokpar_grab', vol: 0.7, also: 'ui_error' },
     end: { sfx: 'whistle', vol: 1, also: 'crowd_cheer' },
+    edge: { sfx: 'whistle', vol: 0.8 },
   } satisfies Record<KokparCue, { sfx: SfxId; vol: number; also?: SfxId }>,
 };
 

@@ -66,6 +66,9 @@ export const RIDING = {
   kokpar: {
     match: 120,
     fieldR: 28,
+    /** Past the pennants (they stand at fieldR + 1) by this much he is warned; by leaveR the match is lost. */
+    warnR: 4,
+    leaveR: 30,
     goalR: 3.5,
     /** Grab the loose goat: this close and slower than a canter (the rivals of the camp's team). */
     grabR: 2.0,
@@ -1323,6 +1326,8 @@ class KokparMatch {
   private resetT = 0;
   private doneT = 0;
   private dismountT = 0;
+  /** he is past the pennants (warned once each time he goes out) */
+  private outside = false;
   private pullPrev = 0;
   private stealCool = 0;
   private tugT = 0;
@@ -1395,6 +1400,7 @@ class KokparMatch {
     v.carcass.z = KOKPAR_FIELD.z;
     this.countT = 0;
     this.dismountT = 0;
+    this.outside = false;
     this.stealCool = 0;
     this.edge = 0;
     this.active = true;
@@ -1523,7 +1529,13 @@ class KokparMatch {
     v.left = Math.max(0, K.match - v.t);
     this.edge = clamp((v.score - v.t / 30) / 2, -0.4, 0.6);
     if (!r.alive) return this.abort('died');
-    if (Math.hypot(r.x - KOKPAR_FIELD.x, r.z - KOKPAR_FIELD.z) > KOKPAR_FIELD.r + 30) return this.abort('left-field');
+    const off = Math.hypot(r.x - KOKPAR_FIELD.x, r.z - KOKPAR_FIELD.z);
+    if (off > KOKPAR_FIELD.r + K.leaveR) return this.abort('left-field');
+    // past the pennants he is told, once each time he goes out, how far on the match is lost (Gate 4 B25: the match
+    // ended with nothing on the ground or the screen to say where the field stopped)
+    const out = off > KOKPAR_FIELD.r + K.warnR;
+    if (out && !this.outside) this.host.onCue?.('edge', r.x, r.z);
+    this.outside = out;
     if (!r.mounted) {
       if (this.carrier === -1) this.drop(r.x, r.z);
       this.dismountT += dt;

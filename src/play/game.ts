@@ -61,7 +61,7 @@ import { Twins, type TwinKind } from '../ui/twins.ts';
 import { stanceFor } from '../game/data/stances.ts';
 import { waymark } from './waymark.ts';
 import { Barrow } from '../world/barrow.ts';
-import { Riding, STALLIONS } from './riding.ts';
+import { RIDING, Riding, STALLIONS } from './riding.ts';
 import { FindSense, eagleMarks, snatchFind } from './finds.ts';
 import { FIND_KINDS } from '../game/data/finds.ts';
 import { PICKUPS } from './placements.ts';
@@ -626,10 +626,13 @@ export class Game {
       onAbort: (_id, reason) => {
         rideSound.onAbort();
         if (reason === 'time') this.hud.banner('Out of time', 'Time ran out', 'No medal this run. Ride back to the post to try again.');
+        else if (reason === 'left-field') this.hud.banner('Abandoned', 'You rode off the field', 'Ride back to the kokpar master to play again.');
         else this.hud.banner('Abandoned', reason === 'off-route' ? 'You left the course' : reason === 'dismounted' ? 'You left the saddle' : 'The ride is over', '');
       },
       onCue: (name, x, z) => {
         rideSound.onCue(name, x, z);
+        // past the pennants: where the field stops, and how far on the match is lost (Gate 4 B25)
+        if (name === 'edge') this.hud.banner('Off the field', 'You are past the pennants', `Turn back: ${RIDING.kokpar.leaveR - RIDING.kokpar.warnR} m on and the match is lost.`, true);
         if (name === 'goal') this.rig.shake(0.3);
       },
     }, { herdSize: (this.run.n || RUN.size) + 1 });

@@ -196,7 +196,8 @@ export interface KokparView {
   result: FinishResult | null;
 }
 
-export type KokparCue = 'whistle' | 'grab' | 'steal' | 'goal' | 'lost' | 'end';
+/** (edge: he rode out past the field's pennants; said at the rider) */
+export type KokparCue = 'whistle' | 'grab' | 'steal' | 'goal' | 'lost' | 'end' | 'edge';
 export type AbortReason = 'dismounted' | 'off-route' | 'died' | 'left-field' | 'time' | 'cancelled';
 
 /** Everything the simulation asks of, and tells, the presentation. Only heightAt and blocked are required. */

@@ -994,6 +994,15 @@ test('kokpar rules: grab only slow and close, tug can be lost, abort when leavin
   bot.place(KOKPAR_FIELD.x - 20, KOKPAR_FIELD.z + 20, 0);
   r.rd.update(DT, bot.rider());
   assert.equal(r.rd.saddleBound, false, 'far from the goat interact gets down as ever');
+  // past the pennants he is told once each time he goes out, and the match goes on (Gate 4 B25)
+  const edges = (): number => r.host.cues.filter((c) => c === 'edge').length;
+  assert.equal(edges(), 0, 'inside the pennants nothing is said');
+  for (const [d, want] of [[KOKPAR_FIELD.r + 8, 1], [KOKPAR_FIELD.r + 20, 1], [KOKPAR_FIELD.r - 5, 1], [KOKPAR_FIELD.r + 10, 2]] as const) {
+    bot.place(KOKPAR_FIELD.x, KOKPAR_FIELD.z + d, 0);
+    r.rd.update(DT, bot.rider());
+    assert.equal(edges(), want, `at ${d} m from the middle, ${want} warnings`);
+    assert.ok(r.rd.kokpar, 'warned, the match goes on');
+  }
   bot.place(KOKPAR_FIELD.x + 200, KOKPAR_FIELD.z, 0);
   r.rd.update(DT, bot.rider());
   assert.equal(r.rd.kokpar, null);
