@@ -87,7 +87,19 @@ const TEL_FRAG = /* glsl */ `
 precision highp float;
 uniform vec4 uKind; // shape (0 circle, 1 cone, 2 line), size, width, progress
 uniform float uTime;
+uniform vec3 uAmbSky;
 varying vec2 vP;
+float telHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float telNoise(vec2 p) {
+  vec2 i = floor(p), f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(telHash(i), telHash(i + vec2(1.0, 0.0)), f.x), mix(telHash(i + vec2(0.0, 1.0)), telHash(i + vec2(1.0, 1.0)), f.x), f.y);
+}
+// (Gate 4, B8: a warning was a hard glowing slab: an even fill cut square at its edges, which went near white
+// from end to end at its last moment, and blazed at night. It is a mark painted on the ground: its fill is a
+// dry brush's strokes with the ground showing between them, feathered at its edges, a thin line along its
+// sides and none across a lane's ends; at the last moment its line and its front go pale and its fill does
+// not; and it is a third as strong by night, when the frame's exposure is up and the ground under it is dark.)
 void main() {
   float size = uKind.y;
   float t = uKind.w;
@@ -95,34 +107,37 @@ void main() {
   float edge = 0.0;
   float along = 0.0; // 0..1 from the source outward
   float d = length(vP);
+  vec2 q = vP * 1.5;
   if (uKind.x < 0.5) {
-    inside = step(d, size);
-    edge = 1.0 - smoothstep(0.0, 0.16, abs(d - size));
+    inside = 1.0 - smoothstep(size - 0.35, size, d);
+    edge = 1.0 - smoothstep(0.0, 0.09, abs(d - size + 0.12));
     along = d / size;
   } else if (uKind.x < 1.5) {
     float ang = abs(atan(vP.x, vP.y));
     float ha = uKind.z * 0.5;
-    inside = step(d, size) * step(ang, ha);
-    float side = abs(ang - ha) * d;
-    edge = max((1.0 - smoothstep(0.0, 0.14, abs(d - size))) * step(ang, ha), (1.0 - smoothstep(0.0, 0.12, side)) * step(d, size));
+    float side = (ha - ang) * d; // metres in from the cone's side
+    inside = (1.0 - smoothstep(size - 0.35, size, d)) * smoothstep(0.0, 0.3, side);
+    edge = max((1.0 - smoothstep(0.0, 0.09, abs(d - size + 0.12))) * step(ang, ha), (1.0 - smoothstep(0.0, 0.08, abs(side - 0.1))) * step(d, size));
     along = d / size;
   } else {
-    float hw = uKind.z * 0.5;
-    inside = step(abs(vP.x), hw) * step(0.0, vP.y) * step(vP.y, size);
-    float ex = (1.0 - smoothstep(0.0, 0.12, abs(abs(vP.x) - hw))) * step(0.0, vP.y) * step(vP.y, size);
-    float ey = (1.0 - smoothstep(0.0, 0.12, min(abs(vP.y), abs(vP.y - size)))) * step(abs(vP.x), hw);
-    edge = max(ex, ey);
+    float ax = uKind.z * 0.5 - abs(vP.x); // metres in from the lane's side
+    float ends = smoothstep(0.0, 0.6, vP.y) * (1.0 - smoothstep(size - 0.6, size, vP.y));
+    inside = smoothstep(0.0, 0.3, ax) * ends;
+    edge = (1.0 - smoothstep(0.0, 0.08, abs(ax - 0.1))) * ends;
     along = vP.y / size;
+    q = vec2(vP.x * 4.5, vP.y * 0.55); // the strokes run the lane's length
   }
-  float fill = inside * step(along, t);
-  float front = inside * (1.0 - smoothstep(0.0, 0.08, abs(along - t)));
-  float pulse = 0.75 + 0.25 * sin(uTime * 14.0);
-  float a = inside * 0.2 + fill * 0.3 + edge * 0.9 * pulse + front * 0.7;
+  float stroke = mix(0.4, 1.0, smoothstep(0.3, 0.72, telNoise(q) * 0.65 + telNoise(q * 2.7 + 7.3) * 0.35));
+  float fill = inside * (1.0 - smoothstep(t - 0.03, t, along));
+  float front = inside * (1.0 - smoothstep(0.0, 0.06, abs(along - t)));
+  float pulse = 0.8 + 0.2 * sin(uTime * 14.0);
+  float a = (inside * 0.1 + fill * 0.24) * stroke + edge * 0.5 * pulse + front * 0.55;
   float flash = smoothstep(0.86, 1.0, t);
   vec3 col = mix(vec3(1.0, 0.16, 0.06), vec3(1.0, 0.5, 0.14), fill * 0.5 + front);
-  col = mix(col, vec3(1.0, 0.95, 0.85), flash * 0.7);
-  a *= 1.0 + flash * 0.6;
+  col = mix(col, vec3(1.0, 0.9, 0.75), flash * (edge * 0.75 + 0.12));
+  a *= 1.0 + flash * (0.25 + edge * 0.5);
   a *= smoothstep(0.0, 0.08, t);
+  a *= mix(0.34, 1.0, smoothstep(0.04, 0.2, uAmbSky.g));
   if (a < 0.01) discard;
   gl_FragColor = vec4(col * a, a * 0.45);
 }
