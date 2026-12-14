@@ -1,0 +1,428 @@
+{
+  "_": "Order 9.4, the inventory's half. What became of each line, keyed as owners.json is (kind, then an exact id, then 're:<regex>' in order, then '*'), part 2's kinds included. A value starts with remade (V2 has rebuilt it), kept (V1's version stands by decision), retired (removed, with the commit) or short (V2 owed it and fell short or did not reach it); a short one ends '; picture: <a path under docs/look, or none>'. Each was decided from the code and git log at 10c6945, the commit or file named. Read by tools/inventory/inventory.ts.",
+  "enemy": {
+    "re:^(wolf|wolf_yearling|wolf_hunter|wolf_rare|grey_mother)$": "remade: a62cf00, the grey wolf and the yearling built in Blender by script (docs/look/beasts/wolf.jpg, yearling.jpg)",
+    "re:^boar": "remade: da4c6c4, the wild boar built in Blender by script (docs/look/beasts/boar.jpg)",
+    "re:^raider": "remade: 45864ff, a built body each (raider, raider-hood, raider-helm) in its V1 look's cloth",
+    "re:^(leopard|ak_bars)": "remade: aff32f4, the snow leopard built in Blender by script (docs/look/beasts/leopard.jpg)",
+    "re:^stone": "short: V1's stone warrior is drawn: the people room built people only (DECISIONS people 9: 'The stone warriors and the Storm Walker are not people: V1's stay') and 6.4a's balbal body was not built; picture: none",
+    "re:^ghost": "remade: 2bbef59, the wight's built body in the Host's own cloth, seen through (docs/look/people/sheet-4.jpg)",
+    "storm_walker": "short: V1's giant is drawn (DECISIONS people 9: 'V1's stay'); his stride for chapter 12 is a spec for Fable (DECISIONS 7.7); picture: none",
+    "re:^wight": "remade: 2bbef59 and b070376, the dead's built body, plated helmet and sunken grey face",
+    "tomb_guardian": "remade: 2bbef59, the wight's built body in the Guardian's gilded cloth",
+    "altyn_khan": "remade: 2bbef59 and b070376, Altyn Khan's own built body and tall headdress"
+  },
+  "person": {
+    "*": "remade: 45864ff, a built body and face each (src/play/people.ts BODY_OF), faces to round 5 (docs/look/people/face-round5.jpg)"
+  },
+  "rival rider": {
+    "re:^(daulet|nurbol)$": "remade: 37f009d, one of the valley's ten named riders (src/game/data/riders.ts), raced in 5.5 (fa8df38)",
+    "*": "short: only a name in V1's kokpar team (src/play/riding.ts); not one of the ten riders of 5.1; picture: none"
+  },
+  "animal": {
+    "steed": "remade: bce4022 and 95c8d97, the horse built in Blender on 58 bones (docs/look/horse/in-game.jpg)",
+    "wild_stallion": "remade: 4ea02ff and f39602f, three stallions to choose from, each in his own coat (docs/look/zone/coats1/board.jpg)",
+    "re:^herd_(mare|stallion|wild)$": "remade: 95c8d97, every horse wears the one built body (src/actors/horse-herd.ts); de696f6 runs the herd at its size",
+    "herd_foal": "short: a foal is the one horse body drawn small; no foal's build (DECISIONS move down pass 1: 'foals at a foal's build' not done); picture: docs/look/zone/move-down1/board.jpg",
+    "sheep": "remade: 41f69b1, fat-tailed sheep in fleece built in Blender (docs/look/beasts/sheep.jpg)",
+    "deer": "remade: 9e85d70 and eabb578, the maral stag and his hinds (docs/look/beasts/deer.jpg)",
+    "ibex": "short: the ibex is built (9dfc87e) but the valley's ibex still wear V1's block (src/play/skyviews.ts WORN); picture: docs/look/beasts/ibex.jpg",
+    "lost_lamb": "short: V1's sheep frame is drawn; the built sheep has no lamb (DECISIONS zone 8, the sheep); picture: docs/look/beasts/sheep.jpg",
+    "re:^(raider_horse|host_horse|rival_horse)$": "remade: 95c8d97, the one built horse body under every rider; the ten riders' own horses 37f009d",
+    "*": "short: V1's body is drawn (src/play/skyviews.ts, herons.ts, props.ts); 5.13a was not reached; picture: none"
+  },
+  "plant": {
+    "re:^(spruce|far_spruce|poplar|far_poplar|elm)$": "remade: d2bf64f, built in Blender by script at three levels, the far one included (docs/look/trees/noon.jpg)",
+    "reeds": "short: V1's reed geometry is drawn (src/world/flora.ts reedGeo); 4.8a's reeds were not built; picture: none",
+    "re:^(grass|tall_grass)$": "remade: 28a6cda and c790275, clumps that take the wind, the meadow lit as a soft mass (docs/look/zone/grass-pass1/)",
+    "far_flowers": "remade: 67c0507, the far meadow in soft swaths (docs/look/zone/far-ground1/board.jpg)",
+    "snow_lotus": "remade: 09e23a0, a globe of pale bracts on the Snow Crag's crown (docs/look/zone/snow-crag1/board.jpg)",
+    "*": "short: drifts made smaller and thicker (771adce), but each flower is still V1's one flat head on a stalk (DECISIONS ground cover pass 1); picture: docs/look/zone/ground-cover1/board.jpg"
+  },
+  "prop": {
+    "rocks": "remade: ccb5ac4, bedded stone built in Blender by script (docs/look/zone/rocks-pass1/)",
+    "re:^(corral|balbals)$": "remade: acacef8, the camp kit built in Blender: posts, rails, hurdles and balbals (docs/look/zone/props-pass1/)",
+    "hitching_rail": "remade: acacef8, posts, rail and lashing from the camp kit; the saddles on it are V1's (DECISIONS zone 10)",
+    "camp_clutter": "short: the cart is the kit's arba (acacef8), but the drying line, churn and pails are V1's painted builds (DECISIONS zone 10); picture: docs/look/zone/props-pass1/desktop-noon.jpg",
+    "re:^(ribbon_pole|campfire|bounty_board|forge|elder_standard|flag_lines)$": "short: V1's painted build is drawn; the camp pass (acacef8) rebuilt the yurts, fences, cart, balbals and trough only (DECISIONS zone 10); picture: docs/look/zone/props-pass1/desktop-noon.jpg",
+    "watcher_circle": "short: the Watchers are stand-ins built in code (b0f5954), the kerb is V1's; picture: docs/look/zone/puzzles1/board.jpg",
+    "butts": "short: V1's straw butts, made solid (00ba803); only the long lane's marks are new (7becfc0); picture: docs/look/zone/lane-marks1/board.jpg",
+    "re:^(barrow_|gold_door)": "short: src/world/barrow.ts is V1's, untouched since c24e8d3: 8.9's barrow was not reached; picture: docs/look/zone/grille1/board.jpg",
+    "pickup_models": "short: V1's pickups are drawn; only the new finds and herbs got bodies (c0d4ebe); picture: docs/look/zone/finds1/board.jpg",
+    "*": "short: V1's build is drawn (src/world/props.ts, src/play/ridingviews.ts); its order's look was not reached; picture: none"
+  },
+  "building": {
+    "re:^(elder_yurt|healer_yurt|camp_yurts|herd_yurt)$": "remade: acacef8, felt yurts built in Blender, the lattice through the felt (docs/look/zone/props-pass1/)",
+    "bridge": "short: still V1's painted build (DECISIONS zone 10, the camp pass); picture: none",
+    "re:^(barrow|barrow_door)$": "short: V1's barrow and door (src/world/barrow.ts untouched since c24e8d3; only the grille 01d392f is new): 8.9 was not reached; picture: docs/look/zone/grille1/board.jpg",
+    "*": "short: V1's build is drawn (src/world/props.ts); its order's look was not reached; picture: none"
+  },
+  "weather": {
+    "clear": "remade: baa254d, a clear day is blue sky with separate cumulus (docs/look/zone/light-pass1/)",
+    "breeze": "remade: 83ae3a4, the one wind (2.1f) moves grass, trees, cloth and mane",
+    "rain": "short: V1's rain, moved by the one wind (80e1f9c); 4.8a's ordinary weathers were not built; picture: none",
+    "storm": "short: V1's storm cell and darkness; 7.9's storm as a thing in the sky was not built (7.6 brings it on the move down, faf3548); picture: none"
+  },
+  "hour": {
+    "night": "short: V1's night palette, moon and stars; 4.8a's night was not reached (DECISIONS 4.8a, the valley's light pass 1); picture: none",
+    "*": "remade: baa254d and 257ed1b, the valley's light pass 1 and the evening's air (docs/look/zone/light-pass1/)"
+  },
+  "sky and water": {
+    "re:^(sky_dome|sun|clouds|cloud_shadow)$": "remade: baa254d, the valley's light pass 1: blue sky, separate cumulus, banks of cloud behind the ranges (docs/look/zone/light-pass1/)",
+    "re:^(moon|stars)$": "short: V1's; 4.8a's night was not reached; picture: none",
+    "haze": "remade: ea839f1 and 257ed1b, clear near the eye, blue-grey and gold far off",
+    "far_ranges": "remade: e4bbfac and 67c0507, the ranges' own paint and the far ground (docs/look/zone/ranges-pass1/)",
+    "*": "remade: c2d267f and 087778f, real water lit by the one light (docs/look/zone/water-pass1/)"
+  },
+  "effect": {
+    "fx_telegraphs": "remade: 9ef50b4, fair first: a windup of 0.7 s below level 4, a wolf lifts its head and the grass parts",
+    "re:^(fx_hit|fx_death|fx_arc|hit_\\w+)$": "short: pass 1 of what a blow looks like throws riders and brings beasts down (DECISIONS 4.9a), but the hit's flash, shake and punch are V1's; picture: docs/look/zone/blows1/board.jpg",
+    "fall_mist": "short: the fall's sheet is remade (c2d267f), its spray and mist are V1's; picture: docs/look/zone/water-pass1/desktop-noon.jpg",
+    "cloth_wind": "remade: 83ae3a4, cloth, banners and ribbons read the one wind",
+    "bloom": "remade: ebc77d7, the post stack (docs/look/zone/post-pass1/)",
+    "re:^(torches|rider_lamp|gold_glint)$": "short: the barrow's light is V1's (src/world/barrow.ts untouched): 8.9 was not reached; picture: none",
+    "*": "short: V1's effect is drawn (src/gfx/fx.ts, props.ts, skyviews.ts, worldviews.ts, ridingviews.ts), moved by the one wind where it drifts (80e1f9c); its order's look was not built; picture: none"
+  },
+  "weapon": {
+    "*": "short: its icon is drawn new (1558785), but in the hand and on the saddle it is V1's mesh for its class (src/actors/gear.ts): 5.11a was not reached; picture: none"
+  },
+  "worn": {
+    "re:^coat_": "remade: c9b7ca8, the built rider wears each coat as a cloth map of its own (public/bodies/rider/, src/play/cast.ts); icon 1558785",
+    "*": "short: its icon is drawn new (1558785), but the built rider does not wear it: 5.11a was not reached (DECISIONS tack pass 1: 'nothing of 5.11a'); picture: none"
+  },
+  "tack": {
+    "*": "remade: 87febcc, your horse wears the saddle, bridle and blanket you chose, each told apart across a meadow (5.11); icon 1558785"
+  },
+  "food and drink": {
+    "re:^(kumis|kumis_old|draught)$": "remade: 56c9626, drunk from the flask Apa Gulzhan fills from what you bring (5.12a); icon 1558785",
+    "*": "kept: V1's food stays (the book's 5.12a); its icon is drawn new (1558785)"
+  },
+  "material": {
+    "edelweiss": "short: not picked from the saddle: 56c9626 gathers herbs, berries and feathers, not edelweiss; icon 1558785; picture: none",
+    "eagle_feather": "remade: 56c9626, picked from the saddle at a canter (5.12a); icon 1558785",
+    "*": "short: its icon is drawn new (1558785), but a drop does not lie in the world as the thing it is: 5.11a was not reached; picture: none"
+  },
+  "quest item": {
+    "seal_watchers": "remade: 92200f4, chapter 8 hands it over (6.7); icon 1558785",
+    "horn_host": "remade: a865bb8, chapter 10's horn, blown in chapters 14 and 16 (0aa7024, c81553e); icon 1558785",
+    "storm_heart": "remade: 8876da3, chapter 12 (7.7); icon 1558785",
+    "golden_key": "remade: 70fe292, chapter 15 room by room (8.3); icon 1558785"
+  },
+  "trophy": {
+    "trophy_raider_bek": "remade: 98ad72d, Karabas hands his brand over at chapter 13's parley; icon 1558785",
+    "*": "remade: a43eddc, on the wall either side of your yurt's door (5.8a); icon 1558785"
+  },
+  "icon": {
+    "re:^(coin|gold|heart|star|skull|stone|pelt|fang|coat|hat|boots|charm|saddle|bridle|blanket|ribbon|horn|herb|food|feather|relic|key)$": "remade: 1558785, each item has an icon of its own drawn on this family's line (src/ui/item-icons.ts)",
+    "*": "kept: V1's glyph stands (src/ui/icons.ts, two lines added); Brass frames it on every screen (8bd5c18; DECISIONS 4.7: 'Brass skins Menus' own panels')"
+  },
+  "skill": {
+    "re:^sk_(whirlwind|riposte|impale|sweep)$": "remade: 37b396c, its stance's own move, heavy on its kind (3.4)",
+    "*": "kept: dade11c, 6.8 and 7.8 skipped by their own rule (gate 2 never filed the four stances as carrying over), so V1's skills stand"
+  },
+  "chapter": {
+    "mq_arrival": "short: V1's chapter 1 in V2's chain (04d65d0); 4.2's beats (Marat's ewe, the mare lent, the sabre handed up) were not built; picture: none",
+    "mq_wolves": "short: V1's chapter 2 in V2's chain (04d65d0); 4.3's beats were not built; picture: none",
+    "mq_bow": "remade: fa19f7e, the still moment, the reins dropped, the long lane, wolves from the saddle (4.5)",
+    "mq_horse": "remade: 4ea02ff, three stallions, the whistle and the mount on the move (4.4)",
+    "mq_courier": "remade: 296e6cb, chapter 5 and his first (6.2)",
+    "mq_eagle": "remade: 1ff0eb4, the eagle as the guide (6.3)",
+    "mq_stones": "remade: 92200f4, chapter 8 with the move up as its end (6.7)",
+    "mq_riders": "remade: a865bb8, chapter 10 with his first before the fight (7.2)",
+    "mq_storm": "remade: 8876da3, chapter 12 opens with the move down (7.7)",
+    "mq_barrow": "remade: 01d392f and 70fe292, chapter 15 a step a room (8.3)",
+    "mq_khan": "remade: c81553e, chapter 16's end (8.4)"
+  },
+  "side quest": {
+    "re:^sq_(lambs|grey_mother)$": "remade: fdb063e, kept with its story on V2's systems (5.4a, SIDE_FATES 'kept')",
+    "sq_caches": "remade: 99c9f65, The Forty: each hoard's gold goes back in its mound (8.5); V1's quest is still offered (SIDE_FATES 'later')",
+    "re:^sq_(lotus|ak_bars)$": "retired: b658ebe, no longer offered; The Leopard and the Snow takes its place (8.6)",
+    "*": "retired: fdb063e, no longer offered; what takes its place is named in SIDE_FATES (5.4a)"
+  },
+  "happening": {
+    "*": "remade: 14713fd, a call with its own ask and a result kept a day (5.4), heard from 300 m (8dcd878); its sign is not drawn (DECISIONS 5.4)"
+  },
+  "bounty": {
+    "b_karabas": "retired: 3af55c3, Karabas lives (6.5) and his bounty leaves the board (RETIRED_BOUNTIES)",
+    "*": "remade: e1e1491, dealt by the board, three jobs a day from a pool (5.7)"
+  },
+  "race and match": {
+    "re:^race_": "remade: fa8df38, ridden against three named riders who better their times, and your ghost (5.5)",
+    "kokpar": "remade: 2f3b321, ridden at speed: the snatch, the shoulder, a second match (5.6)",
+    "courier_lotus": "remade: 296e6cb, chapter 5, the Lotus Ride (6.2)"
+  },
+  "medal": {
+    "re:^race_": "kept: V1's times stand, as the book's 5.5 says ('V1's medals stay, and win tack'); each wins tack and pays by 7268cd3",
+    "*": "short: V1's times stand: 2.5 left the courier ride easier under the held gallop for its order to retime (DECISIONS 2.5), and 6.2 (296e6cb) did not; picture: none"
+  },
+  "rank": {
+    "*": "kept: V1's ranks stay (the book's 5.6); each wins tack"
+  },
+  "find": {
+    "re:^(lamb|ribbon|petroglyph)$": "remade: 0d47e6e, a meaning and two or more ways to be found (5.9)",
+    "cache": "remade: 99c9f65, each hoard's gold put back in its mound (8.5)",
+    "snow_lotus": "remade: b658ebe, on the Snow Crag's crown (8.6)",
+    "feather": "remade: 56c9626, picked from the saddle (5.12a)",
+    "eagle_mark": "remade: 1ff0eb4 and 57456b9, she stoops on what is marked, lit under her view (6.3)",
+    "vista": "remade: 4ea02ff and 0d47e6e, the framed view and its meaning"
+  },
+  "place": {
+    "re:^(start|bridge)$": "remade: cb12eae and b8d8354, the corner's ground and its look (2.2, 2.10)",
+    "re:^(camp|ribbon_pole|elder_yurt|corral|bounty_board|smith|healer_yurt|campfire)$": "remade: acacef8, the camp built from the kit (yurts, fences, cart, balbals) on the zone passes' ground",
+    "lotus_ledge": "remade: b658ebe and f5c4638, the climb to the snow line and the Snow Crag (docs/look/zone/snow-crag2/)",
+    "veil_cave": "short: the Veil's wall is remade (c76c849), the cave's puzzle is a stand-in (DECISIONS 6.1a); picture: docs/look/zone/puzzles1/board.jpg",
+    "barrow_door": "short: V1's barrow door (src/world/barrow.ts untouched); 8.1 fights at it (98ad72d); picture: docs/look/zone/grille1/board.jpg",
+    "re:^gate_": "short: a rider keeps each gate (225dc15, 8.9b's gameplay half); the gate and the country beyond are V1's; picture: none",
+    "re:^(kurgan_field|great_mound|mound_crown|stone_ring|storm_ground|eagle_rock|ridge_cairn|pass_shrine|wolf_den|eagle_hut)$": "short: the zone passes reach its ground, but its own build (src/world/props.ts) is V1's: its order's look (6.9, 7.9, 8.9, 8.9b) was not reached; picture: none",
+    "*": "remade: the zone's breadth-first passes over every place (docs/REMASTER-ZONE.md): ground, grass, trees, rocks and cliffs, water and light (ccb5ac4, d2bf64f, c76c849, c2d267f, baa254d)"
+  },
+  "road": {
+    "*": "remade: 257ed1b and the ground passes: worn, ragged edges (docs/look/zone/ground-pass1/)"
+  },
+  "barrow room": {
+    "*": "short: each room asks something (8.3: 01d392f, 70fe292), but the rooms are V1's build (src/world/barrow.ts untouched): 8.9 was not reached; picture: docs/look/zone/grille1/board.jpg"
+  },
+  "screen": {
+    "card_black": "kept: a plain cut to black between scenes; no order asks for more",
+    "panel_quests": "remade: fc2a4b5, the journal as Saule's song (5.10)",
+    "card_title": "remade: f9cdea9 and 8bd5c18, the title and the loading screen in Brass; choosing the rider (4.6b) was not built",
+    "card_dead": "remade: 7268cd3, you wake at the nearest fire (5.12)",
+    "card_end": "remade: e02a448, the last card, then the credits (8.4a)",
+    "hud_feed": "remade: e73b762 and 689b099, the chat, one fading line on a phone (5.2)",
+    "re:^(hud_stick|hud_padl|hud_pad|hud_prompt)$": "remade: 57b97de, the hands on a phone, on keys and on a pad (2.11a; docs/look/hands/board.jpg)",
+    "*": "remade: 8bd5c18, every screen in Brass (2.12, 4.7; docs/look/screen/all/board-p.jpg)"
+  },
+  "setting": {
+    "re:^quality_": "remade: 24f1892 and 3860f4c, the phone tier and five graphics levels",
+    "re:^(unstuck|new_journey)$": "remade: 8bd5c18, the pause screen in Brass (4.7)",
+    "*": "remade: 3860f4c, the settings, the pad and the save (4.7a)"
+  },
+  "button": {
+    "re:^talk_": "short: V1's keys; 4.1a's skip and replay for every talk was not built; picture: none",
+    "*": "remade: 57b97de, one place on a phone, on keys and on a pad (2.11a; docs/look/hands/board.jpg)"
+  },
+  "sound effect": {
+    "*": "kept: V1's synth recipe stands (src/audio/synth/sfx.ts, no line of V1's changed): 2.11 chose to make every sound in code on V1's synth (DECISIONS 2.11, approach A); V2 plays it from its own events (e475104, e527098, 8dcd878)"
+  },
+  "ambient loop": {
+    "*": "kept: V1's synth recipe stands (src/audio/synth/loops.ts): 2.11 chose to make every sound in code on V1's synth (DECISIONS 2.11, approach A); V2 plays it by place and hour (e527098, 0e58a95, 8dcd878)"
+  },
+  "music state": {
+    "camp": "remade: f541935, the fire tune in the camp's score every act (8.9a)",
+    "explore_day": "remade: 8dcd878, each act's theme sets its phrases (5.13b)",
+    "gallop": "remade: e475104 and 8dcd878, the dombra on the gait's footfalls and the act's cry",
+    "*": "short: V1's state plays; the acts' themes reach the camp, the day and the gallop only (DECISIONS 5.13b: 'Dusk and night keep one score for both acts'); picture: none"
+  },
+  "stinger": {
+    "*": "kept: V1's synth recipe stands (src/audio/music.ts STINGERS): 2.11 chose to make every sound in code on V1's synth (DECISIONS 2.11, approach A); StorySound plays it (e527098)"
+  },
+  "human motion": {
+    "ride": "remade: 1cede86 and 7ed75a4, placed in the saddle (seat, boots in the irons, fists on the reins) and a forward seat at speed",
+    "re:^(cloth|blink|head_track)$": "remade: d6888ea, the built body's own skirts and braid, and eyes that blink and turn to what he looks at (src/actors/figure.ts)",
+    "*": "short: V1's procedural motion (src/actors/animator.ts) drives the built bodies joint for joint; its motion order (3.4a, 4.6, 5.3a, 6.4a, 6.7, 7.2) was not built (DECISIONS: 'The motion itself stays V1's until 3.4a'); picture: none"
+  },
+  "four-legged motion": {
+    "re:^q_(walk|trot|canter|gallop)$": "remade: 7e8aa5b and ada50d1, true footfalls by the gait model (2.4, 2.8; docs/look/horse/gaits.jpg)",
+    "q_stand": "remade: 8f0178b and 8b91fef, a hind leg rested and the halted stand (docs/look/zone/stand1/board.jpg)",
+    "re:^q_(turn|rear|buck)$": "remade: 95c8d97 and 4ea02ff, the built horse leans, rears and bucks on his own bones",
+    "q_head": "remade: 8f0178b, he grazes and lifts his head (2.8a)",
+    "re:^q_(act|dead)$": "remade: a62cf00, da4c6c4 and aff32f4, the beasts' built bodies lunge, bite and die by poses of their own",
+    "q_flash": "short: V1's white flash over the body (DECISIONS 4.9a pass 1: 'the hit flash, shake and punch are untouched'); picture: docs/look/zone/blows1/board.jpg",
+    "h_jump": "short: the built horse is lifted by V1's jump with no jumping pose; 2.8a's jump was not built; picture: none",
+    "deer_bound": "remade: 9e85d70, the stag's own gaits",
+    "re:^critter_": "short: the sheep and the deer wear their built bodies (41f69b1, 9e85d70), the ibex and marmots V1's block (src/play/skyviews.ts WORN); picture: docs/look/beasts/ibex.jpg",
+    "*": "short: V1's block; 5.13a was not reached; picture: none"
+  },
+  "enemy pose": {
+    "*": "short: the beasts' built bodies pose it themselves (src/actors/beast-body.ts; a62cf00, da4c6c4, aff32f4), but the men's is V1's animator on their built bodies: 4.6a's motion was not built; picture: docs/look/beasts/wolf.jpg"
+  },
+  "bird motion": {
+    "*": "short: V1's motion; 5.13a was not reached (6.3 uses the eagle as she is, 1ff0eb4); picture: none"
+  },
+  "first-person motion": {
+    "fp_bow_draw": "remade: 900acad, arms in his coat and a bow held at full draw that trembles (docs/look/zone/bow-arms1/board.jpg)",
+    "*": "short: V1's; first-person pass 1 left the javelin's arm, the bow in the saddle and the still moment's look (DECISIONS first-person arms and bow, pass 1); picture: docs/look/zone/bow-arms1/board.jpg"
+  },
+  "V2 motion": {
+    "re:^(sit_with_ewe|lend_mare|elder_watches|hand_up_sabre)$": "short: chapter 1 is V1's in V2's chain (04d65d0); 4.2's beats were not built; picture: none",
+    "re:^(dismount|lead_horse_away)$": "short: chapter 2 is V1's in V2's chain; 4.3's beats were not built; picture: none",
+    "mount_mare": "remade: cfc2dbc and 1cede86, the rider mounts Marat's lent mare and sits her saddle",
+    "re:^(flock_drive|sheep_break)$": "remade: ee05dd6 and 41f69b1, the drive through the pressure field with a breakaway brought back (2.3)",
+    "wolf_shows": "remade: 32fdba9, the corner's wolf on its built body (docs/look/bodies/wolf-and-mare.jpg)",
+    "ears_to_threat": "remade: 8f0178b, the horse has a mind: his ears and head go to what he notices",
+    "re:^(sabre_pass|wolf_hocks)$": "remade: fa19f7e, the pass: a blow to the nearest side, wolves come for the hocks (4.5a)",
+    "re:^(whirlwind_stance|impaler_stance|herder_stance|falcon_stance)$": "short: the stance plays (37b396c), but on V1's slashes and thrusts: 3.4a's motion was not built; picture: none",
+    "one_attacker": "remade: c5efbcc, attack turns, one attacker at a time below level 4 (3.3)",
+    "crouch_stalk_herd": "short: V1's crouch walk; chapter 3's stalk through tall grass was not staged (DECISIONS 4.4); picture: none",
+    "re:^(stallions_look|swing_up_wild|rear_buck_ride|come_to_whistle|mount_on_move)$": "remade: 4ea02ff, chapter 3: three stallions look back, you leap onto one, he comes to the whistle and is mounted on the run",
+    "fp_bow_new": "remade: 900acad, first-person arms and bow pass 1 (docs/look/zone/bow-arms1/board.jpg)",
+    "re:^(reins_dropped|still_moment)$": "remade: fa19f7e, chapter 4: the reins let lie and he holds his line; a loose with no hoof down flies harder and says so",
+    "bow_saddle": "short: the bow's draw ahead and behind in the saddle is a spec for Fable (DECISIONS 4.5); picture: docs/look/zone/bow-arms1/board.jpg",
+    "javelin_throw": "short: the javelin thrown from the saddle is a spec for Fable (DECISIONS 7.2); picture: none",
+    "unhorse_fall": "remade: 1852d26 and d409645, riders thrown: over backward from the saddle (docs/look/zone/blows1/board.jpg, host-fall/board.jpg)",
+    "horse_drink": "remade: 8f0178b, he goes to the water's edge to drink; 296e6cb his first",
+    "horse_steep": "remade: 296e6cb, chapter 5, his first on the steep path (6.2)",
+    "lance_pass": "short: the lowered and couched lance are V1's poses (DECISIONS 6.4b); picture: none",
+    "re:^(climb|climb_fall)$": "short: the climb plays (ee3972a), but the marks and his hanging pose are stand-ins and he hangs half inside the crag (DECISIONS 6.1); picture: none",
+    "leopard_ledge": "remade: 1ff0eb4, the eyrie's leopards come one at a time",
+    "eagle_stoop_mark": "remade: 1ff0eb4 and 57456b9, she stoops on what is marked",
+    "re:^(blow_horn|raiders_drive|night_run|cut_out_mares|whistle_escape)$": "remade: 3af55c3, chapter 7, Riders in Red (6.5; docs/look/zone/mares1/board.jpg)",
+    "re:^(tied_mares|cut_loose)$": "short: the mares are not shown tied on the picket line (DECISIONS red camp pass 1); picture: docs/look/zone/red-camp1/board.jpg",
+    "re:^(raise_yurt|pitch_yurt)$": "remade: 36dce97 and 87febcc, your yurt struck and pitched where you choose (5.8)",
+    "axe_motion": "short: the axe swings by V1's swing (DECISIONS 6.7: 'the axe's own motion' not done); picture: none",
+    "turn_stone": "short: the Watchers turn (e56dad6) as stand-ins built in code (DECISIONS 6.1a); picture: docs/look/zone/puzzles1/board.jpg",
+    "re:^(strike_yurt|camp_column)$": "short: the move up plays (ec2fd31), but its camels and bodies are placeholders (DECISIONS 6.6); picture: docs/look/zone/move-up1/board.jpg",
+    "camel_load": "short: no camel: a pack horse carries the load until 5.13a, which was not reached; picture: docs/look/zone/move-down1/board.jpg",
+    "re:^(feast_sit|elders_argue|horses_bolt)$": "short: the guests are not drawn at the fire, the council is a talk, the riders do not bolt (DECISIONS 7.1); picture: docs/look/zone/feast1/board.jpg",
+    "bout": "remade: 732efbd, Qaisar stands in the ring for the bout (7.1)",
+    "kokpar_snatch": "short: the snatch and the carry play (2f3b321), but nothing draws the shoulder or the reach down (DECISIONS 5.6); picture: docs/look/zone/naiman1/board.jpg",
+    "re:^(host_beside|horse_stands)$": "remade: a865bb8, chapter 10: the Host rides past and his first before the fight (7.2)",
+    "re:^(saule_rides|read_verse)$": "remade: f4f1868, chapter 11 (7.3)",
+    "saule_sings": "short: Saule sits by V1's loop; 5.3a's motion was not built; picture: none",
+    "load_in_storm": "remade: faf3548 and c40465f, the camp loaded in the storm and brought down (docs/look/zone/move-down1/board.jpg)",
+    "no_shy_thunder": "remade: 8876da3, chapter 12, his first (7.7)",
+    "giant_pass_under": "short: the Walker's stride with room for a horse under him is a spec for Fable (DECISIONS 7.7); picture: none",
+    "re:^(parley|carry_gold)$": "remade: 98ad72d and 0fa0b5d, chapter 13: the parley, the brand, the gold in saddle-bags",
+    "re:^(back_to_back|lay_gold)$": "short: Karabas has no walk or blow on foot and Sarybai is not drawn laying the gold (DECISIONS 8.1); picture: none",
+    "re:^(flank_riders|herd_turned|horse_chooses)$": "remade: 0aa7024 and c91b23d, chapter 14's drive (8.2)",
+    "chasm_jump": "remade: 70fe292, chapter 15 a step a room (8.3)",
+    "khan_weapons": "short: the Khan's built body moves by V1's animator: 8.0's motion was not built; picture: none",
+    "re:^(through_earth|khan_wheels)$": "remade: c81553e, chapter 16's end (8.4)",
+    "camp_unloads": "remade: e3b5c4c, the road camp's loads come off and the camp is pitched",
+    "swim": "remade: 14e92d7, wading and swimming for rider and horse (2.2a)",
+    "fall_slide": "remade: 14e92d7, a fall of over 3 m rolls (2.2a)",
+    "horse_graze_shy": "remade: 8f0178b, he grazes, shies and is patted (2.8a)",
+    "gestures": "remade: 37f009d, thanks, a point and the raised whip, each answered (5.1)",
+    "re:^(people_days|camp_dogs_run)$": "short: 5.3a and 5.13a were not reached; the people's days use V1's four loops (DECISIONS 5.3); picture: none",
+    "re:^(breaker_uran|bow_jav_stances)$": "kept: dade11c, 6.8 and 7.8 skipped by their own rule, so V1's skills stand in their place",
+    "rider_raider_pass": "remade: d0efdb0, men in red who ride and meet your line (6.4b)"
+  },
+  "V2 chapter": {
+    "ch7": "remade: 3af55c3 (6.5)",
+    "ch9": "remade: 3178d30 and 732efbd (7.1)",
+    "ch11": "remade: f4f1868 (7.3)",
+    "ch13": "remade: 98ad72d (8.1)",
+    "ch14": "remade: 0aa7024 (8.2)",
+    "forty": "remade: 99c9f65 (8.5)",
+    "leopard_snow": "remade: b658ebe (8.6)",
+    "summer_goes_on": "remade: bdb8389 and 6f50c0a (8.7)",
+    "walker_call": "remade: 6f50c0a, the Storm Walker as a sixth call (8.7)",
+    "barrow_20": "remade: bdb8389, the barrow's dead at level 20 (8.7)",
+    "move_up": "remade: ec2fd31 (6.6)",
+    "move_down": "remade: faf3548 (7.5, 7.6)",
+    "the_job": "remade: ee05dd6 and cfc2dbc, the drive through Marat's fold (2.3)",
+    "levels_20": "remade: 4a23db9 (8.8)"
+  },
+  "V2 place": {
+    "re:^(ford_cut|wolf_grass)$": "remade: cb12eae, the ford, its ramps and the wolf's tall grass (2.2)",
+    "fold": "remade: 2875d59, Marat's fold at the bend (2.2)",
+    "far_bank": "remade: 1cede86, the far-bank rider on the corner's ground (2.9)",
+    "high_camp": "remade: ea2a607 and 6f50c0a, the high camp as a site the camp moves to (6.4)",
+    "road_camp": "remade: faf3548, the road camp after the move down (7.5)",
+    "re:^(red_camp|picket_line|karabas_tent)$": "remade: fad7f50, the red camp, its tents and its picket line; its mound is not dug open (docs/look/zone/red-camp1/board.jpg)",
+    "bout_ring": "remade: 9fdf697 and ee1bc72, the ring roped on its stakes on the Table (docs/look/zone/feast1/board.jpg)",
+    "gate_country": "short: the road beyond each gate is V1's; only the gate's rider is built (225dc15); picture: none"
+  },
+  "V2 person": {
+    "rider_choice": "short: 4.6b was not built: the rider is one man; picture: none",
+    "ten_riders": "remade: 37f009d, ten named riders on their own horses (5.1)",
+    "far_bank_rider": "remade: d6888ea and 1cede86, built in code and set on the far bank (2.9)",
+    "re:^(three_elders|forty_guests)$": "short: the guests are not drawn at the fire and the council is a talk (DECISIONS 7.1); picture: docs/look/zone/feast1/board.jpg",
+    "champion": "short: Qaisar stands in the ring (732efbd) without a body of his own (DECISIONS feast pass 1); picture: docs/look/zone/feast1/board.jpg",
+    "outriders": "remade: 86c0bc7 and f4f1868, the Host's outriders ride for Saule (7.3)",
+    "karabas_riders": "short: Karabas's riders in the match are V1's kokpar team (DECISIONS 7.1); picture: none",
+    "households": "remade: ec2fd31, three households loaded and pitched by their places (src/game/move.ts)"
+  },
+  "V2 animal": {
+    "lent_mare": "remade: c9c94bf, Marat's mare will not gallop (2.3, 2.5)",
+    "re:^(twelve_sheep|corner_wolf)$": "remade: ee05dd6 and 32fdba9, the corner's flock and wolf on built bodies (2.3, 2.9)",
+    "re:^(mare_and_foal|attacking_wolf)$": "remade: 40923e8, a mare and foal through the corral's gate and one wolf stopped with one pass (3.2)",
+    "re:^(camel|camp_dogs)$": "short: 5.13a was not reached: horses stand in for camels and there are no dogs; picture: none",
+    "twelve_mares": "remade: 3af55c3 and bef597d, the twelve named mares of chapter 7 (docs/look/zone/mares1/board.jpg)",
+    "karabas_horse": "remade: d0efdb0 and 0fa0b5d, Karabas on a black horse of the one body, whistled up",
+    "riders_horses": "remade: 37f009d, each rider on his own horse (5.1)",
+    "run_at_size": "remade: de696f6, 160 horses all drawn (7.4)"
+  },
+  "V2 verb": {
+    "gait_model": "remade: 2b3af52, every horse strides by one gait model and a planted hoof holds (2.4)",
+    "line_and_gait": "remade: e5a328c, the held gallop, the burst and the ease (2.5)",
+    "riding_camera": "remade: 74241aa, the riding camera (2.6)",
+    "re:^(pressure_field|noticing|drive_step)$": "remade: ee05dd6, the corner's job on the pressure field (2.3)",
+    "move_step": "remade: ec2fd31 (6.6)",
+    "climb_step": "remade: ee3972a (6.1)",
+    "deep_water": "remade: 14e92d7 (2.2a)",
+    "one_wind": "remade: 83ae3a4 (2.1f)",
+    "mounted_body": "remade: 8d0bd2b, 882f35a and 0bf0ade, the snags fixed in the controller (2.1e)",
+    "talk_camera": "remade: 3e62a55, the talk camera (2.1d)",
+    "fighting_body": "remade: c5efbcc, attack turns (3.3)",
+    "re:^(four_stances|ten_kinds)$": "remade: 37b396c, four stances, each heavy on its kind (3.4)",
+    "re:^(whistle_mount|rim_view)$": "remade: 4ea02ff, the whistle, the mount on the run and the framed view (4.4)",
+    "re:^(still_bonus|pass_system)$": "remade: fa19f7e, the still moment and the pass (4.5, 4.5a)",
+    "re:^(staging_kit|talk_on_move)$": "short: 4.1a was not built; talks keep V1's screen and keys; picture: none",
+    "fair_first": "remade: 9ef50b4 (4.9)",
+    "re:^(gestures|flank_call)$": "remade: 37f009d, gestures answered and a rider at the flank at a call (5.1)",
+    "people_days": "remade: 46b12e2, thirteen days off the one clock (5.3)",
+    "five_calls": "remade: 14713fd (5.4)",
+    "race_ghost": "remade: fa8df38, your ghost and rivals who better their times (5.5); the ghost is drawn as a rider",
+    "kokpar_deep": "remade: 2f3b321 and 6009cb2 (5.6)",
+    "board_pool": "remade: e1e1491 (5.7)",
+    "re:^(your_yurt|three_names|tack_numbers)$": "remade: 36dce97 and 87febcc, your name and your yurt, and tack (5.8, 5.11)",
+    "enter_yurts": "short: only your own yurt has an inside (73817e3); the other three cannot be entered; picture: docs/look/zone/yurt-inside/board.jpg",
+    "new_finds": "remade: 0d47e6e and c0d4ebe (5.9)",
+    "song": "remade: fc2a4b5 (5.10)",
+    "firsts": "remade: 35b1138 and the chapters' firsts (296e6cb, a865bb8, 8876da3, 0aa7024) (5.10a)",
+    "drops_as_things": "short: 5.11a was not reached; picture: none",
+    "re:^(wake_at_fire|work_pays)$": "remade: 7268cd3 and c464d0e (5.12)",
+    "mending": "remade: 56c9626 (5.12a)",
+    "puzzles": "remade: e56dad6, the four puzzles, drawn as stand-ins (6.1a; docs/look/zone/puzzles1/board.jpg)",
+    "eagle_guide": "remade: 1ff0eb4 (6.3)",
+    "camp_sites": "remade: ea2a607 (6.4)",
+    "riders_vs_riders": "remade: d0efdb0 (6.4b)",
+    "karabas_lives": "remade: 3af55c3 (6.5)",
+    "re:^(axe_stances|bow_jav_stances)$": "kept: dade11c, 6.8 and 7.8 skipped by their own rule, so V1's skills stand in their place",
+    "storm_of_move": "remade: faf3548 (7.6)",
+    "khan_to_ford": "remade: c81553e (8.4)",
+    "gate_rider": "remade: 225dc15 (8.9b)",
+    "the_run": "remade: de696f6 (7.4)",
+    "rare_one_thing": "short: no order gave each rare its one thing (4.6a, 6.4a, 7.0, 8.0 were not built); V1's specials stand; picture: none"
+  },
+  "V2 screen": {
+    "phone_tier": "remade: 24f1892 (2.1g)",
+    "re:^(quiet_hud|stance_badge|race_kokpar_screens|desktop_set|pause_screen|verb_page|map_pins)$": "remade: 8bd5c18, every screen in Brass (2.12, 4.7; docs/look/screen/all/board-p.jpg)",
+    "loading_screen": "remade: f9cdea9 (2.12)",
+    "hands_table": "remade: 57b97de (2.11a; docs/look/hands/board.jpg)",
+    "item_icons": "remade: 1558785 (4.7)",
+    "chat": "remade: e73b762 (5.2)",
+    "level_colours": "remade: 7268cd3 (5.12)",
+    "eagle_view": "remade: 1ff0eb4, the view is hers for 4.5 s from her height (6.3)",
+    "photo_mode": "remade: c554825 (4.7b)",
+    "end_credits": "remade: e02a448 (8.4a)",
+    "title_choice": "short: 4.6b was not built; picture: none"
+  },
+  "V2 setting": {
+    "aim_toggle": "remade: 8bd5c18, A8 passes on the screens' replay (DECISIONS 4.7)",
+    "prompts_off": "short: no switch turns the lesson prompts off (src/ui/settings.ts); picture: none",
+    "*": "remade: 3860f4c (4.7a)"
+  },
+  "V2 sound": {
+    "re:^(dombra_gait|seen_twins)$": "remade: e475104 and 3a2738c (2.11; docs/look/sound/corner.mp4)",
+    "re:^(score_act1|call_signs|greetings|score_valley)$": "remade: 8dcd878 (5.13b, 4.9b)",
+    "camp_by_hour": "remade: e527098 (4.9b)",
+    "air_by_hour": "remade: 0e58a95 (5.13b)",
+    "re:^(camp_moving|score_act2)$": "remade: 6844a6a (6.9a)",
+    "re:^(feast|saule_verse|sixty_horses|score_act3)$": "remade: ef4ffec and 2783ee8 (7.9a)",
+    "re:^(the_horn|last_chase|sunrise)$": "remade: f541935 and 0582013 (8.9a)",
+    "voices": "short: no generated voice: the speech measures are not on this machine, so the words stay text (DECISIONS 5.13b, 4.9b); picture: none"
+  },
+  "V2 look": {
+    "horse_body": "remade: bce4022 and 95c8d97 (2.7; docs/look/horse/in-game.jpg)",
+    "grass_pressed": "remade: 36a5638 and 28a6cda, hooves press the grass where they come down",
+    "bushes": "remade: c790275, the meadow's bushes (docs/look/zone/grass-pass1/)",
+    "golden_sets": "remade: 9658584 and the zone board, twelve anchors at noon and evening on phone and desktop (docs/look/zone/)",
+    "wall_trophies": "remade: a43eddc and 73817e3, what you have won on the wall (docs/look/zone/home2/)",
+    "turf": "short: V1's dust; turf is thrown only at a waking stone (5541485); picture: docs/look/zone/stones-check/",
+    "storm_sky": "short: 7.9's storm as a thing in the sky was not built; picture: none",
+    "set_pieces": "short: no 1.9 clip filed for each set piece; passes stand for the moves and the Host's fall; picture: docs/look/zone/host-fall/board.jpg",
+    "*": "short: its order's look was not reached (4.8a's weathers, night and shared layers, 4.9a's breath, 6.9's column dust, 8.9's torchlight and sunrise); picture: none"
+  }
+}

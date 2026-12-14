@@ -17,13 +17,16 @@
 // here by hand with the file and line it comes from.
 
 import assert from 'node:assert/strict';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(HERE, '..', '..');
-const SRC = join(ROOT, 'src');
+// V1's code, not the working tree's: src/ is V2's now. The control checkout
+// (.control/src, at v1-control c24e8d3, order 0.1a) holds V1 as it shipped.
+const SRC = join(ROOT, '.control', 'src', 'src');
+assert.ok(existsSync(join(SRC, 'game/data/index.ts')), `no V1 tree at ${SRC}: check out v1-control (c24e8d3) at .control/src`);
 const src = (p: string): string => readFileSync(join(SRC, p), 'utf8');
 
 const { DATA } = await import(join(SRC, 'game/data/index.ts'));
@@ -73,6 +76,8 @@ interface Line {
   id: string;
   text: string;
   owner?: string;
+  /** what became of it (order 9.4): remade, kept, retired or short, with its evidence (states.json) */
+  state?: string;
 }
 interface Kind {
   name: string;
@@ -527,6 +532,49 @@ for (const k of kinds) {
 }
 assert.deepEqual(bad, [], `lines without a good owner:\n${bad.join('\n')}`);
 
+// ============================================================ states (9.4)
+
+// What became of each line, from tools/inventory/states.json: keyed as
+// owners.json is, for every kind of both parts. A line with no state, a state
+// of another word, a short line with no picture, a picture that is not there,
+// or an entry that matches nothing fails the run.
+type State = 'remade' | 'kept' | 'retired' | 'short';
+const STATES: State[] = ['remade', 'kept', 'retired', 'short'];
+const states = JSON.parse(readFileSync(join(HERE, 'states.json'), 'utf8')) as Record<string, Record<string, string>>;
+const usedS = new Set<string>();
+const badS: string[] = [];
+for (const k of kinds) {
+  const map = states[k.name];
+  assert.ok(map, `states.json has no section "${k.name}"`);
+  for (const l of k.lines) {
+    let s: string | undefined;
+    if (map[l.id] !== undefined) { s = map[l.id]; usedS.add(`${k.name}/${l.id}`); }
+    else {
+      for (const [key, v] of Object.entries(map)) {
+        if (key.startsWith('re:') && new RegExp(key.slice(3)).test(l.id)) { s = v; usedS.add(`${k.name}/${key}`); break; }
+      }
+      if (s === undefined && map['*'] !== undefined) { s = map['*']; usedS.add(`${k.name}/*`); }
+    }
+    if (!s) { badS.push(`${k.name}/${l.id}: no state`); continue; }
+    const word = s.slice(0, s.indexOf(':')) as State;
+    if (!STATES.includes(word) || !/^\w+: \S/.test(s)) { badS.push(`${k.name}/${l.id}: "${s.slice(0, 40)}" is not remade, kept, retired or short`); continue; }
+    if (word === 'short') {
+      const pic = /; picture: (\S+)$/.exec(s);
+      if (!pic) badS.push(`${k.name}/${l.id}: a short line needs "; picture: <path or none>" at its end`);
+      else if (pic[1] !== 'none' && !existsSync(join(ROOT, pic[1]))) badS.push(`${k.name}/${l.id}: no picture at ${pic[1]}`);
+    }
+    if (word === 'retired' && !/^retired: [0-9a-f]{7,}\b/.test(s)) badS.push(`${k.name}/${l.id}: a retired line names its commit first`);
+    l.state = s;
+  }
+}
+for (const [kn, map] of Object.entries(states)) {
+  if (kn.startsWith('_')) continue;
+  assert.ok(kinds.some((k) => k.name === kn), `states.json section "${kn}" is not a kind`);
+  for (const key of Object.keys(map)) if (!key.startsWith('_') && !usedS.has(`${kn}/${key}`)) badS.push(`states.json ${kn}/${key} matches no line`);
+}
+assert.deepEqual(badS, [], `lines without a good state:\n${badS.join('\n')}`);
+const stateOf = (l: Line): State => l.state!.slice(0, l.state!.indexOf(':')) as State;
+
 // ============================================================ counts
 
 // The five the book names (V2-BUILD.md 0.4a). Each is counted again here
@@ -563,15 +611,23 @@ const tally = (ls: Line[]): Record<'owed' | 'kept' | 'retired', number> => {
 };
 const all = kinds.flatMap((k) => k.lines);
 const tAll = tally(all);
+const tallyS = (ls: Line[]): Record<State, number> => {
+  const t = { remade: 0, kept: 0, retired: 0, short: 0 };
+  for (const l of ls) t[stateOf(l)]++;
+  return t;
+};
+const sAll = tallyS(all);
 const p1 = kinds.filter((k) => k.part === 1);
 const p2 = kinds.filter((k) => k.part === 2);
 
 const out: string[] = [];
 out.push('# The inventory');
 out.push('');
-out.push('Order 0.4a. Written by `tools/inventory/inventory.ts`; do not edit it');
-out.push('by hand. Owners live in `tools/inventory/owners.json` (part 1) and');
-out.push('`tools/inventory/v2-adds.json` (part 2). Run it again with');
+out.push('Orders 0.4a and 9.4. Written by `tools/inventory/inventory.ts`; do not');
+out.push('edit it by hand. Owners live in `tools/inventory/owners.json` (part 1)');
+out.push('and `tools/inventory/v2-adds.json` (part 2), what became of each line');
+out.push('in `tools/inventory/states.json`. Part 1 is read from V1 as it shipped');
+out.push('(v1-control, c24e8d3, checked out at `.control/src`). Run it again with');
 out.push('`node tools/inventory/inventory.ts`.');
 out.push('');
 out.push('Each line is one thing: its id, what it is, and after the arrow the');
@@ -583,8 +639,15 @@ out.push('the book adds that V1 never had: every motion a beat of section 10');
 out.push('asks for, and every thing the orders build. The harness of stages 0');
 out.push('and 1 is not a thing in the game and is not listed.');
 out.push('');
-out.push(`Lines: ${all.length}. Owed to an order: ${tAll.owed}. Kept: ${tAll.kept}.`);
-out.push(`Retired: ${tAll.retired}.`);
+out.push('After "now" is what became of it (order 9.4), decided from the code and');
+out.push('the git log at 10c6945: **remade** (V2 has rebuilt it, with the commit),');
+out.push("**kept** (V1's version stands by decision, with the decision),");
+out.push('**retired** (removed, with the commit) or **short** (V2 owed it and fell');
+out.push('short of it or did not reach it, with the reason and a picture under');
+out.push('`docs/look/` where one exists).');
+out.push('');
+out.push(`Lines: ${all.length}. Remade: ${sAll.remade}. Kept: ${sAll.kept}. Retired: ${sAll.retired}.`);
+out.push(`Short: ${sAll.short}.`);
 out.push('');
 out.push("## The book's five counts");
 out.push('');
@@ -603,11 +666,11 @@ out.push('stall). All of them are listed.');
 out.push('');
 out.push('## Counts by kind');
 out.push('');
-out.push('| Part | Kind                | Lines | Owed | Kept | Retired |');
-out.push('|------|---------------------|-------|------|------|---------|');
+out.push('| Part | Kind                | Lines | Remade | Kept | Retired | Short |');
+out.push('|------|---------------------|-------|--------|------|---------|-------|');
 for (const k of kinds) {
-  const t = tally(k.lines);
-  out.push(`| ${String(k.part).padEnd(4)} | ${k.name.padEnd(19)} | ${String(k.lines.length).padStart(5)} | ${String(t.owed).padStart(4)} | ${String(t.kept).padStart(4)} | ${String(t.retired).padStart(7)} |`);
+  const t = tallyS(k.lines);
+  out.push(`| ${String(k.part).padEnd(4)} | ${k.name.padEnd(19)} | ${String(k.lines.length).padStart(5)} | ${String(t.remade).padStart(6)} | ${String(t.kept).padStart(4)} | ${String(t.retired).padStart(7)} | ${String(t.short).padStart(5)} |`);
 }
 out.push('');
 const section = (title: string, list: Kind[]): void => {
@@ -618,7 +681,10 @@ const section = (title: string, list: Kind[]): void => {
     out.push('');
     out.push(`From ${k.source}.`);
     out.push('');
-    for (const l of k.lines) out.push(`- \`${l.id}\` ${l.text} -> ${l.owner}`);
+    for (const l of k.lines) {
+      const w = stateOf(l);
+      out.push(`- \`${l.id}\` ${l.text} -> ${l.owner}. Now **${w}**:${l.state!.slice(w.length + 1)}`);
+    }
     out.push('');
   }
 };
@@ -631,10 +697,11 @@ writeFileSync(join(ROOT, 'docs/INVENTORY.md'), out.join('\n'));
 const pad = (s: string, n: number): string => s.padEnd(n);
 console.log(`inventory: ${all.length} lines, ${p1.length + p2.length} kinds -> docs/INVENTORY.md`);
 for (const k of kinds) {
-  const t = tally(k.lines);
-  console.log(`  ${k.part} ${pad(k.name, 20)} ${String(k.lines.length).padStart(4)}  owed ${t.owed}, kept ${t.kept}, retired ${t.retired}`);
+  const t = tallyS(k.lines);
+  console.log(`  ${k.part} ${pad(k.name, 20)} ${String(k.lines.length).padStart(4)}  remade ${t.remade}, kept ${t.kept}, retired ${t.retired}, short ${t.short}`);
 }
 console.log(`owed ${tAll.owed}, kept ${tAll.kept}, retired ${tAll.retired}; none without an owner`);
+console.log(`now: remade ${sAll.remade}, kept ${sAll.kept}, retired ${sAll.retired}, short ${sAll.short}; none without a state`);
 for (const [n, label, bk, code] of book5) {
   const note = bk === code ? 'as the book says' : `the book says ${bk}`;
   console.log(`count ${pad(label, 12)} ${String(code).padStart(4)} in V1's code, ${String(linesOf(n)).padStart(4)} lines (${note})`);
