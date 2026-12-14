@@ -47,6 +47,7 @@ import { parseHorseGlb, type HorseGlb, type HorseMarks } from './horse-glb.ts';
 import type { HumanAnimator } from './animator.ts';
 import type { Human, HumanLook } from './humanoid.ts';
 import { unpacked } from '../core/packed.ts';
+import { windSpeedAt } from '../core/wind.ts';
 import { fetchMap, letGoOnceUploaded } from '../gfx/held-maps.ts';
 import type { TackLook } from './tack-looks.ts';
 
@@ -545,14 +546,17 @@ export class HorseBody {
     const speed = Math.abs(o.speed ?? g.number * 3.5);
     const wind = U.uWind.value as THREE.Vector4;
     const cy = Math.cos(o.yaw), sy = Math.sin(o.yaw);
-    // the wind in his own frame (x his left, z his nose)
-    const wx = (wind.x * cy - wind.y * sy) * wind.w, wz = (wind.x * sy + wind.y * cy) * wind.w;
+    // the wind in his own frame (x his left, z his nose), by its speed where he stands (Gate 4, B11: it went by the
+    // gust gain, the same calm or gale, so a gust front that laid the grass and the rain over passed his mane by): the
+    // shaders' windLevel (speed / 5, at most 1.8) times 1.6, so a calm day's 2.5 m/s stirs it as before
+    const lv = Math.min(windSpeedAt(o.x, o.z, U.uWindT.value as number, wind) / 5, 1.8) * 1.6;
+    const wx = (wind.x * cy - wind.y * sy) * lv, wz = (wind.x * sy + wind.y * cy) * lv;
     // The lag is of the bounce about where the trunk rides: a canter and a gallop carry it low the whole stride (a
     // quarter of a metre, by their sources), and hair lifted by that stands over his neck as a comb.
     this.rideWas += (g.trunk.bounce - this.rideWas) * Math.min(1, o.dt * 3);
     _hair.set(wx * 0.03 - (o.lean ?? 0) * 0.04, -(g.trunk.bounce - this.rideWas) * 1.2 + Math.min(0.035, speed * 0.003), wz * 0.03 - Math.min(0.13, speed * 0.011));
     this.hairWas.lerp(_hair, Math.min(1, o.dt * 5));
-    (U.uHair.value as THREE.Vector4).set(this.hairWas.x, this.hairWas.y, this.hairWas.z, 0.012 + 0.012 * wind.w + Math.min(0.03, speed * 0.003));
+    (U.uHair.value as THREE.Vector4).set(this.hairWas.x, this.hairWas.y, this.hairWas.z, 0.012 + 0.012 * lv + Math.min(0.03, speed * 0.003));
 
     const r = this.rider;
     if (r) {

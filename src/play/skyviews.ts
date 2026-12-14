@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import type { Engine } from '../core/engine.ts';
 import { clamp, damp } from '../core/math.ts';
 import { G, globalUniforms } from '../gfx/globals.ts';
+import { WIND_GLSL } from '../core/wind.ts';
 import { MeshBuilder, col, paintMaterial } from '../gfx/materials.ts';
 import { QuadMesh, WOLF, newAnim, type CoatLook, type QuadSpec } from '../actors/quadruped.ts';
 import { DEER_COATS, SHEEP_COATS, deerCoat, loadBeastFiles, makeBeast, sheepCoat, type BeastBody, type BeastFiles } from '../actors/beast-body.ts';
@@ -481,38 +482,54 @@ export class SkyViews {
     this.flock.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     this.group.add(this.flock);
 
-    // ---- rain: streaks in a box that travels with the camera
+    // ---- rain: streaks in a box that travels with the camera. (Gate 4, B11: it was white strokes of one length laid
+    // over the frame at one angle, near and far, like scratches on the glass.) Each drop now leans by the one wind
+    // where it falls, so a gust front crossing the grass lays the rain over with it; each has its own speed and so
+    // its own streak, a few are bright and most are faint; those within a stride of the lens are gone (they would be
+    // a blur); every third drop falls in a box twice as wide and half again as tall, so the rain goes on into the
+    // distance, finer and fainter; and it takes the colour of the storm's air, not a fixed white. (No draw added.)
     const base = new Float32Array(RAIN * 2 * 3);
-    const end = new Float32Array(RAIN * 2);
+    const end = new Float32Array(RAIN * 2 * 2);
     for (let i = 0; i < RAIN; i++) {
       const x = Math.random() * BOX.x;
       const y = Math.random() * BOX.y;
       const z = Math.random() * BOX.z;
       base.set([x, y, z, x, y, z], i * 6);
-      end[i * 2 + 1] = 1;
+      const far = i % 3 === 2 ? 1 : 0;
+      end.set([0, far, 1, far], i * 4);
     }
     const rgeo = new THREE.BufferGeometry();
     rgeo.setAttribute('position', new THREE.BufferAttribute(base, 3));
-    rgeo.setAttribute('aEnd', new THREE.BufferAttribute(end, 1));
+    rgeo.setAttribute('aEnd', new THREE.BufferAttribute(end, 2));
+    const RG = globalUniforms();
     this.rainMat = new THREE.ShaderMaterial({
-      uniforms: { uTime: globalUniforms().uTime, uCamPos: globalUniforms().uCamPos, uBox: { value: BOX }, uFall: { value: new THREE.Vector3(0, -19, 0) }, uFallOff: { value: new THREE.Vector3() }, uRain: { value: 0 } },
+      uniforms: { uTime: RG.uTime, uCamPos: RG.uCamPos, uWind: RG.uWind, uWindT: RG.uWindT, uFogColor: RG.uFogColor, uBox: { value: BOX }, uFall: { value: new THREE.Vector3(0, -19, 0) }, uFallOff: { value: new THREE.Vector3() }, uRain: { value: 0 } },
       vertexShader: /* glsl */ `
-        attribute float aEnd;
+        attribute vec2 aEnd;
         uniform float uTime; uniform vec3 uCamPos; uniform vec3 uBox; uniform vec3 uFall; uniform vec3 uFallOff;
+        ${WIND_GLSL}
         varying float vA;
         void main() {
-          // the drops fall at 19 m/s and drift with the one wind where you stand (uFall); uFallOff is how far they have come
-          vec3 fall = uFall;
-          vec3 p = position + uFallOff;
-          p = mod(p - uCamPos + uBox * 0.5, uBox) - uBox * 0.5 + uCamPos;
-          p += normalize(fall) * aEnd * (0.7 + fract(position.x * 3.7) * 0.9);
-          vA = 1.0 - aEnd * 0.7;
+          // the drops fall at about 19 m/s and drift with the one wind where you stand (uFall); uFallOff is how far
+          // they have come; the far third wrap in a box 2 x 1.5 x 2 the size
+          vec3 box = uBox * mix(vec3(1.0), vec3(2.0, 1.5, 2.0), aEnd.y);
+          vec3 p = position * (box / uBox) + uFallOff;
+          p = mod(p - uCamPos + box * 0.5, box) - box * 0.5 + uCamPos;
+          float r1 = fract(position.x * 3.7 + position.z * 1.3), r2 = fract(position.y * 5.3 + position.x * 0.7);
+          float sp = 0.82 + 0.36 * r1;
+          vec2 w = windAt(p.xz) * 1.14 + (vec2(r2, fract(r1 * 7.0)) - 0.5) * 1.6;
+          vec3 fall = vec3(w.x, -19.0 * sp, w.y);
+          // the streak is how far it falls in a sixtieth and a half of a second, the far ones drawn a little longer
+          p += normalize(fall) * aEnd.x * length(fall) * (0.04 + 0.025 * r2) * (1.0 + 0.4 * aEnd.y);
+          float d = distance(p, uCamPos);
+          float bright = 0.45 + 0.55 * pow(r2, 2.0);
+          vA = (1.0 - aEnd.x * 0.7) * bright * smoothstep(0.7, 2.2, d) * mix(1.0, 0.7, aEnd.y) * (1.0 - smoothstep(18.0, 34.0, d) * 0.4);
           gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);
         }`,
       fragmentShader: /* glsl */ `
         precision highp float;
-        uniform float uRain; varying float vA;
-        void main() { gl_FragColor = vec4(vec3(0.78, 0.86, 1.0) * 1.3, uRain * 0.42 * vA); }`,
+        uniform float uRain; uniform vec3 uFogColor; varying float vA;
+        void main() { gl_FragColor = vec4(mix(uFogColor, vec3(0.8, 0.86, 0.96), 0.55) * 1.3, min(1.0, uRain * 0.85 * vA)); }`,
       transparent: true,
       depthWrite: false,
     });
