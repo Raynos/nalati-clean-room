@@ -6143,3 +6143,25 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
   day shows only faintly; the hood's cape is a stiff cone; the
   cloak is rigid on a galloping horse. Game cc142db. Board:
   docs/look/zone/dead-kinds1.
+- 2026-12-13 · the wolf's windup on its body (Gate 4, B6, change
+  1) · Cause: a windup was a third of an alert stand with a
+  quarter crouch, and the haunches sank only as the spring came
+  (rear followed poseT), so for most of it a wolf stood with its
+  head up like one watching. Now (src/play/actorviews.ts
+  `bodied`): crouch 1, rear -1, snarl 1, alert 0, reached at a
+  damping of 24 (a tenth of a second) and held to the spring;
+  src/actors/beast-body.ts: the gather sinks 0.11 (was 0.07),
+  pitches 0.1 (was 0.15) and takes the trunk 0.1 back over the
+  hind feet. Head low under the shoulders, ears flat (snarl).
+  Holds by attack: lunge 0.5 s, mother's combo 0.4, bite 0.35,
+  snap at the horse 0.3, the combo's next bites 0.28. Fight
+  timing unchanged (src/game/ai/beasts.ts untouched); the last
+  two are under the asked 0.4 s and lengthening them is the
+  lead's call. Leopard and other bodied beasts share the case.
+  Board from the riding lens over a mounted rider, wolf 4 and
+  8 m off in the Wolf Meadows' tall grass, 13:00 and 23:00. The
+  camera tool's stage.pose holds a spawned beast in a pose.
+  Still wrong: at play size (a wolf 30 px tall at 1280) the
+  crouch is a smaller, lower blob; head-on the change is the
+  head going under the shoulders. Game e892ae0. Board:
+  docs/look/zone/wolf-windup1.
