@@ -13,8 +13,15 @@
 //
 // The four share one measurement, made by whichever runs first and kept for
 // the others (one gate, one build, one measurement). Budgets are judged on
-// the slowed line; the open line is reported beside them (memory is judged on
-// the larger of the two).
+// the slowed line; the open line is reported beside them. The slowed line is
+// loaded three times (LOADS), and the title, riding and memory are judged on
+// the median of the three, each reading printed: on clean builds of one
+// commit riding memory read 1108 to 1225 MB and the title 4.8 to 6.2 s, by
+// when V8 ran its full collection, so one reading passed or failed on noise.
+// No collection is forced: the peak is what kills a phone's tab. The bytes,
+// the stalls, the background and the lost context are read on the first; the
+// other two loads run while the first is stopped in its minute in the
+// background, each on a browser of its own, so the three cost no more time.
 //
 // How each figure is read, all from outside the game (nothing is added to it):
 //
@@ -365,8 +372,8 @@ async function monitor(session, { slow }) {
       list.sort((a, b) => b[0] - a[0]);
       return { total, requests: reqs.size, top: list.slice(0, 3) };
     },
-    /** stop the page's main thread for ms (the debugger's pause), then let it go */
-    async hold(ms) {
+    /** stop the page's main thread for ms (the debugger's pause), and for as long as `during` runs, then let it go */
+    async hold(ms, during) {
       await send('Debugger.enable', {}, pageSid);
       const paused = new Promise((ok, bad) => {
         const t = setTimeout(() => bad(new Error('the page did not stop')), 15000);
@@ -376,7 +383,7 @@ async function monitor(session, { slow }) {
       await send('Debugger.pause', {}, pageSid);
       await paused;
       const t0 = Date.now();
-      await sleep(ms);
+      await Promise.all([sleep(ms), during?.()]);
       await send('Debugger.resume', {}, pageSid);
       await send('Debugger.disable', {}, pageSid);
       return Date.now() - t0;
@@ -429,14 +436,17 @@ async function tap(page, at) {
 
 /**
  * One first load on a fresh browser. slow: over the 10 Mbit/s line. full: also
- * the minute in the background and the lost context. Returns the readings.
+ * the minute in the background and the lost context; `during` runs while the
+ * page is stopped in the background (the page is held until it ends). nth: the
+ * load's number on its line (its own browser). Returns the readings.
  */
-async function load(url, { slow, full, breaks, log }) {
-  const say = (s) => log?.(`${slow ? 'slow' : 'open'}: ${s}`);
+async function load(url, { slow, full, breaks, log, during, nth = 1 }) {
+  const tag = (slow ? 'slow' : 'open') + (nth > 1 ? ' ' + nth : '');
+  const say = (s) => log?.(`${tag}: ${s}`);
   const side = breaks.includes('bytes') ? await sideServer() : null;
   let mon = null;
   // FIRST_LOAD_SESSION names the session by hand (a run outside the gate)
-  const session = process.env.FIRST_LOAD_SESSION || sessionName('first-load-' + (slow ? 'slow' : 'open'));
+  const session = (process.env.FIRST_LOAD_SESSION || sessionName('first-load-' + (slow ? 'slow' : 'open'))) + (nth > 1 ? '-' + nth : '');
   const page = await openGame(url, {
     session, view: VIEWS.p, media: false, query: 'fresh', ready: 'true',
     pre: WATCH + (side ? '\n' + BREAK_BYTES(side.url) : '') + (breaks.includes('stall') ? '\n' + BREAK_STALL : ''),
@@ -495,7 +505,7 @@ async function load(url, { slow, full, breaks, log }) {
     say(`rode ${o.rode} m; bytes ${mb(o.bytes)} in ${o.requests} requests, largest ${JSON.stringify(o.top)}; load stall ${msx(o.stall)}${o.stallBy ? ' by ' + o.stallBy : ''}, longest gap ${msx(o.gap)} over ${sec(end - (o.tapped ?? o.control))} of play`);
     await readMem('riding');
     if (full) {
-      o.background = await background(page, mon, say);
+      o.background = await background(page, mon, say, during);
       o.context = await lostContext(page, say);
       await readMem('rebuilt');
     }
@@ -546,7 +556,7 @@ export function stalls({ gaps, decodes, loads, skip }, from, end) {
 }
 
 /** A minute in the background: told hidden, stopped 60 s, let go, told visible; then back to play. */
-async function background(page, mon, say) {
+async function background(page, mon, say, during) {
   const r = { ok: false, held: null, why: '' };
   const errs = page.errors.length;
   await page.P.eval(`(() => {
@@ -555,7 +565,7 @@ async function background(page, mon, say) {
     Object.defineProperty(document, 'hidden', { configurable: true, get: () => true });
     document.dispatchEvent(new Event('visibilitychange'));
   })(); 0`);
-  r.held = await mon.hold(BG_SECS * 1000);
+  r.held = await mon.hold(BG_SECS * 1000, during);
   await page.P.eval(`(() => {
     delete document.visibilityState; delete document.hidden;
     document.dispatchEvent(new Event('visibilitychange'));
@@ -641,6 +651,8 @@ async function lostContext(page, say) {
 // ------------------------------------------------------------ the measurement
 
 const memo = new Map();
+/** loads of the slowed line: the title, riding and memory are judged on their median */
+export const LOADS = 3;
 
 /** The breaks asked for from outside: FIRST_LOAD_BREAK=bytes,stall (or ctx.breaks). */
 export const breaksOf = (ctx) => String(ctx.breaks ?? process.env.FIRST_LOAD_BREAK ?? '').split(',').map((s) => s.trim()).filter(Boolean);
@@ -656,13 +668,34 @@ export function measure(ctx, opts = {}) {
     memo.set(key, (async () => {
       const url = await ctx.serve();
       const out = { breaks };
+      // the title, riding and memory twice more, each on a fresh browser of its own, one after the other, while
+      // the first is stopped in its minute in the background (its page's thread held, drawing nothing; held
+      // until they end): the three are judged on their median, at no more time than the one took
+      const more = [];
+      let moreError = null;
+      const during = async () => {
+        for (let k = 2; k <= LOADS; k++) {
+          try {
+            more.push(await load(url, { slow: true, full: false, breaks, log: ctx.log, nth: k }));
+          } catch (e) {
+            more.push(e.o || { title: null, riding: null, memory: null });
+            moreError ??= `slow line, load ${k}: ` + String(e?.message ?? e).split('\n')[0];
+          }
+        }
+      };
+      const slows = () => {
+        if (more.length) out.slows = [out.slow, ...more];
+        if (moreError) out.error ??= moreError;
+      };
       try {
-        out.slow = await load(url, { slow: true, full: !opts.quick, breaks, log: ctx.log });
+        out.slow = await load(url, { slow: true, full: !opts.quick, breaks, log: ctx.log, during: opts.quick ? null : during });
       } catch (e) {
         out.slow = e.o || null;
         out.error = 'slow line: ' + String(e?.message ?? e).split('\n')[0];
+        slows();
         return out;
       }
+      slows();
       if (!opts.quick) {
         try {
           out.open = await load(url, { slow: false, full: false, breaks, log: ctx.log });
@@ -681,15 +714,28 @@ export function measure(ctx, opts = {}) {
 // ------------------------------------------------------------ the judges
 
 const opened = (o) => (o.open ? `; open line ${sec(o.open.title)}, ${sec(o.open.riding)}` : '');
+/** the slowed line's loads (one in a self-test or an old reading) */
+const slowsOf = (o) => (o.slows && o.slows.length ? o.slows : o.slow ? [o.slow] : []);
+/** the median of the readings, a missing one (never, not read) counted as the worst */
+export function median(vals) {
+  const v = vals.map((x) => (x == null ? Infinity : x)).sort((a, b) => a - b);
+  if (!v.length) return null;
+  const m = v.length % 2 ? v[(v.length - 1) / 2] : (v[v.length / 2 - 1] + v[v.length / 2]) / 2;
+  return Number.isFinite(m) ? m : null;
+}
+/** each reading, in the order taken, when there is more than one */
+const each = (runs, f) => (runs.length > 1 ? ` [${runs.map(f).join(', ')}]` : '');
 
 /** figure 1: obs = { slow: { title, riding }, open?, error? } */
 export function judgeTime(o) {
-  const s = o.slow;
-  if (!s || s.title == null) return { ok: false, line: `no title: ${o.error || 'not seen'}` };
+  const runs = slowsOf(o);
+  const s = { title: median(runs.map((r) => r && r.title)), riding: median(runs.map((r) => r && r.riding)) };
+  if (s.title == null) return { ok: false, line: `no title: ${o.error || 'not seen'}` };
   const bad = [];
-  if (!(s.title <= BUDGET.title)) bad.push(`the title at ${sec(s.title)}, over ${sec(BUDGET.title)}`);
-  if (!(s.riding != null && s.riding <= BUDGET.riding)) bad.push(`riding at ${sec(s.riding)}, over ${sec(BUDGET.riding)}`);
-  const fig = `title ${sec(s.title)}, riding ${sec(s.riding)} on 10 Mbit/s${opened(o)}`;
+  const of = runs.length > 1 ? 'the median ' : '';
+  if (!(s.title <= BUDGET.title)) bad.push(`${of || 'the '}title at ${sec(s.title)}, over ${sec(BUDGET.title)}`);
+  if (!(s.riding != null && s.riding <= BUDGET.riding)) bad.push(`${of}riding at ${sec(s.riding)}, over ${sec(BUDGET.riding)}`);
+  const fig = `${runs.length > 1 ? `median of ${runs.length}: ` : ''}title ${sec(s.title)}${each(runs, (r) => sec(r && r.title))}, riding ${sec(s.riding)}${each(runs, (r) => sec(r && r.riding))} on 10 Mbit/s${opened(o)}`;
   return bad.length ? { ok: false, line: `${bad.join(' and ')} (${fig})` } : { ok: true, line: `${fig} (budget 5 s, 20 s)` };
 }
 
@@ -707,11 +753,18 @@ export function judgeBytes(o) {
 
 /** figure 3: obs = { slow: { memory, heap, memoryHow }, open? } */
 export function judgeMemory(o) {
-  const runs = [o.slow, o.open].filter((r) => r && r.memory != null);
+  // three loads of the slowed line: their median (a load that read nothing counts as the worst), the open line
+  // beside it; one load (a self-test, an old reading): the larger of it and the open line, as before
+  const many = !!(o.slows && o.slows.length > 1);
+  const runs = (many ? o.slows : [o.slow, o.open]).filter((r) => r && r.memory != null);
   if (!runs.length) return { ok: false, line: `not measured: ${o.error || 'no reading'}` };
-  const top = runs.reduce((a, r) => (r.memory > a.memory ? r : a));
-  const fig = `page memory ${mb(top.memory)} at ${top.memoryAt} (renderer ${mb(top.renderer)} + gpu ${mb(top.gpu)} over its blank ${mb(top.gpuBlank)}, ${top.memoryHow}; script heap ${mb(top.heap)})`;
-  return top.memory <= BUDGET.memory ? { ok: true, line: `${fig} (budget ${BUDGET.memory / 1e6} MB)` } : { ok: false, line: `${fig}, over ${BUDGET.memory / 1e6} MB` };
+  const m = many ? median(o.slows.map((r) => r && r.memory)) : null;
+  if (many && m == null) return { ok: false, line: `not measured in most of ${o.slows.length} loads [${o.slows.map((r) => mb(r && r.memory)).join(', ')}]: ${o.error || 'no reading'}` };
+  const top = many ? runs.find((r) => r.memory === m) : runs.reduce((a, r) => (r.memory > a.memory ? r : a));
+  const fig = `page memory ${many ? `median of ${o.slows.length} ` : ''}${mb(top.memory)}${many ? ` [${o.slows.map((r) => mb(r && r.memory)).join(', ')}]` : ''} at ${top.memoryAt}`;
+  const tail = many && o.open && o.open.memory != null ? `; open line ${mb(o.open.memory)}` : '';
+  const figAll = `${fig} (renderer ${mb(top.renderer)} + gpu ${mb(top.gpu)} over its blank ${mb(top.gpuBlank)}, ${top.memoryHow}; script heap ${mb(top.heap)})${tail}`;
+  return top.memory <= BUDGET.memory ? { ok: true, line: `${figAll} (budget ${BUDGET.memory / 1e6} MB)` } : { ok: false, line: `${figAll}, over ${BUDGET.memory / 1e6} MB` };
 }
 
 /** figure 4: obs = { slow: { background: { ok, why, held }, context: { ok, why } }, error? } */
