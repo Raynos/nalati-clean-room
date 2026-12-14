@@ -177,6 +177,10 @@ class Cloth {
   ribbon(x: number, y: number, z: number, dx: number, dy: number, dz: number, w: number, c: C, segs = 5, weight = 1): void {
     const b = this.b;
     const len = Math.hypot(dx, dy, dz);
+    if (Math.abs(dy) <= len * 0.7 && w >= 0.3) {
+      this.banner(x, y, z, dx, dy, dz, w, c, weight);
+      return;
+    }
     // width axis: across the stream, mostly vertical for banners, horizontal for hanging strips
     let wx = 0;
     let wy = 1;
@@ -204,6 +208,65 @@ class Cloth {
       const a = base + i * 2;
       b.tri(a, a + 1, a + 2);
       b.tri(a + 1, a + 3, a + 2);
+    }
+  }
+  /**
+   * A banner flown from a pole: cloth, not card (Gate 4, B8: every one was a flat blank rectangle on a stick, a
+   * signboard). Its fly end is cut to a swallow tail and hangs below its hoist, folds run down it aslant and stand
+   * out of its plane, each fold's two faces take the light their own way, and a hem of another cloth is sewn along
+   * its upper and lower edges.
+   */
+  private banner(x: number, y: number, z: number, dx: number, dy: number, dz: number, w: number, c: C, weight: number): void {
+    const b = this.b;
+    const len = Math.hypot(dx, dy, dz);
+    const hl = Math.hypot(dx, dz) || 1;
+    // out of the cloth's plane: level, square to the fly
+    const nx = dz / hl;
+    const nz = -dx / hl;
+    const h1 = (Math.abs(Math.sin(x * 12.9898 + z * 78.233 + y * 3.1)) * 43758.5453) % 1;
+    const ph = h1 * Math.PI * 2;
+    const sag = len * (0.17 + 0.1 * h1);
+    const folds = 1.5 + h1 * 0.5;
+    // (a pale cloth's hem is the camp's red; a dyed one's is its own dye, deeper)
+    const hem = c.r + c.g + c.b > 1.5 ? col(RED, 0.9) : c.clone().multiplyScalar(0.56);
+    // across the cloth, from its upper edge down: a hem, the field in two halves, a hem (the hems' inner edges are
+    // their own vertices, so a hem ends on a line)
+    const rows: Array<[number, boolean]> = [[0, true], [0.1, true], [0.1, false], [0.5, false], [0.9, false], [0.9, true], [1, true]];
+    const N = 10;
+    const base = b.count;
+    for (let i = 0; i <= N; i++) {
+      for (const [v, isHem] of rows) {
+        // the swallow tail: the middle of the cloth is shorter than its edges
+        const t = (i / N) * (1 - 0.3 * (1 - Math.abs(v - 0.5) * 2) ** 1.5);
+        const amp = w * 0.17 * Math.min(1, t * 3);
+        const arg = Math.PI * 2 * (t * folds - v * 0.32) + ph;
+        const wave = Math.sin(arg) * amp;
+        const slope = (Math.cos(arg) * amp * Math.PI * 2 * folds) / len;
+        const taper = 1 - t * 0.16;
+        const px = x + dx * t + nx * wave;
+        const py = y + dy * t - sag * t ** 1.7 + (0.5 - v) * w * taper;
+        const pz = z + dz * t + nz * wave;
+        // the fold's own face: the plane's normal leant back along the fly by the fold's slope
+        let mx = nx - (dx / len) * slope;
+        let my = -(dy / len) * slope;
+        let mz = nz - (dz / len) * slope;
+        const ml = Math.hypot(mx, my, mz);
+        mx /= ml;
+        my /= ml;
+        mz /= ml;
+        // (and the bottom of a fold is in the cloth's own shade)
+        const sh = (isHem ? hem : c).clone().multiplyScalar(0.9 + 0.1 * Math.cos(arg) * Math.min(1, t * 3));
+        b.vert(px, py, pz, mx, my, mz, sh, t * weight);
+      }
+    }
+    const R = rows.length;
+    for (let i = 0; i < N; i++) {
+      for (const r of [0, 2, 3, 5]) {
+        const a = base + i * R + r;
+        // (wound as the ribbons are, the vertex normal on the front face: the cloth's material turns it for the back)
+        b.tri(a, a + R, a + 1);
+        b.tri(a + 1, a + R, a + R + 1);
+      }
     }
   }
   /** A triangular pennant hanging from a line. */
