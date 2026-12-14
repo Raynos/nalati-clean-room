@@ -61,7 +61,7 @@ import { layWalks } from './people-days.ts';
 import { Twins, type TwinKind } from '../ui/twins.ts';
 import { stanceFor } from '../game/data/stances.ts';
 import { waymark } from './waymark.ts';
-import { barrowWay, roomGoal } from './barrow-way.ts';
+import { barrowWay, roomGoal, roomName } from './barrow-way.ts';
 import { Barrow } from '../world/barrow.ts';
 import { RIDING, Riding, STALLIONS } from './riding.ts';
 import { FindSense, eagleMarks, snatchFind } from './finds.ts';
@@ -95,7 +95,7 @@ import { type Guide, meadowGuide, moveDownGuide, moveUpGuide } from './move-guid
 import { MEADOW_QUEST } from '../game/data/quests-chapters.ts';
 import { CIRCLE, captainOnFoot, circleShut } from './stones.ts';
 import { MoveUpView } from './move-up-view.ts';
-import { wakeAt } from './falling.ts';
+import { type WakeSpot, arenaWake, wakeAt } from './falling.ts';
 import { flaskPick } from './mending.ts';
 import { Song } from './song.ts';
 import { SkyViews } from './skyviews.ts';
@@ -1409,6 +1409,23 @@ export class Game {
     this.questRest = w.rest;
   }
 
+  /** The arena the tracked step is fought in, if he fell at it: where at its edge he wakes (falling.ts arenaWake). */
+  private fallArena(): { wake: WakeSpot; at: { x: number; z: number } } | null {
+    const L = this.logic;
+    const id = L.tracked ?? L.active()[0]?.id;
+    const m = id ? L.markerFor(id) : undefined;
+    const a = m ? POIS.find((q) => q.id === m && q.kind === 'arena') : undefined;
+    if (!a) return null;
+    const foes: Array<{ x: number; z: number }> = [];
+    for (const g of L.data.spawns) {
+      if (g.room || g.poi === a.id) continue;
+      const p = g.poi ? POIS.find((q) => q.id === g.poi) : g.x !== undefined ? { x: g.x, z: g.z ?? 0 } : undefined;
+      if (p) foes.push(p);
+    }
+    const w = arenaWake(this.player.pos.x, this.player.pos.z, a, foes);
+    return w ? { wake: w, at: a } : null;
+  }
+
   /** An enemy turned on him in reach, or a blow just taken (order 4.1a): no talk begins, one under way ends. */
   private threat(): boolean {
     const p = this.player.pos;
@@ -1435,7 +1452,8 @@ export class Game {
     hs.draw = player.draw;
     hs.hand = player.hand;
     hs.canRanged = player.canRanged;
-    hs.canRide = player.canRide;
+    // (under the mounds no whistle is offered: no horse comes down a barrow's stair, Gate 4)
+    hs.canRide = player.canRide && !player.room;
     hs.canEagle = logic.hasFlag('unlock:eagle');
     const hd = Math.hypot(steed.x - player.pos.x, steed.z - player.pos.z);
     hs.horseAction = player.mounted ? 'dismount' : hd < player.mountReach + 0.4 ? 'mount' : 'whistle';
@@ -1728,6 +1746,9 @@ export class Game {
     const { player, steed, rig } = this;
     this.endBronc();
     if (player.mounted) player.dismount();
+    // a fall into the chasm says so, and where it put him back (Gate 4: the barrow's falls woke him with no word)
+    const below = player.room;
+    if (below && r.kind === 'fell') this.hud.banner('You fell', 'Into the dark of ' + roomName(below), r.room ? 'Back where you last stood firm.' : 'You wake outside the barrow\'s door.', false);
     player.room = r.room;
     player.setUnderground(r.room !== '');
     player.teleport(r.x, r.y + 0.1, r.z, player.yaw);
@@ -1741,7 +1762,7 @@ export class Game {
     }
     rig.yaw = player.yaw + Math.PI;
     this.engine.fx.flash.setRGB(0.5, 0.5, 0.5);
-    if (r.kind !== 'button' && r.kind !== 'home') this.hud.banner('Freed', 'Back on open ground', '', false);
+    if (r.kind !== 'button' && r.kind !== 'home' && !(below && r.kind === 'fell')) this.hud.banner('Freed', 'Back on open ground', '', false);
   }
 
   /** The pause panel's Unstuck button. */
@@ -2003,10 +2024,12 @@ export class Game {
     p.onBalk = () => {
       // not in a fight (a horse shouldering a foe is not a horse refusing ground), and not nose to nose with someone
       // the rider has ridden up to speak to: a rider was told so twenty times in half an hour
-      if (this.combat.inCombat) return false;
+      // (a rise too steep to stand on is ground, though: he says so in a fight too, Gate 4 act3-saddle)
+      if (this.combat.inCombat && !p.refusedRise) return false;
       for (const n of this.people.list) if (n.shown && Math.hypot(n.x - p.pos.x, n.z - p.pos.z) < 4.5) return false;
       a.play('horse_rear', { vol: 0.8 });
-      this.bus.emit('toast', { text: `${this.steed.name || 'Your horse'} balks. No way through in the saddle.`, tone: 'info' });
+      const who = this.steed.name || 'Your horse';
+      this.bus.emit('toast', { text: p.refusedRise ? `${who} will not take a rise this steep. Ride across it, or round.` : `${who} balks. No way through in the saddle.`, tone: 'info' });
       return true;
     };
     p.onLand = (v) => {
@@ -2192,7 +2215,9 @@ export class Game {
     // ---- his mind (order 2.8a, horse-mind.ts): loose he stands, grazes, drinks and comes when whistled, from where he
     // is by a way a horse takes (never put down behind the camera); ridden or loose he notices and shies
     if (player.canRide && !player.bronc) {
-      if (!player.mounted && input.hit('whistle') && player.alive) {
+      if (!player.mounted && input.hit('whistle') && player.alive && player.room) {
+        this.bus.emit('toast', { text: `${this.steed.name || 'Your horse'} cannot hear you under the mound. He waits by the door.`, tone: 'info' });
+      } else if (!player.mounted && input.hit('whistle') && player.alive) {
         player.gesture('whistle', 0.9);
         audio.play('whistle');
         this.whistled = this.time;
@@ -2685,11 +2710,17 @@ export class Game {
         const camp = getPoi('camp');
         const road = getPoi('start');
         const deep = player.room !== '';
+        const fellIn = player.room;
         // fallen before the Guardian or the Sleeper: wake at the door of the stair down to the vault, not out under the sky
         const vault = player.room === 'guardian_vault' || player.room === 'gold_chamber';
         const near = (p: { x: number; z: number }): number => Math.hypot(p.x - player.pos.x, p.z - player.pos.z);
         // on the surface he wakes at the nearest fire, the camp's or a herders', his horse beside him (order 5.12)
-        const wake = this.logic.completions('mq_arrival') > 0
+        // fallen at the arena his step is fought in, he wakes at its edge, on the side away from the valley's foes (Gate
+        // 4, boss-captain: he woke at a fire 45 m off with the balbals' field between him and the circle)
+        const ring = deep ? null : this.fallArena();
+        const wake = ring
+          ? ring.wake
+          : this.logic.completions('mq_arrival') > 0
           ? wakeAt(player.pos.x, player.pos.z, campWake(currentSite(this.logic)), road, true)
           : near(camp) < near(road) + 60 ? { ...campWake(), name: 'the fire' } : { x: road.x, z: road.z, name: 'the road in' };
         const home = deep ? SURFACE_OUT : wake;
@@ -2709,6 +2740,8 @@ export class Game {
           const at = this.settle(home, '');
           player.revive(at.x, at.y + 0.1, at.z);
           this.unstuck.reset();
+          // (facing into the ring)
+          if (ring) player.yaw = Math.atan2(ring.at.x - at.x, ring.at.z - at.z);
         }
         rig.yaw = player.yaw + Math.PI;
         rig.pitch = -0.1;
@@ -2725,7 +2758,10 @@ export class Game {
           if (pots < 3) this.logic.add('kumis', 3 - pots);
         }
         if (vault) this.hud.banner('You fell', 'The door of the vault', 'He waits below. Draw breath, and go down again.', true);
-        else this.hud.banner('You fell', deep ? 'The barrow lets you go' : wake.name === 'the road in' ? 'You wake on the road in' : 'You wake by ' + wake.name, 'The steppe gives back what it takes. Ride on.', true);
+        // under the mounds he is told where he fell and where he is now (Gate 4, last-fifteen: from a fight in the
+        // ossuary to standing outside the door, with no word of what happened)
+        else if (deep) this.hud.banner('You fell', 'In ' + roomName(fellIn) + ', to its dead', 'You wake outside the barrow\'s door. What you cut down below stays down a while: go in again.', true);
+        else this.hud.banner('You fell', wake.name === 'the road in' ? 'You wake on the road in' : 'You wake by ' + wake.name, 'The steppe gives back what it takes. Ride on.', true);
         this.deadT = 0;
         engine.fx.grey = 0;
         engine.fx.flash.setRGB(0.6, 0.6, 0.6);

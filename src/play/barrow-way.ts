@@ -38,6 +38,13 @@ const ROOM_GOAL: Record<string, { x: number; z: number }> = {
   hall_forty: { x: 145, z: 44 },
 };
 
+/** A room's name as said in a line ("the Ossuary", "the Hall of the Forty"); "the barrow" for none. */
+export function roomName(room: string): string {
+  const n = getRoom(room)?.name;
+  if (!n) return 'the barrow';
+  return n.startsWith('The ') ? 'the ' + n.slice(4) : 'the ' + n;
+}
+
 /** The step's place under the mounds for a group of `room`: its anchor, or where its room is crossed. */
 export function roomGoal(room: string): { x: number; z: number; room: string } | null {
   const g = ROOM_GOAL[room];

@@ -8,7 +8,8 @@ import { Emitter } from '../src/core/events.ts';
 import type { GameEvents } from '../src/game/contract.ts';
 import { LEVELS_20, SAVE_KEY, SAVE_VERSION, createLogic } from '../src/game/logic.ts';
 import { XP_TO_NEXT, levelTone, ridePay, xpForLevel } from '../src/game/progression.ts';
-import { HERDER_FIRES, fallCost, wakeAt } from '../src/play/falling.ts';
+import { HERDER_FIRES, arenaWake, fallCost, wakeAt } from '../src/play/falling.ts';
+import { DATA } from '../src/game/data/index.ts';
 import { campWake } from '../src/play/unstuck.ts';
 import { HALF, getPoi, getZone } from '../src/world/layout.ts';
 
@@ -84,6 +85,25 @@ test('a fall costs under a minute anywhere in the valley: he wakes at the neares
   const road = getPoi('start');
   assert.deepEqual([wakeAt(200, -200, camp, road, false).x, wakeAt(200, -200, camp, road, false).z], [road.x, road.z]);
   assert.equal(wakeAt(camp.x + 2, camp.z, camp, road, true).name, 'the fire');
+});
+
+test('a fall fighting the Captain wakes at the edge of his circle, clear of the spearmen (Gate 4, boss-captain)', () => {
+  // the places the valley's foes gather, as game.ts fallArena takes them: every surface group but the circle's own
+  const ring = getPoi('stone_ring');
+  const foes = DATA.spawns.filter((g) => !g.room && g.poi !== ring.id)
+    .map((g) => (g.poi ? getPoi(g.poi) : g.x !== undefined ? { x: g.x, z: g.z ?? 0 } : null))
+    .filter((p): p is { x: number; z: number } => !!p);
+  const w = arenaWake(ring.x + 4, ring.z - 3, ring, foes)!;
+  const out = Math.hypot(w.x - ring.x, w.z - ring.z);
+  assert.ok(out > ring.r && out < ring.r + 5, `at the circle's edge (${out.toFixed(1)} m from its middle)`);
+  // the nearest fire was 45 m off, the ring's guards (166, 138) between it and the circle
+  const fire = wakeAt(ring.x, ring.z, campWake(), getPoi('start'), true);
+  const guards = DATA.spawns.find((g) => g.id === 'ring_guard')!;
+  const clear = Math.hypot(w.x - guards.x!, w.z - guards.z!);
+  assert.ok(clear > Math.hypot(fire.x - guards.x!, fire.z - guards.z!) && clear > 20, `${clear.toFixed(0)} m from the ring's guards`);
+  assert.equal(w.name, 'the Circle of the Watchers');
+  // fallen away from it, the fire as before
+  assert.equal(arenaWake(ring.x + 90, ring.z, ring, foes), null);
 });
 
 test('a name\'s colour says its level against his: grey, green, even, orange, red', () => {

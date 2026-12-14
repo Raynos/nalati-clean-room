@@ -64,6 +64,11 @@ const RESPAWN_CLEAR = 25;
  * broke out, and a save without this blob (made before it was kept) resumes him at the chase's start for his phase.
  */
 export const KHAN_BLOB = 'khan';
+/**
+ * The save's blob for the barrow's dead (Gate 4, last-fifteen): `["b_hall:0", ...]`, each a room group's slot killed
+ * and not yet come back, kept as they fall and rise, so the rooms cleared before a save stay cleared on load.
+ */
+export const BARROW_DEAD_BLOB = 'barrowDead';
 const FAR_TICK_RANGE = 90;
 const FAR_TICK = 0.1;
 const CORPSE_T = 5;
@@ -389,6 +394,20 @@ export class Encounters {
       this.groups.push(st);
       this.groupById.set(g.id, st);
     }
+    // the barrow's dead the save kept (BARROW_DEAD_BLOB) stay down a full respawn from the load; a save without it
+    // (older) fills every room again, as before
+    const dead = logic.getBlob<unknown>(BARROW_DEAD_BLOB);
+    if (Array.isArray(dead)) {
+      for (const id of dead) {
+        if (typeof id !== 'string') continue;
+        const [gid, n] = id.split(':');
+        const st = this.groupById.get(gid);
+        const s = st?.g.room ? st.slots[Number(n)] : undefined;
+        if (!s) continue;
+        s.deadAt = 1e-3;
+        if (st!.g.respawn <= 0) s.cleared = true;
+      }
+    }
 
     this.offs.push(bus.on('item:gain', (e) => {
       if (!this.capturing) return;
@@ -634,6 +653,19 @@ export class Encounters {
     }
   }
 
+  /** Keep the barrow's dead in the save (BARROW_DEAD_BLOB): written when one falls or rises. */
+  private keepBarrowDead(): void {
+    const ids: string[] = [];
+    for (const st of this.groups) {
+      if (!st.g.room) continue;
+      for (const s of st.slots) {
+        if (s.actor?.alive) continue;
+        if (s.cleared || (s.deadAt >= 0 && (st.g.respawn <= 0 || this.time - s.deadAt < st.g.respawn))) ids.push(`${st.g.id}:${s.index}`);
+      }
+    }
+    this.logic.setBlob(BARROW_DEAD_BLOB, ids);
+  }
+
   /** The 4 Hz pass: group activity, despawns, spawns and respawns. */
   private scan(): void {
     this.keepKhan();
@@ -708,6 +740,7 @@ export class Encounters {
         const fresh = s.deadAt < 0;
         if (!fresh && (g.respawn <= 0 || time - s.deadAt < g.respawn)) continue;
         this.place(s);
+        if (!fresh && g.room) this.keepBarrowDead();
         let homeX = PL.x;
         let homeZ = PL.z;
         if (!fresh && Math.hypot(PL.x - p.x, PL.z - p.z) < RESPAWN_CLEAR) {
@@ -1795,6 +1828,7 @@ export class Encounters {
     if (rec.slot) {
       rec.slot.deadAt = this.time;
       if (rec.slot.st.g.respawn <= 0) rec.slot.cleared = true;
+      if (rec.slot.st.g.room) this.keepBarrowDead();
     }
     if (rec.col && rec.colOn) {
       rec.col.setEnabled(false);

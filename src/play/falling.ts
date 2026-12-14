@@ -42,3 +42,35 @@ export function fallCost(x: number, z: number, camp: { x: number; z: number }): 
   const w = wakeAt(x, z, camp, camp, true);
   return FALL.downS + Math.hypot(w.x - x, w.z - z) / FALL.canter;
 }
+
+/** A fall at a boss's arena (Gate 4, boss-captain): he wakes this far outside its ring, m, if he fell within `near` of it. */
+export const ARENA_WAKE = { out: 3, near: 40 } as const;
+
+/**
+ * Where a rider who fell fighting at an arena (a step whose mark is the arena: the Captain's circle) wakes: at its
+ * edge, on the side furthest from where the valley's foes gather (`foes`: the spawn groups' places, the arena's own
+ * left out), not at the nearest fire 45 m off with the balbals' field between him and the circle. Null when he fell
+ * away from it.
+ */
+export function arenaWake(
+  x: number, z: number, arena: { x: number; z: number; r: number; name: string }, foes: ReadonlyArray<{ x: number; z: number }>,
+): WakeSpot | null {
+  if (Math.hypot(x - arena.x, z - arena.z) > arena.r + ARENA_WAKE.near) return null;
+  const R = arena.r + ARENA_WAKE.out;
+  const n = arena.name;
+  const name = n.startsWith('The ') ? 'the ' + n.slice(4) : /^\S+'s /.test(n) ? n : 'the ' + n;
+  let best: WakeSpot | null = null;
+  let bd = -1;
+  for (let k = 0; k < 16; k++) {
+    const a = (k / 16) * Math.PI * 2;
+    const px = arena.x + Math.sin(a) * R;
+    const pz = arena.z + Math.cos(a) * R;
+    let d = Infinity;
+    for (const f of foes) d = Math.min(d, Math.hypot(f.x - px, f.z - pz));
+    if (d > bd) {
+      bd = d;
+      best = { x: px, z: pz, name };
+    }
+  }
+  return best;
+}

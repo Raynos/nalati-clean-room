@@ -10,7 +10,7 @@ import type { Actor } from '../src/game/ai/types.ts';
 import type { GameEvents, HitInfo, TimePhase } from '../src/game/contract.ts';
 import { type Logic, type LootRoll, createLogic } from '../src/game/logic.ts';
 import type { ActorHit, EncounterHost, LiveTelegraph, PlayerHit, Projectile } from '../src/play/encounter-types.ts';
-import { Encounters, KHAN_BLOB } from '../src/play/encounters.ts';
+import { BARROW_DEAD_BLOB, Encounters, KHAN_BLOB } from '../src/play/encounters.ts';
 import { KHAN_PHASE } from '../src/game/ai/bosses.ts';
 import { getPoi } from '../src/world/layout.ts';
 import { HORSE_BODY, capsuleGap } from '../src/game/bodies.ts';
@@ -699,6 +699,84 @@ test('room groups wait for their room to be built', () => {
   delete r.host.anchors.antechamber;
   run(r, 1);
   assert.equal(inGroup(r, 'b_ante').length, 0, 'gone with the room');
+});
+
+test('the barrow\'s dead stay down through a save and its load; an old save fills the rooms again (Gate 4)', () => {
+  const door = getPoi('barrow_door');
+  const room = (r: Rig): void => {
+    at(r, door.x, door.z);
+    r.enc.player.room = 'antechamber';
+    r.host.anchors.antechamber = { x: door.x + 5, y: -12, z: door.z, r: 7 };
+  };
+  const a = rig('night');
+  room(a);
+  run(a, 1);
+  const ws = inGroup(a, 'b_ante');
+  assert.equal(ws.length, 3);
+  // they lie in their niches until he comes among them
+  run(a, 6, () => {
+    at(a, ws[0].x + 1, ws[0].z);
+    return ws.every((w) => !w.invulnerable);
+  });
+  for (const w of [ws[0], ws[2]]) a.enc.damage(w, 1e6, 'sabre', w.x + 1, w.z, 0.5);
+  run(a, 0.5);
+  assert.ok(!ws[0].alive && !ws[2].alive && ws[1].alive, 'two cut down');
+  assert.deepEqual(a.logic.getBlob(BARROW_DEAD_BLOB), ['b_ante:0', 'b_ante:2'], 'the two killed are in the save');
+  const text = a.logic.exportSave()!;
+
+  // a fresh page loads it: one wight in the antechamber, not three
+  const b = rig('night');
+  assert.ok(b.logic.importSave(text).ok && b.logic.load(), 'loaded');
+  const b2 = new Encounters(b.logic, b.bus, null, b.host, { seed: 3 });
+  b.enc = b2;
+  room(b);
+  run(b, 1);
+  assert.equal(inGroup(b, 'b_ante').length, 1, 'the cleared stay cleared');
+  // and they rise on their own timer, as the save kept them
+  const g = b.logic.data.spawns.find((s) => s.id === 'b_ante')!;
+  run(b, g.respawn + 2, () => at(b, door.x + 40, door.z));
+  room(b);
+  run(b, 1);
+  assert.equal(inGroup(b, 'b_ante').length, 3, 'back on their timer');
+  assert.deepEqual(b.logic.getBlob(BARROW_DEAD_BLOB), [], 'and out of the save');
+
+  // a save made before the blob was kept: the rooms fill as before
+  const c = rig('night');
+  room(c);
+  run(c, 1);
+  assert.equal(inGroup(c, 'b_ante').length, 3, 'an old save: every room full');
+});
+
+test('a yearling asleep by day wakes for a rider who comes within a few metres, and for a blow', () => {
+  const g = { x: -90, z: 30 };
+  const asleep = (r: Rig): Actor[] => inGroup(r, 'wm_yearlings').filter((a) => a.pose === 'sleep');
+  for (const how of ['ridden up to', 'walked up to', 'struck'] as const) {
+    const r = rig('day');
+    at(r, g.x + 60, g.z);
+    run(r, 1, () => at(r, g.x + 60, g.z));
+    // (they lie in the meadow at 13:00, as the graphics lane found them)
+    const lying = asleep(r);
+    assert.ok(lying.length >= 1, `the yearlings lie asleep by day (${inGroup(r, 'wm_yearlings').map((a) => a.pose).join(', ')})`);
+    const y = lying[0];
+    if (how === 'struck') {
+      r.enc.damage(y, 1, 'sabre', y.x + 30, y.z, 0.2);
+      run(r, 1.5, () => at(r, y.x + 30, y.z));
+    } else {
+      r.enc.player.mounted = how === 'ridden up to';
+      run(r, 2, () => at(r, y.x + 4, y.z));
+    }
+    assert.ok(y.pose !== 'sleep' && y.mem.mode !== 0, `${how}, the yearling is up (pose ${y.pose}, mode ${y.mem.mode})`);
+  }
+  // a man standing still on foot in the tall grass is hidden (player.ts concealed): he can stand 4 m off a sleeper
+  // and watch it, as he could since 6cca31f; at 3 m it wakes
+  const r = rig('day');
+  run(r, 1, () => at(r, g.x + 60, g.z));
+  const y = asleep(r)[0];
+  r.enc.player.concealed = true;
+  run(r, 2, () => at(r, y.x + 4, y.z));
+  assert.equal(y.pose, 'sleep', 'hidden in the grass at 4 m, it sleeps on');
+  run(r, 2, () => at(r, y.x + 3, y.z));
+  assert.ok(y.pose !== 'sleep', 'at 3 m it wakes');
 });
 
 // ------------------------------------------------------------ summons

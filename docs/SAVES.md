@@ -22,6 +22,11 @@ One localStorage key, `nalati.save.v2`, holding
   at that health (held under his phase's line); a save without it
   (older) resumes at the chase's start, 60% (or 28% once `khan:phase3`
   is set). Horn blown and turned, he is held at bay at the ford.
+- `blobs.barrowDead` is `["b_hall:0", ...]`, the barrow rooms' slots
+  killed and not yet risen again (kept by Encounters,
+  `BARROW_DEAD_BLOB`, as they fall and rise). A load keeps them down a
+  full respawn from the load, so rooms cleared before a save stay
+  cleared; a save without it (older) fills every room again.
 - `blobs.where.mounted` is whether he was in the saddle of his own horse
   (not a race's, a bronc's or a lent mare). A load wakes him as he was:
   in the saddle on his horse, or on foot with the horse beside him. A
