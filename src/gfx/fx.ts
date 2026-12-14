@@ -35,15 +35,19 @@ void main() {
   float u = vUv.x * 2.0 - 1.0;
   u *= uShape.w;
   // the bright head sweeps across; the tail thins behind it
+  // (Gate 4, B8: it was a white solid wedge, lit from the hand out to the point and cut square at its head. It is
+  // the path of the blade's last third: a thin crescent, brightest at the edge, narrower and fainter down its
+  // tail, soft at its head and at the fan's rim and ends, and two thirds as bright)
   float head = mix(-1.25, 1.6, uT);
   float s = head - u;
-  float tail = s > 0.0 ? exp(-s * 3.4) : 0.0;
-  float edge = pow(smoothstep(0.1, 0.95, vUv.y), 1.6);
-  float core = pow(vUv.y, 9.0);
-  float a = tail * (edge * 0.55 + core * 1.2) * (1.0 - smoothstep(0.55, 1.0, uT));
-  a *= smoothstep(1.0, 0.86, abs(vUv.x * 2.0 - 1.0));
+  float tail = s > 0.0 ? exp(-s * 5.5) : smoothstep(-0.14, 0.0, s);
+  float rim = smoothstep(1.0, 0.95, vUv.y);
+  float edge = smoothstep(mix(0.62, 0.9, clamp(s * 0.9, 0.0, 1.0)), 0.97, vUv.y) * rim;
+  float core = pow(vUv.y, 16.0) * smoothstep(1.0, 0.97, vUv.y);
+  float a = tail * (edge * 0.4 + core * 0.9) * (1.0 - smoothstep(0.5, 1.0, uT));
+  a *= smoothstep(1.0, 0.7, abs(vUv.x * 2.0 - 1.0));
   vec3 col = mix(uColor, vec3(1.0, 0.98, 0.92), core * 0.8 + tail * 0.25);
-  gl_FragColor = vec4(col * a * 2.3, 0.0);
+  gl_FragColor = vec4(col * a * 1.5, 0.0);
 }
 `;
 
