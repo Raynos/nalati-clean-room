@@ -65,6 +65,9 @@ try {
   const shooting = async (expr, ms) => {
     let done = false;
     const run = ev(expr, ms).finally(() => { done = true; });
+    // (handled now: a page lost while the shots are polled rejects it before it is returned, and node would end there,
+    // with the server and the browser left up and no last line)
+    run.catch(() => {});
     while (!done) {
       const want = await page.P.eval('(() => { const s = window.SUMMER_SHOT; window.SUMMER_SHOT = null; return s; })()', 10000).catch(() => null);
       if (want) {
@@ -100,9 +103,10 @@ try {
     const moved = m.last && m.site && m.site !== m.from && m.blob === m.site && m.staged && m.staged.trip === m.site && m.staged.phase === 'done';
     // (the elder offers the other of the two: on point when he is not, off it when he is)
     const told = (m.options.includes('point:on') || m.options.includes('point:off')) && m.answered;
-    const rode = !P.point || (m.ride && m.ride.phase === 'done' && m.ride.strokes === 0);
+    // (on point he rides it in the saddle, and brings the herd in: all but two of those that set out, as under node)
+    const rode = !P.point || (m.saddled && m.ride && m.ride.phase === 'done' && m.ride.strokes === 0 && m.ride.arrived >= m.ride.set - 2);
     check(moved && told && rode && m.last.point === P.point && m.waitedBeforeDawn,
-      `day ${d}: the camp moved ${m.from} -> ${m.site} ${P.point ? 'with him on point' : 'on its own while he was away'}${m.ride ? ` (rode it in ${m.ride.secs} s: ${m.ride.arrived} of the herd in, lost ${m.ride.lost.join(', ') || 'none'}, ${m.ride.strokes} strokes of thunder)` : ''}; the board now at ${m.board}; ${m.staged && m.staged.beasts} of the camp's beasts stand there`);
+      `day ${d}: the camp moved ${m.from} -> ${m.site} ${P.point ? 'with him on point' : 'on its own while he was away'}${m.ride ? ` (rode it in ${m.ride.secs} s${m.saddled ? ' in the saddle' : ' NOT in the saddle'}: ${m.ride.arrived} of the ${m.ride.set} of the herd in, lost ${m.ride.lost.join(', ') || 'none'}, ${m.ride.strokes} strokes of thunder)` : ''}; the board now at ${m.board}; ${m.staged && m.staged.beasts} of the camp's beasts stand there`);
     // the herd's pasture by the hour (dawn and noon; dusk and night below)
     const homes = [];
     for (const h of [7, 12]) homes.push(await ev(`SUMMERBOT.pasture(${h}, ${d === 1})`));
@@ -130,7 +134,7 @@ try {
     for (const h of [19, 23]) homes.push(await ev(`SUMMERBOT.pasture(${h}, false)`));
     const at = new Set(homes.map((p) => p.home.join(',')));
     const walked = homes.filter((p) => p.herd).every((p) => p.off < 45);
-    check(at.size >= 3 && walked, `day ${d}: the herd's pasture by the hour ${homes.map((p) => `${p.hour}h ${p.home}${p.herd ? ` (the herd at ${p.herd}, ${p.off} m off)` : ''}`).join('; ')}`);
+    check(at.size >= 3 && walked, `day ${d}: the herd's pasture by the hour ${homes.map((p) => `${p.hour}h ${p.home}${p.herd ? ` (the herd at ${p.herd}, ${p.off} m off after ${p.secs} s${p.ran ? `, back from a Stampede (${p.ran})` : ''})` : ''}`).join('; ')}`);
     await calls(P.night ?? []);
   }
   const banners = await ev('SUMMERBOT.banners()');

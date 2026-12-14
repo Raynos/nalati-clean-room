@@ -55,7 +55,7 @@ function ride(m: MoveDown, secs: number, o: { skip?: string[]; r?: Rider; stop?:
       dt: DT, rider: r, phase: m.phase,
       loads: m.loads.map((l, i) => ({ id: l.id, x: l.x, z: l.z, roped: l.roped, taken: taken.has(i) })),
       herd: m.moving.map((h) => { const f = m.along(h.animal); return { id: h.id, x: h.animal.x, z: h.animal.z, s: f.s, off: f.off, panic: h.animal.panic }; }),
-      brink: m.route.brink,
+      brink: m.route.brink, river: m.route.river,
     });
     const dx = cmd.x - r.x, dz = cmd.z - r.z;
     let want = cmd.speed;

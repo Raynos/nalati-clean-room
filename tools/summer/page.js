@@ -34,6 +34,17 @@
     return F.open;
   }
 
+  /** his horse whistled to him and mounted, as a player does: the whistle, then (beside him) the whistle again */
+  async function saddle() {
+    const G = g(), p = G.player, s = G.steed;
+    for (let i = 0; i < 6 && !p.mounted; i++) {
+      G.input.tap('whistle');
+      for (let k = 0; k < 20 && Math.hypot(s.x - p.pos.x, s.z - p.pos.z) > p.mountReach; k++) await PROBE.frames(30);
+      await PROBE.frames(60);
+    }
+    return p.mounted;
+  }
+
   /** a call put up as the game's Happenings puts one up (its sign, its riders, its banner) */
   function raise(id) {
     const G = g(), L = G.logic;
@@ -56,6 +67,11 @@
       L.setFlag('camp:stays');
       // the sky held still: the bot moves the clock (a move ridden in takes some ten minutes of play)
       G.world.sky.rate = 0;
+      // the calls are the bot's to put up, each at its hour: none of the game's own between. With the clock moved by
+      // hand a call's seven minutes outlast the day, and one that went up by itself held the valley for days (the Storm
+      // Walker up by itself on day 1, so each call the bot put up after it was the Walker's, and his giant kept the
+      // herd off its pasture)
+      G.happenings.wait = 1e9;
       await PROBE.start();
       await PROBE.frames(60);
       const front = await closeFront();
@@ -74,9 +90,15 @@
     async pasture(h, walk) {
       const G = g(), herd = G.riding.herd;
       await hour(h, 30);
+      // (a minute and a half; when a Stampede call of the game's own has run it off within the day, the time its range
+      // takes to wander back from where the run left it, at its stroll of 0.25 m/s (herd.ts), and a minute and a half)
+      let secs = 0;
+      const off = () => Math.hypot(herd.cx - herd.homeX, herd.cz - herd.homeZ);
+      const ran = walk ? G.logic.kept('call:hap_stampede') || null : null;
+      const most = ran ? Math.min(600, 90 + Math.hypot(herd.rangeX - herd.homeX, herd.rangeZ - herd.homeZ) / 0.25) : 90;
       if (walk) await PROBE.place(herd.homeX + 40, herd.homeZ + 30, 0);
-      if (walk) await PROBE.secs(90);
-      return { hour: h, home: [r0(herd.homeX), r0(herd.homeZ)], herd: walk ? [r0(herd.cx), r0(herd.cz)] : null, off: walk ? r0(Math.hypot(herd.cx - herd.homeX, herd.cz - herd.homeZ)) : null };
+      for (; walk && (secs < 90 || (off() >= 45 && secs < most)); secs += 10) await PROBE.secs(10);
+      return { hour: h, home: [r0(herd.homeX), r0(herd.homeZ)], herd: walk ? [r0(herd.cx), r0(herd.cz)] : null, off: walk ? r0(off()) : null, secs, ran };
     },
 
     /** the board's jobs, and the rivals' top paces in each race today (a race begun, read and given up) */
@@ -157,12 +179,17 @@
         last: G.summerCamp.last, trip: M && M.job.trip.kind + ':' + M.job.trip.from + '->' + M.job.trip.to, phase: M && M.job.phase,
       };
       if (point && M && M.job.trip.kind === 'summer' && M.job.phase !== 'done') {
+        // he rides point in the saddle: his horse whistled up and mounted (put down on foot at the camp, he had ridden
+        // the move on foot, and stood where a man cannot climb while the herd went on alone)
+        seen.saddled = await saddle();
         window.SUMMER_SHOT = 'point';
         await wait(1500);
         MOVEBOT.begin({ secs: 1500 });
         const r = await MOVEBOT.run();
         MOVEBOT.end();
-        seen.ride = { phase: r.phase, secs: r0(r.secs), arrived: r.arrived.length, lost: r.lostAnimals.filter((l) => l.why).map((l) => l.id + ':' + l.why), loadLost: r.loadLost, strokes: r.strokes };
+        // (set: those that set out; one lost in an earlier move is not with the camp, and has no why)
+        const set = M.job.herd.filter((h) => h.state !== 'lost' || h.why).length;
+        seen.ride = { phase: r.phase, secs: r0(r.secs), set, arrived: r.arrived.length, lost: r.lostAnimals.filter((l) => l.why).map((l) => l.id + ':' + l.why), loadLost: r.loadLost, strokes: r.strokes };
         await PROBE.frames(120);
       }
       seen.site = L.kept('site');

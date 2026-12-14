@@ -18,7 +18,7 @@
       dt: 1 / 60, phase: J.phase,
       loads: J.loads.map((l, i) => ({ id: l.id, x: l.x, z: l.z, roped: l.roped, taken: taken.has(i) })),
       herd: J.moving.map((h) => { const f = J.along(h.animal); return { id: h.id, x: h.animal.x, z: h.animal.z, s: f.s, off: f.off, panic: h.animal.panic }; }),
-      brink: J.route.brink,
+      brink: J.route.brink, river: J.route.river,
     };
   }
 
@@ -91,6 +91,8 @@
       limit = Math.round((o.secs ?? 1500) * 60);
       f0 = H.frame;
       finished = null;
+      // (a ride's own path: the summer rides one each day in the same page)
+      path.length = 0;
       on = true;
       return { f0, via: M.job.route.via, phase: M.job.phase, herd: M.job.herd.length, loads: M.job.loads.length, storm: G.weather.source };
     },

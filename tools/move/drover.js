@@ -17,10 +17,14 @@
 //     end, or pressed against a ledge) he leaves, and drives the rest: she is lost behind, as a herder would lose
 //     her who must bring the others on;
 //   - he never comes on faster than a walk within `calm` m of an animal (7.4: a source closing fast scatters
-//     them), and never at all at a brink.
+//     them), and never at all at a brink;
+//   - a place he is sent to that he cannot reach (a horse in the game will not climb a bank, nor go down into the
+//     river beside the bridge's end; under node nothing stops him): he has not moved for `BLOCKED` s while sent on,
+//     so he goes back onto the road (where he last left it) and along it to behind the hindmost for `ROAD` s, as a
+//     rider would who finds the straight way shut. At the crossing (`river`, the bridge or the ford) he keeps the road.
 //
 //   tick({ dt, rider: {x, z}, phase, loads: [{id, x, z, roped, taken}], herd: [{id, x, z, s, off, panic}],
-//          brink: [s0, s1] }) -> { x, z, speed, mode }
+//          brink: [s0, s1], river: [s0, s1] }) -> { x, z, speed, mode }
 
 const CALM = 13;
 const TOP = 6;
@@ -28,6 +32,11 @@ const TOP = 6;
 const REAR = 25;
 const OFF = 14;
 const STUCK = 45;
+/** sent on and not moving this long, s, he takes the road for `ROAD` s */
+const BLOCKED = 3;
+const ROAD = 8;
+/** he keeps the road behind the hindmost from this far before the crossing to this far past it, m */
+const CROSS = 12;
 
 export function createDrover(route, opt = {}) {
   const keep = opt.keep ?? 9;
@@ -38,6 +47,10 @@ export function createDrover(route, opt = {}) {
   /** each one at the back: the farthest on she has been, and how long since */
   const best = new Map();
   const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+  /** where he was last tick; how long he has been sent on and not moved; how long left on the road */
+  let was = null, blockT = 0, roadT = 0;
+  /** how far along the road he was when last on it, m */
+  let roadS = -1;
 
   function calm(r, herd, want) {
     let near = Infinity;
@@ -45,9 +58,43 @@ export function createDrover(route, opt = {}) {
     return near < CALM ? Math.min(want, 2.2) : want;
   }
 
+  /** the hindmost's distance along the route last tick (null: none left), and those still driven */
+  let hindNow = null, herdNow = [];
+
+  /** He cannot get where he is sent: back onto the road, and along it toward behind the hindmost. */
+  function unblock(v, cmd) {
+    const r = v.rider, dt = v.dt ?? 1 / 60;
+    const moved = was ? dist(r, was) / dt : 0;
+    was = { x: r.x, z: r.z };
+    const here = route.find(r.x, r.z, roadS);
+    if (here.off < 2.5) roadS = here.s;
+    if (v.phase === 'load') {
+      blockT = roadT = 0;
+      return cmd;
+    }
+    if (roadT <= 0) {
+      blockT = cmd.speed > 1 && dist(r, cmd) > 3 && moved < 0.3 ? blockT + dt : 0;
+      if (blockT < BLOCKED) return cmd;
+      blockT = 0;
+      roadT = ROAD;
+    }
+    roadT -= dt;
+    // off it, back to where he last left it (the way he came is open); on it, along it
+    const f = here;
+    const want = hindNow === null ? route.length : Math.max(0, hindNow - keep);
+    const p = route.at(f.off > 3 ? roadS : f.s + Math.sign(want - f.s) * Math.min(6, Math.abs(want - f.s)));
+    return { x: p.x, z: p.z, speed: calm(r, herdNow, Math.min(TOP, 1.2 + dist(r, p) * 0.6)), mode: 'road' };
+  }
+
   return {
     tick(v) {
+      return unblock(v, this.aim(v));
+    },
+    /** where he would go, the way shut or not */
+    aim(v) {
       const r = v.rider;
+      hindNow = null;
+      herdNow = [];
       if (v.phase === 'load') {
         const open = v.loads.filter((l) => !l.roped && !l.taken && !skip.has(l.id));
         if (!open.length) return { x: r.x, z: r.z, speed: 0, mode: 'wait' };
@@ -63,6 +110,8 @@ export function createDrover(route, opt = {}) {
       // the rear: the hindmost on the route and those within `rearSpan` of it. The front goes on with the riders on
       // the flanks; he keeps the back, where one left behind is lost
       const hind = Math.min(...herd.map((h) => h.s));
+      hindNow = hind;
+      herdNow = herd;
       const rear = herd.filter((h) => h.s < hind + REAR);
       for (const h of rear) {
         const b = best.get(h.id) ?? { s: h.s, t: 0 };
@@ -113,10 +162,12 @@ export function createDrover(route, opt = {}) {
       const back = spread + keep;
       let p = { x: cx - ux * back, z: cz - uz * back };
       // on the road behind the hindmost where the road bends back on itself (the climb's hairpins): a point straight
-      // behind the rear there is over the edge, and from there he would press them off it
+      // behind the rear there is over the edge, and from there he would press them off it. And at the crossing (the
+      // bridge or the ford, `river`): beside the bridge's deck is over its rail, and in the game he stood under it
       const onRoad = route.at(Math.max(0, hind - keep));
       const bend = route.at(Math.max(0, hind - keep - 15));
-      if (onRoad.dx * bend.dx + onRoad.dz * bend.dz < 0.6 || onRoad.dx * ahead.dx + onRoad.dz * ahead.dz < 0.6) p = { x: onRoad.x, z: onRoad.z };
+      const crossing = !!v.river && v.river[0] >= 0 && hind > v.river[0] - CROSS && hind < v.river[1] + CROSS;
+      if (crossing || onRoad.dx * bend.dx + onRoad.dz * bend.dz < 0.6 || onRoad.dx * ahead.dx + onRoad.dz * ahead.dz < 0.6) p = { x: onRoad.x, z: onRoad.z };
       const d = dist(r, p);
       let speed = d < 1 ? 0 : Math.min(TOP, 1.2 + d * 0.6);
       if (v.brink && hind > v.brink[0] - 30 && hind < v.brink[1] + 10) speed = Math.min(speed, 1.9);
