@@ -535,7 +535,22 @@ vec3 handGround(vec2 xz, float y, vec3 N, float dist, float rnd, out float wrap,
   rock *= 1.0 - smoothstep(0.62, 0.86, texture2D(uSoilTex, vec2(dot(xz, vec2(0.11, 0.07)), y * 0.035)).r) * 0.25 * (1.0 - N.y);
   // behind a face's blocks the ground is the face's own recess: steep rock ground is as dark as the joints between
   // the blocks, so a face is blocks standing out of dark stone and not boulders piled on a tan slope (cliffs, pass 3)
-  rock *= mix(0.46, 1.0, smoothstep(0.5, 0.88, N.y));
+  rock *= mix(0.5, 1.0, smoothstep(0.5, 0.88, N.y));
+  // (Gate 4, B8 pass 2: where a face's blocks stand apart, as under the Table at (69, -150), that recess was a wide
+  // smooth plane of one dark, a black slice. The face's own stone shows in it, still darker than the blocks: ledges
+  // across the fall line, each lit along its lip and shaded under it, broken by fractures down the face)
+  {
+    float steepR = smoothstep(0.62, 0.38, N.y) * rockW;
+    vec2 acr = normalize(vec2(-N.z, N.x) + vec2(1e-4, 0.0));
+    float u = dot(xz, acr);
+    float jag = texture2D(uSoilTex, vec2(u * 0.045, y * 0.02) + 0.6).g;
+    float led = fract(y * 0.55 + jag * 1.6 + u * 0.03);
+    float lipL = smoothstep(0.8, 0.96, led) * (1.0 - smoothstep(0.96, 1.0, led));
+    float underL = 1.0 - smoothstep(0.0, 0.22, led);
+    float fr = texture2D(uSoilTex, vec2(u * 0.16, y * 0.025) + 0.3).b;
+    float crack = 1.0 - smoothstep(0.012, 0.04, abs(fr - 0.5));
+    rock *= mix(1.0, (0.9 + lipL * 0.75 - underL * 0.3) * (1.0 - crack * 0.4) * (0.85 + 0.3 * jag), steepR);
+  }
   // (scree lies below rock: it needs the rock mask's reach, and a steep slope only widens the fan)
   // (and it lies in tongues and spills with turf between, not a grey ring round the rock: pass 2 of the far ground)
   float screeV = m1.b * 2.4 + max(0.86 - N.y, 0.0) * 0.8 * step(0.04, m1.b) - 0.42 + e * 0.3 + ((nGrav.g - 0.5) * 1.3 + fineB) * smoothstep(0.02, 0.15, m1.b);

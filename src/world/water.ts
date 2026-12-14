@@ -204,10 +204,19 @@ void main() {
   float fallK = 1.0 - brook * smoothstep(0.3, 0.55, depth);
   drop *= fallK;
   apron *= fallK;
+  // (Gate 4, B8 pass 2: where the road's causeway steps a stream's bed, the drop was one white slab with ruled edges
+  // across the ribbon, read as a course aid. Water going over a lip is white in ropes down the flow with the dark of
+  // the water between them, ragged along the lip, and its apron at the foot is broken patches, not a sheet)
+  float ropeN = texture2D(uNoiseTex, vec2(vAcross * 2.6, vAlong * 0.35 - uTime * 1.6)).g;
+  float lipN = texture2D(uNoiseTex, vec2(vAcross * 0.7, vAlong * 0.5) + 0.37).b;
+  drop *= mix(1.0, smoothstep(0.3, 0.75, ropeN * 0.75 + lipN * 0.45), brook);
+  apron *= mix(1.0, 0.35 + 0.65 * smoothstep(0.35, 0.7, lipN), brook);
   float want = max(max(riffle * 0.95, edge * mix(0.35, 0.8, running) * mix(1.0, 0.4, brook)), max(ropes * 0.7, max(drop, apron * 0.85)));
   want = mix(want, min(want, max(0.42, max(drop, apron * 0.85))), brook);
   float foam = smoothstep(1.0 - want, 1.0 - want + 0.18, lace + want * 0.25) * step(0.01, want);
   foam = max(foam, drop * smoothstep(0.35, 0.6, texture2D(uNoiseTex, vec2(vAcross * 0.9, vAlong * 0.08 - uTime * 0.9)).g));
+  // (the foam over a stream's drop is lit as water broken over its face: greyed where it is thin over the dark)
+  foam *= mix(1.0, 0.55 + 0.45 * smoothstep(0.2, 0.8, ropeN), brook * step(0.05, drop + apron));
   Surface fo = surface(vec3(0.82, 0.86, 0.85), N);
   fo.wrap = 0.3;
   fo.rough = 0.9;
