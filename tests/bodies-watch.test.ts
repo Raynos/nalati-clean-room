@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 declare const process: { env: Record<string, string | undefined> };
-const SRC = readFileSync(new URL('../tools/gate/bodies/watch.js', import.meta.url), 'utf8');
+const SRC = readFileSync(new URL('../tools/gate/bodies/watch.js', import.meta.url).pathname, 'utf8');
 let passed = 0;
 function test(name: string, fn: () => string | void): void {
   const line = fn();
