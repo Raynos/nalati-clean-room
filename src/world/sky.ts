@@ -198,6 +198,8 @@ void main() {
     float shape = raw + (bil - 0.5) * 0.2 + (det - 0.5) * 0.09;
     float th = cloudThreshold();
     float dens = smoothstep(th - 0.01, th + 0.07, shape);
+    // under a storm the deck is shut: no blue stands between its masses, only thinner, paler cloud
+    dens = mix(dens, 1.0, uWeather.w * 0.9);
     float core = smoothstep(th + 0.02, th + 0.3, shape);
     // light: the side facing the sun is thin and bright, the far side and the belly go to shade
     float toward = texture2D(uCloudTex, cuv + uSunDir.xz * 0.045).r;
@@ -273,6 +275,7 @@ export class Sky {
   private moonPos = new THREE.Vector3();
   private tmp: Key = { ...KEYS[0] };
   private cloudOffset = new THREE.Vector2(0.13, 0.42);
+  private greyed = new THREE.Color();
 
   constructor() {
     this.uniforms = {
@@ -360,7 +363,14 @@ export class Sky {
     }
     const st = this.storm;
     const dim = (1 - st * 0.72) * 0.6;
-    G.uSunColor.value.setRGB(k.sun[0] * dim, k.sun[1] * dim, k.sun[2] * dim);
+    // (Gate 4, B9: in a storm at dawn or dusk the clouds stood pink and gold with blue between them and the cliffs
+    // were lit ember red, like a fair sunset while it poured. Under a storm the hour's colour goes out of the key,
+    // the clouds, the zenith and the horizon: each keeps its own brightness and turns to the storm's slate)
+    const slate = (c: THREE.Color, t: number, r: number, g: number, b: number): THREE.Color => {
+      const l = c.r * 0.2126 + c.g * 0.7152 + c.b * 0.0722;
+      return c.lerp(this.greyed.setRGB(l * r, l * g, l * b), t);
+    };
+    slate(G.uSunColor.value.setRGB(k.sun[0] * dim, k.sun[1] * dim, k.sun[2] * dim), st * 0.88, 0.9, 0.97, 1.12);
     G.uAmbSky.value.setRGB(k.ambSky[0], k.ambSky[1], k.ambSky[2]).multiplyScalar((1 - st * 0.35) * 0.95);
     G.uAmbGround.value.setRGB(k.ambGround[0], k.ambGround[1], k.ambGround[2]).multiplyScalar((1 - st * 0.3) * 0.95);
     const fog = G.uFogColor.value.setRGB(k.fog[0], k.fog[1], k.fog[2]);
@@ -369,10 +379,10 @@ export class Sky {
     G.uFog.value.x = k.fogDensity * (1 + st * 2.2);
     G.uWeather.value.z = k.stars;
     G.uWeather.value.w = st;
-    (this.uniforms.uZenith.value as THREE.Color).setRGB(k.zenith[0], k.zenith[1], k.zenith[2]).multiplyScalar(1 - st * 0.6);
-    (this.uniforms.uHorizon.value as THREE.Color).setRGB(k.horizon[0], k.horizon[1], k.horizon[2]).lerp(fog, st * 0.7);
-    (this.uniforms.uCloudLit.value as THREE.Color).setRGB(k.cloudLit[0], k.cloudLit[1], k.cloudLit[2]);
-    (this.uniforms.uCloudShade.value as THREE.Color).setRGB(k.cloudShade[0], k.cloudShade[1], k.cloudShade[2]);
+    slate((this.uniforms.uZenith.value as THREE.Color).setRGB(k.zenith[0], k.zenith[1], k.zenith[2]).multiplyScalar(1 - st * 0.6), st * 0.8, 0.86, 0.94, 1.2);
+    (this.uniforms.uHorizon.value as THREE.Color).setRGB(k.horizon[0], k.horizon[1], k.horizon[2]).lerp(fog, st * 0.9);
+    slate((this.uniforms.uCloudLit.value as THREE.Color).setRGB(k.cloudLit[0], k.cloudLit[1], k.cloudLit[2]), st * 0.92, 0.9, 0.96, 1.14);
+    slate((this.uniforms.uCloudShade.value as THREE.Color).setRGB(k.cloudShade[0], k.cloudShade[1], k.cloudShade[2]), st * 0.85, 0.88, 0.95, 1.17);
     this.uniforms.uStars.value = k.stars * (1 - st);
     this.uniforms.uSunVis.value = sunUp * (1 - st * 0.9);
     this.exposure = k.exposure;
