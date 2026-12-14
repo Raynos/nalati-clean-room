@@ -5616,3 +5616,18 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
   25.8. The coat's shoulder ended at 20.2 to 20.8, on the arm's
   centre line, so half the arm hung outside it. The reasoning
   and the change stand.
+- 2026-12-13 · banners as cloth (Gate 4, B8) · The "blank cream
+  banner slab" the Gate 4 player met by the camp road is one of
+  the kokpar field's 18 pennants: Cloth.ribbon in props.ts drew
+  every flown banner as a flat rectangle of two rows of
+  vertices in one colour. ribbon now hands any banner that
+  flies level and is 0.3 m or more wide to a new `banner`: ten
+  columns, a swallow tail, a sag of 17 to 27% of its length,
+  folds aslant with their own normals, a hem (red on pale
+  cloth, the dye deepened on dyed). Hanging tails and the
+  bunting are as they were. The first try drew grey: the
+  triangles were wound against the vertex normal, and the
+  two-sided cloth material turned the light round. No draw
+  more; about 2,500 triangles in the one cloth mesh.
+  phone-draws not rerun (no draw added). Game 1e6b3b9. Board:
+  docs/look/zone/banners1.
