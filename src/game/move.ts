@@ -137,7 +137,12 @@ export const MOVE = {
   /** the string waits when the herd's middle is this far behind its last beast, and goes on at `holdOff`, m */
   hold: 45,
   holdOff: 30,
-  waitMax: 90,
+  /**
+   * it waits at most this, s, and the herd closes up on it (the chain's ford: the lead stood ninety seconds at 547 m
+   * for one mare). One out of the herd's body, or behind a string that has given up waiting, more than `holdOff` back
+   * of its last beast, comes on by herself along the road at a trot: a mare alone goes after the others.
+   */
+  waitMax: 20,
   /** a beast on the deck: the next waits this far short of it, m */
   deckWait: 3,
   /** a load is wet once its beast stands in water this deep, m */
@@ -479,6 +484,7 @@ export class MoveDown {
   private waitT = 0;
   private hint = new Map<number, number>();
   private readonly _p = { x: 0, z: 0, dx: 0, dz: 1 };
+  private readonly _q = { x: 0, z: 0, dx: 0, dz: 1 };
   /** which move: chapter 12's down in the storm, or a summer's (order 8.7) */
   readonly trip: Trip;
 
@@ -604,14 +610,25 @@ export class MoveDown {
       const to = SITES[this.trip.to], dx = to.x - a.x, dz = to.z - a.z, d = Math.hypot(dx, dz);
       return d < 0.5 ? null : { x: dx / d, z: dz / d };
     }
+    const p = this.wayPoint(a, f, this._p);
+    const dx = p.x - a.x, dz = p.z - a.z, d = Math.hypot(dx, dz);
+    // a road they have gone every autumn: pressed, they keep to it round its bends more than they go as pressed
+    return d < 0.5 ? null : { x: (dx / d) * MOVE.wayPull, z: (dz / d) * MOVE.wayPull };
+  }
+
+  /** Where the way goes from where she is: the camp near its end, else a point of the route a little on. */
+  private wayPoint(a: Animal, f: { s: number; off: number }, out: { x: number; z: number; dx: number; dz: number }): { x: number; z: number } {
+    if (f.s > this.route.length - MOVE.home) {
+      const to = SITES[this.trip.to];
+      out.x = to.x;
+      out.z = to.z;
+      return out;
+    }
     // beside the bridge's deck, off it (on the bank, or in the shallows under its side), the way is back to its end and
     // on from there: the deck stands over her head from the side
     const [d0, d1] = this.route.river;
     const beside = this.route.via === 'bridge' && d0 >= 0 && f.s > d0 - 3 && f.s < d1 && f.off > 1.6 && !this.world.deck(a.x, a.z);
-    const p = this.route.at(beside ? d0 - 4 : f.s + (f.off > 4 ? 3 : MOVE.wayAhead), this._p);
-    const dx = p.x - a.x, dz = p.z - a.z, d = Math.hypot(dx, dz);
-    // a road they have gone every autumn: pressed, they keep to it round its bends more than they go as pressed
-    return d < 0.5 ? null : { x: (dx / d) * MOVE.wayPull, z: (dz / d) * MOVE.wayPull };
+    return this.route.at(beside ? d0 - 4 : f.s + (f.off > 4 ? 3 : MOVE.wayAhead), out);
   }
 
   /** The way on from a place: toward the route a little ahead of the point of it nearest there (a unit). */
@@ -663,9 +680,19 @@ export class MoveDown {
     else {
       // on the road the route is its way; at the camp's edge the camp draws them in, as a pen through its gate
       const rc = SITES[this.trip.to];
-      for (const h of this.moving) {
-        const a = h.animal, home = a.panic <= 0 && this.along(a).s > this.route.length - MOVE.home && Math.hypot(a.x - rc.x, a.z - rc.z) < MOVE.home + 10;
-        a.to = home ? { x: rc.x, z: rc.z, r: MOVE.arrive - 6 } : null;
+      // (and one fallen behind comes on by herself: see MOVE.waitMax)
+      // (and the last few, when most of the herd is in, go after it)
+      const strays = new Set(this.gathered().strays), tail = this.tail, live = this.moving;
+      const mostIn = this.herd.filter((h) => h.state === 'arrived').length > live.length;
+      for (const h of live) {
+        const a = h.animal, f = this.along(a), s = f.s, home = a.panic <= 0 && s > this.route.length - MOVE.home && Math.hypot(a.x - rc.x, a.z - rc.z) < MOVE.home + 10;
+        if (home) a.to = { x: rc.x, z: rc.z, r: MOVE.arrive - 6 };
+        else if (a.panic <= 0 && (mostIn || (s < tail - MOVE.holdOff && (strays.has(h) || this.waitT < 0)))) {
+          // the way the herd knows (off the road, back onto it first: on the climb a line to a point farther on
+          // crosses the bank; beside the bridge, back to its end)
+          const p = this.wayPoint(a, f, this._q);
+          a.to = { x: p.x, z: p.z, r: 1 };
+        } else a.to = null;
       }
     }
     this.field.step(dt);
