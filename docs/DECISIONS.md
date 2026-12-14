@@ -5205,3 +5205,48 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
     in a meadow only the dust reads, and at dusk it takes the
     sky's pink. No sound of its own. The trot's check is
     faint.
+- 2026-12-13 · mechanics lane · The lens (9262fe6, 71a21d3; clip
+  QA C). The camera must not end up in a trunk or the hillside.
+  - Where the lens ends up, the ball reaching its near plane's
+    corners is tested against land, rock, walls and trunks; if it
+    is in one, it is drawn in toward the pivot to the last clear
+    place. A pivot in it takes the line from his eye; failing
+    that, a step aside round a ring.
+  - tools/gate/lens/watch.js fails a bot or swarm run on a frame
+    with the lens in the land or a trunk (LENS FAIL, cause
+    'lens').
+  - Bot route mq_horse:0 to mq_wolves:0: HEAD 88 of 49108 frames
+    in a trunk; now 0 of 52026. Board:
+    scratchpad mech/qa/c-board.jpg (lent to the lead).
+  - Still wrong: backed onto a trunk, the lens comes so near
+    that the rider fades out (as at the boom's 0.5 m floor).
+    Leaves are not in the check: the crowns' shader already
+    opens the cards within 1.2-3 m of the lens.
+- 2026-12-13 · mechanics lane · The spear on foot (3884d37; clip
+  QA D1). It was held at the hip with its point in the grass.
+  The on-foot stance now cocks the wrist back 38 degrees: point
+  forward and up, butt behind. The grip already sat a third of
+  the way up the shaft, so the mesh is unchanged. Board:
+  scratchpad mech/qa/d1-board.jpg.
+- 2026-12-13 · mechanics lane · The flock test's red seed 2
+  (846797f). The lead asked for a bisect.
+  - Cause: 00ba803's butt stands reaching the ground. With the
+    old floating box put back, 00ba803 passes again. The drive
+    runs through the archery range, and before that commit both
+    seeds passed with 0-4 s to spare under 600 s.
+  - Two herder changes failed and were dropped: giving up a
+    pinned ewe in 10 s, and a way-on shy of solids.
+  - So the bot's drive gets 720 s (the lead's fallback). Both
+    seeds pass with 11 of 12 through. The game's limit stays
+    600 s.
+  - Still wrong: the bot's drive is slow and chaotic. It is a
+    herder job, not a bodies one.
+- 2026-12-13 · mechanics lane · The bodies watch and the herd
+  (efd5153). The lead's call: two of the wild herd fail a run
+  only at 1.0 m into each other, or the same two over 0.3 m for
+  more than 2 s. Less is a warning count. All else stays at
+  0.3 m and 0.15 m.
+  - 1.0 m is the most this measure gives two grown horses (their
+    spines crossing), so the rule reads "at 1.0 m", not "over".
+  - Bot route: bodies ok, 0 faults, 34 frames warned (to
+    0.69 m). Under the old rule every run failed, 13-89 frames.
