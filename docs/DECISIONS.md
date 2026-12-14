@@ -5402,3 +5402,19 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
     masonry. The joints do not break a wall's outline, which is
     still ruled. Blocks below walls high on a face lie out on the
     floor, up to 10 m from the wall they came off.
+- 2026-12-13 · graphics lane (Opus) · Cliffs, pass 6's fix (66ea454,
+  the lead's note: at 5 and 10 m the joints were a mason's wall).
+  - A bed's line wanders and steps by up to a hand every metre or
+    so. Its split opens and pinches out along its length, so no
+    joint runs straight for more than a block or two.
+  - Two blocks in five split again across, at their own height:
+    a bed's blocks are not all its height.
+  - A bed's cross joints lean together, 10 to 30 degrees one way
+    or the other. Most are shut or hairlines; one in twelve is
+    open. The joints' dark is 0.5, down from 0.6.
+  - Judged beside a real photo of the Tian Shan gorge, which is
+    not committed. It is now bedded rock, not coursed. Real rock
+    still has bigger planes and stronger light and shade than
+    these smaller blocks.
+  - Paint only: no draw, no triangle.
+  - Board: docs/look/zone/cliffs-pass6b/board.jpg.
