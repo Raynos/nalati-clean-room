@@ -6343,3 +6343,12 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
   phone tier. Board docs/look/zone/night-trees1/board.jpg. Not tried: a
   storm at night. The bark has no moon side yet (dark trunks between lit
   crowns read well, so left).
+- 2026-12-14 · 8.10 Gate 4 · B10 the storm coming, pass 2 (graphics lane,
+  5456146): a second roll in the sky shader (src/world/sky.ts, inside the
+  front block, no draw): 0.34-0.52 of the shelf's height, as wide as the
+  shelf's middle, a lit lip, a slate face in long bands, a dark gap above
+  it. The wind (src/play/skylife.ts): stormFront.k adds 2 m/s to the
+  base and 0.3 to the gust gain, faded out as storm goes 0 to 0.3 so it
+  hands over with no step. Seen on gfx/cams-storm.json (F, N, E, M).
+  Board docs/look/zone/storm-roll1/board.jpg. Still wrong: the shelf's
+  own underside is the old quilt of arcs; the roll does not move.
