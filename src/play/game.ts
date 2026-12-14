@@ -2117,11 +2117,15 @@ export class Game {
       // not in a fight (a horse shouldering a foe is not a horse refusing ground), and not nose to nose with someone
       // the rider has ridden up to speak to: a rider was told so twenty times in half an hour
       // (a rise too steep to stand on is ground, though: he says so in a fight too, Gate 4 act3-saddle)
-      if (this.combat.inCombat && !p.refusedRise) return false;
+      // (and a brink is ground: in boss-karabas, at the bank by the river (200, -36), Tulpar stood at a drop of seven
+      // metres through Burst after Burst with the fight on, and nothing said why, Gate 4 Codex B25)
+      if (this.combat.inCombat && !p.refusedRise && !p.heldAtBrink) return false;
       for (const n of this.people.list) if (n.shown && Math.hypot(n.x - p.pos.x, n.z - p.pos.z) < 4.5) return false;
       a.play('horse_rear', { vol: 0.8 });
       const who = this.steed.name || 'Your horse';
-      this.bus.emit('toast', { text: p.refusedRise ? `${who} will not take a rise this steep. Ride across it, or round.` : `${who} balks. No way through in the saddle.`, tone: 'info' });
+      const text = p.refusedRise ? `${who} will not take a rise this steep. Ride across it, or round.`
+        : p.heldAtBrink ? `${who} will not go over a drop. Ride along it, or down on foot.` : `${who} balks. No way through in the saddle.`;
+      this.bus.emit('toast', { text, tone: 'info' });
       return true;
     };
     p.onLand = (v) => {

@@ -361,5 +361,23 @@ test('7.17: the horse refuses ground too steep to stand on: ridden up at it he h
   assert.ok(top < face, 'he never got onto the face');
 });
 
+// Gate 4 (Codex, boss-karabas): at the bank by the river, (200, -36), Tulpar stood at a drop of seven metres through
+// Burst after Burst with the fight on, and nothing said why. The hold is ground, and the game says so in a fight too
+// (game.ts onBalk reads heldAtBrink as it reads refusedRise)
+test('the horse holds at a brink and says it is the brink: ridden west at the bank by the river at (200, -36)', () => {
+  put('mounted', 216, -35.5, -Math.PI / 2);
+  let balks = 0, brink = false;
+  player.onBalk = () => { balks++; brink = player.heldAtBrink; return true; };
+  for (let i = 0; i < 8 * 60; i++) {
+    input.moveX = -1; input.moveY = 0;
+    frame();
+  }
+  player.onBalk = null;
+  console.log(`     held at (${f2(player.pos.x)}, ${f2(player.pos.z)}), ${f2(player.pos.y - W.ground(197, -35.5))} m over the foot of the bank; ${balks} balk, at the brink: ${brink}`);
+  assert.ok(player.pos.x > 201, 'he did not go over');
+  assert.equal(balks, 1);
+  assert.ok(brink, 'the balk is the brink');
+});
+
 void getPoi;
 done();

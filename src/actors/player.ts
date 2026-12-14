@@ -232,6 +232,8 @@ export class Player {
   refusing = false;
   /** What he holds at is a rise too steep to stand on, met square (ground, not a thing: the balk says so in a fight too). */
   refusedRise = false;
+  /** He holds at a brink (the ground ahead falls away like a cliff): ground too, said in a fight as the rise is. */
+  heldAtBrink = false;
   private balkT = 0;
   private balkCd = 0;
   /** Seconds since block started (parry window). */
@@ -1198,6 +1200,7 @@ export class Player {
         break;
       }
     }
+    this.heldAtBrink = held;
     // and he looks ahead by his length: a rise he cannot stand on, a gap under his width, a wall square on
     this.refusing = this.room === '' && !this.body.steep && steed.air <= 0 && Math.hypot(d.x, d.z) > 1e-4 && this.lookAhead(dt, d);
     // ground too steep to stand on carries him down it, whatever he is asked
