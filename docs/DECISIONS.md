@@ -5877,3 +5877,17 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
   their light, so they show in the shade. Tests: wind 's shader
   text test not rerun (it reads GLSL_COMMON's wind only);
   tsc clean. Game 91189bf. Board: docs/look/zone/storm-front2.
+- 2026-12-13 · the storm's sky (Gate 4, B9) · In a storm at
+  dawn or dusk the clouds were the hour's pink and gold, blue
+  showed between them at every hour, and the sun's key kept its
+  hue, so the cliffs were lit ember red in the rain. In
+  src/world/sky.ts `update`, by the storm's strength st: the
+  sun's colour, the zenith, the clouds' lit and shade colours
+  each go to a slate of their own brightness (0.88, 0.8, 0.92,
+  0.85 of the way), the horizon goes 0.9 to the storm's fog
+  (was 0.7), and the deck's density is raised to full by 0.9 st
+  so no blue stands between its masses. Still a little mauve in
+  the palest cloud at 06:12 and 18:30. tsc clean. (Correction
+  to the entry above: the wind test was run after it was
+  written, 4 passed.) Game 4383ab6. Board:
+  docs/look/zone/storm-sky1.
