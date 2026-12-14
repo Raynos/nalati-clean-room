@@ -6112,3 +6112,12 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
   each piece's outline is ruled. Next: lean walls to the face
   where neighbours are near, or larger walls on big faces.
   Game dd0fb3f. Board: docs/look/zone/cliffs-quilt1.
+- 2026-12-14 · 8.10 Gate 4 · Both reviewers missed the control (ctl-2, every
+  beast's windup taken out): Opus read the badge and the ground arc, Codex saw
+  the yearlings rise in all three and found no difference. By the book's rule
+  the B6 comparison has not worked. Change 1 (of at most two): the game's wolf
+  windup is made to read on the body (graphics lane), then the three control
+  doors are played again by a fresh reviewer with the beasts' HUD warnings
+  (badge, ground arc) hidden in all three, so only the body can tell. Codex's
+  other faults were played on 63df8ba, before the lens, input, HUD, save and
+  trap fixes: each is reproduced on HEAD first (codex-faults lane).
