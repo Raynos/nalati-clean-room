@@ -632,7 +632,7 @@ export class Director {
     opts.push({ id: 'bye', text: 'Stay awake', kind: 'bye' });
     const sess: Session = {
       npc,
-      lines: [{ who: 'player', text: 'The fire cracks and settles. The smoke goes straight up. How long to sit?' }],
+      lines: [{ who: 'player', text: 'The fire cracks and settles. How long to sit?' }],
       index: 0,
       options: opts,
       vendor: false,
