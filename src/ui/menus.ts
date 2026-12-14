@@ -140,6 +140,9 @@ const CSS = `
 /* ---- panels */
 .pn { position: absolute; inset: 0; display: none; pointer-events: auto; background: rgba(8, 8, 14, 0.62); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
 .pn.on { display: flex; align-items: stretch; justify-content: center; }
+/* your yurt's panel stands in its room (yurt-inside.ts): the room is seen, not dimmed away; on a wide screen the sheet keeps to the right */
+.pn.yurt { background: linear-gradient(90deg, rgba(8, 8, 14, 0), rgba(8, 8, 14, 0.42)); backdrop-filter: none; -webkit-backdrop-filter: none; }
+@media (min-width: 900px) { .pn.yurt.on { justify-content: flex-end; } .pn.yurt .pn-sheet { max-width: 540px; } }
 .pn-sheet { position: relative; flex: 1; max-width: 760px; display: flex; flex-direction: column; margin: calc(var(--st) + 10px) calc(var(--sr) + 8px) calc(var(--sb) + 10px) calc(var(--sl) + 8px);
   background: linear-gradient(rgba(30, 26, 38, 0.96), rgba(18, 16, 24, 0.97)); border: 1px solid rgba(233, 200, 118, 0.5); border-radius: 14px; box-shadow: 0 18px 50px rgba(0,0,0,0.6), inset 0 0 0 1px rgba(255,255,255,0.04); overflow: hidden;
   animation: pn-in 0.2s ease-out; }
@@ -691,7 +694,7 @@ export class Menus {
     }
     if (this.open) this.d.sound('close');
     this.open = '';
-    this.pn.classList.remove('on');
+    this.pn.classList.remove('on', 'yurt');
     this.pn.innerHTML = '';
   }
 
@@ -841,6 +844,7 @@ export class Menus {
       html = `${this.head('Rest a Moment')}<div class="pn-btns pn-main"><button class="btn" data-a="close">Ride on</button><button class="btn alt" data-a="save">Save now</button><button class="btn alt" data-a="unstuck">Unstuck</button>${this.d.photo ? '<button class="btn alt" data-a="photo">Photo mode</button>' : ''}</div>${tabs}<div class="pn-body">${body}
         <div class="pn-btns"><button class="btn red" data-a="wipe" data-v="0">Start a new journey</button></div></div>`;
     }
+    pn.classList.toggle('yurt', this.open === 'yurt');
     pn.innerHTML = `<div class="pn-sheet">${html}</div>`;
     const body = pn.querySelector('.pn-body') as HTMLElement | null;
     if (body) body.scrollTop = scroll;

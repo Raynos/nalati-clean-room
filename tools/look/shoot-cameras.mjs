@@ -374,6 +374,15 @@ const ITEMS = `(() => {
         s.speed = st.check.speed || 9;
         await M.secs(st.check.after || 0.15);
       }
+      // (stage.inside: the "Your Yurt" panel opened, so the lens is the room's own, src/play/yurt-inside.ts, and the
+      // camera file's pos and at are not used; stage.inside.bare hides the panel's sheet; stage.inside.after seconds
+      // of the room's own clock pass first. Needs stage.yurt.)
+      if (st.inside) {
+        A.g.menus.show('yurt');
+        for (let i = 0; i < 100 && !A.g.yurtInside.shown; i++) await M.secs(0.1);
+        if (st.inside.bare) A.g.menus.pn.style.visibility = 'hidden';
+        await M.secs(st.inside.after || 1);
+      }
     },
     each(M, A) { hide(A, t.stage && t.stage.show); },
   }));
@@ -476,7 +485,9 @@ async function main() {
         const lens = await P.eval(`(() => { const c = window.__game.engine.camera, cv = window.__game.engine.renderer.domElement; return { fov: c.fov, aspect: c.aspect, pos: c.position.toArray(), w: cv.width, h: cv.height, tier: window.__game.engine.quality.tier }; })()`);
         // (a staged camera whose heights are over the ground is held to its place on the map only)
         const off = Math.hypot(...lens.pos.map((v, i) => (take.stage && take.stage.ground && i === 1 ? 0 : v - take.pos[i])));
-        if (Math.abs(lens.fov - take.fov) > 0.05 || off > 0.01 || Math.abs(lens.aspect - w / h) > 0.01) st = `drawn with fov ${lens.fov.toFixed(2)}, aspect ${lens.aspect.toFixed(3)}, ${off.toFixed(3)} m off the camera (canvas ${lens.w}x${lens.h})`;
+        // (stage.inside: the lens is the room's own, so only the frame's shape is held)
+        const own = !!(take.stage && take.stage.inside);
+        if ((!own && (Math.abs(lens.fov - take.fov) > 0.05 || off > 0.01)) || Math.abs(lens.aspect - w / h) > 0.01) st = `drawn with fov ${lens.fov.toFixed(2)}, aspect ${lens.aspect.toFixed(3)}, ${off.toFixed(3)} m off the camera (canvas ${lens.w}x${lens.h})`;
         // (and on the tier its query names)
         const want = /(^|&)tier=phone(&|$)/.test(query(t.view)) ? 'phone' : /(^|&)(tier=desktop|q=)/.test(query(t.view)) ? 'desktop' : '';
         if (want && lens.tier !== want) st = `drawn on the ${lens.tier} tier, not the ${want} tier its query ${query(t.view)} names`;

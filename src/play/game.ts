@@ -33,7 +33,7 @@ import { type Ground, type Spot as GroundSpot, barrowGround, nearestOpen, openAt
 import { HorseSense, senseGround } from './horse-sense.ts';
 import { type Rescue, Unstuck, campWake, leaveRide } from './unstuck.ts';
 import { SETTINGS_KEY, clearOwnSaves, nukeLegacySaves, readWhere } from '../game/saves.ts';
-import { YURT_BEAT, atYurt, calledName, giveName, hornRiders, pitchWhy, raiseYurt, settleNames } from '../game/home.ts';
+import { YURT_BEAT, atYurt, calledName, giveName, hornRiders, pitchWhy, raiseYurt, settleNames, yurt as homeYurt } from '../game/home.ts';
 import { WATER_Y } from '../world/layout.ts';
 import { PhotoMode, type Ball } from './photo.ts';
 import { People } from './people.ts';
@@ -67,6 +67,7 @@ import { PICKUPS } from './placements.ts';
 import { VISTA_LOOK, VISTA_SHOT, vistaShot, vistaSide } from './vista.ts';
 import { RidingViews } from './ridingviews.ts';
 import { HomeView } from './home-view.ts';
+import { YurtInside } from './yurt-inside.ts';
 import { Birds, EAGLE, Eagle, Happenings, WAKING_STONES, Weather, Wildlife } from './skylife.ts';
 import { Calls, SIGN_RANGE } from './calls.ts';
 import { HerdRun, RUN } from './herd-run.ts';
@@ -207,6 +208,7 @@ export class Game {
   readonly rideViews: RidingViews;
   /** Your own yurt where it is pitched, and your horse's tack as you chose it (5.8, 5.11): home-view.ts. */
   private readonly homeView: HomeView;
+  private readonly yurtInside: YurtInside;
   readonly eagle: Eagle;
   readonly weather: Weather;
   readonly happenings: Happenings;
@@ -618,6 +620,8 @@ export class Game {
     engine.scene.add(this.rideViews.group);
     this.homeView = new HomeView(engine, this.logic, this.steed.body, (x, z) => world.ground(x, z));
     engine.scene.add(this.homeView.group);
+    this.yurtInside = new YurtInside((x, z) => world.ground(x, z), engine.quality.tier === 'phone');
+    engine.scene.add(this.yurtInside.group);
     this.steed.name = this.logic.getBlob<string>('horse.name') ?? '';
     // ---- the sky and what lives under it: the eagle, weather, happenings, animals, birds
     const ground = (x: number, z: number): number => world.ground(x, z);
@@ -1896,6 +1900,8 @@ export class Game {
     const held = menus.blocking || this.fading;
     if (held && !input.blocked && document.pointerLockElement) document.exitPointerLock();
     input.blocked = held || this.frozen || this.front.open !== '';
+    // your yurt's panel stands in its room: the lens goes inside while it is open (the sheet docked right on a wide screen)
+    this.yurtInside.update(menus.open === 'yurt' ? homeYurt(this.logic).at : null, rawDt, engine.camera, world.sky.hour, innerWidth >= 900 ? Math.min(0.5, 560 / innerWidth) : 0);
     if (menus.open && menus.open !== 'shop' && menus.open !== 'board' && menus.open !== 'name') {
       if (menus.open === 'photo') {
         this.photo.update(rawDt, engine.camera, physics, (x, z) => world.ground(x, z), this.photoBodies());
