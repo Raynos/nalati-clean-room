@@ -116,9 +116,11 @@ export class World {
   }
 
   /** Something pressing the grass down this frame (feet, hooves, bodies). Up to 4. */
-  push(x: number, y: number, z: number, radius: number): void {
+  push(x: number, y: number, z: number, radius: number, low = false): void {
     if (this.pushN >= 4) return;
-    (G.uPushers.value[this.pushN++] as THREE.Vector4).set(x, y, z, radius);
+    // (low: a beast's push. The grass under it lies nearly flat and dark, so it is seen in grass taller than it
+    // is; the shader knows it by a width given negative)
+    (G.uPushers.value[this.pushN++] as THREE.Vector4).set(x, y, z, low ? -radius : radius);
   }
 
   /**

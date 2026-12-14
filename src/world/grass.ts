@@ -363,15 +363,22 @@ void main() {
 ${G_SHAPE}
   // things walking through push the grass aside and press it down
   float press = 0.0;
+  // (Gate 4, B5: a wolf in the Wolf Meadows' grass was no shape at all, only a name: the grass under a body is
+  // lowered by under a half, and that grass is taller than a saddle.) Under a beast (a push whose width is given
+  // negative: the world's push, low) the grass lies nearly flat, a seventh of its height at the middle, and
+  // stands again by the edge of the push. The rider and his horse wade as they did
+  float low = 0.0;
   for (int i = 0; i < 4; i++) {
     vec4 pu = uPushers[i];
     vec2 dp = xz - pu.xz;
     float d = length(dp);
-    float k = (1.0 - smoothstep(pu.w * 0.3, pu.w, d)) * step(abs(pu.y - gy), 2.5);
+    float pw = abs(pu.w);
+    float k = (1.0 - smoothstep(pw * 0.3, pw, d)) * step(abs(pu.y - gy), 2.5);
     bend += (dp / max(d, 0.05)) * k * 0.9;
     press = max(press, k);
+    low = max(low, k * step(pu.w, 0.0));
   }
-  hgt *= 1.0 - press * 0.45;
+  hgt *= 1.0 - press * 0.45 - low * low * 0.4;
 
   float blen = length(bend);
   float curve = t * t;
@@ -415,8 +422,11 @@ ${HAND ? G_BLADE : BLADE}
     fc = mix(fc, hex(92., 148., 240.), step(0.9, hsel));              // forget-me-not
     base = fc; tip = fc * 1.15;
   }
-  vCol = base;
-  vTip = tip;
+  // what is pushed down lies in the shade of what stands round it: the hollow a body makes is darker than the sward,
+  // so a beast's place shows in tall grass as a dark hollow that moves
+  float hollow = 1.0 - low * 0.3;
+  vCol = base * hollow;
+  vTip = tip * hollow;
 
   // light like the hillside it grows on, so forms stay big and simple
   vec3 N = normalize(gN + vec3(bend.x, 0.0, bend.y) * 0.35);

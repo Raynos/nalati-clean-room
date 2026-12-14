@@ -235,7 +235,7 @@ export class Combat implements EncounterHost {
     f.update(dt, this.enc.actors, { x: p.pos.x, z: p.pos.z, room: p.room }, this.rig.yaw, halfW);
     if (p.room === '') {
       for (const [x, z, w, dx, dz, k] of f.parting.prints) this.world.press(x, z, w, dx, dz, k);
-      for (const [x, y, z, w] of f.parting.pushes) this.world.push(x, y, z, w);
+      for (const [x, y, z, w] of f.parting.pushes) this.world.push(x, y, z, w, true);
     }
     for (const h of f.heard) {
       const a = h.a;
