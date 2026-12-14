@@ -397,7 +397,10 @@ function* mountUp() {
   let whistled = -99;
   let tries = 0;
   let away = null;
-  for (let k = 0; k < 60 * 40; k++) {
+  // forty seconds, and more for a horse far off: from the road camp to where a raider unhorsed him on the road north
+  // of the river, 250 m, he gallops and then wades the ford, and is there in 45 s (chapter 12's ride back up)
+  const far = hyp(g.steed.x - P().x, g.steed.z - P().z);
+  for (let k = 0; k < 60 * (40 + far / 5); k++) {
     if (g.player.mounted || !g.player.canRide || g.player.room) return;
     const s = g.steed;
     const d = hyp(s.x - P().x, s.z - P().z);
@@ -455,7 +458,8 @@ function* mountUp() {
     }
     yield;
   }
-  note('horse never came to the whistle');
+  const s = g.steed, mind = g.horseSense && g.horseSense.mind;
+  note(`horse never came to the whistle (he is at ${s.x.toFixed(0)},${s.y.toFixed(1)},${s.z.toFixed(0)}, ${hyp(s.x - P().x, s.z - P().z).toFixed(0)} m off, ${mind ? mind.act : '?'}, water ${g.world.wade(s.x, s.z).toFixed(1)})`);
 }
 
 /**
@@ -1106,11 +1110,18 @@ function* moveDown() {
   const J = g.move.job;
   log(`the move down by the ${J.route.via}, ${J.route.length} m`);
   const drover = createDrover(J.route, {});
-  let thr = 0.3;
+  let thr = 0.3, remountT = -99;
   for (let k = 0; k < 60 * 60 * 40 && keyNow() === key && J.phase !== 'done'; k++) {
     if (!g.player.mounted && g.player.canRide && hyp(g.steed.x - P().x, g.steed.z - P().z) < 3) {
       g.player.mount();
       yield;
+      continue;
+    }
+    // unhorsed (a raider on the road), he whistles his horse up and mounts, not drives the herd on foot (the chain's
+    // ford run walked 240 m to the road camp and left the horse north of the river)
+    if (!g.player.mounted && g.player.canRide && J.phase === 'road' && B.t - remountT > 60) {
+      remountT = B.t;
+      yield* mountUp();
       continue;
     }
     const taken = new Set(J.riders.map((q) => q.load));
