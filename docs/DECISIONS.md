@@ -6319,3 +6319,17 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
   riding). The same meshes, bit for bit. Family medians of 3 on one
   HEAD: 1234 and 1183 MB (at the title) before, 1110 and 1119 MB (at
   riding) after.
+- 2026-12-14 · 8.10 Gate 4 · B7 near trees, pass 1 (graphics lane, 6a5ca22):
+  under a low bough the crown read as flat cards. Found on the Wishing Elm
+  (the poplars' crowns stand over the lens): cards seen edge on were smears
+  of stretched leaves and combs out of the crown's rim. In the leaf
+  material (src/world/trees.ts), within 9 to 16 m of the lens a card thins
+  out by the dissolve's grain as it turns its edge (its facing from the
+  screen derivatives), and within 4 to 12 m the leaf map's tilt counts
+  twice (desktop tiers; the phone reads no leaf normals). Tried and put
+  back: the near cut widened to 2 and 4.5 m (the plan's step 2): a stipple
+  ghost hung over the lens at 7 m. Shadows unchanged; no geometry, no draw.
+  Board docs/look/zone/near-trees1/board.jpg. Still wrong: a big spray
+  seen face on is still one plane with one shade; the real fix is the
+  flora kit's near tier (smaller, more cards at the crown's underside and
+  rim, plan B7 step 3). A bough's cut end shows as a black spike.
