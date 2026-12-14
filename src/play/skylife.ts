@@ -19,6 +19,7 @@
 // elements past the frame). Typed arrays never change identity.
 
 import { TAU, angleDelta, clamp, clamp01, damp, makeRng, smoothstep, wrapAngle } from '../core/math.ts';
+import { stormFront } from '../core/storm-front.ts';
 import { type WindVec, WindField } from '../core/wind.ts';
 import { CRITTER, type CritterKind, Critters } from '../game/ai/critters.ts';
 import type { AnimalWorld } from '../game/ai/herd.ts';
@@ -830,6 +831,9 @@ export const WEATHER = {
  * quest data), unless 'storm:broken' is set. Happening quests listed here get a
  * storm over their place while active.
  */
+/** The storm coming: how far its shelf is built when first seen, and the seconds of play it takes to stand whole. */
+const FRONT = { first: 0.35, grow: 240, far: 300, near: 60 };
+
 const QUEST_STORMS: ReadonlyArray<{ quest: string; poi: string; r: number; aimed: boolean }> = [
   { quest: 'mq_storm', poi: 'storm_ground', r: 72, aimed: false },
   { quest: 'hap_storm_front', poi: 'herd_range', r: 90, aimed: true },
@@ -868,6 +872,8 @@ export class Weather {
   /** The one wind (src/core/wind.ts), everywhere: the game copies it into the shaders' uWind / uWindT each frame. */
   readonly field = new WindField();
   readonly cell: StormCell = { active: false, x: 0, z: 0, r: 80, vx: 0, vz: 0, strength: 0, lightning: false };
+  /** The storm seen from far off, where it stands and how far built (src/core/storm-front.ts): the sky draws this. */
+  readonly front = stormFront;
   /** Lightning: telegraphs ('warn') and strikes ('strike'). Stable array; pooled elements. */
   readonly bolts: Bolt[] = [];
   /** What drives the cell now. */
@@ -915,6 +921,8 @@ export class Weather {
   private gustNext = 4;
   private baseCloud = 0.2;
   private nextBolt = 4;
+  /** seconds the coming storm has been watched (the shelf over the Table builds on it) */
+  private frontT = 0;
 
   constructor(logic: Logic, bus: Bus, host: WeatherHost = {}, opts: WeatherOpts = {}) {
     this.logic = logic;
@@ -1015,6 +1023,7 @@ export class Weather {
     this.cloud = damp(this.cloud, Math.max(this.baseCloud, 0.3 + 0.7 * near * (this.fKind === 'breeze' && this.source === 'forced' ? 0.3 : 1)), 0.15, dt);
     this.flash = damp(this.flash, 0, 4.5, dt);
     if (this.flash < 1e-3) this.flash = 0;
+    this.stepFront(dt, rider);
 
     let kind: WeatherKind = 'clear';
     if (this.storm >= 0.45) kind = 'storm';
@@ -1070,6 +1079,40 @@ export class Weather {
     const sg = getPoi('storm_ground');
     if (this.qi === 0 && Math.hypot(rider.x - sg.x, rider.z - sg.z) < WEATHER.tableNear) return null;
     return { x: rider.x, z: Math.min(rider.z, WEATHER.moveNorth), r: WEATHER.walkerR };
+  }
+
+  /**
+   * The storm seen from far off (Gate 4, B10: chapter 12 opens on "the storm is coming down off the Table" and the
+   * sky was clear and blue for eighty minutes of it). While that chapter waits for the rider, a shelf of cloud
+   * stands over Tengri's Table, a third built when he first looks and a wall four minutes on; and any storm that
+   * is on, seen from outside it, stands in the sky where it is. The sky draws it (src/core/storm-front.ts).
+   */
+  private stepFront(dt: number, rider: SkyRider): void {
+    const f = stormFront, c = this.cell;
+    const p = this.logic.progress('mq_storm');
+    const coming = !!p && !p.done && !this.logic.hasFlag('storm:broken') && this.qSteps.reach >= 0 && p.step < this.qSteps.reach && !this.moveStorm(rider);
+    let x = f.x, z = f.z, k = 0;
+    if (coming) {
+      this.frontT += dt;
+      // it stands beyond the Table, on the side away from the valley's middle, and comes in over it as it builds
+      const sg = getPoi('storm_ground'), sl = Math.hypot(sg.x, sg.z) || 1;
+      k = FRONT.first + (1 - FRONT.first) * smoothstep(0, FRONT.grow, this.frontT);
+      const off = FRONT.near + (FRONT.far - FRONT.near) * (1 - k);
+      x = sg.x + (sg.x / sl) * off;
+      z = sg.z + (sg.z / sl) * off;
+    } else {
+      this.frontT = 0;
+      if (c.active && c.lightning && c.strength > 0) {
+        x = c.x;
+        z = c.z;
+        k = c.strength * smoothstep(c.r * 0.6, c.r * 1.3, Math.hypot(rider.x - c.x, rider.z - c.z));
+      }
+    }
+    // a storm that is somewhere else than the last one: the old shelf goes down before the new one stands
+    if (Math.hypot(x - f.x, z - f.z) > 40 && f.k > 0.02) k = 0;
+    else if (k > 0) { f.x = x; f.z = z; }
+    f.k = this.frontT > 0 && this.frontT <= dt ? k : damp(f.k, k, 0.35, dt);
+    if (f.k < 1e-3 && k === 0) f.k = 0;
   }
 
   /** Which quest storm (index into QUEST_STORMS) applies now, or -1. */

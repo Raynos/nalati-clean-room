@@ -2,6 +2,7 @@
 // drives every light and haze uniform in the game.
 
 import * as THREE from 'three';
+import { stormFront } from '../core/storm-front.ts';
 import { G, GLSL_COMMON, globalUniforms } from '../gfx/globals.ts';
 import { clamp01, lerp, smoothstep } from '../core/math.ts';
 import { WIND_UNIT } from '../core/wind.ts';
@@ -64,6 +65,9 @@ ${GLSL_COMMON}
 varying vec3 vDir;
 uniform vec3 uZenith, uHorizon, uCloudLit, uCloudShade, uSunPos, uMoonPos;
 uniform float uStars, uSunVis;
+// a storm seen from far off: xy the way to it over the ground, z the sine of its top's height at its middle
+// (0: none), w its half width in the sky (radians)
+uniform vec4 uFront;
 
 // The clouds are masses with a lit side and a shaded one, in two kinds.
 //
@@ -206,8 +210,48 @@ void main() {
     sky = mix(sky, cc, dens * up);
   }
 
+  // a storm standing off (Gate 4, B10): a shelf of cloud that way, its top a billowed line that is highest at
+  // its middle, its crown in the light, its body slate going darker to its foot, a paler roll along its front,
+  // rain hanging under it, and lightning walking inside it
+  float frontFoot = 0.0;
+  if (uFront.z > 0.001) {
+    vec2 hd = normalize(dir.xz + vec2(1e-5, 0.0));
+    float ang = atan(hd.x * uFront.y - hd.y * uFront.x, dot(hd, uFront.xy));
+    float wide = 1.0 - smoothstep(uFront.w * 0.3, uFront.w, abs(ang));
+    if (wide > 0.0) {
+      // the line of its top in wide heads, and billows in the sky's own two directions biting into it (noise along
+      // the horizon alone drew its crown as upright streaks, like an aurora)
+      float n1 = texture2D(uCloudTex, vec2(ang * 0.11, 0.37) + uCloud.xy * 0.3).r;
+      vec2 bu = vec2(ang, h) * 0.9 + uCloud.xy * 0.5;
+      float b1 = texture2D(uCloudTex, bu).g;
+      float b2 = texture2D(uCloudTex, bu * 2.6 + 0.3).b;
+      float edge = uFront.z * pow(wide, 0.6) * (0.72 + 0.5 * n1);
+      float f = (edge - h) + (b1 - 0.5) * 0.13 * (0.5 + uFront.z) + (b2 - 0.5) * 0.025;
+      float body = smoothstep(-0.008, 0.02, f);
+      float depth = saturate(f / max(edge, 0.05));
+      vec3 dark = mix(cShade, uFogColor, 0.3) * vec3(0.3, 0.33, 0.43);
+      vec3 crown = mix(cShade * 0.9, cLit, 0.35 + 0.35 * uSunVis);
+      // its crown takes the light along its billowed top, and all of it goes to slate a quarter of the way down
+      // (lighting each billow by the noise's own slope cut the crown into a quilt of white chips: not that)
+      vec3 fcol = mix(dark, crown, (1.0 - smoothstep(0.02, 0.26, depth + (b2 - 0.5) * 0.08)) * 0.85);
+      fcol = mix(fcol, dark * 1.7, (1.0 - smoothstep(0.0, 0.08, abs(depth - 0.45 - (n1 - 0.5) * 0.25))) * 0.4);
+      // its underside is laid in long rolls, so a storm that fills the frame is still a thing with form
+      fcol *= 0.72 + 0.56 * texture2D(uCloudTex, vec2(ang * 0.5 + uCloud.x, depth * 1.2 + n1 * 0.3)).g * smoothstep(0.1, 0.4, depth);
+      float shafts = smoothstep(0.55, 1.0, depth) * (0.45 + 0.55 * texture2D(uCloudTex, vec2(ang * 5.0, 0.6 + h * 0.2)).r);
+      fcol = mix(fcol, mix(dark, uFogColor * 0.55, 0.5), shafts * 0.6);
+      float tick = floor(uTime * 5.0);
+      float bolt = step(0.94, hash12(vec2(tick, 3.7)));
+      float at = (hash12(vec2(tick, 9.1)) - 0.5) * uFront.w * 1.1;
+      fcol += vec3(0.5, 0.58, 0.9) * bolt * exp(-pow((ang - at) * 5.0, 2.0)) * smoothstep(0.08, 0.4, depth) * (1.0 - smoothstep(0.5, 0.95, depth)) * 0.6;
+      sky = mix(sky, fcol, body);
+      frontFoot = wide * smoothstep(0.0, 0.08, uFront.z);
+    }
+  }
+
   // haze band welding sky to the far hills
   vec3 fc = mix(uFogColor, uFogSun, pow(sdk, 5.0) * 0.75);
+  // under a storm standing off the far air is its rain, not the day's haze
+  fc = mix(fc, mix(cShade, uFogColor, 0.3) * vec3(0.36, 0.39, 0.5), frontFoot * 0.75);
   float band = exp(-max(h, 0.0) * 9.0);
   sky = mix(sky, fc, band * 0.92);
   if (h < 0.0) sky = fc;
@@ -241,6 +285,7 @@ export class Sky {
       uMoonPos: { value: this.moonPos },
       uStars: { value: 0 },
       uSunVis: { value: 1 },
+      uFront: { value: new THREE.Vector4(1, 0, 0, 1) },
     };
     const geo = new THREE.IcosahedronGeometry(1, 4);
     const mat = new THREE.ShaderMaterial({ uniforms: this.uniforms, vertexShader: SKY_VERT, fragmentShader: SKY_FRAG, side: THREE.BackSide, depthWrite: false, depthTest: true });
@@ -331,6 +376,24 @@ export class Sky {
     this.uniforms.uStars.value = k.stars * (1 - st);
     this.uniforms.uSunVis.value = sunUp * (1 - st * 0.9);
     this.exposure = k.exposure;
+    // the storm seen from far off (Gate 4, B10): a mass 260 m high and 190 m across where the weather says it
+    // stands, as it looks from the lens: the way to it, the height of its top and its width in the sky
+    {
+      const cam = G.uCamPos.value, dx = stormFront.x - cam.x, dz = stormFront.z - cam.z, d = Math.hypot(dx, dz) || 1;
+      const fk = stormFront.k;
+      const top = fk > 0.005 ? Math.sin(Math.atan(260 / Math.max(d - 60, 30)) * (0.25 + 0.75 * fk)) * Math.min(1, fk * 3) : 0;
+      const half = Math.min(2.7, Math.atan(190 / Math.max(d, 40)) + 0.25 + 0.45 * fk);
+      (this.uniforms.uFront.value as THREE.Vector4).set(dx / d, dz / d, top, half);
+      // the sun behind it is hidden: its disc and its shafts go, and the land's key drops to a third
+      if (top > 0) {
+        const s = this.sunPos, sl = Math.hypot(s.x, s.z) || 1;
+        const ang = Math.abs(Math.atan2((s.x * dz - s.z * dx) / (sl * d), (s.x * dx + s.z * dz) / (sl * d)));
+        const wide = 1 - smoothstep(half * 0.3, half, ang);
+        const cover = wide * (1 - smoothstep(top * wide ** 0.6 * 0.75, top * wide ** 0.6 * 1.1 + 0.02, s.y));
+        G.uSunColor.value.multiplyScalar(1 - 0.65 * cover);
+        this.uniforms.uSunVis.value *= 1 - cover;
+      }
+    }
 
     // clouds drift with the wind
     const w = G.uWind.value;

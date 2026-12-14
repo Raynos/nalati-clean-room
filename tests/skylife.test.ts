@@ -608,6 +608,34 @@ const STORM_STEP = {
   kill: STORM_STEPS.findIndex((s) => s.objectives.some((o) => o.type === 'kill' && o.enemy === 'storm_walker')),
 };
 
+test('weather: the storm coming is seen in the sky from chapter 12\'s first step, beyond the Table, and builds (Gate 4, B10)', () => {
+  // before the chapter: nothing stands in the sky
+  const q = rig('mq_verse', 0, ['unlock:eagle'], 11);
+  const w0 = new Weather(q.logic, q.bus, new WeatherTestHost(), { seed: 6, firstStorm: 1e9 });
+  place(q, 0, 0);
+  for (let t = 0; t < 5; t += 0.1) w0.update(0.1, q.rider);
+  assert.equal(w0.front.k, 0, 'no shelf before the chapter');
+  // the chapter's first step: a third built at the first look, a wall four minutes on, coming in over the Table
+  const r = rig('mq_storm', 0, ['unlock:eagle'], 11);
+  assert.ok(STORM_STEP.reach > 0, 'the chapter has a step before the Table');
+  const w = new Weather(r.logic, r.bus, new WeatherTestHost(), { seed: 6, firstStorm: 1e9 });
+  const sg = getPoi('storm_ground');
+  place(r, -100, -140);
+  w.update(0.1, r.rider);
+  assert.ok(Math.abs(w.front.k - 0.35) < 0.01, `at the first look: ${w.front.k}`);
+  assert.equal(w.storm, 0, 'and no storm on him yet');
+  const far = Math.hypot(w.front.x - sg.x, w.front.z - sg.z);
+  assert.ok(far > 200 && Math.hypot(w.front.x, w.front.z) > Math.hypot(sg.x, sg.z), `it stands beyond the Table: ${far}`);
+  let last = w.front.k;
+  for (let t = 0; t < 260; t += 0.1) {
+    w.update(0.1, r.rider);
+    assert.ok(w.front.k >= last - 1e-6, 'it only builds');
+    last = w.front.k;
+  }
+  assert.ok(w.front.k > 0.97, `a wall four minutes on: ${w.front.k}`);
+  assert.ok(Math.hypot(w.front.x - sg.x, w.front.z - sg.z) < 75, 'and it has come in to the Table');
+});
+
 test('weather: the mq_storm storm sits on Tengri\'s Table, deepens when the rider enters, ends ~10 s after the Storm Walker', () => {
   const r = rig('mq_storm', STORM_STEP.reach, ['unlock:eagle', 'storm:summon', 'steps:mq_storm:7.7'], 11);
   const h = new WeatherTestHost();

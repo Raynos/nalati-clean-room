@@ -250,6 +250,9 @@ const ITEMS = `(() => {
       if (st.coat) A.g.steed.setCoat(st.coat);
       // (stage.mark: what the eagle has found is held lit at [x, z], as seen from stage.markDist metres, 6.3)
       if (st.mark) A.g.goalMark.held = { x: st.mark[0], z: st.mark[1], dist: st.markDist || 60 };
+      // (stage.front: a storm seen from far off held in the sky, Gate 4 B10: [x, z, how far built 0..1]; the weather
+      // writes the same three numbers every frame, so they are held against it)
+      if (st.front) for (const [key, v] of [['x', st.front[0]], ['z', st.front[1]], ['k', st.front[2]]]) Object.defineProperty(A.g.weather.front, key, { get: () => v, set() {}, configurable: true });
       // (stage.moveUp: the move up begun, 6.6: the save is read as if chapter 8's stones were done, and the flock, the
       // string and the two riders stand gathered on the road out of the river camp)
       if (st.moveUp) {
