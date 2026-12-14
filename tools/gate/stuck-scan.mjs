@@ -28,7 +28,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { DIRS, TRIAL, buildWorld, judge, makeRider, nearestThing } from './stuck-world.mjs';
+import { DIRS, TRIAL, buildWorld, judge, makeRider, nearestThing, trial } from './stuck-world.mjs';
 import { ledgeScan } from './stuck-ledges.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -163,6 +163,18 @@ export async function selfTest(src, tier = 'high', world = null) {
     }
   }
   if (!spot) return { ok: false, line: 'self-test: no open level ground near the start to build the pen on' };
+  // the rider moves at all: on ba9726d Player.update read rig.moveYaw, which the scan's stand-in rig lacked, so every
+  // try drove him with NaN and the scan ran out its time instead of saying so. A rider who is NaN, or does not get
+  // TRIAL.gain m on open level ground in a try, fails here at once, plainly.
+  for (const mode of ['foot', 'mounted']) {
+    trial(r, mode, spot.x, spot.z, { x: 0, z: 1 });
+    const p = r.player.pos;
+    if (![p.x, p.y, p.z].every(Number.isFinite)) {
+      return { ok: false, spot, line: `self-test FAILED at (${spot.x}, ${spot.z}): the rider ${mode === 'mounted' ? 'in the saddle ' : ''}is at NaN after a try on open level ground (does Player.update read a rig or input field that tools/gate/stuck-world.mjs's stand-ins lack?)` };
+    }
+    const d = Math.hypot(p.x - spot.x, p.z - spot.z);
+    if (d < TRIAL.gain) return { ok: false, spot, line: `self-test FAILED at (${spot.x}, ${spot.z}): the rider ${mode === 'mounted' ? 'in the saddle ' : ''}went ${d.toFixed(2)} m in a ${TRIAL.seconds} s try on open level ground (wants ${TRIAL.gain} m)` };
+  }
   const said = [];
   let ok = true;
   for (const mode of ['foot', 'mounted']) {
@@ -241,6 +253,10 @@ export async function scan({ src, out, workers, tier = 'high', log = () => {} })
   const w = await buildWorld(src, tier);
   const st = await selfTest(src, tier, w);
   log(st.line);
+  // a rider who cannot leave open ground makes every cell a trap, slowly: say so now, not after the whole grid
+  if (!st.ok) {
+    return { src, when: new Date().toISOString(), tier, selfTest: { ok: false, line: st.line }, traps: [], places: [], seconds: Math.round((Date.now() - T0) / 100) / 10, line: `SELF-TEST FAILED, no scan: ${st.line}` };
+  }
 
   const nw = Math.max(1, Math.min(16, workers ?? availableParallelism() - 1));
   const pool = [];
