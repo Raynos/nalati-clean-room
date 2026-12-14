@@ -6090,3 +6090,25 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
   standing still on foot in tall grass is hidden until 3.5 m
   (since 6cca31f). Tests: reward, encounters, riding. Game
   80f4a68, 39c3220. Gate owed.
+- 2026-12-13 · cliffs as masses, not a quilt (Gate 4, B7) ·
+  Cause: each 8 m wall was beds of 1 to 3.6 m cut every 2 m by
+  plumb joints, every block at its own depth, lean and tone,
+  each face lit by its own flat normal, and each wall one shade
+  by a hash of where it stood. A face of many walls was a grid
+  of near-square tiles with a pale lip on each. Now
+  (tools/rocks/blender/rocks.py `cliff`): beds break in
+  packages of one to three; joints run up a package at a
+  slant; each mass is one face turned 8 to 15 degrees, near
+  plumb (leant back 11 degrees they were pale shingles), its
+  top corners rising on their own. `slab_level` blends each
+  face's normal toward the wall's (SLAB_FLAT: mid 0.6, far and
+  lite 0.45; bible 5.7). src/world/rocks.ts: `own` is a slow
+  field over the land (uCloudTex at 0.0035), not a hash per
+  wall; the build's tone weighs 0.45 of what it did. Walls
+  mid 84 to 124 triangles (was 186 to 288), far 36 to 60.
+  No draw added; phone-draws not rerun. Ledge tufts on the
+  two cliff walls 2 to 0. Still wrong: the walls stacked up a
+  face still read as a stair of 8 m steps (W3 from below);
+  each piece's outline is ruled. Next: lean walls to the face
+  where neighbours are near, or larger walls on big faces.
+  Game dd0fb3f. Board: docs/look/zone/cliffs-quilt1.
