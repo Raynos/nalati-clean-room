@@ -5278,3 +5278,26 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
   - The look tool's phone frames now load queryPhone (ea083ca).
   - Gaps: the mound has 8 draws to spare. The staged move's
     far members are drawn 280 m off. Gate owed.
+- 2026-12-13 · chain-fix lane · The rest of the rehearsal's
+  faults.
+  - The move down (2c7cba7): the string waits 20 s for the
+    herd, not 90 (MOVE.waitMax). One left 30 m behind its last
+    beast, out of the herd's body or behind a string done
+    waiting, walks on by herself along the way the herd knows;
+    so do the last few once most of the herd is in. Chosen
+    over a longer wait: one mare should not hold ten loads.
+    Both bot drives now bring 12 of 12 in (a foal was lost on
+    the climb's bank or beside the bridge); the game's ford
+    and bridge runs 12 of 12, no stall.
+  - The whistle at the road camp did reach the horse: unhorsed
+    by a raider north of the river, he came 250 m in 45 s. The
+    bot gave up at 40 s; it now waits by distance, and remounts
+    on the move rather than walking it (4a6600f).
+  - Fights ride no farther out than 238 m (common.ts
+    FIGHT_EDGE), and a body pushed off the rider slides along
+    a wall (0740eb3). Kara Bek: bodies 0.21 m, was 0.91 m.
+  - Chapter 9's wedge at 88,-70 and chapter 14's "below the
+    ground" were the bot's: a 40-55 degree bank its plan ran
+    along, and the bridge's box marked as deck where it is
+    river (998b5ed). No hole and no bad collider.
+  - A call's Quest Complete banner shows the xp it paid.
