@@ -358,6 +358,17 @@ export function leafMaterial(k: TreeKit, atlas: TreeAtlas, o: LeafOpts = {}): TH
         float cov = mix(1.0, base.a, leaf);
         float dith = fract(dot(gl_FragCoord.xy, vec2(0.7548777, 0.5698403)));
         if (treeHole(vWorld, leaf, uKind.x) > treeGrain()) discard;
+        // (Gate 4, B7: near trees read as flat green cards under a low bough) a card the lens sees edge on is a
+        // smear of stretched leaves, a plane's edge: near the lens it thins out as it turns its edge, so what is
+        // left is the sprays seen open, layered over each other. Far off a crown keeps every card for its mass
+        {
+          vec3 rel = vWorld - uCamPos;
+          float dl = length(rel);
+          vec3 fn = normalize(cross(dFdx(vWorld), dFdy(vWorld)));
+          float open = abs(dot(fn, rel / max(dl, 1e-3)));
+          float edgeOn = (1.0 - smoothstep(0.1, 0.32, open)) * (1.0 - smoothstep(9.0, 16.0, dl)) * leaf;
+          if (edgeOn > treeGrain() * 0.98 + 0.01) discard;
+        }
         // the cut (the graphics bible, 6.11): near, the map's edge sharpened to a pixel; far, where a leaf is
         // smaller than a pixel, the map's own averaged cover, as a share of the pixel's samples
         vec2 tx = vUv * vec2(textureSize(uBase, 0));
@@ -377,7 +388,11 @@ export function leafMaterial(k: TreeKit, atlas: TreeAtlas, o: LeafOpts = {}): TH
         if (uDetail > 0.5) {
           // the leaf map: each leaf's own tilt on the crown's roundness, the shade of leaf on leaf, and how thin
           vec4 nt = texture2D(uNrm, vUv);
-          vec2 t = (nt.rg * 2.0 - 1.0) * (uLeafK.z * leaf * (1.0 - farK));
+          // (near the lens each leaf turns twice as far from the crown's roundness: one spray is many leaves
+          // catching the light each its own way, not one lit sheet)
+          float nearLeaf = 1.0 - smoothstep(4.0, 12.0, length(vWorld - uCamPos));
+          vec2 t = (nt.rg * 2.0 - 1.0) * (uLeafK.z * leaf * (1.0 - farK) * (1.0 + nearLeaf));
+          t *= min(1.0, 0.9 / max(length(t), 1e-4));
           Nl = nrmMap(N, vWorld, vUv, vec3(t, sqrt(max(1.0 - dot(t, t), 0.0))));
           ao *= mix(1.0, nt.b, leaf);
           thin *= nt.a;
