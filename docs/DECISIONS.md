@@ -5418,3 +5418,33 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
     these smaller blocks.
   - Paint only: no draw, no triangle.
   - Board: docs/look/zone/cliffs-pass6b/board.jpg.
+- 2026-12-13 · gate-prep lane · Gate 4's saves at the doors and its
+  briefs (8.10, 9.1; 35eab4c).
+  - The doors are real saves, not door fixtures: the bot plays a
+    new game on a snapshot of HEAD (9381461) and the game's own
+    save writer keeps each door's step; where a door needs a
+    spot or an hour, the game's travel moves the rider there and
+    the save writer writes it again. A save keeps no fight or
+    barrow room, so a barrow door wakes outside the barrow.
+  - 21 doors (tools/fixtures/doors.json, saves door-*.json). Two
+    beyond 8.10's list: storm-coming (B10) and drive-meadow (B13,
+    B17). The call is the Stampede at level 6, 150,-190: the only
+    call that can go up there, about 3 min after the load.
+  - Checks: `doors.mjs check` 21 of 21 at 402 by 874 on 9381461
+    and b088dfb; `fixture.mjs load` 21 of 21; the bot plays on
+    from boss-guardian and last-fifteen to their ends.
+  - Controls: ctl-1..3 are act1-foot three times, one with
+    `windup` planted (tools/compare/faults.js). The key is
+    nalati-side/keys/8.10-gate4.json, read by `doors.mjs open`.
+  - The bot from a new game blocked in chapter 14's drive (900 s,
+    six still driven); played on from the drive's door save, it
+    passed. The barrow and ending saves come from that run.
+  - Fault, for the lead: a save made during the Khan's chase
+    (mq_khan:2 or 3) wakes with him back asleep, whole, in the
+    gold chamber (his carry out of the mound is in memory only,
+    src/play/encounters.ts carryAbroad). The bot finds no Khan in
+    900 s. door-act4-saddle is kept as the repro; act 4's saddle
+    fight is played inside last-fifteen.
+  - tests/chapter10 and chapter11 fail on HEAD 9381461 on the
+    horse ("he is ahead, coming", "he rides to her") before their
+    fixture test. The other fixture tests pass with 44 saves.
