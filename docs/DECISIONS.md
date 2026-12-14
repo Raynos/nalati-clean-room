@@ -6466,3 +6466,12 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
   docs/look/gates/8.10-gate4/b6-tell (42bb5fd). Still wrong: from in
   front the stare reads as a wolf standing tall; the leap still rears
   nose up; at 6 m a yearling is 25 px tall.
+- 2026-12-14 · 8.10 Gate 4 · B26 camera, item 4: the kara-bek
+  wake (camera lane, 9803def) · The Lotus herders' fire puts him
+  with his back to a pine (-131.2,-94.2), so the lens stood in
+  its boughs and the brown planes. A cut now turns the lens to
+  the nearest side, in eighths, with 3 m of room behind him. It
+  does not move the wake spot, which is the camp's own. A waking
+  and the Unstuck button are cuts however short the move. The
+  Captain's coat at melee: 0 to 5 of 57 frames, all inside the
+  watch's margin only, left as is.
