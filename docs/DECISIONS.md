@@ -5948,3 +5948,20 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
   Karabas spawning into the rider on foot at the red camp (0.68 m,
   ten frames, flat ground) did not come again in a bot run through
   the beat; it is not explained. Game 5f4301f.
+- 2026-12-13 · night light (Gate 4, B9) · Measured on the
+  reviewer's shots: by the camp's fire the horse was 78% bright
+  on ground at 14%; in the wood the ground was 2 to 6% and the
+  rider 1%. Three changes, all in the shared light. (1)
+  src/core/engine.ts, the final pass: `fx.night` (the world
+  sets it from the stars, 0 under a mound) lifts what is darker
+  than 0.03 of white by `(l / 0.03) ^ -0.4`, four times at
+  most; a power, so tones keep their order. (2)
+  src/gfx/light.ts `lightFill`: by night occlusion cuts half
+  of what it did. (3) src/gfx/globals.ts `fireLight`: the
+  fall is `f / (1 + 1.2 f)`, and ground that faces up below
+  the flame takes 0.62 of the light whatever its angle. In the
+  wood the trees went 3% to 8% and the horse 6% to 9%; by the
+  fire at 8 m the rider's shirt to the dirt went 2.4 to 1.8
+  times. Not tried: a body nearer the fire than 8 m, a storm
+  at night, the phone tier. tsc clean; no test reads these.
+  Game 6856f64. Board: docs/look/zone/night-light1.
