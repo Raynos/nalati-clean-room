@@ -348,7 +348,7 @@ test('over a thousand random valleys, whatever is said is true there as it is sa
 test('game.ts hands the valley in, says what comes back, and the riders answer through it', () => {
   const game = readFileSync(new URL('../src/play/game.ts', import.meta.url).pathname, 'utf8');
   assert.ok(/this\.chat\.onSay = \(who, text\) => this\.hud\.say\(who, text\);/.test(game), 'the chat is not said on the HUD');
-  assert.ok(/this\.chat\.update\(rawDt, this\.chatNow\(\), this\.riders\.sim\.now\)/.test(game), 'the chat is not stepped');
+  assert.ok(/this\.chat\.update\(rawDt, this\.chatNow\(\), this\.riders\.sim\.now, this\.combat\.inCombat\)/.test(game), 'the chat is not stepped, or not told when a fight is on');
   assert.ok(/this\.riders\.sim\.answerLine = \(who, kind\) => answerLine\(this\.chatNow\(\), who, kind\);/.test(game), 'answers are not held to the valley');
   assert.ok(/this\.lastRace = raceDone\(/.test(game), 'the race ridden is not kept for the chat');
   const sim = readFileSync(new URL('../src/play/valley-riders.ts', import.meta.url).pathname, 'utf8');
