@@ -6202,3 +6202,14 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
   and its mark is on the nearest tied (4e740da). 3 (B12 wheel):
   reproduced; the look (locked mouse, pad stick) aims the wheel
   and a free pointer over a slice lights it (d06afee).
+- 2026-12-14 · First load's memory and title (7.18, loose-ends
+  lane) · Nothing on the GPU grew since 5b56421: the same 44
+  programs, 64.8 MB of textures, 29 MB of buffers. The riding
+  figure is mostly when V8 collects: a forced collection at riding
+  drops the renderer 145-210 MB, and clean HEAD builds read 1108 to
+  1225 MB and the title 4.8 to 6.2 s on the same line. Cuts: the
+  programs link side by side before the first frame (2ec5117; the
+  title's link wait 0.3 to 0.1 s), the map is painted in slices
+  after the title (15a89a9), the trees' far shadow mask is one
+  channel (36f70b1, 4.2 MB). Not cut: the sounds of the Khan, the
+  dead and the ghosts stay warm, as they warn.
