@@ -143,6 +143,7 @@ void main() {
   // through its edge it is not there
   if (uMode > 0.5) depth = vWorld.y - terrainHeight(xz) - 0.05;
   if (uMode > 0.5 && depth < -0.15) discard;
+  float rawDepth = depth;
   depth = max(depth, 0.0);
 
   // ---- where the water breaks: the bed rising under it downstream (the head of a bar, the ford's riffle), the
@@ -151,7 +152,11 @@ void main() {
   float rise = (terrainHeight(xz + flow * 2.2) - hHere) / 2.2;
   float running = saturate(uSpeed - 0.35);
   // (and any shallow run: a braid over its gravel is broken water from bank to bank)
-  float riffle = max(smoothstep(0.012, 0.09, rise) * (1.0 - smoothstep(0.3, 0.9, depth)), (1.0 - smoothstep(0.1, 0.6, depth)) * 0.6) * running;
+  // (Gate 4, B8: the stream by the camp road was a flat white sheet. Its bed is read 2 m apart from a height map
+  // whose grain alone is a rise of 0.09, and it is half a metre deep from bank to bank, so by the river's measures
+  // the whole of it broke white. A stream breaks only where its bed truly steps, and thinly in its shallows)
+  float brook = step(0.5, uMode);
+  float riffle = max(smoothstep(mix(0.012, 0.07, brook), mix(0.09, 0.3, brook), rise) * (1.0 - smoothstep(0.3, 0.9, depth)), (1.0 - smoothstep(0.1, 0.6, depth)) * mix(0.6, 0.22, brook)) * running;
   float drop = uMode > 0.5 ? smoothstep(0.13, 0.3, (terrainHeight(xz - flow * 1.6) - terrainHeight(xz + flow * 1.6)) / 3.2) : 0.0;
   float apron = uMode > 0.5 ? smoothstep(0.14, 0.34, (terrainHeight(xz - flow * 3.2) - hHere) / 3.2) * (1.0 - drop) : 0.0;
 
@@ -193,7 +198,14 @@ void main() {
   float lace = texture2D(uNoiseTex, fc * vec2(0.28, 0.5) - vec2(t * 0.55, 0.0)).g * 0.6 + texture2D(uNoiseTex, fc * vec2(0.9, 1.3) - vec2(t * 0.9, 0.0) + 0.23).b * 0.4;
   float edge = 1.0 - smoothstep(0.0, mix(0.05, 0.16, running), depth);
   float ropes = uMode > 0.5 ? smoothstep(0.6, 0.85, texture2D(uNoiseTex, fc * vec2(0.05, 0.42) - vec2(t * 0.5, 0.0)).b * 0.75 + lace * 0.3) * running : 0.0;
-  float want = max(max(riffle * 0.95, edge * mix(0.35, 0.8, running)), max(ropes * 0.7, max(drop, apron * 0.85)));
+  // (a stream: a drop is white only where the water itself comes down with its bed, thin over it; where the bed
+  // falls away under a level surface, as below the road's causeway, it is a pool. Its edge has flecks, not a white
+  // kerb, and short of a true drop it is never more than lace)
+  float fallK = 1.0 - brook * smoothstep(0.3, 0.55, depth);
+  drop *= fallK;
+  apron *= fallK;
+  float want = max(max(riffle * 0.95, edge * mix(0.35, 0.8, running) * mix(1.0, 0.4, brook)), max(ropes * 0.7, max(drop, apron * 0.85)));
+  want = mix(want, min(want, max(0.42, max(drop, apron * 0.85))), brook);
   float foam = smoothstep(1.0 - want, 1.0 - want + 0.18, lace + want * 0.25) * step(0.01, want);
   foam = max(foam, drop * smoothstep(0.35, 0.6, texture2D(uNoiseTex, vec2(vAcross * 0.9, vAlong * 0.08 - uTime * 0.9)).g));
   Surface fo = surface(vec3(0.82, 0.86, 0.85), N);
@@ -208,7 +220,9 @@ void main() {
   col = mix(col, white, foam);
   a = max(a, foam);
   // (a still edge meets the bank softly; a running one has its white)
-  a *= smoothstep(0.0, 0.03, depth + foam * 0.03 + (uMode > 0.5 ? 0.15 : 0.0));
+  // (and a stream thins out onto its own bank at its waterline: its ribbon ended in the air beside the bank as a
+  // straight cut edge. Down a drop it keeps the old allowance, the height map being too coarse to trust there)
+  a *= uMode > 0.5 ? smoothstep(-0.07, 0.05, rawDepth + max(drop, apron) * 0.25) : smoothstep(0.0, 0.03, depth + foam * 0.03);
   gl_FragColor = vec4(applyHaze(col, vWorld), saturate(a + luma(spec) * 0.5));
 }`;
 
@@ -343,7 +357,10 @@ export function buildWater(zone: Zone, quality = 'high'): WaterBuild {
     dz /= l;
     if (i > 0) along += Math.hypot(p.x - pts[i - 1].x, p.z - pts[i - 1].z);
     // over the rock step the water leaves the bed: the fall sheet below carries it, not the ribbon
-    rows.push({ x: p.x, z: p.z, y: yd[i], dx, dz, w: 1.5 * wide[i], along, join: i > 0 && (i <= lip || i > foot), fall: drops(i) || drops(i - 1) });
+    // (on a level reach the ribbon is wide enough to run in under both banks, 2 m from its middle at its own
+    // height, so its edge is the waterline and not the ribbon's own; down a drop it keeps its 1.5 m)
+    const reach = drops(i) || drops(i - 1) || drops(i + 1) ? 1.5 : 2.4;
+    rows.push({ x: p.x, z: p.z, y: yd[i], dx, dz, w: reach * wide[i], along, join: i > 0 && (i <= lip || i > foot), fall: drops(i) || drops(i - 1) });
     if (drops(i) || drops(i - 1) || drops(i + 1)) {
       const q = pts[i + 1];
       if (i + 1 >= n || q.z > 150) continue;
