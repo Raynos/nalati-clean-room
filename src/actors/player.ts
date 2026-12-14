@@ -603,7 +603,8 @@ export class Player {
     const my = live ? input.moveY : 0;
     const mag = Math.min(1, Math.hypot(mx, my));
     // (the stick's frame: the camera's yaw, held while the stick drawn back turns the picture round behind him)
-    const cy = rig.moveYaw;
+    // (a rig with no stick frame, as the tests' stand-in cameras, steers by its yaw)
+    const cy = rig.moveYaw ?? rig.yaw;
     // camera forward (-sin, -cos), right (cos, -sin)
     const wx = -Math.sin(cy) * my + Math.cos(cy) * mx;
     const wz = -Math.cos(cy) * my - Math.sin(cy) * mx;
