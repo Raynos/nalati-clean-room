@@ -6053,3 +6053,40 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
   tests/fair.test.ts still says "the two pushers" (the test
   reads FAIR.pushers, 4 pass). Game acaa8ef. Board:
   docs/look/zone/wolves-grass2.
+- 2026-12-13 · the horse's way on the high ground (Gate 4,
+  act3-saddle, move-up, storm-coming) · Causes. (1) A rise too
+  steep to stand on was a refusal at any angle, so at the knoll
+  by (-106, -66) he stood dead. Now met over ~10 degrees aslant
+  (LOOK.riseSquare 0.985) he goes across it along the contour;
+  met square he holds and says so, in a fight too. The step's
+  mark there points west over flat ground, so it was left. (2)
+  The look-ahead left trunks out, so in the spruce at (66,
+  -128) and (67, -216) he hit each one square and wedged. Now
+  a trunk within nose + 0.45 s of pace is borne round, to the
+  first side clear past it. One ~0.5 s check stays in the
+  densest stand (trunks 2.1 m apart on a sidehill). (3) The
+  waymark followed the climb only within 30 m of its line, so
+  from the valley under the cliff at x 70 it pointed up the
+  rock. Now 90 m (margin 80, warm 140; first look about 30 ms,
+  ~16,000 cells), and a cell shut in by trunks takes the
+  nearest cell's way. Tests: mounted-body, waymark (marks from
+  three valley points reach the camp, never up the rock).
+  Doors check 7 of 7. Game 0a89305; the balk line's game.ts
+  hunk is in 80f4a68.
+- 2026-12-13 · falls at the circle and under the mounds, the
+  barrow's dead in the save, the race's cairn (Gate 4,
+  boss-captain, last-fifteen, race-valley) · A fall at an
+  arena the step marks wakes him 3 m outside its ring, on the
+  side furthest from the spawn groups, facing in (falling.ts
+  arenaWake); seen in game at (209, 138). Under the mounds no
+  whistle is offered, and a press says why. A fall in a room
+  names it, and a fall into the chasm says so. The barrow's
+  dead are kept as an id list (blobs.barrowDead). On load they
+  stay down a full respawn from the load, not what was left of
+  it. Old saves fill the rooms. The cairn's three gates are now
+  17 to 19 m apart, from 11 m. The bot still rides to gold in
+  35.2 s. Checked, not changed: Wolf Meadows yearlings asleep
+  at 13:00 wake for a rider within 9.9 m or a blow. A man
+  standing still on foot in tall grass is hidden until 3.5 m
+  (since 6cca31f). Tests: reward, encounters, riding. Game
+  80f4a68, 39c3220. Gate owed.
