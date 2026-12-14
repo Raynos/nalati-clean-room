@@ -22,6 +22,7 @@
 import * as THREE from 'three';
 import { GLSL_COMMON, GLSL_LIGHT, GLSL_SHADOW, globalUniforms } from '../gfx/globals.ts';
 import { unpacked } from '../core/packed.ts';
+import { fetchMap, letGoOnceUploaded } from '../gfx/held-maps.ts';
 
 export const TREE_KINDS = ['poplar', 'poplar-b', 'elm', 'spruce', 'spruce-b', 'spruce-c'] as const;
 export type TreeKind = (typeof TREE_KINDS)[number];
@@ -125,11 +126,14 @@ async function fetchTrees(name: string): Promise<ReturnType<typeof parseTrees>> 
   return parseTrees(await unpacked(res));
 }
 
-/** One of the trees' maps, decoded off the frame. Its top row is at v = 1, as the meshes' uv have it. */
+/**
+ * One of the trees' maps, decoded off the frame. Its top row is at v = 1, as the meshes' uv have it. Its decoded
+ * picture is let go once it is on the card, its file's bytes kept to make it again (held-maps.ts).
+ */
 async function loadMap(file: string, colour: boolean, tile: boolean): Promise<THREE.Texture> {
-  const loader = new THREE.ImageBitmapLoader();
-  loader.setOptions({ premultiplyAlpha: 'none', colorSpaceConversion: 'none', imageOrientation: 'flipY' });
-  const t = new THREE.Texture(await loader.loadAsync(dir() + file));
+  const { img, decode } = await fetchMap(dir() + file, { imageOrientation: 'flipY' });
+  const t = new THREE.Texture(img);
+  letGoOnceUploaded(t, decode);
   t.name = file;
   t.flipY = false;
   t.colorSpace = colour ? THREE.SRGBColorSpace : THREE.NoColorSpace;

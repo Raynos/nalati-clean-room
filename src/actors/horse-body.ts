@@ -47,6 +47,7 @@ import { parseHorseGlb, type HorseGlb, type HorseMarks } from './horse-glb.ts';
 import type { HumanAnimator } from './animator.ts';
 import type { Human, HumanLook } from './humanoid.ts';
 import { unpacked } from '../core/packed.ts';
+import { fetchMap, letGoOnceUploaded } from '../gfx/held-maps.ts';
 import type { TackLook } from './tack-looks.ts';
 
 export interface HorseCoat {
@@ -1664,8 +1665,11 @@ export function loadHorseSkin(base: string): Promise<void> {
   return (_skin ??= fetchHorseSkin(base));
 }
 function fetchHorseSkin(base: string): Promise<void> {
-  const loader = new THREE.TextureLoader();
-  const one = (name: string): Promise<THREE.Texture> => loader.loadAsync(base + 'horse/' + name).then((t) => {
+  // (decoded as a TextureLoader's image is uploaded: not premultiplied, no colour conversion; the decoded picture is
+  // let go once it is on the card, the file's bytes kept to make it again, held-maps.ts)
+  const one = (name: string): Promise<THREE.Texture> => fetchMap(base + 'horse/' + name).then(({ img, decode }) => {
+    const t = new THREE.Texture(img);
+    letGoOnceUploaded(t, decode);
     t.flipY = false;
     t.colorSpace = THREE.NoColorSpace;
     t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping;
