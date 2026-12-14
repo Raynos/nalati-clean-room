@@ -6309,3 +6309,13 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
   his fall-back far figure on the phone is still V1's boxes; the door has
   no turf over its lintel; the push stones are pale and soft-looking; the
   Captain's white hit flash (B9) is the next item's.
+- 2026-12-14 · First load's memory (memory lane) · What the phone's page
+  holds at riding is mostly load garbage the collector has not taken:
+  a heap snapshot keeps about 40 MB of script objects and 153 MB of
+  array data (sounds 62 MB, geometry copies 52 MB), while the script
+  heap reads 190-340 MB and V8's pages 340-440 MB. Cut 1 (bafc4ee):
+  MeshBuilder and CampBuilder fill typed arrays, not pushed number
+  arrays (100 + 26 MB of the 190 MB the old generation collected to
+  riding). The same meshes, bit for bit. Family medians of 3 on one
+  HEAD: 1234 and 1183 MB (at the title) before, 1110 and 1119 MB (at
+  riding) after.
