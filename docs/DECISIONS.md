@@ -6362,3 +6362,18 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
   one HEAD: 1172 and 1136 MB before, 1120 and 1080 MB after; the lost
   context is rebuilt. Single loads still range 1055-1338 MB: when V8
   last collected is most of the spread.
+- 2026-12-14 · 8.10 Gate 4 · B11 one gust, pass 1 (graphics lane, 4bd4991):
+  the rain (src/play/skyviews.ts) leans each drop by windAt() where it
+  falls (WIND_GLSL in its vertex shader) with a 0.8 m/s jitter, falls at
+  0.82-1.18 of 19 m/s, streaks 0.04-0.065 s of its fall, is 0.45-1 bright
+  (most faint), fades within 0.7-2.2 m of the lens and to 0.6 by 34 m, and
+  is coloured from uFogColor; a third of the drops wrap in a box 2 x 1.5 x
+  2 (52 x 27 x 52 m). Same 4400 drops, same one draw. The ridden horse's
+  mane (src/actors/horse-body.ts) takes windSpeedAt() at the horse (as
+  the shaders' windLevel, x 1.6: a calm day as before, a gale's gust 3.6
+  times it), not the gust gain uWind.w. Board docs/look/zone/rain1/
+  board.jpg (gfx/cams-stormw.json). Not changed: the smoke (it already
+  leans by the wind where it leaves); the rest line in src/play/
+  director.ts says "The smoke goes straight up" in any weather (play
+  lane's); the herd's manes (horse-herd.ts) still take uWind.w. The mane
+  change is not seen in a still.
