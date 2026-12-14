@@ -6405,3 +6405,21 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
   loads finishing on different frames. Playback alone is exact,
   so the check holds. The recording's real-clock wait is not
   found.
+- 2026-12-14 · 8.10 Gate 4 · B26 camera, items 1-3 and the storm
+  bank (camera lane, 33be1fa) · Barrow exit: the swarm's 30.5 m
+  frame was its clock firing the travel's timer after a frame, so
+  no frame was drawn with the lens left in the gold chamber; the
+  lens is still put with him at every teleport over 2.5 m or into
+  or out of a room (Player.onPlaced, rig.snap), so no reader of
+  the lens, and no frame skipped under a menu, can see it behind.
+  Head: a tree's crown no longer shortens the boom under 2.6 m.
+  The lens goes into the leaves instead, which treeHole does not
+  draw within 1.2 m. Crowns get their own group, LEAVES, beside
+  LENS. Grass: the lens keeps over the blades (0.42 to 1.2 m by
+  `tall`, times 1.15, plus 0.15). A look up that would sink it is
+  given back, so in tall grass the look up stops at about 0.2
+  rad. On foot in a fight the look up stops at 0.35 rad. The
+  body-behind cast is kept: a floor of 1.5 m put the lens into
+  the Captain's torso. Cliffs: lens squares are measured from
+  their triangles' reach, and a teleport builds them at once.
+
