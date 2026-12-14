@@ -5805,3 +5805,12 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
   leaves to dissolve near the lens (asked of Fable). Game
   ba9726d, 80be56c, af77d15, b2dfb64. Board:
   docs/look/gates/8.10-gate4/fixes-lens.
+- 2026-12-13 · kokpar says where the field stops (Gate 4, B25) ·
+  The match was lost 58 m from the field's middle. The only ring on
+  the ground, the pennants, stands at 29 m, and nothing said a word
+  before the match ended. Now 4 m past the pennants the referee
+  whistles and a banner says "Off the field: turn back, 26 m on and
+  the match is lost", once each time he goes out; the match goes on.
+  A match lost by riding off says "You rode off the field". The line
+  is not drawn on the ground: the pennants are the field's edge, and
+  the warning is said where they are passed. Game 12e3c47.
