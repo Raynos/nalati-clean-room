@@ -139,12 +139,17 @@ export function campPalette(over: Partial<Record<keyof typeof CAMP_MAT, number>>
 
 /** Placed pieces merged into one geometry. */
 export class CampBuilder {
-  private pos: number[] = [];
-  private nor: number[] = [];
-  private uv: number[] = [];
-  private col: number[] = [];
-  private kit: number[] = [];
-  private idx: number[] = [];
+  // (typed arrays that double as they fill, where they were number arrays pushed onto: eight bytes a value, grown by
+  // copying in the script heap, left for the collector on the first load; the built geometry is the same)
+  private pos = new Float32Array(0);
+  private nor = new Float32Array(0);
+  private uv = new Float32Array(0);
+  private col = new Float32Array(0);
+  private kit = new Float32Array(0);
+  private idx = new Uint32Array(0);
+  private n = 0;
+  private ni = 0;
+  private top = 0;
   private nm = new THREE.Matrix3();
   private v = new THREE.Vector3();
   readonly level: CampLevel;
@@ -153,46 +158,96 @@ export class CampBuilder {
   }
 
   get empty(): boolean {
-    return this.idx.length === 0;
+    return this.ni === 0;
+  }
+
+  /** room for `verts` more vertices and `idx` more indices */
+  private room(verts: number, idx: number): void {
+    const need = this.n + verts;
+    if (need * 3 > this.pos.length) {
+      let cap = Math.max(1024, this.pos.length / 3);
+      while (cap < need) cap *= 2;
+      const grow = (a: Float32Array<ArrayBuffer>, k: number): Float32Array<ArrayBuffer> => {
+        const b = new Float32Array(cap * k);
+        b.set(a.subarray(0, this.n * k));
+        return b;
+      };
+      this.pos = grow(this.pos, 3);
+      this.nor = grow(this.nor, 3);
+      this.uv = grow(this.uv, 2);
+      this.col = grow(this.col, 3);
+      this.kit = grow(this.kit, 3);
+    }
+    if (this.ni + idx > this.idx.length) {
+      let cap = Math.max(2048, this.idx.length);
+      while (cap < this.ni + idx) cap *= 2;
+      const b = new Uint32Array(cap);
+      b.set(this.idx.subarray(0, this.ni));
+      this.idx = b;
+    }
   }
 
   /** Place a piece by a matrix (any: a rail is stretched span to span and sheared up a slope), in these colours. */
   add(name: CampPiece, m: THREE.Matrix4, pal: CampPalette, tone = 1): void {
     const pc = kit?.[this.level][name];
     if (!pc) return;
+    this.room(pc.verts, pc.idx.length);
     this.nm.getNormalMatrix(m);
-    const base = this.pos.length / 3;
+    const base = this.n;
     const v = this.v;
+    const { pos, nor, uv, col } = this;
+    const kt = this.kit;
     for (let i = 0; i < pc.verts; i++) {
+      const o = (base + i) * 3;
       v.set(pc.pos[i * 3], pc.pos[i * 3 + 1], pc.pos[i * 3 + 2]).applyMatrix4(m);
-      this.pos.push(v.x, v.y, v.z);
+      pos[o] = v.x;
+      pos[o + 1] = v.y;
+      pos[o + 2] = v.z;
       v.set(pc.nor[i * 3], pc.nor[i * 3 + 1], pc.nor[i * 3 + 2]).applyMatrix3(this.nm).normalize();
-      this.nor.push(v.x, v.y, v.z);
-      this.uv.push(pc.uv[i * 2], pc.uv[i * 2 + 1]);
+      nor[o] = v.x;
+      nor[o + 1] = v.y;
+      nor[o + 2] = v.z;
+      uv[(base + i) * 2] = pc.uv[i * 2];
+      uv[(base + i) * 2 + 1] = pc.uv[i * 2 + 1];
       const mat = Math.min(MATS - 1, pc.col[i * 4 + 1]);
       const c = pal[mat];
-      this.col.push(c.r * tone, c.g * tone, c.b * tone);
-      this.kit.push(pc.col[i * 4] / 255, mat, pc.col[i * 4 + 2] / 255);
+      col[o] = c.r * tone;
+      col[o + 1] = c.g * tone;
+      col[o + 2] = c.b * tone;
+      kt[o] = pc.col[i * 4] / 255;
+      kt[o + 1] = mat;
+      kt[o + 2] = pc.col[i * 4 + 2] / 255;
     }
-    for (let i = 0; i < pc.idx.length; i++) this.idx.push(base + pc.idx[i]);
+    this.n += pc.verts;
+    for (let i = 0; i < pc.idx.length; i++) {
+      const x = base + pc.idx[i];
+      this.idx[this.ni++] = x;
+      if (x > this.top) this.top = x;
+    }
   }
 
   build(): THREE.BufferGeometry {
     const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute(this.pos, 3));
-    g.setAttribute('normal', new THREE.Float32BufferAttribute(this.nor, 3));
-    g.setAttribute('uv', new THREE.Float32BufferAttribute(this.uv, 2));
-    g.setAttribute('aColor', new THREE.Float32BufferAttribute(this.col, 3));
-    g.setAttribute('aKit', new THREE.Float32BufferAttribute(this.kit, 3));
-    g.setIndex(this.idx);
+    const n = this.n;
+    g.setAttribute('position', new THREE.Float32BufferAttribute(this.pos.slice(0, n * 3), 3));
+    g.setAttribute('normal', new THREE.Float32BufferAttribute(this.nor.slice(0, n * 3), 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(this.uv.slice(0, n * 2), 2));
+    g.setAttribute('aColor', new THREE.Float32BufferAttribute(this.col.slice(0, n * 3), 3));
+    g.setAttribute('aKit', new THREE.Float32BufferAttribute(this.kit.slice(0, n * 3), 3));
+    // (as setIndex picks for a plain array: 32 bits once an index reaches 65535)
+    const ix = this.idx.subarray(0, this.ni);
+    g.setIndex(this.top >= 65535 ? new THREE.Uint32BufferAttribute(ix, 1) : new THREE.Uint16BufferAttribute(ix, 1));
     g.computeBoundingSphere();
-    // (built once: its arrays are plain numbers, 8 bytes each, and are let go; the load budget, docs/FEEL.md)
-    this.pos = [];
-    this.nor = [];
-    this.uv = [];
-    this.col = [];
-    this.kit = [];
-    this.idx = [];
+    // (built once: its arrays are let go; the load budget, docs/FEEL.md)
+    this.pos = new Float32Array(0);
+    this.nor = new Float32Array(0);
+    this.uv = new Float32Array(0);
+    this.col = new Float32Array(0);
+    this.kit = new Float32Array(0);
+    this.idx = new Uint32Array(0);
+    this.n = 0;
+    this.ni = 0;
+    this.top = 0;
     return g;
   }
 }

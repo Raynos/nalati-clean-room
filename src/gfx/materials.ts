@@ -292,18 +292,35 @@ export function paintMaterial(o: PaintOpts = {}): THREE.ShaderMaterial {
 
 // ---------------------------------------------------------------- Mesh builder
 
-/** Accumulates painted triangles (position, normal, colour, data) into a geometry. */
+/** A typed array of `size`, its first `keep` values those of `a` (zeros after). */
+function resized<T extends Float64Array | Float32Array | Uint32Array>(a: T, keep: number, size: number): T {
+  const b = new (a.constructor as new (n: number) => T)(size);
+  b.set(a.subarray(0, keep));
+  return b;
+}
+
+/**
+ * Accumulates painted triangles (position, normal, colour, data) into a geometry. The channels are held in typed
+ * arrays that double as they fill, where they were plain number arrays pushed onto (21 doubles a vertex, grown by
+ * copying in the script heap: the props alone left 100 MB for the collector on the first load). Position, normal and
+ * the bones are held as doubles, as before, for what reads them back before the build (the barrow's light bake);
+ * colour, data and rig go to Float32 attributes and are held so; the bone and rig channels are made only once a
+ * vertex has one. The built geometry is the same, value for value.
+ */
 export class MeshBuilder {
-  pos: number[] = [];
-  nor: number[] = [];
-  col: number[] = [];
-  dat: number[] = [];
-  idx: number[] = [];
-  /** Extra per-vertex channels for skinning. */
-  skinIndex: number[] = [];
-  skinWeight: number[] = [];
+  private P = new Float64Array(0);
+  private N = new Float64Array(0);
+  private C = new Float32Array(0);
+  private D = new Float32Array(0);
+  private I = new Uint32Array(0);
+  /** bone 0, bone 1, weight of bone 1, a vertex (null until a vertex has a bone) */
+  private B: Float64Array | null = null;
+  private R: Float32Array | null = null;
+  private n = 0;
+  /** vertices there is room for */
+  private cap = 0;
+  private ni = 0;
   /** Optional 4-float rig channel (GPU-animated creatures). */
-  rigs: number[] = [];
   rig: [number, number, number, number] = [0, 0, 0, 0];
   private m = new THREE.Matrix4();
   private nm = new THREE.Matrix3();
@@ -312,19 +329,37 @@ export class MeshBuilder {
   /** Current bone pair + weight used for new vertices (skinned meshes). */
   bone: [number, number, number] = [0, 0, 0];
 
-  get count(): number {
-    return this.pos.length / 3;
+  /** the vertices' positions so far, three a vertex (a view: read, or written in place) */
+  get pos(): Float64Array {
+    return this.P.subarray(0, this.n * 3);
   }
-  /** Let go of everything built so far (its arrays are kept as plain numbers, 8 bytes each: drop them once built). */
+  get nor(): Float64Array {
+    return this.N.subarray(0, this.n * 3);
+  }
+  get col(): Float32Array {
+    return this.C.subarray(0, this.n * 3);
+  }
+  get dat(): Float32Array {
+    return this.D.subarray(0, this.n * 2);
+  }
+  get idx(): Uint32Array {
+    return this.I.subarray(0, this.ni);
+  }
+  get count(): number {
+    return this.n;
+  }
+  /** Let go of everything built so far. */
   clear(): this {
-    this.pos = [];
-    this.nor = [];
-    this.col = [];
-    this.dat = [];
-    this.idx = [];
-    this.skinIndex = [];
-    this.skinWeight = [];
-    this.rigs = [];
+    this.P = new Float64Array(0);
+    this.N = new Float64Array(0);
+    this.C = new Float32Array(0);
+    this.D = new Float32Array(0);
+    this.I = new Uint32Array(0);
+    this.B = null;
+    this.R = null;
+    this.n = 0;
+    this.cap = 0;
+    this.ni = 0;
     this.stack = [];
     return this.reset();
   }
@@ -358,23 +393,76 @@ export class MeshBuilder {
   }
 
   vert(x: number, y: number, z: number, nx: number, ny: number, nz: number, c: THREE.Color | number[], d0 = 0, d1 = 0): number {
+    const i = this.n;
+    if (i >= this.cap) this.grow();
     const v = this.v.set(x, y, z).applyMatrix4(this.m);
-    this.pos.push(v.x, v.y, v.z);
+    const P = this.P;
+    P[i * 3] = v.x;
+    P[i * 3 + 1] = v.y;
+    P[i * 3 + 2] = v.z;
     v.set(nx, ny, nz).applyMatrix3(this.nm).normalize();
-    this.nor.push(v.x, v.y, v.z);
-    if (Array.isArray(c)) this.col.push(c[0], c[1], c[2]);
-    else this.col.push(c.r, c.g, c.b);
-    this.dat.push(d0, d1);
-    this.skinIndex.push(this.bone[0], this.bone[1], 0, 0);
-    this.skinWeight.push(1 - this.bone[2], this.bone[2], 0, 0);
-    this.rigs.push(this.rig[0], this.rig[1], this.rig[2], this.rig[3]);
-    return this.count - 1;
+    const N = this.N;
+    N[i * 3] = v.x;
+    N[i * 3 + 1] = v.y;
+    N[i * 3 + 2] = v.z;
+    const C = this.C;
+    if (Array.isArray(c)) {
+      C[i * 3] = c[0];
+      C[i * 3 + 1] = c[1];
+      C[i * 3 + 2] = c[2];
+    } else {
+      C[i * 3] = c.r;
+      C[i * 3 + 1] = c.g;
+      C[i * 3 + 2] = c.b;
+    }
+    this.D[i * 2] = d0;
+    this.D[i * 2 + 1] = d1;
+    const bo = this.bone;
+    if (this.B || bo[0] !== 0 || bo[1] !== 0 || bo[2] !== 0) {
+      const B = (this.B ??= new Float64Array(this.cap * 3));
+      B[i * 3] = bo[0];
+      B[i * 3 + 1] = bo[1];
+      B[i * 3 + 2] = bo[2];
+    }
+    const r = this.rig;
+    if (this.R || r[0] !== 0 || r[1] !== 0 || r[2] !== 0 || r[3] !== 0) {
+      const R = (this.R ??= new Float32Array(this.cap * 4));
+      R[i * 4] = r[0];
+      R[i * 4 + 1] = r[1];
+      R[i * 4 + 2] = r[2];
+      R[i * 4 + 3] = r[3];
+    }
+    this.n = i + 1;
+    return i;
+  }
+  /** room for twice the vertices */
+  private grow(): void {
+    const n = this.n;
+    const cap = Math.max(256, this.cap * 2);
+    this.P = resized(this.P, n * 3, cap * 3);
+    this.N = resized(this.N, n * 3, cap * 3);
+    this.C = resized(this.C, n * 3, cap * 3);
+    this.D = resized(this.D, n * 2, cap * 2);
+    if (this.B) this.B = resized(this.B, n * 3, cap * 3);
+    if (this.R) this.R = resized(this.R, n * 4, cap * 4);
+    this.cap = cap;
+  }
+  private index(a: number): void {
+    if (this.ni >= this.I.length) this.I = resized(this.I, this.ni, Math.max(384, this.I.length * 2));
+    this.I[this.ni++] = a;
   }
   tri(a: number, b: number, c: number): void {
-    this.idx.push(a, b, c);
+    this.index(a);
+    this.index(b);
+    this.index(c);
   }
   quad(a: number, b: number, c: number, d: number): void {
-    this.idx.push(a, b, c, a, c, d);
+    this.index(a);
+    this.index(b);
+    this.index(c);
+    this.index(a);
+    this.index(c);
+    this.index(d);
   }
 
   /**
@@ -410,9 +498,9 @@ export class MeshBuilder {
     }
     if (g.index) {
       const ix = g.index;
-      for (let i = 0; i < ix.count; i++) this.idx.push(base + ix.getX(i));
+      for (let i = 0; i < ix.count; i++) this.index(base + ix.getX(i));
     } else {
-      for (let i = 0; i < p.count; i++) this.idx.push(base + i);
+      for (let i = 0; i < p.count; i++) this.index(base + i);
     }
     return this;
   }
@@ -424,10 +512,23 @@ export class MeshBuilder {
     g.setAttribute('aColor', new THREE.Float32BufferAttribute(this.col, 3));
     g.setAttribute('aData', new THREE.Float32BufferAttribute(this.dat, 2));
     if (skinned) {
-      g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(this.skinIndex, 4));
-      g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(this.skinWeight, 4));
+      const n = this.n;
+      const si = new Uint16Array(n * 4);
+      const sw = new Float32Array(n * 4);
+      const B = this.B;
+      for (let i = 0; i < n; i++) {
+        const w = B ? B[i * 3 + 2] : 0;
+        if (B) {
+          si[i * 4] = B[i * 3];
+          si[i * 4 + 1] = B[i * 3 + 1];
+        }
+        sw[i * 4] = 1 - w;
+        sw[i * 4 + 1] = w;
+      }
+      g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(si, 4));
+      g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(sw, 4));
     }
-    if (withRig) g.setAttribute('aRig', new THREE.Float32BufferAttribute(this.rigs, 4));
+    if (withRig) g.setAttribute('aRig', new THREE.Float32BufferAttribute(this.R ? this.R.subarray(0, this.n * 4) : new Float32Array(this.n * 4), 4));
     g.setIndex(this.count > 65535 ? new THREE.Uint32BufferAttribute(this.idx, 1) : new THREE.Uint16BufferAttribute(this.idx, 1));
     g.computeBoundingSphere();
     g.computeBoundingBox();
