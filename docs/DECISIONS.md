@@ -6377,3 +6377,14 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
   director.ts says "The smoke goes straight up" in any weather (play
   lane's); the herd's manes (horse-herd.ts) still take uWind.w. The mane
   change is not seen in a still.
+- 2026-12-14 · 8.10 Gate 4 · B8 warnings, pass 2 (graphics lane, f9aed24):
+  the warnings' 2.4 m depth reach (TEL_VERT) tinted bodies standing in
+  them. src/gfx/body-stencil.ts: BODY_STENCIL (write 1 where seen) on
+  figureMaterial, horseMaterial, peltMaterial, bodyMaterial and the
+  quadruped's; OFF_BODIES (draw where not 1, write nothing) on the
+  warnings in src/gfx/fx.ts. src/core/engine.ts: the scene target has a
+  stencil buffer, its depth texture is DepthStencil/UnsignedInt248 (24
+  bits of depth as before), and the frame clears stencil. Not marked: V1
+  humanoids and the herd (horse-herd.ts), a weapon or tack. Seen held
+  (gfx/tel/shoot.sh) day, night and phone; not seen in a fight or on a
+  charging wolf. Board docs/look/zone/warn-legs1/board.jpg.
