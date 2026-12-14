@@ -131,6 +131,8 @@ export class CameraRig {
    */
   moveYaw = 0;
   private turnBack = false;
+  /** On foot with a foe held in the picture (play/combat.ts markFoe): the stick drawn back backs him off, facing it. */
+  fighting = false;
   /** The yaw the picture is drawn at. In the saddle, the look thumb at rest, it is carried behind his heading and ahead of it into a turn. */
   view = 0;
   /** 0 third person .. 1 first person (eased). On foot only: in the saddle a ranged weapon is `shoulder`. */
@@ -255,6 +257,7 @@ export class CameraRig {
     // or a fight gives the frame back to the picture
     const sm = Math.hypot(input.moveX, input.moveY);
     const fighting = !!(tg.foe && tg.foe.r > 0);
+    this.fighting = fighting && !tg.mounted;
     const back = !tg.mounted && !fighting && !first && !this.wantFirst && sm > 0.3 && input.moveY < -0.5 * sm;
     if (lx !== 0 || ly !== 0 || sm < 0.15 || tg.mounted || fighting || first || this.wantFirst) this.turnBack = false;
     else if (back && !this.turnBack) {

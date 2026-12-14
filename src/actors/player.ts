@@ -986,6 +986,11 @@ export class Player {
     if (first) top = Math.min(top, this.draw > 0.1 ? 2.6 : 4.4);
     if (this.blocking) top = Math.min(top, 1.8);
     if (acting) top = 0.6;
+    // in a fight on foot (the picture holding his foe), the stick drawn back backs him off with his face to it, at a
+    // walk: he turned round to walk at the viewer, the picture showed his face and his swings went at the camera, and
+    // the next hold of S took him the other way (Gate 4 B6 rerun, ctl-1: S 1.2 s west, then 3.5 s 20 m east)
+    const backOff = !!rig.fighting && !first && !this.swimming && mag > 0.3 && input.moveY < -0.5 * mag;
+    if (backOff) top = Math.min(top, 3.2);
     // wading slows him, more with the water at his chest; swimming he goes at half a walk (V2-BUILD 7.17)
     const swim = this.swimming;
     if (swim) top = SWIM.foot;
@@ -1002,8 +1007,14 @@ export class Player {
     if (first) this.yaw = rig.bodyYaw;
     else if (acting && this.actT / this.actDur < 0.45) {
       // early in a swing the body can still be steered toward the stick or the camera
-      const want = mag > 0.2 ? Math.atan2(wx, wz) : this.yaw;
+      // (backing off, toward the picture's middle: the foe)
+      const cy = rig.moveYaw ?? rig.yaw;
+      const want = backOff ? Math.atan2(-Math.sin(cy), -Math.cos(cy)) : mag > 0.2 ? Math.atan2(wx, wz) : this.yaw;
       this.yaw = dampAngle(this.yaw, want, 10, dt);
+    } else if (backOff && live && !acting) {
+      // (his face along the picture: the stick's frame, rig.moveYaw, is the camera's yaw in a fight)
+      const cy = rig.moveYaw ?? rig.yaw;
+      this.yaw = dampAngle(this.yaw, Math.atan2(-Math.sin(cy), -Math.cos(cy)), 10, dt);
     } else if (mag > 0.05 && live && !acting) this.yaw = dampAngle(this.yaw, Math.atan2(wx, wz), this.blocking ? 6 : 14, dt);
 
     // the step into a blow

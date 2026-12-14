@@ -13,6 +13,7 @@ import { FALL, Player } from '../src/actors/player.ts';
 import { GAITS, Steed } from '../src/actors/steed.ts';
 import { FOOT_WATER, RIDE_WATER, SWIM } from '../src/actors/swim.ts';
 import { QUALITIES } from '../src/core/engine.ts';
+import { wrapAngle } from '../src/core/math.ts';
 import { GROUP } from '../src/core/physics.ts';
 import { MAX_SLOPE, RIDE_BODY, SURFACE_SOLIDS, openAt, rideSpot } from '../src/play/safe-ground.ts';
 import { type Rescue, Unstuck, campWake } from '../src/play/unstuck.ts';
@@ -377,6 +378,30 @@ test('the horse holds at a brink and says it is the brink: ridden west at the ba
   assert.ok(player.pos.x > 201, 'he did not go over');
   assert.equal(balks, 1);
   assert.ok(brink, 'the balk is the brink');
+});
+
+// Gate 4 B6 rerun (ctl-1): in a pack fight S turned him round to walk at the viewer, so the picture showed his face
+// and his swings went at the camera. With a foe held in the picture he backs off from it, his face to it
+test('in a fight on foot the stick drawn back backs him off at a walk with his face to the foe; out of one he turns round', () => {
+  const seen: string[] = [];
+  for (const fighting of [true, false]) {
+    put('foot', camp.x, camp.z, 0);
+    rig.fighting = fighting;
+    const z0 = player.pos.z;
+    for (let i = 0; i < 2 * 60; i++) {
+      input.moveX = 0; input.moveY = -1;
+      frame();
+    }
+    const face = Math.abs(wrapAngle(player.yaw - Math.PI));
+    seen.push(`${fighting ? 'fighting' : 'not'}: ${f2(player.pos.z - z0)} m toward the camera, face ${f2(face)} rad off the picture's way`);
+    assert.ok(player.pos.z - z0 > 3, 'he went back, toward the camera');
+    if (fighting) {
+      assert.ok(face < 0.2, 'his face is to the foe, along the picture');
+      assert.ok(player.pos.z - z0 < 2 * 3.3, 'at a walk');
+    } else assert.ok(face > 2.9, 'out of a fight he turns to the way he goes');
+  }
+  rig.fighting = false;
+  console.log('     ' + seen.join('; '));
 });
 
 void getPoi;
