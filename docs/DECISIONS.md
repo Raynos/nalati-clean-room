@@ -5726,3 +5726,21 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
   drawn up to 2.4 m nearer than it lies so tall grass does not
   bury it, and so it still tints the rider's legs. Game a23ae4f.
   Board: docs/look/zone/warnings1.
+- 2026-12-13 · a talk card holds the fight and the keys (Gate 4,
+  B12) · E both talks and gets down, and with a card up the game
+  saw no prompt, so E at a talk put a mounted rider on the ground;
+  Escape shut the card and the same press opened the pause; foes
+  engaged and struck under the title and under a card (act3-foot:
+  Qaisar's first blows, a life). Now a card swallows E while it is
+  up and on the frame it shuts, and Escape that shuts a card opens
+  nothing; under a card or the title no foe engages and no blow
+  lands (combat.carded); the fight starts when the card is gone.
+  Right-click aim stopped the horse: the bow's line is the stick
+  and the thumb let go slackens the reins, so an aim held without
+  a key put him at a stand with no word. Now an aim held in the
+  saddle keeps the pace he has; let go, he stands as before. The
+  mouse is asked back for the lens as a panel or the title shuts
+  (input.relock, only with the click or key that shut it in hand,
+  so a refusal is not taken for a browser that never locks); a
+  browser driven over the protocol cannot grant it, so that part
+  is unseen. Game a0c8e40.
