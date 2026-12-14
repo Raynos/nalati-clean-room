@@ -5708,3 +5708,21 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
   Gate 4's eight saddle doors were re-made seated (doors.json
   wake). A move-up save without `going` goes on if over 30 s old.
   Game e10becf.
+- 2026-12-13 · the ground warnings (Gate 4, B8) · The "hard
+  glowing slabs" (charge and throw lanes, the slam's ring) are
+  TEL_FRAG in src/gfx/fx.ts. Three causes: an even fill (0.2,
+  0.5 once filled) cut square; a last moment that turned the
+  whole shape 0.7 white at 1.6 strength, which is the white
+  slab "standing" by the horse; and the same strength at night
+  under a raised exposure. Now the fill is 0.1 and 0.34 times a
+  dry brush's strokes (two octaves of value noise, 0.4 to 1,
+  stretched down a lane), the edges feather over 0.3 m, the
+  line is 0.5 on the long sides only, the last moment pales the
+  line and the front and lifts the fill by a quarter, and by
+  night (ambient sky green under 0.04) all of it is 0.34. They
+  are how a player reads an attack, so the line and the moving
+  front keep their strength by day. Seen held in the engine by
+  day and night; not seen in a fight. Not solved: a warning is
+  drawn up to 2.4 m nearer than it lies so tall grass does not
+  bury it, and so it still tints the rider's legs. Game a23ae4f.
+  Board: docs/look/zone/warnings1.
