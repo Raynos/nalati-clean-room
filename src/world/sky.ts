@@ -246,7 +246,23 @@ void main() {
       float at = (hash12(vec2(tick, 9.1)) - 0.5) * uFront.w * 1.1;
       fcol += vec3(0.5, 0.58, 0.9) * bolt * exp(-pow((ang - at) * 5.0, 2.0)) * smoothstep(0.08, 0.4, depth) * (1.0 - smoothstep(0.5, 0.95, depth)) * 0.6;
       sky = mix(sky, fcol, body);
-      frontFoot = wide * smoothstep(0.0, 0.08, uFront.z);
+      // the second roll (Gate 4, B10: a real shelf has two): lower, nearer and paler, running wider than the shelf
+      // above it, its top a smooth lip catching the light, its face stepped back into shade under the lip, and a
+      // dark gap of slate between it and the shelf
+      float wide2 = 1.0 - smoothstep(uFront.w * 0.5, uFront.w * 0.98, abs(ang));
+      float n2 = texture2D(uCloudTex, vec2(ang * 0.07 + 0.5, 0.71) + uCloud.xy * 0.2).g;
+      float edge2 = uFront.z * pow(wide2, 0.8) * (0.34 + 0.18 * n2);
+      float f2 = (edge2 - h) + (b1 - 0.5) * 0.03 * uFront.z + (b2 - 0.5) * 0.012 + (texture2D(uCloudTex, bu * vec2(0.6, 3.0) + 0.7).r - 0.5) * 0.018;
+      float body2 = smoothstep(-0.004, 0.01, f2) * smoothstep(0.0, 0.15, uFront.z);
+      float d2 = saturate(f2 / max(edge2, 0.03));
+      float lip = 1.0 - smoothstep(0.0, 0.3, d2);
+      // (its face: lit grey under the lip going to the slate of its foot, in long smooth bands along it)
+      vec3 roll = mix(dark * 1.2, mix(crown, dark * 1.6, 0.6), lip * lip * 0.6 + 0.12 * (1.0 - smoothstep(0.3, 0.8, d2)));
+      roll *= 0.82 + 0.3 * texture2D(uCloudTex, vec2(ang * 0.35 + uCloud.x, d2 * 2.2 + n2 * 0.4)).g;
+      float gap = (1.0 - smoothstep(0.0, 0.05, -f2)) * step(f2, 0.0) * body;
+      sky = mix(sky, sky * 0.62, gap * 0.7);
+      sky = mix(sky, roll, body2 * 0.92);
+      frontFoot = max(wide, wide2 * 0.8) * smoothstep(0.0, 0.08, uFront.z);
     }
   }
 

@@ -1024,9 +1024,12 @@ export class Weather {
     if (this.rain < 1e-4 && rainT === 0) this.rain = 0;
     const near = c.active ? c.strength * (1 - smoothstep(c.r, c.r * 3.5, Math.hypot(rider.x - c.x, rider.z - c.z))) : 0;
     const breezeBoost = this.source === 'forced' && this.fKind === 'breeze' ? near * 6 : 0;
-    // the one wind: its base strength rises near a storm; a storm's fronts hit harder
-    const base = this.windBase + near * 4 + this.storm * 7 + breezeBoost;
-    this.field.set(this.windAng, base, 0.8 + this.storm * 0.7, this.time);
+    // the one wind: its base strength rises near a storm; a storm's fronts hit harder. A storm seen coming (the
+    // shelf standing off, stormFront.k) raises it as it builds, up to 2 m/s and gusts a third harder, so the grass
+    // and the trees are already working before the first drop (Gate 4, B10)
+    const fk = stormFront.k * (1 - smoothstep(0, 0.3, this.storm));
+    const base = this.windBase + near * 4 + this.storm * 7 + breezeBoost + fk * 2;
+    this.field.set(this.windAng, base, 0.8 + this.storm * 0.7 + fk * 0.3, this.time);
     this.field.at(rider.x, rider.z, this.wind);
     this.wind.gust = this.field.gust(rider.x, rider.z);
     const mag = base * (under ? 0.1 : 1);
