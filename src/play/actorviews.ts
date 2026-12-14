@@ -12,6 +12,7 @@ import { BEAST_COATS, BOAR, HORSE_COATS, LEOPARD, QuadMesh, WOLF, gaitForSpeed, 
 import { horseRig } from '../actors/horse-body.ts';
 import { HorseHerd } from '../actors/horse-herd.ts';
 import { Human, LOOKS, type HumanGear } from '../actors/humanoid.ts';
+import type { DeadHead } from '../actors/gear.ts';
 import type { Figure } from '../actors/figure.ts';
 import { BOAR_COATS, LEOPARD_COATS, WOLF_COATS, loadBeastFiles, makeBeast, type BeastBody, type BeastFiles } from '../actors/beast-body.ts';
 import type { PeltCoat } from '../actors/pelt-material.ts';
@@ -81,19 +82,24 @@ const BUILT_BODY: Record<string, [file: string, cloth?: string]> = {
   guardian_gilded: ['wight', 'guardian_gilded'], khan_gold: ['khan'],
 };
 
+/** (Gate 4, B5) the dead's kinds told apart by their outline: the barrow's common dead hooded, the gilded under a
+ * horsetail, the crowned of the Forty crowned */
+const DEAD_HEAD: Record<string, DeadHead> = { bone: 'hood', gold: 'plume', crowned: 'crown' };
+
 function gearFor(a: Actor): HumanGear {
   const id = a.def.id;
   switch (a.def.archetype) {
     case 'wight':
-      return { melee: { cls: 'sabre', look: a.def.look === 'bone' ? 'sabre_bronze' : 'sabre_dawn' }, shield: a.def.look !== 'bone' };
+      return { melee: { cls: 'sabre', look: a.def.look === 'bone' ? 'sabre_bronze' : 'sabre_dawn' }, shield: a.def.look !== 'bone', head: DEAD_HEAD[a.def.look] };
     case 'wightArcher':
-      return { ranged: { cls: 'bow', look: 'bow_sinew' } };
+      return { ranged: { cls: 'bow', look: 'bow_sinew' }, head: DEAD_HEAD[a.def.look] };
     case 'stone':
       return id.includes('spear') ? { melee: { cls: 'spear', look: 'spear_iron' } } : { melee: { cls: 'axe', look: 'axe_stone' } };
     case 'raider':
       return id.includes('bek') || id.includes('robber') ? { melee: { cls: 'sabre', look: 'sabre_iron' }, ranged: { cls: 'bow', look: 'bow_horn' } } : { melee: { cls: 'spear', look: 'spear_red' }, ranged: { cls: 'bow', look: 'bow_horn' }, lance: true };
     case 'ghostRider':
-      return id.includes('lancer') ? { melee: { cls: 'spear', look: 'spear_ghost' }, lance: true } : { melee: { cls: 'sabre', look: 'sabre_silver' } };
+      // (a lancer flies a pennon on his lance, gear.ts; the rest of the Host trail long cloaks)
+      return id.includes('lancer') ? { melee: { cls: 'spear', look: 'spear_ghost' }, lance: true } : { melee: { cls: 'sabre', look: 'sabre_silver' }, cloak: true };
     case 'guardian':
       return { melee: { cls: 'axe', look: 'axe_gold' }, shield: true };
     case 'khan':

@@ -235,6 +235,9 @@ const ITEMS = `(() => {
       // (a camera's stage, for what is yours, 5.8 and 5.11: stage.wear is item ids put on, stage.yurt is where your
       // yurt stands, {x, z, yaw}, and stage.show keeps the rider and his horse in the frame)
       const st = t.stage || {};
+      // (stage.hold: what is spawned stands where it is put, awake and still, for a line-up of kinds: the dead risen
+      // out of the ground, and no one goes anywhere or minds anyone)
+      if (st.hold) for (const a of spawned) if (a) { a.mem.risen = 1; a.hidden = false; a.invulnerable = true; a.def = { ...a.def, speed: 0, aggro: 0 }; }
       for (const id of st.wear || []) { A.g.logic.add(id); A.g.logic.equip(id); }
       if (st.yurt) A.g.logic.setBlob('yurt', { raised: true, at: st.yurt, chest: {}, rack: [], wall: [], ...(st.home || {}) });
       // (stage.ride, a yaw: he sits his horse at the camera's rider place, facing that way)

@@ -30,6 +30,8 @@ export interface GearLook {
   accent: number; // tassel, fletching
   /** 0..1 emissive on the metal (legendary weapons). */
   glow?: number;
+  /** a long pennon under a lance's head, this colour (the Host's lancers) */
+  pennon?: number;
 }
 
 const LOOKS: Record<string, Partial<GearLook>> = {
@@ -42,7 +44,7 @@ const LOOKS: Record<string, Partial<GearLook>> = {
   spear_iron: { metal: 0xaab0b8 },
   spear_ash: { metal: 0xd0d6de, wood: 0xb89a6a },
   spear_red: { metal: 0xd6dde6, wood: 0x6a2a20, accent: 0xc8281e },
-  spear_ghost: { metal: 0xbfe8ff, wood: 0x3a4a5a, accent: 0x9adcff, glow: 0.7 },
+  spear_ghost: { metal: 0xbfe8ff, wood: 0x3a4a5a, accent: 0x9adcff, glow: 0.7, pennon: 0xc8dcea },
   spear_gold: { metal: 0xffd870, wood: 0x4a2a18, accent: 0xffb830, glow: 0.6 },
   axe_wood: { metal: 0x9aa0a8 },
   axe_bronze: { metal: 0xc89a58 },
@@ -152,6 +154,19 @@ function spearGeo(L: GearLook, len: number, javelin: boolean): THREE.BufferGeome
     }
   } else {
     bar(b, V(0, base + 0.02, 0), V(0, base + 0.07, 0), 0.016, 0.016, col(L.accent), FWD);
+  }
+  if (L.pennon !== undefined && len > 2.6) {
+    // (Gate 4, B5) a lancer of the Host flies a long swallow-tailed pennon under the head, streaming back down the
+    // shaft: against the night sky his lance is a flag on a pole and not a rider's spear
+    const at = base + 0.24, w = 0.26, l = 0.95, pen = L.pennon;
+    const p = (y: number, z: number, k: number): number => b.vert(0, y, z, 1, 0, 0, col(pen, k), 0, 0.2);
+    const ids = [0, 0.35, 0.7, 1].map((t) => [p(at + l * t, -0.01 - 0.03 * Math.sin(t * 6), 1 - 0.2 * t), p(at + l * t - 0.04 * t, -w * (1 - 0.2 * t) - 0.04 * Math.sin(t * 6 + 1), 0.8 - 0.2 * t)]);
+    for (let i = 0; i < 2; i++) b.quad(ids[i][0], ids[i + 1][0], ids[i + 1][1], ids[i][1]);
+    // the swallow tail: its last third two tongues with a notch cut between them
+    const notch = p(at + l * 0.8, -w * 0.42, 0.7);
+    b.tri(ids[2][0], ids[3][0], notch);
+    b.tri(ids[2][1], notch, ids[3][1]);
+    b.tri(ids[2][0], notch, ids[2][1]);
   }
   return b.build();
 }
@@ -446,6 +461,143 @@ export function shieldMesh(radius: number, face: number, rim: number): THREE.Mes
     b.tri(inner[k1], outer[k], outer[k1]);
   }
   return new THREE.Mesh(b.build(), gearMaterial());
+}
+
+/**
+ * What a kind of the dead wears on its head (Gate 4, B5: Barrow Wight, Gilded Wight and the crowned of the Forty were
+ * one outline, the body's own pointed helm): a ragged hood over the helm and down onto the shoulders (the barrow's
+ * common dead), a crimson horsetail falling back from the helm's spike over a flared mail neck-guard (the gilded), a
+ * crown of tall gold points round the helm (the crowned). In the head bone's frame (+y up, +z the face); the body's
+ * helm stands 0.35 m over the bone, about 0.12 m round.
+ */
+export type DeadHead = 'hood' | 'plume' | 'crown';
+const _headCache = new Map<string, THREE.BufferGeometry>();
+export function deadHeadMesh(kind: DeadHead): THREE.Mesh {
+  let g = _headCache.get(kind);
+  if (!g) {
+    g = kind === 'hood' ? hoodGeo() : kind === 'plume' ? plumeGeo() : crownGeo();
+    _headCache.set(kind, g);
+  }
+  return new THREE.Mesh(g, gearMaterial());
+}
+
+/** a small hash of two numbers, 0..1 (a ragged edge's own) */
+const rag = (i: number, s: number): number => {
+  const x = Math.sin(i * 127.1 + s * 311.7) * 43758.5453;
+  return x - Math.floor(x);
+};
+
+/**
+ * A shell of rings round an axis: each ring [y, radius across, radius front to back, z offset], `n` round; a ring
+ * may hang its own ragged edge down by `hem(k)` m; quads whose middle lies within `open` radians of the front are
+ * left out (a face's opening) for the rings below `openY`.
+ */
+function shell(b: MeshBuilder, rings: Array<[number, number, number, number]>, n: number, c: (r: number, k: number) => THREE.Color, o: { hem?: (k: number) => number; open?: number; openY?: number } = {}): void {
+  const ids: number[][] = [];
+  rings.forEach(([y, rx, rz, zo], r) => {
+    const row: number[] = [];
+    for (let k = 0; k <= n; k++) {
+      const a = (k / n) * Math.PI * 2;
+      const sx = Math.sin(a), cz = Math.cos(a);
+      const dy = r === rings.length - 1 && o.hem ? -o.hem(k % n) : 0;
+      // (the normal: out from the axis, tipped up as the shell narrows above)
+      const up = r > 0 ? (rings[r - 1][1] - rx) / Math.max(0.02, Math.abs(rings[r - 1][0] - y)) : 1;
+      const nn = new THREE.Vector3(sx, up * 0.6, cz).normalize();
+      row.push(b.vert(sx * rx, y + dy, cz * rz + zo, nn.x, nn.y, nn.z, c(r, k)));
+    }
+    ids.push(row);
+  });
+  for (let r = 0; r < rings.length - 1; r++) {
+    for (let k = 0; k < n; k++) {
+      const a = ((k + 0.5) / n) * Math.PI * 2;
+      const front = Math.abs(Math.atan2(Math.sin(a), Math.cos(a)));
+      if (o.open && rings[r + 1][0] < (o.openY ?? 0) && front < o.open) continue;
+      b.quad(ids[r][k], ids[r + 1][k], ids[r + 1][k + 1], ids[r][k + 1]);
+    }
+  }
+}
+
+function hoodGeo(): THREE.BufferGeometry {
+  const b = new MeshBuilder();
+  // grave-cloth gone grey-brown, darker inside the folds (every other panel)
+  const c = (r: number, k: number): THREE.Color => col(0x4a4238, (k % 2 ? 0.82 : 1) * (r < 2 ? 0.9 : 1));
+  // the peak droops back over the helm's spike; the face is open under the brow; the cape spreads onto the shoulders
+  shell(b, [
+    [0.44, 0.01, 0.01, -0.16], [0.38, 0.07, 0.08, -0.09], [0.3, 0.13, 0.14, -0.04], [0.18, 0.165, 0.175, -0.02],
+    [0.04, 0.17, 0.18, -0.02], [-0.08, 0.2, 0.19, -0.03], [-0.15, 0.27, 0.22, -0.04], [-0.2, 0.33, 0.25, -0.05],
+  ], 14, c, { hem: (k) => 0.03 + rag(k, 3) * 0.14, open: 0.55, openY: 0.2 });
+  return b.build();
+}
+
+function plumeGeo(): THREE.BufferGeometry {
+  const b = new MeshBuilder();
+  // the mail neck-guard: dark iron rings flaring from under the helm's rim onto the shoulders, open at the face
+  shell(b, [[0.1, 0.13, 0.135, 0], [-0.04, 0.17, 0.17, -0.01], [-0.15, 0.25, 0.21, -0.03]], 12, (r, k) => col(0x5a5650, k % 2 ? 0.85 : 1), { hem: (k) => 0.02 + rag(k, 7) * 0.04, open: 0.6, openY: 0.12 });
+  // the horsetail: a thick crimson tail from the spike, out over the back of the helm and down past the shoulders
+  // (gathered tight at the cup and loosening as it falls, each lock its own length: a first try, nine even strands
+  // spreading to 0.2 m, read as a red board on his back)
+  for (let s = 0; s < 13; s++) {
+    const sp = (s - 6) / 6, len = 0.8 + 0.35 * rag(s, 2);
+    let p = V(sp * 0.008, 0.37, -0.01);
+    for (let j = 1; j <= 6; j++) {
+      const t = j / 6;
+      const q = V(sp * (0.012 + 0.05 * t) + (rag(s, j) - 0.5) * 0.02 * t, 0.37 + 0.05 * Math.sin(t * 2.4) - 0.78 * len * t * t, -0.05 - 0.22 * Math.sin(t * 1.4) - rag(s, j + 9) * 0.04 * t);
+      bar(b, p, q, 0.011 * (1 - 0.55 * t), 0.008 * (1 - 0.4 * t), col(0x6a1410, 0.8 + 0.4 * rag(s, 11)), V(0, 0, -1).add(V(0, 1, 0)).normalize());
+      p = q;
+    }
+  }
+  // its gold cup on the spike
+  bar(b, V(0, 0.31, 0), V(0, 0.39, -0.01), 0.026, 0.026, col(0xd8a83a, 1.1), FWD);
+  return b.build();
+}
+
+function crownGeo(): THREE.BufferGeometry {
+  const b = new MeshBuilder();
+  const gold = col(0xe0b040, 1.1), dark = col(0x9a7020);
+  // the band round the helm, and seven tall points from it leaning out, the front one tallest
+  const n = 7, r0 = 0.145, y0 = 0.12, y1 = 0.19;
+  for (let k = 0; k < n; k++) {
+    const a = (k / n) * Math.PI * 2, a1 = ((k + 1) / n) * Math.PI * 2, am = (a + a1) / 2;
+    const p = (an: number, y: number, r: number): number => b.vert(Math.sin(an) * r, y, Math.cos(an) * r, Math.sin(an), 0.1, Math.cos(an), y > y1 ? gold : dark, 0, y > y1 ? 0.25 : 0);
+    b.quad(p(a, y0, r0), p(a1, y0, r0), p(a1, y1, r0), p(a, y1, r0));
+    const tall = 0.2 + 0.12 * Math.cos(am) ** 2 + (k % 2 ? 0 : 0.04);
+    const tip = p(am, y1 + tall, r0 + 0.05);
+    b.tri(p(a, y1, r0), p(a1, y1, r0), tip);
+  }
+  return b.build();
+}
+
+/**
+ * The long cloak of a rider of the Host (Gate 4, B5: a Host rider and a lancer were one shape against the night
+ * sky): from across the shoulders it falls back and down a metre and a half, widening, its hem torn, so mounted it
+ * trails off the horse's croup. In the chest bone's frame (+y up, +z forward). Pale, with a little light of its own.
+ */
+export function cloakMesh(): THREE.Mesh {
+  let g = _headCache.get('cloak');
+  if (!g) {
+    const b = new MeshBuilder();
+    const rows = 7, cols = 9;
+    const ids: number[][] = [];
+    for (let r = 0; r < rows; r++) {
+      const t = r / (rows - 1);
+      const row: number[] = [];
+      for (let k = 0; k < cols; k++) {
+        const u = k / (cols - 1) - 0.5;
+        const w = 0.42 + 0.55 * t;
+        // a fold every quarter of its width, deeper as it falls; round the back at the top
+        const z = -0.11 - 0.5 * t * t - 0.07 * Math.cos(u * Math.PI) * (1 - t) + 0.05 * t * Math.sin(u * 22 + 1.3);
+        const y = 0.24 - 1.25 * t - (r === rows - 1 ? 0.04 + rag(k, 5) * 0.22 : 0);
+        const shade = 0.75 + 0.25 * (0.5 + 0.5 * Math.sin(u * 22 + 1.3));
+        row.push(b.vert(u * w, y, z, 0, 0.3, -1, col(0xb8ccd8, shade * (1 - 0.25 * t)), 0, 0.15));
+      }
+      ids.push(row);
+    }
+    for (let r = 0; r < rows - 1; r++) for (let k = 0; k < cols - 1; k++) b.quad(ids[r][k], ids[r + 1][k], ids[r + 1][k + 1], ids[r][k + 1]);
+    g = b.build();
+    g.computeVertexNormals();
+    _headCache.set('cloak', g);
+  }
+  return new THREE.Mesh(g, gearMaterial());
 }
 
 const _geoCache = new Map<string, THREE.BufferGeometry>();

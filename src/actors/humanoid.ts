@@ -7,7 +7,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { MeshBuilder, col, paintMaterial } from '../gfx/materials.ts';
 import type { Engine } from '../core/engine.ts';
 import type { WeaponClass } from '../game/contract.ts';
-import { BOW_CASE_TIES, Bow, QUIVER_TIES, SCABBARD_TIES, bowCaseMesh, gearLook, quiverMesh, scabbardMesh, shieldMesh, slingMesh, weaponMesh } from './gear.ts';
+import { BOW_CASE_TIES, Bow, type DeadHead, QUIVER_TIES, SCABBARD_TIES, bowCaseMesh, cloakMesh, deadHeadMesh, gearLook, quiverMesh, scabbardMesh, shieldMesh, slingMesh, weaponMesh } from './gear.ts';
 
 export const BONE = {
   root: 0, hips: 1, spine: 2, chest: 3, neck: 4, head: 5,
@@ -843,6 +843,10 @@ export interface HumanGear {
   ranged?: { cls: WeaponClass; look?: string };
   shield?: boolean;
   lance?: boolean;
+  /** what a kind of the dead wears over its helm (gear.ts deadHeadMesh) */
+  head?: DeadHead;
+  /** a long cloak from the shoulders (the Host's riders) */
+  cloak?: boolean;
 }
 
 export class Human {
@@ -875,6 +879,8 @@ export class Human {
   }
   private quiver: THREE.Mesh | null = null;
   private shield: THREE.Mesh | null = null;
+  private headGear: THREE.Mesh | null = null;
+  private cloak: THREE.Mesh | null = null;
   meleeClass: WeaponClass | null = null;
   rangedClass: WeaponClass | null = null;
   /** Which weapon is in the hands: 'melee', 'ranged' or 'none' (all stowed). */
@@ -942,7 +948,8 @@ export class Human {
   }
 
   setGear(g: HumanGear): void {
-    for (const m of [this.meleeMesh, this.rangedMesh, this.quiver, this.shield, this.scabbard, this.bowCase, ...this.slings]) m?.removeFromParent();
+    for (const m of [this.meleeMesh, this.rangedMesh, this.quiver, this.shield, this.scabbard, this.bowCase, this.headGear, this.cloak, ...this.slings]) m?.removeFromParent();
+    this.headGear = this.cloak = null;
     this.bow?.group.removeFromParent();
     for (const m of this.shadowed) this.engine?.removeShadow(m);
     this.shadowed.length = 0;
@@ -1007,6 +1014,18 @@ export class Human {
     } else if (g.ranged?.cls === 'javelin') {
       this.rangedMesh = weaponMesh('javelin', g.ranged.look);
       this.shadow(this.rangedMesh);
+    }
+    // (Gate 4, B5) the dead by kind: a hood, a horsetail or a crown over the helm, a long cloak on a rider of the Host
+    // (one draw each, rigid on the head or the chest; the built body takes them with the rest of his gear)
+    if (g.head) {
+      this.headGear = deadHeadMesh(g.head);
+      this.bones[BONE.head].add(this.headGear);
+      this.shadow(this.headGear);
+    }
+    if (g.cloak) {
+      this.cloak = cloakMesh();
+      this.bones[BONE.chest].add(this.cloak);
+      this.shadow(this.cloak);
     }
     if (g.shield) {
       this.shield = shieldMesh(0.42, 0x8a6a2a, 0xe8c060);
