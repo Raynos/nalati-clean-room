@@ -18,7 +18,7 @@ import type { Actor, StrikeSpec } from '../game/ai/types.ts';
 import { Fx } from '../gfx/fx.ts';
 import { Floaters, type PlateInfo } from '../ui/floaters.ts';
 import { ActorViews } from './actorviews.ts';
-import { FairFirst } from './fair.ts';
+import { FairFirst, type Lens } from './fair.ts';
 import { Guards } from './guards.ts';
 import { warn, type TwinSink } from './corner-sound.ts';
 import { ShotViews } from './shotviews.ts';
@@ -217,6 +217,10 @@ export class Combat implements EncounterHost {
     p.reinsFree = this.logic.hasFlag('lesson:reins');
     const free = p.mounted && p.alive && !!st && Math.abs(st.speed) >= REINS.speed && p.hand === 'ranged' && Math.abs(this.input.moveX) < 0.05 && this.input.moveY < 0.15;
     if (this.reins.update(dt, free, st ? st.yaw : 0)) this.bus.emit('reins:held', {});
+    // a wolf's stare is on him (Gate 4, B6): on his middle, so its muzzle is level at a rider on foot
+    this.views.prey.x = p.pos.x;
+    this.views.prey.y = p.pos.y + (p.mounted ? 1.9 : 0.9);
+    this.views.prey.z = p.pos.z;
     this.views.update(dt);
     this.markFoe(dt);
     this.fairFirst(dt);
@@ -235,6 +239,43 @@ export class Combat implements EncounterHost {
   warnBody = false;
   private readonly telsShown: LiveTelegraph[] = [];
   private readonly fair = new FairFirst();
+  private readonly lensV = new THREE.Vector3();
+  private readonly lensF = new THREE.Vector3();
+  private readonly lensOut: [number, number, number] = [0, 0, 0];
+  private readonly lensOf: Lens = {
+    at: (x, y, z) => {
+      const cam = this.engine.camera, v = this.lensV.set(x, y, z).sub(cam.position);
+      if (cam.getWorldDirection(this.lensF).dot(v) <= 0) return null;
+      const o = this.lensOut;
+      o[2] = v.length();
+      v.add(cam.position).project(cam);
+      o[0] = (v.x + 1) / 2;
+      o[1] = (1 - v.y) / 2;
+      return o;
+    },
+    rider: [0, 0, 0, 0],
+    riderD: 0,
+    upright: false,
+  };
+
+  /** The picture as fair.ts reads it (Gate 4, B6): where the rider's body covers it, from his feet to his head. */
+  private lens(): Lens {
+    const L = this.lensOf, p = this.player.pos, cam = this.engine.camera;
+    let u0 = 1, v0 = 1, u1 = 0, v1 = 0;
+    // (his feet and the top of his head, a shoulder's breadth either side as the lens sees him)
+    for (const dy of [0, this.player.mounted ? 2.6 : 1.8]) {
+      for (const s of [-0.34, 0.34]) {
+        const at = L.at(p.x + Math.cos(this.rig.yaw) * s, p.y + dy, p.z - Math.sin(this.rig.yaw) * s);
+        if (!at) continue;
+        u0 = Math.min(u0, at[0]); u1 = Math.max(u1, at[0]);
+        v0 = Math.min(v0, at[1]); v1 = Math.max(v1, at[1]);
+      }
+    }
+    L.rider[0] = u0; L.rider[1] = v0; L.rider[2] = u1; L.rider[3] = v1;
+    L.riderD = cam.position.distanceTo(p);
+    L.upright = cam.aspect < 0.8;
+    return L;
+  }
 
   /** Fair first (order 4.9): the grass parts where a beast moves, and a blow begun off the picture is heard first. */
   private fairFirst(dt: number): void {
@@ -242,7 +283,7 @@ export class Combat implements EncounterHost {
     const cam = this.engine.camera;
     const halfW = Math.atan(Math.tan((cam.fov * Math.PI) / 360) * cam.aspect);
     const f = this.fair;
-    f.update(dt, this.enc.actors, { x: p.pos.x, z: p.pos.z, room: p.room }, this.rig.yaw, halfW);
+    f.update(dt, this.enc.actors, { x: p.pos.x, z: p.pos.z, room: p.room }, this.rig.yaw, halfW, this.lens());
     if (p.room === '') {
       for (const [x, z, w, dx, dz, k] of f.parting.prints) this.world.press(x, z, w, dx, dz, k);
       for (const [x, y, z, w] of f.parting.pushes) this.world.push(x, y, z, w, true);

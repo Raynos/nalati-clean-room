@@ -47,7 +47,7 @@ function bodyFor(a: Actor): { file: string; coat: PeltCoat; scale: number } | nu
 }
 const BODY_FILES = ['wolf', 'wolf-yearling', 'boar', 'leopard'];
 /** What a beast's body is shown doing, each 0..1 (rear -1..1), eased toward its pose. */
-interface BeastShow { alert: number; crouch: number; lie: number; rear: number; act: number; snarl: number; howl: number; dead: number }
+interface BeastShow { alert: number; crouch: number; lie: number; rear: number; act: number; snarl: number; howl: number; dead: number; stare: number }
 
 /** Extra size on top of def.scale so the silhouettes match their collision bodies. */
 const BUILD: Partial<Record<Archetype, number>> = { stone: 1.24, giant: 4.7, guardian: 1.72, khan: 1.14 };
@@ -215,6 +215,8 @@ export class ActorViews {
   onStep: ((a: Actor, x: number, y: number, z: number, weight: number) => void) | null = null;
   /** A rider of the Host came apart over his saddle, there (for the mist he leaves). */
   onLaid: ((a: Actor, x: number, y: number, z: number) => void) | null = null;
+  /** Where on the rider a wolf's stare is (combat.ts sets it each frame). */
+  readonly prey = { x: 0, y: 0, z: 0 };
 
   /** On the phone a fighter wears his built body only inside BUILT_NEAR_PHONE of the lens; farther off he is V1's
    * figure (its own draw, not his body's four and their shadows: the load lane's draw budget, 2026-12-13). */
@@ -297,7 +299,7 @@ export class ActorViews {
     const kind = BEASTS[arch] ?? null;
     const seed = ((a.id * 0.6180339) % 1) + 0.01;
     const v: View = {
-      a, pool: null, kind, body: null, show: { alert: 0, crouch: 0, lie: 0, rear: 0, act: 0, snarl: 0, howl: 0, dead: 0 }, anim: newAnim(), human: null, figure: null, ha: null, stance: 'none', hasRanged: false, hasMelee: false,
+      a, pool: null, kind, body: null, show: { alert: 0, crouch: 0, lie: 0, rear: 0, act: 0, snarl: 0, howl: 0, dead: 0, stare: 0 }, anim: newAnim(), human: null, figure: null, ha: null, stance: 'none', hasRanged: false, hasMelee: false,
       horsePool: null, horseAnim: newAnim(), horseGait: null, horseCoat: Math.floor(seed * 97) % HORSE_COATS.length,
       scale: a.def.scale * (BUILD[arch] ?? 1), px: a.x, pz: a.z, pyaw: a.yaw, speed: 0, moved: 0, yawRate: 0, flash: 0, flinch: 0, deadT: 0, buried: 0, fade: a.hidden ? 0 : 1, seed,
     };
@@ -511,15 +513,19 @@ export class ActorViews {
   /** A beast that has its own body: what its pose shows, eased, and the body put where it stands. */
   private bodied(v: View, body: BeastBody, dt: number): void {
     const a = v.a, s = v.show, pose = a.pose;
-    let alert = 0, crouch = 0, lie = 0, rear = 0, act = 0, snarl = 0, howl = 0;
+    let alert = 0, crouch = 0, lie = 0, rear = 0, act = 0, snarl = 0, howl = 0, stare = 0;
+    // a wolf's windup is its stare (Gate 4, B6, pass 3: the crouch of passes 1 and 2 was the crouch it circles in, and
+    // sank it under the grass tops; a reviewer saw no windup in about 25 bites): it stops, its head comes up and level
+    // over the grass on him, ears up, the body low behind the head, and it holds so till the spring
+    const stares = pose === 'windup' && a.def.archetype === 'wolf';
     switch (pose) {
       case 'alert': alert = 1; break;
       case 'stalk': crouch = 1; break;
       case 'howl': howl = 1; break;
       // gathering to spring (Gate 4, B6: neither reviewer could tell a windup from a wolf standing, the badge and the
       // ground arc taken away): down in a crouch at once, the head low under the shoulders, ears flat, the weight
-      // drawn back onto the haunches, and held so till the spring
-      case 'windup': rear = -1; snarl = 1; crouch = 1; break;
+      // drawn back onto the haunches, and held so till the spring (a leopard, a boar: a wolf stares)
+      case 'windup': if (stares) stare = 1; else { rear = -1; snarl = 1; crouch = 1; } break;
       case 'strike': act = 1; snarl = 1; break;
       case 'charge': crouch = 0.4; snarl = 0.6; break;
       case 'leap': rear = 0.42; act = 0.6; snarl = 1; break;
@@ -539,11 +545,14 @@ export class ActorViews {
     s.snarl = damp(s.snarl, snarl, 12, dt);
     s.howl = damp(s.howl, howl, 5, dt);
     s.dead = damp(s.dead, dead, !a.alive ? 7 : 5, dt);
+    // (the stare comes up in a tenth of a second and goes as it springs)
+    s.stare = damp(s.stare, stare, 24, dt);
     const air = a.y - this.heightAt(a.x, a.z) > 0.15 * v.scale;
     body.root.visible = v.fade > 0.01;
     body.pose({
       dt, x: a.x, y: a.y, z: a.z, yaw: a.yaw, ground: this.heightAt, scale: v.scale,
       alert: s.alert, crouch: s.crouch, lie: s.lie, rear: s.rear, act: s.act, snarl: s.snarl, howl: s.howl, dead: s.dead, air,
+      stare: s.stare, look: stares ? this.prey : null,
     });
     // cut down in its spring (a heavy cut in 'leap' or 'strike' puts it 'down', 4.9a): it does not pop into the grass,
     // it comes down out of the air over a third of a second and its spring carries it on a little as it falls

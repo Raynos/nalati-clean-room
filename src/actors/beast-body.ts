@@ -291,8 +291,11 @@ export const BOAR_COATS: Record<string, PeltCoat> = {
 
 /** The coats a wolf wears, by an enemy's look (src/game/data/enemies.ts). Quiet colours: the light makes them rich. */
 export const WOLF_COATS: Record<string, PeltCoat> = {
-  grey: { coat: 0x8d8678, points: 0x2a2623, white: 0xdbd3c0, warm: 0xb08556 },
-  yearling: { coat: 0x9d937f, points: 0x3d3630, white: 0xe2dac6, warm: 0xb5844f },
+  // (Gate 4, B6: the meadow's wolves had the sunlit grass's value and were read by their name plates; a grey wolf
+  // reads by a dark saddle and back over a pale face, ruff and legs, so the coat is darker and its saddle near black,
+  // and the pale and the legs' buff paler)
+  grey: { coat: 0x62584a, points: 0x161310, white: 0xf0e9d8, warm: 0xc9a273 },
+  yearling: { coat: 0x6a5f50, points: 0x1c1814, white: 0xf3ecdc, warm: 0xcda97c },
   dusk: { coat: 0x5f564d, points: 0x191513, white: 0xb3a892, warm: 0x7a5232 },
   silver: { coat: 0xb9b6ac, points: 0x55524f, white: 0xe9e5da, warm: 0xb4a184 },
   blue: { coat: 0x687388, points: 0x20263a, white: 0xc3cad6, warm: 0x5f6f8f },
@@ -327,6 +330,8 @@ export interface BeastIn {
   act?: number;
   /** 0..1 lips drawn and ears flat */
   snarl?: number;
+  /** 0..1 the stare before it springs: head up and level on what it looks at, ears up, haunches down, shoulders bunched */
+  stare?: number;
   /** 0..1 the head thrown up to howl */
   howl?: number;
   /** off the ground: the legs reach out fore and aft and hold no footfall */
@@ -447,6 +452,14 @@ const HOWL = [-0.42, -0.32, -0.42];
  * where the crouch alone put it down in the grass nose first)
  */
 const GATHER = [-0.35, -0.1, 0.23];
+/**
+ * The stare before the spring (Gate 4, B6: the gather's crouch sank a wolf below the grass tops, the same crouch it
+ * circles in, and a reviewer saw no windup in about 25 bites): it stops with its head up and level over the grass,
+ * turned on what it will spring at, ears up, the pale of its muzzle and ruff to him; the body low behind the head,
+ * the haunches sunk (`drop` m, the trunk pitched `pitch` rad nose up and taken `back` m over the hind feet), and the
+ * shoulder blades bunched (`blades` m).
+ */
+const STARE = { neck: [-0.55, -0.2, 0.68], drop: 0.04, pitch: 0.2, back: 0.06, blades: 0.05 };
 /** fallen on its side: the trunk's height, its roll, and what each leg's bones are drawn up by (fore, hind), rad */
 const DEAD = { y: 0.13, roll: 1.42, fore: [0.35, 0.25, 0.3], hind: [-0.3, 0.3, -0.25] };
 
@@ -593,6 +606,7 @@ export class BeastBody extends SkinBody {
     const S = o.scale ?? 1;
     const rear = clamp(o.rear ?? 0, -1, 1), sink = Math.max(0, -rear), rise = Math.max(0, rear);
     const act = clamp(o.act ?? 0, 0, 1), snarl = clamp(o.snarl ?? 0, 0, 1), howl = clamp(o.howl ?? 0, 0, 1);
+    const stare = clamp(o.stare ?? 0, 0, 1) * (1 - lie) * (1 - dead);
     const air = !!o.air && dead < 0.5;
     if (this.levels.length > 1) {
       // the level by how far the lens is, held a little so it does not flutter at the line
@@ -673,7 +687,7 @@ export class BeastBody extends SkinBody {
       if (K.glide) need = Math.min(need, K.glide.sink);
     }
     this.sink += (Math.max(0, need) - this.sink) * damp(6, dt);
-    const drop = lie * (K.lie?.drop ?? 0) + crouch * (K.crouch?.drop ?? 0) + this.sink * (1 - lie) + sink * 0.11;
+    const drop = lie * (K.lie?.drop ?? 0) + crouch * (K.crouch?.drop ?? 0) + this.sink * (1 - lie) + sink * 0.11 + stare * STARE.drop * (K.size ?? 1);
     const bounce = bounceA * Math.cos(ph * Math.PI * 2 * beats + 0.6);
     const gather = flexA * Math.sin(ph * Math.PI * 2 + 0.9);
     // the slope under it, fore to hind
@@ -698,9 +712,9 @@ export class BeastBody extends SkinBody {
     const side = this.seed % 0.2 < 0.1 ? 1 : -1;
     const fall = dead * dead * (3 - 2 * dead);
     // (gathering, the trunk goes back over the hind feet on legs that stay planted: the forelegs reach out ahead, Gate 4 B6)
-    root.position.set(rr.x, mix(rr.y - drop + bounce, (K.fallen ?? DEAD.y) * (K.size ?? 1), fall), rr.z + (act * 0.07 - sink * 0.1) * (K.size ?? 1));
+    root.position.set(rr.x, mix(rr.y - drop + bounce, (K.fallen ?? DEAD.y) * (K.size ?? 1), fall), rr.z + (act * 0.07 - sink * 0.1 - stare * STARE.back) * (K.size ?? 1));
     // gathering to spring the haunches sink and the forehand comes up; a leap or a howl rears him
-    root.rotation.set(graze * 0.05 + gather * 0.25 + lie * (K.lie?.pitch ?? 0) - sink * 0.1 - rise * 0.85, 0, lean + side * fall * DEAD.roll, 'YXZ');
+    root.rotation.set(graze * 0.05 + gather * 0.25 + lie * (K.lie?.pitch ?? 0) - sink * 0.1 - stare * STARE.pitch - rise * 0.85, 0, lean + side * fall * DEAD.roll, 'YXZ');
     const bend = clamp(this.turn * 0.12, -0.25, 0.25);
     B[this.spine[0]].rotation.set(-gather, -bend, 0, 'YXZ');
     B[this.spine[1]].rotation.set(0, 0, 0);
@@ -709,7 +723,7 @@ export class BeastBody extends SkinBody {
     this.blades.forEach((i, s) => {
       const r = this.rest[i], p = this.rest[this.spine[2]];
       const load = this.feet[s].down ? 1 : 0;
-      B[i].position.set(r.x - p.x, r.y - p.y + (K.crouch?.blades ?? 0) * (crouch + lie * 0.7 + sink * 1.2) + load * 0.008 * sstep(0.3, 1, g), r.z - p.z + this.glideAt[s] * 0.5);
+      B[i].position.set(r.x - p.x, r.y - p.y + (K.crouch?.blades ?? 0) * (crouch + lie * 0.7 + sink * 1.2 + stare * 1.1) + load * 0.008 * sstep(0.3, 1, g), r.z - p.z + this.glideAt[s] * 0.5);
     });
 
     // ---- the head: down to graze, up when alarmed, turned to what it looks at
@@ -729,9 +743,10 @@ export class BeastBody extends SkinBody {
     for (let i = 0; i < n; i++) {
       const cw = K.crouch ? crouch * K.crouch.neck[i] : 0;
       const lw = K.lie ? lie * K.lie.neck[i] : 0;
-      const easy = K.carry ? K.carry[i] * (1 - alert) * (1 - graze) * (1 - howl) * (1 - lie) : 0;
-      const want = graze * K.graze[i] + alert * (1 - graze) * K.alert[i] + easy + cw + lw + act * BITE[i] + howl * HOWL[i] + sink * GATHER[i] + fall * 0.12;
-      this.carry[i] += (want - this.carry[i]) * damp(6, dt);
+      const easy = K.carry ? K.carry[i] * (1 - alert) * (1 - graze) * (1 - howl) * (1 - lie) * (1 - stare) : 0;
+      const want = graze * K.graze[i] + alert * (1 - graze) * K.alert[i] + easy + cw + lw + act * BITE[i] + howl * HOWL[i] + sink * GATHER[i] + stare * STARE.neck[i] + fall * 0.12;
+      // (the stare's head comes up at once: the eye takes the moment it rises)
+      this.carry[i] += (want - this.carry[i]) * damp(6 + 14 * stare, dt);
       const share = i === n - 1 ? 0.4 : 0.6 / (n - 1);
       B[this.neck[i]].rotation.set(this.carry[i] + (i === 0 ? nod + crop : 0) - this.lookPitch * share * (1 - graze), this.lookYaw * share * (1 - graze * 0.7), 0, 'YXZ');
     }
@@ -740,11 +755,12 @@ export class BeastBody extends SkinBody {
     const flick = Math.max(0, Math.sin(this.time * 1.3 + this.seed * 40) - 0.93) * 6;
     this.ears.forEach((i, s) => {
       const side = s === 0 ? 1 : -1;
-      const back = Math.max(sstep(2.2, 3, g), snarl, act, fall * 0.6) * K.earBack;
+      // (staring, they stand up and forward, on him)
+      const back = Math.max(sstep(2.2, 3, g), snarl, act, fall * 0.6) * K.earBack * (1 - stare) - stare * 0.2;
       B[i].rotation.set(back - alert * 0.12, clamp(this.lookYaw * 0.6, -0.9, 0.9) * K.earTurn + side * (flick * 0.5 - alert * 0.1), side * (alert * -0.12 + flick * 0.3), 'YXZ');
     });
     // the tail: carried out behind at a run, swinging with the stride
-    const tailUp = K.tailRest + sstep(1.6, 3, g) * K.tailRun + alert * 0.1 - lie * 0.1 + snarl * 0.25 + rise * 0.3;
+    const tailUp = K.tailRest + sstep(1.6, 3, g) * K.tailRun + alert * 0.1 - lie * 0.1 + snarl * 0.25 + rise * 0.3 + stare * 0.2;
     const wag = Math.sin(ph * Math.PI * 2 + 0.5) * 0.12 * sstep(0.3, 1.5, g) + Math.sin(this.time * 0.7 + this.seed * 3) * 0.04;
     this.tail.forEach((i, j) => B[i].rotation.set(-tailUp * (j === 0 ? 1 : 0.35), wag * (0.5 + j * 0.4) - bend * 0.5, 0, 'YXZ'));
 

@@ -72,6 +72,16 @@ window.COMPARE_FAULTS = (() => {
         window.__compareWindups = n;
         return update.call(this, dt, time, phase);
       };
+      // and the one frame drawn between the step a windup begins and the step it is run out on shows the beast as it
+      // was (src/play/actorviews.ts draws a wolf's windup as its stare, Gate 4 B6): no stare, not for one frame
+      const views = g.combat.views;
+      const beast = Object.getPrototypeOf(views).beast;
+      views.beast = function (v, dt, turn) {
+        const a = v.a;
+        if (a.pose !== 'windup') return beast.call(this, v, dt, turn);
+        a.pose = 'stalk';
+        try { return beast.call(this, v, dt, turn); } finally { a.pose = 'windup'; }
+      };
       return 'every windup taken out (the blow comes on the next step)';
     },
 

@@ -8,6 +8,9 @@
 //   - A blow from behind is heard first: an enemy that begins an attack on him
 //     from off the picture is heard, and its seen twin put up (src/ui/twins.ts),
 //     the moment it begins, before the blow can land.
+//   - A beast winds up where the picture shows it: one it does not (off the
+//     picture, behind the rider's body, under the right thumb's buttons) is
+//     marked, and its brain circles it round to the open side first (B6).
 //
 // What to do is worked out here from the actors, the rider and the lens; what
 // is pressed, pushed and played is done by the caller (src/play/combat.ts).
@@ -42,7 +45,44 @@ export const FAIR = {
    */
   hearBoss: 90,
   offEdge: 0.17,
+  /**
+   * Where a beast winds up (Gate 4, B6: its windup came behind the rider's body, under the right thumb's buttons, or
+   * off the picture, and was never seen). A beast the picture does not show is marked for its brain (mem.lensOff:
+   * 1 its head out of the picture or within `edge` of its side, 2 behind the rider's body, 3 under the right thumb's
+   * buttons on an upright picture, `thumb` as u0, v0, u1, v1 of it), with the way round him to where it would be
+   * seen (mem.lensAng, a bearing from him): `open` rad off the lens's line to his left or his right, as far off as it
+   * is, whichever the picture shows (the nearer if both do; his left if neither). (`open` is about where the fight's
+   * camera keeps the foe, src/core/camera.ts FIGHT.keep.) src/game/ai/beasts.ts (WOLF_LENS) circles a wolf there
+   * before it winds up.
+   */
+  edge: 0.03,
+  thumb: [0.68, 0.62, 1, 0.9],
+  open: 0.3,
 } as const;
+
+/** The picture, for where a beast winds up (Gate 4, B6). */
+export interface Lens {
+  /** a world point's place in the picture, u 0..1 left to right and v 0..1 top to bottom, and how far it is from the lens, m; null behind it */
+  at(x: number, y: number, z: number): [number, number, number] | null;
+  /** the rider's body in the picture: u0, v0, u1, v1; and how far it is from the lens, m */
+  rider: [number, number, number, number];
+  riderD: number;
+  /** an upright picture (a phone held so): the right thumb's buttons are over its lower right */
+  upright: boolean;
+}
+
+/** Whether the picture shows a beast's head, there: 0 it does, else why not (FAIR.edge, the rider, FAIR.thumb). */
+export function lensOff(lens: Lens, x: number, y: number, z: number): number {
+  const s = lens.at(x, y, z);
+  if (!s || s[0] < FAIR.edge || s[0] > 1 - FAIR.edge || s[1] < FAIR.edge || s[1] > 1 - FAIR.edge) return 1;
+  const [u, v, d] = s;
+  // (and clear of his outline by FAIR.edge: a head just over his own reads as his)
+  const r = lens.rider, m = FAIR.edge;
+  if (u > r[0] - m && u < r[2] + m && v > r[1] - m && v < r[3] && d > lens.riderD) return 2;
+  const t = FAIR.thumb;
+  if (lens.upright && u > t[0] && u < t[2] && v > t[1] && v < t[3]) return 3;
+  return 0;
+}
 
 /** The beasts that move through the grass (the archetypes of src/play/actorviews.ts's quadrupeds that hunt). */
 export const PARTS_GRASS = new Set(['wolf', 'leopard', 'boar']);
@@ -85,9 +125,10 @@ export class FairFirst {
 
   /**
    * One frame: `yaw` is the lens's (src/core/camera.ts: it looks along -sin, -cos), `halfW` half the picture's
-   * width as an angle, rad.
+   * width as an angle, rad. `lens`, the picture, marks each beast it does not show (FAIR.edge; none in a test that
+   * gives none).
    */
-  update(dt: number, actors: readonly Actor[], rider: Rider, yaw: number, halfW: number): void {
+  update(dt: number, actors: readonly Actor[], rider: Rider, yaw: number, halfW: number, lens?: Lens): void {
     const P = this.parting;
     P.prints.length = 0;
     P.pushes.length = 0;
@@ -100,6 +141,21 @@ export class FairFirst {
       const dz = a.z - rider.z;
       const d = Math.hypot(dx, dz);
       const hear = a.def.tier === 'boss' ? FAIR.hearBoss : FAIR.hear;
+      // where it would wind up: whether the picture shows it, and the way round him to where it would
+      if (lens && PARTS_GRASS.has(a.def.archetype)) {
+        const head = a.y + 0.7 * (a.def.scale ?? 1);
+        const off = d > FAIR.near ? 0 : lensOff(lens, a.x, head, a.z);
+        a.mem.lensOff = off;
+        if (off) {
+          const fwd = yaw + Math.PI;
+          const rel = wrapAngle(Math.atan2(dx, dz) - fwd);
+          const shown = (side: number): boolean =>
+            !lensOff(lens, rider.x + Math.sin(fwd + side * FAIR.open) * d, head, rider.z + Math.cos(fwd + side * FAIR.open) * d);
+          const left = shown(1), right = shown(-1);
+          const side = left && right ? (rel < 0 ? -1 : 1) : right ? -1 : 1;
+          a.mem.lensAng = wrapAngle(fwd + side * FAIR.open);
+        }
+      }
       if (d > Math.max(FAIR.near, hear)) continue;
       seen.add(a.id);
       let t = this.tracks.get(a.id);

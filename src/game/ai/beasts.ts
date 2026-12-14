@@ -44,6 +44,25 @@ function wander(a: Actor, w: AiWorld, sleepChance: number, walkSpeed: number, re
 
 const isMother = (a: Actor): boolean => a.def.id === 'grey_mother';
 
+/**
+ * The least a wolf holds its windup, s (Gate 4, B6; DECISIONS fe6ea7e): a first bite, lunge or snap 0.6, a combo's
+ * next bite 0.45, so its stare can be seen and answered. (Below level 4, FAIR_WINDUP holds every windup longer.)
+ */
+export const WOLF_TELL = { first: 0.6, next: 0.45 };
+/**
+ * Where a wolf winds up (Gate 4, B6): where the lens shows it. src/play/fair.ts marks a beast the picture does not
+ * show (mem.lensOff: out of the picture, behind the rider's body, under the right thumb) and the way round him to
+ * where it would be seen (mem.lensAng); a wolf that is due to attack circles that way first, and winds up off the
+ * picture only after `wait` s of it (then it is heard first, fair.ts).
+ */
+export const WOLF_LENS = { wait: 3, run: 1.8 };
+/** Whether the picture hides this wolf and it has not waited out WOLF_LENS.wait for it. */
+function lensHides(a: Actor, w: AiWorld): boolean {
+  const m = a.mem;
+  if (!m.lensOff) return false;
+  return w.time - (m.lensWait || w.time) < WOLF_LENS.wait;
+}
+
 /** Cadence multiplier: smaller = attacks more often. */
 function wolfCadence(a: Actor, b: Board, w: AiWorld): number {
   let c = a.def.tier === 'elite' ? 0.75 : a.def.tier === 'rare' ? 0.85 : 1;
@@ -110,9 +129,11 @@ function wolfAction(a: Actor, w: AiWorld, b: Board): void {
       return;
     case 'run':
       if (a.attack === 'bite') {
-        // approach to bite range holding the token
-        goTo(a, w, p.x, p.z, a.def.speed);
-        if (d <= 2.4) windup(a, w, 0.45, 'bite');
+        // approach to bite range holding the token: on the side of him the lens sees, where it hides the wolf
+        const hid = lensHides(a, w);
+        if (hid) goTo(a, w, p.x + Math.sin(m.lensAng) * WOLF_LENS.run, p.z + Math.cos(m.lensAng) * WOLF_LENS.run, a.def.speed);
+        else goTo(a, w, p.x, p.z, a.def.speed);
+        if (d <= 2.4 && !hid) windup(a, w, WOLF_TELL.first, 'bite');
         else if (poseDone(a)) {
           loco(a, 'stalk');
           m.nextAtk = w.time + 0.5;
@@ -125,10 +146,10 @@ function wolfAction(a: Actor, w: AiWorld, b: Board): void {
       }
       return;
     case 'windup':
+      // the stare (Gate 4, B6): it stops, its head on him, and holds so till it springs
       face(a, py, 10);
       if (m.along) wolfAlongside(a, w, dt0);
-      else if (a.attack === 'lunge') stop(a);
-      else steer(a, w, py, d > 1.8 ? 1.2 : 0, false);
+      else stop(a);
       if (poseDone(a)) {
         if (a.attack === 'lunge') {
           predict(w, 0.25);
@@ -164,7 +185,7 @@ function wolfAction(a: Actor, w: AiWorld, b: Board): void {
       if (poseDone(a)) {
         if (a.attack === 'combo' && m.combo < 3) {
           m.combo++;
-          windup(a, w, 0.38, 'combo');
+          windup(a, w, WOLF_TELL.next, 'combo');
         } else {
           setPose(a, 'recover', a.attack === 'combo' ? 0.8 : a.attack === 'snap' ? 0.4 : 0.5, a.attack);
           m.nextAtk = w.time + cad * rr(w, 1.6, 3.2);
@@ -264,15 +285,20 @@ function wolfCombat(a: Actor, w: AiWorld, b: Board, dt: number): void {
     wolfAlongside(a, w, dt);
     loco(a, 'run');
     if (d < 3.4 && w.time >= m.nextAtk) {
-      if (!begin(a, w, 'windup', 0.4, 'snap')) m.nextAtk = w.time + 0.5;
+      if (!begin(a, w, 'windup', WOLF_TELL.first, 'snap')) m.nextAtk = w.time + 0.5;
     }
     return;
   }
   m.along = 0;
 
-  // circle at 5-7 m, facing the prey
-  m.ang += ((m.dir * 3.2) / m.ring) * dt;
-  if (w.rand() < dt * 0.12) m.dir = -m.dir;
+  // circle at 5-7 m, facing the prey; one due to attack where the lens does not show it goes round to where it does
+  const due = w.time >= m.nextAtk && d < 8.5;
+  if (!due || !m.lensOff) m.lensWait = 0;
+  else if (!m.lensWait) m.lensWait = w.time;
+  const hid = due && lensHides(a, w);
+  if (hid) m.dir = angleDelta(m.ang, m.lensAng) >= 0 ? 1 : -1;
+  m.ang += ((m.dir * (hid ? 4.5 : 3.2)) / m.ring) * dt;
+  if (!hid && w.rand() < dt * 0.12) m.dir = -m.dir;
   const tx = p.x + Math.sin(m.ang) * m.ring;
   const tz = p.z + Math.cos(m.ang) * m.ring;
   const dSlot = rel(a, tx, tz);
@@ -282,14 +308,14 @@ function wolfCombat(a: Actor, w: AiWorld, b: Board, dt: number): void {
   if (dSlot <= 6) face(a, py);
   loco(a, dSlot > 4 ? 'run' : 'stalk');
 
-  if (w.time >= m.nextAtk && d < 8.5) {
+  if (due && !hid) {
     let ok: boolean;
     if (isMother(a) && d < 3.5) {
-      ok = begin(a, w, 'windup', 0.5, 'combo');
+      ok = begin(a, w, 'windup', WOLF_TELL.first, 'combo');
       if (ok) m.combo = 1;
-    } else if (d > 4.2) ok = begin(a, w, 'windup', 0.6, 'lunge');
+    } else if (d > 4.2) ok = begin(a, w, 'windup', WOLF_TELL.first, 'lunge');
     else if (d > 2.4) ok = begin(a, w, 'run', 1.2, 'bite');
-    else ok = begin(a, w, 'windup', 0.45, 'bite');
+    else ok = begin(a, w, 'windup', WOLF_TELL.first, 'bite');
     if (!ok) {
       m.nextAtk = w.time + rr(w, 0.4, 0.9);
       if (w.rand() < 0.3 && d < 7) setPose(a, 'run', 0.6, 'feint');
