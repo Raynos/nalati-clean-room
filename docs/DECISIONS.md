@@ -6165,3 +6165,18 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
   crouch is a smaller, lower blob; head-on the change is the
   head going under the shoulders. Game e892ae0. Board:
   docs/look/zone/wolf-windup1.
+- 2026-12-13 · the wolf's windup, pass 2 (Gate 4, B6) · Cause:
+  the lead read pass 1's board as "the wolf went away": the
+  crouch sank it into the stems at 4 m by day, nose first
+  (crouch, carry and gather summed put the muzzle 0.5 rad down).
+  Now: src/play/fair.ts pushWindup 3.0 (attack 1.9) for a beast
+  in its windup; src/world/grass.ts, under a beast's push the
+  flat middle is 0.45 of its width (was 0.3) and the dish is
+  sized on at most 2.2, so the pan is ~2 m flat and dark and no
+  crop circle. src/actors/beast-body.ts GATHER [-0.35, -0.1,
+  0.23] (was [0.06, 0.04, 0.16]): the head forward at the
+  shoulders, muzzle level; blades rise with the gather 1.2 (was
+  0.5). Shared by every bodied beast's gather (and a stagger at
+  0.6 of it). Not done: a ridge of hackles; the body has no fur
+  to raise and a ridge is geometry. No draw added. Game 072130f.
+  Board: docs/look/zone/wolf-windup2.
