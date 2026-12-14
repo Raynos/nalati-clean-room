@@ -14,7 +14,8 @@ import { World } from '../world/world.ts';
 import { getPoi } from '../world/layout.ts';
 import { Player, STAND_SPEED } from '../actors/player.ts';
 import { GAITS, Steed } from '../actors/steed.ts';
-import { placeTalkCam } from './talkcam.ts';
+import { Staging, beatLines, heardBeats, threatened, type StagePerson } from './staging.ts';
+import { RideLine } from '../ui/ride-line.ts';
 import { loadHorseFiles } from '../actors/horse-body.ts';
 import type { Human } from '../actors/humanoid.ts';
 import { createAudio, type AudioEngine, type SfxId } from '../audio/audio.ts';
@@ -329,6 +330,12 @@ export class Game {
   /** a panel, a fade or the title held the hands at the last frame */
   private shutLast = false;
   private talkCam = { pos: new THREE.Vector3(), look: new THREE.Vector3(), fov: 40, blend: 1 };
+  /** the staging kit (order 4.1a): its shots, who turns, the skip and the replay, lines said on the move */
+  staging!: Staging;
+  private rideLine!: RideLine;
+  /** game time of the last blow he took */
+  private hurtAt = -99;
+  private stagePeople: StagePerson[] = [];
   private dp = { x: 0, y: 0, z: 0, yaw: 0, mounted: false, room: null as string | null, alive: true, hour: 12 };
 
   private constructor(engine: Engine, world: World, physics: Physics, input: Input, audio: AudioEngine) {
@@ -470,6 +477,7 @@ export class Game {
     this.combat.twins = this.twins;
     this.combat.onMarker = (k) => this.hud.mark(k);
     this.combat.onPlayerHurt = (amount, fx, fz) => {
+      this.hurtAt = this.time;
       const p = this.player.pos;
       // bearing of the blow, clockwise from where the camera looks
       const bearing = Math.atan2(fx - p.x, -(fz - p.z));
@@ -482,7 +490,12 @@ export class Game {
     this.fadeEl = document.createElement('div');
     this.fadeEl.style.cssText = 'position:absolute;inset:0;background:#07070b;opacity:0;pointer-events:none;transition:opacity 0.35s ease';
     ui.appendChild(this.fadeEl);
+    // the staging kit (order 4.1a), and its line said on the move
+    this.staging = new Staging(this.logic.data, (who) => this.logic.speaker(who));
+    this.rideLine = new RideLine(ui);
     this.director = new Director(this.logic, this.bus, {
+      aside: (lines) => this.staging.aside(lines, { mounted: this.player.mounted, speed: Math.abs(this.steed.speed), threat: this.threat() }),
+      threat: () => this.threat(),
       travel: (to) => this.travel(to),
       restUntil: (phase) => this.restUntil(phase),
       onDoor: (id) => {
@@ -912,6 +925,8 @@ export class Game {
       setVolumes: (v) => audio.setVolumes(v),
       rest: (phase) => this.restUntil(phase),
       song: () => this.song.verses(),
+      heard: () => heardBeats(this.logic).map((b) => ({ key: b.key, title: b.title, chapter: b.chapter })),
+      replay: (key) => this.director.replay(beatLines(this.logic.data, key)),
       photo: {
         enter: () => {
           const p = this.player.pos;
@@ -1357,6 +1372,12 @@ export class Game {
     if (!g) return null;
     if (g.poi) return POIS.find((q) => q.id === g.poi) ?? null;
     return { x: g.x ?? 0, z: g.z ?? 0 };
+  }
+
+  /** An enemy turned on him in reach, or a blow just taken (order 4.1a): no talk begins, one under way ends. */
+  private threat(): boolean {
+    const p = this.player.pos;
+    return threatened(this.combat.enc.actors, { x: p.x, z: p.z, room: this.player.room }, this.time - this.hurtAt);
   }
 
   private fillHud(rawDt: number): void {
@@ -2400,40 +2421,32 @@ export class Game {
     this.dp.alive = player.alive;
     this.dp.hour = this.world.sky.hour;
     director.update(dt, this.dp);
-    // a conversation frames the speaker over the rider's shoulder
-    const dv = director.dialogue;
-    const speaker = dv && dv.npc ? this.people.get(dv.npc) : undefined;
-    if (speaker) {
-      if (this.talkWith !== speaker.id) {
-        this.talkWith = speaker.id;
-        const px = player.pos.x;
-        const pz = player.pos.z;
-        let bx = px - speaker.x;
-        let bz = pz - speaker.z;
-        const bl = Math.hypot(bx, bz) || 1;
-        bx /= bl;
-        bz /= bl;
-        // stay on the side of the pair the camera is already on
-        const cp = engine.camera.position;
-        const side = (cp.x - px) * -bz + (cp.z - pz) * bx >= 0 ? 1 : -1;
-        const portrait = engine.camera.aspect < 1;
-        const faceY = portrait ? 1.08 : 1.3;
-        const fov = portrait ? 46 : 30;
-        // over the shoulder where that is clear, else drawn in or swung to the nearest clear shot (appendix A item 6)
-        const bodies: { x: number; z: number }[] = [{ x: px, z: pz }];
-        for (const p of this.people.list) if (p.shown) bodies.push(p);
-        placeTalkCam({
-          physics: this.physics, ground: (x, z) => world.ground(x, z), px, pz, bx, bz, bl, side, speaker, faceY,
-          fov, aspect: engine.camera.aspect, from: cp, people: bodies,
-          horse: !player.mounted && this.steed.visible ? this.steed : null,
-        }, this.talkCam.pos, this.talkCam.look);
-        this.talkCam.fov = fov;
-        player.yaw = Math.atan2(-bx, -bz);
-      }
-      rig.cine = this.talkCam;
+    // a conversation is staged (order 4.1a, play/staging.ts): the shot the beat names for each line, set round the one
+    // who speaks and him, clear of everything; he turns to them on foot, they to him; a fight breaks it off
+    const sp = this.stagePeople;
+    sp.length = 0;
+    for (const p of this.people.list) sp.push({ id: p.id, x: p.x, y: p.y, z: p.z, face: p.anim.s.loop === 'sit' ? p.top * 0.55 : p.top * 0.92, shown: p.shown });
+    const stg = this.staging.update({
+      dialogue: director.dialogue, people: sp,
+      rider: { x: player.pos.x, y: player.pos.y, z: player.pos.z, face: Math.max(1.2, player.camera().eye.y - player.pos.y), yaw: player.yaw, mounted: player.mounted, speed: Math.abs(this.steed.speed), room: player.room },
+      horse: player.mounted || (this.steed.visible && Math.hypot(this.steed.x - player.pos.x, this.steed.z - player.pos.z) < 6) ? { x: this.steed.x, y: this.steed.y, z: this.steed.z, yaw: this.steed.yaw } : null,
+      foes: this.combat.enc.actors, hurtAgo: this.time - this.hurtAt, physics: this.physics, ground: (x, z) => world.ground(x, z),
+      aspect: engine.camera.aspect, cam: engine.camera.position,
+    });
+    if (stg.breakOff) director.breakOff();
+    this.people.facing = stg.facing;
+    if (stg.turnTo !== null) player.yaw = stg.turnTo;
+    const speaker = stg.shot ? stg.facing : null;
+    if (stg.shot) {
+      const tc = this.talkCam;
+      tc.pos.set(stg.shot.pos.x, stg.shot.pos.y, stg.shot.pos.z);
+      tc.look.set(stg.shot.look.x, stg.shot.look.y, stg.shot.look.z);
+      tc.fov = stg.shot.fov;
+      this.talkWith = stg.facing ?? 'talk';
+      rig.cine = tc;
     } else if (this.talkWith) {
       this.talkWith = '';
-      rig.cine = null;
+      if (rig.cine === this.talkCam) rig.cine = null;
     }
     // a vista's framed view: held a few seconds, or until he walks off
     const vs = this.vista;
@@ -2473,6 +2486,8 @@ export class Game {
     this.riders.update(dt, world.sky.hour, player.pos.x, player.pos.y, player.pos.z, engine.camera.position);
     // the nearest rider says what is true now; nobody talks over a conversation or under the mounds
     if (!this.director.dialogue && player.room === '') this.chat.update(rawDt, this.chatNow(), this.riders.sim.now);
+    // a line said on the move (order 4.1a): low on the screen, clear of the thumbs, for as long as it takes to read
+    this.rideLine.update(rawDt, this.director.dialogue ? null : this.staging.aside1(rawDt), this.input.touch);
     if (this.job) this.updateJob(dt);
     if (this.flock) this.updateFlock(dt);
     this.move?.update(dt);

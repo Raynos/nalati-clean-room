@@ -203,6 +203,8 @@ export interface StageDoes {
 
 /** m: a person further off than this is not staged round (the line is said as the card has it, the lens his own) */
 export const STAGE_REACH = 30;
+/** m: a speaker further off than this is seen in the wide, or, within a staged talk, the shot is held on */
+export const STAGE_NEAR = 8;
 /** the share of the screen's height the talk card covers, tall and wide */
 const CARD = { tall: 0.36, wide: 0.3 };
 
@@ -219,6 +221,8 @@ export class Staging {
   private key = '';
   private side = 0;
   private with = '';
+  /** a shot was taken in this talk (a far voice keeps it) */
+  private held = false;
   private shot: Shot = { pos: { x: 0, y: 0, z: 0 }, look: { x: 0, y: 0, z: 0 }, fov: 40, kind: 'two', ok: false };
   private beatNow: StagedBeat | null = null;
   private readonly does: StageDoes = { shot: null, breakOff: false, facing: null, turnTo: null };
@@ -265,6 +269,7 @@ export class Staging {
       this.key = '';
       this.side = 0;
       this.with = '';
+      this.held = false;
       this.beatNow = null;
       o.shot = null;
       o.facing = null;
@@ -278,16 +283,24 @@ export class Staging {
       o.facing = null;
       return o;
     }
-    const key = dv.who + '|' + dv.index + '|' + dv.total + '|' + dv.line;
+    // (a rider put down from the saddle mid-talk is staged afresh)
+    const key = dv.who + '|' + dv.index + '|' + dv.total + '|' + dv.line + '|' + s.rider.mounted;
     if (key === this.key) return o;
     this.key = key;
     // whom the line is set round: its speaker if he is a person near; his own words, the one he speaks with
     const line: DialogueLine = { who: dv.who, text: dv.line };
     const b = beatOf(this.data, line);
-    let id = dv.who === 'player' ? this.with || dv.npc || b?.beat.speaker || '' : dv.who;
+    let id = dv.who === 'player' ? b?.beat.speaker || dv.npc || this.with || '' : dv.who;
     let who = this.person(s, id);
     if (!who && b) who = this.person(s, (id = b.beat.speaker));
     if (!who && dv.npc) who = this.person(s, (id = dv.npc));
+    const R = s.rider;
+    const far = !!who && Math.hypot(who.x - R.x, who.z - R.z) > STAGE_NEAR;
+    if (far && this.held) {
+      // a voice from further off within a staged talk (Erbol's words at the end of Sarybai's): the shot is held
+      this.said.push(`${b ? b.beat.key : 'talk'}:${dv.index}:held`);
+      return o;
+    }
     if (!who) {
       o.shot = null;
       o.facing = null;
@@ -302,7 +315,8 @@ export class Staging {
     o.facing = id;
     let kind = shotFor(this.data, line);
     if (dv.who === 'player' && !b) kind = 'two';
-    const R = s.rider;
+    // one further off than a few strides is seen with him in their place
+    if (far) kind = 'wide';
     if (!R.mounted) o.turnTo = Math.atan2(who.x - R.x, who.z - R.z);
     const rider: Figure = { x: R.x, y: R.y, z: R.z, face: R.face };
     const speaker: Figure = { x: who.x, y: who.y, z: who.z, face: who.face };
@@ -324,6 +338,7 @@ export class Staging {
     }
     this.said.push(`${b ? b.beat.key : 'talk'}:${dv.index}:${this.shot.ok ? this.shot.kind : 'none'}`);
     this.last = this.shot.ok ? this.shot : null;
+    this.held = this.shot.ok;
     o.shot = this.last;
     return o;
   }

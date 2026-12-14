@@ -80,6 +80,8 @@ export const SHOT_SOLID = GROUP.TERRAIN | GROUP.STATIC | GROUP.DUNGEON | GROUP.T
 const THING = SHOT_SOLID & ~GROUP.TERRAIN;
 /** room round the lens: its near plane's ball (0.13 m on a phone) and the lens watch's clearance, and a margin */
 export const SHOT_ROOM = 0.45;
+/** m: a two-shot's or a wide's lens keeps this clear of anything standing, a little below it too */
+const CROWD = 1.3;
 /** a person as the lens keeps off them: a column this wide, to this far over the face */
 const PERSON = 0.32;
 const OVER_HEAD = 0.3;
@@ -167,6 +169,8 @@ export function shotFault(a: ShotAsk, pos: V3, look: V3, fov: number, kind: Shot
   if (pos.y - SHOT_ROOM < a.ground(pos.x, pos.z)) return 'land';
   if (physics.overlapsBall(pos.x, pos.y, pos.z, SHOT_ROOM, THING)) return 'thing';
   if (physics.overlapsBall(pos.x, pos.y, pos.z, SHOT_ROOM * 0.5, GROUP.TERRAIN)) return 'land';
+  // a two-shot or a wide with a post or a wall filling its near corner is not a shot of them
+  if ((kind === 'two' || kind === 'wide') && physics.overlapsBall(pos.x, pos.y - 0.6, pos.z, CROWD, THING)) return 'crowded';
   // a body
   const bodies = [rider, speaker, ...a.others.map((o) => ({ ...o, face: 1.55 }))];
   for (const b of bodies) {
@@ -229,7 +233,7 @@ function aim(pos: V3, rf: V3, sf: V3, fov: number, card: number, kind: ShotKind,
 
 /** The reach at which two faces `sep` apart across the view fit the frame's width (m). */
 function fitReach(sep: number, fov: number, aspect: number): number {
-  const half = Math.tan((fov * Math.PI) / 360) * aspect * 0.62;
+  const half = Math.tan((fov * Math.PI) / 360) * aspect * 0.74;
   return Math.max(2.4, sep / 2 / half);
 }
 
@@ -268,7 +272,7 @@ function tryShot(a: ShotAsk, kind: ShotKind, path: boolean, out: Shot): boolean 
         // the faces' spread as seen from this way out: the line's part square to it
         const across = Math.abs(ux * oz - uz * ox) * ul;
         reach = fitReach(across, fov, a.aspect) * S.reach * rk;
-        if (kind === 'wide') reach = Math.max(reach, 9 * rk);
+        if (kind === 'wide') reach = Math.max(reach, 7.5 * rk);
       }
       pos.x = ax + ox * reach;
       pos.z = az + oz * reach;
