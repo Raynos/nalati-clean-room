@@ -238,6 +238,9 @@ const ITEMS = `(() => {
       // (stage.hold: what is spawned stands where it is put, awake and still, for a line-up of kinds: the dead risen
       // out of the ground, and no one goes anywhere or minds anyone)
       if (st.hold) for (const a of spawned) if (a) { a.mem.risen = 1; a.hidden = false; a.invulnerable = true; a.def = { ...a.def, speed: 0, aggro: 0 }; }
+      // (stage.pose, [pose, attack]: the spawned held in that pose for as long as the frame takes, and in a fight (mode
+      // 2, so the grass parts round it): a beast's windup, gathered to spring at the rider)
+      if (st.pose) for (const a of spawned) if (a) { a.mem.provoked = 1; if (st.pose[1]) a.mem.mode = 2; a.pose = st.pose[0]; a.attack = st.pose[1] || ''; a.poseDur = 1e6; a.poseT = 0.9e6; }
       for (const id of st.wear || []) { A.g.logic.add(id); A.g.logic.equip(id); }
       if (st.yurt) A.g.logic.setBlob('yurt', { raised: true, at: st.yurt, chest: {}, rack: [], wall: [], ...(st.home || {}) });
       // (stage.ride, a yaw: he sits his horse at the camera's rider place, facing that way)

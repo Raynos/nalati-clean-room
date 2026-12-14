@@ -500,8 +500,10 @@ export class ActorViews {
       case 'alert': alert = 1; break;
       case 'stalk': crouch = 1; break;
       case 'howl': howl = 1; break;
-      // gathering to spring: the haunches sink and the forehand comes up, lips drawn
-      case 'windup': rear = -clamp(a.poseT / Math.max(0.05, a.poseDur), 0, 1); snarl = 1; alert = 0.3; crouch = 0.25; break;
+      // gathering to spring (Gate 4, B6: neither reviewer could tell a windup from a wolf standing, the badge and the
+      // ground arc taken away): down in a crouch at once, the head low under the shoulders, ears flat, the weight
+      // drawn back onto the haunches, and held so till the spring
+      case 'windup': rear = -1; snarl = 1; crouch = 1; break;
       case 'strike': act = 1; snarl = 1; break;
       case 'charge': crouch = 0.4; snarl = 0.6; break;
       case 'leap': rear = 0.42; act = 0.6; snarl = 1; break;
@@ -512,9 +514,11 @@ export class ActorViews {
     rear -= v.flinch * 0.5;
     const dead = !a.alive || pose === 'dead' ? 1 : pose === 'down' ? 0.85 : 0;
     s.alert = damp(s.alert, alert, 8, dt);
-    s.crouch = damp(s.crouch, crouch, 7, dt);
+    // (into a windup in a tenth of a second, so all but that tenth of it is a hold the eye can take: 0.28 to 0.5 s)
+    const gath = pose === 'windup' ? 24 : 0;
+    s.crouch = damp(s.crouch, crouch, gath || 7, dt);
     s.lie = damp(s.lie, lie, 4, dt);
-    s.rear = damp(s.rear, rear, 12, dt);
+    s.rear = damp(s.rear, rear, gath || 12, dt);
     s.act = damp(s.act, act, act > s.act ? 34 : 9, dt);
     s.snarl = damp(s.snarl, snarl, 12, dt);
     s.howl = damp(s.howl, howl, 5, dt);

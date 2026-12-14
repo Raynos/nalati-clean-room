@@ -669,7 +669,7 @@ export class BeastBody extends SkinBody {
       if (K.glide) need = Math.min(need, K.glide.sink);
     }
     this.sink += (Math.max(0, need) - this.sink) * damp(6, dt);
-    const drop = lie * (K.lie?.drop ?? 0) + crouch * (K.crouch?.drop ?? 0) + this.sink * (1 - lie) + sink * 0.07;
+    const drop = lie * (K.lie?.drop ?? 0) + crouch * (K.crouch?.drop ?? 0) + this.sink * (1 - lie) + sink * 0.11;
     const bounce = bounceA * Math.cos(ph * Math.PI * 2 * beats + 0.6);
     const gather = flexA * Math.sin(ph * Math.PI * 2 + 0.9);
     // the slope under it, fore to hind
@@ -693,9 +693,10 @@ export class BeastBody extends SkinBody {
     // fallen: over on its side (which, by its seed), its trunk down on the ground
     const side = this.seed % 0.2 < 0.1 ? 1 : -1;
     const fall = dead * dead * (3 - 2 * dead);
-    root.position.set(rr.x, mix(rr.y - drop + bounce, (K.fallen ?? DEAD.y) * (K.size ?? 1), fall), rr.z + act * 0.07 * (K.size ?? 1));
+    // (gathering, the trunk goes back over the hind feet on legs that stay planted: the forelegs reach out ahead, Gate 4 B6)
+    root.position.set(rr.x, mix(rr.y - drop + bounce, (K.fallen ?? DEAD.y) * (K.size ?? 1), fall), rr.z + (act * 0.07 - sink * 0.1) * (K.size ?? 1));
     // gathering to spring the haunches sink and the forehand comes up; a leap or a howl rears him
-    root.rotation.set(graze * 0.05 + gather * 0.25 + lie * (K.lie?.pitch ?? 0) - sink * 0.15 - rise * 0.85, 0, lean + side * fall * DEAD.roll, 'YXZ');
+    root.rotation.set(graze * 0.05 + gather * 0.25 + lie * (K.lie?.pitch ?? 0) - sink * 0.1 - rise * 0.85, 0, lean + side * fall * DEAD.roll, 'YXZ');
     const bend = clamp(this.turn * 0.12, -0.25, 0.25);
     B[this.spine[0]].rotation.set(-gather, -bend, 0, 'YXZ');
     B[this.spine[1]].rotation.set(0, 0, 0);
