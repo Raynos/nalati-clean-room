@@ -350,6 +350,15 @@ export const QUIET_CSS = `
 .qh .q-way.yield { visibility: hidden; opacity: 0; transition: none; }
 .qh:not([data-layout="desktop"]) .h-feed div { max-width: calc(100vw - var(--sl) - var(--sr) - 140px); overflow: hidden; text-overflow: ellipsis; }
 .qh[data-layout="desktop"] .q-chat { left: 30px; top: auto; bottom: 236px; width: 300px; max-width: none; padding: 8px 10px; background: rgba(12, 14, 30, 0.34); border-left: 1px solid var(--brass); }
+/* in a fight a desktop's banner is a line under the target frame, not a card over the sky (8.10 Gate 4) */
+.qh[data-layout="desktop"][data-fight="1"] .h-banner .text, .qh[data-layout="desktop"][data-fight="1"] .h-banner.big .text { font-size: 22px; }
+.qh[data-layout="desktop"][data-fight="1"] .h-banner .rule { margin-top: 5px; }
+.qh[data-layout="desktop"][data-fight="1"] .h-banner .sub { margin-top: 4px; }
+/* a short desktop window keeps the large moments out of its middle third too */
+@media (max-height: 640px) {
+  .qh[data-layout="desktop"] .h-banner .text { font-size: 26px; }
+  .qh[data-layout="desktop"] .h-banner.big .text { font-size: 32px; }
+}
 
 /* ---- the weapon wheel (order 4.7): a brass ring of diamonds at the middle, the lit one large, its name under */
 .qh .q-wheel { position: absolute; left: 50%; top: 50%; width: 260px; height: 260px; margin: -130px 0 0 -130px; opacity: 0; pointer-events: none; transition: opacity 0.18s; }

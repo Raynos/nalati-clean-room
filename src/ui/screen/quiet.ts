@@ -906,7 +906,9 @@ export class QuietHud implements HudApi {
    * that order, each in its own slot under the one before. One that would run under the minimap or the target frame
    * goes below it. Nothing is drawn over anything (Gate 4, B21: speaker lines and "Wolves slain 5/6" were printed
    * over his name and health). Upright, the stack stays in the top third: what would reach the middle third is
-   * left out, the feed first, then the chat (B21: a ride's middle third is clear).
+   * left out, the feed first, then the chat (B21: a ride's middle third is clear). A desktop's top stands side by
+   * side, each thing pushed down only by what is over its own columns, and its chat over the minimap sheds its
+   * history before it reaches the way or the feed (8.10 Gate 4).
    * A race's or kokpar's readout (src/play/ridingviews.ts) is the way while it is ridden: the way gives it its place.
    */
   private stack(): void {
@@ -955,7 +957,37 @@ export class QuietHud implements HudApi {
     // upright, the top third is the stack's; the feed goes first, then the chat
     const limit = this.layout === 'portrait' ? R.top + R.height / 3 : Infinity;
     const out = new Set<HTMLElement>();
-    for (let pass = 0; pass < 3; pass++) {
+    // A desktop's top stands side by side: the way and the feed at the left, the target frame, a job's card and the
+    // banner in the middle. Each is pushed down only by what stands over its own columns (the banner was stacked
+    // under the feed's lines at the far left and so stood in the middle third in a fight: 8.10 Gate 4, "THE SHEPHERDS
+    // RAMP"). One that would still reach the middle third starts again at the very top, under what is over it there.
+    if (desktop) {
+      const third = R.top + R.height / 3;
+      const placed = [way, me].filter((b): b is DOMRect => !!b);
+      for (const e of items) {
+        const parent = (e.offsetParent ?? root).getBoundingClientRect();
+        e.style.top = `${Math.round(top0 - parent.top)}px`;
+        const r = e.getBoundingClientRect(), h = e.offsetHeight;
+        const fit = (from: number): number => {
+          let y = from;
+          for (let moved = true; moved;) {
+            moved = false;
+            for (const b of [...blocks, ...placed]) {
+              if (r.left < b.right && r.right > b.left && y < b.bottom && y + h > b.top) {
+                y = b.bottom + 8;
+                moved = true;
+              }
+            }
+          }
+          return y;
+        };
+        let y = fit(top0);
+        if (y + h > third) y = Math.min(y, fit(R.top + 16));
+        e.style.top = `${Math.round(y - parent.top)}px`;
+        placed.push(new DOMRect(r.left, y, r.width, h));
+      }
+    }
+    for (let pass = 0; pass < 3 && !desktop; pass++) {
       let y = top0;
       for (const e of items) {
         if (out.has(e)) continue;
@@ -977,6 +1009,23 @@ export class QuietHud implements HudApi {
       const drop = [el.feed, el.chat].find((e) => items.includes(e) && !out.has(e));
       if (!drop) break;
       out.add(drop);
+    }
+    // a desktop's chat stands over its minimap and grows up from it: on a short window its six lines ran up over the
+    // way and the feed (8.10 Gate 4: below about 600 px). Its history goes first, the oldest line first; the newest
+    // line stays while there is room for it between them and the map, and none is shown when there is not
+    if (desktop) {
+      const lines = Array.from(el.chat.children) as HTMLElement[];
+      for (const l of lines) if (l.style.display) l.style.display = '';
+      if (el.chat.classList.contains('on')) {
+        const near = [way, box(el.feed), job ? box(job) : null, items.includes(el.banner) ? box(el.banner) : null, box(el.map)]
+          .filter((b): b is DOMRect => !!b);
+        const clash = (): boolean => {
+          const c = el.chat.getBoundingClientRect();
+          return near.some((b) => meets(c, b));
+        };
+        for (let n = 0; n < lines.length - 1 && clash(); n++) lines[n].style.display = 'none';
+        if (clash()) out.add(el.chat);
+      }
     }
     for (const e of [el.feed, el.chat]) {
       const v = out.has(e) ? 'hidden' : '';
