@@ -377,7 +377,11 @@ export class Engine {
           vec3 bloom = texture2D(tBloom, uv).rgb;
           col += bloom * uBloom;
           col *= uExposure * uTint;
-          col += uFlash;
+          // (Gate 4, B8 and B9: a blow taken or a level gained washed the whole frame red or orange for an instant.
+          // A flash under a lightning's strength lies at the frame's edges, 0.6 of itself there and an eighth of
+          // itself in the middle, where the fight is; lightning still lights the whole frame)
+          float flashBig = smoothstep(0.7, 1.2, max(uFlash.r, max(uFlash.g, uFlash.b)));
+          col += uFlash * mix(mix(0.12, 0.6, smoothstep(0.3, 0.9, length(uv - 0.5) * 1.6)), 1.0, flashBig);
           if (uLook.x > 0.5) {
             // contrast about mid-grey, in scene light: shade deeper, the lights left to the shoulder. Mid-grey stays
             col *= pow(max(dot(col, vec3(0.2126, 0.7152, 0.0722)), 1e-4) / 0.18, uLook.z - 1.0);
