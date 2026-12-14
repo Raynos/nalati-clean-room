@@ -6287,3 +6287,25 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
   B6 rerun fault 7 (keys flip in a pack fight): S turned him round
   to walk at the viewer. With a foe held in the picture, S backs
   him off at a walk facing it (202172f).
+- 2026-12-14 · 8.10 Gate 4 · Item 3, pass 1 (graphics lane, fe17fe8): the
+  stone warriors, the ossuary's coffins and push stones, the barrow's door.
+  The four stone kinds were V1's box figure; they now wear the helmed
+  raider's built body as one carved stone (figure-material.ts uStone,
+  Figure.stone, STONES in actorviews.ts): no new mesh or map, the cloth's
+  pattern kept faintly as low relief, grain and weather by the body's own
+  chart so nothing swims. Grey granite with a little lichen, the spearman
+  yellow-crusted, Moss-Beard green on what faces up, the Captain basalt
+  with fire in his gold trim and a few cracks. Eyes at half V1's glow
+  (folds in Codex B9's "eyes too bright under trees"). The door's three
+  stones, the ossuary's two push stones and its four coffins are built
+  from src/world/rough-stone.ts (a box worn at its edges, lumped, chipped
+  in flat facets, chiselled flat-shaded); each coffin is a cist of four
+  slabs under a capstone, the two on the south levered open on bone.
+  Phone-draws on the stage: green, the mound 196 (as before). A stone
+  warrior near the lens adds the built body's draws, as a raider's does;
+  past 25 m on the phone he is V1's figure again. Board
+  docs/look/zone/stone-warriors1/board.jpg. Still wrong: the lichen reads
+  as a camouflage pattern at 9 m; the Captain's face reads as a dark skull;
+  his fall-back far figure on the phone is still V1's boxes; the door has
+  no turf over its lintel; the push stones are pale and soft-looking; the
+  Captain's white hit flash (B9) is the next item's.
