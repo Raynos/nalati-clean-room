@@ -772,9 +772,10 @@ export class QuietHud implements HudApi {
     if (this.put('eagle', s.canEagle)) el.eagle.classList.toggle('off', !s.canEagle);
     if (this.popT > 0 && (this.popT -= dt) <= 0) el.pop.classList.remove('on');
 
-    // ---- the large moments, one at a time
+    // ---- the large moments, one at a time; while the HUD is hidden (the title card, a talk, a menu, a fade) they wait
+    // their turn instead of being taken off unseen (every banner said at a load was lost under the title)
     if (this.bannerT > 0) this.bannerT -= dt;
-    else if (this.banners.length) {
+    else if (this.banners.length && !s.hidden) {
       const n = this.banners.shift() as { kind: string; text: string; sub: string; big: boolean };
       if (!(n.kind === 'Discovered' && b)) {
         const e = el.banner;
