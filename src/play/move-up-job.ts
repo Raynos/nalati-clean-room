@@ -40,6 +40,18 @@ export function yurtUpHigh(L: Logic): boolean {
   return true;
 }
 
+/**
+ * Your yurt is to be pitched here, now: chapter 8's last step, the yurt struck and carried, and (x, z) on the high
+ * camp's ground, where yurtUpHigh takes it. The game offers it as a prompt there (Gate 4, Codex move-up: the only way
+ * to pitch it was the bag's button, found after minutes of looking round the camp for one).
+ */
+export function yurtToPitch(L: Logic, x: number, z: number): boolean {
+  const p = L.progress(MOVE_UP_AFTER);
+  if (!p || p.done || p.step !== YURT_STEP || L.hasFlag('yurt:high')) return false;
+  const y = yurt(L);
+  return y.raised && !y.at && Math.hypot(x - SITE.high.x, z - SITE.high.z) < SITE.high.r;
+}
+
 /** The move as the save holds it (a new one at the river camp, or the one under way). */
 export function resumeMoveUp(L: Logic, world: NoticeWorld): MoveUp {
   const m = new MoveUp(world);

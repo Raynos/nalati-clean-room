@@ -34,7 +34,7 @@ import { type Ground, type Spot as GroundSpot, barrowGround, nearestOpen, openAt
 import { HorseSense, senseGround } from './horse-sense.ts';
 import { type Rescue, Unstuck, campWake, leaveRide } from './unstuck.ts';
 import { SETTINGS_KEY, clearOwnSaves, nukeLegacySaves, readWhere } from '../game/saves.ts';
-import { YURT_BEAT, atYurt, calledName, giveName, hornRiders, pitchWhy, raiseYurt, settleNames, yurt as homeYurt } from '../game/home.ts';
+import { YURT_BEAT, atYurt, calledName, giveName, hornRiders, pitchWhy, pitchYurt, raiseYurt, settleNames, yurt as homeYurt } from '../game/home.ts';
 import { WATER_Y } from '../world/layout.ts';
 import { PhotoMode, type Ball } from './photo.ts';
 import { People } from './people.ts';
@@ -47,6 +47,8 @@ import { itemIcon } from '../ui/item-icons.ts';
 const WHEEL_STEP_S = 0.7;
 /** the look (rad) that aims the weapon wheel all the way to a slice: about 40 px of a mouse at the usual speed */
 const WHEEL_AIM = 0.1;
+/** a foe turned on him within this keeps the yurt from being pitched, m */
+const PITCH_FOE = 15;
 import type { GestureKind } from '../game/data/riders.ts';
 import { Cast, type BeastMember } from './cast.ts';
 import type { StagedJob } from './corner-job.ts';
@@ -92,7 +94,7 @@ import { Gates, GateRiders, type GateRider } from './gates.ts';
 import CREDITS_MD from '../ui/credits-md.ts';
 import { creditsHtml } from '../ui/screen/credits.ts';
 import type { MoveUp } from '../game/move-up.ts';
-import { MOVE_UP_AFTER, finishMoveUp, keepMoveUp, moveUpDue, resumeMoveUp, yurtUpHigh } from './move-up-job.ts';
+import { MOVE_UP_AFTER, finishMoveUp, keepMoveUp, moveUpDue, resumeMoveUp, yurtToPitch, yurtUpHigh } from './move-up-job.ts';
 import { type Guide, meadowGuide, moveDownGuide, moveUpGuide } from './move-guide.ts';
 import { MARES_QUEST, MEADOW_QUEST } from '../game/data/quests-chapters.ts';
 import { CIRCLE, captainOnFoot, circleShut } from './stones.ts';
@@ -304,6 +306,8 @@ export class Game {
   private prompt = { icon: 'talk', text: '' };
   /** the prompt is your yurt's (order 5.8) */
   private yurtPrompt = false;
+  /** the prompt up is chapter 8's "Pitch your yurt here" */
+  private pitchPrompt = false;
   /** kokpar's shoulder and brace are pressed by the hold, and say so (order 5.6) */
   private holdPrompt = { icon: 'horse', text: '', btn: 'block' as const };
   /** a tapped hold (the prompt on a touch screen) is held this much longer, s: long enough to brace through a barge */
@@ -959,14 +963,7 @@ export class Game {
         },
       },
       // the yurt pitched where the rider stands, the door toward the way he faces (order 5.8)
-      pitchHere: () => {
-        const p = this.player;
-        const why = p.mounted ? 'Get down first' : this.combat.inCombat ? 'Not in a fight' : pitchWhy(p.pos.x, p.pos.z, {
-          slope: (x, z) => this.world.zone.slopeAt(x, z),
-          wet: (x, z) => this.world.zone.heightAt(x, z) < WATER_Y + 0.35,
-        });
-        return why ? { why } : { at: { x: p.pos.x, z: p.pos.z, yaw: p.yaw + Math.PI } };
-      },
+      pitchHere: () => this.pitchHere(),
       setShake: (on) => (this.rig.shakeOn = on),
       setHands: (scale, lefty) => this.hud.setHands?.(scale, lefty),
       setGraphics: (g) => this.engine.setQuality(g === 'auto' ? pickQuality(true) : QUALITIES[g]),
@@ -1372,6 +1369,21 @@ export class Game {
     }
   }
 
+  /**
+   * The yurt pitched where the rider stands, the door toward the way he faces (order 5.8), or why not. Not with a foe
+   * on him: one turned on him within PITCH_FOE m (Gate 4, Codex move-up: the plateau's outriders, roaming 40 to 80 m
+   * off and turning on him at the high camp's edge, kept "Not in a fight" up for minutes with none of them near).
+   */
+  private pitchHere(): { at: { x: number; z: number; yaw: number } } | { why: string } {
+    const p = this.player;
+    const foe = this.combat.enc.actors.some((a) => a.alive && a.aggro && Math.hypot(a.x - p.pos.x, a.z - p.pos.z) < PITCH_FOE);
+    const why = p.mounted ? 'Get down first' : foe ? 'Not with a foe on you' : pitchWhy(p.pos.x, p.pos.z, {
+      slope: (x, z) => this.world.zone.slopeAt(x, z),
+      wet: (x, z) => this.world.zone.heightAt(x, z) < WATER_Y + 0.35,
+    });
+    return why ? { why } : { at: { x: p.pos.x, z: p.pos.z, yaw: p.yaw + Math.PI } };
+  }
+
   /** The tracker's line and mark while the tracked chapter is a move or the drive (move-guide.ts), else null. */
   private moveGuide(quest: string): Guide | null {
     const at = { x: this.player.pos.x, z: this.player.pos.z };
@@ -1542,8 +1554,14 @@ export class Game {
       this.prompt.icon = 'fire';
       this.prompt.text = 'Your yurt';
       hs.prompt = this.prompt;
+    } else if (!player.mounted && player.alive && !sporting && yurtToPitch(logic, player.pos.x, player.pos.z)) {
+      // chapter 8's last step: the struck yurt is pitched where he stands, from the world as from the bag
+      this.prompt.icon = 'fire';
+      this.prompt.text = 'Pitch your yurt here';
+      hs.prompt = this.prompt;
     } else hs.prompt = null;
     this.yurtPrompt = hs.prompt !== null && this.prompt.text === 'Your yurt';
+    this.pitchPrompt = hs.prompt !== null && this.prompt.text === 'Pitch your yurt here';
     const boss = combat.enc.boss;
     hs.boss = boss ? { name: boss.def.name, title: boss.def.title ?? '', frac: boss.hp / boss.maxHp, phase: boss.phase, phases: boss.def.tier === 'boss' ? 3 : 1 } : null;
     // who the fight is with: the nearest enemy that has turned on the rider, or the one "next enemy" picked while it
@@ -2198,6 +2216,16 @@ export class Game {
       input.pressed.delete('interact');
     } else if (!held && input.hit('interact') && this.yurtPrompt && player.alive) {
       menus.show('yurt');
+      input.pressed.delete('interact');
+    } else if (!held && input.hit('interact') && this.pitchPrompt && player.alive) {
+      const r = this.pitchHere();
+      if ('at' in r && pitchYurt(this.logic, r.at)) {
+        this.logic.save();
+        this.audio.play('ui_equip');
+      } else {
+        this.audio.play('ui_error');
+        this.bus.emit('toast', { text: 'why' in r ? r.why : 'Not here', tone: 'info' });
+      }
       input.pressed.delete('interact');
     } else if (!held && input.hit('interact') && player.alive && this.mares.actHere({ x: player.pos.x, z: player.pos.z, speed: 0, mounted: player.mounted })) {
       // the stolen mares (order 3.6): cut a tied mare loose, search Karabas's tent

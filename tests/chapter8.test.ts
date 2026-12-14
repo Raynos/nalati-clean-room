@@ -13,7 +13,7 @@ import { SAVE_KEY, SAVE_VERSION, createLogic } from '../src/game/logic.ts';
 import { pitchYurt, raiseYurt, yurt } from '../src/game/home.ts';
 import { MoveUp } from '../src/game/move-up.ts';
 import { SITE, currentSite } from '../src/game/site.ts';
-import { MOVE_UP_STEP, YURT_STEP, finishMoveUp, moveUpDue, yurtUpHigh } from '../src/play/move-up-job.ts';
+import { MOVE_UP_STEP, YURT_STEP, finishMoveUp, moveUpDue, yurtToPitch, yurtUpHigh } from '../src/play/move-up-job.ts';
 import { CAPTAIN_STEP, CIRCLE, captainOnFoot, circleShut, stoneAhead } from '../src/play/stones.ts';
 import { passForce } from '../src/play/pass.ts';
 
@@ -107,7 +107,11 @@ test('the chapter ends in the move up: due at its step, the yurt comes up struck
   assert.equal(L.progress('mq_stones')?.step, YURT_STEP);
   assert.ok(!yurt(L).at, 'struck, on the camels');
   assert.ok(!yurtUpHigh(L), 'not yet pitched');
+  // the world offers it at the high camp, not off it (Gate 4, Codex move-up: it was found only in the bag)
+  assert.ok(yurtToPitch(L, SITE.high.x + 20, SITE.high.z + 10), 'offered on the high camp\'s ground');
+  assert.ok(!yurtToPitch(L, SITE.high.x + SITE.high.r + 5, SITE.high.z), 'not off it');
   assert.ok(pitchYurt(L, { x: SITE.high.x + 20, z: SITE.high.z + 10, yaw: 0 }));
+  assert.ok(!yurtToPitch(L, SITE.high.x + 20, SITE.high.z + 10), 'pitched, no longer offered');
   assert.ok(yurtUpHigh(L));
   assert.equal(L.questState('mq_stones'), 'done');
   assert.equal(L.questState('ch9_feast'), 'active', 'chapter 9 next (order 7.1)');
