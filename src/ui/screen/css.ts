@@ -282,10 +282,23 @@ export const QUIET_CSS = `
 .qh .q-map { border: 1px solid var(--brass); outline: 1px solid rgba(230, 199, 128, 0.5); outline-offset: 4px; }
 .qh .q-map .q-clock { color: var(--brass); text-shadow: var(--ts); bottom: -22px; letter-spacing: 0.2em; }
 
-.qh[data-layout="portrait"] .q-way { left: 50%; top: calc(var(--st) + 16px); margin-left: -100px; }
+/* the step's whole title, on two lines if it needs them, never cut with "…" (Gate 4, B20) */
+.qh .q-way .q-title { white-space: normal; text-overflow: clip; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; text-align: center; min-width: 0; }
+.qh .q-way .q-wt { align-items: center; }
+.qh .q-way .q-lines kbd, .qh .qb kbd.k { font: 700 9.500px/1 var(--f-num); letter-spacing: 0.04em; color: var(--brass); text-shadow: var(--ts); white-space: nowrap; }
+.qh .q-way .q-lines kbd { margin-left: 6px; padding: 1px 4px; border: 1px solid rgba(230, 199, 128, 0.7); background: var(--veil); }
+/* a phone's places played with keys or a pad: each names its key under it, as the bar does (Gate 4, B20) */
+.qh .qb kbd.k { display: none; position: absolute; left: 50%; bottom: -8px; transform: translateX(-50%); padding: 1px 4px; background: rgba(12, 14, 30, 0.7); border: 1px solid rgba(230, 199, 128, 0.7); }
+.qh[data-keys="1"] .qb kbd.k { display: block; }
+.qh[data-keys="1"] .qb kbd.k:empty { display: none; }
+.qh .qb kbd.k .pg { transform: scale(0.85); }
+/* the turned squares carry theirs at the top corner */
+.qh .q-badge > kbd.k, .qh .q-flask > kbd.k { left: -9px; top: -9px; bottom: auto; transform: rotate(-45deg); }
+.qh[data-layout="portrait"] .q-way { left: 50%; top: calc(var(--st) + 16px); margin-left: -120px; width: 240px; }
 .qh[data-layout="portrait"] .q-me { left: 50%; margin-left: -100px; top: calc(var(--st) + 60px); }
 /* in a fight the enemy has the top centre; the rider's own plate goes low on the left, above the stick, out of the middle third */
-.qh[data-layout="portrait"][data-fight="1"] .q-me { top: auto; left: max(var(--sl), 18px); margin-left: 0; bottom: calc(var(--sb) + 268px); }
+/* (its top just under the middle third's foot: at the stick's old height it reached 5 px into it, Gate 4 B21) */
+.qh[data-layout="portrait"][data-fight="1"] .q-me { top: calc(66.667% + 3px); left: max(var(--sl), 18px); margin-left: 0; bottom: auto; }
 /* a phone's fight plate is no wider than its words, so it stands off the rider beside it and off the enemy's */
 .qh[data-fight="1"]:not([data-layout="desktop"]) .q-me .q-hp, .qh[data-fight="1"]:not([data-layout="desktop"]) .q-me .q-br { width: 170px; }
 .qh[data-layout="portrait"] .q-target { top: calc(var(--st) + 18px); }
@@ -308,11 +321,14 @@ export const QUIET_CSS = `
 .qh[data-layout="desktop"] .q-way .q-wt { justify-content: flex-start; }
 .qh[data-layout="desktop"] .q-way .q-title { font-size: 13px; }
 .qh[data-layout="desktop"] .q-way .q-lines { text-align: left; }
+.qh[data-layout="desktop"] .q-way .q-title, .qh[data-layout="landscape"] .q-way .q-title { text-align: left; }
 .qh[data-layout="desktop"] .q-horse { right: 30px; bottom: 30px; left: auto; align-items: flex-end; }
 .qh[data-layout="desktop"] .q-horse .q-windbar { height: 3px; background: rgba(12, 14, 30, 0.55); box-shadow: 0 0 0 1px rgba(230, 199, 128, 0.55); }
 .qh[data-layout="desktop"] .q-me .q-hp { height: 4px; width: 360px; }
 .qh[data-layout="desktop"] .q-me .q-br { width: 360px; }
 .qh[data-layout="desktop"] .q-me { bottom: 142px; align-items: stretch; }
+/* the prompt stands over his plate, not on his name (Gate 4, B21: the plate is 30 px tall from 142 px up, 36 with breath) */
+.qh[data-layout="desktop"] .q-prompt { bottom: 188px; }
 .qh[data-layout="desktop"] .q-me .q-mn { font-size: 10px; }
 .qh[data-layout="desktop"] .q-me .q-mv { font-size: 12px; }
 .qh[data-layout="desktop"] .q-target .q-tn { font-size: 17px; }

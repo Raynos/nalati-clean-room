@@ -42,13 +42,14 @@ const CSS = `
   --f-num: "Avenir Next Condensed", "Arial Narrow", "Roboto Condensed", system-ui, sans-serif; --f-title: "Cochin", "Palatino", "Palatino Linotype", "Book Antiqua", Georgia, serif; }
 .rd > div { position: absolute; left: 50%; transform: translateX(-50%); text-align: center; display: none; text-shadow: 0 1px 2px rgba(0,0,0,0.85), 0 0 8px rgba(0,0,0,0.5); }
 .rd > div.on { display: block; }
-.rd-top { top: calc(var(--st) + 138px); min-width: 210px; padding: 7px 16px 8px; border-radius: 12px; background: rgba(17, 15, 24, 0.6); border: 1px solid rgba(255, 240, 206, 0.3); }
-.rd[data-wide="1"] .rd-top { top: calc(var(--st) + 14px); }
-.rd-top .big { font: 700 26px/1 var(--f-num); letter-spacing: 0.03em; color: #fff3d0; }
+/* the race's (or kokpar's) readout is the way while it is ridden: in the way's place at the top, the way gone, no plate
+   over the course ahead (Gate 4, B21: the timer box sat over the gate columns; src/ui/screen/quiet.ts stack()) */
+.rd-top { top: calc(var(--st) + 12px); min-width: 210px; max-width: calc(100vw - 112px); padding: 2px 8px 6px; border-bottom: 1px solid rgba(230, 199, 128, 0.8); }
+.rd-top .big { font: 700 24px/1 var(--f-num); letter-spacing: 0.03em; color: #fff3d0; }
 .rd-top .sub { margin-top: 3px; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: #e9c876; }
 .rd-top .tg { margin-top: 4px; font: 600 11px/1.2 var(--f-num); color: #d9d2c2; }
 .rd-top .tg b { color: #ffd766; } .rd-top .tg i { font-style: normal; color: #d8dde6; } .rd-top .tg u { text-decoration: none; color: #d99a6a; }
-.rd-warn { top: 34%; font: 700 15px/1.2 inherit; color: #ffb09a; letter-spacing: 0.04em; }
+.rd-warn { top: calc(var(--st) + 100px); font: 700 15px/1.2 inherit; color: #ffb09a; letter-spacing: 0.04em; }
 .rd-count { top: 30%; font: 700 96px/1 var(--f-title); color: #fff3d0; text-shadow: 0 4px 14px rgba(0,0,0,0.7), 0 0 30px rgba(255, 200, 90, 0.5); }
 .rd-count.pop { animation: rd-pop 0.5s ease-out; }
 @keyframes rd-pop { from { transform: translateX(-50%) scale(1.7); opacity: 0.2; } to { transform: translateX(-50%) scale(1); opacity: 1; } }
@@ -222,7 +223,7 @@ export class RidingViews {
     const root = document.createElement('div');
     root.className = 'rd';
     root.innerHTML =
-      '<div class="rd-top" data-k="top"><div class="big" data-k="big"></div><div class="sub" data-k="sub"></div><div class="tg" data-k="tg"></div></div>' +
+      '<div class="rd-top" data-k="top" data-readout="race"><div class="big" data-k="big"></div><div class="sub" data-k="sub"></div><div class="tg" data-k="tg"></div></div>' +
       '<div class="rd-warn" data-k="warn"></div><div class="rd-count" data-k="count"></div>' +
       '<div class="rd-bal" data-k="bal"><div class="hint" data-k="hint"></div><div class="bar"><div class="safe"></div><div class="edge"></div><div class="edge r"></div><div class="pin" data-k="pin"></div></div><div class="trust"><i data-k="trust"></i></div><div class="lbl">Trust</div></div>' +
       '<div class="rd-tug" data-k="tug"><div class="hint" data-k="tughint">TAP!</div><div class="bar"><i data-k="tugfill"></i></div></div>' +

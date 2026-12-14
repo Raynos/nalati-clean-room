@@ -49,7 +49,23 @@ export interface TalkOption {
   kind: 'accept' | 'turnin' | 'vendor' | 'activity' | 'rest' | 'choice' | 'bye';
 }
 export interface TalkResult { npc: NpcDef; lines: DialogueLine[]; options: TalkOption[] }
-export interface ObjectiveLine { text: string; have: number; need: number; done: boolean }
+/** `verb`: the bindable thing (core/input.ts BINDABLE id) the step asks of the hands, so a HUD can name its key */
+export interface ObjectiveLine { text: string; have: number; need: number; done: boolean; verb?: string }
+
+/**
+ * What a step asks of the hands, where one key does it (Gate 4, B20: a rider on keys found the lock in the pause
+ * panel): mounting is the use key, the eagle's mark and stoop the eagle's, a fight on foot the next enemy's lock,
+ * getting down at the grass the ease held at a stand.
+ */
+export function stepVerb(o: Objective): string | undefined {
+  switch (o.type) {
+    case 'mount': return 'use';
+    case 'eagle_mark': case 'eagle_strike': return 'eagle';
+    case 'kill': return o.foot ? 'target' : undefined;
+    case 'flag': return o.flag === 'wolves:down' ? 'dodge' : undefined;
+    default: return undefined;
+  }
+}
 export type QuestStatus = 'locked' | 'available' | 'active' | 'done';
 export interface UseEffect { item: ItemDef; heal: number; buff?: ItemDef['buff'] }
 export interface LootRoll { items: Array<{ item: string; count: number }>; tenge: number }
@@ -868,7 +884,8 @@ export function createLogic(bus: Bus, world: WorldQuery, storage?: StorageLike, 
       const have = Math.min(n, p.counts[i] ?? 0);
       // a kept side quest's lambs are not a count to fill (5.4a): the line is done or not, and the giver says the rest
       if (o.type === 'pickup' && o.untold) return { text: o.text ?? defaultText(o), have: have >= n ? 1 : 0, need: 1, done: have >= n };
-      return { text: o.text ?? defaultText(o), have, need: n, done: have >= n };
+      const verb = stepVerb(o);
+      return verb ? { text: o.text ?? defaultText(o), have, need: n, done: have >= n, verb } : { text: o.text ?? defaultText(o), have, need: n, done: have >= n };
     });
   }
 

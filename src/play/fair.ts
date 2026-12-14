@@ -31,6 +31,11 @@ export const FAIR = {
   pushAttack: 1.9,
   /** an attack begun this near, m, and this far off the middle of the picture past its edge, rad, is heard first */
   hear: 24,
+  /**
+   * a boss's attack is heard from further: the Storm Walker strikes the ground under him from 20 m and more, and his
+   * 40-odd blows came with the striker off the picture and no mark toward him (Gate 4, B23)
+   */
+  hearBoss: 90,
   offEdge: 0.17,
 } as const;
 
@@ -89,7 +94,8 @@ export class FairFirst {
       const dx = a.x - rider.x;
       const dz = a.z - rider.z;
       const d = Math.hypot(dx, dz);
-      if (d > Math.max(FAIR.near, FAIR.hear)) continue;
+      const hear = a.def.tier === 'boss' ? FAIR.hearBoss : FAIR.hear;
+      if (d > Math.max(FAIR.near, hear)) continue;
       seen.add(a.id);
       let t = this.tracks.get(a.id);
       const fresh = !t;
@@ -106,7 +112,7 @@ export class FairFirst {
       // heard first: an attack on him begun out of the picture
       const began = !fresh && a.aggro && a.attack !== '' && t.attack === '' && a.pose !== 'recover';
       t.attack = a.attack;
-      if (began && d < FAIR.hear) {
+      if (began && d < hear) {
         const off = Math.abs(wrapAngle(Math.atan2(-dx, -dz) - yaw));
         if (off > halfW + FAIR.offEdge) this.heard.push({ a, kind: a.def.archetype === 'wolf' ? 'wolf' : 'blow' });
       }

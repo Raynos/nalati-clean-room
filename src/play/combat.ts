@@ -167,7 +167,8 @@ export class Combat implements EncounterHost {
 
     bus.on('xp:gain', (e) => {
       const p = player.pos;
-      this.floaters.gain(e.amount, 'XP', p.x, p.y + 2.3, p.z, 'xp');
+      // (not in the saddle: the ride's middle third is clear, and the feed at the top says it, Gate 4 B21)
+      if (!player.mounted) this.floaters.gain(e.amount, 'XP', p.x, p.y + 2.3, p.z, 'xp');
     });
     bus.on('level:up', () => {
       const p = player.pos;
@@ -908,7 +909,8 @@ export class Combat implements EncounterHost {
     if (a.def.tier === 'boss') this.slowMo = 1.6;
     // spoils go straight to the bag (Logic grants them on the kill): just say so
     if (loot.tenge > 0) {
-      this.floaters.number(`+${loot.tenge} tenge`, a.x, a.y + 1.2, a.z, 'loot');
+      // in the saddle the middle of the picture is the ride's: the feed at the top says it (Gate 4, B21)
+      if (!this.player.mounted) this.floaters.number(`+${loot.tenge} tenge`, a.x, a.y + 1.2, a.z, 'loot');
       this.audio.play('coin', { vol: 0.5, delay: 0.25 });
     }
     if (loot.tenge > 0 || loot.items.length > 0) this.fx.sparkle(a.x, a.y + 0.6, a.z);

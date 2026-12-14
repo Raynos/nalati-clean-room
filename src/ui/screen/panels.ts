@@ -178,7 +178,12 @@ export const PANEL_CSS = `
 /* ---- the race and kokpar (src/play/ridingviews.ts) and the card after a fall (src/ui/front.ts), in brass: their own
    structure kept, their plates and gold gone (these rules sit in the panels' sheet, which the page holds once) */
 .rd { --brass: #e6c780; --cream: #f8f1df; --f-ui: "Optima", "Avenir Next", "Gill Sans", "Segoe UI", system-ui, sans-serif; font-family: var(--f-ui); }
-.rd .rd-top { border-radius: 0; background: rgba(12, 14, 30, 0.42); border: 0; border-bottom: 1px solid var(--brass); padding: 8px 18px 9px; }
+/* (the race's readout stands in the way's place, type on the picture as the way's is: no veil over the course, Gate 4 B21) */
+.rd .rd-top { border-radius: 0; background: none; border: 0; border-bottom: 1px solid var(--brass); padding: 2px 14px 6px;
+  text-shadow: 0 1px 2px #000, 0 0 5px rgba(0, 0, 0, 0.85), 0 0 14px rgba(0, 0, 0, 0.6); }
+/* on a wide screen the middle third is a column: the readout takes the way's corner, top left, as the way does there */
+#ui:has(> .qh[data-layout="desktop"]) .rd > .rd-top { left: 30px; top: 26px; transform: none; text-align: left; }
+#ui:has(> .qh[data-layout="landscape"]) .rd > .rd-top { left: max(env(safe-area-inset-left, 0px), 18px); top: 16px; transform: none; text-align: left; }
 .rd .rd-top .big { color: var(--cream); }
 .rd .rd-top .sub { color: var(--brass); letter-spacing: 0.24em; font-size: 10.500px; }
 .rd .rd-count { font-family: var(--f-ui); font-weight: 600; color: var(--cream); text-shadow: 0 2px 10px rgba(0, 0, 0, 0.7); }

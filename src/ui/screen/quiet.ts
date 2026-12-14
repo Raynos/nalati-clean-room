@@ -60,6 +60,10 @@ interface Geo {
   wind: string;
 }
 
+/** (Gate 4, B17) the same words are not said again within this, by anybody, s; a line that came in a fight waits this long */
+export const SAY_AGAIN = 300;
+export const SAY_HOLD = 8;
+
 const BOX = 270;
 // everything on an edge. Two up the right edge over the strike, two along the foot beside it
 // (the word of the outer one on the foot stands beside it, the inner one's over it, so the two never meet)
@@ -111,6 +115,15 @@ export function padGlyph(name: string): string {
 }
 /** the bar's key word to the thing it is bound to, so a changed key shows (order 4.7a) */
 const BAR_BIND: Record<string, string> = { '1': 'move', Shift: 'run', Ctrl: 'dodge', R: 'whistle', Space: 'jump', Q: 'stance', H: 'mend', F: 'eagle', E: 'use' };
+/**
+ * A phone's places played with keys and a mouse (Gate 4, B20: a narrow window showed the thumbs' buttons and no
+ * keys): each place's key as the bar names it, by its first key's word (BAR_BIND and PAD_NAMES read it).
+ */
+export const PLACE_KEY: Record<Verb | 'strike' | 'badge' | 'flask', string> = {
+  strike: 'LMB', move: '1', burst: 'Shift', ease: 'Ctrl', whistle: 'R', guard: 'RMB', dodge: 'Ctrl', jump: 'Space', badge: 'Q', flask: 'H',
+};
+/** a step's thing to do, by the bindable id the logic names on its line (logic.ts ObjectiveLine.verb) */
+const STEP_BIND: Record<string, string> = { use: 'E', eagle: 'F', target: 'Tab', dodge: 'Ctrl' };
 
 /** ease: the reins drawn back (two chevrons toward the rider), the burst's sign turned round */
 const EASE_ICON = '<svg class="ic" viewBox="0 0 24 24"><path d="M19 6.500l-5 5.500 5 5.500M12.500 6.500l-5 5.500 5 5.500"/></svg>';
@@ -160,12 +173,16 @@ export class QuietHud implements HudApi {
   private wayT = 0;
   private waySig = '';
   private meT = 0;
+  private hpWas = Infinity;
   private windWas = 1;
   private windT = 0;
   private promptBtn: Btn = 'interact';
   private popT = 0;
   /** places bound so far: each with a hold is its own source of the input's */
   private places = 0;
+  /** a key has been pressed since the last touch */
+  private keyed = false;
+  private coarse = false;
 
   constructor(parent: HTMLElement, input: Input, bus: Bus) {
     this.input = input;
@@ -232,7 +249,7 @@ export class QuietHud implements HudApi {
     const mk = (cls: string, ic: string, word: string, verb: Key['verb']): Key => {
       const el = document.createElement('div');
       el.className = 'qb ' + cls;
-      el.innerHTML = `${ico(ic)}<i class="cd"></i><em class="lbl">${word}</em>`;
+      el.innerHTML = `${ico(ic)}<i class="cd"></i><em class="lbl">${word}</em><kbd class="k"></kbd>`;
       arcEl.appendChild(el);
       return { el, ic: el.querySelector('.ic') as HTMLElement, cd: el.querySelector('.cd') as HTMLElement, lbl: el.querySelector('.lbl') as HTMLElement, icon: ic, word, verb };
     };
@@ -300,6 +317,12 @@ export class QuietHud implements HudApi {
     bus.on('level:up', (e) => this.banner('The steppe remembers you', `Level ${e.level}`, `Health ${e.stats.maxHp} · Stamina ${e.stats.maxStamina}`, true));
     bus.on('toast', (e) => this.feed(e.text, e.tone === 'warn' ? 'skull' : e.tone === 'lore' ? 'scroll' : 'dot', e.tone === 'good' ? 'fine' : e.tone === 'warn' ? 'legendary' : ''));
 
+    // a key pressed on a touch screen's page (a keyboard cover, a narrow desktop window) puts the keys on the places;
+    // a finger takes them off again (input.touch is the input's own word for the last device)
+    window.addEventListener('keydown', () => (this.keyed = true));
+    window.addEventListener('pointerdown', (e) => {
+      if (e.pointerType !== 'mouse') this.keyed = false;
+    }, { capture: true });
     window.addEventListener('resize', () => this.relayout());
     window.addEventListener('orientationchange', () => setTimeout(() => this.relayout(), 150));
     this.relayout();
@@ -396,6 +419,7 @@ export class QuietHud implements HudApi {
     const h = window.innerHeight;
     const coarse = window.matchMedia?.('(pointer: coarse)').matches ?? false;
     const phone = Math.min(w, h) < 560 || coarse;
+    this.coarse = coarse;
     this.layout = phone ? (w > h ? 'landscape' : 'portrait') : 'desktop';
     set(this.root, 'layout', this.layout);
     set(this.root, 'touch', phone ? '1' : '0');
@@ -498,6 +522,17 @@ export class QuietHud implements HudApi {
    * one for a moment in the feed's place.
    */
   say(who: string, text: string): void {
+    // (Gate 4, B17) no line is said in a fight or a bout: it waits a moment for the fight to end, and goes unsaid if it
+    // does not; and the same words are not said twice within SAY_AGAIN, by anybody
+    const now = this.clock;
+    if (this.fightNow || this.boutNow()) {
+      this.held = this.held.filter((h) => now - h.at < SAY_HOLD && h.text !== text);
+      this.held.push({ who, text, at: now });
+      return;
+    }
+    for (const [t, at] of this.saidAt) if (now - at >= SAY_AGAIN) this.saidAt.delete(t);
+    if (this.saidAt.has(text)) return;
+    this.saidAt.set(text, now);
     this.chatLines.push({ who, text, t: 0 });
     if (this.chatLines.length > 6) this.chatLines.shift();
     const el = this.el.chat;
@@ -507,6 +542,17 @@ export class QuietHud implements HudApi {
     this.stackT = 0;
   }
   private chatT = 0;
+  /** seconds the HUD has run (update's dt), the clock the lines are held and spent by */
+  private clock = 0;
+  private fightNow = false;
+  /** lines that came in a fight, said when it ends if it ends soon enough */
+  private held: Array<{ who: string; text: string; at: number }> = [];
+  /** the words said, and when, by anybody (SAY_AGAIN) */
+  private saidAt = new Map<string, number>();
+  /** a race or kokpar is being ridden: its readout is up (src/play/ridingviews.ts) */
+  private boutNow(): boolean {
+    return !!document.querySelector('.rd-top.on');
+  }
 
   /** a slice of the weapon wheel tapped: its place in the list */
   onWheel: ((i: number) => void) | null = null;
@@ -579,14 +625,33 @@ export class QuietHud implements HudApi {
   }
 
   update(dt: number, s: HudState): void {
+    this.clock += dt;
     if (this.chatT > 0 && (this.chatT -= dt) <= 0) this.el.chat.classList.remove('on');
+    if (this.held.length && !(s.inCombat || s.boss || s.target) && !this.boutNow()) {
+      const held = this.held.filter((h) => this.clock - h.at < SAY_HOLD);
+      this.held = [];
+      this.fightNow = false;
+      for (const h of held) this.say(h.who, h.text);
+    }
     const root = this.root;
     const el = this.el;
     root.classList.toggle('hide', s.hidden);
     const fp = s.firstPerson;
     const desktop = this.layout === 'desktop';
     const fight = s.inCombat || !!s.boss || !!s.target;
+    this.fightNow = fight;
+    // a fight that begins takes the line being read off the screen (Gate 4, B17: no chat in a fight)
+    if (fight && this.chatT > 0) {
+      this.chatT = 0;
+      this.el.chat.classList.remove('on');
+    }
     const mode = s.mounted ? 'saddle' : 'foot';
+    const pad = this.input.padLast;
+    // a phone's places played with keys or a pad name them, as the bar does (Gate 4, B20)
+    const keysOn = !desktop && (pad || (!this.input.touch && (!this.coarse || this.keyed)));
+    set(root, 'keys', keysOn ? '1' : '0');
+    // a step that asks for a thing names its key where keys are played (Gate 4, B20: Tab was found in the pause panel)
+    const stepKeys = !pad && (desktop || keysOn);
     set(root, 'view', fp ? 'fp' : 'tp');
     set(root, 'mode', mode);
     set(root, 'fight', fight ? '1' : '0');
@@ -595,11 +660,15 @@ export class QuietHud implements HudApi {
 
     // ---- the way
     const q = s.quest;
-    const sig = q ? q.kind + '|' + q.title + '|' + q.lines.map((l) => l.text + l.have + (l.done ? 'x' : '')).join('|') : '';
+    const sig = q ? q.kind + '|' + q.title + '|' + q.lines.map((l) => l.text + l.have + (l.done ? 'x' : '')).join('|') + stepKeys + this.input.bindsRev : '';
     if (sig !== this.waySig) {
       this.waySig = sig;
       el.wtitle.textContent = q ? q.title : '';
-      el.wlines.innerHTML = q ? q.lines.map((l) => `<div class="${l.done ? 'done' : ''}">${esc(l.text)}${l.need > 1 ? `<em>${l.have}/${l.need}</em>` : ''}</div>`).join('') : '';
+      const kb = (l: { verb?: string; done: boolean }): string => {
+        const k = stepKeys && !l.done && l.verb ? this.input.keyFor(l.verb) || STEP_BIND[l.verb] : '';
+        return k ? `<kbd>${esc(k)}</kbd>` : '';
+      };
+      el.wlines.innerHTML = q ? q.lines.map((l) => `<div class="${l.done ? 'done' : ''}">${esc(l.text)}${l.need > 1 ? `<em>${l.have}/${l.need}</em>` : ''}${kb(l)}</div>`).join('') : '';
       this.last.wd = -2;
     }
     if (this.wayT > 0) this.wayT -= dt;
@@ -651,7 +720,11 @@ export class QuietHud implements HudApi {
 
     // ---- the rider: health when hurt or fighting, breath when spent
     const hurt = s.hp < s.maxHp - 0.5;
-    if (hurt || fight) this.meT = 3;
+    // on an open ride the screen has two readouts, the way and the horse (Gate 4, B21): his own plate comes up as he
+    // is hit, and stays while he is low, but a ride with a scratch on him does not carry it
+    const hit = s.hp < this.hpWas - 0.5;
+    this.hpWas = s.hp;
+    if (fight || (s.mounted ? hit || s.hp < s.maxHp * 0.3 : hurt)) this.meT = 3;
     else if (this.meT > 0) this.meT -= dt;
     const meOn = this.meT > 0;
     if (this.put('meOn', meOn)) el.me.classList.toggle('on', meOn);
@@ -709,13 +782,12 @@ export class QuietHud implements HudApi {
     this.promptBtn = pBtn;
     // its key on a desktop, or the pad's button when a pad is being played (Down for the whistle, LT for the hold,
     // X for the rest)
-    const pad = this.input.padLast;
-    if (this.put('prompt', p ? p.icon + p.text + pBtn + desktop + pad : '')) {
+    if (this.put('prompt', p ? p.icon + p.text + pBtn + desktop + pad + keysOn : '')) {
       el.prompt.classList.toggle('on', !!p);
       if (p) {
         const hold = pBtn === 'block';
         (el.prompt.querySelector('.key') as HTMLElement).innerHTML = pad ? padGlyph(pBtn === 'whistle' ? 'down' : hold ? 'LT' : 'X')
-          : desktop ? `<span>${hold ? this.input.keyFor('dodge') || 'Ctrl' : this.input.keyFor(pBtn === 'whistle' ? 'whistle' : 'use') || (pBtn === 'whistle' ? 'R' : 'E')}</span>` : icon(p.icon);
+          : desktop || keysOn ? `<span>${hold ? this.input.keyFor('dodge') || 'Ctrl' : this.input.keyFor(pBtn === 'whistle' ? 'whistle' : 'use') || (pBtn === 'whistle' ? 'R' : 'E')}</span>` : icon(p.icon);
         (el.prompt.querySelector('.txt') as HTMLElement).textContent = p.text;
       }
     }
@@ -754,6 +826,16 @@ export class QuietHud implements HudApi {
         const st = this.badge.el.querySelector('.st') as HTMLElement;
         st.style.display = two ? '' : 'none';
         st.querySelectorAll('i').forEach((e, i) => e.classList.toggle('on', i === stance));
+      }
+      if (keysOn && this.put('kbd', mode + pad + this.input.bindsRev + this.keys.map((k) => k.verb).join())) {
+        const K = (key: string): string => (pad ? padGlyph(PAD_NAMES[key] ?? key) : esc(BAR_BIND[key] ? this.input.keyFor(BAR_BIND[key]) || key : key));
+        const cap = (k: Key, place: keyof typeof PLACE_KEY): void => {
+          (k.el.querySelector('kbd.k') as HTMLElement).innerHTML = K(PLACE_KEY[place]);
+        };
+        cap(this.strike, 'strike');
+        for (const k of this.keys) cap(k, k.verb as Verb);
+        cap(this.badge, 'badge');
+        cap(this.flask, 'flask');
       }
       if (this.put('flask', flaskOn)) this.flask.el.classList.toggle('off', !flaskOn);
       if (this.put('pot', s.potions)) (this.flask.el.querySelector('.n') as HTMLElement).textContent = String(s.potions);
@@ -819,9 +901,13 @@ export class QuietHud implements HudApi {
 
   private stackT = 0;
   /**
-   * What shows under the way at the top is one stack, laid out ten times a second: the feed's lines, the newest
-   * chat (a phone's), a job's card, and the large moment's banner, in that order, each in its own slot under the one
-   * before. One that would run under the minimap or the target frame goes below it. Nothing is drawn over anything.
+   * What shows under the way at the top is one stack, laid out ten times a second: the rider's own plate (a phone's,
+   * out of a fight), the feed's lines, the newest chat (a phone's), a job's card, and the large moment's banner, in
+   * that order, each in its own slot under the one before. One that would run under the minimap or the target frame
+   * goes below it. Nothing is drawn over anything (Gate 4, B21: speaker lines and "Wolves slain 5/6" were printed
+   * over his name and health). Upright, the stack stays in the top third: what would reach the middle third is
+   * left out, the feed first, then the chat (B21: a ride's middle third is clear).
+   * A race's or kokpar's readout (src/play/ridingviews.ts) is the way while it is ridden: the way gives it its place.
    */
   private stack(): void {
     const root = this.root, el = this.el, desktop = this.layout === 'desktop';
@@ -836,15 +922,28 @@ export class QuietHud implements HudApi {
     const meets = (a: DOMRect, b: DOMRect): boolean => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
     // the target frame has the top in a fight: the way gives it its place (its box is measured hidden or not)
     const tgt = el.target.classList.contains('on') ? box(el.target) : null;
-    el.way.classList.toggle('yield', !!tgt && meets(tgt, el.way.getBoundingClientRect()));
-    const way = el.way.classList.contains('yield') ? null : box(el.way);
-    // a phone's minimap stands under the way when the way's lines reach down to it
-    if (!desktop) {
+    const bout = box(document.querySelector('.rd-top.on'));
+    el.way.classList.toggle('yield', !!bout || (!!tgt && meets(tgt, el.way.getBoundingClientRect())));
+    const way = el.way.classList.contains('yield') ? bout : box(el.way);
+    let top0 = way ? way.bottom + 10 : R.top + 16;
+    // his plate is first under the way where the stylesheet puts it at the top (a phone's, out of a fight)
+    const meTop = !desktop && root.dataset.fight !== '1';
+    if (!meTop) el.me.style.top = '';
+    let me: DOMRect | null = null;
+    if (meTop && el.me.classList.contains('on')) {
+      el.me.style.top = `${Math.round(top0 - R.top)}px`;
+      me = el.me.getBoundingClientRect();
+      top0 += el.me.offsetHeight + 8;
+    }
+    // a phone's minimap stands under the way, and under his plate, when they reach down to it
+    // (a desktop's minimap and chat stand where the stylesheet puts them: a phone's places are not kept when the page widens)
+    if (desktop) el.map.style.top = el.chat.style.top = '';
+    else {
       el.map.style.top = '';
       const m = el.map.getBoundingClientRect();
-      if (way && meets(m, way)) el.map.style.top = `${Math.round(way.bottom + 8 - R.top)}px`;
+      const over = [way, me].filter((b): b is DOMRect => !!b && meets(m, b));
+      if (over.length) el.map.style.top = `${Math.round(Math.max(...over.map((b) => b.bottom)) + 8 - R.top)}px`;
     }
-    let y = way ? way.bottom + 10 : R.top + 16;
     const blocks = [Number(getComputedStyle(el.map).opacity) > 0.05 ? box(el.map) : null, el.target.classList.contains('on') ? box(el.target) : null].filter((b): b is DOMRect => !!b);
     const job = document.querySelector<HTMLElement>('.mn .job.on');
     const items: HTMLElement[] = [];
@@ -853,20 +952,35 @@ export class QuietHud implements HudApi {
     if (job) items.push(job);
     // (the banner's slot is kept while its own animation runs, on the page's clock)
     if (this.bannerT > 0 || el.banner.getAnimations().some((an) => an.playState === 'running')) items.push(el.banner);
-    for (const e of items) {
-      const parent = (e.offsetParent ?? root).getBoundingClientRect();
-      e.style.top = `${Math.round(y - parent.top)}px`;
-      let r = e.getBoundingClientRect();
-      // (a fading-in banner or card is moved by its own transform: its slot is its laid-out box)
-      const top = y, h = (e as HTMLElement).offsetHeight;
-      for (const b of blocks) {
-        if (r.left < b.right && r.right > b.left && top < b.bottom && top + h > b.top) {
-          y = b.bottom + 8;
-          e.style.top = `${Math.round(y - parent.top)}px`;
-          r = e.getBoundingClientRect();
+    // upright, the top third is the stack's; the feed goes first, then the chat
+    const limit = this.layout === 'portrait' ? R.top + R.height / 3 : Infinity;
+    const out = new Set<HTMLElement>();
+    for (let pass = 0; pass < 3; pass++) {
+      let y = top0;
+      for (const e of items) {
+        if (out.has(e)) continue;
+        const parent = (e.offsetParent ?? root).getBoundingClientRect();
+        e.style.top = `${Math.round(y - parent.top)}px`;
+        let r = e.getBoundingClientRect();
+        // (a fading-in banner or card is moved by its own transform: its slot is its laid-out box)
+        const top = y, h = (e as HTMLElement).offsetHeight;
+        for (const b of blocks) {
+          if (r.left < b.right && r.right > b.left && top < b.bottom && top + h > b.top) {
+            y = b.bottom + 8;
+            e.style.top = `${Math.round(y - parent.top)}px`;
+            r = e.getBoundingClientRect();
+          }
         }
+        y += h + 8;
       }
-      y += h + 8;
+      if (y - 8 <= limit) break;
+      const drop = [el.feed, el.chat].find((e) => items.includes(e) && !out.has(e));
+      if (!drop) break;
+      out.add(drop);
+    }
+    for (const e of [el.feed, el.chat]) {
+      const v = out.has(e) ? 'hidden' : '';
+      if (e.style.visibility !== v) e.style.visibility = v;
     }
   }
 

@@ -13,6 +13,7 @@ import { POIS } from '../world/layout.ts';
 import { PICKUPS, VISTAS } from '../play/placements.ts';
 import { icon, hasIcon } from './icons.ts';
 import { itemIcon } from './item-icons.ts';
+import { around, placeLabels, type Box } from './map-labels.ts';
 import { IS_TOUCH } from '../core/engine.ts';
 import { BINDABLE, keyName } from '../core/input.ts';
 import { calledName, chestPut, chestTake, pitchYurt, rackHang, rackTake, strikeYurt, wallHang, wallTake, yurt, type YurtAt } from '../game/home.ts';
@@ -167,6 +168,9 @@ const CSS = `
 
 .it-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(58px, 1fr)); gap: 7px; }
 .it { position: relative; aspect-ratio: 1; border-radius: 10px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); display: grid; place-items: center; font-size: 28px; color: #e9e4d8; }
+.it-c { display: flex; flex-direction: column; gap: 4px; min-width: 0; cursor: pointer; }
+.it-nm { font-weight: 600; font-size: 9.5px; line-height: 1.2; font-style: normal; text-align: center; letter-spacing: 0.01em; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow-wrap: break-word; }
+.it-nm.r-common { color: #d8d1c2; }
 .it.sel { border-color: var(--gold); box-shadow: 0 0 0 2px rgba(233, 200, 118, 0.35), inset 0 0 14px rgba(233, 200, 118, 0.2); }
 .it .n { position: absolute; right: 4px; bottom: 2px; font: 700 12px/1 var(--f-num); color: #fff; text-shadow: 0 1px 2px #000; }
 .it .eq { position: absolute; left: 4px; top: 3px; font: 800 9px/1 var(--f-num); color: #1a1420; background: var(--gold); border-radius: 3px; padding: 2px 3px; }
@@ -748,7 +752,8 @@ export class Menus {
         .map((e) => {
           const cur = e.item.slot ? L.equipped(e.item.slot) : undefined;
           const better = e.item.slot && (!cur || (e.item.damage ?? 0) > (cur.damage ?? 0) || (!e.item.damage && e.item.value > cur.value));
-          return this.cell(e.item, e.count, better ? '<i class="up"></i>' : '');
+          // each with its name under it (Gate 4, B20: the bag was icons only)
+          return `<div class="it-c" data-a="sel" data-v="${e.item.id}">${this.cell(e.item, e.count, better ? '<i class="up"></i>' : '')}<em class="it-nm r-${e.item.rarity}">${esc(e.item.name)}</em></div>`;
         })
         .join('');
       html = `${this.head('Saddlebags', true)}<div class="pn-body"><div class="gear">${gear}</div>
@@ -1267,8 +1272,14 @@ export class Menus {
     if (img) ctx.drawImage(img, 0, 0, W, W);
     const L = this.d.logic;
     const u = dpr;
-    ctx.textAlign = 'center';
+    const w = this.d.where();
     ctx.font = `600 ${10.5 * u}px "Avenir Next", system-ui, sans-serif`;
+    // the marks first, every name after, each where it is inside the map and over no other name or mark (map-labels.ts)
+    const marks: Box[] = [around((w.x + 250) * k, (w.z + 250) * k, 9 * u)];
+    if (w.mark) marks.push(around((w.mark.x + 250) * k, (w.mark.z + 250) * k, 8 * u));
+    const pin = this.d.pinAt?.();
+    if (pin) marks.push({ x0: (pin.x + 250) * k - 6 * u, y0: (pin.z + 250) * k - 23 * u, x1: (pin.x + 250) * k + 6 * u, y1: (pin.z + 250) * k });
+    const names: Array<{ text: string; x: number; y: number; first: boolean }> = [];
     for (const p of POIS) {
       if (!(p.known || L.isDiscovered(p.id))) continue;
       if (p.kind === 'entrance') continue;
@@ -1282,15 +1293,25 @@ export class Menus {
       ctx.arc(x, y, 3 * u, 0, 6.283);
       ctx.fill();
       ctx.stroke();
-      if (p.r >= 8 || p.kind === 'camp' || p.kind === 'vista') {
-        ctx.lineWidth = 3 * u;
-        ctx.strokeStyle = 'rgba(16,12,8,0.8)';
-        ctx.strokeText(p.name, x, y - 6 * u);
-        ctx.fillStyle = '#fff6e0';
-        ctx.fillText(p.name, x, y - 6 * u);
-      }
+      marks.push(around(x, y, 4 * u));
+      if (p.r >= 8 || p.kind === 'camp' || p.kind === 'vista') names.push({ text: p.name, x, y, first: p.kind === 'camp' });
     }
-    const w = this.d.where();
+    // the camps' names are placed first, then the larger places'
+    names.sort((a, b) => Number(b.first) - Number(a.first));
+    const lh = 12.5 * u;
+    const spots = placeLabels(names.map((n) => ({ x: n.x, y: n.y, r: 3 * u, w: ctx.measureText(n.text).width + 2 * u, h: lh })), W, marks, 2 * u, 2 * u);
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.lineWidth = 3 * u;
+    names.forEach((n, i) => {
+      const b = spots[i];
+      if (!b) return;
+      ctx.strokeStyle = 'rgba(16,12,8,0.8)';
+      ctx.strokeText(n.text, b.x0 + u, (b.y0 + b.y1) / 2);
+      ctx.fillStyle = '#fff6e0';
+      ctx.fillText(n.text, b.x0 + u, (b.y0 + b.y1) / 2);
+    });
+    ctx.textBaseline = 'alphabetic';
     if (w.mark) {
       ctx.save();
       ctx.translate((w.mark.x + 250) * k, (w.mark.z + 250) * k);

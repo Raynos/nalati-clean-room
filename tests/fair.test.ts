@@ -149,4 +149,28 @@ test('wolves moving press the grass behind them, and the one coming at him has t
   console.log(`# ${r.prints} prints in 40 s; the first pusher was the one coming in ${r.firstPushComing} of ${r.pushSteps} steps`);
 });
 
+test('a boss striking from off the picture is heard from as far as FAIR.hearBoss; any other enemy from FAIR.hear (Gate 4, B23)', () => {
+  // the Storm Walker 40 m behind the rider begins a stroke: the mark goes up at the edge toward him
+  const at = (id: number, z: number, tier: string, archetype: string, attack: string): Actor => ({
+    id, x: 0, z, y: 0, alive: true, hidden: false, room: '', aggro: true, attack, pose: attack ? 'windup' : 'walk', def: { archetype, tier, scale: tier === 'boss' ? 6 : 1 },
+  }) as unknown as Actor;
+  const rider = { x: 0, z: 0, room: '' };
+  // the lens looks along -z (yaw 0): +z is behind him
+  const heard = (z: number, tier: string, archetype: string): boolean => {
+    const f = new FairFirst();
+    f.update(DT, [at(1, z, tier, archetype, '')], rider, 0, HALF_W);
+    f.update(DT, [at(1, z, tier, archetype, 'lightning')], rider, 0, HALF_W);
+    return f.heard.length === 1;
+  };
+  assert.ok(FAIR.hearBoss > FAIR.hear);
+  assert.equal(heard(40, 'boss', 'giant'), true, 'the boss at 40 m');
+  assert.equal(heard(FAIR.hearBoss - 1, 'boss', 'giant'), true, `the boss at ${FAIR.hearBoss - 1} m`);
+  assert.equal(heard(FAIR.hearBoss + 1, 'boss', 'giant'), false, 'the boss past his reach');
+  assert.equal(heard(40, 'normal', 'brute'), false, 'a man at 40 m');
+  assert.equal(heard(FAIR.hear - 1, 'normal', 'brute'), true, `a man at ${FAIR.hear - 1} m`);
+  // in the picture, not heard
+  assert.equal(heard(-40, 'boss', 'giant'), false, 'the boss ahead');
+  console.log(`# a boss heard from ${FAIR.hearBoss} m behind, any other from ${FAIR.hear} m`);
+});
+
 console.log(`# ${passed} fair first tests passed`);
