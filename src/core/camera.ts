@@ -150,10 +150,13 @@ export class CameraRig {
   trauma = 0;
   /** Extra pitch from recoil, radians; springs back. */
   recoil = 0;
-  /** Cinematic override: when set, the rig eases to this pose. */
-  cine: { pos: THREE.Vector3; look: THREE.Vector3; fov: number; blend: number } | null = null;
+  /**
+   * Cinematic override: when set, the rig eases to this pose. Kept out of the land and what stands as the boom is,
+   * unless `raw`: a pose put exactly where it says (the gate's lens self-tests, which put the lens in a rock on purpose).
+   */
+  cine: { pos: THREE.Vector3; look: THREE.Vector3; fov: number; blend: number; raw?: boolean } | null = null;
   private cineW = 0;
-  private cineLast: { pos: THREE.Vector3; look: THREE.Vector3; fov: number; blend: number } | null = null;
+  private cineLast: { pos: THREE.Vector3; look: THREE.Vector3; fov: number; blend: number; raw?: boolean } | null = null;
   private dist = 5;
   private idle = 0;
   private fpRaw = 0;
@@ -426,7 +429,7 @@ export class CameraRig {
       cam.position.lerp(c.pos, this.cineW);
       // a staged shot, and the way to it, is kept out of the land and what stands as the boom is, on the line in from
       // what it looks at (the swarm, r002: a talk's shot stood 4.65 m in the hill behind the speaker)
-      if (physics) this.keepOut(cam.position, c.look, this.eyeS, physics, tg.indoors);
+      if (physics && !c.raw) this.keepOut(cam.position, c.look, this.eyeS, physics, tg.indoors);
       const q = cam.quaternion.clone();
       cam.lookAt(c.look);
       cam.quaternion.slerpQuaternions(q, cam.quaternion.clone(), this.cineW);

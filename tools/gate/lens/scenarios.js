@@ -132,7 +132,7 @@ window.LENS_SCENARIOS = (() => {
     },
     {
       id: 'lens/rock', name: 'a lens pushed into a rock', expect: 'caught', inside: 'rock', hour: 10.5,
-      // the test: the nearest boulder to the camp, the lens held at its heart through the rig's cinematic override
+      // the test: the nearest boulder to the camp, the lens held at its heart through the rig's cinematic override, raw (a staged shot is kept out of rock)
       async setup(M, A) {
         const g = A.g;
         A.progress('mq_stones');
@@ -145,7 +145,7 @@ window.LENS_SCENARIOS = (() => {
         }
         A.place(rock.x + rock.r + 5, rock.z, -Math.PI / 2);
         await M.secs(1);
-        M.cam({ pos: [rock.x, rock.y, rock.z], at: [rock.x + 10, rock.y, rock.z] });
+        M.cam({ pos: [rock.x, rock.y, rock.z], at: [rock.x + 10, rock.y, rock.z], raw: true });
         await M.secs(0.5);
         watch();
         await M.secs(1);
@@ -164,7 +164,7 @@ window.LENS_SCENARIOS = (() => {
         A.place(p.x + 4, p.z + 4, Math.atan2(-4, -4));
         await M.secs(1);
         const cy = p.y + 1.25 * (p.human.scale || 1);
-        M.cam({ pos: [p.x, cy, p.z], at: [p.x + 4, cy, p.z + 4] });
+        M.cam({ pos: [p.x, cy, p.z], at: [p.x + 4, cy, p.z + 4], raw: true });
         await M.secs(0.5);
         watch();
         await M.secs(1);
@@ -182,7 +182,7 @@ window.LENS_SCENARIOS = (() => {
         A.place(30, 120, 0);
         await M.secs(1);
         const s = g.steed;
-        M.cam({ pos: [s.x, s.y + 1.1, s.z], at: [g.player.pos.x, s.y + 1.1, g.player.pos.z] });
+        M.cam({ pos: [s.x, s.y + 1.1, s.z], at: [g.player.pos.x, s.y + 1.1, g.player.pos.z], raw: true });
         await M.secs(0.5);
         watch();
         await M.secs(1);

@@ -173,6 +173,8 @@ window.MEDIA_ADAPTER = {
       c.pos.set(pos[0], pos[1], pos[2]);
       c.look.set(at[0], at[1], at[2]);
       c.fov = hold.fov ?? (this._view === 'p' ? 62 : 46);
+      // raw: exactly here, not kept out of the land and what stands (the lens self-tests put it in a rock on purpose)
+      c.raw = hold.raw === true;
       rig.cine = c;
       if (snap) rig.cineW = 1;
     } else {
