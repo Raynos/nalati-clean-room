@@ -374,13 +374,16 @@ ${G_SHAPE}
     vec2 dp = xz - pu.xz;
     float d = length(dp);
     float pw = abs(pu.w);
-    float k = (1.0 - smoothstep(pw * 0.3, pw, d)) * step(abs(pu.y - gy), 2.5);
+    // (under a beast the flat middle is wider, near a half of the push: a wolf in its windup crouches in a pan, B6)
+    float k = (1.0 - smoothstep(pw * mix(0.3, 0.45, step(pu.w, 0.0)), pw, d)) * step(abs(pu.y - gy), 2.5);
     bend += (dp / max(d, 0.05)) * k * 0.9;
     press = max(press, k);
     low = max(low, k * step(pu.w, 0.0));
     // and round a beast the sward bows in a wide dish, to a half at most, so from six metres off, over the grass
-    // that stands between, its back and head show above what is left standing by it
-    dish = max(dish, (1.0 - smoothstep(pw * 0.8, pw * 2.8, d)) * step(pu.w, 0.0) * step(abs(pu.y - gy), 2.5));
+    // that stands between, its back and head show above what is left standing by it (as wide as for a beast's
+    // attack at most, so the windup's wider pan is not a crop circle)
+    float pd = min(pw, 2.2);
+    dish = max(dish, (1.0 - smoothstep(pd * 0.8, pd * 2.8, d)) * step(pu.w, 0.0) * step(abs(pu.y - gy), 2.5));
   }
   hgt *= (1.0 - press * 0.45 - low * low * 0.4) * (1.0 - dish * 0.5 * (1.0 - low));
 

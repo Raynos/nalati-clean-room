@@ -441,8 +441,12 @@ const SINK = { give: 0.55, reach: 1.0 };
 /** the bite and the howl: what each bone of the neck turns by, rad */
 const BITE = [0.16, 0.06, -0.3];
 const HOWL = [-0.42, -0.32, -0.42];
-/** gathered to spring: the head stays on what it will spring at as the forehand comes up */
-const GATHER = [0.06, 0.04, 0.16];
+/**
+ * gathered to spring: the head stays on what it will spring at as the forehand comes up. (Gate 4, B6: on a crouch
+ * and the carry, the head stays forward at the shoulders' height with the muzzle level, a low wedge pointed at him,
+ * where the crouch alone put it down in the grass nose first)
+ */
+const GATHER = [-0.35, -0.1, 0.23];
 /** fallen on its side: the trunk's height, its roll, and what each leg's bones are drawn up by (fore, hind), rad */
 const DEAD = { y: 0.13, roll: 1.42, fore: [0.35, 0.25, 0.3], hind: [-0.3, 0.3, -0.25] };
 
@@ -705,7 +709,7 @@ export class BeastBody extends SkinBody {
     this.blades.forEach((i, s) => {
       const r = this.rest[i], p = this.rest[this.spine[2]];
       const load = this.feet[s].down ? 1 : 0;
-      B[i].position.set(r.x - p.x, r.y - p.y + (K.crouch?.blades ?? 0) * (crouch + lie * 0.7 + sink * 0.5) + load * 0.008 * sstep(0.3, 1, g), r.z - p.z + this.glideAt[s] * 0.5);
+      B[i].position.set(r.x - p.x, r.y - p.y + (K.crouch?.blades ?? 0) * (crouch + lie * 0.7 + sink * 1.2) + load * 0.008 * sstep(0.3, 1, g), r.z - p.z + this.glideAt[s] * 0.5);
     });
 
     // ---- the head: down to graze, up when alarmed, turned to what it looks at

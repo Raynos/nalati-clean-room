@@ -32,6 +32,8 @@ export const FAIR = {
   push: 1.25,
   /** the one coming at him pushes wider: the grass lies down round a wolf as it gathers to spring */
   pushAttack: 1.9,
+  /** and wider still in its windup: it crouches in a pan of flattened grass some two metres across (Gate 4, B6) */
+  pushWindup: 3.0,
   /** an attack begun this near, m, and this far off the middle of the picture past its edge, rad, is heard first */
   hear: 24,
   /**
@@ -136,7 +138,7 @@ export class FairFirst {
         t.pz = a.z;
       }
       const coming = a.aggro && a.attack !== '' && a.pose !== 'recover';
-      if (coming || moving) pushOrder.push([coming ? d - 1000 : d, a, coming ? FAIR.pushAttack * size : FAIR.push * size]);
+      if (coming || moving) pushOrder.push([coming ? d - 1000 : d, a, coming ? (a.pose === 'windup' ? FAIR.pushWindup : FAIR.pushAttack) * size : FAIR.push * size]);
     }
     for (const id of this.tracks.keys()) if (!seen.has(id)) this.tracks.delete(id);
     pushOrder.sort((p, q) => p[0] - q[0]);
