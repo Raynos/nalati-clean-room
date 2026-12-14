@@ -774,15 +774,22 @@ export class Combat implements EncounterHost {
   }
 
   blocked(x: number, z: number, room: string): boolean {
-    if (room) return blockedAt(x, z, room);
+    if (this.shut(x, z, room)) return true;
+    if (room) return false;
     const zone = this.world.zone;
-    if (Math.abs(x) > 246 || Math.abs(z) > 246) return true;
-    if (this.world.wade(x, z) > 0.9) return true;
-    for (const m of MARKS) if (Math.abs(x - m.x) < MARK_CLEAR && Math.abs(z - m.z) < MARK_CLEAR && Math.hypot(x - m.x, z - m.z) < MARK_CLEAR) return true;
     // cliffs: too steep to stand on
     const h = zone.heightAt(x, z);
     const s = Math.max(Math.abs(zone.heightAt(x + 1, z) - h), Math.abs(zone.heightAt(x, z + 1) - h));
     return s > 1.25;
+  }
+
+  /** blocked less the cliffs (EncounterHost.shut): the zone's edge, deep water, the butts and lane marks, a room's walls. */
+  shut(x: number, z: number, room: string): boolean {
+    if (room) return blockedAt(x, z, room);
+    if (Math.abs(x) > 246 || Math.abs(z) > 246) return true;
+    if (this.world.wade(x, z) > 0.9) return true;
+    for (const m of MARKS) if (Math.abs(x - m.x) < MARK_CLEAR && Math.abs(z - m.z) < MARK_CLEAR && Math.hypot(x - m.x, z - m.z) < MARK_CLEAR) return true;
+    return false;
   }
 
   /** The barrow, once the director exists. */

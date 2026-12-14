@@ -13,6 +13,7 @@ import type { ActorHit, EncounterHost, LiveTelegraph, PlayerHit, Projectile } fr
 import { Encounters, KHAN_BLOB } from '../src/play/encounters.ts';
 import { KHAN_PHASE } from '../src/game/ai/bosses.ts';
 import { getPoi } from '../src/world/layout.ts';
+import { HORSE_BODY, capsuleGap } from '../src/game/bodies.ts';
 
 const DT = 1 / 60;
 /** Far outside the zone: no spawn group is within range, the fake ground goes on forever. */
@@ -47,7 +48,7 @@ class FakeHost implements EncounterHost {
   cues: string[] = [];
 
   heightAt(): number { return 0; }
-  blocked(): boolean { return false; }
+  blocked(_x?: number, _z?: number, _room?: string): boolean { return false; }
   roomAnchor(room: string): { x: number; y: number; z: number; r: number } | null { return this.anchors[room] ?? null; }
   storm(): number { return 0; }
   hitPlayer(h: PlayerHit): boolean {
@@ -830,6 +831,47 @@ test('60 s soak, ~25 actors: no NaN, no deep overlaps', () => {
   assert.ok(r.host.hits.every((h) => Number.isFinite(h.amount) && h.amount >= 1 && Number.isFinite(h.knock)));
   assert.ok(r.host.actorHits.length > 0 && shots > 0, 'the player hit back');
   console.log(`# soak: ${r.host.hits.length} player hits, ${r.host.actorHits.length} actor hits, ${r.kills.length} kills, ${shots} arrows, worst overlap ${(worst * 100).toFixed(0)}% of a radius`);
+});
+
+test('a rider pushes the Host\'s riders, Kara Bek and an outrider off his horse against a bank too steep for them', () => {
+  // the swarm on 3ea8a13: on the Ridge of Riders and the plateau's rim the rider's horse stood up to 1 m into
+  // ghost, ghost_lancer, ghost_bek and raider_outrider, each held on a bank too steep for the fight's men (Combat.blocked's
+  // cliffs), where the fight gave up its push. Here the ground east of x 1.6 is such a bank: shut to them as a way,
+  // open to a shove (host.shut). He rides east into each at a walk, 2 s, the fight's turn and his own each frame.
+  const deepest = (id: string, shut: boolean): number => {
+    const r = rig('night', 5);
+    const B = { x: 0, z: 100 };
+    r.host.blocked = (x: number) => x > B.x + 1.6;
+    if (shut) (r.host as EncounterHost).shut = () => false;
+    at(r, B.x, B.z);
+    const p = r.enc.player;
+    Object.assign(p, { mounted: true, radius: 0.62, height: 2.5, yaw: Math.PI / 2, level: 14 });
+    const a = r.enc.spawn(id, B.x + 3, B.z, { group: 't_bank' }) as Actor;
+    assert.ok(a, `spawned ${id}`);
+    a.mem.provoked = 1;
+    const g = [0, 0];
+    let worst = 0;
+    run(r, 2, () => {
+      p.x += 2 * DT;
+      p.vx = 2;
+      p.speed = 2;
+      r.enc.makeWay(p.x, p.z, p.yaw);
+      if (!a.alive || a.hidden) return;
+      // the bodies watch's measure (tools/gate/bodies/watch.js): his horse's capsule against the rider's
+      capsuleGap(p.x, p.z, p.yaw, HORSE_BODY.half, a.x, a.z, a.yaw, a.mounted ? HORSE_BODY.half : 0, g);
+      worst = Math.max(worst, HORSE_BODY.r + (a.mounted ? HORSE_BODY.r : 0.3) - Math.hypot(g[0], g[1]));
+    });
+    return worst;
+  };
+  const lines: string[] = [];
+  for (const id of ['ghost', 'ghost_lancer', 'ghost_bek', 'raider_outrider']) {
+    const held = deepest(id, false);
+    const now = deepest(id, true);
+    assert.ok(held > 0.3, `${id}: the test holds him on the bank (${held.toFixed(2)} m deep with no shove)`);
+    assert.ok(now <= 0.05, `${id}: at most 0.05 m into the rider's horse (${now.toFixed(2)})`);
+    lines.push(`${id} ${now.toFixed(2)} m (held: ${held.toFixed(2)})`);
+  }
+  console.log(`# against a bank, deepest into the rider's horse: ${lines.join(', ')}`);
 });
 
 console.log(`# ${passed} encounter tests passed`);

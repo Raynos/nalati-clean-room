@@ -998,7 +998,6 @@ export class Encounters {
   private clearPlayer(): void {
     const recs = this.recs;
     const n = recs.length;
-    const host = this.host;
     const p = this.player;
     if (!p.alive) return;
     for (let i = 0; i < n; i++) {
@@ -1019,16 +1018,7 @@ export class Encounters {
       const d = Math.sqrt(d2);
       const nx = d > 1e-4 ? dx / d : Math.sin(a.yaw + Math.PI);
       const nz = d > 1e-4 ? dz / d : Math.cos(a.yaw + Math.PI);
-      const over = rsum - d;
-      const x = a.x + nx * over;
-      const z = a.z + nz * over;
-      if (!host.blocked(x, z, a.room)) {
-        a.x = x;
-        a.z = z;
-      } else if (!host.blocked(x, a.z, a.room)) a.x = x;
-      // (shut behind him on one axis, he gives way along the other: against a bank or the zone's edge he stood
-      // in the rider's horse)
-      else if (!host.blocked(a.x, z, a.room)) a.z = z;
+      this.giveWay(a, nx, nz, rsum - d);
     }
     // his horse standing where he left it, or coming to the whistle: the fight's bodies make way for it too
     const s = this.steed;
@@ -1048,12 +1038,49 @@ export class Encounters {
       const d = Math.sqrt(d2);
       const nx = d > 1e-4 ? g[0] / d : Math.sin(s.yaw + Math.PI / 2);
       const nz = d > 1e-4 ? g[1] / d : Math.cos(s.yaw + Math.PI / 2);
-      const x = a.x + nx * (rsum - d);
-      const z = a.z + nz * (rsum - d);
-      if (!host.blocked(x, z, a.room)) {
-        a.x = x;
-        a.z = z;
+      this.giveWay(a, nx, nz, rsum - d);
+    }
+  }
+
+  /**
+   * A body the rider (or his horse) stands in gives way `over` m along (nx, nz): straight off; else along one axis
+   * (shut behind him on one, he gives way along the other); else slipping aside along what holds him; and last onto
+   * a bank too steep for the fight's men to walk onto (host.shut, not blocked): the rider's horse stands on that
+   * bank, so the man beside it can be pushed there. Against a bank he stood in the rider's horse (swarm 3ea8a13:
+   * the Host's riders on the Ridge of Riders, an outrider on the plateau's rim, up to 1 m deep). Not into deep
+   * water, past the zone's edge, into a butt or through a room's wall.
+   */
+  private giveWay(a: Actor, nx: number, nz: number, over: number): void {
+    const host = this.host;
+    const room = a.room;
+    const x = a.x + nx * over;
+    const z = a.z + nz * over;
+    if (!host.blocked(x, z, room)) {
+      a.x = x;
+      a.z = z;
+      return;
+    }
+    if (!host.blocked(x, a.z, room)) {
+      a.x = x;
+      return;
+    }
+    if (!host.blocked(a.x, z, room)) {
+      a.z = z;
+      return;
+    }
+    // slipping aside: off him and along the hold, either hand (a quarter turn each way of the way off him)
+    for (const side of [1, -1]) {
+      const sx = a.x + (nx - side * nz) * over;
+      const sz = a.z + (nz + side * nx) * over;
+      if (!host.blocked(sx, sz, room)) {
+        a.x = sx;
+        a.z = sz;
+        return;
       }
+    }
+    if (!(host.shut ? host.shut(x, z, room) : true)) {
+      a.x = x;
+      a.z = z;
     }
   }
 

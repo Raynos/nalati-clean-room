@@ -157,6 +157,11 @@ export interface EncounterHost {
   heightAt(x: number, z: number, room: string): number;
   /** Deep water, cliffs, solid props: brains should not path here. */
   blocked(x: number, z: number, room: string): boolean;
+  /**
+   * Shut even to a body the rider shoves aside (blocked less the cliffs: a bank the rider's horse stands on is
+   * ground a fight's man beside him can be pushed onto). Absent: blocked.
+   */
+  shut?(x: number, z: number, room: string): boolean;
   /** Where an underground room is, or null if it is not built: its spawn groups are then skipped. */
   roomAnchor(room: string): { x: number; y: number; z: number; r: number } | null;
   /** 0..1 storm intensity at the player. */
