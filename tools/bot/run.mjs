@@ -70,6 +70,8 @@ if (val('--side-timeout', '')) opts.sideTimeout = Number(val('--side-timeout', '
 if (val('--kokpar-pull', '')) opts.kokparPull = val('--kokpar-pull', 'attack');
 if (val('--race-idle', '')) opts.raceIdle = val('--race-idle', '');
 if (val('--stop-at', '')) opts.stopAt = val('--stop-at', '');
+// a picture S seconds into each step, and every 30 s after (a board of the beats)
+if (val('--step-shots', '')) opts.stepShots = Number(val('--step-shots', '2'));
 if (flag('--side-stop')) opts.sideStop = true;
 if (flag('--ledge-flee')) opts.ledgeFlee = true;
 if (val('--grind-slack', '')) opts.grindSlack = Number(val('--grind-slack', '1'));

@@ -20,6 +20,8 @@ import { WATER, lipAt, wayUp } from '/src/game/climb.ts';
 import { VERSE } from '/src/play/verse.ts';
 import { WALKER } from '/src/play/table.ts';
 import { createDrover } from '../move/drover.js';
+import { createHerder } from '../job/herder.js';
+import { OPENING_AT } from '/src/play/opening.ts';
 import { EYRIE } from '/src/game/data/climbs.ts';
 import { SHADOW_HOUR, solveStones } from '/src/game/puzzles.ts';
 import { SITE } from '/src/game/site.ts';
@@ -666,6 +668,85 @@ function paceFrame(tx, tz, pace, st) {
   st.thr = clamp(st.thr + (sp < pace ? 0.02 : -0.02), 0.05, 1);
   C.my = d < 1 ? 0 : st.thr;
   return d;
+}
+
+/**
+ * Chapter 1's drive (order 4.2): the corner's job played onward (src/play/corner-job.ts), the flock over the ford,
+ * through Marat's fold and up the road into the corral. Herded by tools/job/herder.js (as tests/chapter1.test.ts
+ * does under node) in two legs, the fold's gate and then the corral's; the mare steered by the stick as
+ * tools/job/page.js steers her. A drive begun again (rule 6) begins the herding again.
+ */
+function* roadDrive() {
+  const key = keyNow();
+  for (let k = 0; k < 60 * 30 && keyNow() === key && !(g.job && g.job.job.onward && g.job.job.drive.state === 'run'); k++) {
+    B.doing = 'the drive: waiting for the flock';
+    yield;
+  }
+  if (!g.job) return;
+  const J = g.job.job;
+  const W = g.world;
+  const SOLIDS = 2 | 64 | 128 | 16;
+  const base = {
+    water: (x, z) => W.wade(x, z),
+    deck: (x, z) => W.props.deckAt(x, z) !== undefined,
+    solid: (x, z, r) => g.physics.overlapsCapsule(x, W.ground(x, z) + 0.2, z, r, 1.6, SOLIDS),
+  };
+  let legs = null, leg = 'A', lastN = 0, lastT = B.t, tries = -1;
+  while (keyNow() === key) {
+    if (!g.player.alive) {
+      yield;
+      continue;
+    }
+    if (!g.player.mounted) {
+      yield* mountUp();
+      continue;
+    }
+    if (J.drive.state !== 'run') {
+      B.doing = 'the drive: ' + J.drive.state;
+      C.my = 0;
+      yield;
+      continue;
+    }
+    if (tries !== J.drive.retries) {
+      tries = J.drive.retries;
+      legs = {
+        A: createHerder({ ...base, gate: J.places.fold, ford: J.places.ford }, { keep: 5.5 }),
+        B: createHerder({ ...base, gate: J.places.gate, ford: null, box: { x0: -45, z0: 78, nx: 95, nz: 50 } }, { keep: 5.5 }),
+      };
+      leg = 'A';
+      lastT = B.t;
+    }
+    const F0 = J.fold, G1 = J.drive.gate;
+    const nf = J.sheep.filter((a) => !a.out && (F0.through.has(a.id) || G1.through.has(a.id))).length;
+    if (nf !== lastN) {
+      lastN = nf;
+      lastT = B.t;
+    }
+    if (leg === 'A') {
+      const left = J.sheep.filter((a) => !a.out && !F0.through.has(a.id) && !G1.through.has(a.id)).length;
+      if (left === 0 || (nf >= 10 && B.t - lastT > 40)) {
+        leg = 'B';
+        log(`the drive: ${nf} through Marat's fold at ${J.time.toFixed(0)} s, on up the road`);
+      }
+    }
+    const sheep = J.sheep.map((a) => leg === 'A'
+      ? { id: a.id, x: a.x, z: a.z, through: F0.through.has(a.id) || G1.through.has(a.id), out: a.out, panic: a.panic }
+      : { id: a.id, x: a.x, z: a.z, through: G1.through.has(a.id), out: a.out || !(F0.through.has(a.id) || G1.through.has(a.id) || a.z < J.places.fold.z - 2), panic: a.panic });
+    const r = { x: P().x, z: P().z };
+    const cmd = legs[leg].tick({ dt: DT, rider: r, sheep });
+    const dx = cmd.x - r.x, dz = cmd.z - r.z, d = hyp(dx, dz);
+    const s = g.steed;
+    B.doing = `the drive (${leg}): ${cmd.mode}, ${nf} through the fold, ${J.result().through} in the corral`;
+    if (d > 0.3 && cmd.speed > 0.02) {
+      const top = 8.6 * (s.speedMul || 1);
+      let speed = cmd.speed;
+      // checked to come round when the way is behind her
+      if (Math.abs(wrap(Math.atan2(dx, dz) - s.yaw)) > 1.2) speed = Math.min(speed, 1.5);
+      C.yaw = yawTo(dx, dz);
+      C.my = Math.min(1, speed / top);
+    } else C.my = 0;
+    yield;
+  }
 }
 
 /** Ride a planned path to (x, z) at the pace `paceFn` gives (the mares home behind him). */
@@ -2976,10 +3057,27 @@ function planFor(key) {
   if (id === 'ch13_gold') return goldBeat();
   if (id === 'ch14_meadow' && !(first && first.type === 'talk')) return meadowBeat();
   switch (key) {
-    case 'mq_arrival:0': return (function* () {
-      yield* travelTo(poi('camp').x, poi('camp').z + 20, { tol: 6 });
+    // chapter 1 (order 4.2): Marat on the south bank, his mare, the drive to the corral, Sarybai, the wolves at the
+    // flock from the saddle
+    case 'mq_arrival:0': return talkTo('shepherd');
+    case 'mq_arrival:1': return mountUp();
+    case 'mq_arrival:2': return roadDrive();
+    case 'mq_arrival:3': return talkTo('elder');
+    case 'mq_arrival:4': return hunt(first, [{ x: 62, z: 128, r: 8 }], { mounted: true });
+    case 'mq_arrival:5': return hunt(first, [{ x: 102, z: 72, r: 10 }], { mounted: true });
+    // chapter 2 (order 4.3): to the grass's edge in the saddle and down; one wolf then three on foot
+    case 'mq_wolves:0': return (function* () {
+      const E = OPENING_AT.edge;
+      yield* travelTo(E.x + 6, E.z, { tol: E.r * 0.5, mount: g.player.canRide ? 'yes' : undefined, until: () => keyNow() !== key });
+      if (g.player.mounted) yield* dismount();
+      for (let k = 0; k < 60 * 5 && keyNow() === key; k++) {
+        B.doing = 'down at the grass';
+        steerDir(E.x - P().x, E.z - P().z, dist(E.x, E.z) > 4 ? 0.5 : 0);
+        yield;
+      }
     })();
-    case 'mq_wolves:0': return hunt(first, [{ x: -62, z: 84, r: 10 }]);
+    case 'mq_wolves:1': return hunt(first, [{ x: -58, z: 87, r: 8 }]);
+    case 'mq_wolves:2': return hunt(first, [{ x: -62, z: 84, r: 10 }]);
     case 'mq_bow:1': return archery();
     case 'mq_bow:2': return reinsLesson();
     case 'mq_bow:3': return laneShots();
@@ -3624,6 +3722,14 @@ function frame() {
   g.frame(DT);
   B.t += DT;
   B.frames++;
+  // --step-shots S: a picture S seconds into each step and every 30 s after, for a board of the story's beats
+  if (B.opts.stepShots && B.cur && !shotWanted) {
+    const into = B.t - B.cur.t0 - B.opts.stepShots;
+    if (into >= 0 && (B.cur.shots ?? 0) <= into / 30) {
+      B.cur.shots = (B.cur.shots ?? 0) + 1;
+      shot(`step_${B.cur.key.replace(':', '_')}_${B.cur.shots}`);
+    }
+  }
   if (shotWanted) {
     try {
       const url = document.getElementById('game').toDataURL('image/jpeg', 0.8);
