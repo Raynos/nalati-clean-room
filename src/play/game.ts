@@ -107,6 +107,7 @@ import { WorldViews } from './worldviews.ts';
 import { GoalMark } from './goal-mark.ts';
 import { Herons } from './herons.ts';
 import { G } from '../gfx/globals.ts';
+import { P } from '../gfx/particles.ts';
 import { Front } from '../ui/front.ts';
 import { Skills } from './skills.ts';
 import { Menus, type HorseSheet } from '../ui/menus.ts';
@@ -1299,6 +1300,33 @@ export class Game {
     // gallop at the brink until then, off its pasture by the hour)
     const on = this.calls.on;
     this.herdRun.update(dt, this.player.pos, on && !on.done && on.kind === 'stampede' ? on.front : null, this.run.dust ? this.puff : null);
+    this.signPlume(dt);
+  }
+
+  /**
+   * A call's sign seen from across the valley (5.4: three hundred metres): while a call with a sign that stands
+   * (the stampede's dust, the caravan's smoke) is up, a column of it rises where the sign is now, to the sign's top,
+   * from the one effects pool (a stand-in for the graphics lane's sign; Gate 4, Codex B16: in call-stampede the
+   * banner came up at 165 m from the call and no sign of it stood in the world to ride toward).
+   */
+  private plumeT = 0;
+  private signPlume(dt: number): void {
+    const sign = this.calls.sign, on = this.calls.on;
+    if (!sign || sign.top <= 0 || (sign.kind !== 'dust' && sign.kind !== 'smoke') || (on && on.id === sign.id && on.done)) return;
+    const at = signWhere(sign, on), cam = this.engine.camera.position;
+    if (Math.hypot(at.x - cam.x, at.z - cam.z) > sign.range) return;
+    this.plumeT += dt;
+    // each puff passes the sign's top two thirds of the way through its life, so the column stands that tall
+    const every = 0.15, life = 10;
+    const dust = sign.kind === 'dust';
+    const [r, g, b] = dust ? [0.62, 0.55, 0.44] : [0.42, 0.42, 0.45];
+    const fx = this.combat.fx, y0 = this.world.ground(at.x, at.z);
+    while (this.plumeT >= every) {
+      this.plumeT -= every;
+      const w = fx.windHere(at.x, at.z, 0.4);
+      const sx = (Math.random() - 0.5) * (dust ? 14 : 3), sz = (Math.random() - 0.5) * (dust ? 14 : 3);
+      fx.particles.emit(P.puff, at.x + sx, y0 + 1, at.z + sz, w.x, (1.5 * sign.top / life) * (0.8 + Math.random() * 0.4), w.z, life, dust ? 6 : 3, dust ? 20 : 12, r, g, b, 0, 0);
+    }
   }
 
   /** A vista's framed view in hand (order 4.4): which, how long in, and where the rider stood. */
