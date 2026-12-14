@@ -5250,3 +5250,31 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
     spines crossing), so the rule reads "at 1.0 m", not "over".
   - Bot route: bodies ok, 0 faults, 34 frames warned (to
     0.69 m). Under the old rule every run failed, 13-89 frames.
+- 2026-12-13 · budget lane · The phone at the Forty's mound,
+  with the rider shown (9d0a81b, 4294092, ea083ca).
+  - The gate's phone-draws check now reads every place with
+    the rider and his horse in the lens, and fails a place
+    read without them. Ten places had them already. Lotus
+    Ledge did not: the held lens C1 stood 12-25 m over the
+    ground. It is now read from the game's own lens behind
+    the rider.
+  - New place `mound`: ch9_feast:1, the rider at (84, 74.5)
+    facing the mound, the game's lens, the gold put back, read
+    for the whole 6 s moment. It is read before the move down
+    is staged: a staged move (string and herd at the high
+    camp, 280 m off) adds 28 draws and 116k triangles there.
+  - On the phone's tier in the running game, HEAD 4e1b133:
+    mound 204/206 draws (median/most), 1.44 M. Over. The
+    graphics lane's 143/153 was a ?media frame, which clears
+    the story's world. The crossing read 200 draws once.
+  - Brought under by the load lane's instance cull
+    (src/core/instance-cull.ts): woods, tree pools and cliff
+    walls draw only the instances in the lens and in the
+    shadow box. Mound 189/192, 1.29 M; all 12 places pass.
+    Cost: about 0.5 ms a frame over 11,500 instances.
+  - Frames before and after (phone and desktop, three mound
+    cameras): the differences are no larger than between two
+    shots of the same build (wind, clouds).
+  - The look tool's phone frames now load queryPhone (ea083ca).
+  - Gaps: the mound has 8 draws to spare. The staged move's
+    far members are drawn 280 m off. Gate owed.
