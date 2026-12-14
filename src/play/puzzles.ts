@@ -13,6 +13,7 @@ import type { Player } from '../actors/player.ts';
 import { PUZZLE, type PuzzlePart, type WindRead, sunAt } from '../game/puzzles.ts';
 import { PRIZES, type Puzzles } from '../game/data/puzzles.ts';
 import { MeshBuilder, col, paintMaterial } from '../gfx/materials.ts';
+import { roughSlab } from '../world/rough-stone.ts';
 
 export interface PuzzleGame {
   hour(): number;
@@ -138,18 +139,15 @@ function grilleGeometry(): THREE.BufferGeometry {
 }
 const _patina = new THREE.Color(0x4a7a66);
 
-/** A stone of the ossuary (6.1a): a squared block to be pushed, a sunk panel cut in each side and the Forty's ring on its top. */
-function pushStoneGeometry(): THREE.BufferGeometry {
+/** A stone of the ossuary (6.1a): a hewn block to be pushed (Gate 4, B8 item 8a: it was a cube with panels on its
+ * sides), its edges worn round and chipped, and the Forty's ring cut on its top. */
+function pushStoneGeometry(seed: number): THREE.BufferGeometry {
   const b = new MeshBuilder();
-  const dark = col(0x55534c), pale = col(0xc9c0a8);
-  b.add(new THREE.BoxGeometry(1.1, 1.0, 1.1), stonePaint(STONE, -0.5, 4));
-  for (let i = 0; i < 4; i++) {
-    b.push().rotate(0, (i * Math.PI) / 2, 0);
-    b.push().translate(0, 0, 0.553).scale(0.74, 0.62, 0.01).add(new THREE.BoxGeometry(1, 1, 1), dark).pop();
-    b.push().translate(0, 0, 0.556).scale(0.56, 0.44, 0.012).add(new THREE.BoxGeometry(1, 1, 1), stonePaint(0x7f7c73, -0.5, 5)).pop();
-    b.pop();
-  }
-  b.push().translate(0, 0.503, 0).rotate(-Math.PI / 2, 0, 0).add(new THREE.RingGeometry(0.26, 0.36, 20), pale).pop();
+  const pale = col(0xc9c0a8);
+  const g = roughSlab(1.1, 1.0, 1.1, seed, { edge: 0.035, lump: 0.016, chips: 6, seg: 0.12, facet: true });
+  b.add(g, stonePaint(STONE, -0.5, 4 + seed));
+  g.dispose();
+  b.push().translate(0, 0.524, 0).rotate(-Math.PI / 2, 0, 0).add(new THREE.RingGeometry(0.26, 0.36, 20), pale).pop();
   return b.build();
 }
 
@@ -322,8 +320,8 @@ export class PuzzleRoom {
     this.grille.position.set(GRILLE.x, GRILLE.y, GRILLE.z);
     this.grilleUp = B.solved ? 1 : 0;
     this.group.add(this.grille);
-    B.stones.forEach(() => {
-      const m = new THREE.Mesh(pushStoneGeometry(), this.material);
+    B.stones.forEach((_s, i) => {
+      const m = new THREE.Mesh(pushStoneGeometry(i * 7 + 3), this.material);
       this.group.add(m);
       this.stones.push(m);
     });

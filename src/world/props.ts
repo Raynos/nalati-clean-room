@@ -14,7 +14,8 @@ import * as THREE from 'three';
 import type { Engine } from '../core/engine.ts';
 import { MeshBuilder, col, paintMaterial } from '../gfx/materials.ts';
 import { CORRAL, DUNGEON_MOUND, FOLD, GREAT_MOUND, MOUNDS, STORM_TABLE, getPoi, type Zone } from './layout.ts';
-import { hash2 } from '../core/math.ts';
+import { hash2, smoothstep } from '../core/math.ts';
+import { roughSlab, stoneMottle, type SlabShape } from './rough-stone.ts';
 import { SNOW_CRAG } from '../game/data/climbs.ts';
 import { HERDER_FIRES } from '../play/falling.ts';
 import { chunk } from './chunks.ts';
@@ -140,6 +141,22 @@ class Kit {
     }
     g.computeVertexNormals();
     this.b.push().translate(x, y + h / 2 - 0.25, z).rotate(lean, yaw, lean * 0.5).add(g, c).pop();
+  }
+  /**
+   * A rough-hewn slab (rough-stone.ts) set as `monolith` sets one (sunk a quarter metre, leaning), mottled, with
+   * pale lichen on what faces up and away from the weather. Draws one number from the run, as `monolith` does.
+   */
+  hewn(x: number, y: number, z: number, w: number, h: number, d: number, c: C, yaw = 0, lean = 0, shape?: SlabShape): void {
+    const s = this.rnd() * 100;
+    const g = roughSlab(w, h, d, s, shape);
+    const lichen = col(0xb4b08a), rust = col(0xc0904a);
+    this.b.push().translate(x, y + h / 2 - 0.25, z).rotate(lean, yaw, lean * 0.5).add(g, (p, n, out) => {
+      const m = stoneMottle(p.x, p.y, p.z, s);
+      out.copy(c).multiplyScalar(0.8 + 0.4 * m);
+      const crust = smoothstep(0.6, 0.68, stoneMottle(p.x * 1.7, p.y * 1.7, p.z * 1.7, s + 5)) * smoothstep(-0.2, 0.3, n.y - n.z * 0.5);
+      out.lerp(m > 0.62 ? rust : lichen, crust * 0.75);
+    }).pop();
+    g.dispose();
   }
   /** Surface of revolution from a profile of [radius, y, colour]. */
   lathe(profile: Array<[number, number, C]>, n: number): void {
@@ -386,7 +403,7 @@ export class Props {
     const dk = new Kit();
     const d = getPoi('barrow_door');
     const dy = zone.heightAt(d.x, d.z - 1.5);
-    dk.monolith(0, 0.2, 0, 2.0, 2.9, 0.34, col(STONE_D, 0.9));
+    dk.hewn(0, 0.2, 0, 2.0, 2.9, 0.34, col(STONE_D, 0.9), 0, 0, { edge: 0.03, lump: 0.01, chips: 6, taper: 0.06, facet: true });
     // a sun wheel cut into it
     for (let i = 0; i < 12; i++) {
       const a = (i / 12) * Math.PI * 2;
@@ -1161,7 +1178,8 @@ export class Props {
     const dz = d.z - 1.5;
     const gy = this.y(d.x, dz);
     for (const s of [-1, 1]) {
-      k.monolith(d.x + s * 1.55, gy - 0.3, dz + 0.1, 1.0, 3.9, 0.95, col(STONE, 0.95), s * 0.08, 0);
+      // (Gate 4, B8 item 8b: the door was three blocks) two rough-hewn jambs, leaning in a little to the lintel
+      k.hewn(d.x + s * 1.55, gy - 0.3, dz + 0.1, 1.0, 3.9, 0.95, col(STONE, 0.95), s * 0.08, 0, { edge: 0.05, lump: 0.035, chips: 12, taper: 0.1, seg: 0.16, facet: true });
       this.cylCol(d.x + s * 1.55, gy, dz, 0.6, 3.4);
       // retaining walls of stacked stone curving back into the mound
       for (let i = 0; i < 7; i++) {
@@ -1182,7 +1200,7 @@ export class Props {
       this.fires.push({ x: bx, y: by + 1.2, z: bz, size: 0.6, kind: 'torch' });
       this.cylCol(bx, by, bz, 0.25, 1.2);
     }
-    k.monolith(d.x, gy + 3.25, dz + 0.1, 4.6, 0.85, 1.1, col(STONE_L, 0.92), 0, 0);
+    k.hewn(d.x, gy + 3.25, dz + 0.1, 4.6, 0.85, 1.1, col(STONE_L, 0.92), 0.02, 0, { edge: 0.05, lump: 0.04, chips: 14, seg: 0.16, facet: true });
     // the dark behind the door
     k.box(d.x, gy + 1.5, dz - 0.75, 2.3, 3.2, 0.2, col(0x0c0a0c));
     k.box(d.x, gy + 0.05, dz + 0.9, 3.2, 0.14, 2.2, col(STONE_D, 0.9));

@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import { GROUP, type Physics, type StaticHandle } from '../core/physics.ts';
 import { globalUniforms } from '../gfx/globals.ts';
 import { MeshBuilder, col } from '../gfx/materials.ts';
+import { roughSlab, stoneMottle, type SlabShape } from './rough-stone.ts';
 import { BOXES, CHASM, DOORWAYS, GOLD_DOOR, OBSTACLES, ROOMS, TORCHES, boxFloor, type Doorway } from '../play/dungeon-plan.ts';
 
 type C = THREE.Color;
@@ -160,6 +161,14 @@ class Stone {
   }
   box(x: number, y: number, z: number, sx: number, sy: number, sz: number, c: C, yaw = 0, pitch = 0, roll = 0, e = 0): void {
     this.b.push().translate(x, y, z).rotate(pitch, yaw, roll).add(new THREE.BoxGeometry(sx, sy, sz), c, [0, e]).pop();
+  }
+  /** A rough-hewn slab (rough-stone.ts), its middle at (x, y, z), mottled in its own colour. */
+  slab(x: number, y: number, z: number, w: number, h: number, d: number, c: C, seed: number, yaw = 0, pitch = 0, roll = 0, shape?: SlabShape): void {
+    const g = roughSlab(w, h, d, seed, shape);
+    this.b.push().translate(x, y, z).rotate(pitch, yaw, roll).add(g, (p, _n, out) => {
+      out.copy(c).multiplyScalar(0.8 + 0.4 * stoneMottle(p.x, p.y, p.z, seed));
+    }).pop();
+    g.dispose();
   }
   /** Upright, base at y. */
   cyl(x: number, y: number, z: number, rTop: number, rBot: number, h: number, c: C, sides = 8, e = 0): void {
@@ -484,10 +493,21 @@ export class Barrow {
         }
         physics.addStaticCylinder(o.x, y + o.h / 2, o.z, o.r, o.h / 2, GROUP.DUNGEON);
       } else if (o.kind === 'sarcophagus') {
-        D.box(o.x, y + 0.42, o.z, 1.15, 0.84, 2.3, col(0x8c8270));
-        D.box(o.x, y + 0.94, o.z, 1.32, 0.2, 2.5, col(0x9c9280));
-        D.box(o.x, y + 1.08, o.z, 0.8, 0.12, 1.9, col(0x7a7062));
-        D.box(o.x, y + 0.5, o.z, 1.17, 0.12, 2.32, col(OCHRE, 0.9));
+        // (Gate 4, B8 item 8a: these were three boxes) a cist: four rough slabs set on edge, leaning a little each
+        // its own way, the long ones running past the ends, under a chiselled capstone; the two on the south side
+        // have had the cap levered aside, and the dark inside shows a scatter of bone
+        const sd = o.x * 3.1 + o.z * 7.7;
+        const ajar = o.z < room.z;
+        const cut = { chips: 6, edge: 0.02, lump: 0.014, facet: true, seg: 0.12 };
+        for (const s of [-1, 1]) {
+          const hs = 0.9 + 0.1 * hash(o.x, s, 3);
+          D.slab(o.x + s * 0.5, y + hs / 2 - 0.03, o.z + s * 0.04, 0.15, hs, 2.5, col(0x8c8270, 0.9 + 0.14 * hash(o.x, s, 1)), sd + s, 0, 0, s * (0.04 + 0.04 * hash(o.z, s, 2)), cut);
+          D.slab(o.x, y + 0.37, o.z + s * 1.02, 0.84, 0.8, 0.15, col(0x847a68, 0.95), sd + s * 3, 0, s * -0.05, 0, cut);
+        }
+        D.box(o.x, y + 0.5, o.z, 0.84, 0.1, 2.0, col(0x2a241e));
+        if (ajar) for (let k = 0; k < 5; k++) D.lump(o.x + (hash(k, sd, 5) - 0.5) * 0.5, y + 0.58, o.z + (hash(k, sd, 6) - 0.5) * 1.6, 0.16, 0.05, 0.05, col(BONE, 0.7 + 0.3 * hash(k, sd, 7)), k + sd);
+        const sw = ajar ? (o.x < room.x ? -1 : 1) : 0;
+        D.slab(o.x + sw * 0.36, y + 1.0 - Math.abs(sw) * 0.03, o.z + sw * 0.18, 1.25, 0.2, 2.15, col(0x9c9280, 0.92 + 0.1 * hash(sd, 3, 9)), sd + 9, sw * 0.18, 0, sw * -0.06, { ...cut, chips: 9, lump: 0.018 });
         physics.addStaticBox(o.x, y + 0.55, o.z, 0.66, 0.55, 1.25, 0, GROUP.DUNGEON);
       } else {
         // a horse laid out with its tack: bier, ribs, the long skull, a rotted saddle with gold on it

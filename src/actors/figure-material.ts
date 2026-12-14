@@ -61,6 +61,12 @@ uniform float uOpacity;
 uniform vec3 uGlow;
 // (a rider of the host: his skin, hair and eye are a spirit's colour, rgb, by a: one body's maps serve the dead and the host)
 uniform vec4 uSpirit;
+// (a balbal woken: the whole body one carved stone, rgb, by a; what grows on it, rgb, by how much of it, a; k: x how
+// much the growth keeps to what faces up, y the fire in the carved trim, z the fire in its cracks; the fire's colour)
+uniform vec4 uStone;
+uniform vec4 uGrowth;
+uniform vec4 uStoneK;
+uniform vec3 uVein;
 // the head's own space at rest (for the eye in its socket), the eye (x, y, z, radius) and its opening
 // (toward the nose, toward the temple, up, down), metres
 uniform mat4 uHeadInv;
@@ -144,7 +150,8 @@ void main() {
 
 #if FIG_KIND == WET
   {
-    // the cornea: nothing of its own but what it throws back
+    // the cornea: nothing of its own but what it throws back (stone has none)
+    if (uStone.a > 0.5) discard;
     vec3 R = reflect(-V, Ng);
     vec3 H = normalize(V + uSunDir);
     float fres = 0.03 + 0.97 * pow(1.0 - saturate(dot(Ng, V)), 5.0);
@@ -191,6 +198,47 @@ void main() {
 #endif
   vec3 N = nrmMap(Ng, vWorld, vUv, normalize(m));
 
+  // ---- a balbal woken (Gate 4, the stone warriors): the man as he was carved, coat, face and hair the one stone.
+  // The cloth's own pattern stays in it faintly, as the carver's low relief; the stone has its grain and its
+  // weather's blotches, darker in the folds the rain does not wash; lichen or moss grows on it, moss on what faces
+  // up; the Captain's trim and cracks hold a fire. All by the body's own chart, so nothing swims as he walks
+  float stone = uStone.a;
+  vec3 stoneFire = vec3(0.0);
+  if (stone > 0.5) {
+    float lm = luma(alb);
+    float sat = max(alb.r, max(alb.g, alb.b)) - min(alb.r, min(alb.g, alb.b));
+    vec4 n1 = texture2D(uNoiseTex, vUv * 3.1);
+    vec4 n2 = texture2D(uNoiseTex, vUv * 11.0 + 0.37);
+    float grain = n2.a * 0.5 + texture2D(uNoiseTex, vUv * 27.0).a * 0.5;
+    vec3 st = uStone.rgb * mix(1.0, clamp(sqrt(lm * 7.0), 0.62, 1.35), 0.45);
+    st *= (0.8 + 0.4 * n1.r) * (0.9 + 0.2 * n2.g) * (0.86 + 0.28 * grain);
+    // (the rain washes what faces up pale and leaves the undersides and the folds dark)
+    st *= mix(0.8, 1.0, ao) * mix(0.82, 1.1, smoothstep(-0.5, 0.8, Ng.y));
+    // (lichen in crusts a hand across, ragged at the rim; moss in pads on what faces up)
+    float up = mix(1.0, smoothstep(-0.1, 0.7, Ng.y), uStoneK.x);
+    vec4 n3 = texture2D(uNoiseTex, vUv * 23.0 + 0.71);
+    // (it gathers where the weather keeps damp, n1.r, and leaves the rest bare)
+    float field = n2.g * 0.45 + n3.r * 0.35 + n1.g * 0.2 + 0.12 * (grain - 0.5) + (n1.r - 0.5) * 0.45;
+    float grow = smoothstep(0.71 - uGrowth.a * 0.6, 0.77 - uGrowth.a * 0.6, field) * up;
+    st = mix(st, uGrowth.rgb * (0.7 + 0.6 * n3.g) * mix(0.6, 1.0, ao), grow * (0.55 + 0.3 * n1.g));
+    // (the Captain: the carved trim, which was a bright thread, and a few deep cracks through him, glow)
+    float crack = 1.0 - smoothstep(0.0, 0.016, abs(n1.r - 0.52));
+    crack *= smoothstep(0.55, 0.75, n2.g) * smoothstep(0.3, 0.6, n1.g);
+    float trimF = 0.0;
+#if FIG_KIND == CLOTH
+    // (the gold thread only, not a red sash or a face)
+    trimF = smoothstep(0.12, 0.3, sat) * smoothstep(0.2, 0.4, lm);
+#endif
+    stoneFire = uVein * (trimF * uStoneK.y + crack * uStoneK.z) * (0.85 + 0.15 * sin(uTime * 2.3 + n1.r * 9.0));
+    st = mix(st, st * 0.35, crack * step(0.001, uStoneK.z));
+#if FIG_KIND == EYE
+    st = uStone.rgb * 0.2;
+#endif
+    alb = st;
+    rough = max(rough, 0.86);
+    thin = 0.0;
+  }
+
   // ---- the zone's one light (src/gfx/light.ts, docs/look/LIGHT.md), fed by the maps
   // (cards and fur shells are lit as the mass they stand for: their normals lean up and out of it)
   vec3 Np = normalize(mix(N, vec3(N.x * 0.5, abs(N.y) * 0.6 + 0.55, N.z * 0.5), isHair * 0.8));
@@ -226,6 +274,11 @@ void main() {
   s.wrap = 0.2;
   s.sheen = 0.1;
 #endif
+  if (stone > 0.5) {
+    s.wrap = 0.1;
+    s.sheen = 0.0;
+    s.rough = rough;
+  }
   vec3 col = lightSurface(s, vWorld);
   float key = lightKey(s);
   float ndl = dot(Np, uSunDir);
@@ -233,7 +286,7 @@ void main() {
 
   // ---- what is a person's own, after the light
 #if FIG_KIND == SKIN
-  {
+  if (stone < 0.5) {
     // what a face's own shape shades is shade: a face reads by its values, the lit planes against the orbit, the
     // nose's underside and the folds. Only a little of the light lost there comes back, as the blood's red (face
     // round 3: half of it came back, and every hollow of a face was an orange glow, not a shade)
@@ -279,7 +332,7 @@ void main() {
     vec3 T = figStrand(Ng, vWorld, vUv);
     float th = dot(T, H);
     // (a band of light across the strands, in the hair's own colour and a little of the sun's: dark hair has it too)
-    col += (min(alb, vec3(0.12)) * 1.5 + vec3(0.002)) * uSunColor * (pow(sqrt(max(1.0 - th * th, 0.0)), 48.0) * 1.6 * smoothstep(0.0, 0.3, key));
+    col += (min(alb, vec3(0.12)) * 1.5 + vec3(0.002)) * uSunColor * (pow(sqrt(max(1.0 - th * th, 0.0)), 48.0) * 1.6 * smoothstep(0.0, 0.3, key)) * (1.0 - stone);
   }
 #endif
 #if FIG_KIND == EYE
@@ -293,6 +346,7 @@ void main() {
 #if FIG_KIND == EYE
   col += uGlow;
 #endif
+  col += stoneFire;
   col = mix(col, uTint.rgb, uTint.w);
   gl_FragColor = vec4(applyHaze(col, vWorld), alpha);
 }`;
@@ -312,6 +366,10 @@ export function figureMaterial(kind: FigureKind, maps: FigureMaps | null, hole =
       uOpacity: { value: 1 },
       uGlow: { value: new THREE.Color(0, 0, 0) },
       uSpirit: { value: new THREE.Vector4(1, 1, 1, 0) },
+      uStone: { value: new THREE.Vector4(1, 1, 1, 0) },
+      uGrowth: { value: new THREE.Vector4(1, 1, 1, 0) },
+      uStoneK: { value: new THREE.Vector4(0, 0, 0, 0) },
+      uVein: { value: new THREE.Color(0, 0, 0) },
       uHeadInv: { value: new THREE.Matrix4() },
       uEye: { value: new THREE.Vector4(0.032, 1.695, 0.0665, 0.0127) },
       uEyeOpen: { value: new THREE.Vector4(0.0176, 0.014, 0.0056, 0.0054) },

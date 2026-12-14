@@ -61,6 +61,18 @@ export interface FigureIn {
 }
 
 /** A face's few expressions: at rest, glad, hard, troubled. */
+/** A body carved in stone (Figure.stone): its stone, what grows on it (how much, and how far it keeps to what
+ * faces up, 0..1), and the fire in its carved trim and its cracks (by strength, and its colour). */
+export interface Stone {
+  stone: number;
+  growth?: number;
+  cover?: number;
+  up?: number;
+  trim?: number;
+  cracks?: number;
+  fire?: number;
+}
+
 export type Mood = 'calm' | 'warm' | 'stern' | 'worry';
 /** a mood as the face's bones take it: the brows (lift m, inner ends' turn rad), the mouth's corners (up m, out m), the lower lids */
 const MOODS: Record<Mood, [number, number, number, number, number]> = {
@@ -273,6 +285,19 @@ export class Figure extends SkinBody {
   spirit(hex: number): void {
     const c = _col.set(hex);
     for (const m of this.materials) if (m.uniforms.uSpirit) (m.uniforms.uSpirit.value as THREE.Vector4).set(c.r, c.g, c.b, 0.85);
+  }
+
+  /** A balbal woken: the body one carved stone (figure-material.ts uStone), and what grows on it and burns in it. */
+  stone(o: Stone): void {
+    for (const m of this.materials) {
+      if (!m.uniforms.uStone) continue;
+      _col.set(o.stone);
+      (m.uniforms.uStone.value as THREE.Vector4).set(_col.r, _col.g, _col.b, 1);
+      _col.set(o.growth ?? o.stone);
+      (m.uniforms.uGrowth.value as THREE.Vector4).set(_col.r, _col.g, _col.b, o.cover ?? 0);
+      (m.uniforms.uStoneK.value as THREE.Vector4).set(o.up ?? 0, o.trim ?? 0, o.cracks ?? 0, 0);
+      (m.uniforms.uVein.value as THREE.Color).set(o.fire ?? 0);
+    }
   }
 
   /** He was moved as one piece (a turntable, a cut): no stride is owed for it. */
@@ -612,12 +637,13 @@ export async function warm(root: THREE.Object3D, engine: Engine): Promise<void> 
   await engine.renderer.compileAsync(root, engine.camera, engine.scene).catch(() => undefined);
 }
 
-export async function dress(human: Human, name: string, engine: Engine | null, parent: THREE.Object3D, o: { seed?: number; look?: string; glow?: number; spirit?: number; alive?: () => boolean } = {}): Promise<Figure | null> {
+export async function dress(human: Human, name: string, engine: Engine | null, parent: THREE.Object3D, o: { seed?: number; look?: string; glow?: number; spirit?: number; stone?: Stone; alive?: () => boolean } = {}): Promise<Figure | null> {
   try {
     const body = await loadFigure(name, engine, undefined, o.seed ?? 0);
     if (o.look) await body.wear(o.look).catch(() => false);
     if (o.glow !== undefined) body.glow(o.glow);
     if (o.spirit !== undefined) body.spirit(o.spirit);
+    if (o.stone) body.stone(o.stone);
     if (engine) await warm(body.root, engine);
     if (o.alive && !o.alive()) {
       body.dispose();

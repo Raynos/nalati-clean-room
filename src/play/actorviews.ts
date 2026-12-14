@@ -13,7 +13,7 @@ import { horseRig } from '../actors/horse-body.ts';
 import { HorseHerd } from '../actors/horse-herd.ts';
 import { Human, LOOKS, type HumanGear } from '../actors/humanoid.ts';
 import type { DeadHead } from '../actors/gear.ts';
-import type { Figure } from '../actors/figure.ts';
+import type { Figure, Stone } from '../actors/figure.ts';
 import { BOAR_COATS, LEOPARD_COATS, WOLF_COATS, loadBeastFiles, makeBeast, type BeastBody, type BeastFiles } from '../actors/beast-body.ts';
 import type { PeltCoat } from '../actors/pelt-material.ts';
 import { HumanAnimator, hasClip, type Stance } from '../actors/animator.ts';
@@ -69,7 +69,7 @@ function lookFor(a: Actor): string {
  * The bodies of the people the zone fights, built in Blender by script (docs/look/people/README.md): the file of
  * public/bodies/ each of V1's looks wears, and the cloth of that file it wears (its own when none is named). Each
  * is V1's figure until his body is read, and then that body follows the figure joint for joint. The stone warriors
- * and the Storm Walker are not people: they stay V1's.
+ * wear a warrior's body carved in stone (STONES); the Storm Walker is not a person: he stays V1's.
  */
 /** The phone's edge for a built body, m (ActorViews.builtNear). */
 const BUILT_NEAR_PHONE = 25;
@@ -80,7 +80,21 @@ const BUILT_BODY: Record<string, [file: string, cloth?: string]> = {
   // (the host and the Guardian are the wight's body in their own cloth: one set of maps for the dead. docs/FEEL.md, the load budget)
   ghost_pale: ['wight', 'ghost_pale'], ghost_frost: ['wight', 'ghost_frost'], ghost_void: ['wight', 'ghost_void'], ghost_black: ['wight', 'ghost_black'],
   guardian_gilded: ['wight', 'guardian_gilded'], khan_gold: ['khan'],
+  // (the balbals: a helmed warrior as he was carved, in stone, STONES)
+  stone_grey: ['raider-helm'], stone_lichen: ['raider-helm'], stone_moss: ['raider-helm'], stone_ember: ['raider-helm'],
 };
+
+/** (Gate 4, item 3) the stone warriors are balbals woken, each kind its own stone: weathered granite with a little
+ * grey lichen; the spearman's crusted with the yellow lichen real balbals carry; Moss-Beard green on all that faces
+ * up; the Captain dark basalt with a fire in his carved trim and through his cracks. Their eyes burn lower than
+ * V1's (Codex B9: too bright under trees). */
+const STONES: Record<string, Stone> = {
+  stone_grey: { stone: 0x8e8b83, growth: 0xa2a48e, cover: 0.12 },
+  stone_lichen: { stone: 0x8a877c, growth: 0xa89850, cover: 0.24 },
+  stone_moss: { stone: 0x7c7d74, growth: 0x46602a, cover: 0.42, up: 0.9 },
+  stone_ember: { stone: 0x5e5854, growth: 0x3a3532, cover: 0, trim: 1.4, cracks: 1.2, fire: 0xff5a1c },
+};
+const STONE_GLOW = 0.5;
 
 /** (Gate 4, B5) the dead's kinds told apart by their outline: the barrow's common dead hooded, the gilded under a
  * horsetail, the crowned of the Forty crowned */
@@ -322,7 +336,9 @@ export class ActorViews {
   /** Fetch a fighter's built body and put it on his figure (he may be gone by the time it is read). The fire in the eyes of the dead is his look's. */
   private async dress(v: View, h: Human, file: string, cloth?: string): Promise<void> {
     const { dress } = await import('../actors/figure.ts');
-    v.figure = await dress(h, file, this.engine, this.group, { seed: v.seed, look: cloth, glow: h.look.eyes, spirit: h.look.ghost ? h.look.skin : undefined, alive: () => this.views.get(v.a.id) === v });
+    const stone = STONES[lookFor(v.a)];
+    const glow = h.look.eyes === undefined ? undefined : stone ? new THREE.Color(h.look.eyes).multiplyScalar(STONE_GLOW).getHex() : h.look.eyes;
+    v.figure = await dress(h, file, this.engine, this.group, { seed: v.seed, look: cloth, glow, spirit: h.look.ghost ? h.look.skin : undefined, stone, alive: () => this.views.get(v.a.id) === v });
   }
 
   private freeFrom(pool: { views: View[] }, v: View, coatOf: (o: View) => void): void {
