@@ -502,7 +502,9 @@ export class Engine {
     const needsDepth = !this.oldPost && (this.quality.ao > 0 || this.quality.shafts > 0);
     const depth = needsDepth ? new THREE.DepthTexture(w, h) : null;
     if (depth) {
-      depth.type = THREE.UnsignedIntType;
+      // (with the bodies' stencil, src/gfx/body-stencil.ts: 24 bits of depth as before, and 8 of stencil)
+      depth.format = THREE.DepthStencilFormat;
+      depth.type = THREE.UnsignedInt248Type;
       depth.minFilter = THREE.NearestFilter;
       depth.magFilter = THREE.NearestFilter;
     }
@@ -511,7 +513,8 @@ export class Engine {
       format: THREE.RGBAFormat,
       samples: this.quality.msaa,
       depthBuffer: true,
-      stencilBuffer: false,
+      // the bodies mark where they are seen, so a warning on the ground is not laid over them (src/gfx/body-stencil.ts)
+      stencilBuffer: true,
       ...(depth ? { depthTexture: depth } : {}),
     });
     this.post.resize(w, h);
@@ -678,7 +681,7 @@ export class Engine {
 
     r.setRenderTarget(this.sceneRT);
     r.setClearColor(0x000000, 1);
-    r.clear(true, true, false);
+    r.clear(true, true, true);
     this.culled.begin(this.camera, Engine.visible);
     r.render(this.scene, this.camera);
     this.culled.end();

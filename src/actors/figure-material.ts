@@ -16,6 +16,7 @@
 
 import * as THREE from 'three';
 import { GLSL_COMMON, GLSL_LIGHT, GLSL_SHADOW, globalUniforms } from '../gfx/globals.ts';
+import { BODY_STENCIL } from '../gfx/body-stencil.ts';
 
 export const FIGURE_KINDS = ['cloth', 'skin', 'hair', 'eye', 'wet'] as const;
 export type FigureKind = (typeof FIGURE_KINDS)[number];
@@ -354,6 +355,7 @@ void main() {
 /** A material for one kind of a mapped person's surface. Maps may come later (`maps` null under plain node). */
 export function figureMaterial(kind: FigureKind, maps: FigureMaps | null, hole = false): THREE.ShaderMaterial {
   const m = new THREE.ShaderMaterial({
+    ...BODY_STENCIL,
     name: kind,
     defines: { FIG_KIND: FIGURE_KINDS.indexOf(kind) },
     uniforms: {

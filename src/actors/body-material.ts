@@ -14,6 +14,7 @@
 
 import * as THREE from 'three';
 import { GLSL_COMMON, GLSL_LIGHT, GLSL_SHADOW, globalUniforms } from '../gfx/globals.ts';
+import { BODY_STENCIL } from '../gfx/body-stencil.ts';
 
 /** The three colours a mask is filled with: a beast's coat, points and white; a person's coat, trim and sash. */
 export interface BodyCoat {
@@ -125,6 +126,7 @@ void main() {
 /** `hole`: a beast between the lens and the rider opens up (people do not: the talk camera stands them in front). */
 export function bodyMaterial(coat: BodyCoat, hole = true): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
+    ...BODY_STENCIL,
     uniforms: {
       ...globalUniforms(),
       uCoat: { value: new THREE.Color(coat.coat) },

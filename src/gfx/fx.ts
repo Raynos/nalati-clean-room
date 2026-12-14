@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { GLSL_HEIGHT, globalUniforms } from './globals.ts';
 import { P, Particles } from './particles.ts';
 import type { WindField } from '../core/wind.ts';
+import { OFF_BODIES } from './body-stencil.ts';
 
 export type HitMaterial = 'flesh' | 'stone' | 'bone' | 'ghost' | 'armor' | 'gold';
 
@@ -427,6 +428,8 @@ export class Fx {
       let t = this.tels[i];
       if (!t) {
         const mat = new THREE.ShaderMaterial({
+          // (not over a body that stands in it: src/gfx/body-stencil.ts)
+          ...OFF_BODIES,
           uniforms: { ...globalUniforms(), uPlace: { value: new THREE.Vector4() }, uKind: { value: new THREE.Vector4() }, uFlatY: { value: -9999 } },
           vertexShader: TEL_VERT,
           fragmentShader: TEL_FRAG,

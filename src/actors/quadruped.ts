@@ -21,6 +21,7 @@ import { MeshBuilder } from '../gfx/materials.ts';
 import type { Engine } from '../core/engine.ts';
 import { clamp01, lerp, makeRng } from '../core/math.ts';
 import { POSE_SIZE, makeRig, type GaitRig } from './gait.ts';
+import { BODY_STENCIL } from '../gfx/body-stencil.ts';
 
 // ---------------------------------------------------------------- spec
 
@@ -1201,6 +1202,7 @@ export class QuadMesh {
       defines.QUAD_POSED = '';
     }
     this.material = new THREE.ShaderMaterial({
+      ...BODY_STENCIL,
       defines,
       uniforms: {
         ...globalUniforms(),

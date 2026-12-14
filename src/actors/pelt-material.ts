@@ -20,6 +20,7 @@
 import * as THREE from 'three';
 import { pickQuality } from '../core/engine.ts';
 import { GLSL_COMMON, GLSL_LIGHT, GLSL_SHADOW, globalUniforms } from '../gfx/globals.ts';
+import { BODY_STENCIL } from '../gfx/body-stencil.ts';
 import type { BodyCoat } from './body-material.ts';
 
 /** The colours a furred beast wears: its coat, the dark of its saddle and points, the pale of its under side, the warm of its legs and ears. */
@@ -235,6 +236,7 @@ export function loadPeltMaps(base: string, dir: string, fur?: string): Promise<P
 export function peltMaterial(coat: PeltCoat, maps: PeltMaps | null, hole = true, short = 0): THREE.ShaderMaterial {
   const m = maps ?? flatMaps();
   const mat = new THREE.ShaderMaterial({
+    ...BODY_STENCIL,
     uniforms: {
       ...globalUniforms(),
       uPeltN: { value: m.n },

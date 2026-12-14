@@ -49,6 +49,7 @@ import type { Human, HumanLook } from './humanoid.ts';
 import { unpacked } from '../core/packed.ts';
 import { windSpeedAt } from '../core/wind.ts';
 import { fetchMap, letGoOnceUploaded } from '../gfx/held-maps.ts';
+import { BODY_STENCIL } from '../gfx/body-stencil.ts';
 import type { TackLook } from './tack-looks.ts';
 
 export interface HorseCoat {
@@ -1616,6 +1617,7 @@ export const HORSE_WHITE = new THREE.Color(0.9, 0.88, 0.84);
 /** `like`: a material whose coat, hair and light this one shares (another level of the same horse). */
 function horseMaterial(coat: HorseCoat, like?: THREE.ShaderMaterial): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
+    ...BODY_STENCIL,
     uniforms: like
       ? { ...like.uniforms, uFade: { value: new THREE.Vector2(1, 0) } }
       : {
