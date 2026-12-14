@@ -70,6 +70,8 @@ export const G = {
   uFires: { value: [new THREE.Vector4(), new THREE.Vector4(), new THREE.Vector4(), new THREE.Vector4()] },
   /** Local storm cell: xz centre, z radius, w intensity. Darkens what it covers. */
   uStorm: { value: new THREE.Vector4(0, 0, 150, 0) },
+  /** A storm standing off (src/core/storm-front.ts): xz its middle, z the reach of its shade (m), w how far built. */
+  uFrontShade: { value: new THREE.Vector4(0, 0, 200, 0) },
 };
 
 export type GlobalUniforms = typeof G;
@@ -101,6 +103,7 @@ uniform vec4 uCloud;
 uniform vec4 uWeather;
 uniform vec4 uWorld;
 uniform vec4 uStorm;
+uniform vec4 uFrontShade;
 uniform vec4 uFires[4];
 
 #define saturate(x) clamp(x, 0.0, 1.0)
@@ -130,7 +133,10 @@ float cloudShadow(vec3 wp) {
   // the storm cell throws a hard, heavy shadow
   float sd = length(wp.xz - uStorm.xy) / uStorm.z;
   float storm = uStorm.w * (1.0 - smoothstep(0.75, 1.15, sd));
-  return (1.0 - c * uCloud.w) * (1.0 - storm * 0.78);
+  // a storm standing off shades the land its shelf covers: deep under it, thinning out to the edge of its reach
+  // (Gate 4, B10: the sky went slate and the ground under it stayed in full sun)
+  float front = uFrontShade.w * (1.0 - smoothstep(0.45, 1.1, length(wp.xz - uFrontShade.xy) / uFrontShade.z));
+  return (1.0 - c * uCloud.w) * (1.0 - storm * 0.78) * (1.0 - front * 0.8);
 }
 
 // The one wind: gust fronts rolling downwind across the valley, the same

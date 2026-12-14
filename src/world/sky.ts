@@ -384,6 +384,13 @@ export class Sky {
       const top = fk > 0.005 ? Math.sin(Math.atan(260 / Math.max(d - 60, 30)) * (0.25 + 0.75 * fk)) * Math.min(1, fk * 3) : 0;
       const half = Math.min(2.7, Math.atan(190 / Math.max(d, 40)) + 0.25 + 0.45 * fk);
       (this.uniforms.uFront.value as THREE.Vector4).set(dx / d, dz / d, top, half);
+      // its shade on the land: all it covers, out to 180 m from its middle at first and 480 m when it is a wall;
+      // and the whole valley's key drops by up to two fifths under the high cloud that runs ahead of it, with the
+      // sky's own light a little down and colder
+      G.uFrontShade.value.set(stormFront.x, stormFront.z, 180 + 300 * fk, Math.min(1, fk * 1.4));
+      G.uSunColor.value.multiplyScalar(1 - 0.4 * fk ** 1.5);
+      G.uAmbSky.value.multiplyScalar(1 - 0.12 * fk);
+      G.uAmbGround.value.multiplyScalar(1 - 0.15 * fk);
       // the sun behind it is hidden: its disc and its shafts go, and the land's key drops to a third
       if (top > 0) {
         const s = this.sunPos, sl = Math.hypot(s.x, s.z) || 1;
