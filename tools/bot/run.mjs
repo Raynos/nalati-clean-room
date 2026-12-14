@@ -37,6 +37,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { MEM, MEM_EVERY } from './mem.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 /** the stretch watch (QA A1, tools/gate/stretch/watch.js), put into the page beside the bot */
@@ -165,8 +166,18 @@ async function main() {
   const t0 = Date.now();
   let last = null;
   let reloads = 0;
+  let memAt = 0;
   for (;;) {
     await sleep(2500);
+    // the page's memory once a minute (mem.mjs), so a browser that dies can be read for growth
+    if (Date.now() - memAt >= MEM_EVERY) {
+      memAt = Date.now();
+      try {
+        say('mem: ' + evalJs(MEM));
+      } catch (e) {
+        say('mem failed: ' + e.message);
+      }
+    }
     let poll;
     try {
       poll = evalJs('window.__bot ? window.__bot.poll() : "NOBOT"');

@@ -56,6 +56,7 @@ import { createReadStream, existsSync, mkdirSync, readFileSync, statSync, writeF
 import { dirname, extname, join, normalize, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ab, browserUrlAsync, closeSession, connect } from '../media/cdp.mjs';
+import { MEM, MEM_EVERY } from '../bot/mem.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const repo = resolve(here, '../..');
@@ -410,9 +411,15 @@ async function runOne(o) {
     if (String(r).startsWith('ERR')) throw new Error('bot did not start: ' + r);
     await P.eval('window.__media.thaw()');
     const tStart = Date.now();
+    let memAt = 0;
     for (;;) {
       await sleep(2500);
       if (closing) throw new Error('swarm closing');
+      // the page's memory once a minute (tools/bot/mem.mjs), so a browser that dies can be read for growth
+      if (Date.now() - memAt >= MEM_EVERY) {
+        memAt = Date.now();
+        L(`mem: ${await P.eval(MEM)}`);
+      }
       const p = JSON.parse(await P.eval('window.__bot ? window.__bot.poll() : "{}"', 60000) || '{}');
       if (!p.status) throw new Error('the page lost the bot (reloaded?)');
       for (const l of p.lines) L(l);
