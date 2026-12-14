@@ -5352,3 +5352,53 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
   - tests/gait-clock.test.ts fails on HEAD: it does not list
     src/play/forty-view.ts (c22323f) among the files that draw
     horses. That is the graphics lane's to fix.
+- 2026-12-13 · graphics lane (Opus) · The Forty's pale horse in the
+  gait test (0e557cb). It was already stepped by the gait model;
+  the hand-off now reads as the test looks for it, and the lead's
+  line names forty-view.ts among the files that draw horses.
+- 2026-12-13 · graphics lane (Opus) · Cliffs, pass 6: the near faces
+  and the fallen blocks (a50e2d4).
+  - Near a wall the face read as dirt. Its relief, lichen and
+    stains came from the ground's soil tile: its pebbles showed as
+    dents, and its stones' crowns as ochre blots a hand wide, all
+    on one plain plane.
+  - Now the stone has joints at a second scale
+    (src/world/rocks.ts, `joints`). Each bed splits into blocks of
+    0.4 to 1.1 m, each a plane leaning its own way.
+  - Half the joints are shut. The rest are hairlines or open 1 to
+    2.5 cm, with their arrises worn round. One block in four has
+    lost a corner. A bed's cross joints slant together.
+  - The joints are read on the plane the face faces, and fade out
+    from 12 to 28 m.
+  - The soil's height is no longer the bedded stone's relief.
+    Lichen rosettes read the tile at 0.9 m, a few cm across.
+  - The Snow Crag's granite is unchanged. The scree has no second
+    joints (`rockMaterial(0, 0)`).
+  - Two tries were thrown out as brick walls: one in even courses
+    with every joint open, and one where the pattern still showed
+    at 30 to 50 m.
+  - Fallen blocks (src/world/cliffs.ts, `talusPlaces`): two to
+    five from every wall over 4 m, 0.85 to 2.1 m across, sunk a
+    quarter.
+  - Each rests on the first ground under 35 degrees within 9 m of
+    its wall's foot, rolled on a little and to one side. None lies
+    on a way, in water or inside a wall.
+  - 663 blocks, in the 'block' rock's middle build. The nearest
+    within 55 m are drawn: one draw, and none where no wall is
+    near. They cast shadows on the desktop only.
+  - Phone, the gate's phone-draws check against HEAD alone on the
+    same machine: mound 189/194 against 189/193, crossing 169/177
+    against 167/175, ledge 125/127 against 125/126. Green; at most
+    2 draws and 0.02 M triangles where walls are near.
+  - Checks: tests/cliffs.test.ts, 8 pass. A new test: every block
+    is sunk on every side, on ground it can rest on, off the ways
+    and the water, and by a wall. tsc is clean on src. Gate owed.
+  - Board: docs/look/zone/cliffs-pass6/board.jpg.
+  - Still wrong: thin contour-line stars on near faces. They were
+    there before. They come from none of the mottle, the sun
+    shadow, the partings or the bed bands: the source is not
+    found.
+  - Still wrong: at 5 m one wall (N1) still leans toward coursed
+    masonry. The joints do not break a wall's outline, which is
+    still ruled. Blocks below walls high on a face lie out on the
+    floor, up to 10 m from the wall they came off.
