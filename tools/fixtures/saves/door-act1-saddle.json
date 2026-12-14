@@ -1,0 +1,44 @@
+{
+ "id": "door-act1-saddle",
+ "kind": "save",
+ "why": "gate 4's save at the door: Act 1 in the saddle: three wolves with the bow from the saddle (chapter 4)",
+ "door": "act1-saddle",
+ "what": "fight",
+ "act": 1,
+ "mode": "saddle",
+ "title": "Act 1 in the saddle: three wolves with the bow from the saddle (chapter 4)",
+ "chapter": "mq_bow",
+ "step": 4,
+ "stepText": "Bring down three wolves with the bow, from the saddle",
+ "stepKind": "kill",
+ "level": 4,
+ "botSecs": 484.2,
+ "at": {
+  "x": -56,
+  "z": 82,
+  "room": ""
+ },
+ "hour": 10.01,
+ "spot": {
+  "x": -56,
+  "z": 82,
+  "r": 10
+ },
+ "rev": "9381461",
+ "made": "2026-12-14T00:56:15.331Z",
+ "from": {
+  "key": "mq_bow:4",
+  "when": "settled",
+  "at": {
+   "x": -61.02,
+   "z": 50.2,
+   "room": ""
+  },
+  "hour": 17.43,
+  "mounted": true
+ },
+ "keys": {
+  "nalati.save.v2": "{\"v\":2,\"world\":\"4805e29523def949\",\"core\":\"1ad132c7179fa92c\",\"savedAt\":1797209772974,\"state\":{\"level\":4,\"xp\":548,\"tenge\":156,\"bag\":{\"kumis\":7,\"baursak\":2,\"wolf_fang\":5,\"wolf_pelt\":3,\"herb_thyme\":1,\"berry_currant\":1},\"gear\":{\"melee\":\"sabre_iron\",\"ranged\":\"bow_recurve\",\"coat\":\"coat_felt\",\"boots\":\"boots_felt\",\"saddle\":\"saddle_plain\"},\"buffs\":[],\"quests\":{\"mq_arrival\":{\"id\":\"mq_arrival\",\"step\":1,\"done\":true,\"counts\":[1]},\"mq_wolves\":{\"id\":\"mq_wolves\",\"step\":1,\"done\":true,\"counts\":[1]},\"mq_horse\":{\"id\":\"mq_horse\",\"step\":4,\"done\":true,\"counts\":[1]},\"mq_bow\":{\"id\":\"mq_bow\",\"step\":4,\"done\":false,\"counts\":[1]}},\"completions\":{\"mq_arrival\":1,\"mq_wolves\":1,\"mq_horse\":1},\"tracked\":\"mq_bow\",\"flags\":[\"levels:20\",\"verb:burst\",\"verb:use\",\"verb:strike\",\"seen:sky_rim\",\"verb:guard\",\"horse:coat:sary\",\"unlock:horse\",\"verb:ease\",\"verb:whistle\",\"first:whistle\",\"name:1\",\"steps:mq_bow:4.5\",\"verb:drink\",\"unlock:bow\",\"verb:wheel\",\"lesson:reins\",\"first:reins\"],\"discovered\":[\"gate_south\",\"gate_north\",\"gate_east\",\"gate_west\",\"start\",\"bridge\",\"camp\",\"crossroads\",\"healer_yurt\",\"smith\",\"ribbon_pole\",\"elder_yurt\",\"kokpar_field\",\"wolf_meadows\",\"sky_rim\",\"sky_grasslands\",\"herd_range\",\"herd_yurt\",\"storm_ground\",\"kurgan_field\",\"campfire\",\"bounty_board\"],\"pickups\":[\"thyme_6\",\"currant_5\"],\"pickupKinds\":{\"thyme\":1,\"currant\":1},\"medals\":{},\"best\":{},\"board\":[],\"stock\":{},\"happenings\":{},\"kills\":{\"wolf_yearling\":7,\"raider_rider\":1},\"blobs\":{\"where\":{\"x\":-56,\"z\":82,\"yaw\":-2.0899424410414196,\"hour\":10.012121212121201,\"hp\":170,\"land\":\"04628397\"},\"eagle\":{\"marks\":[]},\"director\":{\"v\":1,\"viewed\":[]},\"horse.name\":\"Tulpar\",\"song\":{\"lines\":[{\"ch\":3,\"key\":\"first:whistle\",\"text\":\"He comes to the whistle now.\"},{\"ch\":4,\"key\":\"first:reins\",\"text\":\"He holds his line with the reins dropped.\"}]}},\"playTime\":480.9333333332281,\"day\":1,\"boardDay\":-1,\"boardDone\":[],\"kept\":{\"call:hap_wolf_raid\":\"short:1\"},\"keptUntil\":{\"call:hap_wolf_raid\":38.51046060605556}}}",
+  "nalati.save.v2.b": "{\"v\":2,\"world\":\"4805e29523def949\",\"core\":\"1ad132c7179fa92c\",\"savedAt\":1797207757606,\"state\":{\"level\":4,\"xp\":548,\"tenge\":156,\"bag\":{\"kumis\":7,\"baursak\":2,\"wolf_fang\":5,\"wolf_pelt\":3,\"herb_thyme\":1,\"berry_currant\":1},\"gear\":{\"coat\":\"coat_felt\",\"boots\":\"boots_felt\",\"melee\":\"sabre_iron\",\"saddle\":\"saddle_plain\",\"ranged\":\"bow_recurve\"},\"buffs\":[],\"quests\":{\"mq_arrival\":{\"id\":\"mq_arrival\",\"step\":1,\"counts\":[1],\"done\":true},\"mq_wolves\":{\"id\":\"mq_wolves\",\"step\":1,\"counts\":[1],\"done\":true},\"mq_horse\":{\"id\":\"mq_horse\",\"step\":4,\"counts\":[1],\"done\":true},\"mq_bow\":{\"id\":\"mq_bow\",\"step\":4,\"counts\":[1],\"done\":false}},\"completions\":{\"mq_arrival\":1,\"mq_wolves\":1,\"mq_horse\":1},\"tracked\":\"mq_bow\",\"flags\":[\"levels:20\",\"verb:burst\",\"verb:use\",\"verb:strike\",\"seen:sky_rim\",\"verb:guard\",\"horse:coat:sary\",\"unlock:horse\",\"verb:ease\",\"verb:whistle\",\"first:whistle\",\"name:1\",\"steps:mq_bow:4.5\",\"verb:drink\",\"unlock:bow\",\"verb:wheel\",\"lesson:reins\",\"first:reins\"],\"discovered\":[\"gate_south\",\"gate_north\",\"gate_east\",\"gate_west\",\"start\",\"bridge\",\"camp\",\"crossroads\",\"healer_yurt\",\"smith\",\"ribbon_pole\",\"elder_yurt\",\"kokpar_field\",\"wolf_meadows\",\"sky_rim\",\"sky_grasslands\",\"herd_range\",\"herd_yurt\",\"storm_ground\",\"kurgan_field\",\"campfire\",\"bounty_board\"],\"pickups\":[\"thyme_6\",\"currant_5\"],\"pickupKinds\":{\"thyme\":1,\"currant\":1},\"medals\":{},\"best\":{},\"board\":[],\"stock\":{},\"happenings\":{},\"kills\":{\"wolf_yearling\":7,\"raider_rider\":1},\"blobs\":{\"where\":{\"x\":-61.01894567175533,\"z\":50.203553284606855,\"yaw\":-0.957202445671796,\"hour\":17.42545454544708,\"hp\":170,\"land\":\"61cfc8c4\"},\"eagle\":{\"marks\":[]},\"director\":{\"v\":1,\"viewed\":[]},\"horse.name\":\"Tulpar\",\"song\":{\"lines\":[{\"ch\":3,\"key\":\"first:whistle\",\"text\":\"He comes to the whistle now.\"},{\"ch\":4,\"key\":\"first:reins\",\"text\":\"He holds his line with the reins dropped.\"}]}},\"playTime\":479.8999999998957,\"day\":0,\"boardDay\":-1,\"boardDone\":[],\"kept\":{\"call:hap_wolf_raid\":\"short:1\"},\"keptUntil\":{\"call:hap_wolf_raid\":38.51046060605556}}}"
+ }
+}
