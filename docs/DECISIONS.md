@@ -5744,3 +5744,20 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
   so a refusal is not taken for a browser that never locks); a
   browser driven over the protocol cannot grant it, so that part
   is unseen. Game a0c8e40.
+- 2026-12-13 · the red camp's tents (Gate 4, B8) · The "card
+  wedges" are `tent` in `redCamp` (src/world/props.ts): four
+  flat quads a tent. Each slope is now a grid (17 by 9) that
+  hangs in from the ridge by 0.08 of the half width and up to
+  0.085 more half way between two of its five pegs, with the
+  foot drawn in between the pegs; the ridge dips 5% at its
+  middle. Colour by vertex: three sewn widths (a dark seam at
+  each third), bleached at the ridge, darker to the foot, the
+  dark band kept along the hem. The door's flaps are 6 by 6
+  with two folds; the back wall hangs in 0.12 with a seam down
+  it; a guy rope and peg behind. The ridge stands at the height
+  of the ground under the tent's middle and only the hem follows
+  the ground. Same solid mesh, no draw more, about 6,600
+  triangles for the four. tsc clean; phone-draws not rerun.
+  Still wrong: the stones on the skirts and the picket's rocks
+  are faceted blobs; the lesser mound is not dug open. Game
+  930c97c. Board: docs/look/zone/red-tents1.
