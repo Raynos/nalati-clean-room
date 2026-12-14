@@ -6352,3 +6352,13 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
   hands over with no step. Seen on gfx/cams-storm.json (F, N, E, M).
   Board docs/look/zone/storm-roll1/board.jpg. Still wrong: the shelf's
   own underside is the old quilt of arcs; the roll does not move.
+- 2026-12-14 · First load's memory, cut 2 (memory lane, cb76d7d) ·
+  The horse's skin maps and the trees' four colour maps let their
+  decoded pictures go once uploaded (src/gfx/held-maps.ts, as
+  skin-body.ts does for the bodies), keeping the files' bytes to
+  decode again on webglcontextlost. The horse's maps were images
+  Blink kept decoded; as ImageBitmaps (no premultiply, no colour
+  conversion) they read back the same bytes. Family medians of 3 on
+  one HEAD: 1172 and 1136 MB before, 1120 and 1080 MB after; the lost
+  context is rebuilt. Single loads still range 1055-1338 MB: when V8
+  last collected is most of the spread.
