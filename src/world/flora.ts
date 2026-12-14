@@ -687,6 +687,7 @@ class Scatter {
       im.matrixAutoUpdate = false;
       this.group.add(im);
       if (p.shadow !== null) engine?.castShadow(im, p.shadow);
+      engine?.culled?.add(im);
       return im;
     });
     const reach = dist * (engine?.quality.lod ?? 1);
@@ -738,6 +739,7 @@ class Scatter {
           im.matrixAutoUpdate = false;
           this.group.add(im);
           if (cast && part.shadow !== null) engine?.castShadow(im, part.shadow);
+          engine?.culled?.add(im);
           return im;
         });
       };
@@ -770,6 +772,7 @@ class Scatter {
         im.visible = false;
         this.group.add(im);
         if (part.shadow !== null) this.engine?.castShadow(im, part.shadow);
+        this.engine?.culled?.add(im);
         return im;
       });
     }
@@ -1100,8 +1103,13 @@ export class Flora {
     stand(kit.trees.elm, broad, [elmAt], 150, 80, 1, 1);
     const farSpruce = kit.trees.spruce.levels[2].leaf;
     const farPoplar = kit.trees.poplar.levels[2].leaf;
-    if (farSpruce) for (const list of far) if (list.length) this.group.add(instanced(list, farSpruce, conifer.far));
-    if (farPoplar) for (const list of groves) if (list.length) this.group.add(instanced(list, farPoplar, broad.far));
+    // (each wood drawn for its trees in the lens only: src/core/instance-cull.ts)
+    const wood = (im: THREE.InstancedMesh): void => {
+      this.group.add(im);
+      engine.culled?.add(im);
+    };
+    if (farSpruce) for (const list of far) if (list.length) wood(instanced(list, farSpruce, conifer.far));
+    if (farPoplar) for (const list of groves) if (list.length) wood(instanced(list, farPoplar, broad.far));
     // the bark's program and the leaves' shadow program are made with the world's, not on the frame the middle and
     // near builds land (a frame held a quarter of a second while playing is the load budget's to refuse): until
     // then one instance of a triangle of no size wears each

@@ -15,6 +15,7 @@ import { HAND, makeDabTexture } from '../gfx/hand.ts';
 import { PostStack } from '../gfx/post.ts';
 import { makeStoneTexture } from '../world/ground-paint.ts';
 import { clamp, damp } from './math.ts';
+import { InstanceCull } from './instance-cull.ts';
 
 export interface Quality {
   name: 'phone' | 'low' | 'medium' | 'high' | 'ultra';
@@ -144,6 +145,8 @@ export class Engine {
   readonly shadowCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 1, 400);
   private shadowRT!: THREE.WebGLRenderTarget;
   private proxies: ShadowProxy[] = [];
+  /** instanced meshes drawn for their instances in view only, in the scene and in the shadow map (instance-cull.ts) */
+  readonly culled = new InstanceCull();
   readonly depthMaterial = makeDepthMaterial();
   /** Point the shadow box is centred on (set by the game each frame). */
   readonly shadowFocus = new THREE.Vector3();
@@ -603,9 +606,11 @@ export class Engine {
       if ((p.src as THREE.InstancedMesh).isInstancedMesh) (p.proxy as THREE.InstancedMesh).count = (p.src as THREE.InstancedMesh).count;
       p.sync?.(p.proxy);
     }
+    this.culled.beginShadow(this.proxies, cam.matrixWorldInverse, r);
     this.renderer.setRenderTarget(this.shadowRT);
     this.renderer.clear(true, true, false);
     this.renderer.render(this.shadowScene, cam);
+    this.culled.end();
   }
 
   private blit(mat: THREE.ShaderMaterial, target: THREE.WebGLRenderTarget | null): void {
@@ -624,7 +629,9 @@ export class Engine {
     r.setRenderTarget(this.sceneRT);
     r.setClearColor(0x000000, 1);
     r.clear(true, true, false);
+    this.culled.begin(this.camera, Engine.visible);
     r.render(this.scene, this.camera);
+    this.culled.end();
     this.drawCalls = r.info.render.calls;
     this.triangles = r.info.render.triangles;
 

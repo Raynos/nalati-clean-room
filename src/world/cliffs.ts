@@ -503,6 +503,9 @@ export class Cliffs {
     far.matrixAutoUpdate = false;
     far.visible = farOn;
     this.group.add(far);
+    // (each wall drawn only when it is in the lens or, for its shadow, in the shadow map's box:
+    // src/core/instance-cull.ts)
+    engine.culled?.add(far);
     const mk = (g: THREE.BufferGeometry, n: number): THREE.InstancedMesh => {
       const im = new THREE.InstancedMesh(g, mat, n);
       im.count = 0;
@@ -510,6 +513,7 @@ export class Cliffs {
       im.matrixAutoUpdate = false;
       this.group.add(im);
       engine.castShadow(im);
+      engine.culled?.add(im);
       return im;
     };
     const n = Math.min(places.length, cap);
