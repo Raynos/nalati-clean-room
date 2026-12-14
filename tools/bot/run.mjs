@@ -232,7 +232,7 @@ async function main() {
     const b = typeof bt === 'string' ? JSON.parse(bt) : bt;
     if (b) {
       writeFileSync(join(OUT, `bodies-${stamp}.json`), JSON.stringify(b, null, 2));
-      say(`${b.bad || b.error ? 'BODIES FAIL' : 'bodies ok'}: ${b.bad}/${b.frames} frames with a body through another (horses ${b.limit.horse} m, a man on foot ${b.limit.foot} m), worst ${b.worst} m${b.first.length ? '; first ' + JSON.stringify(b.first[0]) : ''}${b.error ? '; the watch threw: ' + b.error.split('\n')[0] : ''}`);
+      say(`${b.bad || b.error ? 'BODIES FAIL' : 'bodies ok'}: ${b.bad}/${b.frames} frames with a body through another (horses ${b.limit.horse} m, a man on foot ${b.limit.foot} m), worst ${b.worst} m${b.warn ? `; warned ${b.warn} frames of the herd jostling (to ${b.warnWorst} m, under ${b.limit.herdDeep} m and ${b.limit.herdHeld} s)` : ''}${b.first.length ? '; first ' + JSON.stringify(b.first[0]) : ''}${b.error ? '; the watch threw: ' + b.error.split('\n')[0] : ''}`);
       if (b.bad || b.error) process.exitCode = 1;
     }
   } catch (e) {

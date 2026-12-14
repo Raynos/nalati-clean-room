@@ -14,7 +14,10 @@
 // round.
 //   - two horses: the player's (under him, or standing where he left it), the
 //     fight's riders' (encounters, mounted), the wild herd's near the player:
-//     overlapping deeper than HORSE_LIMIT m is a fault;
+//     overlapping deeper than HORSE_LIMIT m is a fault; but two of the wild
+//     herd only deeper than HERD_DEEP m, or the same two over HORSE_LIMIT for
+//     longer than HERD_HELD s (a press jostles), and less is counted as a
+//     warning (report().warn, frames) and does not fail the run;
 //   - a horse and a man on foot (the player, the fight's men on foot)
 //     overlapping deeper than FOOT_LIMIT m is a fault, except the player and his
 //     own horse (he mounts it, stands at its side).
@@ -27,11 +30,18 @@
   const FOOT = 0.3;
   const HORSE_LIMIT = 0.3;
   const FOOT_LIMIT = 0.15;
+  /**
+   * two of the wild herd: a fault only this deep, m, or over HORSE_LIMIT for longer than HERD_HELD s. Two grown
+   * horses are at most 1.0 m into each other by this measure (R + R less the gap between their spines): 1.0 is
+   * their spines crossing, one horse standing in the other
+   */
+  const HERD_DEEP = 1.0;
+  const HERD_HELD = 2;
   /** the herd's horses looked at: those within this of the player */
   const NEAR = 40;
   const FIRST = 30;
 
-  const S = { on: false, installed: false, frames: 0, bad: 0, worst: 0, worstAt: null, things: {}, deep: {}, first: [], error: '', horses: 0, men: 0 };
+  const S = { on: false, installed: false, frames: 0, bad: 0, worst: 0, worstAt: null, things: {}, deep: {}, first: [], error: '', horses: 0, men: 0, warn: 0, warnWorst: 0, held: new Map() };
   window.__bodies = S;
   const r2 = (v) => Math.round(v * 100) / 100;
 
@@ -87,19 +97,21 @@
         if (!h.active[i]) continue;
         if (Math.abs(h.x[i] - P.pos.x) > NEAR || Math.abs(h.z[i] - P.pos.z) > NEAR) continue;
         const k = h.role && h.role[i] === 2 ? 0.65 : 1; // a foal
-        horses.push({ x: h.x[i], y: P.pos.y, z: h.z[i], yaw: h.yaw[i], half: HALF * k, r: R * k, who: 'herd#' + i, flat: true });
+        horses.push({ x: h.x[i], y: P.pos.y, z: h.z[i], yaw: h.yaw[i], half: HALF * k, r: R * k, who: 'herd#' + i, flat: true, herd: i });
       }
     }
     return { horses, men };
   }
 
-  function check() {
+  function check(dt) {
     const G = window.__game;
     if (!G) return;
     const { horses, men } = gather(G);
     S.horses = Math.max(S.horses, horses.length);
     S.men = Math.max(S.men, men.length);
     const bad = [];
+    const over = new Map();
+    let warned = false;
     const look = (a, b, limit) => {
       // (the herd has no heights of its own: theirs is taken as level with whatever it meets)
       const by = a.flat ? b.y : a.y, cy = b.flat ? by : b.y;
@@ -108,12 +120,28 @@
         S.worst = r2(d);
         S.worstAt = { frame: S.frames, a: a.who, b: b.who, depth: r2(d) };
       }
-      if (d > limit) bad.push({ a: a.who, b: b.who, depth: r2(d), at: [r2(a.x), r2(a.z)] });
+      if (d <= limit) return;
+      if (a.herd !== undefined && b.herd !== undefined) {
+        // herd horse on herd horse (the lead, 2026-12-13): a press of the wild herd jostles; a fault only past
+        // HERD_DEEP, or the same two held past the limit for longer than HERD_HELD s; anything less is a warning
+        const key = a.herd < b.herd ? a.herd + '-' + b.herd : b.herd + '-' + a.herd;
+        const held = (S.held.get(key) || 0) + dt;
+        over.set(key, held);
+        if (d < HERD_DEEP && held <= HERD_HELD) {
+          warned = true;
+          S.warnWorst = Math.max(S.warnWorst, r2(d));
+          return;
+        }
+      }
+      bad.push({ a: a.who, b: b.who, depth: r2(d), at: [r2(a.x), r2(a.z)] });
     };
     for (let i = 0; i < horses.length; i++) {
       for (let j = i + 1; j < horses.length; j++) look(horses[i], horses[j], HORSE_LIMIT);
       for (const m of men) if (!(m.player && horses[i].own)) look(horses[i], m, FOOT_LIMIT);
     }
+    // a pair not over the limit this frame starts its count again
+    S.held = over;
+    if (warned) S.warn++;
     if (!bad.length) return;
     S.bad++;
     for (const b of bad) {
@@ -134,7 +162,7 @@
       if (!S.on) return;
       S.frames++;
       try {
-        check();
+        check(Number.isFinite(dt) ? dt : 1 / 60);
       } catch (e) {
         if (!S.error) S.error = String((e && e.stack) || e);
       }
@@ -145,9 +173,11 @@
   };
   S.reset = () => {
     S.frames = 0; S.bad = 0; S.worst = 0; S.worstAt = null; S.things = {}; S.deep = {}; S.first = []; S.error = ''; S.horses = 0; S.men = 0;
+    S.warn = 0; S.warnWorst = 0; S.held = new Map();
   };
   S.report = () => ({
     frames: S.frames, bad: S.bad, worst: S.worst, worstAt: S.worstAt, things: S.things, deep: S.deep, first: S.first, error: S.error,
-    horses: S.horses, men: S.men, limit: { horse: HORSE_LIMIT, foot: FOOT_LIMIT },
+    horses: S.horses, men: S.men, warn: S.warn, warnWorst: S.warnWorst,
+    limit: { horse: HORSE_LIMIT, foot: FOOT_LIMIT, herdDeep: HERD_DEEP, herdHeld: HERD_HELD },
   });
 })();
