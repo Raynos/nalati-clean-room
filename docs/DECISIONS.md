@@ -6213,3 +6213,14 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
   after the title (15a89a9), the trees' far shadow mask is one
   channel (36f70b1, 4.2 MB). Not cut: the sounds of the Khan, the
   dead and the ghosts stay warm, as they warn.
+- 2026-12-14 · Codex's Gate 4 screens, B20 and B12 (loose-ends
+  lane) · The shop's pane covers no row: the list scrolls under
+  a hard edge. Every panel's list now fades where it runs on, and
+  ends clear of the sheet's horns. Graphics' choices take their
+  own line; notes, stat lines and hints are brighter; Keys opens
+  with Left and Right mouse as rows. The map's names, on HEAD
+  with all 44 places found, cross nothing (map-labels.ts landed
+  after Codex's build); its legend is centred off the horns.
+  Not done: the pause's settings block is still the screen's
+  bulk, a layout call. aeb4900; board in
+  docs/look/gates/8.10-gate4/fixes-screens.
