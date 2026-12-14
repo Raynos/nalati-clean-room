@@ -5648,6 +5648,18 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
   waterline. The Veil and its cascade look as before. Tests
   deep-water 10 and cliffs 8 pass. Game 7659162. Board:
   docs/look/zone/stream1.
+- 2026-12-13 · the strike's arc (Gate 4, B8) · The "white solid
+  wedges" at a strike are fx.arc's fan (src/gfx/fx.ts): its
+  light ran from 0.1 to 0.95 of the fan's depth, so the whole
+  fan from hand to point was white, and its head was a square
+  cut. Now the light is the blade's last third only (from 0.62,
+  narrowing to 0.9 down the tail), the tail falls off faster
+  (5.5, was 3.4), the head and the rim are soft, and the whole
+  is 1.5 bright (was 2.3). The same fan, the same eight arcs,
+  no draw more. Judged on the shader's formula drawn from above
+  at three moments and on one arc held in the engine at
+  mid-swing; not seen in a fight, and no gate check reads it.
+  Game 5e9ccbb. Board: docs/look/zone/strike-arc1.
 - 2026-12-13 · the opening (4.2, 4.3) · Chapters 1 and 2 were
   V1's (walk to the camp; six wolves) in V2's chain. Now chapter 1
   is Marat on the south bank lending his old mare, the drive of
