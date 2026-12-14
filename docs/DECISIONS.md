@@ -6423,3 +6423,13 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
   the Captain's torso. Cliffs: lens squares are measured from
   their triangles' reach, and a teleport builds them at once.
 
+- 2026-12-14 · 8.10 Gate 4 · B8 bank and rock slice, pass 2 (graphics
+  lane, 413d72d): src/world/water.ts, a stream's drop and apron are broken by
+  two noises (ropes down the flow at vAcross*2.6, a lip noise), and its
+  foam over a drop greyed to 0.55 where thin. src/world/ground-paint.ts,
+  steep rock ground (N.y 0.62 to 0.38) carries ledges every ~1.8 m up the
+  fall line (lip x1.65, under x0.6) and fractures down it; the recess's
+  base dark is 0.5 (was 0.46). Cameras gfx/st/cams-bank.json and
+  cams-rock.json. Board docs/look/zone/bank-rock1/board.jpg. Still wrong:
+  the ribbon's ends at a causeway are straight cuts, with no culvert or
+  ford stones; the ledges are evenly spaced.
