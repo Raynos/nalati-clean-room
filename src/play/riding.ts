@@ -1461,17 +1461,13 @@ class KokparMatch {
   }
 
   /**
-   * Interact means "pull" here, not "get down": the rider has the goat, is in
-   * a tug, is over the loose goat or alongside the rival who carries it. (A tug
-   * holds the horse under a canter, where interact would otherwise dismount.)
+   * Interact means "pull" here, not "get down", from the countdown to the end: the rider has the goat, is in a tug,
+   * is reaching for it, or is riding for a rival who has it, and a press that put him down there lost him the match
+   * (Gate 4, Codex: after a steal he took E for the goat 8 m from its carrier and was on foot). (A tug holds the horse
+   * under a canter, where interact would otherwise dismount.)
    */
   holdsRider(r: RiderState): boolean {
-    const v = this.view;
-    if (!this.active || v.state === 'countdown' || v.state === 'done' || !r.mounted) return false;
-    if (this.carrier === -1 || v.tug) return true;
-    if (this.carrier === -2) return Math.hypot(r.x - v.carcass.x, r.z - v.carcass.z) <= K.grabR * 2;
-    const k = this.rv[this.carrier];
-    return Math.hypot(k.x - r.x, k.z - r.z) <= K.tugR * 2;
+    return this.active && this.view.state !== 'done' && r.mounted;
   }
 
   grab(r: RiderState): boolean {
@@ -1993,9 +1989,14 @@ export class Riding {
   get kokpar(): KokparView | null {
     return this.match.active ? this.match.view : null;
   }
-  /** Kokpar: interact pulls for the goat now and must not put the rider down. */
+  /**
+   * Interact must not put the rider down: through a kokpar match (it pulls for the goat, or reaches for it), and
+   * through a race, from its countdown to its card. Getting down there loses it (Gate 4, Codex B12/B25: after a steal
+   * E, taken for the goat, put him on foot and the match was lost). The ease held at a stand still gets him down.
+   */
   get saddleBound(): boolean {
-    return this.match.holdsRider(this.lastRider);
+    if (!this.lastRider.mounted) return false;
+    return this.match.holdsRider(this.lastRider) || (this.raceRun.active && this.raceRun.view.state !== 'done');
   }
   /** A minigame owns the rider (bronc ride, race, kokpar). */
   get busy(): boolean {

@@ -386,6 +386,7 @@ test('race rules: checkpoints in order, missed checkpoints, abort when dismounte
     assert.ok(r.rd.start('race_valley'));
     for (let k = 0; k < 3.2 / DT; k++) r.rd.update(DT, bot.rider());
     assert.equal(r.rd.race!.state, 'run');
+    assert.ok(r.rd.saddleBound, 'in a race interact never puts the rider down');
     const c2 = route.cps[1];
     bot.place(c2.x, c2.z, 0);
     r.rd.update(DT, bot.rider());
@@ -1005,7 +1006,8 @@ test('kokpar rules: grab only slow and close, tug can be lost, abort when leavin
   assert.ok(r.host.cues.includes('lost'));
   bot.place(KOKPAR_FIELD.x - 20, KOKPAR_FIELD.z + 20, 0);
   r.rd.update(DT, bot.rider());
-  assert.equal(r.rd.saddleBound, false, 'far from the goat interact gets down as ever');
+  // (Gate 4, Codex: after a steal, E taken for the goat 8 m from its carrier put him on foot and lost the match)
+  assert.ok(r.rd.saddleBound, 'far from the goat and its carrier, in the match, interact still never puts the rider down');
   // past the pennants he is told once each time he goes out, and the match goes on (Gate 4 B25)
   const edges = (): number => r.host.cues.filter((c) => c === 'edge').length;
   assert.equal(edges(), 0, 'inside the pennants nothing is said');
