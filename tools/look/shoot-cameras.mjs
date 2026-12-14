@@ -363,6 +363,17 @@ const ITEMS = `(() => {
         E.forty.press({ x: p.x, z: p.z });
         await M.secs(st.forty.after || 1);
       }
+      // (stage.check: his horse ridden at the camera's first spawned stone, 6.7, at stage.check.speed m/s: the stone
+      // is awake and stands square ahead, so he checks, and rears from a canter; the frame is taken
+      // stage.check.after seconds on. Needs stage.ride.)
+      if (st.check && spawned[0]) {
+        const a = spawned[0], s = A.g.steed;
+        // (a stone is a statue by day and wakes at dusk: this one is awake, so give the camera an hour from 19)
+        a.mem.awake = 1; a.invulnerable = false; a.pose = 'idle';
+        a.yaw = s.yaw + Math.PI;
+        s.speed = st.check.speed || 9;
+        await M.secs(st.check.after || 0.15);
+      }
     },
     each(M, A) { hide(A, t.stage && t.stage.show); },
   }));

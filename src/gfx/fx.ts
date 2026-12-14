@@ -269,6 +269,43 @@ export class Fx {
     for (let i = 0; i < 8; i++) p.emit(P.glow, x + rnd(0.4), y - 0.3 + r01() * 0.7, z + rnd(0.4), rnd(0.8), 0.6 + r01() * 1.6, rnd(0.8), 0.7 + r01() * 0.5, 0.035, 0.008, 0.6, 1.0, 1.4, -0.5, 1, r01() * 0.3);
   }
 
+  /**
+   * A hoof dug in where a horse checks at what will not give (a balbal awake, 6.7): the ground goes ahead of it, low
+   * and forward, clods and torn turf first and the dust rolling after. (dx, dz) is the way he was going; `hard` 0..1
+   * is how fast he came; `turf` 0..1 is how much of what flies is grass (a meadow) and not earth.
+   */
+  check(x: number, y: number, z: number, dx: number, dz: number, hard: number, turf = 0.5): void {
+    const p = this.particles;
+    const w = this.windHere(x, z, 0.25);
+    // (thrown high enough to clear a meadow's grass, or they are not seen)
+    const clods = Math.round(6 + hard * 12);
+    for (let i = 0; i < clods; i++) {
+      const sp = 1.8 + r01() * 4 * (0.4 + hard);
+      const k = 0.75 + r01() * 0.5;
+      const green = r01() < turf;
+      p.emit(P.shard, x + rnd(0.25), y + 0.1 + r01() * 0.2, z + rnd(0.25), dx * sp + rnd(1.6), 2.6 + r01() * 3.6 * (0.5 + hard * 0.5), dz * sp + rnd(1.6), 0.7 + r01() * 0.5, 0.05 + r01() * 0.06, 0.035, (green ? 0.34 : 0.3) * k, (green ? 0.46 : 0.22) * k, (green ? 0.14 : 0.13) * k, 12, 0.9);
+    }
+    // (the dust goes up with them, over the grass's heads, and is gone in a second: less of it on turf than on a road)
+    const puffs = Math.round((3 + hard * 5) * (1.1 - turf * 0.4));
+    for (let i = 0; i < puffs; i++) {
+      const sp = 0.9 + r01() * 2.2 * (0.3 + hard);
+      p.emit(P.puff, x + dx * 0.15 + rnd(0.3), y + 0.15 + r01() * 0.3, z + dz * 0.15 + rnd(0.3), dx * sp + w.x + rnd(0.5), 0.7 + r01() * 1.1 * (0.5 + hard), dz * sp + w.z + rnd(0.5), 0.75 + r01() * 0.5, 0.14 + r01() * 0.08, 0.42 + hard * 0.42 + r01() * 0.2, 0.38, 0.4, 0.33, -0.1, 1.9, r01() * 0.1);
+    }
+  }
+
+  /** Grit shaken off a standing stone that did not move: it sifts down the stone's face from (x, y, z), its shoulder. */
+  sift(x: number, y: number, z: number, r = 0.4): void {
+    const p = this.particles;
+    for (let i = 0; i < 12; i++) {
+      const a = r01() * 6.283, k = 0.8 + r01() * 0.4;
+      p.emit(P.dot, x + Math.cos(a) * r, y - r01() * 0.5, z + Math.sin(a) * r, Math.cos(a) * 0.25, -0.2 - r01() * 0.4, Math.sin(a) * 0.25, 0.6 + r01() * 0.5, 0.016 + r01() * 0.014, 0.01, 0.52 * k, 0.5 * k, 0.47 * k, 7, 0.6, r01() * 0.25);
+    }
+    for (let i = 0; i < 4; i++) {
+      const a = r01() * 6.283;
+      p.emit(P.puff, x + Math.cos(a) * r, y - 0.1 - r01() * 0.5, z + Math.sin(a) * r, Math.cos(a) * 0.2, -0.5 - r01() * 0.3, Math.sin(a) * 0.2, 0.8 + r01() * 0.4, 0.08, 0.2 + r01() * 0.1, 0.42, 0.4, 0.37, 0.25, 1.4, r01() * 0.2);
+    }
+  }
+
   /** Thin wake behind a flying arrow. Call every frame with the two ends. */
   wake(x: number, y: number, z: number, vx: number, vy: number, vz: number, r = 1, g = 0.95, b = 0.8, size = 0.03): void {
     this.particles.emit(P.streak, x, y, z, vx * 0.02, vy * 0.02, vz * 0.02, 0.16, size, size * 0.3, r * 0.5, g * 0.5, b * 0.5, 0, 0);

@@ -104,6 +104,9 @@ export class Combat implements EncounterHost {
   private platePool: PlateInfo[] = [];
   private touched = new Map<number, number>();
   private trampled = new Map<number, number>();
+  /** when the horse last stood checked at a stone, and when his forefeet come down from a rear at one (stoneWall) */
+  private stoneT = -9;
+  private rearDown = 0;
   private time = 0;
   private stormCloud = 0;
   private stormMist = 0;
@@ -302,18 +305,43 @@ export class Combat implements EncounterHost {
   private stoneWall(dt: number): void {
     const p = this.player;
     const st = p.steed!;
+    // (his forefeet come down from the rear: the ground jumps under them)
+    if (this.rearDown > 0 && this.time >= this.rearDown) {
+      this.rearDown = 0;
+      this.foreDust(0.45, 0.9);
+    }
     for (const a of this.enc.actors) {
       if (!a.alive || a.hidden || a.def.archetype !== 'stone' || a.pose === 'sleep' || a.room !== p.room) continue;
       if (!stoneAhead(p.yaw, st.speed, a.x - p.pos.x, a.z - p.pos.z)) continue;
-      if (Math.abs(st.speed) > WALL.rear && (this.trampled.get(-a.id - 1) ?? -9) < this.time - 2) {
+      // the check as seen, once a check: his forefeet dig in and throw the ground at the stone's foot, and the
+      // stone does not give: grit sifts down its face
+      const fast = Math.abs(st.speed);
+      if (this.time - this.stoneT > 0.6 && fast > 1.2) {
+        this.foreDust(clamp((fast - 1.2) / 7, 0.12, 1), 1.25);
+        this.fx.sift(a.x, a.y + 1.55, a.z, 0.34);
+      }
+      this.stoneT = this.time;
+      if (fast > WALL.rear && (this.trampled.get(-a.id - 1) ?? -9) < this.time - 2) {
         this.trampled.set(-a.id - 1, this.time);
         st.rearT = 0.7;
+        this.rearDown = this.time + 0.72;
         this.audio.play('hit_stone', { x: a.x, y: a.y + 1, z: a.z, vol: 0.9 });
         this.rig.shake(0.35);
         this.hitStop = Math.max(this.hitStop, HIT_STOP.light);
       }
       st.speed *= Math.exp(-dt * 14);
       return;
+    }
+  }
+
+  /** Ground thrown from under the horse's forefeet, `ahead` m before the rider, and the grass there torn forward. */
+  private foreDust(hard: number, ahead: number): void {
+    const p = this.player, fx = Math.sin(p.yaw), fz = Math.cos(p.yaw);
+    for (const s of [-1, 1]) {
+      const x = p.pos.x + fx * ahead + fz * s * 0.2, z = p.pos.z + fz * ahead - fx * s * 0.2;
+      const surf = this.world.surface(x, z);
+      this.fx.check(x, this.world.zone.heightAt(x, z), z, fx, fz, hard, surf.road + surf.gravel + surf.rock + surf.pad > 0.5 ? 0.12 : 0.6);
+      this.world.press(x + fx * 0.3, z + fz * 0.3, 0.4, fx, fz, 0.6 + hard * 0.4);
     }
   }
 
