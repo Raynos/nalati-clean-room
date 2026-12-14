@@ -899,11 +899,11 @@
    "step": "mq_stones:0",
    "ground": {
     "place": "The Kings Road, below the old mound inside the gate",
-    "x": 212,
-    "z": -6,
+    "x": 196,
+    "z": 26,
     "face": [
-     202,
-     18
+     190,
+     44
     ],
     "r": 8
    },
@@ -916,8 +916,8 @@
      "count": 1,
      "r": 35,
      "at": [
-      226,
-      -12
+      190,
+      44
      ]
     }
    ],
