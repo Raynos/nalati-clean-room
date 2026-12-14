@@ -23,7 +23,8 @@ const deg = (a: { x: number; z: number }, b: { x: number; z: number }, c: { x: n
 // points at the goal meanwhile
 const rim = { x: 112, z: -84 };
 const foot = { x: 21, z: -140 };
-const coming = { x: -2, z: -114 + 60 };
+// (112 m off the climb's line: past WAYMARK.near, inside WAYMARK.warm)
+const coming = { x: -2, z: -10 };
 let reading = 0;
 let readWorst = 0;
 for (let i = 0; i < 24; i++) {
@@ -65,6 +66,26 @@ for (let i = 0; i < 6 && m2 === meadow; i++) {
   layLooks++;
 }
 assert.ok(m2 !== meadow, 'a waymark to the new goal');
+
+// from the valley under the cliff at x 70 (Gate 4, storm-coming and move-up: 40 to 66 m off the climb's line, the
+// mark went straight at the high camp, up the rock), the marks lead round by the climb and reach the camp
+const elder = { x: 157, z: -156 };
+for (const from of [{ x: 40, z: -215 }, { x: 66, z: -190 }, { x: 5, z: -200 }]) {
+  let p = { ...from };
+  let steps = 0;
+  for (; steps < 120 && Math.hypot(elder.x - p.x, elder.z - p.z) > WAYMARK.ahead; steps++) {
+    const m = waymark(p.x, p.z, elder, zone, world);
+    if (steps === 0) assert.ok(m.x !== elder.x || m.z !== elder.z, `from (${from.x}, ${from.z}) a waymark, not the camp up the cliff`);
+    const d = Math.hypot(m.x - p.x, m.z - p.z);
+    const q = { x: p.x + ((m.x - p.x) / d) * 4, z: p.z + ((m.z - p.z) / d) * 4 };
+    // under the cliff no step up the rock: never more than a horse's bank in a metre (on the climb itself a 4 m step
+    // at a mark 16 m on may cut a bend)
+    const rise = (zone.heightAt(q.x, q.z) - zone.heightAt(p.x, p.z)) / 4;
+    assert.ok(p.z > -160 || rise < 1.1, `from (${from.x}, ${from.z}) the marks lead up ${rise.toFixed(2)} m in a metre at (${p.x.toFixed(0)}, ${p.z.toFixed(0)})`);
+    p = q;
+  }
+  assert.ok(Math.hypot(elder.x - p.x, elder.z - p.z) <= WAYMARK.ahead + 4, `from (${from.x}, ${from.z}) following the marks reaches the high camp (ended ${Math.hypot(elder.x - p.x, elder.z - p.z).toFixed(0)} m off at ${p.x.toFixed(0)}, ${p.z.toFixed(0)})`);
+}
 
 // off the climb: the goal itself
 const far = waymark(-60, 40, rim, zone, world);

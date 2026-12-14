@@ -128,6 +128,10 @@ const LOOK = {
   floor: 0.5,
   /** how far ahead of his middle (m) he feels for a rise he cannot stand on */
   rise: 0.9,
+  /** a rise met squarer than this (the cosine) he holds at; met any more aslant he goes across it, along the slope */
+  riseSquare: 0.985,
+  /** a trunk on his line he bears round from this many seconds of his pace off (and his nose) */
+  trunk: 0.45,
   /** how fast (m/s) his length is pushed off what its ends meet */
   push: 5,
 };
@@ -219,6 +223,8 @@ export class Player {
   onFall: ((drop: number, cost: number, wake: boolean) => void) | null = null;
   /** The horse is holding at what he sees ahead (a rise he cannot stand on, a gap under his width, a wall). */
   refusing = false;
+  /** What he holds at is a rise too steep to stand on, met square (ground, not a thing: the balk says so in a fight too). */
+  refusedRise = false;
   private balkT = 0;
   private balkCd = 0;
   /** Seconds since block started (parry window). */
@@ -1423,7 +1429,7 @@ export class Player {
     return true;
   }
 
-  private lookAhead(dt: number, d: THREE.Vector3): boolean {
+  private lookAhead(dt: number, d: THREE.Vector3, across = true): boolean {
     const steed = this.steed!;
     const ph = this.physics;
     const p = this.pos;
@@ -1433,11 +1439,32 @@ export class Player {
     // the room he needs to lose his pace
     const stop = Math.abs(steed.speed) / LOOK.check + push;
     let room = Infinity;
+    this.refusedRise = false;
     // a rise he cannot stand on, under his chest
     const a = LOOK.rise + stop;
     const g = ph.raycast(p.x + fx * a, p.y + 2.5, p.z + fz * a, 0, -1, 0, 4, GROUP.TERRAIN);
-    if (g && g.ny < STEEP_Y && g.y > p.y + 0.2) room = 0;
-    else {
+    if (g && g.ny < STEEP_Y && g.y > p.y + 0.2) {
+      // met aslant, he takes it across, along the slope, where the way along is not as steep (Gate 4, act3-saddle:
+      // put at a knoll's face in the dark he stood dead, whatever way it was asked of him short of straight back)
+      const nl = Math.hypot(g.nx, g.nz);
+      const nx = g.nx / (nl || 1);
+      const nz = g.nz / (nl || 1);
+      const square = -(fx * nx + fz * nz);
+      if (across && nl > 1e-3 && square < LOOK.riseSquare) {
+        const sx = fx + nx * square;
+        const sz = fz + nz * square;
+        const sl = Math.hypot(sx, sz);
+        const h = ph.raycast(p.x + (sx / sl) * a, p.y + 2.5, p.z + (sz / sl) * a, 0, -1, 0, 4, GROUP.TERRAIN);
+        if (!(h && h.ny < STEEP_Y && h.y > p.y + 0.2)) {
+          // (and what stands on the way along is looked for as on any other)
+          d.x = sx * push;
+          d.z = sz * push;
+          return this.lookAhead(dt, d, false);
+        }
+      }
+      room = 0;
+      this.refusedRise = true;
+    } else {
       // his width, from his middle to his nose and the room to stop in
       const y = p.y + LOOK.up + LOOK.r;
       const reach = NOSE + stop;
@@ -1472,6 +1499,31 @@ export class Player {
           }
         }
         if (shut) room = Math.max(0, t - NOSE);
+      }
+    }
+    // a trunk on his line he bears round, from further off the faster he goes, the side it turns him to first (Gate 4,
+    // move-up: through the spruce at (66, -128) and (67, -216) he ran square into trunk after trunk and stood at each
+    // to shoulder through). He never holds for a trunk: a stand too close to pass he threads as before
+    if (room === Infinity && !this.refusedRise && this.threadT <= 0) {
+      const y = p.y + LOOK.up + LOOK.r;
+      const ahead = NOSE + Math.abs(steed.speed) * LOOK.trunk;
+      const t = ph.ballCast(p.x, y, p.z, fx, 0, fz, LOOK.r, ahead, GROUP.TRUNK, _n);
+      if (t < ahead) {
+        const first = _n.x * -fz + _n.z * fx >= 0 ? 1 : -1;
+        // (the least step aside that clears it as far as its far side: past it the next is met the same way)
+        const past = t + 2 * LOOK.r;
+        const mask = LOOK_MASK | GROUP.TRUNK;
+        found: for (const off of [0.6, 1.2]) {
+          for (const side of [first, -first]) {
+            const lx = -fz * side;
+            const lz = fx * side;
+            if (ph.sphereCast(p.x, y, p.z, lx, 0, lz, LOOK.r, off, mask) < off) continue;
+            if (ph.sphereCast(p.x + lx * off, y, p.z + lz * off, fx, 0, fz, LOOK.r, past, mask) < past) continue;
+            d.x += lx * push * LOOK.bear;
+            d.z += lz * push * LOOK.bear;
+            break found;
+          }
+        }
       }
     }
     if (room > stop) return false;

@@ -339,6 +339,17 @@ test('the horse holds at a rise he cannot stand on instead of climbing onto it a
   assert.ok(tried > 0, 'a place to ride up from');
 });
 
+test('a rise he cannot stand on met aslant he goes across, along the slope (Gate 4, act3-saddle: the knoll at (-106, -66))', () => {
+  // put at the knoll's foot and asked up it 16 and 45 degrees off its fall line, he stood dead with the reins held
+  for (const [tx, tz] of [[-76, -96], [-106, -96]]) {
+    const l = Math.hypot(tx + 106.1, tz + 65.8);
+    put('mounted', -106.1, -65.8, (tx + 106.1) / l, (tz + 65.8) / l, 0);
+    assert.equal(ride(4), null, 'no rescue');
+    const went = Math.hypot(player.pos.x + 106.1, player.pos.z + 65.8);
+    assert.ok(went > 6, `toward (${tx}, ${tz}) he went ${went.toFixed(1)} m in 4 s`);
+  }
+});
+
 // ------------------------------------------------------------ trunks, and where he is mounted
 
 test('a horse standing 4 cm inside a trunk rides out (the stuck scan\'s trap at (-48, -202))', () => {

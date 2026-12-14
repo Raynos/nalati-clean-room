@@ -6,8 +6,8 @@
 // and yurts and wide of them; and no step over a brink where the ground falls away like a cliff (the horse's
 // rule). It points at the place 16 m along that way, the waymark, or at the goal once it is closer.
 //
-// The cost: the ground round the climb is read once, a few rows a look as he comes within 90 m of the road
-// (about 7,600 cells in 16 looks, 8 s); the way to each goal is laid out from it once,
+// The cost: the ground round the climb is read once, a few rows a look as he comes within 140 m of the road
+// (about 16,000 cells in 23 looks, 12 s); the way to each goal is laid out from it once,
 // out to him (1 to 10 ms here); each look after that walks 8 cells.
 // Until the ground is read the tracker points at the goal.
 import { getRoad } from '../world/layout.ts';
@@ -15,12 +15,15 @@ import { getRoad } from '../world/layout.ts';
 export const WAYMARK = {
   /** the roads that double back: the Coiling Dragon climb */
   roads: ['sky'],
-  /** within this far of the road's line he is on its climb, m */
-  near: 30,
-  /** the ground looked at reaches this far round the road, m */
-  margin: 40,
+  /**
+   * within this far of the road's line the way is followed, m (Gate 4, storm-coming and move-up: at 30 m, from the
+   * valley under the cliff at x 70, 40 to 66 m off the climb, the mark went straight at the high camp, up the rock)
+   */
+  near: 90,
+  /** the ground looked at reaches this far round the road, m (the valley floor under the cliff to z -220) */
+  margin: 80,
   /** the ground is read from this far off the road's line, `rows` rows of cells a look */
-  warm: 90,
+  warm: 140,
   rows: 5,
   /** the waymark is this far along the way, m */
   ahead: 16,
@@ -283,6 +286,24 @@ function openNear(p: Patch, k: number): number {
   return best;
 }
 
+/** the nearest cell to k (within 6 cells) the way has reached, or -1 (layWay has run to the full) */
+function wayNear(p: Patch, k: number): number {
+  const i0 = k % p.nx;
+  const j0 = Math.floor(k / p.nx);
+  let best = -1;
+  let bd = Infinity;
+  for (let j = Math.max(0, j0 - 6); j <= Math.min(p.nz - 1, j0 + 6); j++)
+    for (let i = Math.max(0, i0 - 6); i <= Math.min(p.nx - 1, i0 + 6); i++) {
+      const c = j * p.nx + i;
+      const d = (i - i0) ** 2 + (j - j0) ** 2;
+      if (p.done[c] && p.next[c] >= 0 && d < bd) {
+        bd = d;
+        best = c;
+      }
+    }
+  return best;
+}
+
 /** start laying the way to `goal`: each cell's next cell toward it, cheapest first, the bot's costs */
 function startWay(p: Patch, goal: Pt): void {
   p.next.fill(-1);
@@ -366,7 +387,10 @@ export function waymark(x: number, z: number, goal: Pt, ground: WayGround, world
     if (k < 0) return goal;
     // the way is laid out from the goal until it reaches him: his is then final
     if (!p.done[k]) layWay(p, Infinity, k);
-    if (!p.done[k] || p.next[k] < 0) return goal;
+    // a cell shut in by trunks has no way out of it: the way from the nearest cell that has one (Gate 4, move-up: in
+    // the spruce at (66, -128) the mark went straight at the high camp, through the forest and up the rock)
+    if (!p.done[k] || p.next[k] < 0) k = wayNear(p, k);
+    if (k < 0) return goal;
     const cs = WAYMARK.cell;
     let left = WAYMARK.ahead;
     let a: Pt = { x, z };
