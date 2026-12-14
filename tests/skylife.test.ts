@@ -10,6 +10,7 @@ import type { Actor } from '../src/game/ai/types.ts';
 import type { GameEvents, TimePhase } from '../src/game/contract.ts';
 import { LEVELS_20, type Logic, SAVE_KEY, SAVE_VERSION, type SaveState, createLogic } from '../src/game/logic.ts';
 import { DATA } from '../src/game/data/index.ts';
+import { SITE } from '../src/game/site.ts';
 import type { EncounterHost } from '../src/play/encounter-types.ts';
 import { Encounters } from '../src/play/encounters.ts';
 import {
@@ -581,6 +582,26 @@ test('weather: lightning never hits a rider in camp', () => {
   w.force('storm', { x: yurt.x, z: yurt.z, r: 90 }, 300);
   for (let t = 0; t < 300; t += 0.05) w.update(0.05, r.rider);
   assert.equal(h.hurts.length, 0);
+  w.dispose();
+});
+
+// Gate 4 (Codex, move-up): at the high camp, standing to pitch his yurt, a rider was struck for a fifth of his health
+// every quarter minute: the shelter stood where the camp had been, at the river
+test('weather: lightning never hits a rider in the camp where it stands now, the high camp once it has moved', () => {
+  const r = rig('mq_eagle', 4, ['unlock:eagle'], 8);
+  r.logic.keep('site', 'high', 1e6);
+  const h = new WeatherTestHost();
+  const w = new Weather(r.logic, r.bus, h, { seed: 9, firstStorm: 1e9 });
+  const at = { x: SITE.high.x + 20, z: SITE.high.z };
+  place(r, at.x, at.z);
+  assert.ok(!inShelter(at.x, at.z), 'no shelter there while the camp is at the river');
+  assert.ok(inShelter(at.x, at.z, 'high'));
+  w.force('storm', { x: at.x, z: at.z, r: 100 }, 600);
+  for (let t = 0; t < 600; t += 0.05) w.update(0.05, r.rider);
+  console.log(`# high camp storm 10 min: ${h.bolts.length} bolts, ${h.hurts.length} hurts`);
+  assert.ok(h.bolts.length > 30, 'it did storm');
+  assert.equal(h.hurts.length, 0);
+  assert.ok(h.bolts.every((b) => !inShelter(b.x, b.z, 'high')), 'no bolt inside the high camp');
   w.dispose();
 });
 

@@ -26,6 +26,7 @@ import type { AnimalWorld } from '../game/ai/herd.ts';
 import type { Archetype, Bus, EnemyDef, QuestDef, TimePhase } from '../game/contract.ts';
 import type { HappeningDef } from '../game/data/quests.ts';
 import type { Logic } from '../game/logic.ts';
+import { SITE, type SiteId, currentSite } from '../game/site.ts';
 import { HALF, POIS, type SurfaceSample, type Zone, getPoi, getZone, newSurface } from '../world/layout.ts';
 import type {
   BirdsHost, Bolt, EagleHost, EagleSave, EagleState, HappeningsHost, HappeningsOpts, MarkedThing, SkyEnemy, SkyRider,
@@ -841,8 +842,16 @@ const QUEST_STORMS: ReadonlyArray<{ quest: string; poi: string; r: number; aimed
 ];
 
 const SAFE_POIS = POIS.filter((p) => p.kind === 'camp' || p.kind === 'npc');
-/** Inside a camp or at an NPC: lightning never aims here and never hurts here. */
-export function inShelter(x: number, z: number): boolean {
+/**
+ * Inside a camp or at an NPC: lightning never aims here and never hurts here. `site`: where the camp stands now (the
+ * camp moves, site.ts): its ground is a camp's too (Gate 4, Codex move-up: at the high camp a rider standing to
+ * pitch his yurt was struck for a fifth of his health every quarter minute, the shelter being where the camp was).
+ */
+export function inShelter(x: number, z: number, site: SiteId = 'river'): boolean {
+  if (site !== 'river') {
+    const s = SITE[site];
+    if ((x - s.x) ** 2 + (z - s.z) ** 2 <= s.r * s.r) return true;
+  }
   for (let i = 0; i < SAFE_POIS.length; i++) {
     const p = SAFE_POIS[i];
     const dx = x - p.x;
@@ -1311,14 +1320,15 @@ export class Weather {
     const q = this.source === 'quest';
     this.nextBolt = (WEATHER.boltMin + this.rng() * (WEATHER.boltMax - WEATHER.boltMin)) * (q ? 0.7 : 1);
     const r = this.rng;
-    const riderIn = !under && this.intensityAt(rider.x, rider.z) > 0.3 && !inShelter(rider.x, rider.z);
+    const site = currentSite(this.logic);
+    const riderIn = !under && this.intensityAt(rider.x, rider.z) > 0.3 && !inShelter(rider.x, rider.z, site);
     if (riderIn && this.aimedOk && r() < WEATHER.aimed) {
       // telegraphed, near the rider, a little ahead of where they are going
       const a = r() * TAU;
       const d = r() * 2;
       const x = rider.x + this.rm.vx * 0.5 + Math.sin(a) * d;
       const z = rider.z + this.rm.vz * 0.5 + Math.cos(a) * d;
-      if (!inShelter(x, z)) this.addBolt(x, z, 'warn', WEATHER.warn, true, rider);
+      if (!inShelter(x, z, site)) this.addBolt(x, z, 'warn', WEATHER.warn, true, rider);
       return;
     }
     for (let k = 0; k < 8; k++) {
@@ -1327,7 +1337,7 @@ export class Weather {
       const x = c.x + Math.sin(a) * d;
       const z = c.z + Math.cos(a) * d;
       if (Math.abs(x) > HALF || Math.abs(z) > HALF) continue;
-      if (Math.hypot(x - rider.x, z - rider.z) < WEATHER.safeR || inShelter(x, z)) continue;
+      if (Math.hypot(x - rider.x, z - rider.z) < WEATHER.safeR || inShelter(x, z, site)) continue;
       this.addBolt(x, z, 'strike', 0.4, false, rider);
       return;
     }
@@ -1351,7 +1361,7 @@ export class Weather {
     const d = Math.hypot(b.x - rider.x, b.z - rider.z);
     this.flash = Math.max(this.flash, 0.35 + 0.65 * (1 - smoothstep(20, 350, d)));
     this.host.onScare?.(b.x, b.z, WEATHER.scareR);
-    if (!isUnder(rider) && d <= WEATHER.hurtR && !inShelter(rider.x, rider.z)) {
+    if (!isUnder(rider) && d <= WEATHER.hurtR && !inShelter(rider.x, rider.z, currentSite(this.logic))) {
       const amount = Math.max(8, Math.round(this.logic.stats().maxHp * 0.2));
       this.host.hurtRider?.(amount, b.x, b.z);
     }
