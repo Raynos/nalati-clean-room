@@ -256,7 +256,7 @@ async function main() {
     const l = typeof lt === 'string' ? JSON.parse(lt) : lt;
     if (l) {
       writeFileSync(join(OUT, `lens-${stamp}.json`), JSON.stringify(l, null, 2));
-      say(`${l.bad || l.error ? 'LENS FAIL' : 'lens ok'}: ${l.bad}/${l.frames} frames with the lens in the land or a trunk (${Object.entries(l.things).map(([k, v]) => `${k} ${v}`).join(', ') || 'none'}), deepest ${l.worst} m${l.first.length ? '; first ' + JSON.stringify(l.first[0]) : ''}${l.error ? '; the watch threw: ' + l.error.split('\n')[0] : ''}`);
+      say(`${l.bad || l.error ? 'LENS FAIL' : 'lens ok'}: ${l.bad}/${l.frames} frames with the lens in something (${Object.entries(l.things).map(([k, v]) => `${k} ${v}`).join(', ') || 'none'}), deepest under the land ${l.worst} m; by mode ${JSON.stringify(l.modes || {})} (each kind's worst frames and cells: lens-${stamp}.json)${l.first.length ? '; first ' + JSON.stringify(l.first[0]) : ''}${l.error ? '; the watch threw: ' + l.error.split('\n')[0] : ''}`);
       if (l.bad || l.error) process.exitCode = 1;
     }
   } catch (e) {

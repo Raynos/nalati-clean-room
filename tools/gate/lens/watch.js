@@ -6,8 +6,23 @@
 //
 //   window.__lensWatch.install()   wrap __game.frame; every frame after it is checked
 //   window.__lensWatch.reset()     forget what was seen
-//   window.__lensWatch.report()    { frames, bad, worst, things: {what: frames}, first: [...] }
-//   window.__lensWatch.probe()     one check now, outside the frame: { lens, hits }
+//   window.__lensWatch.report()    { frames, bad, worst, worstAt, things: {what: frames}, first: [...],
+//                                    modes, worstBy, cells } (below)
+//   window.__lensWatch.probe()     one check now, outside the frame: { lens, below, mode, hits }
+//
+// Where and why, for each bad frame (2026-12-14):
+//   mode     what the lens was doing: follow, fp, aim, wheel, puzzle, photo, a
+//            staged shot by name (talk, vista, eagle, title, fall, else cine);
+//            "barrow " before it in a room under ground. On every frame in
+//            `first` and `worstBy`; `modes` counts the bad frames by it.
+//   worstBy  per kind (a key of `things`): its 5 worst frames, deepest first,
+//            each { frame, t (page s), gt (game s), depth (m the near plane's
+//            ball reaches past the thing; for land, how far under it; null
+//            where not measured), name (the drawn thing's or a body's own
+//            name, else the kind), mode, lens, rider, mounted, at }.
+//   cells    per kind: the 20 10 m cells with the most bad frames, as
+//            { x, z, n }, the cell from x to x+10 and z to z+10.
+//   worst    the deepest under the land only, as before.
 //
 // The lens is the camera's position with its near plane: a ball round it that
 // reaches the near plane's corners (as tools/gate/lens/assert.js has it). It is
@@ -29,8 +44,11 @@
 // land's own mesh (the heightfield is tested instead), anything see-through
 // (smoke, light, a ring on the ground), animals (the lens assert keeps them),
 // and a drawn thing smaller than SMALL (a flower, a tuft, a pebble).
-// Below ground (the barrow) the land is over the lens by design and is left
-// out; trunks and walls are not.
+// Below ground (the barrow: the rider in a room, or the steppe put away) the
+// land, the steppe's trunks and everything the world draws on it are over the
+// lens by design and are left out: there the lens is tested against the
+// room's own solids (physics GROUP.DUNGEON, `room solid`), what the barrow
+// draws, and bodies.
 (() => {
   if (window.__lensWatch) return;
 
@@ -45,8 +63,16 @@
   const SMALL = 0.6;
   /** frames between walks of the scene for what is drawn */
   const RESCAN = 60;
+  /** the barrow's own colliders (physics GROUP.DUNGEON) */
+  const DUNGEON = 16;
+  /** per kind of thing: the worst frames kept, and the cells (CELL m square) counted, the most reported */
+  const WORST = 5;
+  const CELL = 10;
+  const CELLS = 20;
+  /** the game's staged lenses, by the field that holds each (src/play/game.ts), and what each is called here */
+  const CINES = [['talkCam', 'talk'], ['vistaCam', 'vista'], ['eagleCam', 'eagle'], ['titleCam', 'title'], ['fallCam', 'fall']];
 
-  const W = { on: false, installed: false, frames: 0, bad: 0, worst: 0, worstAt: null, things: {}, first: [], error: '', r: 0, CLEAR, scanAt: -1, drawn: [], humans: [] };
+  const W = { on: false, installed: false, frames: 0, bad: 0, worst: 0, worstAt: null, things: {}, first: [], error: '', r: 0, CLEAR, scanAt: -1, drawn: [], humans: [], surface: new Set(), worstBy: {}, cells: {}, modes: {} };
   window.__lensWatch = W;
   const r2 = (v) => Math.round(v * 100) / 100;
 
@@ -72,11 +98,27 @@
   function owners(g) {
     const out = new Map();
     const put = (o, name) => { if (o && o.isObject3D && !out.has(o)) out.set(o, name); };
-    for (const [k, v] of Object.entries(g.world || {})) if (v && typeof v === 'object') { put(v.group, k); put(v.mesh, k); put(v.backdrop, k); put(v.root, k); }
+    for (const [k, v] of Object.entries(g.world || {})) if (v && typeof v === 'object') { put(v.group, k); put(v.mesh, k); put(v.backdrop, k); put(v.root, k); W.surface.add(k); }
     for (const [k, v] of Object.entries(g)) if (v && typeof v === 'object' && !v.isObject3D && k !== 'world' && k !== 'engine') { put(v.group, k); put(v.root, k); put(v.mesh, k); }
     return out;
   }
   const NOT_THINGS = new Set(['sky', 'terrain', 'grass', 'water', 'bushes']);
+  /** a drawn thing's own name: its own, or its nearest named parent's ('' if none is named) */
+  function nameOf(o) {
+    for (let p = o; p && !p.isScene; p = p.parent) if (p.name) return p.name;
+    return '';
+  }
+  /** who a body is: the rider, a person of the camp by id, the fight's nearest enemy by kind, else what owns it */
+  function whoIs(G, h, x, z) {
+    if (h.own) return 'rider';
+    const ps = G.people && G.people.list;
+    if (ps) for (const p of ps) if (p.human && p.human.mesh === h.mesh) return 'person ' + p.id;
+    const as = G.combat && G.combat.enc && G.combat.enc.actors;
+    let best = null, bd = 1.5;
+    if (as) for (const a of as) { const d = Math.hypot(a.x - x, a.z - z); if (d < bd) { bd = d; best = a; } }
+    if (best) return 'enemy ' + ((best.def && (best.def.id || best.def.kind)) || best.id);
+    return h.owner;
+  }
 
   function rescan(g) {
     const own = owners(g);
@@ -86,7 +128,7 @@
       const name = own.get(o) || owner;
       if (NOT_THINGS.has(name)) return;
       if (o.isSkinnedMesh) {
-        if (o.skeleton && o.skeleton.bones.length >= 18 && !o.userData.horse) humans.push({ mesh: o, own: !!(g.player && g.player.human && g.player.human.mesh === o) });
+        if (o.skeleton && o.skeleton.bones.length >= 18 && !o.userData.horse) humans.push({ mesh: o, own: !!(g.player && g.player.human && g.player.human.mesh === o), owner: name || 'scene' });
       } else if (o.isMesh && o.geometry && o.geometry.attributes.position) {
         const mats = Array.isArray(o.material) ? o.material : [o.material];
         const clear = mats.every((m) => !m || m.transparent || m.visible === false || m.depthWrite === false || m.colorWrite === false);
@@ -94,7 +136,7 @@
         if (!clear && !beast) {
           const geo = o.geometry;
           if (!geo.boundingSphere) geo.computeBoundingSphere();
-          drawn.push({ mesh: o, owner: name || 'scene' });
+          drawn.push({ mesh: o, owner: name || 'scene', name: nameOf(o) || name || 'scene' });
         }
       }
       for (const c of o.children) walk(c, name);
@@ -182,11 +224,12 @@
     return best;
   }
 
-  /** the drawn things within reach of the lens: [{ what, d, at }] */
-  function checkDrawn(c, hits) {
+  /** the drawn things within reach of the lens: [{ what, name, d, depth, at }]; under ground, the surface's are left out */
+  function checkDrawn(c, hits, under = false) {
     const reach = c.r + CLEAR;
     for (const it of W.drawn) {
       const m = it.mesh;
+      if (under && W.surface.has(it.owner)) continue;
       if (!shown(m)) continue;
       const geo = m.geometry;
       const bs = geo.boundingSphere;
@@ -201,7 +244,7 @@
         if (R < SMALL) return;
         if (Math.hypot(cx - c.x, cy - c.y, cz - c.z) > R + reach) return;
         const d = nearTri(geo, M, c, reach);
-        if (d < reach) hits.push({ what: it.owner, d: r2(d - c.r), at: _near.map(r2), tris: ((geo.index ? geo.index.count : geo.attributes.position.count) / 3) | 0 });
+        if (d < reach) hits.push({ what: it.owner, name: it.name, d: r2(d - c.r), depth: r2(c.r - d), at: _near.map(r2), tris: ((geo.index ? geo.index.count : geo.attributes.position.count) / 3) | 0 });
       };
       if (m.isInstancedMesh) {
         const arr = m.instanceMatrix.array;
@@ -233,7 +276,8 @@
       const P = (i) => bones[i].matrixWorld.elements;
       const H = P(5);
       // the head: a ball over the head bone, as big as the hat
-      if (Math.hypot(H[12] - c.x, H[13] + 0.1 * s - c.y, H[14] - c.z) < 0.16 * s + c.r + CLEAR) { hits.push({ what: name + ' (head)', at: [r2(H[12]), r2(H[13]), r2(H[14])] }); continue; }
+      const dh = Math.hypot(H[12] - c.x, H[13] + 0.1 * s - c.y, H[14] - c.z);
+      if (dh < 0.16 * s + c.r + CLEAR) { hits.push({ what: name + ' (head)', name: whoIs(g, h, re[12], re[14]), depth: r2(0.16 * s + c.r - dh), at: [r2(H[12]), r2(H[13]), r2(H[14])] }); continue; }
       for (const [a, b, r, what] of HUMAN) {
         const A = P(a), B = P(b);
         const dx = B[12] - A[12], dy = B[13] - A[13], dz = B[14] - A[14];
@@ -241,7 +285,7 @@
         let t = L2 > 1e-12 ? ((c.x - A[12]) * dx + (c.y - A[13]) * dy + (c.z - A[14]) * dz) / L2 : 0;
         t = t < 0 ? 0 : t > 1 ? 1 : t;
         const d = Math.hypot(A[12] + dx * t - c.x, A[13] + dy * t - c.y, A[14] + dz * t - c.z);
-        if (d < r * s + c.r + CLEAR) { hits.push({ what: `${name} (${what})`, at: [r2(A[12]), r2(A[13]), r2(A[14])] }); break; }
+        if (d < r * s + c.r + CLEAR) { hits.push({ what: `${name} (${what})`, name: whoIs(g, h, re[12], re[14]), depth: r2(r * s + c.r - d), at: [r2(A[12]), r2(A[13]), r2(A[14])] }); break; }
       }
     }
   }
@@ -254,56 +298,112 @@
     if (!ph || !ph.world || !ph.ball || !cam) return null;
     const c = lens(cam);
     W.r = c.r;
-    const below = !!(G.player && (G.player.room || '') !== '');
+    const below = under(G);
     const hits = [];
     // under the land outright: by how much the ball's bottom is below the heightfield under it
     if (!below && typeof ph.terrainHeightAt === 'function') {
       const h = ph.terrainHeightAt(c.x, c.z);
-      if (Number.isFinite(h) && c.y - c.r < h) hits.push({ what: 'land', depth: r2(h - (c.y - c.r)) });
+      if (Number.isFinite(h) && c.y - c.r < h) hits.push({ what: 'land', name: 'land', depth: r2(h - (c.y - c.r)) });
     }
     ph.flush();
     ph.ball.radius = c.r;
-    const groups = ((0xffff << 16) | (below ? TRUNK : TRUNK | TERRAIN)) >>> 0;
+    // above ground the land and the trunks; in a room under it only the room's own solids (the land and the
+    // steppe's trunks are over it by design)
+    const groups = ((0xffff << 16) | (below ? DUNGEON : TRUNK | TERRAIN)) >>> 0;
     ph.world.intersectionsWithShape({ x: c.x, y: c.y, z: c.z }, IDENTITY, ph.ball, (col) => {
       const e = ph.entries && ph.entries.get(col.handle);
       const group = e ? e.group : 0;
+      const t = col.translation();
       if (group & TRUNK) {
-        const t = col.translation();
-        hits.push({ what: 'trunk', at: [r2(t.x), r2(t.z)] });
-      } else if (group & TERRAIN && !hits.some((h) => h.what === 'land')) hits.push({ what: 'land', depth: 0 });
+        const R = col.shape && col.shape.radius;
+        hits.push({ what: 'trunk', name: 'trunk', depth: R ? r2(R + c.r - Math.hypot(t.x - c.x, t.z - c.z)) : null, at: [r2(t.x), r2(t.z)] });
+      } else if (group & DUNGEON) hits.push({ what: 'room solid', name: G.player.room || 'room', at: [r2(t.x), r2(t.y), r2(t.z)] });
+      else if (group & TERRAIN && !hits.some((h) => h.what === 'land')) hits.push({ what: 'land', name: 'land', depth: 0 });
       return true;
     }, EXCLUDE_SENSORS, groups);
     // a staged shot (a talk, a cut) that puts the lens where it wants is still a lens: it is held to the same
     if (W.scanAt < 0 || W.frames - W.scanAt >= RESCAN) { rescan(G); W.scanAt = W.frames; }
-    checkDrawn(c, hits);
+    checkDrawn(c, hits, below);
     checkHumans(G, c, hits);
-    return { c, hits };
+    return { c, hits, below };
+  }
+
+  /** in a room under the land (the barrow): the rider is in one, or the steppe is put away */
+  function under(G) {
+    return !!((G.player && (G.player.room || '') !== '') || (G.world && G.world.surfaceOn === false));
+  }
+
+  /**
+   * What the lens is doing: wheel (the weapon wheel open), a staged shot by name (talk, vista, eagle, title, fall,
+   * else cine), puzzle (at a puzzle's part), fp (first person), aim (over the shoulder), else follow; `barrow ` before
+   * it under ground.
+   */
+  function modeOf(G, below) {
+    const rig = G.rig || {};
+    let m = 'follow';
+    if (typeof G.wheelT === 'number' && G.wheelT >= 0) m = 'wheel';
+    else if (rig.cine && (rig.cineW || 0) > 0.5) {
+      m = 'cine';
+      for (const [k, n] of CINES) if (G[k] && G[k] === rig.cine) m = n;
+    } else if (G.photo && G.photo.active) m = 'photo';
+    else if (G.puzzles && typeof G.puzzles.near === 'function' && G.puzzles.near()) m = 'puzzle';
+    else if ((rig.fp || 0) > 0.5) m = 'fp';
+    else if ((rig.shoulder || 0) > 0.5) m = 'aim';
+    return below ? 'barrow ' + m : m;
   }
 
   function check() {
     const G = window.__game;
     const got = look(G);
     if (!got || !got.hits.length) return;
-    const { c, hits } = got;
+    const { c, hits, below } = got;
     W.bad++;
+    const rig = G.rig;
+    const p = G.player && G.player.pos;
+    const mode = modeOf(G, below);
+    W.modes[mode] = (W.modes[mode] || 0) + 1;
+    const lensAt = [r2(c.x), r2(c.y), r2(c.z)];
+    const rider = p ? [r2(p.x), r2(p.y), r2(p.z)] : null;
+    const t = r2(performance.now() / 1000);
+    const gt = typeof G.time === 'number' ? r2(G.time) : null;
+    const cell = Math.floor(c.x / CELL) * CELL + ',' + Math.floor(c.z / CELL) * CELL;
     const seen = new Set();
     for (const h of hits) {
-      if (!seen.has(h.what)) W.things[h.what] = (W.things[h.what] || 0) + 1;
-      seen.add(h.what);
-      if ((h.depth || 0) > W.worst) {
+      if ((h.what === 'land') && (h.depth || 0) > W.worst) {
         W.worst = h.depth;
-        W.worstAt = { frame: W.frames, lens: [r2(c.x), r2(c.y), r2(c.z)] };
+        W.worstAt = { frame: W.frames, lens: lensAt, mode };
       }
+      if (seen.has(h.what)) continue;
+      seen.add(h.what);
+      W.things[h.what] = (W.things[h.what] || 0) + 1;
+      // the kind's worst frames, deepest first (one record a frame: its deepest hit of that kind)
+      const deep = hits.filter((x) => x.what === h.what).reduce((a, x) => ((x.depth ?? -1) > (a.depth ?? -1) ? x : a));
+      const list = (W.worstBy[h.what] = W.worstBy[h.what] || []);
+      const dv = deep.depth ?? -1;
+      if (list.length < WORST || dv > (list[list.length - 1].depth ?? -1)) {
+        list.push({ frame: W.frames, t, gt, depth: deep.depth ?? null, name: deep.name || h.what, mode, lens: lensAt, rider, mounted: !!(G.player && G.player.mounted), at: deep.at || null });
+        list.sort((a, b) => (b.depth ?? -1) - (a.depth ?? -1));
+        if (list.length > WORST) list.length = WORST;
+      }
+      const cells = (W.cells[h.what] = W.cells[h.what] || new Map());
+      cells.set(cell, (cells.get(cell) || 0) + 1);
     }
     if (W.first.length < FIRST) {
-      const rig = G.rig;
-      const p = G.player && G.player.pos;
       W.first.push({
-        frame: W.frames, t: r2(performance.now() / 1000), lens: [r2(c.x), r2(c.y), r2(c.z)], r: r2(c.r),
-        rider: p ? [r2(p.x), r2(p.y), r2(p.z)] : null, yaw: rig ? r2(rig.yaw || 0) : 0, pitch: rig ? r2(rig.pitch || 0) : 0,
+        frame: W.frames, t, gt, mode, lens: lensAt, r: r2(c.r),
+        rider, yaw: rig ? r2(rig.yaw || 0) : 0, pitch: rig ? r2(rig.pitch || 0) : 0,
         mounted: !!(G.player && G.player.mounted), fp: rig ? r2(rig.fp || 0) : 0, cine: rig ? r2(rig.cineW || 0) : 0, inside: hits.slice(0, 4),
       });
     }
+  }
+
+  /** per kind, the CELLS cells (CELL m squares, named by their least x and z) with the most frames */
+  function topCells() {
+    const out = {};
+    for (const [k, m] of Object.entries(W.cells)) {
+      out[k] = [...m.entries()].sort((a, b) => b[1] - a[1]).slice(0, CELLS).map(([key, n]) => { const [x, z] = key.split(',').map(Number); return { x, z, n }; });
+    }
+    return out;
   }
 
   W.install = () => {
@@ -328,9 +428,20 @@
   };
   W.reset = () => {
     W.frames = 0; W.bad = 0; W.worst = 0; W.worstAt = null; W.things = {}; W.first = []; W.error = ''; W.scanAt = -1;
+    W.worstBy = {}; W.cells = {}; W.modes = {};
   };
-  W.report = () => ({ frames: W.frames, bad: W.bad, worst: W.worst, worstAt: W.worstAt, things: W.things, first: W.first, error: W.error, r: r2(W.r) });
-  W.probe = () => { W.scanAt = -1; const got = look(window.__game); return got ? { lens: [r2(got.c.x), r2(got.c.y), r2(got.c.z), r2(got.c.r)], hits: got.hits } : null; };
+  W.report = () => ({
+    frames: W.frames, bad: W.bad, worst: W.worst, worstAt: W.worstAt, things: W.things, first: W.first, error: W.error, r: r2(W.r),
+    modes: W.modes, worstBy: W.worstBy, cells: topCells(),
+  });
+  W.probe = () => {
+    W.scanAt = -1;
+    const G = window.__game;
+    const got = look(G);
+    return got ? { lens: [r2(got.c.x), r2(got.c.y), r2(got.c.z), r2(got.c.r)], below: got.below, mode: modeOf(G, got.below), hits: got.hits } : null;
+  };
+  /** one frame's check now, as the frame runs it (its test, tools/gate/lens/watch-test.mjs) */
+  W.checkNow = () => check();
   /** what is drawn within `reach` m of a point (finding a thing the watch named) */
   W.near = (x, y, z, reach) => { rescan(window.__game); const hits = []; checkDrawn({ x, y, z, r: reach - CLEAR }, hits); return hits; };
 })();

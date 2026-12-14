@@ -448,7 +448,11 @@ async function runOne(o) {
     v.bodies = await P.eval('window.__bodies ? window.__bodies.report() : null');
     if (v.bodies) L(`bodies: ${v.bodies.bad}/${v.bodies.frames} frames with a body through another, worst ${v.bodies.worst} m${v.bodies.first.length ? '; first ' + JSON.stringify(v.bodies.first[0]) : ''}`);
     v.lens = await P.eval('window.__lensWatch ? window.__lensWatch.report() : null');
-    if (v.lens) L(`lens: ${v.lens.bad}/${v.lens.frames} frames with the lens in the land or a trunk, deepest ${v.lens.worst} m${v.lens.first.length ? '; first ' + JSON.stringify(v.lens.first[0]) : ''}`);
+    if (v.lens) {
+      L(`lens: ${v.lens.bad}/${v.lens.frames} frames with the lens in something (${Object.entries(v.lens.things || {}).map(([k, n]) => `${k} ${n}`).join(', ') || 'none'}), deepest under the land ${v.lens.worst} m; by mode ${JSON.stringify(v.lens.modes || {})}${v.lens.first.length ? '; first ' + JSON.stringify(v.lens.first[0]) : ''}`);
+      // per kind its worst frames and the cells with the most (tools/gate/lens/watch.js); all of it is in summary.json's lens
+      for (const [k, list] of Object.entries(v.lens.worstBy || {})) L(`lens ${k}: worst ${JSON.stringify(list[0])}; cells ${(v.lens.cells?.[k] || []).slice(0, 5).map((c) => `(${c.x},${c.z}) ${c.n}`).join(', ')}`);
+    }
     if (flag('trace')) writeFileSync(join(dir, 'trace.json'), JSON.stringify(await P.eval('window.__trace || null')) + '\n');
     L(`clock: ${await P.eval('window.__swarmClock ? window.__swarmClock.fired : null')} timers fired on game time`);
     const C = W && W.complete;
