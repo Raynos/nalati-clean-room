@@ -65,6 +65,9 @@ export const MEADOW_TUNE = {
   perPlace: 4,
   /** the stallions run this far ahead of the herd's middle */
   lead: 18,
+  /** a mare or foal this far wide of the way is ridden back to it by the Host, until she is within `wide * back` */
+  wide: 60,
+  back: 0.4,
   /** at the door he stands and looks this long, s */
   look: 4,
 };
@@ -82,6 +85,18 @@ export interface MeadowInput {
 }
 
 const dist = (a: { x: number; z: number }, b: { x: number; z: number }): number => Math.hypot(a.x - b.x, a.z - b.z);
+
+/** How far a place is off the drive's way (MEADOW_AT.way, its segments), m. */
+export function offWay(p: { x: number; z: number }): number {
+  const W = MEADOW_AT.way;
+  let best = Infinity;
+  for (let i = 0; i < W.length - 1; i++) {
+    const a = W[i], b = W[i + 1], dx = b.x - a.x, dz = b.z - a.z;
+    const u = Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.z - a.z) * dz) / (dx * dx + dz * dz)));
+    best = Math.min(best, Math.hypot(p.x - a.x - dx * u, p.z - a.z - dz * u));
+  }
+  return best;
+}
 
 /** Every rider in the valley: the ten, and the three riders in red once they ride with it (chapter 13). */
 export function flankRiders(L: Pick<Logic, 'hasFlag'>): string[] {
@@ -113,6 +128,8 @@ export class Meadow {
   private animals = new Map<string, Animal>();
   private sources: Source[] = [];
   private seg = 0;
+  /** mares and foals the Host is bringing back to the way (MEADOW_TUNE.wide) */
+  private wide = new Set<string>();
   private step = -1;
   private t = 0;
 
@@ -217,6 +234,7 @@ export class Meadow {
     // they know the way the Host drives them: pressed, each leans along it from where she is
     this.field.way = (a) => this.along(a);
     this.animals.clear();
+    this.wide.clear();
     this.sources = [];
     this.setHerd();
     const h0 = Math.atan2(W[1].x - W[0].x, W[1].z - W[0].z);
@@ -351,6 +369,17 @@ export class Meadow {
       const a = this.animals.get(m.id);
       if (!a || m.state !== 'herd') continue;
       Object.assign(m, { x: a.x, z: a.z, yaw: a.yaw, speed: a.speed });
+      // the Host keeps the drive on its way: one run wide of it (pressed on and on, panicked) is ridden down and
+      // brought back to it, whatever is behind her, and does not lead the Host and the drive out of the valley (a
+      // mare and her foal, the last two driven, ran 900 m west with the Host behind them and the drive never ended)
+      const off = offWay(a);
+      if (off > T.wide || (this.wide.has(m.id) && off > T.wide * T.back)) {
+        this.wide.add(m.id);
+        const to = MEADOW_AT.way[Math.min(this.seg + 1, MEADOW_AT.way.length - 1)];
+        a.to = { x: to.x, z: to.z, r: 8 };
+        continue;
+      }
+      if (this.wide.delete(m.id)) a.to = null;
       if (this.turnedHere >= T.perPlace) {
         // the riders here have their hands full: the Host rides a stray down and back into the herd
         const out = Math.min(...this.sources.map((s) => dist(s, a))) > T.loose * 0.8;

@@ -14,7 +14,7 @@ import { RIDERS } from '../src/game/data/riders.ts';
 import { type Logic, SAVE_KEY, SAVE_VERSION, createLogic } from '../src/game/logic.ts';
 import type { NoticeWorld } from '../src/game/notice.ts';
 import { FIRSTS, learned } from '../src/play/firsts.ts';
-import { MEADOW_AT, MEADOW_TUNE, Meadow, type MeadowRider, flankRiders } from '../src/play/meadow.ts';
+import { MEADOW_AT, MEADOW_TUNE, Meadow, type MeadowRider, flankRiders, offWay } from '../src/play/meadow.ts';
 
 let passed = 0;
 function test(name: string, fn: () => string | void): void {
@@ -166,6 +166,29 @@ test('a drive no rider works is lost at the door and begins again from the Runni
   assert.ok(Math.hypot(M.middle().x - MEADOW_AT.start.x, M.middle().z - MEADOW_AT.start.z) < 15, 'from the Running Ground');
   assert.ok(!L.hasFlag('meadow:turned'));
   return `the Host reached the door in ${t.toFixed(0)} s`;
+});
+
+test('a drive pressed wide of its way is ridden back to it by the Host, and ends', () => {
+  // the bot's own start at chapter 14's door save (178, -106 is 45 m off the herd); here from the south-south-east, as
+  // in the run where the last mare and her foal ran 900 m west in a panic, the Host behind them, and the drive never
+  // ended (8 of 10 turned, and neither at the door nor out of the riders' reach)
+  const { L, M } = atChapter();
+  L.setFlag('red:valley');
+  for (const f of ['horn', 'up']) L.setFlag('meadow:' + f);
+  const r: MeadowRider = { x: MEADOW_AT.start.x + Math.sin(2.1) * 45, z: MEADOW_AT.start.z + Math.cos(2.1) * 45, speed: 0, mounted: true };
+  M.update(DT, r);
+  assert.equal(M.beat, 'drive');
+  const policy = drivePolicy(M, r);
+  let t = 0, wide = 0;
+  for (; t < 900 && M.beat === 'drive'; t += DT) {
+    policy();
+    M.update(DT, r);
+    for (const h of M.herd) if (h.state === 'herd' && h.kind !== 'stallion') wide = Math.max(wide, offWay(h));
+  }
+  assert.equal(M.beat, 'door', `the drive ended (turned ${M.turned}, tries ${M.tries}, the middle at ${M.middle().x.toFixed(0)}, ${M.middle().z.toFixed(0)})`);
+  // (a panic runs its five seconds first: at most some 45 m more)
+  assert.ok(wide < MEADOW_TUNE.wide + 50, `none ran far wide of the way (${wide.toFixed(0)} m)`);
+  return `ended in ${t.toFixed(0)} s, ${M.counts().turned} of ${M.counts().all} turned, the widest ${wide.toFixed(0)} m off the way`;
 });
 
 test('a save past chapter 14 made before it joined has it done and his first; one at chapter 13\'s end takes it up', () => {
