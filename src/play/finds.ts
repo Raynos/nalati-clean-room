@@ -31,13 +31,24 @@ export function eagleMarks(finds: readonly { id: string; kind: string; x: number
 }
 
 /**
+ * After he has turned his head to one find, he lets the next ones go by unremarked this long, s (Gate 4, B17: "Tulpar
+ * turns his head" came several times a minute on a road thick with finds). The eagle and the snatch still find them.
+ */
+export const HORSE_NOTICE_GAP = 240;
+
+/**
  * The horse notices: riding within FIND_SENSE.horseR of a find of a kind he knows (grave gold, a lamb, a thing for
- * the wall, a tune), he turns his head to it, once a find. `update` gives the find he turned to this frame, or null.
+ * the wall, a tune), he turns his head to it, once a find, and once in HORSE_NOTICE_GAP at most. `update` gives the
+ * find he turned to this frame, or null.
  */
 export class FindSense {
   readonly noticed = new Set<string>();
+  /** the clock he is timed on, s (a test may set it) */
+  clock: () => number = () => (typeof performance !== 'undefined' ? performance.now() : Date.now()) / 1000;
+  private lastAt = -Infinity;
   update<T extends FindLike>(finds: readonly T[], r: Rider): T | null {
     if (!r.mounted) return null;
+    if (this.clock() - this.lastAt < HORSE_NOTICE_GAP) return null;
     const R2 = FIND_SENSE.horseR * FIND_SENSE.horseR;
     let best: T | null = null;
     let bd = R2;
@@ -49,7 +60,10 @@ export class FindSense {
         bd = d2;
       }
     }
-    if (best) this.noticed.add(best.id);
+    if (best) {
+      this.noticed.add(best.id);
+      this.lastAt = this.clock();
+    }
     return best;
   }
 }

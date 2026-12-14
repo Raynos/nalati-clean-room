@@ -38,7 +38,10 @@ const quiet = (o: Partial<ChatWorld> = {}, kept: Record<string, string> = {}): C
   call: null, kept: (k) => kept[k], race: null, nearWater: () => false, ...o,
 });
 const LINE = Object.fromEntries(CHAT_LINES.map((l) => [l.id, l]));
-const said = (w: ChatWorld, who: RiderNow): { id: string; text: string } | null => lineFor(w, who);
+const said = (w: ChatWorld, who: RiderNow): { id: string; text: string } | null => {
+  const l = lineFor(w, who);
+  return l && { id: l.id, text: l.text };
+};
 
 test('in a quiet valley there is nothing to say', () => {
   for (const r of RIDERS) assert.equal(said(quiet(), rider(r.id)), null, r.id);
@@ -58,9 +61,17 @@ test('a call is talked of within three hundred metres of it, in its own words', 
   return lines.join(' / ');
 });
 
-test('the storm: on us within its edge; building, in its own quarter, outside it and within sight', () => {
+test('the storm: on us within its edge; building, in its own quarter, outside it, within sight and coming on', () => {
   const who = rider('asqar', { x: 10, z: 20 });
-  const storm = (x: number, z: number, strength = 0.6) => quiet({ storm: { active: true, x, z, r: 80, strength } });
+  // a cell drifting at 2 m/s toward him (Gate 4, B17: a cell that sits still is not "building")
+  const storm = (x: number, z: number, strength = 0.6, drift = 2) => {
+    const d = Math.hypot(who.x - x, who.z - z) || 1;
+    return quiet({ storm: { active: true, x, z, r: 80, strength, vx: ((who.x - x) / d) * drift, vz: ((who.z - z) / d) * drift } });
+  };
+  // still, or drifting away: weather over there, not coming
+  assert.equal(said(storm(who.x + 300, who.z, 0.6, 0), who), null, 'a still cell');
+  assert.equal(said(storm(who.x + 300, who.z, 0.6, -2), who), null, 'a cell drifting away');
+  assert.equal(said(quiet({ storm: { active: true, x: who.x, z: who.z - 300, r: 80, strength: 0.7 } }), who), null, 'a cell with no drift given');
   assert.equal(said(storm(40, 30), who)?.id, 'storm-here');
   const seen: string[] = [];
   for (const [dx, dz, way] of [[0, -300, 'north'], [300, 0, 'east'], [0, 300, 'south'], [-300, 0, 'west'], [250, -250, 'north-east'], [-250, 250, 'south-west']] as const) {
@@ -260,6 +271,43 @@ test('the nearest rider in reach talks, every so often, never the same words twi
   return heard.map((h) => h.text).join(' / ');
 });
 
+test('a fact is told once in five minutes by anybody, whatever its words are now; a call once while it is up; nothing in a fight', () => {
+  // (Gate 4, B17) the herd moves from place to place and rider to rider takes over: its place is not told again
+  const a = rider('nurbol', { x: 5, z: 0 }), b = rider('talgat', { x: 6, z: 0 });
+  const places = POIS.filter((p) => placeNear(p.x, p.z)?.id === p.id).slice(0, 6);
+  assert.ok(places.length >= 3);
+  const chat = new Chat();
+  const heard: Array<{ who: string; text: string; t: number }> = [];
+  let t = 0;
+  chat.onSay = (who, text) => heard.push({ who, text, t });
+  for (; t < CHAT_AGAIN - 1; t += 1) {
+    const p = places[Math.floor(t / 40) % places.length];
+    chat.update(1, quiet({ herd: { x: p.x, z: p.z } }), [t % 80 < 40 ? a : b, t % 80 < 40 ? b : a]);
+  }
+  const herd = heard.filter((h) => h.text.startsWith('The wild herd is near'));
+  assert.equal(herd.length, 1, herd.map((h) => `${h.who} at ${h.t}: ${h.text}`).join(' / '));
+  // after five minutes it may be told again, in its words then
+  for (let s = 0; s < 60; s++, t++) chat.update(1, quiet({ herd: { x: places[0].x, z: places[0].z } }), [a]);
+  assert.equal(heard.filter((h) => h.text.startsWith('The wild herd is near')).length, 2);
+  // a call: told as it goes up, not again while it stays up (the horn says the rest), told again when it goes up anew
+  const c = new Chat();
+  const got: string[] = [];
+  c.onSay = (_w, text) => got.push(text);
+  const up = quiet({ call: { id: 'hap_wolf_raid', x: 0, z: 0 } });
+  for (let s = 0; s < CHAT_AGAIN * 2; s++) c.update(1, up, [a, b]);
+  assert.equal(got.filter((x) => x === CALL_UP.wolves).length, 1, got.join(' / '));
+  for (let s = 0; s < 10; s++) c.update(1, quiet(), [a]);
+  for (let s = 0; s < 10; s++) c.update(1, up, [a]);
+  assert.equal(got.filter((x) => x === CALL_UP.wolves).length, 2);
+  // busy (a fight, a bout): nothing at all, not even a call
+  const f = new Chat();
+  let n = 0;
+  f.onSay = () => n++;
+  for (let s = 0; s < 120; s++) f.update(1, up, [a], true);
+  assert.equal(n, 0);
+  return `${herd[0].who}: "${herd[0].text}", once in ${CHAT_AGAIN} s across ${places.length} places and two riders`;
+});
+
 test('over a thousand random valleys, whatever is said is true there as it is said', () => {
   let seed = 7;
   const rnd = (): number => ((seed = (seed * 1103515245 + 12345) >>> 0) / 2 ** 32);
@@ -278,7 +326,7 @@ test('over a thousand random valleys, whatever is said is true there as it is sa
     const w = quiet({
       hour: rnd() * 24, day: 3, phase: pick(['dawn', 'day', 'dusk', 'night'] as const),
       herd: rnd() < 0.5 ? { x: (rnd() - 0.5) * 500, z: (rnd() - 0.5) * 500 } : null,
-      storm: { active: rnd() < 0.4, x: (rnd() - 0.5) * 1500, z: (rnd() - 0.5) * 1500, r: 80, strength: rnd() },
+      storm: { active: rnd() < 0.4, x: (rnd() - 0.5) * 1500, z: (rnd() - 0.5) * 1500, r: 80, strength: rnd(), vx: (rnd() - 0.5) * 8, vz: (rnd() - 0.5) * 8 },
       call: rnd() < 0.2 ? { id, x: (rnd() - 0.5) * 800, z: (rnd() - 0.5) * 800 } : null,
       race: rnd() < 0.3 ? raceDone('race_sky', 'Sky Circuit', pick([2, 3]), 80, 2, [{ name: 'Talgat', done: true, time: 70 + rnd() * 20 }]) : null,
     }, rnd() < 0.3 ? { [`call:${pick(CALL_IDS)}`]: pick(['whole', 'short:3', 'turned', 'over', 'through', 'robbed', 'in', 'out:1', 'followed', 'seen', 'lost']) } : {});

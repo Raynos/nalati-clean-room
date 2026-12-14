@@ -48,8 +48,8 @@ export interface ChatWorld {
   player: { x: number; z: number };
   /** the centre of the wild herd's grazing (null: no herd) */
   herd: { x: number; z: number } | null;
-  /** the one storm cell (skylife Weather.cell) */
-  storm: { active: boolean; x: number; z: number; r: number; strength: number };
+  /** the one storm cell (skylife Weather.cell): its drift vx, vz (m/s; none or 0 for a cell that sits still) */
+  storm: { active: boolean; x: number; z: number; r: number; strength: number; vx?: number; vz?: number };
   /** the call that is up (Calls.sign; null: none), by its quest id, where it is */
   call: { id: string; x: number; z: number } | null;
   /** what the valley keeps for a day (logic.kept) */
@@ -66,6 +66,11 @@ export interface ChatLine {
   id: string;
   /** said before others that are true at the same time (the first in this list goes first) */
   urgent?: boolean;
+  /**
+   * The fact it tells (default: its id), so the same fact is not told again within CHAT_AGAIN by anybody, whatever
+   * its words are now (Gate 4, B17: "the wild herd is near" the Cairn, then the Grasslands, from every rider in turn).
+   */
+  fact?(w: ChatWorld, who: RiderNow): string;
   /** is it true now, said by this rider? */
   when(w: ChatWorld, who: RiderNow): boolean;
   /** the words, made from the same valley */
@@ -104,8 +109,19 @@ const dist = (a: { x: number; z: number }, b: { x: number; z: number }): number 
 /** A storm whose edge is this far off or less is "building" over there (beyond it, nobody can tell). */
 export const STORM_SEEN = 900;
 const stormHere = (w: ChatWorld, who: RiderNow): boolean => w.storm.active && w.storm.strength > 0.15 && dist(w.storm, who) <= w.storm.r;
-const stormComing = (w: ChatWorld, who: RiderNow): boolean =>
-  w.storm.active && w.storm.strength > 0.15 && dist(w.storm, who) > w.storm.r && dist(w.storm, who) - w.storm.r < STORM_SEEN;
+/** A storm drifting at least this fast toward a rider is coming on him, m/s. */
+export const STORM_CLOSING = 0.5;
+/**
+ * A storm is building over there while it is outside him, within sight, and drifting his way: a cell that sits still
+ * (a quest's over its ground, the move's over the high pass) is weather over a place, not weather coming (Gate 4, B17:
+ * "A storm is building to the north-east" was said at midnight on the ridge, with no storm coming).
+ */
+const stormComing = (w: ChatWorld, who: RiderNow): boolean => {
+  const s = w.storm, d = dist(s, who);
+  if (!s.active || s.strength <= 0.15 || d <= s.r || d - s.r >= STORM_SEEN) return false;
+  const closing = ((s.vx ?? 0) * (who.x - s.x) + (s.vz ?? 0) * (who.z - s.z)) / Math.max(d, 1e-6);
+  return closing >= STORM_CLOSING;
+};
 const raceToday = (w: ChatWorld): RaceDone | null => (w.race && w.race.day === w.day ? w.race : null);
 const s1 = (t: number): string => t.toFixed(1);
 const plural = (n: number, one: string, many: string): string => `${n} ${n === 1 ? one : many}`;
@@ -185,9 +201,11 @@ const HOUR_WORD: Record<number, string> = { 11: 'eleven', 15: 'three' };
 
 export const CHAT_LINES: ChatLine[] = [
   {
+    // (told once a call: Chat keeps it spent while that call is up)
     id: 'call-up', urgent: true,
     when: (w, who) => !!w.call && !!Calls.kind(w.call.id) && dist(w.call, who) <= SIGN_RANGE,
     say: (w) => CALL_UP[Calls.kind(w.call!.id)!],
+    fact: (w) => 'call-up:' + w.call!.id,
   },
   {
     id: 'storm-here', urgent: true,
@@ -197,6 +215,7 @@ export const CHAT_LINES: ChatLine[] = [
   {
     id: 'storm-coming',
     when: stormComing,
+    fact: () => 'storm',
     say: (w, who) => `A storm is building to the ${compass(who.x, who.z, w.storm.x, w.storm.z)}.`,
   },
   {
@@ -221,6 +240,7 @@ export const CHAT_LINES: ChatLine[] = [
     id: 'call-kept',
     when: (w) => !!keptCall(w),
     say: (w) => keptCall(w)!.text,
+    fact: (w) => 'call-kept:' + keptCall(w)!.id,
   },
   {
     id: 'lamb-out',
@@ -244,6 +264,8 @@ export const CHAT_LINES: ChatLine[] = [
       return h !== null && w.hour >= 6 && w.hour < h && (who.doing === 'board' || who.doing === 'work' || who.doing === 'to-work' || who.doing === 'water');
     },
     say: (w, who) => `I ride the sprint at ${HOUR_WORD[raceHour(who)!]}.`,
+    // (each rider's own race is his own fact)
+    fact: (_w, who) => 'my-race:' + who.def.id,
   },
   {
     id: 'dawn',
@@ -262,13 +284,19 @@ export const CHAT_LINES: ChatLine[] = [
   },
 ];
 
-/** The first true line for this rider now, among those not `spent`. */
-export function lineFor(w: ChatWorld, who: RiderNow, spent: (key: string) => boolean = () => false): { id: string; text: string } | null {
+/** The fact a line tells, said by this rider now (ChatLine.fact). */
+export function factOf(l: ChatLine, w: ChatWorld, who: RiderNow): string {
+  return l.fact ? l.fact(w, who) : l.id;
+}
+
+/** The first true line for this rider now, among those whose fact (or words) are not `spent`. */
+export function lineFor(w: ChatWorld, who: RiderNow, spent: (key: string) => boolean = () => false): { id: string; text: string; fact: string } | null {
   for (const l of CHAT_LINES) {
     if (!l.when(w, who)) continue;
     const text = l.say(w, who);
-    if (spent(text)) continue;
-    return { id: l.id, text };
+    const fact = factOf(l, w, who);
+    if (spent(fact) || spent(text)) continue;
+    return { id: l.id, text, fact };
   }
   return null;
 }
@@ -319,23 +347,29 @@ export const CHAT_REACH = 45;
 /** Seconds between lines; an urgent one (a call, the storm on us) may come sooner. */
 export const CHAT_GAP = 24;
 export const CHAT_GAP_URGENT = 6;
-/** The same words are not said again within this, s. */
+/** The same fact (or the same words) is not told again within this by anybody, s. */
 export const CHAT_AGAIN = 300;
 
-/** Who says what, and when: the nearest rider in reach says the first true line he has not said lately. */
+/**
+ * Who says what, and when: the nearest rider in reach says the first true line whose fact nobody has told lately.
+ * A call going up is told once while it is up. Nothing is said while the rider fights or rides a bout (`busy`).
+ */
 export class Chat {
   onSay: ((who: string, text: string) => void) | null = null;
   /** seconds since the last line */
   private quiet = CHAT_GAP;
   private t = 0;
-  /** the words said, and when */
+  /** the facts and the words told, and when */
   private said = new Map<string, number>();
+  /** the call told of while it is up ('' none) */
+  private called = '';
 
   /** The line said, if one was (for tests and tools). */
-  update(dt: number, w: ChatWorld, riders: readonly RiderNow[]): { who: string; id: string; text: string } | null {
+  update(dt: number, w: ChatWorld, riders: readonly RiderNow[], busy = false): { who: string; id: string; text: string } | null {
     this.t += dt;
     this.quiet += dt;
-    if (this.quiet < CHAT_GAP_URGENT) return null;
+    if (!w.call) this.called = '';
+    if (busy || this.quiet < CHAT_GAP_URGENT) return null;
     let who: RiderNow | null = null;
     let bd = CHAT_REACH;
     for (const n of riders) {
@@ -347,8 +381,9 @@ export class Chat {
       }
     }
     if (!who) return null;
-    const spent = (text: string): boolean => {
-      const at = this.said.get(text);
+    const spent = (key: string): boolean => {
+      if (w.call && key === 'call-up:' + w.call.id) return this.called === w.call.id;
+      const at = this.said.get(key);
       return at !== undefined && this.t - at < CHAT_AGAIN;
     };
     const line = lineFor(w, who, spent);
@@ -356,7 +391,9 @@ export class Chat {
     const urgent = CHAT_LINES.find((l) => l.id === line.id)!.urgent;
     if (!urgent && this.quiet < CHAT_GAP) return null;
     this.quiet = 0;
+    this.said.set(line.fact, this.t);
     this.said.set(line.text, this.t);
+    if (line.id === 'call-up' && w.call) this.called = w.call.id;
     this.onSay?.(who.def.name, line.text);
     return { who: who.def.name, id: line.id, text: line.text };
   }

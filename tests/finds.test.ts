@@ -10,7 +10,7 @@ import { EAGLE_KINDS, FINDS_LOW_SUN, FINDS_SADDLE, FIND_KINDS, FIND_SENSE, SNATC
 import { SAVE_KEY, SAVE_VERSION, createLogic } from '../src/game/logic.ts';
 import { Director } from '../src/play/director.ts';
 import type { DirectorHost, DirectorPlayer, PickupState } from '../src/play/director-types.ts';
-import { FindSense, eagleMarks, snatchFind } from '../src/play/finds.ts';
+import { FindSense, HORSE_NOTICE_GAP, eagleMarks, snatchFind } from '../src/play/finds.ts';
 import { PICKUPS, PICKUP_QUEST, PICKUP_TEXT, VISTAS } from '../src/play/placements.ts';
 import { getZone } from '../src/world/layout.ts';
 
@@ -76,6 +76,29 @@ test('the horse turns his head to grave gold, a lamb, a thing for the wall and a
     assert.equal(sense.update(S, { x: p.x + 25, z: p.z, speed: 8, mounted: true })?.id, p.id, k);
     assert.equal(sense.update(S, { x: p.x + 25, z: p.z, speed: 8, mounted: true })?.id === p.id, false, `${k} once`);
   }
+});
+
+test('the horse turns his head to one find, then lets the next go by unremarked for minutes (Gate 4, B17)', () => {
+  // every kind he knows, shown, ridden past one after another a few seconds apart
+  const S = state().map((q) => ({ ...q, shown: true }));
+  const sense = new FindSense();
+  let now = 0;
+  sense.clock = () => now;
+  const turned: Array<{ id: string; t: number }> = [];
+  const ride = S.filter((q) => (FIND_SENSE.kinds as readonly string[]).includes(q.kind)).slice(0, 40);
+  for (const p of ride) {
+    now += 5;
+    const got = sense.update(S, { x: p.x + 3, z: p.z, speed: 8, mounted: true });
+    if (got) turned.push({ id: got.id, t: now });
+  }
+  assert.ok(ride.length >= 10, `${ride.length} finds ridden past`);
+  for (let i = 1; i < turned.length; i++) assert.ok(turned[i].t - turned[i - 1].t >= HORSE_NOTICE_GAP, `turned again after ${turned[i].t - turned[i - 1].t} s`);
+  assert.equal(turned.length, Math.floor(((ride.length - 1) * 5) / HORSE_NOTICE_GAP) + 1);
+  // and once the minutes are past, the next one he comes to
+  now += HORSE_NOTICE_GAP;
+  const p = ride.find((q) => !sense.noticed.has(q.id))!;
+  assert.equal(sense.update(S, { x: p.x + 3, z: p.z, speed: 8, mounted: true })?.id, p.id);
+  return `${turned.length} of ${ride.length} finds remarked on in ${ride.length * 5} s`;
 });
 
 test('the eagle is given grave gold, the petroglyphs and the feathers to mark', () => {
