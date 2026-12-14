@@ -152,8 +152,13 @@ vec3 fireLight(vec3 wp, vec3 N, float wrap) {
     float d2 = dot(L, L);
     float d = sqrt(d2);
     float fall = w / (1.0 + d2 * 0.09) * (1.0 - smoothstep(14.0, 24.0, d));
+    // (Gate 4, B9: by a fire at night a horse and rider were lit like a lamp was on them, on ground that stayed
+    // dark.) The fire's light is held near it, so a body at three metres is not white hot, and the ground at its
+    // foot takes it as a pool: what faces up, below the flame, is lit as rough ground is, not by its angle alone
+    fall = fall / (1.0 + fall * 1.2);
     float nl = dot(N, L / max(d, 0.01));
-    sum += vec3(1.9, 0.82, 0.3) * fall * mix(max(nl, 0.0) * 0.8 + 0.2, 1.0, wrap * 0.7);
+    float pool = 0.62 * saturate(N.y) * (1.0 - smoothstep(0.0, 1.2, wp.y - uFires[i].y));
+    sum += vec3(1.9, 0.82, 0.3) * fall * mix(max(max(nl, 0.0) * 0.8 + 0.2, pool), 1.0, wrap * 0.7);
   }
   return sum;
 }

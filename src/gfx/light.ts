@@ -52,7 +52,9 @@ vec3 lightFill(Surface s) {
   fill = mix(fill, vec3(luma(fill)), 0.5 * saturate(max(s.wrap, s.thin) * 2.0));
   // the sunlit meadow throws its own colour back up: what faces down or sideways is warm and green, not violet
   vec3 bounce = uSunColor * vec3(0.085, 0.105, 0.04) * (1.0 - up * 0.75);
-  return (fill * uLightK.x + bounce * uLightK.y) * s.ao;
+  // (by night the sky's light is all there is and it comes from everywhere: what is shut in keeps half of what
+  // occlusion would cut, or a wood by night is one black mass: Gate 4, B9)
+  return (fill * uLightK.x + bounce * uLightK.y) * mix(s.ao, 1.0, 0.5 * uWeather.z);
 }
 
 /** The lit colour of a surface at wp: linear, before haze. */

@@ -189,6 +189,8 @@ export class Engine {
     dof: 0,
     /** The distance held sharp, metres: soft from twice it outward, and nearer than half of it. */
     dofFocus: 12,
+    /** 0..1 the eye in the dark: how far it is night under the open sky (the world sets it). Lifts the blacks. */
+    night: 0,
   };
 
   // frame timing
@@ -286,6 +288,7 @@ export class Engine {
         uPunch: { value: 0 },
         uTime: G.uTime,
         uFxaa: { value: 0 },
+        uNight: { value: 0 },
         tAO: { value: null },
         tShafts: { value: null },
         uShaft: { value: new THREE.Color(0, 0, 0) },
@@ -300,7 +303,7 @@ export class Engine {
         uniform sampler2D tScene; uniform sampler2D tBloom; uniform sampler2D uNoiseTex;
         uniform vec2 uRes; uniform float uExposure, uSat, uContrast, uVignette, uBloom, uSpeed, uGrey, uFocus, uPunch, uTime;
         uniform vec3 uFlash, uTint;
-        uniform float uFxaa;
+        uniform float uFxaa, uNight;
         uniform sampler2D tAO; uniform sampler2D tShafts;
         uniform vec3 uShaft;   // the shafts' colour and strength
         uniform sampler2D tDepth; uniform sampler2D tSoft;
@@ -382,6 +385,12 @@ export class Engine {
           // itself in the middle, where the fight is; lightning still lights the whole frame)
           float flashBig = smoothstep(0.7, 1.2, max(uFlash.r, max(uFlash.g, uFlash.b)));
           col += uFlash * mix(mix(0.12, 0.6, smoothstep(0.3, 0.9, length(uv - 0.5) * 1.6)), 1.0, flashBig);
+          // (Gate 4, B9: at night, away from a fire, the ground under trees and a ridge were black, the rider on
+          // them a black shape, and only the HUD showed.) The eye in the dark: at night what is darker than a
+          // thirtieth of white is lifted, the more the darker it is and four times at most, so the shade keeps
+          // its shapes; nothing the moon or a fire lights is touched
+          float darkL = max(dot(col, vec3(0.2126, 0.7152, 0.0722)), 1e-4);
+          col *= mix(1.0, min(pow(darkL / 0.03, -0.4), 4.0), uNight * step(darkL, 0.03));
           if (uLook.x > 0.5) {
             // contrast about mid-grey, in scene light: shade deeper, the lights left to the shoulder. Mid-grey stays
             col *= pow(max(dot(col, vec3(0.2126, 0.7152, 0.0722)), 1e-4) / 0.18, uLook.z - 1.0);
@@ -675,6 +684,7 @@ export class Engine {
     u.tScene.value = this.sceneRT.texture;
     u.tBloom.value = this.bloomRTs[0].texture;
     u.uExposure.value = this.fx.exposure;
+    u.uNight.value = this.fx.night;
     u.uSat.value = this.fx.saturation;
     u.uContrast.value = this.fx.contrast;
     u.uVignette.value = this.fx.vignette;

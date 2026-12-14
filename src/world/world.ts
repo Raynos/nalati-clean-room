@@ -133,6 +133,8 @@ export class World {
     G.uTime.value += dt;
     this.sky.update(dt);
     engine.fx.exposure = this.sky.exposure;
+    // the eye in the dark (the engine's lift of the blacks): by night under the open sky, never under a mound
+    engine.fx.night = this.surfaceOn ? G.uWeather.value.z : 0;
     this.grass.update(cam);
     this.pressed?.update(dt, cam.position.x, cam.position.z);
     this.flora.update(cam.position);
