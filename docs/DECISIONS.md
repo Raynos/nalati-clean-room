@@ -6121,3 +6121,25 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
   (badge, ground arc) hidden in all three, so only the body can tell. Codex's
   other faults were played on 63df8ba, before the lens, input, HUD, save and
   trap fixes: each is reproduced on HEAD first (codex-faults lane).
+- 2026-12-13 · the dead by kind (Gate 4, B5 part 2) · Cause: every
+  one of the dead wears one mesh (public/bodies/wight.glb) and a
+  look only swaps its cloth map, so Barrow, Gilded and crowned
+  Wights, and a Host rider and a lancer, were one outline. Now
+  gear by kind, built in code beside the shield and the weapons
+  (src/actors/gear.ts deadHeadMesh, cloakMesh; HumanGear head,
+  cloak; actorviews.ts DEAD_HEAD): the bone look a ragged hood
+  with a cape, gold a crimson horsetail over a mail neck-guard,
+  crowned seven tall gold points; the Host's riders a long pale
+  cloak, a lancer a swallow-tailed pennon under his lance's head
+  (spear_ghost, merged into the lance: no draw). Rigid, on the
+  head or chest bone, so the built body takes them with the rest.
+  Not in tools/bodies/make.mjs as briefed: its bodies are skinned
+  GLBs, and a rigid piece built where the gear is built costs no
+  file to load. ghost.glb and guardian.glb untouched. Cost: one
+  draw (and a desktop shadow) a wight or Host rider in view; no
+  gate phone place has one, so phone-draws not rerun. The camera
+  tool's stage.hold stands spawned kinds still and risen.
+  Still wrong: the pennon is edge-on from the front; the Host by
+  day shows only faintly; the hood's cape is a stiff cone; the
+  cloak is rigid on a galloping horse. Game cc142db. Board:
+  docs/look/zone/dead-kinds1.
