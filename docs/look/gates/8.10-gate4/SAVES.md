@@ -3,8 +3,9 @@
 Written by `node tools/fixtures/doors.mjs index` from `tools/fixtures/doors.json`, the saves
 in `tools/fixtures/saves/door-*.json` and the last `doors.mjs check`. Every save is a real
 save, made by the bot playing a new game and written by the game's own save writer; a save
-keeps no race, fight or barrow room, so each wakes on the surface, on foot with the horse
-beside (a move or drive under way picks up in the saddle). Open one for play with
+keeps no race, fight or barrow room, so each wakes on the surface; it keeps the saddle, so a
+door marked "wakes in the saddle" wakes mounted and every other on foot with the horse beside.
+Open one for play with
 `node tools/fixtures/doors.mjs open <door> --url <served build> --session <name>`.
 
 The controls `ctl-1`, `ctl-2` and `ctl-3` open the door act1-foot; which one has a planted

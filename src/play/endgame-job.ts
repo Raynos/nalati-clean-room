@@ -181,7 +181,7 @@ export class EndgameJob {
     this.meadow.onEvent = (e) => {
       this.sound.job('meadow', e);
       const at = e.startsWith('place:') ? Number(e.slice(6)) : -1;
-      if (at >= 0) host.hud.banner('The drive', MEADOW_AT.places[at], `Turn them here. The riders on this stretch can take ${MEADOW_TUNE.perPlace}`, false);
+      if (at >= 0) host.hud.banner('The drive', MEADOW_AT.places[at], `Ride in at a mare's shoulder and push her out to the riders on the flanks: here they can take ${MEADOW_TUNE.perPlace}`, false);
       else if (e.startsWith('turned:')) host.hud.banner('The drive', '', `${this.meadow.counts().turned} of ${this.meadow.counts().all} turned`, false);
       const s = MEADOW_SAID[e];
       if (s) host.hud.banner(s[0], '', s[1], e === 'done:horn' || e === 'done:stays');

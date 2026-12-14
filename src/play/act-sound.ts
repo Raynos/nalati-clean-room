@@ -102,7 +102,9 @@ export const JOB_SOUND: Record<string, Record<string, ActSoundDef>> = {
     home: { stinger: 'quest_done' },
   },
   moveUp: {
-    // the riders' calls: at the crossroads and above the brink the camp's men call the warning down the line
+    // the riders' calls: the camp moving off as he takes the point, and at the crossroads and above the brink the
+    // camp's men call the warning down the line
+    go: { sfx: 'man_call', vol: 1 },
     cross: { sfx: 'man_call', vol: 1 },
     brink: { sfx: 'man_call', vol: 0.9 },
     behind: { sfx: 'sheep_bleat', vol: 1 },

@@ -1010,6 +1010,10 @@ export function createLogic(bus: Bus, world: WorldQuery, storage?: StorageLike, 
       lines = capture ?? [];
       capture = null;
     }
+    // chapter 12: the way over the river told, the elder answers to it, not with a bark (Gate 4: the step asked for
+    // an answer he no longer offered, and nothing said it was given)
+    const told = npcId === 'elder' && !lines.length ? toldCrossing() : null;
+    if (told) lines.push({ who: npcId, text: `${told === 'bridge' ? 'The bridge, then' : 'The ford, then'}. Rope what you can reach onto the beasts; we go when the storm breaks, and what is not roped stays.` });
     if (!lines.length) {
       const waiting = activeList().find((p) => QUESTS[p.id].giver === npcId && QUESTS[p.id].kind !== 'main');
       const intro = waiting ? QUESTS[waiting.id].intro : undefined;
@@ -1050,6 +1054,13 @@ export function createLogic(bus: Bus, world: WorldQuery, storage?: StorageLike, 
       return { npc, lines: [{ who: npcId, text }], options: options(npcId) };
     }
     return null;
+  }
+
+  /** Chapter 12's crossing as told the elder, while the move it begins is still the step; else null. */
+  function toldCrossing(): 'bridge' | 'ford' | null {
+    const p = S.quests[TABLE.quest];
+    if (!p || p.done || p.step !== TABLE.ask) return null;
+    return TABLE.crossings.find((c) => flags.has(TABLE.via + c.via))?.via ?? null;
   }
 
   /** Chapter 12's crossing is still to be told the elder: its step is on and no crossing is set. */

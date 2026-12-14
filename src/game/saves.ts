@@ -199,13 +199,15 @@ export interface Where {
   yaw: number;
   hour: number;
   hp: number;
+  /** He was in the saddle: the load wakes him there, his horse under him (Gate 4: a mounted save woke on foot). */
+  mounted: boolean;
 }
 
-/** The saved place, or null when any of it is not a finite number. yaw, hour and hp fall back when bad. */
+/** The saved place, or null when any of it is not a finite number. yaw, hour and hp fall back when bad; a save from before `mounted` wakes on foot. */
 export function readWhere(v: unknown): Where | null {
   if (!isObj(v)) return null;
   const x = v.x;
   const z = v.z;
   if (typeof x !== 'number' || typeof z !== 'number' || !Number.isFinite(x) || !Number.isFinite(z)) return null;
-  return { x, z, yaw: num(v.yaw, 0), hour: num(v.hour, Number.NaN), hp: num(v.hp, Number.NaN) };
+  return { x, z, yaw: num(v.yaw, 0), hour: num(v.hour, Number.NaN), hp: num(v.hp, Number.NaN), mounted: v.mounted === true };
 }

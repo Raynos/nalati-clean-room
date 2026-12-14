@@ -138,6 +138,7 @@ const stateOf = `(() => {
     .filter((a) => a.d < 150).sort((a, b) => a.d - b.d).slice(0, 6).map((a) => a.id + '@' + a.d.toFixed(0));
   return { chapter: main ? main.id : 'none', step: main ? main.step : -1, level: L.level, x: p.pos.x, z: p.pos.z, room: p.room || '',
     hour: g.world.sky.hour, horse: L.hasFlag('unlock:horse'), fading: !!g.fading, near, title: g.front.open || '', dialogue: !!g.director.dialogue,
+    mounted: p.mounted, horseOff: p.mounted ? 0 : Math.hypot(g.steed.x - p.pos.x, g.steed.z - p.pos.z),
     // the calls that could go up here now (Happenings.eligible: its quest open, its phase, its level, within its range)
     calls: Object.keys(L.data.happenings).filter((id) => g.happenings.eligible(id, g.world.sky.phase, p.pos.x, p.pos.z)), callIn: Math.round(g.happenings.wait) };
 })()`;
@@ -163,6 +164,15 @@ async function placeOne(base, d, session) {
       })()`, 60000);
     }
     if (d.hour !== undefined) await P.eval(`window.__game.world.sky.hour = ${d.hour}; 1`);
+    // a door that wakes in the saddle: the rider is seated on his own horse where he stands, and the save keeps it
+    if (d.wake === 'saddle') {
+      const up = await P.eval(`(() => {
+        const g = window.__game, p = g.player, s = g.steed;
+        if (!p.mounted && p.canRide) { s.x = p.pos.x; s.z = p.pos.z; s.y = g.world.ground(s.x, s.z); s.yaw = p.yaw; s.speed = 0; p.mount(); }
+        return p.mounted;
+      })()`);
+      if (!up) throw new Error(`door-${d.id} wakes in the saddle, but the rider cannot be seated (no horse yet?)`);
+    }
     await sleep(1500);
     const keys = await P.eval(`(() => {
       const g = window.__game;
@@ -226,6 +236,8 @@ async function checkOne(base, d, session) {
     const dh = Math.abs(((got.hour - sv.hour + 36) % 24) - 12);
     if (dh > 0.5) faults.push(`the hour ${got.hour.toFixed(2)}, saved ${sv.hour}`);
     if (d.what === 'call' && got.calls.length !== 1) faults.push(`${got.calls.length} calls can go up here (${got.calls.join(' ') || 'none'}), not one`);
+    if (d.wake === 'saddle' && !got.mounted) faults.push('wakes on foot, not in the saddle');
+    if (got.horse && got.horseOff > 8) faults.push(`the horse is ${got.horseOff.toFixed(0)} m off on waking`);
     const shot = await P.shot(402, 874, 1, 80);
     mkdirSync(OUT, { recursive: true });
     writeFileSync(join(OUT, 'door-' + d.id + '.jpg'), shot);
@@ -250,8 +262,9 @@ function writeIndex() {
     'Written by `node tools/fixtures/doors.mjs index` from `tools/fixtures/doors.json`, the saves',
     'in `tools/fixtures/saves/door-*.json` and the last `doors.mjs check`. Every save is a real',
     'save, made by the bot playing a new game and written by the game\'s own save writer; a save',
-    'keeps no race, fight or barrow room, so each wakes on the surface, on foot with the horse',
-    'beside (a move or drive under way picks up in the saddle). Open one for play with',
+    'keeps no race, fight or barrow room, so each wakes on the surface; it keeps the saddle, so a',
+    'door marked "wakes in the saddle" wakes mounted and every other on foot with the horse beside.',
+    'Open one for play with',
     '`node tools/fixtures/doors.mjs open <door> --url <served build> --session <name>`.', '',
     'The controls `ctl-1`, `ctl-2` and `ctl-3` open the door act1-foot; which one has a planted',
     'fault is in the lead\'s key, outside the repo.', ''];
@@ -264,7 +277,7 @@ function writeIndex() {
     const played = Math.round((JSON.parse(sv.keys['nalati.save.v2']).state.playTime || 0) / 60);
     out.push(`- Save: \`tools/fixtures/saves/door-${d.id}.json\`, made at ${sv.rev} by the bot (${played} min of play from a new game)`
       + (d.spot ? ', then moved to the door by the game\'s travel' : '') + '.');
-    out.push(`- Wakes: ${sv.chapter}:${sv.step}, "${sv.stepText}", level ${sv.level}, at ${sv.at.x}, ${sv.at.z}, ${String(h).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}.`);
+    out.push(`- Wakes: ${sv.chapter}:${sv.step}, "${sv.stepText}", level ${sv.level}, at ${sv.at.x}, ${sv.at.z}, ${String(h).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}${d.wake === 'saddle' ? ', wakes in the saddle' : ''}.`);
     out.push(`- Act ${d.act}, ${d.mode}. ${d.meet}`);
     if (d.fault) out.push(`- **Fault:** ${d.fault}`);
     const c = checked[d.id];

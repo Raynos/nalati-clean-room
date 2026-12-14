@@ -88,7 +88,9 @@ import { Gates, GateRiders, type GateRider } from './gates.ts';
 import CREDITS_MD from '../ui/credits-md.ts';
 import { creditsHtml } from '../ui/screen/credits.ts';
 import type { MoveUp } from '../game/move-up.ts';
-import { finishMoveUp, keepMoveUp, moveUpDue, resumeMoveUp, yurtUpHigh } from './move-up-job.ts';
+import { MOVE_UP_AFTER, finishMoveUp, keepMoveUp, moveUpDue, resumeMoveUp, yurtUpHigh } from './move-up-job.ts';
+import { type Guide, meadowGuide, moveDownGuide, moveUpGuide } from './move-guide.ts';
+import { MEADOW_QUEST } from '../game/data/quests-chapters.ts';
 import { CIRCLE, captainOnFoot, circleShut } from './stones.ts';
 import { MoveUpView } from './move-up-view.ts';
 import { wakeAt } from './falling.ts';
@@ -234,6 +236,8 @@ export class Game {
   private moveUpView: MoveUpView | null = null;
   private feastView: FeastView | null = null;
   private moveUpKeepT = 0;
+  /** What a load has to say on waking (a move waiting, a move taken up), held until the title card is gone (Gate 4) */
+  private wakeSays: Array<[string, string, string, boolean]> = [];
   /** chapter 8 (order 6.7): the circle's word to a rider in the saddle has been said this step */
   private circleSaid = false;
   readonly wildlife: Wildlife;
@@ -978,6 +982,13 @@ export class Game {
       this.steed.yaw = yaw;
       if (w && Number.isFinite(w.hour)) world.sky.hour = ((w.hour % 24) + 24) % 24;
       if (w && Number.isFinite(w.hp) && w.hp > 0) this.player.hp = Math.min(this.player.maxHp, Math.max(this.player.maxHp * 0.3, w.hp));
+      // saved in the saddle, he wakes in it, on his horse where he stood (mount() seats the horse on open ground)
+      if (w?.mounted && to.from === 'saved' && this.player.canRide) {
+        this.steed.x = to.x;
+        this.steed.z = to.z;
+        this.steed.y = to.y;
+        this.player.mount();
+      }
       this.phase = world.sky.phase;
     }
     this.unstuck = new Unstuck({
@@ -1185,6 +1196,8 @@ export class Game {
     this.move = m;
     this.steed.wild = false;
     if (m.job.phase !== 'done') m.place();
+    // taken up from a save at the high camp, the crossing long since told: what to do now is said again (Gate 4)
+    if (o.kept && m.job.trip.kind === 'down' && m.job.phase === 'load') this.wakeSays.push(['The move down', '', 'Rope what you can reach: stand at a load until it is tied. The camp goes when the storm breaks', true]);
     return m;
   }
 
@@ -1309,6 +1322,15 @@ export class Game {
       if (ranged?.weaponClass === 'javelin') this.view.setJavelin(ranged.look);
       else this.view.setBow(ranged?.look ?? 'bow_horn');
     }
+  }
+
+  /** The tracker's line and mark while the tracked chapter is a move or the drive (move-guide.ts), else null. */
+  private moveGuide(quest: string): Guide | null {
+    const at = { x: this.player.pos.x, z: this.player.pos.z };
+    if (quest === MOVE_UP_AFTER) return moveUpGuide(this.moveUp);
+    if (quest === TABLE.quest && this.logic.progress(quest)?.step === TABLE.ask && this.move?.job.trip.kind === 'down') return moveDownGuide(this.move.job, at);
+    if (quest === MEADOW_QUEST) return meadowGuide(this.endgame.meadow, at);
+    return null;
   }
 
   /** Where a quest marker id (a place or a spawn group) is in the world. */
@@ -1503,6 +1525,14 @@ export class Game {
         this.questMark = waymark(player.pos.x, player.pos.z, goal, world.zone, world);
         hs.quest.lines = this.jobLines;
       }
+      // the moves and the drive (Gate 4): the one thing to do now, its count, and the mark on where it is done
+      const G = hs.quest && id ? this.moveGuide(id) : null;
+      if (G && hs.quest) {
+        Object.assign(this.jobLines[0], G.line);
+        hs.quest.lines = this.jobLines;
+        this.questGoal = G.goal;
+        this.questMark = waymark(player.pos.x, player.pos.z, G.goal, world.zone, world);
+      }
       hs.questRev++;
     }
     const goal = this.questGoal ?? this.questMark;
@@ -1665,7 +1695,9 @@ export class Game {
     const safe = this.unstuck.lastSafe?.room === '' ? this.unstuck.lastSafe : null;
     // a spot he is pushing against and going nowhere from (a trap no test sees) is never written
     const at = deep ? SURFACE_OUT : placeToSave(this.surface, this.unstuck.suspect ? { x: Number.NaN, y: 0, z: Number.NaN } : player.pos, safe, this.homeSpot());
-    logic.setBlob('where', { x: at.x, z: at.z, yaw: deep ? SURFACE_OUT.yaw : player.yaw, hour: this.world.sky.hour, hp: player.hp, land: this.landHere(at.x, at.z) });
+    // in the saddle on his own horse (not a race's, a bronc's or a lent mare), the load wakes him there (Gate 4)
+    const mounted = !deep && player.mounted && !player.bronc && !this.riding.busy && !this.lentMare();
+    logic.setBlob('where', { x: at.x, z: at.z, yaw: deep ? SURFACE_OUT.yaw : player.yaw, hour: this.world.sky.hour, hp: player.hp, land: this.landHere(at.x, at.z), mounted });
     logic.setBlob('eagle', this.eagle.save());
     logic.setBlob('director', this.director.save());
   }
@@ -2294,8 +2326,11 @@ export class Game {
     // player on point; kept in the save as it goes; at its end the camp stands at the high camp (site.ts)
     if (!this.moveUp && moveUpDue(this.logic)) {
       this.moveUp = resumeMoveUp(this.logic, { cover: () => 0, scent: () => 1, light: () => (this.world.sky.phase === 'night' ? 0.7 : 1) });
+      // (the camp waits on the road out for him: said as the move is taken up, here or from a save)
+      if (!this.moveUp.going) this.wakeSays.push(['The move up', '', 'The camp waits on the road out with Marat\'s flock. Ride to it in the saddle and take the point', true]);
       this.moveUp.onEvent = (e) => {
-        if (e.type === 'cross') this.hud.banner('The crossroads', 'Four roads, and the flock wants all of them', '', false);
+        if (e.type === 'go') this.hud.banner('The move up', '', 'You have the point. Lead them up the road at a walk; the camp\'s riders hold the flanks', false);
+        else if (e.type === 'cross') this.hud.banner('The crossroads', 'Four roads, and the flock wants all of them', '', false);
         else if (e.type === 'brink') this.hud.banner('The brink', 'Easy above the drop: a fright here goes over', '', false);
         else if (e.type === 'behind') this.hud.banner('One behind', 'A ewe is falling back down the road', '', false);
         else if (e.type === 'done') this.hud.banner('The high camp', 'The camp stands on the Sky Meadow', '', true);
@@ -2472,6 +2507,8 @@ export class Game {
       this.whereT = 4;
       if (this.front.open !== 'title' && !combat.enc.actors.some((a) => a.alive && a.aggro && a.def.tier === 'boss')) this.notePlace();
     }
+    // what the load had to say, said once the title card is gone
+    if (this.front.open === '' && this.wakeSays.length) for (const s of this.wakeSays.splice(0)) this.hud.banner(...s);
     // ---- the title card: a slow drift behind the rider, looking north to the snow range
     if (this.front.open === 'title') {
       const t = (this.titleT += rawDt);

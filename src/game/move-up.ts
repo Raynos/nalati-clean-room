@@ -60,6 +60,11 @@ export const UP = {
   ahead: 15,
   /** once the string is in, a sheep still out after this long is left behind, s */
   lastCall: 120,
+  /**
+   * The camp waits on the road out, loaded, the flock gathered, until the rider takes the point: in the saddle within
+   * this of the flock's middle, m (Gate 4: the move went off on its own while he stood at the fire, and he never saw it)
+   */
+  takeR: 30,
 };
 
 /** The brink of the climb (7.7): round its second hairpin, from (79, -125) to (84, -151) (docs/look/sites.md "Brinks"). */
@@ -147,11 +152,13 @@ function crossArms(): XZ[] {
 export type SheepState = 'flock' | 'arrived' | 'lost';
 export interface Sheep { id: string; a: Animal; state: SheepState; why?: 'brink' | 'behind'; idx: number }
 export interface UpRider { x: number; z: number; speed: number; mounted: boolean }
-export type UpEvent = { type: 'brink' } | { type: 'behind'; id: string } | { type: 'lost'; id: string; why: 'brink' | 'behind' } | { type: 'cross' } | { type: 'arrived'; id: string } | { type: 'done' };
+export type UpEvent = { type: 'go' } | { type: 'brink' } | { type: 'behind'; id: string } | { type: 'lost'; id: string; why: 'brink' | 'behind' } | { type: 'cross' } | { type: 'arrived'; id: string } | { type: 'done' };
 
 /** The move's own blob in the save. */
 export interface UpSave {
   v: 1;
+  /** the rider has taken the point and the camp is on the road (absent in an older save: under way once a half-minute old) */
+  going?: boolean;
   t: number;
   lead: number;
   waitT: number;
@@ -176,6 +183,8 @@ export class MoveUp {
   readonly events: UpEvent[] = [];
   onEvent?: (e: UpEvent) => void;
   done = false;
+  /** the rider has taken the point: until then the camp waits on the road out (UP.takeR) */
+  going = false;
   t = 0;
   private waitT = 0;
   private inT = 0;
@@ -255,7 +264,7 @@ export class MoveUp {
 
   private wayPoint(a: Animal): XZ | null {
     const s = this.sheep[a.id];
-    if (!s || s.state !== 'flock') return null;
+    if (!s || s.state !== 'flock' || !this.going) return null;
     if (dist(a, UP.cross) < UP.crossR && this.arms.length) {
       const near = [this.player, ...this.flankers].some((q) => Math.hypot(q.x - a.x, q.z - a.z) < UP.held);
       if (!near) return this.arms[a.id % this.arms.length];
@@ -293,6 +302,17 @@ export class MoveUp {
     p.z = r.z;
     p.speed = r.speed;
     p.height = r.mounted ? 2.4 : 1.7;
+    // the camp waits on the road out, the flock grazing where it was gathered, until he rides up to it and takes the point
+    if (!this.going) {
+      if (r.mounted && dist(r, this.middle()) < UP.takeR) {
+        this.going = true;
+        this.emit({ type: 'go' });
+      } else {
+        this.field.step(dt);
+        this.placeSheep();
+        return;
+      }
+    }
     // the riders of the camp: each holds a flank of the flock, out from its edge, at a rider's pace
     const m = this.middle(), fa = Math.round(this.flockAlong());
     const ahead = this.route[Math.min(this.length, fa + 6)], back = this.route[Math.max(0, fa - 6)];
@@ -387,13 +407,15 @@ export class MoveUp {
 
   save(): UpSave {
     return {
-      v: 1, t: this.t, lead: this.lead, waitT: this.waitT, inT: this.inT, field: this.field.save(),
+      v: 1, going: this.going, t: this.t, lead: this.lead, waitT: this.waitT, inT: this.inT, field: this.field.save(),
       sheep: this.sheep.map((s) => ({ id: s.id, state: s.state, why: s.why, idx: s.idx })),
       riders: this.riders.map((r) => ({ ...r })), signs: [...this.signs], done: this.done,
     };
   }
 
   load(snap: UpSave): this {
+    // (an older save kept no `going`: one barely begun waits for the point, one well under way goes on)
+    this.going = typeof snap.going === 'boolean' ? snap.going : snap.t > 30;
     this.t = snap.t;
     this.lead = snap.lead;
     this.waitT = snap.waitT;

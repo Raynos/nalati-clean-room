@@ -160,7 +160,14 @@ test('readWhere only accepts finite places', () => {
   assert.equal(readWhere(null), null);
   assert.equal(readWhere({ x: null, z: 'a' }), null);
   assert.equal(readWhere({ x: Number.NaN, z: 1 }), null);
-  assert.deepEqual(readWhere({ x: 1, z: 2 }), { x: 1, z: 2, yaw: 0, hour: Number.NaN, hp: Number.NaN });
+  assert.deepEqual(readWhere({ x: 1, z: 2 }), { x: 1, z: 2, yaw: 0, hour: Number.NaN, hp: Number.NaN, mounted: false });
+});
+
+test('a save made in the saddle wakes in the saddle; an older save (no field) wakes on foot (Gate 4)', () => {
+  assert.equal(readWhere({ x: 1, z: 2, mounted: true })?.mounted, true);
+  assert.equal(readWhere({ x: 1, z: 2, mounted: false })?.mounted, false);
+  assert.equal(readWhere({ x: 1, z: 2, yaw: 1, hour: 9, hp: 100 })?.mounted, false, 'a save from before the field');
+  assert.equal(readWhere({ x: 1, z: 2, mounted: 'yes' })?.mounted, false, 'only true is true');
 });
 
 test('a new journey clears this room\'s saves only', () => {

@@ -12,7 +12,7 @@ One localStorage key, `nalati.save.v2`, holding
   xp, tenge, bag, gear, buffs, quests, completions, flags, places
   found, pickups, medals, bests, the board, vendor stock, happenings,
   kills, play time, and `blobs`.
-- `blobs.where` is the one place: `{ x, z, yaw, hour, hp }` on the
+- `blobs.where` is the one place: `{ x, z, yaw, hour, hp, mounted }` on the
   surface. y is never saved; it is the ground's. Below ground the save
   writes the spot outside the barrow door instead.
 - Other blobs: the horse's name, the eagle's marks, the vistas viewed.
@@ -22,8 +22,12 @@ One localStorage key, `nalati.save.v2`, holding
   at that health (held under his phase's line); a save without it
   (older) resumes at the chase's start, 60% (or 28% once `khan:phase3`
   is set). Horn blown and turned, he is held at bay at the ford.
-- No mount, race, fight or barrow room is saved: a load always starts on
-  foot, on the surface, the horse beside you.
+- `blobs.where.mounted` is whether he was in the saddle of his own horse
+  (not a race's, a bronc's or a lent mare). A load wakes him as he was:
+  in the saddle on his horse, or on foot with the horse beside him. A
+  save from before the field wakes on foot.
+- No race, fight or barrow room is saved: a load always starts on the
+  surface.
 
 `nalati.settings` holds preferences only (look speed, invert, volume,
 graphics) and is never touched by a new game or the nuke below.
