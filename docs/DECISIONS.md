@@ -5558,3 +5558,17 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
   played into chapter 14 and through the drive (8 of 10 turned,
   try 1, 139 s) to mq_barrow:0, with no BLOCKED. Test: chapter14,
   "a drive pressed wide of its way" (fails on the old meadow.ts).
+- 2026-12-13 · gate time · The gate's last run stopped its tests at
+  chapter 10 (28 s); all 96 files take about 280 s one after
+  another. tools/gate/tests.mjs runs the 18 that read the clock
+  (or import a module of the game that does) one at a time and
+  alone, then the other 78 four at once beside the machines (40 to
+  60 s, then 77 to 140 s). phone-draws opens its page at 60 frames
+  a second, where agent-browser held it to 30. Its settles stay
+  1 s and 3 s; at 1.5 s the mound read 202 draws, at 3 s 194:
+  209 s became 106 s. The gate's preview passes --bypass-lock. One
+  gate on the working tree at load 13 to 14 took 11m00s, every
+  check but first-load-memory green (1245 MB, with other lanes'
+  uncommitted graphics in the tree). The browser checks, one at a
+  time, are 450 to 510 s of it. Nothing else could be cut without
+  reading less; the limit stays.
