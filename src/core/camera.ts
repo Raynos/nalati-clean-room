@@ -173,6 +173,8 @@ export class CameraRig {
   private lensShift = 0;
   /** m the lens is lifted over a body it would be in (eased down once it has passed) */
   private lift = 0;
+  /** rad the picture is tipped down to keep him in it when the lens is drawn in close over him */
+  private tilt = 0;
   private t = 0;
   private fovKick = 0;
   /** Seconds the transition takes. */
@@ -388,6 +390,16 @@ export class CameraRig {
       const pivot = this.shoulder > 0.5 ? this.eyeS : _hp.set(_p.x, Math.max(_p.y, tg.pos.y + (this.ride > 0.5 ? RIDE.over : HEAD_OVER)), _p.z);
       this.keepOut(cam.position, pivot, this.eyeS, physics, tg.indoors);
     }
+    // ---- him in the picture: a lens drawn in close over him (a tent, a wall behind him) looks down at him, as far as
+    // keeps his middle in the lower part of the picture, not out over his head past him (Gate 4 B26, after-frames)
+    let tiltTo = 0;
+    if (this.fp < 0.5 && this.shoulder < 0.5 && this.cineW < 0.5) {
+      const flat = Math.max(0.3, Math.hypot(cam.position.x - tg.pos.x, cam.position.z - tg.pos.z));
+      const down = Math.atan2(cam.position.y - (tg.pos.y + (tg.mounted ? 1.9 : 1.1)), flat);
+      tiltTo = Math.max(0, down - ((cam.fov * Math.PI) / 180) * 0.3 + pitch);
+    }
+    this.tilt = tiltTo > this.tilt ? damp(this.tilt, tiltTo, 10, dt) : damp(this.tilt, tiltTo, 3, dt);
+    const look = pitch - this.tilt;
 
     // ---- shake
     const sh = this.trauma * this.trauma;
@@ -395,7 +407,7 @@ export class CameraRig {
     const sy = sh * 0.035 * (Math.sin(t * 1.3) + Math.sin(t * 2.7 + 1.1) * 0.5);
     const sx = sh * 0.03 * (Math.sin(t * 1.7 + 4.0) + Math.sin(t * 3.1) * 0.5);
     const sz = sh * 0.03 * Math.sin(t * 2.1 + 2.0);
-    _e.set(pitch + sx, this.view + sy, sz);
+    _e.set(look + sx, this.view + sy, sz);
     cam.quaternion.setFromEuler(_e);
 
     // ---- field of view

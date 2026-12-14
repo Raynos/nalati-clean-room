@@ -93,6 +93,10 @@ test('on foot, drawn in close by a wall behind him, the lens goes over his head 
   // his head: a ball of 0.2 m at 1.7 m
   const head = Math.hypot(p.x - D, p.y - 1.7, p.z - D);
   assert.ok(head > 0.45, `the lens is ${head.toFixed(2)} m from his head (${flat.toFixed(2)} m out, ${p.y.toFixed(2)} m up)`);
+  // and it looks down at him: his middle is in the picture, not under it
+  o.cam.updateMatrixWorld();
+  const mid = new THREE.Vector3(D, 1.1, D).project(o.cam);
+  assert.ok(Math.abs(mid.x) < 0.9 && Math.abs(mid.y) < 0.9 && mid.z < 1, `his middle is in the picture (${mid.x.toFixed(2)}, ${mid.y.toFixed(2)})`);
   console.log(`# with a wall 0.7 m behind him: the lens ${flat.toFixed(2)} m out and ${p.y.toFixed(2)} m up, ${head.toFixed(2)} m from his head`);
 });
 
