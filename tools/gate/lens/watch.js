@@ -1,12 +1,13 @@
-// The lens watch (clip QA C, 2026-12-13): each frame, the camera's near plane
-// is in no hillside and no tree's trunk. A page script with no imports, like the
-// bodies watch (tools/gate/bodies/watch.js): it reaches the game only through
-// window.__game and adds nothing to it but a wrapper round game.frame, so the
-// same file goes into the bot's runs (tools/bot/run.mjs) and the swarm's.
+// The lens watch (clip QA C, 2026-12-13; Gate 4's B26, 2026-12-14): each frame,
+// the camera's near plane is in nothing drawn. A page script with no imports,
+// like the bodies watch (tools/gate/bodies/watch.js): it reaches the game only
+// through window.__game and adds nothing to it but a wrapper round game.frame,
+// so the same file goes into the bot's runs (tools/bot/run.mjs) and the swarm's.
 //
 //   window.__lensWatch.install()   wrap __game.frame; every frame after it is checked
 //   window.__lensWatch.reset()     forget what was seen
 //   window.__lensWatch.report()    { frames, bad, worst, things: {what: frames}, first: [...] }
+//   window.__lensWatch.probe()     one check now, outside the frame: { lens, hits }
 //
 // The lens is the camera's position with its near plane: a ball round it that
 // reaches the near plane's corners (as tools/gate/lens/assert.js has it). It is
@@ -14,9 +15,22 @@
 //   - the land: the terrain heightfield (physics group TERRAIN), or the lens
 //     under it outright (a ball wholly under the ground touches no triangle);
 //   - a tree's trunk (group TRUNK).
-// The lens assert (order 1.3) keeps rock, buildings, animals and bodies; this
-// is the rest of what the clip review saw. Below ground (the barrow) the land
-// is over the lens by design and is left out; trunks are not.
+// and it is against a thing drawn when a triangle of it comes within CLEAR of
+// that ball, which is a third of a phone's picture filled by one surface:
+//   - anything built and drawn that holds still: a flag, a banner and its pole,
+//     an awning, a tent, a yurt, a standing stone, a tree's crown, the barrow's
+//     pillars and walls (Gate 4 B26 met each of these, none of which has a
+//     collider of its own or one as big as it is drawn), tested by its triangles
+//     where they are drawn at rest;
+//   - a body: the rider's own head and shoulders, another rider's, a person's,
+//     by the bones (the torso, the neck and a ball over the head, as the lens
+//     assert has them; the rider's own body is left out in first person).
+// Left out as no fault of the lens: the sky, the grass, bushes, water, the
+// land's own mesh (the heightfield is tested instead), anything see-through
+// (smoke, light, a ring on the ground), animals (the lens assert keeps them),
+// and a drawn thing smaller than SMALL (a flower, a tuft, a pebble).
+// Below ground (the barrow) the land is over the lens by design and is left
+// out; trunks and walls are not.
 (() => {
   if (window.__lensWatch) return;
 
@@ -25,8 +39,14 @@
   const EXCLUDE_SENSORS = 8;
   const IDENTITY = { x: 0, y: 0, z: 0, w: 1 };
   const FIRST = 30;
+  /** m past the near plane's ball within which a drawn surface counts as against the lens */
+  const CLEAR = 0.2;
+  /** a drawn thing whose ball is smaller than this (m) is ground cover, not something the lens can be in */
+  const SMALL = 0.6;
+  /** frames between walks of the scene for what is drawn */
+  const RESCAN = 60;
 
-  const W = { on: false, installed: false, frames: 0, bad: 0, worst: 0, worstAt: null, things: {}, first: [], error: '', r: 0 };
+  const W = { on: false, installed: false, frames: 0, bad: 0, worst: 0, worstAt: null, things: {}, first: [], error: '', r: 0, CLEAR, scanAt: -1, drawn: [], humans: [] };
   window.__lensWatch = W;
   const r2 = (v) => Math.round(v * 100) / 100;
 
@@ -38,14 +58,200 @@
     if (cam.view && cam.view.enabled) shift = Math.abs(cam.view.offsetY) / (cam.view.fullHeight || 1) + Math.abs(cam.view.offsetX) / (cam.view.fullWidth || 1);
     const hh = t * (1 + 2 * shift);
     const hw = t * cam.aspect * (1 + 2 * shift);
-    return { x: e[12], y: e[13], z: e[14], r: cam.near * Math.sqrt(1 + hh * hh + hw * hw) };
+    return { x: e[12], y: e[13], z: e[14], r: cam.near * Math.sqrt(1 + hh * hh + hw * hw), f: [-e[8], -e[9], -e[10]] };
   }
 
-  function check() {
-    const G = window.__game;
+  function shown(o) {
+    for (let p = o; p; p = p.parent) if (!p.visible) return false;
+    return true;
+  }
+
+  // ------------------------------------------------------------ what is drawn
+
+  /** the owners of the scene's parts, by name: the world's (world.props) and the game's (game.view) */
+  function owners(g) {
+    const out = new Map();
+    const put = (o, name) => { if (o && o.isObject3D && !out.has(o)) out.set(o, name); };
+    for (const [k, v] of Object.entries(g.world || {})) if (v && typeof v === 'object') { put(v.group, k); put(v.mesh, k); put(v.backdrop, k); put(v.root, k); }
+    for (const [k, v] of Object.entries(g)) if (v && typeof v === 'object' && !v.isObject3D && k !== 'world' && k !== 'engine') { put(v.group, k); put(v.root, k); put(v.mesh, k); }
+    return out;
+  }
+  const NOT_THINGS = new Set(['sky', 'terrain', 'grass', 'water', 'bushes']);
+
+  function rescan(g) {
+    const own = owners(g);
+    const drawn = [];
+    const humans = [];
+    const walk = (o, owner) => {
+      const name = own.get(o) || owner;
+      if (NOT_THINGS.has(name)) return;
+      if (o.isSkinnedMesh) {
+        if (o.skeleton && o.skeleton.bones.length >= 18 && !o.userData.horse) humans.push({ mesh: o, own: !!(g.player && g.player.human && g.player.human.mesh === o) });
+      } else if (o.isMesh && o.geometry && o.geometry.attributes.position) {
+        const mats = Array.isArray(o.material) ? o.material : [o.material];
+        const clear = mats.every((m) => !m || m.transparent || m.visible === false || m.depthWrite === false || m.colorWrite === false);
+        const beast = o.userData.horseParts || mats.some((m) => m && m.uniforms && m.uniforms.uNeckBase);
+        if (!clear && !beast) {
+          const geo = o.geometry;
+          if (!geo.boundingSphere) geo.computeBoundingSphere();
+          drawn.push({ mesh: o, owner: name || 'scene' });
+        }
+      }
+      for (const c of o.children) walk(c, name);
+    };
+    walk(g.engine.scene, '');
+    W.drawn = drawn;
+    W.humans = humans;
+  }
+
+  const _m = new Float64Array(16);
+  /** out = a * b (column-major 4x4) */
+  function mul(a, b, out) {
+    for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) out[c * 4 + r] = a[r] * b[c * 4] + a[4 + r] * b[c * 4 + 1] + a[8 + r] * b[c * 4 + 2] + a[12 + r] * b[c * 4 + 3];
+    return out;
+  }
+
+  /** distance from p to the triangle abc (Ericson's closest point) */
+  function triDist(px, py, pz, ax, ay, az, bx, by, bz, cx, cy, cz) {
+    const abx = bx - ax, aby = by - ay, abz = bz - az, acx = cx - ax, acy = cy - ay, acz = cz - az;
+    const apx = px - ax, apy = py - ay, apz = pz - az;
+    const d1 = abx * apx + aby * apy + abz * apz, d2 = acx * apx + acy * apy + acz * apz;
+    let qx, qy, qz;
+    if (d1 <= 0 && d2 <= 0) { qx = ax; qy = ay; qz = az; } else {
+      const bpx = px - bx, bpy = py - by, bpz = pz - bz;
+      const d3 = abx * bpx + aby * bpy + abz * bpz, d4 = acx * bpx + acy * bpy + acz * bpz;
+      if (d3 >= 0 && d4 <= d3) { qx = bx; qy = by; qz = bz; } else {
+        const vc = d1 * d4 - d3 * d2;
+        if (vc <= 0 && d1 >= 0 && d3 <= 0) { const v = d1 / (d1 - d3); qx = ax + abx * v; qy = ay + aby * v; qz = az + abz * v; } else {
+          const cpx = px - cx, cpy = py - cy, cpz = pz - cz;
+          const d5 = abx * cpx + aby * cpy + abz * cpz, d6 = acx * cpx + acy * cpy + acz * cpz;
+          if (d6 >= 0 && d5 <= d6) { qx = cx; qy = cy; qz = cz; } else {
+            const vb = d5 * d2 - d1 * d6;
+            if (vb <= 0 && d2 >= 0 && d6 <= 0) { const w = d2 / (d2 - d6); qx = ax + acx * w; qy = ay + acy * w; qz = az + acz * w; } else {
+              const va = d3 * d6 - d5 * d4;
+              if (va <= 0 && d4 - d3 >= 0 && d5 - d6 >= 0) { const w = (d4 - d3) / (d4 - d3 + (d5 - d6)); qx = bx + (cx - bx) * w; qy = by + (cy - by) * w; qz = bz + (cz - bz) * w; } else {
+                const den = 1 / (va + vb + vc), v = vb * den, w = vc * den;
+                qx = ax + abx * v + acx * w; qy = ay + aby * v + acy * w; qz = az + abz * v + acz * w;
+              }
+            }
+          }
+        }
+      }
+    }
+    _q[0] = qx; _q[1] = qy; _q[2] = qz;
+    return Math.hypot(px - qx, py - qy, pz - qz);
+  }
+  /** the closest point triDist found */
+  const _q = [0, 0, 0];
+
+  /** the closest point of what nearTri found nearest */
+  const _near = [0, 0, 0];
+  /**
+   * The nearest triangle of a geometry under matrix M to the lens p, if any is within reach (else Infinity). Past
+   * the near plane's ball only what lies ahead of the lens counts (p.f, its forward): a surface behind it is not seen.
+   */
+  function nearTri(geo, M, p, reach) {
+    const pos = geo.attributes.position;
+    const a = pos.array, st = pos.isInterleavedBufferAttribute ? pos.data.stride : 3, off = pos.isInterleavedBufferAttribute ? pos.offset : 0;
+    const idx = geo.index ? geo.index.array : null;
+    const n = idx ? idx.length : pos.count;
+    const s = (geo.drawRange && geo.drawRange.start) || 0;
+    const e = Math.min(n, s + ((geo.drawRange && Number.isFinite(geo.drawRange.count)) ? geo.drawRange.count : n));
+    // the lens into the geometry's frame is a matrix inverse; the triangles out of it are three products each, and a
+    // box round the lens in world space throws out nearly all of them before any distance is taken
+    const lo0 = p.x - reach, hi0 = p.x + reach, lo1 = p.y - reach, hi1 = p.y + reach, lo2 = p.z - reach, hi2 = p.z + reach;
+    const v = new Float64Array(9);
+    let best = Infinity;
+    for (let i = s; i + 2 < e; i += 3) {
+      for (let k = 0; k < 3; k++) {
+        const j = (idx ? idx[i + k] : i + k) * st + off;
+        const x = a[j], y = a[j + 1], z = a[j + 2];
+        v[k * 3] = M[0] * x + M[4] * y + M[8] * z + M[12];
+        v[k * 3 + 1] = M[1] * x + M[5] * y + M[9] * z + M[13];
+        v[k * 3 + 2] = M[2] * x + M[6] * y + M[10] * z + M[14];
+      }
+      if (Math.max(v[0], v[3], v[6]) < lo0 || Math.min(v[0], v[3], v[6]) > hi0) continue;
+      if (Math.max(v[1], v[4], v[7]) < lo1 || Math.min(v[1], v[4], v[7]) > hi1) continue;
+      if (Math.max(v[2], v[5], v[8]) < lo2 || Math.min(v[2], v[5], v[8]) > hi2) continue;
+      const d = triDist(p.x, p.y, p.z, v[0], v[1], v[2], v[3], v[4], v[5], v[6], v[7], v[8]);
+      if (d >= best) continue;
+      if (d > p.r && p.f && (_q[0] - p.x) * p.f[0] + (_q[1] - p.y) * p.f[1] + (_q[2] - p.z) * p.f[2] < 0) continue;
+      best = d;
+      _near[0] = _q[0]; _near[1] = _q[1]; _near[2] = _q[2];
+    }
+    return best;
+  }
+
+  /** the drawn things within reach of the lens: [{ what, d, at }] */
+  function checkDrawn(c, hits) {
+    const reach = c.r + CLEAR;
+    for (const it of W.drawn) {
+      const m = it.mesh;
+      if (!shown(m)) continue;
+      const geo = m.geometry;
+      const bs = geo.boundingSphere;
+      if (!bs) continue;
+      const w = m.matrixWorld.elements;
+      const ws = Math.max(Math.hypot(w[0], w[1], w[2]), Math.hypot(w[4], w[5], w[6]), Math.hypot(w[8], w[9], w[10]));
+      const one = (M, s) => {
+        const cx = M[0] * bs.center.x + M[4] * bs.center.y + M[8] * bs.center.z + M[12];
+        const cy = M[1] * bs.center.x + M[5] * bs.center.y + M[9] * bs.center.z + M[13];
+        const cz = M[2] * bs.center.x + M[6] * bs.center.y + M[10] * bs.center.z + M[14];
+        const R = bs.radius * s;
+        if (R < SMALL) return;
+        if (Math.hypot(cx - c.x, cy - c.y, cz - c.z) > R + reach) return;
+        const d = nearTri(geo, M, c, reach);
+        if (d < reach) hits.push({ what: it.owner, d: r2(d - c.r), at: _near.map(r2), tris: ((geo.index ? geo.index.count : geo.attributes.position.count) / 3) | 0 });
+      };
+      if (m.isInstancedMesh) {
+        const arr = m.instanceMatrix.array;
+        for (let i = 0; i < m.count; i++) {
+          const I = arr.subarray(i * 16, i * 16 + 16);
+          const si = Math.max(Math.hypot(I[0], I[1], I[2]), Math.hypot(I[4], I[5], I[6]), Math.hypot(I[8], I[9], I[10]));
+          // a cheap reject on the instance's middle before the product of the two matrices
+          const tx = w[0] * I[12] + w[4] * I[13] + w[8] * I[14] + w[12], ty = w[1] * I[12] + w[5] * I[13] + w[9] * I[14] + w[13], tz = w[2] * I[12] + w[6] * I[13] + w[10] * I[14] + w[14];
+          const R = (bs.radius + Math.hypot(bs.center.x, bs.center.y, bs.center.z)) * si * ws;
+          if (Math.hypot(tx - c.x, ty - c.y, tz - c.z) > R + reach) continue;
+          one(mul(w, I, _m), si * ws);
+        }
+      } else one(w, ws);
+    }
+  }
+
+  // bones (src/actors/humanoid.ts BONE): hips 1, chest 3, neck 4, head 5
+  const HUMAN = [[1, 3, 0.15, 'torso'], [3, 4, 0.13, 'shoulders'], [4, 5, 0.06, 'neck']];
+  function checkHumans(g, c, hits) {
+    const fp = g.rig ? g.rig.fp || 0 : 0;
+    for (const h of W.humans) {
+      const m = h.mesh;
+      if ((h.own && fp > 0.5) || !shown(m)) continue;
+      const bones = m.skeleton.bones;
+      const re = bones[0].matrixWorld.elements;
+      if (Math.hypot(re[12] - c.x, re[13] + 1 - c.y, re[14] - c.z) > 2.6 + c.r + CLEAR) continue;
+      const s = Math.hypot(re[0], re[1], re[2]) || 1;
+      const name = h.own ? 'the rider' : 'a body';
+      const P = (i) => bones[i].matrixWorld.elements;
+      const H = P(5);
+      // the head: a ball over the head bone, as big as the hat
+      if (Math.hypot(H[12] - c.x, H[13] + 0.1 * s - c.y, H[14] - c.z) < 0.16 * s + c.r + CLEAR) { hits.push({ what: name + ' (head)', at: [r2(H[12]), r2(H[13]), r2(H[14])] }); continue; }
+      for (const [a, b, r, what] of HUMAN) {
+        const A = P(a), B = P(b);
+        const dx = B[12] - A[12], dy = B[13] - A[13], dz = B[14] - A[14];
+        const L2 = dx * dx + dy * dy + dz * dz;
+        let t = L2 > 1e-12 ? ((c.x - A[12]) * dx + (c.y - A[13]) * dy + (c.z - A[14]) * dz) / L2 : 0;
+        t = t < 0 ? 0 : t > 1 ? 1 : t;
+        const d = Math.hypot(A[12] + dx * t - c.x, A[13] + dy * t - c.y, A[14] + dz * t - c.z);
+        if (d < r * s + c.r + CLEAR) { hits.push({ what: `${name} (${what})`, at: [r2(A[12]), r2(A[13]), r2(A[14])] }); break; }
+      }
+    }
+  }
+
+  // ------------------------------------------------------------ each frame
+
+  function look(G) {
     const ph = G && G.physics;
     const cam = G && G.engine && G.engine.camera;
-    if (!ph || !ph.world || !ph.ball || !cam) return;
+    if (!ph || !ph.world || !ph.ball || !cam) return null;
     const c = lens(cam);
     W.r = c.r;
     const below = !!(G.player && (G.player.room || '') !== '');
@@ -67,10 +273,23 @@
       } else if (group & TERRAIN && !hits.some((h) => h.what === 'land')) hits.push({ what: 'land', depth: 0 });
       return true;
     }, EXCLUDE_SENSORS, groups);
-    if (!hits.length) return;
+    // a staged shot (a talk, a cut) that puts the lens where it wants is still a lens: it is held to the same
+    if (W.scanAt < 0 || W.frames - W.scanAt >= RESCAN) { rescan(G); W.scanAt = W.frames; }
+    checkDrawn(c, hits);
+    checkHumans(G, c, hits);
+    return { c, hits };
+  }
+
+  function check() {
+    const G = window.__game;
+    const got = look(G);
+    if (!got || !got.hits.length) return;
+    const { c, hits } = got;
     W.bad++;
+    const seen = new Set();
     for (const h of hits) {
-      W.things[h.what] = (W.things[h.what] || 0) + 1;
+      if (!seen.has(h.what)) W.things[h.what] = (W.things[h.what] || 0) + 1;
+      seen.add(h.what);
       if ((h.depth || 0) > W.worst) {
         W.worst = h.depth;
         W.worstAt = { frame: W.frames, lens: [r2(c.x), r2(c.y), r2(c.z)] };
@@ -82,7 +301,7 @@
       W.first.push({
         frame: W.frames, t: r2(performance.now() / 1000), lens: [r2(c.x), r2(c.y), r2(c.z)], r: r2(c.r),
         rider: p ? [r2(p.x), r2(p.y), r2(p.z)] : null, yaw: rig ? r2(rig.yaw || 0) : 0, pitch: rig ? r2(rig.pitch || 0) : 0,
-        mounted: !!(G.player && G.player.mounted), fp: rig ? r2(rig.fp || 0) : 0, cine: rig ? r2(rig.cineW || 0) : 0, inside: hits,
+        mounted: !!(G.player && G.player.mounted), fp: rig ? r2(rig.fp || 0) : 0, cine: rig ? r2(rig.cineW || 0) : 0, inside: hits.slice(0, 4),
       });
     }
   }
@@ -108,7 +327,10 @@
     return 'installed';
   };
   W.reset = () => {
-    W.frames = 0; W.bad = 0; W.worst = 0; W.worstAt = null; W.things = {}; W.first = []; W.error = '';
+    W.frames = 0; W.bad = 0; W.worst = 0; W.worstAt = null; W.things = {}; W.first = []; W.error = ''; W.scanAt = -1;
   };
   W.report = () => ({ frames: W.frames, bad: W.bad, worst: W.worst, worstAt: W.worstAt, things: W.things, first: W.first, error: W.error, r: r2(W.r) });
+  W.probe = () => { W.scanAt = -1; const got = look(window.__game); return got ? { lens: [r2(got.c.x), r2(got.c.y), r2(got.c.z), r2(got.c.r)], hits: got.hits } : null; };
+  /** what is drawn within `reach` m of a point (finding a thing the watch named) */
+  W.near = (x, y, z, reach) => { rescan(window.__game); const hits = []; checkDrawn({ x, y, z, r: reach - CLEAR }, hits); return hits; };
 })();

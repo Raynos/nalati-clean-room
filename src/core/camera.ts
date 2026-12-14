@@ -80,7 +80,8 @@ export const RIDE = {
 
 /**
  * The camera on foot in a fight (order 3.3): what he fights is kept inside the middle `keep` of the picture's width,
- * turned to at `turn` a second once the look thumb has rested `wait` s; a foe beyond `far` m is let go.
+ * turned to at `turn` a second once the look thumb has rested `wait` s; a foe beyond `far` m is let go. Which foe it
+ * is stays put a while (play/combat.ts markFoe), so a pack circling him does not swing the picture from one to the next.
  */
 export const FIGHT = { keep: 0.55, turn: 3, wait: 0.35, far: 16 } as const;
 
@@ -91,11 +92,30 @@ const _p = new THREE.Vector3();
 const _tp = new THREE.Vector3();
 const _o = new THREE.Vector3();
 const _s = new THREE.Vector3();
+const _hp = new THREE.Vector3();
 const _e = new THREE.Euler(0, 0, 0, 'YXZ');
-/** What the lens keeps out of (clip QA C): the land, rock and walls, the barrow, a tree's trunk. */
-const LENS_MASK = GROUP.TERRAIN | GROUP.STATIC | GROUP.DUNGEON | GROUP.TRUNK;
-/** m kept between the near plane's ball and a solid. */
+/**
+ * What the lens keeps out of (clip QA C; Gate 4 B26): the land, rock and walls, the barrow, a tree's trunk, and the
+ * lens's own solids (play/lens-solids.ts): whatever else is drawn and holds still, a banner, an awning, a crown.
+ */
+const LENS_MASK = GROUP.TERRAIN | GROUP.STATIC | GROUP.DUNGEON | GROUP.TRUNK | GROUP.LENS;
+/** The same without the land, which the lens may come nearer (its near plane's ball and no more). */
+const THING_MASK = LENS_MASK & ~GROUP.TERRAIN;
+/** m kept between the near plane's ball and the land. */
 const LENS_SLACK = 0.04;
+/**
+ * m kept between the near plane's ball and anything standing (Gate 4 B26): a surface nearer than this fills a third of
+ * a phone's picture (tools/gate/lens/watch.js holds the lens to CLEAR = 0.2 of it).
+ */
+const LENS_CLEAR = 0.24;
+/** The ball the boom is swept with: the lens stops this far off what it meets, its near plane's ball and the clearance. */
+const BOOM_BALL = 0.4;
+/** A body (ACTOR) the lens would be in: it is lifted over it, this far at a time, to this much at most. */
+const BODY_STEP = 0.25;
+const BODY_LIFT = 2.5;
+/** On foot, a lens drawn in nearer him than this (m, in the plane) goes over his head, not into it. */
+const HEAD_REACH = 0.75;
+const HEAD_OVER = 2.3;
 
 export class CameraRig {
   readonly cam: THREE.PerspectiveCamera;
@@ -105,6 +125,12 @@ export class CameraRig {
    */
   yaw = 0;
   pitch = -0.1;
+  /**
+   * The yaw the stick is read against: the camera's yaw, but held where it was while the stick, drawn back on foot,
+   * walks him toward the picture and the picture comes round behind him (Gate 4, ctl-1).
+   */
+  moveYaw = 0;
+  private turnBack = false;
   /** The yaw the picture is drawn at. In the saddle, the look thumb at rest, it is carried behind his heading and ahead of it into a turn. */
   view = 0;
   /** 0 third person .. 1 first person (eased). On foot only: in the saddle a ranged weapon is `shoulder`. */
@@ -145,6 +171,8 @@ export class CameraRig {
   private eyeInit = false;
   private pivotY = 1.5;
   private lensShift = 0;
+  /** m the lens is lifted over a body it would be in (eased down once it has passed) */
+  private lift = 0;
   private t = 0;
   private fovKick = 0;
   /** Seconds the transition takes. */
@@ -216,11 +244,23 @@ export class CameraRig {
     }
     this.open = damp(this.open, open, 1.2, dt);
     const ridePitch = lay.pitch + RIDE.herdPitch * clamp(this.open / (base * RIDE.herdOpen), 0, 1);
-    // drift behind the direction of travel when the look thumb rests
-    const resting = !first && !this.wantFirst && this.idle > (tg.mounted ? RIDE.wait : 1.6);
+    // the stick's frame (Gate 4, ctl-1: S walked him at the camera and he swung at the viewer). On foot, out of a
+    // fight, the stick drawn back takes its frame from where the picture is when it goes down and keeps it while it
+    // is held, so he walks on the same way while the picture comes round behind him; a look by hand, the stick let go
+    // or a fight gives the frame back to the picture
+    const sm = Math.hypot(input.moveX, input.moveY);
+    const fighting = !!(tg.foe && tg.foe.r > 0);
+    const back = !tg.mounted && !fighting && !first && !this.wantFirst && sm > 0.3 && input.moveY < -0.5 * sm;
+    if (lx !== 0 || ly !== 0 || sm < 0.15 || tg.mounted || fighting || first || this.wantFirst) this.turnBack = false;
+    else if (back && !this.turnBack) {
+      this.turnBack = true;
+      this.moveYaw = this.yaw;
+    }
+    // drift behind the direction of travel when the look thumb rests (walking back, at once and briskly)
+    const resting = !first && !this.wantFirst && this.idle > (tg.mounted ? RIDE.wait : this.turnBack ? 0.15 : 1.6);
     let dy = wrapAngle(tg.travelYaw - this.yaw);
-    if (resting && tg.speed > RIDE.moving) {
-      const rate = (tg.mounted ? 1.5 : 0.7) * smoothstep(1.2, 5, tg.speed) * (Math.abs(dy) > 2.6 ? 0 : 1);
+    if (resting && tg.speed > (this.turnBack ? 0.5 : RIDE.moving)) {
+      const rate = this.turnBack ? 2.4 : (tg.mounted ? 1.5 : 0.7) * smoothstep(1.2, 5, tg.speed) * (Math.abs(dy) > 2.6 ? 0 : 1);
       this.yaw += dy * (1 - Math.exp(-dt * rate));
       dy = wrapAngle(tg.travelYaw - this.yaw);
     }
@@ -247,6 +287,7 @@ export class CameraRig {
       }
     }
     this.yaw = Math.atan2(Math.sin(this.yaw), Math.cos(this.yaw));
+    if (!this.turnBack) this.moveYaw = this.yaw;
     const carried = this.carry * this.carry * (3 - 2 * this.carry);
     this.view = carried > 0 ? wrapAngle(this.yaw + carried * wrapAngle(tg.travelYaw + this.lead - this.yaw)) : this.yaw;
     this.recoil = damp(this.recoil, 0, 9, dt);
@@ -290,9 +331,11 @@ export class CameraRig {
     const reach = _o.length();
     let allowed = reach;
     if (physics) {
-      // inside nothing (order 3.3): rock, walls, the ground, a tree's trunk, and on foot a body standing behind him
-      const mask = GROUP.TERRAIN | GROUP.STATIC | GROUP.DUNGEON | GROUP.TRUNK | (tg.mounted ? 0 : GROUP.ACTOR);
-      const hit = physics.sphereCast(_p.x, _p.y, _p.z, _o.x / reach, _o.y / reach, _o.z / reach, 0.26, reach + 0.3, mask);
+      // inside nothing (order 3.3; Gate 4 B26): rock, walls, the ground, a tree's trunk, and whatever else is drawn and
+      // holds still (a banner and its pole, an awning, a crown), with room for the near plane and a little over; and on
+      // foot a body standing behind him (drawn in close, the lens goes over his head: overHead; a body that comes at
+      // the lens from the side has it lifted over: overBodies)
+      const hit = physics.sphereCast(_p.x, _p.y, _p.z, _o.x / reach, _o.y / reach, _o.z / reach, BOOM_BALL, reach + 0.3, LENS_MASK | (tg.mounted ? 0 : GROUP.ACTOR));
       allowed = Math.min(reach, Math.max(0.5, hit - 0.12));
     }
     if (allowed < this.dist) this.dist = allowed;
@@ -300,8 +343,9 @@ export class CameraRig {
     _tp.copy(_p).addScaledVector(_o, clamp(this.dist / reach, 0, 1));
     const g = this.groundAt(_tp.x, _tp.z) + 0.3;
     if (!tg.indoors && _tp.y < g) _tp.y = g;
-    // squeezed in on the horse, the lens goes over the rider's head, not into his back
+    // squeezed in on the horse, the lens goes over the rider's head, not into his back; on foot the same, nearer him
     if (this.ride > 0.5) this.clear(_tp, tg);
+    else this.overHead(_tp, tg);
 
     // ---- first-person pose: a steadied head
     if (!this.eyeInit) {
@@ -337,7 +381,13 @@ export class CameraRig {
     // against a trunk, a bank under the lens or the lift over the rider's head can leave in the hillside or a bole.
     // The near plane's ball is tested where the lens ends up, and if it is in anything it is drawn in toward the
     // pivot (over the shoulder: the eye) until it is clear
-    if (physics && this.fp < 0.5) this.keepOut(cam.position, this.shoulder > 0.5 ? this.eyeS : _p, this.eyeS, physics, tg.indoors);
+    // (in the saddle the line in runs to a point over his head, so a lens drawn in comes down on his hat, not into it)
+    if (physics && this.fp < 0.5) {
+      this.overBodies(cam.position, physics, dt);
+      // (on foot the same: drawn in toward his chest the lens came to rest in his head)
+      const pivot = this.shoulder > 0.5 ? this.eyeS : _hp.set(_p.x, Math.max(_p.y, tg.pos.y + (this.ride > 0.5 ? RIDE.over : HEAD_OVER)), _p.z);
+      this.keepOut(cam.position, pivot, this.eyeS, physics, tg.indoors);
+    }
 
     // ---- shake
     const sh = this.trauma * this.trauma;
@@ -397,7 +447,9 @@ export class CameraRig {
   }
 
   private lensIn(x: number, y: number, z: number, r: number, physics: Physics, indoors: boolean): boolean {
-    if (physics.overlapsBall(x, y, z, r, LENS_MASK)) return true;
+    // what stands is kept a clearance off; the land only its near plane's ball
+    if (physics.overlapsBall(x, y, z, r + LENS_CLEAR, THING_MASK)) return true;
+    if (physics.overlapsBall(x, y, z, r, GROUP.TERRAIN)) return true;
     // (a ball wholly under the land touches none of its triangles)
     if (indoors) return false;
     const h = physics.terrainHeightAt(x, z);
@@ -452,6 +504,36 @@ export class CameraRig {
       else lo = m;
     }
     at.set(from.x + (at.x - from.x) * lo, from.y + (at.y - from.y) * lo, from.z + (at.z - from.z) * lo);
+  }
+
+  /**
+   * On foot, a lens drawn in close to him (a wall, a pillar, a stone behind him) goes up over his head and looks down
+   * past it, instead of into the back of his head or his face (Gate 4 B26: a3s-c3-1, kb-b10-1, bg-h).
+   */
+  private overHead(at: THREE.Vector3, tg: CameraTarget): void {
+    const d = Math.hypot(at.x - tg.pos.x, at.z - tg.pos.z);
+    if (d >= HEAD_REACH) return;
+    const low = tg.pos.y + HEAD_OVER;
+    if (at.y >= low) return;
+    at.y = lerp(low, at.y, smoothstep(HEAD_REACH * 0.55, HEAD_REACH, d));
+  }
+
+  /** A lens in a body (a beast, a man, the horse: their capsules) is lifted over it, a step at a time. */
+  private overBodies(at: THREE.Vector3, physics: Physics, dt: number): void {
+    const r = this.lensR() + LENS_CLEAR;
+    let want = 0;
+    if (physics.overlapsBall(at.x, at.y, at.z, r, GROUP.ACTOR)) {
+      want = BODY_LIFT;
+      for (let k = 1; k * BODY_STEP <= BODY_LIFT; k++) {
+        if (!physics.overlapsBall(at.x, at.y + k * BODY_STEP, at.z, r, GROUP.ACTOR)) {
+          want = k * BODY_STEP;
+          break;
+        }
+      }
+    }
+    // up at once, down softly once the body has gone by
+    this.lift = Math.max(want, damp(this.lift, want, 3, dt));
+    at.y += this.lift;
   }
 
   /** In the saddle the lens stays out of the horse and the man on him: near them it keeps above the rider's head. */

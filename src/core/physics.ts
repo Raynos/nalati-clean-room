@@ -21,7 +21,11 @@ import type { Zone } from '../world/layout.ts';
 import { CELL, GRID_MIN } from '../world/layout.ts';
 
 /** TRUNK: tree trunks. Bodies and shots stop on them like on any STATIC thing; the camera does not (it passes a trunk, the foliage fades around it). */
-export const GROUP = { TERRAIN: 1, STATIC: 2, PLAYER: 4, ACTOR: 8, DUNGEON: 16, TRIGGER: 32, TRUNK: 64, EDGE: 128 } as const;
+/**
+ * LENS: what is drawn and holds still, as the camera alone sees it (src/play/lens-solids.ts): a banner and its pole,
+ * an awning, a tent, a tree's crown. Nothing walks into it or stops on it; only a query that names it meets it.
+ */
+export const GROUP = { TERRAIN: 1, STATIC: 2, PLAYER: 4, ACTOR: 8, DUNGEON: 16, TRIGGER: 32, TRUNK: 64, EDGE: 128, LENS: 256 } as const;
 
 /** The solid world: what the world stamp fingerprints (never the player, actors or triggers). */
 export const SOLID_GROUPS = GROUP.TERRAIN | GROUP.STATIC | GROUP.TRUNK | GROUP.EDGE | GROUP.DUNGEON;
@@ -29,8 +33,8 @@ export const SOLID_GROUPS = GROUP.TERRAIN | GROUP.STATIC | GROUP.TRUNK | GROUP.E
 /** The user value of a flora collider (a tree or boulder flora placed; their number follows the graphics tier). */
 export const FLORA = 'flora';
 
-/** Default query mask: everything but TRIGGER and PLAYER. */
-const DEFAULT_MASK = 0xffff & ~(GROUP.TRIGGER | GROUP.PLAYER);
+/** Default query mask: everything but TRIGGER, PLAYER and the lens's own solids. */
+const DEFAULT_MASK = 0xffff & ~(GROUP.TRIGGER | GROUP.PLAYER | GROUP.LENS);
 
 export interface RayHit {
   x: number;

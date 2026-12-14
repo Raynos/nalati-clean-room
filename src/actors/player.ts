@@ -602,7 +602,8 @@ export class Player {
     const mx = live ? input.moveX : 0;
     const my = live ? input.moveY : 0;
     const mag = Math.min(1, Math.hypot(mx, my));
-    const cy = rig.yaw;
+    // (the stick's frame: the camera's yaw, held while the stick drawn back turns the picture round behind him)
+    const cy = rig.moveYaw;
     // camera forward (-sin, -cos), right (cos, -sin)
     const wx = -Math.sin(cy) * my + Math.cos(cy) * mx;
     const wz = -Math.cos(cy) * my - Math.sin(cy) * mx;

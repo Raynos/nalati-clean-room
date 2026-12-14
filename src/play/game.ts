@@ -110,6 +110,7 @@ import { Climbing } from './climbing.ts';
 import { climbRoutes } from '../game/data/climbs.ts';
 import { PuzzleRoom } from './puzzles.ts';
 import { makePuzzles } from '../game/data/puzzles.ts';
+import { LensSolids } from './lens-solids.ts';
 
 const _f = new THREE.Vector3();
 const _aimAt = { x: 0, y: 0, z: 0 };
@@ -207,6 +208,8 @@ export class Game {
   /** The new bodies of order 2.9 (the people, the sheep, the wolf). Empty until one is asked for. */
   readonly cast: Cast;
   readonly barrow: Barrow;
+  /** What the camera alone keeps out of: whatever is drawn and holds still, the trees' crowns (Gate 4 B26). */
+  readonly lensSolids: LensSolids;
   readonly riding: Riding;
   readonly rideViews: RidingViews;
   /** Your own yurt where it is pitched, and your horse's tack as you chose it (5.8, 5.11): home-view.ts. */
@@ -343,6 +346,13 @@ export class Game {
     // colliders: the ground, trunks and boulders, props, the butts, the edge walls, and the barrow under the mounds
     addSolids(physics, { zone, placed: world.flora.placed, props: world.props.colliders, ground: (x, z) => world.ground(x, z) });
     this.barrow = new Barrow(physics);
+    // the lens's own solids (play/lens-solids.ts): everything in the scene but the sky, the land, the grass, water and
+    // bushes, the trees (their crowns are their own) and the bodies; taken when asked for, so what the views build
+    // later is in it
+    this.lensSolids = new LensSolids(physics, () => {
+      const skip = new Set<THREE.Object3D | null | undefined>([world.sky.mesh, world.terrain.mesh, world.terrain.backdrop, world.grass.group, world.water.group, world.bushes.group, world.flora.group, this.people?.group, this.riders?.group]);
+      return engine.scene.children.filter((c) => !skip.has(c));
+    }, () => [world.flora.group]);
     // the world stamp: the solid world is whole and no save has touched it yet (the gold door stands shut)
     this.stamp = physics.stamp();
     this.coreStamp = physics.stamp(undefined, true);
@@ -2194,8 +2204,8 @@ export class Game {
         grounded: b.grounded, normalY: b.groundNormal.y, push: input.blocked ? 0 : Math.min(1, Math.hypot(input.moveX, input.moveY)),
         room: player.room, collides: b.collides,
         // the stick in world space, as the player turns it (camera forward (-sin, -cos), right (cos, -sin))
-        pushX: input.blocked ? 0 : -Math.sin(rig.yaw) * input.moveY + Math.cos(rig.yaw) * input.moveX,
-        pushZ: input.blocked ? 0 : -Math.cos(rig.yaw) * input.moveY - Math.sin(rig.yaw) * input.moveX,
+        pushX: input.blocked ? 0 : -Math.sin(rig.moveYaw) * input.moveY + Math.cos(rig.moveYaw) * input.moveX,
+        pushZ: input.blocked ? 0 : -Math.cos(rig.moveYaw) * input.moveY - Math.sin(rig.moveYaw) * input.moveX,
         jump: player.jumped, mounted: player.mounted, swimming: player.swimming,
       });
       if (r) this.rescue(r);
@@ -2699,6 +2709,7 @@ export class Game {
       herd.z = h.cz;
       herd.r = h.spread * 2 + 1;
     }
+    this.lensSolids.update(rawDt, player.pos.x, player.pos.z);
     rig.update(rawDt, input, player.camera(), physics);
     this.twins.update(rawDt, engine.camera);
     this.view.update(rawDt, engine.camera, {
