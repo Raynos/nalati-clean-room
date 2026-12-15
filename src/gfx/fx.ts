@@ -180,6 +180,13 @@ export class Fx {
     this.arcGeo = new THREE.PlaneGeometry(1, 1, 28, 1);
     this.telGeo = new THREE.PlaneGeometry(2, 2, 14, 14);
     this.telGeo.rotateX(-Math.PI / 2);
+    // (one arc and one warning made now and hidden, so the engine's warm links their programs before the title: the
+    // first warning laid on the ground in a ride linked its program as it was drawn, 67 to 108 ms in one frame)
+    this.arc(0, -999, 0, 0, 0, 1, 1, 1);
+    this.arcs[0].t = this.arcs[0].dur;
+    this.arcs[0].mesh.visible = false;
+    this.telegraphs([{ id: 0, shape: 'circle', x: 0, y: -999, z: 0, yaw: 0, size: 1, width: 1, t: 0, dur: 1 }]);
+    this.telegraphs([]);
   }
 
   // ---- particles ----------------------------------------------------------

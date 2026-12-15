@@ -660,7 +660,9 @@ export class Engine {
     const pass = (scene: THREE.Scene, cam: THREE.Camera, target: THREE.WebGLRenderTarget | null): void => {
       r.setRenderTarget(target);
       const seen = new Set<string>();
-      scene.traverseVisible((o) => {
+      // (what is hidden now as well: running east from (-120, -40) the first frame that showed a water's plane linked
+      // its program then, 67 to 108 ms in one frame; 50 of the 134 materials and kinds were hidden at the title)
+      scene.traverse((o) => {
         const m = o as THREE.Mesh;
         if (!m.material || !(m.isMesh || (o as THREE.Points).isPoints || (o as THREE.Line).isLine || (o as THREE.Sprite).isSprite)) return;
         const mats = Array.isArray(m.material) ? m.material : [m.material];
