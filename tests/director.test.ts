@@ -11,6 +11,7 @@ import { DATA } from '../src/game/data/index.ts';
 import { type Logic, SAVE_KEY, SAVE_VERSION, createLogic } from '../src/game/logic.ts';
 import { POIS, getPoi, getZone } from '../src/world/layout.ts';
 import { Director } from '../src/play/director.ts';
+import { ARCADE } from '../src/game/pressure.ts';
 import type { DirectorHost, DirectorPlayer, PickupState, Prompt, Spot } from '../src/play/director-types.ts';
 import {
   BOXES, BURST_KHAN, BURST_PLAYER, CHASM, DOORWAYS, ENTRY, OBSTACLES, ROOMS, TORCHES, blockedAt, boxCeiling, boxFloor,
@@ -408,8 +409,13 @@ test('side quest offer, pickups only while wanted, turn-in; barks; vendor; activ
   for (const p of r.dir.pickups.filter((q) => q.kind === 'lamb')) {
     if (n === 5) break;
     r.p.mounted = true;
+    // (not from the saddle by the walk-up's own rule; with the assist, director.ts SADDLE_REACH, it is offered there)
+    ARCADE.on = false;
     goTo(r, p.id);
     assert.ok(pr(r)?.id !== p.id, 'no lamb from the saddle');
+    ARCADE.on = true;
+    goTo(r, p.id);
+    assert.equal(pr(r)?.id, p.id, 'with the assist, the lamb from the saddle');
     r.p.mounted = false;
     goTo(r, p.id);
     assert.equal(pr(r)?.text, 'Pick up the lost lamb');

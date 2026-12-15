@@ -36,6 +36,19 @@ import {
 } from './placements.ts';
 import { CAMP_POIS, type SiteId, currentSite, onSite } from '../game/site.ts';
 import { FINDS_LOW_SUN, FINDS_SADDLE, lowSun } from '../game/data/finds.ts';
+import { ARCADE } from '../game/pressure.ts';
+
+/**
+ * From the saddle, arcade (2026-12-15 finish; on with ARCADE.on): a talk, a hand-in, a pick-up, the ribbon pole, the
+ * mares' milking, the board and the fire are taken from the saddle from `reach` m (the mount's own reach) at any pace;
+ * only a door into the ground (the barrow's, the gold door, the way out) still wants him on foot. A place a step asks
+ * him to ride to counts from `ring` m outside its own edge while he rides (as the race gates are taken from 15 m).
+ */
+export const SADDLE_REACH = {
+  reach: 4.5, ring: 15, foot: new Set(['door', 'exit']),
+  /** the places steps ask him to ride to (not the climbs' tops, which stay on foot and at their own edge) */
+  ridden: new Set(['bridge', 'lone_tree', 'herd_range', 'riders_ridge', 'storm_ground', 'kokpar_field']),
+};
 
 const PHASES: TimePhase[] = ['dawn', 'day', 'dusk', 'night'];
 const PHASE_TEXT: Record<TimePhase, string> = { dawn: 'Rest until dawn', day: 'Rest until midday', dusk: 'Rest until dusk', night: 'Rest until nightfall' };
@@ -337,7 +350,9 @@ export class Director {
       const p = POIS[i];
       const dx = P.x - p.x;
       const dz = P.z - p.z;
-      const inn = dx * dx + dz * dz <= p.r * p.r;
+      // (arcade: in the saddle a place counts from SADDLE_REACH.ring m outside its edge)
+      const r = P.mounted && ARCADE.on && SADDLE_REACH.ridden.has(p.id) ? p.r + SADDLE_REACH.ring : p.r;
+      const inn = dx * dx + dz * dz <= r * r;
       if (inn && (!this.inside[i] || again)) this.bus.emit('poi:enter', { poi: p.id });
       this.inside[i] = inn;
       if (inn && (!best || p.r < best.r)) best = p;
@@ -422,7 +437,7 @@ export class Director {
   private offered(it: Interactable): boolean {
     const P = this.player;
     if (it.room !== P.room) return false;
-    if (it.foot && P.mounted) return false;
+    if (it.foot && P.mounted && !(ARCADE.on && !SADDLE_REACH.foot.has(it.kind))) return false;
     switch (it.kind) {
       case 'pickup': return this.pickupById.get(it.id)?.shown ?? false;
       case 'pole': {
@@ -449,7 +464,8 @@ export class Director {
       const dx = it.x - P.x;
       const dz = it.z - P.z;
       const d = Math.sqrt(dx * dx + dz * dz);
-      if (d > it.radius || Math.abs(it.y - P.y) > REACH_DY + (P.mounted ? 1 : 0)) continue;
+      const reach = P.mounted && ARCADE.on ? Math.max(it.radius, SADDLE_REACH.reach) : it.radius;
+      if (d > reach || Math.abs(it.y - P.y) > REACH_DY + (P.mounted ? 1 : 0)) continue;
       if (!this.offered(it)) continue;
       // no talk is begun with a fight on him (order 4.1a)
       if (it.kind === 'npc' && this.host.threat?.()) continue;
