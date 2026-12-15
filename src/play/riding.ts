@@ -41,14 +41,31 @@ import type {
 export const RIDING = {
   /** Mirrors src/actors/steed.ts GAITS. */
   gaits: { walk: 1.9, trot: 4.4, canter: 8.6, gallop: 14.8 },
-  /** Leap onto the stallion from this close, alongside (40..150 degrees off his nose). */
-  leapRange: 2.6,
+  /**
+   * Leap onto the stallion from this close, from anywhere but his nose (more than leapArc off it, rad). Arcade
+   * (Jake's play, 2026-12-15): it was 2.6 m, alongside only (40 to 150 degrees off his nose); a rider who ran
+   * straight at him came up behind him and was never offered the leap.
+   */
+  leapRange: 4.5,
+  leapArc: 0.45,
+  /** The leap is still taken this long after he went out of reach (a press a beat late is not a miss), within leapRange * 1.5. */
+  leapGrace: 0.6,
+  /** A rider on foot this close who has not frightened him: he drops to a walk and lets himself be caught. */
+  catchR: 10,
   /** On foot faster than this, straight at his head, and he bolts (a jog is 5.9). */
   sprintSpeed: 6.6,
-  /** Bronc ride: balance thrown at |1|, calm filling while |balance| < this. */
-  calmBand: 0.3,
-  /** Thrown: he is back within this many seconds. */
-  returnWithin: 20,
+  /** Bronc ride: balance thrown at |1|, calm filling while |balance| < this (it was 0.3). */
+  calmBand: 0.5,
+  /**
+   * The bronc ride, arcade (2026-12-15). His seat rights itself (tip < 0: it was +1.4, a seat that fell over by
+   * itself); the bucks are softer (buck 1.9 -> 1.5); calm fills in `fill` s at the centre (it was 26) while the
+   * rider is riding him (leaned or gripped inside the last `engaged` s: hands off it does not fill, and an idle
+   * passenger's bucks are `idleBuck` times harder); tipped to the brink while he leans against it he clings on
+   * (`cling` of calm lost) instead of falling; and thrown, the calm he had is kept toward the next try (`keep`).
+   */
+  bronc: { lean: 3.4, tip: -0.6, noise: 0.5, damp: 2.2, buck: 1.5, big: 1.6, idleBuck: 1.8, fill: 11, holdFill: 0.7, engaged: 1.5, cling: 0.06, keep: 0.6 },
+  /** Thrown: he is back within this many seconds (it was 20). */
+  returnWithin: 12,
   checkpointR: 7,
   /** Race abort: dismounted this long, or this far from the route. */
   dismountGrace: 5,
@@ -423,6 +440,13 @@ class Taming implements Mover {
   private asked = false;
   /** the one a leap now would take */
   private leapTo: Wild | null = null;
+  /** the one last in reach, and how long ago (the leap's grace) */
+  private lastLeap: Wild | null = null;
+  private leapAgo = 99;
+  /** seconds since the rider last leaned or gripped on the bronc ride */
+  private idleT = 0;
+  /** the calm he had when he was last thrown */
+  private keptCalm = 0;
   private readonly rng: () => number;
   private readonly logic: Logic;
   private readonly bus: Bus;
@@ -528,7 +552,10 @@ class Taming implements Mover {
     this.balance = 0;
     this.bv = 0;
     this.grip = 1;
-    this.calm = Math.min(0.5, 0.15 * this.tries);
+    this.calm = Math.max(Math.min(0.5, 0.15 * this.tries), this.keptCalm * RIDING.bronc.keep);
+    this.idleT = 0;
+    this.lastLeap = null;
+    this.leapAgo = 99;
     this.buckN = 0;
     this.buckT = 1.6;
     this.buckDir = this.rng() < 0.5 ? -1 : 1;
@@ -609,6 +636,16 @@ class Taming implements Mover {
         leap = c;
       }
     }
+    // the leap's grace: a press a beat after he went out of reach still takes him, while he is near and not bolting
+    if (leap) {
+      this.lastLeap = leap;
+      this.leapAgo = 0;
+    } else if (this.lastLeap) {
+      this.leapAgo += dt;
+      const c = this.lastLeap;
+      if (this.leapAgo <= RIDING.leapGrace && c.state !== 'bolt' && r.alive && !r.mounted && Math.hypot(r.x - c.x, r.z - c.z) <= RIDING.leapRange * 1.5) leap = c;
+      else this.lastLeap = null;
+    }
     this.leapTo = leap;
     this.canLeap = leap !== null;
     this.cur = this.chosen >= 0 ? this.cands[this.chosen] : near ?? this.cands[0];
@@ -679,14 +716,16 @@ class Taming implements Mover {
         if (Math.hypot(lx - this.x, lz - this.z) < 5) this.wp = (this.wp + 1) % STALLION_LOOP.length;
         const wary = this.wary > 0.45;
         if (this.state !== 'graze') this.state = wary ? 'wary' : 'lope';
-        const pace = wary ? 3.2 : M.pace + 0.5 * Math.sin(this.rideT * 0.7);
+        let pace = wary ? 3.2 : M.pace + 0.5 * Math.sin(this.rideT * 0.7);
+        // a walker close by who has not frightened him: he walks, and lets himself be caught
+        if (r.alive && !r.mounted && d < RIDING.catchR && this.wary < 0.7) pace = Math.min(pace, G.walk);
         this.rideT += dt;
         steer(this, dt, STALLION_LOOP[this.wp][0], STALLION_LOOP[this.wp][1], this.state === 'graze' ? 0 : pace, this.host);
       }
     }
 
     this.canLeap =
-      this.phase === 'approach' && r.alive && !r.mounted && this.state !== 'bolt' && d <= RIDING.leapRange && Math.abs(rel) >= 0.7 && Math.abs(rel) <= 2.6;
+      this.phase === 'approach' && r.alive && !r.mounted && this.state !== 'bolt' && d <= RIDING.leapRange && Math.abs(rel) >= RIDING.leapArc;
     return d;
   }
 
@@ -749,9 +788,14 @@ class Taming implements Mover {
 
     // bucks: telegraphed by buckDir / buckT
     this.buckT -= dt;
+    const B = RIDING.bronc;
     const holding = input.hold && this.grip > 0;
+    const lean = clamp(input.lean, -1, 1);
+    // riding him, or a passenger: leaned or gripped lately
+    this.idleT = Math.abs(lean) > 0.25 || holding ? 0 : this.idleT + dt;
+    const riding = this.idleT < B.engaged;
     if (this.buckT <= 0) {
-      const strength = 1.9 * (this.bigBuck ? 1.75 : 1) * (1 - 0.45 * calm) * (holding ? 0.35 : 1);
+      const strength = B.buck * (this.bigBuck ? B.big : 1) * (1 - 0.45 * calm) * (holding ? 0.35 : 1) * (riding ? 1 : B.idleBuck);
       this.bv += this.buckDir * strength;
       this.buck = 1;
       this.host.onBuck?.(this.buckDir, this.bigBuck);
@@ -765,17 +809,24 @@ class Taming implements Mover {
     this.noise += (this.rng() * 2 - 1) * dt * 3;
     this.noise -= this.noise * Math.min(1, dt * 0.8);
     this.noise = clamp(this.noise, -1, 1);
-    const lean = clamp(input.lean, -1, 1);
     const acc =
-      3.2 * lean * (holding ? 0.6 : 1) + 1.4 * (1 - 0.5 * calm) * this.balance + 0.7 * (1 - 0.6 * calm) * this.noise + 0.35 * this.yawRate - 2.0 * this.bv;
+      B.lean * lean * (holding ? 0.6 : 1) + B.tip * (1 - 0.5 * calm) * this.balance + B.noise * (1 - 0.6 * calm) * this.noise + 0.35 * this.yawRate - B.damp * this.bv;
     this.bv += acc * dt;
     this.balance += this.bv * dt;
 
     this.grip = clamp(this.grip + (holding ? -0.45 : 0.2) * dt, 0, 1);
-    const ab = Math.abs(this.balance);
-    if (ab < RIDING.calmBand) this.calm += (dt / 26) * (holding ? 0.4 : 1) * (1 - ab / (RIDING.calmBand * 2));
-    else if (ab > 0.6) this.calm = Math.max(0, this.calm - 0.02 * dt);
+    let ab = Math.abs(this.balance);
+    if (ab < RIDING.calmBand) {
+      if (riding) this.calm += (dt / B.fill) * (holding ? B.holdFill : 1) * (1 - ab / (RIDING.calmBand * 2));
+    } else if (ab > 0.8) this.calm = Math.max(0, this.calm - 0.02 * dt);
 
+    // tipped to the brink while he leans against it, he clings on: a little calm lost, not the ride
+    if (ab >= 1 && r.alive && lean * this.balance < 0 && Math.abs(lean) > 0.3) {
+      this.balance = Math.sign(this.balance) * 0.9;
+      this.bv = 0;
+      this.calm = Math.max(0, this.calm - B.cling);
+      ab = 0.9;
+    }
     if (ab >= 1 || !r.alive) this.thrown();
     else if (this.calm >= 1) this.tamed();
   }
@@ -786,6 +837,7 @@ class Taming implements Mover {
     this.landX = this.x - Math.cos(this.yaw) * side * 2.2;
     this.landZ = this.z + Math.sin(this.yaw) * side * 2.2;
     this.balance = clamp(this.balance, -1, 1);
+    this.keptCalm = this.calm;
     this.tries++;
     this.phase = 'thrown';
     this.bolt(this.landX, this.landZ, 6);

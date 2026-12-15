@@ -636,7 +636,7 @@ test('stallion: sprinting straight at his head makes him bolt; a jog from behind
   console.log(`  approach from behind: leapt on after ${t.toFixed(1)}s`);
 });
 
-test('stallion: a good rider breaks him in 25-40 s, then names him', () => {
+test('stallion: a good rider breaks him in 10-20 s (arcade, 2026-12-15; it was 25-40), then names him', () => {
   const r = rig(TAME_STATE());
   const foot = new BotFoot();
   foot.x = 150;
@@ -674,11 +674,11 @@ test('stallion: a good rider breaks him in 25-40 s, then names him', () => {
   })();
   resetInput();
   console.log(`  bronc ride: tamed in ${res.toFixed(1)}s, ${r.host.bucks} bucks, ${travelled.toFixed(0)} m, top ${maxSpeed.toFixed(1)} m/s`);
-  assert.ok(res >= 25 && res <= 40, `ride took ${res.toFixed(1)} s`);
+  assert.ok(res >= 10 && res <= 20, `ride took ${res.toFixed(1)} s`);
   assert.equal(r.host.thrown.length, 0);
   assert.equal(r.host.tamed, 1);
-  assert.ok(r.host.bucks >= 8, 'he bucked');
-  assert.ok(travelled > 150 && maxSpeed > 9, 'he bolted over the meadow');
+  assert.ok(r.host.bucks >= 4, 'he bucked');
+  assert.ok(travelled > 80 && maxSpeed > 9, 'he bolted over the meadow');
   for (const e of r.events) assert.ok(e.type !== 'horse:named');
   assert.equal(r.events.filter((e) => e.type === 'horse:tamed').length, 1);
   assert.equal(r.rd.phase, 'naming');
@@ -750,7 +750,7 @@ test('stallion: three look back (order 4.4); the one leapt on is chosen, the oth
   }
 });
 
-test('stallion: thrown off, he comes back within 20 s, the next try starts calmer and succeeds', () => {
+test('stallion: thrown off, he comes back within 12 s, the next try starts calmer and succeeds', () => {
   const r = rig(TAME_STATE());
   const foot = foot0;
   foot.x = 150;
@@ -784,7 +784,7 @@ test('stallion: thrown off, he comes back within 20 s, the next try starts calme
   const second = rideWell(r, 60);
   console.log(`  thrown after ${first.t.toFixed(1)}s, back in ${back.toFixed(1)}s, second ride ${second.t.toFixed(1)}s`);
   assert.equal(second.outcome, 'tamed');
-  assert.ok(second.t < 36);
+  assert.ok(second.t < 25);
   assert.equal(r.rd.phase, 'naming');
 });
 
