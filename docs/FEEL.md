@@ -1087,6 +1087,42 @@ on the road, a trotter.
 sits there loses all 14 (he got 12 before: the camp's riders drove
 the flock without him).
 
+#### The valley's riding calls (2026-12-15, finish push)
+
+`CALLS_ARCADE` in `src/play/calls.ts`, on with `ARCADE.on` (old
+value in brackets):
+
+| The calls                                            | Value    |
+|------------------------------------------------------|----------|
+| Stampede: stands this far short of going over, m     | 6        |
+| Stampede: turned by a rider within, m (16)           | 30       |
+| Stampede: at any pace over, m/s (6); from any side   | 2; yes   |
+| Stampede: turns at, deg/s (40); turned after, s (3)  | 90; 1    |
+| Caravan: walks at, m/s (1.6), rider within, m (30)   | 3.5; 90  |
+| Caravan: raiders stop it (18 m); rob it, rider past  | no; 90   |
+| Foals: turned for home within, m (10), run in at m/s | 22; 7    |
+| Foals: one this near the rider comes to him, m; m/s  | 40; 4    |
+| Procession: sees him only in its eyes, for, s (0)    | 2        |
+| Procession: near any of it is seen (15 m)            | no       |
+| Procession: followed within, m (70), for share (0.6) | 100; 0.5 |
+
+Bad riders (`tests/arcade-calls.test.ts`), six seeds each, 0.4 s
+late, from 250 m off on six bearings: a chaser at the call's thing
+(the front, the camels, the nearest foal then the yurt, the
+procession's last rider) at a canter, a header 8 m ahead of it (the
+procession: at its middle rider), a trotter.
+
+| Call         | Without                      | With                 |
+|--------------|------------------------------|----------------------|
+| Stampede     | 0 of 18, over at 23 s        | 18 of 18, 33-69 s    |
+| Caravan      | 18 of 18, 99-135 s           | 18 of 18, 48-68 s    |
+| Storm foals  | 18 of 18, 42-88 s            | 18 of 18, 39-72 s    |
+| Procession   | 0 of 18 (seen, 34-85 s)      | 18 of 18 followed    |
+
+Limits: 150 s (procession 180, which walks its own 111 s). Sitting
+still loses each; riding 8 m ahead of the procession's head is seen
+(41-55 s); waiting at the yurt brings only 2 or 3 foals in.
+
 The corner's job (`JOB` in `src/play/corner-job.ts`): the drive
 passes at 9 of 12 and fails at 480 s or with more than 3 lost; the
 wolf shows when a ewe is within 21 m or the rider within 12 m,
