@@ -1371,7 +1371,10 @@ class RaceRun {
     v.index = v.total;
     this.doneT = 0;
     const score = Math.round(v.t * 100) / 100;
-    const medal = medalFor(this.def, score);
+    // (arcade, 2026-12-15 finish: a run finished inside the race's time is a bronze at least: a rider who trots it
+    // through every gate has his medal, and First Baiga with it; silver and gold are still the clock's)
+    const timed = medalFor(this.def, score);
+    const medal = ARCADE.on && timed === 'none' ? 'bronze' : timed;
     const prev = this.logic.bestScore(v.id);
     const newBest = prev === undefined || score < prev;
     let ahead = 0;
