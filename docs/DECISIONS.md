@@ -6605,3 +6605,21 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
   corral's happening. The bot now shoots the board's butts as it shoots
   Erbol's five and keeps a side job's idle time across happenings
   (8a6d2b3); job_butts done in 31.7 game s from mq_storm:0.
+- 2026-12-15 · a talk with one inside his yurt, and the fight's
+  drag (camera lane, B26 items 6 and 7) · In the move-down the
+  yurt's felt filled the talk and Sarybai was unseen. The cause
+  was the staging, not the yurt: it is a solid every shot
+  already keeps clear of. Spoken to inside, he is not shown the
+  frame the talk opens and comes out to his door the frame
+  after. The kit set each line once, found no one, and left the
+  follow lens on the line for its whole length, drawn in by the
+  felt. Such a line is now looked for each frame until he is out
+  (staging.ts `unseen`). On HEAD, 8 of 8 ways in had no shot;
+  now a two-shot or the wide, and he is in it. Game b31d3be. Item
+  6, the B6 rerun's c1-08 (the lens dragged under him into the
+  sky): checked on HEAD in act1-foot, the look dragged up for 3 s
+  in a wolf fight. The lens stays 1.0 m or more over the land and
+  over him, looking up 0.35 rad at most, so FIGHT_UP and the
+  grass floor (33be1fa) hold it; no change. Still wrong: the
+  camp's laden pack horses are not bodies the shot looks round,
+  so one stands in front of him in the wide.
