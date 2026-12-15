@@ -666,6 +666,40 @@ that reached `game:complete`. The limits were measured before runs repeated
 (below); the repeatable runs since (seed 1 at 1742 s, rescued; seed 3
 at 1428 s, clean) sit inside them.
 
+### Time limits on V2 (2026-12-14)
+
+V2's story is longer by design, so V1's limits cut its runs short. A
+side run on 3ea8a13 hit the 61-minute wall at 7267 game s. The five
+quick seeds were run on 9bcf0e1 with the game cap lifted
+(`--game-limit 100000 --wall-limit 150`, swarm
+`quick-9bcf0e1-20261214-035643`). They ran two at once, with the
+machine at load 17 to 88.
+
+| Run | Side | End      | Game s | Wall   | Game s a wall s |
+|-----|------|----------|--------|--------|-----------------|
+| r001| no   | complete | 5011   | 47:15  | 1.77            |
+| r002| yes  | complete | 7174   | 68:13  | 1.75            |
+| r003| no   | complete | 4466   | 45:55  | 1.62            |
+| r004| yes  | timeout  | 20582  | 150:02 | 2.29            |
+| r005| no   | complete | 4483   | 56:39  | 1.32            |
+
+No run was clean. Each had a frame or more of a body through another
+(1 to 10 frames), and the lens watch counted 3178 to 15086 frames. So
+each limit is 1.5 times the slowest run to `game:complete`, as V1's
+side limit was. Seed 4 is left out: from 8000 s it looped on "Arrows
+at the Butts" and a wolf raid until the 150 minutes ran out.
+
+| Kind        | Game s | Wall min | From                             |
+|-------------|--------|----------|----------------------------------|
+| Main only   | 7520   | 101      | 1.5 x 5011, the slowest finished |
+| Main + side | 10770  | 144      | 1.5 x 7174, the slowest finished |
+
+The wall limit is now the game limit at 1.25 game seconds a wall
+second, not 2. V2 runs two at once at 1.32 to 1.77 game s a wall s,
+so at 2 the wall would stop a run that is still playing before its
+game limit. Game seconds stay the rule. A quick swarm now takes
+about 2 to 2.5 hours on a shared machine.
+
 ### The quick swarm on the control, under these limits
 
 `pnpm swarm quick --control` (swarm

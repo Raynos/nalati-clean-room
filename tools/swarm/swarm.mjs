@@ -68,15 +68,17 @@ const SIZES = { quick: 5, stage: 40, full: 200 };
 /** Runs at once: the most that slow no one run by more than a quarter (docs/FEEL.md, "The swarm"). */
 const JOBS = 2;
 /**
- * Time limits from the control's runs in order 1.4 (docs/FEEL.md, "The swarm"):
- * game seconds are the rule, 1.5 times the slowest clean run (main: 1730 s;
- * side: no side run on V1 was clean, so the slowest side run to game:complete,
- * 4867 s). Wall minutes are the guard for a page that stops playing: the game
- * limit at 2 game seconds a wall second, a third of one run alone.
+ * Time limits from V2's own runs (2026-12-14, quick-9bcf0e1-20261214-035643, the game cap lifted; docs/FEEL.md,
+ * "The swarm"): game seconds are the rule, 1.5 times the slowest run to game:complete. No run was clean (each had a
+ * frame of bodies and the lens watch's frames), so the slowest to finish, as V1's side limit was: main 5011 s
+ * (seed 1), side 7174 s (seed 2; seed 4 looped on the butts from 8000 s and ran out the 150 wall minutes). V1's were
+ * 2600 and 7300 (1.5 x 1730 and 4867); V2's story is longer by design. Wall minutes are the guard for a page that
+ * stops playing: the game limit at 1.25 game seconds a wall second, under the slowest finishing run's 1.32 (two at
+ * once, load 88), so a playing run meets the game limit first.
  */
 const LIMITS = {
-  main: { game: 2600, wall: 22 },
-  side: { game: 7300, wall: 61 },
+  main: { game: 7520, wall: 101 },
+  side: { game: 10770, wall: 144 },
 };
 /** Route jitter, metres (tools/bot/bot.js jitterPath). */
 const JITTER = 1.0;
