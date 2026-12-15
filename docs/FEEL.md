@@ -1691,3 +1691,41 @@ trunk stands within 6 m of him and the horse never balks or holds at
 a rise. The mare walks at 1.9 m/s with a few short bursts to 8.6
 m/s, up a rise of about 5 m over 33 m. The old line, 8 m east, was
 the gentler one.
+
+## The horse itself, arcade (2026-12-15, finish push)
+
+Plain riding on no quest. Where he held at what he met he now turns
+along it (`ALONG` in `src/actors/player.ts`, `slideAlong`).
+
+| The slide along (`ALONG`)                            | Value     |
+|------------------------------------------------------|-----------|
+| The line tried turned by, rad (rider's side first)   | 0.35-1.75 |
+| Of the asked step he takes along it                  | 0.92      |
+| Pace lost while he slides, /s                        | 0.4       |
+| His heading swings to the way along at, /s           | 10        |
+| The side is kept after a slide, s                    | 0.8       |
+| Unless the rider turns back past, rad                | 2.2       |
+| Wedged this long, the trees part, s (`WEDGE_THREAD`) | 0.25 (0.6)|
+
+Measured by `node tests/arcade-horse.test.ts` (ARCADE_MEASURE=1
+prints every run): the real Player and Steed in the real solid
+world, the sloppy rider (0.3-0.5 s late, oversteers by half again,
+the gallop held) on 19 set lines, 6 seeds each. A stop is a frame
+under 1 m/s once he has gone.
+
+| Line (slowest seed)          | Before          | After          |
+|------------------------------|-----------------|----------------|
+| Camp to the corral's pens    | 6 of 6 never    | 6 of 6, 17.4 s |
+| Over the Field of Kings      | 5 of 6 never    | 6 of 6, 18.2 s |
+| Spruce under the Lotus trail | 6 failed, 14.8 s| 6 of 6, 7.8 s  |
+| Spruce west of the pass road | 6 failed        | 6 of 6, 11.8 s |
+| Straight at the climb (crag) | stood 40 s+     | no stop > 0.5 s|
+| Twelve open lines            | arrived         | arrived, same  |
+| Longest stop, any line       | 55.2 s          | 0.5 s or under |
+| Held at a cliff, 6 seeds     | stood 5 s       | turns along it |
+
+At the cliff he never falls past the brink's own rule (1.2 m a
+metre and 0.6 m in any half second). Not met: the bridge's south
+end, where a wobble takes him down the bank under the deck and he
+is stood (1 seed of 6, 26 s); the line is kept and printed, not
+asserted.
