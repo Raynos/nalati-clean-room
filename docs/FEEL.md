@@ -1182,6 +1182,26 @@ Goals a match over six seeds each (sloppy: `tests/arcade-kokpar`,
 The sloppy rider still wins every match, by 2 or more, with a rank.
 One who sits his horse scores nothing.
 
+#### The snatch from the saddle (2026-12-15, finish push)
+
+`SNATCH_ARCADE` in `src/play/riding.ts` (`canSnatch`), on with
+`ARCADE.on`: a lost lamb, a ribbon, a feather or a thing for the wall
+is taken up as he rides by, at any pace (it was under 12 m/s), from
+3.5 m (it was 2 m), the match's grab reach.
+
+Bad riders (`tests/arcade-snatch.test.ts`) come at it from 60 m on six
+bearings, 0.4 s late, aim 0.5-3 m to one side, at one pace; taken on
+the first pass:
+
+| Rider               | Without the assist | With       |
+|---------------------|--------------------|------------|
+| Galloper, 14.8 m/s  | 0 of 6             | 6 of 6     |
+| Chaser, canter      | 3 of 6 (aim < 2 m) | 6 of 6     |
+| Trotter             | 3 of 6 (aim < 2 m) | 6 of 6     |
+
+One who sits his horse 6 m off never takes it; on foot it is the
+walk-up pickup.
+
 The corner's job (`JOB` in `src/play/corner-job.ts`): the drive
 passes at 9 of 12 and fails at 480 s or with more than 3 lost; the
 wolf shows when a ewe is within 21 m or the rider within 12 m,
