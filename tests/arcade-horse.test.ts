@@ -39,8 +39,9 @@ player.steed = steed;
 player.groundAt = (x, z) => W.zone.heightAt(x, z);
 player.topAt = (x, z) => W.ground(x, z);
 player.rideAt = (x, z) => rideSpot(W.surface, x, z);
-// (GREEN=1 measures him green, as he is until chapter 5's first: play/firsts.ts)
-if ((globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env.GREEN) player.green = GREEN;
+// (ARCADE_GREEN=1 measures him green, as he is until chapter 5's first: play/firsts.ts. Not GREEN: shells set
+// that to a colour)
+if ((globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env.ARCADE_GREEN) player.green = GREEN;
 
 /** Mounted at rest at (x, z), facing (dx, dz). */
 function put(x: number, z: number, yaw: number): void {
@@ -94,6 +95,9 @@ const LINES: Line[] = [
   { name: 'the camp to the corral and its pens', pts: [at('smith'), at('healer_yurt'), at('corral')] },
   { name: 'over the Künes off the ford, east and west', pts: [{ x: 30, z: 225 }, { x: 30, z: 140 }, { x: -60, z: 140 }, { x: -60, z: 225 }] },
   { name: 'across the red camp\'s ground, both ways', pts: [{ x: 150, z: -14 }, { x: 180, z: -14 }, { x: 210, z: -14 }, { x: 180, z: 16 }, { x: 180, z: -44 }] },
+  // (deep water: he swims it, never stopped; the lake's 60 m take 16 to 21 s)
+  { name: 'straight over Mirror Tarn', pts: [{ x: 118, z: -226 }, { x: 118, z: -166 }] },
+  { name: 'straight over the Lake of the Sleeping Sky', pts: [{ x: -152, z: -206 }, { x: -152, z: -146 }] },
   { name: 'the Horse-Master\'s yurt to the Running Ground and back', pts: [at('herd_yurt'), at('herd_range'), at('herd_yurt')] },
   { name: 'the crossroads to the Snow Lotus mouth', pts: [at('crossroads'), at('lotus_mouth'), at('eagle_hut')] },
   { name: 'the crossroads over the Field of Kings', pts: [at('crossroads'), at('barrow_door'), at('great_mound')] },
