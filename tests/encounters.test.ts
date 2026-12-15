@@ -668,9 +668,14 @@ test('telegraph lifecycle: appears, ages, follows, ends; dies with its actor', (
 
 // ------------------------------------------------------------ phases and rooms
 
-test('stone warriors only appear at dusk and night', () => {
-  const r = rig('day');
+test('stone warriors only appear at dusk and night, the field\'s west four once the Lotus Ride is run', () => {
+  const r = rig('dusk');
   at(r, 130 + 40, 50);
+  run(r, 1);
+  assert.equal(inGroup(r, 'field_stones').length, 0, 'none before the Lotus Ride (chapter 1\'s pair of wolves is 16 m off)');
+  for (let n = 0; n < 200 && r.logic.questState('mq_courier') !== 'done'; n++) r.logic.debugStep();
+  assert.equal(r.logic.questState('mq_courier'), 'done');
+  r.phase = 'day';
   run(r, 1);
   assert.equal(inGroup(r, 'field_stones').length, 0, 'none by day');
   r.phase = 'dusk';

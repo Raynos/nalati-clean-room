@@ -34,7 +34,9 @@ export const SPAWNS: SpawnGroup[] = [
   { id: 'cross_raiders', enemy: 'raider_rider', count: 2, x: 18, z: -26, radius: 12, respawn: 150, phases: DAY },
   { id: 'wolfroad_raiders', enemy: 'raider_rider', count: 2, x: -150, z: 4, radius: 14, respawn: 150, phases: DAY },
   // the riders in red opened the mounds for grave gold until chapter 13 (order 8.1): from then they ride with the valley
-  { id: 'mound_robbers', enemy: 'raider_robber', count: 2, poi: 'great_mound', radius: 20, respawn: 180, phases: DAY, unlessFlag: 'red:valley' },
+  // (and come once the Lotus Ride is run: before that they stood 43 m off chapter 1's pair of wolves, a level 7 by a level 1
+  // fight that runs 20 m from its mark: tests/story-ground.test.ts)
+  { id: 'mound_robbers', enemy: 'raider_robber', count: 2, poi: 'great_mound', radius: 20, respawn: 180, phases: DAY, unlessFlag: 'red:valley', afterQuest: 'mq_courier' },
   { id: 'plateau_thieves', enemy: 'raider_outrider', count: 2, x: 220, z: -150, radius: 14, respawn: 180, phases: DAY },
   // Shora keeps off the Kings Road on the flat below the old mound, 70 m inside the gate: clear of its keeper (gates.ts),
   // and out of a rare's sight (39 m) of the way down the Shepherds Ramp to camp, which a rider of level 4 takes in
@@ -58,7 +60,9 @@ export const SPAWNS: SpawnGroup[] = [
   // dead at the mound (order 8.8: ground for a rider of 16 to 19 who hunts, inside the night's budget)
   // (the stones stand within 15 m of their waking stone: at 18 the way home from the Shepherds Ramp in chapter 4 ran
   // inside a level-10 stone's sight, A3)
-  { id: 'field_stones', enemy: 'stone', count: 4, x: 130, z: 50, radius: 15, respawn: 150, phases: DUSK_NIGHT, unlessFlag: 'gold:lights' },
+  // the field's west four wake once the Lotus Ride is run (chapter 6, level 7, may meet them): their circle is 16 m from chapter
+  // 1's pair of wolves, and seed 3 at hour 21 lost its level 2 rider to one at (114, 57) (tests/story-ground.test.ts)
+  { id: 'field_stones', enemy: 'stone', count: 4, x: 130, z: 50, radius: 15, respawn: 150, phases: DUSK_NIGHT, unlessFlag: 'gold:lights', afterQuest: 'mq_courier' },
   { id: 'field_dead', enemy: 'wight', count: 3, x: 130, z: 50, radius: 18, respawn: 150, phases: NIGHT, whenFlag: 'gold:lights' },
   { id: 'field_stones_e', enemy: 'stone', count: 2, x: 204, z: 64, radius: 12, respawn: 150, phases: DUSK_NIGHT, unlessFlag: 'meadow:stays' },
   { id: 'mound_gilded', enemy: 'wight_gilded', count: 2, poi: 'great_mound', radius: 16, respawn: 180, phases: NIGHT, whenFlag: 'meadow:stays' },
