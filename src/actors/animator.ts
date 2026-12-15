@@ -250,6 +250,9 @@ export interface HumanState {
   hit: number;
   dead: number;
   loop: LoopPose;
+  /** How he sits in the 'sit' loop: 0 hands on his knees, 1 leaning back on his left hand, 2 a cup raised in his
+   *  right, 3 both hands forward in his lap. */
+  sitWay: number;
   /** Lean into turns while riding, -1..1. */
   lean: number;
   /** 0..1 swimming (V2-BUILD 7.17): the water over the chest, the body afloat. */
@@ -258,7 +261,7 @@ export interface HumanState {
 
 export const newHumanState = (): HumanState => ({
   speed: 0, moveYaw: 0, grounded: true, vy: 0, crouch: 0, ride: 0, rideGait: 0, ridePhase: 0, aimPitch: 0, lookYaw: 0,
-  stance: 'none', act: '', actT: 0, draw: 0, block: 0, hit: 0, dead: 0, loop: 'idle', lean: 0, swim: 0,
+  stance: 'none', act: '', actT: 0, draw: 0, block: 0, hit: 0, dead: 0, loop: 'idle', sitWay: 0, lean: 0, swim: 0,
 });
 
 const sstep = (a: number, b: number, v: number): number => {
@@ -379,16 +382,51 @@ export class HumanAnimator {
     if (s.loop !== 'idle' && riding < 0.5) {
       const w = 1 - mv;
       if (s.loop === 'sit') {
-        t[MV + 1] = mix(t[MV + 1], -0.66, w);
-        this.set(J.tL, -84, 0, 48, w);
-        this.set(J.tR, -84, 0, -48, w);
-        this.set(J.sL, 128, 0, 0, w);
-        this.set(J.sR, 128, 0, 0, w);
-        this.set(J.sp, 10 + Math.sin(time * 1.2) * 1.5, 0, 0, w);
-        this.set(J.aL, -34, 0, 22, w);
-        this.set(J.aR, -34, 0, -22, w);
-        this.set(J.fL, -52, 0, 0, w);
-        this.set(J.fR, -52, 0, 0, w);
+        // cross-legged on the ground: the seat 0.18 m up, each thigh laid out flat 45 degrees off his front and turned
+        // so the knee bends level, the shins folded in under, the right over the left's foot. (The old loop folded the
+        // shins upright over thighs half raised: a frog's squat with the hands held out.)
+        const way = s.sitWay, breath = Math.sin(time * 1.2) * 1.5;
+        t[MV + 1] = mix(t[MV + 1], -0.8, w);
+        this.set(J.tL, -8, 136, -86, w);
+        this.set(J.tR, -4, -137, 89, w);
+        this.set(J.sL, 122, 0, 0, w);
+        this.set(J.sR, 136, 0, 0, w);
+        this.set(J.ftL, 10, 0, 0, w);
+        this.set(J.ftR, 10, 0, 0, w);
+        if (way === 1) {
+          // leaning back on his left hand flat on the ground behind his hip, the right on its knee, the body rolled to the left
+          this.set(J.sp, 4 + breath, 0, -12, w);
+          this.set(J.ch, 0, 8, 0, w);
+          this.set(J.aL, 9, 0, 22, w);
+          this.set(J.fL, -4, 0, 0, w);
+          this.set(J.hL, -60, 0, 10, w);
+          this.set(J.aR, -24, 2, -8, w);
+          this.set(J.fR, -30, 0, 0, w);
+        } else if (way === 2) {
+          // a cup raised in the right hand, the left on its knee
+          this.set(J.sp, 8 + breath, 0, 0, w);
+          this.set(J.aL, -21, -2, 9, w);
+          this.set(J.fL, -36, 0, 0, w);
+          this.set(J.aR, -55, 10, -14, w);
+          this.set(J.fR, -95, 0, 0, w);
+          this.set(J.hR, 20, 0, 0, w);
+        } else if (way === 3) {
+          // bent forward, both hands out before him in the lap
+          this.set(J.sp, 24 + breath, 0, 0, w);
+          this.set(J.aL, -62, -6, 4, w);
+          this.set(J.fL, -40, 0, 0, w);
+          this.set(J.aR, -60, 6, -4, w);
+          this.set(J.fR, -44, 0, 0, w);
+        } else {
+          // a hand on each knee, the elbows soft and out
+          this.set(J.sp, 12 + breath, 0, 0, w);
+          this.set(J.aL, -21, -2, 9, w);
+          this.set(J.fL, -36, 0, 0, w);
+          this.set(J.hL, 10, 0, 0, w);
+          this.set(J.aR, -19, 2, -10, w);
+          this.set(J.fR, -42, 0, 0, w);
+          this.set(J.hR, 10, 0, 0, w);
+        }
       } else if (s.loop === 'hammer') {
         const k = Math.max(0, Math.sin(time * 5.2));
         this.set(J.aR, -40 - k * 80, 0, -12, w);

@@ -294,6 +294,7 @@ export class ValleyRidersView {
       s.speed = n.mounted ? 0 : n.speed;
       s.moveYaw = 0;
       s.loop = n.pose === 'sit' ? 'sit' : 'idle';
+      s.sitWay = [0, 3, 1][n.def.name.length % 3];
       // his answer: the clip, and his eyes on the player
       if (ans && ans !== b.answered) {
         b.answered = ans;

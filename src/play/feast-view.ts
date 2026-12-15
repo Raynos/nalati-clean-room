@@ -9,7 +9,7 @@
 import * as THREE from 'three';
 import type { Engine } from '../core/engine.ts';
 import { MeshBuilder, col, paintMaterial } from '../gfx/materials.ts';
-import { Human, type HumanLook } from '../actors/humanoid.ts';
+import { BONE, Human, type HumanLook } from '../actors/humanoid.ts';
 import { HumanAnimator } from '../actors/animator.ts';
 import type { Figure } from '../actors/figure.ts';
 import { RIDERS } from '../game/data/riders.ts';
@@ -49,8 +49,9 @@ function seats(): Seat[] {
   for (let i = 0; i < 10; i++) out.push(slot(i < 5 ? i : i + 3));
   for (let i = 0; i < 3; i++) out.push(slot(5 + i));
   // of the forty: ten carry the row on either side, twelve stand behind it, fourteen stand round the rest of the
-  // rope, and four sit at the camp's fire
+  // rope, and four sit on at the row's end away from the gate
   for (let i = 0; i < 10; i++) out.push(face(...ringAt(HEAD + (i < 5 ? -(7 + i) : 7 + (i - 5)) * step, ROW), false));
+  for (let i = 0; i < 4; i++) out.push(face(...ringAt(HEAD - (12 + i) * step, ROW), false));
   for (let i = 0; i < 12; i++) {
     const a = HEAD + (i - 5.5) * step * 1.9 + Math.sin(i * 7.3) * 0.02;
     out.push(face(...ringAt(a, ROW + 1.7 + ((i * 37) % 10) * 0.09), true, Math.sin(i * 3.1) * 0.25));
@@ -60,12 +61,19 @@ function seats(): Seat[] {
     if (Math.abs(Math.atan2(Math.sin(a - GATE), Math.cos(a - GATE))) < 0.2) continue;
     out.push(face(...ringAt(a, R.r + 0.9 + ((i * 53) % 10) * 0.07), true, Math.sin(i * 2.3) * 0.2));
   }
-  const F = SITE_POIS.high.campfire;
-  for (let i = 0; out.length < 13 + FAR_GUESTS; i++) {
-    const a = 0.6 + i * 0.85, x = F.x + Math.cos(a) * 2.7, z = F.z + Math.sin(a) * 2.7;
-    out.push({ x, z, yaw: Math.atan2(F.x - x, F.z - z), stand: false });
-  }
-  return out;
+  return out.slice(0, 13 + FAR_GUESTS);
+}
+
+/** How each of the thirteen sits (the animator's `sitWay`): the ten riders by turns, the elders a hand on each knee
+ *  either side of the one with his cup up. */
+const SIT_WAYS = [0, 1, 2, 3, 0, 3, 1, 2, 0, 1, 0, 2, 0];
+
+/** A white bowl with a blue rim, about the hand's own origin at its foot. */
+function bowlGeometry(): THREE.BufferGeometry {
+  const b = new MeshBuilder();
+  b.push().translate(0, 0.0, 0).add(new THREE.CylinderGeometry(0.06, 0.035, 0.05, 10, 1), col(0xeee8d8)).pop();
+  b.push().translate(0, 0.024, 0).add(new THREE.CylinderGeometry(0.063, 0.063, 0.01, 10, 1, true), col(0x2e4a7a)).pop();
+  return b.build();
 }
 
 interface GuestLook { skin: number; coat: number; sash: number; trousers: number; boots: number; hat: string; hatColor: number; hatTrim: number; hair: number; beard: number | null }
@@ -99,6 +107,8 @@ function guest(b: MeshBuilder, l: GuestLook, stand: boolean, k: number): void {
   if (stand) {
     for (const s of [-1, 1]) b.push().translate(s * 0.09, 0.16, 0.02).scale(1, 1, 1.5).add(new THREE.CylinderGeometry(0.06, 0.065, 0.32, 7, 1), col(l.boots)).pop();
     b.push().translate(0, 0.61, 0).scale(1, 1, 0.8).add(new THREE.CylinderGeometry(0.21, 0.3, 0.7, 10, 2, true), coat).pop();
+    // the hem's band in the sash's colour
+    b.push().translate(0, 0.285, 0).scale(1, 1, 0.8).add(new THREE.CylinderGeometry(0.293, 0.303, 0.055, 10, 1, true), sash).pop();
   } else {
     b.push().translate(0, 0.1, 0.1).scale(1.2, 0.3, 1.05).add(new THREE.SphereGeometry(0.36, 10, 6), dark).pop();
     for (const s of [-1, 1]) {
@@ -112,24 +122,42 @@ function guest(b: MeshBuilder, l: GuestLook, stand: boolean, k: number): void {
   b.push().translate(0, 0.05, 0).scale(1.12, 1, 0.76).add(new THREE.CylinderGeometry(0.212, 0.212, 0.075, 10, 1, true), sash).pop();
   b.push().translate(0, 0.28, 0.152).scale(0.04, 0.42, 0.012).add(new THREE.BoxGeometry(1, 1, 1), sash).pop();
   // the sleeves and hands: at his sides, clasped at the sash, on his knees, or one raising a bowl
+  // standing: by turns hands at his sides, clasped at the sash, arms folded, or a bowl raised in his right
+  const way = stand ? (k % 5 === 2 ? 3 : k % 4 === 1 ? 2 : k % 2) : k % 3 === 0 ? 4 : 0;
   for (const s of [-1, 1]) {
     const sh = P3(s * 0.235, 0.5, 0);
     let el: THREE.Vector3, hd: THREE.Vector3;
-    if (stand && k % 2) { el = P3(s * 0.28, 0.2, 0.0); hd = P3(s * 0.06, 0.1, 0.19); }
+    if (way === 1) { el = P3(s * 0.28, 0.2, 0.0); hd = P3(s * 0.06, 0.1, 0.19); }
+    else if (way === 2) { el = P3(s * 0.25, 0.24, 0.1); hd = P3(-s * 0.15, 0.3, 0.17); }
+    else if (way === 3 && s > 0) { el = P3(0.3, 0.26, 0.1); hd = P3(0.17, 0.46, 0.26); }
     else if (stand) { el = P3(s * 0.28, 0.2, -0.02); hd = P3(s * 0.27, -0.1, 0.05); }
-    else if (k % 3 === 0 && s > 0) { el = P3(0.3, 0.22, 0.12); hd = P3(0.14, 0.36, 0.3); }
+    else if (way === 4 && s > 0) { el = P3(0.3, 0.22, 0.12); hd = P3(0.14, 0.36, 0.3); }
     else { el = P3(s * 0.31, 0.24, 0.1); hd = P3(s * 0.27, 0.17, 0.3); }
     rod(b, sh, el, 0.07, coat, 0.062);
     rod(b, el, hd, 0.062, coat, 0.05);
+    // the cuff, a band of the sash's colour where the sleeve ends
+    _d.subVectors(hd, el).normalize();
+    b.push().translate(hd.x - _d.x * 0.03, hd.y - _d.y * 0.03, hd.z - _d.z * 0.03);
+    b.add(new THREE.CylinderGeometry(0.056, 0.056, 0.035, 7, 1, true).applyQuaternion(_q.setFromUnitVectors(_y, _d)), sash).pop();
     b.push().translate(hd.x, hd.y, hd.z).add(new THREE.IcosahedronGeometry(0.046, 1), skin).pop();
-    if (!stand && k % 3 === 0 && s > 0) b.push().translate(hd.x - 0.03, hd.y + 0.05, hd.z + 0.02).add(new THREE.CylinderGeometry(0.07, 0.04, 0.05, 8, 1), col(0xeee8d8)).pop();
+    if ((way === 4 || way === 3) && s > 0) b.push().translate(hd.x - 0.03, hd.y + 0.05, hd.z + 0.02).add(new THREE.CylinderGeometry(0.07, 0.04, 0.05, 8, 1), col(0xeee8d8)).pop();
   }
+  // the collar, a band of the sash's colour round the neck's foot
+  b.push().translate(0, 0.565, 0.005).scale(1, 1, 0.9).add(new THREE.CylinderGeometry(0.075, 0.095, 0.05, 9, 1, true), sash).pop();
   // the head
   b.push().translate(0, 0.6, 0.01).add(new THREE.CylinderGeometry(0.05, 0.06, 0.1, 7, 1, true), skin).pop();
   b.push().translate(0, 0.74, 0.02);
   b.push().scale(0.94, 1.12, 1).add(new THREE.SphereGeometry(0.105, 10, 8), skin).pop();
   b.push().translate(0, 0.02, -0.025).scale(0.98, 1.1, 0.95).add(new THREE.SphereGeometry(0.108, 9, 7), col(l.hair)).pop();
   b.push().translate(0, -0.01, 0.1).rotate(0.3, 0, 0).scale(0.8, 1.5, 1).add(new THREE.IcosahedronGeometry(0.02, 0), skin).pop();
+  // a face: dark eyes under a brow of his hair's colour, the cheeks' shade under them, and the mouth's line
+  const eye = col(0x16100c), lip = col(0x5a2c22), brow = col(l.hair).multiplyScalar(0.8), shade = col(l.skin).multiplyScalar(0.78);
+  for (const s of [-1, 1]) {
+    b.push().translate(s * 0.036, 0.016, 0.093).rotate(0, s * 0.35, 0).scale(1.35, 0.8, 0.45).add(new THREE.IcosahedronGeometry(0.012, 0), eye).pop();
+    b.push().translate(s * 0.037, 0.038, 0.095).rotate(0, s * 0.35, s * -0.12).scale(0.034, 0.008, 0.01).add(new THREE.BoxGeometry(1, 1, 1), brow).pop();
+    b.push().translate(s * 0.05, -0.02, 0.083).rotate(0, s * 0.5, 0).scale(1.2, 0.7, 0.35).add(new THREE.IcosahedronGeometry(0.024, 0), shade).pop();
+  }
+  b.push().translate(0, -0.045, 0.095).scale(0.04, 0.006, 0.01).add(new THREE.BoxGeometry(1, 1, 1), lip).pop();
   if (l.beard !== null) b.push().translate(0, -0.085, 0.055).scale(0.9, 1.25, 0.7).add(new THREE.SphereGeometry(0.06, 7, 5), col(l.beard)).pop();
   if (l.hat === 'kalpak') {
     b.push().translate(0, 0.2, 0).add(new THREE.CylinderGeometry(0.035, 0.12, 0.25, 9, 1), col(l.hatColor)).pop();
@@ -192,16 +220,16 @@ function setGeometry(ground: (x: number, z: number) => number): THREE.BufferGeom
   };
   // the felts the guests sit on: a patterned one a few seats long, each its own red or blue, cream at its edges
   const felts = [0x7a2e22, 0x2e3a4e, 0x8a5a2a, 0x6a2a3a];
-  strip(ROW + 0.1, 1.5, -11.6, 11.6, 0.03, (u, v) => {
-    const k = Math.floor(u * 8), edge = v < 0.14 || v > 0.86 || Math.abs(((u * 8) % 1) - 0.5) > 0.46;
+  strip(ROW + 0.1, 1.5, -15.6, 11.6, 0.03, (u, v) => {
+    const k = Math.floor(u * 9), edge = v < 0.14 || v > 0.86 || Math.abs(((u * 9) % 1) - 0.5) > 0.46;
     return col(edge ? 0xd8ccb0 : felts[k % 4]).multiplyScalar(0.9 + 0.1 * Math.sin(u * 190));
   });
   // the cloth before them, white with a red edge
-  strip(CLOTH, 0.95, -11.2, 11.2, 0.045, (_u, v) => col(v < 0.14 || v > 0.86 ? 0x8e2a22 : 0xe8e0cc));
+  strip(CLOTH, 0.95, -15.2, 11.2, 0.045, (_u, v) => col(v < 0.14 || v > 0.86 ? 0x8e2a22 : 0xe8e0cc));
   // ---- the food on it: by turns a bowl, bread, a dish of meat, fried dough and a skin of kumis
   const white = col(0xeee8d8), blue = col(0x2e4a7a), bread = col(0xd8a85a), dish = col(0x6a4a30), meat = col(0x6a3a28);
   const dough = col(0xc8923a), skin = col(0x5a3a24), noodle = col(0xe0d4a8);
-  for (let k = -21; k <= 21; k++) {
+  for (let k = -29; k <= 21; k++) {
     const a = HEAD + (k * 0.52 + Math.sin(k * 3.7) * 0.08) * step, r = CLOTH + Math.sin(k * 5.3) * 0.2;
     const p = V(a, r, 0.05), kind = ((k % 5) + 5) % 5;
     b.push().translate(p.x, p.y, p.z).rotate(0, k * 1.3, 0);
@@ -250,6 +278,7 @@ export class FeastView {
   private readonly dist: number[] = [];
   private fetching = false;
   private placed = false;
+  private bowlMat: THREE.Material | null = null;
 
   constructor(engine: Engine, ground: (x: number, z: number) => number) {
     this.engine = engine;
@@ -294,7 +323,15 @@ export class FeastView {
       const human = new Human(look, this.engine);
       human.root.visible = false;
       this.group.add(human.root);
-      this.named.push({ human, anim: new HumanAnimator(human), figure: null, asked: false, file: r ? r.body.file : 'elder', cloth: r?.body.cloth, near: false });
+      const anim = new HumanAnimator(human);
+      anim.s.sitWay = SIT_WAYS[i];
+      // a cup raised: a white bowl held in the right hand
+      if (SIT_WAYS[i] === 2) {
+        const cup = new THREE.Mesh(bowlGeometry(), this.bowlMat ??= paintMaterial({ wrap: 0.4, brush: 0 }));
+        cup.position.set(0.0, -0.075, 0.035);
+        human.bones[BONE.handR].add(cup);
+      }
+      this.named.push({ human, anim, figure: null, asked: false, file: r ? r.body.file : 'elder', cloth: r?.body.cloth, near: false });
       this.order.push(i);
       this.dist.push(0);
     }
@@ -372,6 +409,7 @@ export class FeastView {
       b.human.root.rotation.y = s.yaw;
       const st = b.anim.s;
       st.loop = 'sit';
+      st.sitWay = SIT_WAYS[i];
       st.speed = 0;
       st.lookYaw = Math.sin(i * 2.7 + performance.now() / 4000) * 0.35;
       b.anim.update(dt);

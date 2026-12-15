@@ -344,6 +344,9 @@ export class People {
       // what their day has them doing (people-days.ts); walking, the walk is the animator's from their speed
       const habit = s.speed > 0 ? 'idle' : p.now.habit;
       s.loop = mine ? 'talk' : d < 3.2 && habit !== 'sit' ? 'idle' : habit;
+      // each sits his own way: hands on his knees, leaning back on a hand, or bent over his lap (the shepherd's
+      // hands are on the hurt ewe before him)
+      s.sitWay = p.id === 'shepherd' ? 3 : [0, 1, 3][(p.id.charCodeAt(0) + p.id.length) % 3];
       if (dc < 60) p.anim.update(dt);
       if (p.body && dc < 60) {
         // their eyes go to you when you are near; they speak while the talk is theirs
