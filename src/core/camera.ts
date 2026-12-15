@@ -116,6 +116,10 @@ const BOOM_BALL = 0.4;
 /** A body (ACTOR) the lens would be in: it is lifted over it, this far at a time, to this much at most. */
 const BODY_STEP = 0.25;
 const BODY_LIFT = 2.5;
+/** s a body stands on the boom on foot before the boom is drawn in to it */
+const BODY_HOLD = 0.35;
+/** m over the pivot the boom is swept for bodies from: a wolf, a dog or a sheep is under it, a man is not */
+const BODY_OVER = 0.6;
 /**
  * On foot, a lens drawn in nearer him than this (m, in the plane) goes over his head, not into it: all the way over
  * from HEAD_REACH * HEAD_IN in (Gate 4 B6 rerun, c1-02: at 0.4 to 0.75 m, half lifted, it stood in his back).
@@ -319,6 +323,8 @@ export class CameraRig {
   private wallYaw: number | null = null;
   /** 0..1: how far up over him overHead put the lens this frame (HEAD_OVER .. HEAD_CRANE) */
   private crane = 0;
+  /** s a body has stood on the boom (BODY_HOLD) */
+  private bodyT = 0;
 
   update(dt: number, input: Input, tg: CameraTarget, physics: Physics | null): void {
     this.t += dt;
@@ -468,7 +474,13 @@ export class CameraRig {
       // foot a body standing behind him (drawn in close, the lens goes over his head: overHead; a body that comes at
       // the lens from the side has it lifted over: overBodies)
       const ux = _o.x / reach, uy = _o.y / reach, uz = _o.z / reach;
-      const hit = physics.sphereCast(_p.x, _p.y, _p.z, ux, uy, uz, BOOM_BALL, reach + 0.3, LENS_MASK | (tg.mounted ? 0 : GROUP.ACTOR));
+      let hit = physics.sphereCast(_p.x, _p.y, _p.z, ux, uy, uz, BOOM_BALL, reach + 0.3, LENS_MASK);
+      // (a body shortens it only if it stands as tall as he does, swept from BODY_OVER over the pivot, and once it has
+      // stood on the boom BODY_HOLD s: a wolf behind him drew the lens from 5.5 m to 2.7, and one springing at him
+      // snatched it in onto his back, the pack gone from the picture; B6 rerun 2, faults 3 and 7)
+      const body = tg.mounted ? Infinity : physics.sphereCast(_p.x, _p.y + BODY_OVER, _p.z, ux, uy, uz, BOOM_BALL, reach + 0.3, GROUP.ACTOR);
+      this.bodyT = body < reach + 0.3 ? this.bodyT + dt : 0;
+      if (this.bodyT > BODY_HOLD || this.snapping) hit = Math.min(hit, body);
       // a crown shortens it only so far (LEAF_KEEP): past that the lens goes into the leaves, not into him
       const leaf = physics.sphereCast(_p.x, _p.y, _p.z, ux, uy, uz, BOOM_BALL, reach + 0.3, GROUP.LEAVES);
       allowed = Math.min(reach, Math.max(0.5, hit - 0.12), Math.max(LEAF_KEEP, leaf - 0.12));

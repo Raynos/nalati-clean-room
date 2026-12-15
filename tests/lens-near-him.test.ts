@@ -194,4 +194,32 @@ test('standing in a corner out of a fight, the look at rest, the picture comes r
   console.log(`# in a corner: the picture came round to yaw ${o.rig.yaw.toFixed(2)}, the lens ${flat.toFixed(2)} m out`);
 });
 
+test('a wolf springing across the boom for a moment does not snatch the lens in onto his back', () => {
+  const D = 900;
+  // a wolf's body, sprung up level with his chest, crossing just behind him (B6 rerun 2, faults 3 and 7)
+  const wolf = ph.addActor(0.35, 0.8, {});
+  wolf.setPosition(D + 50, 0, D);
+  const o = make(D, D, false);
+  o.tg.foe = { x: D, y: 0, z: D - 3, r: 0.6 };
+  run(o, 1.5, ph);
+  const before = Math.hypot(o.cam.position.x - D, o.cam.position.z - D);
+  let near = Infinity;
+  let t = 0;
+  run(o, 0.6, ph, () => {
+    t += DT;
+    // across the boom's foot from 0.05 to 0.3 s, then away
+    if (t > 0.05 && t < 0.3) wolf.setPosition(D - 0.8 + ((t - 0.05) / 0.25) * 1.6, 0.9, D + 0.7);
+    else wolf.setPosition(D + 50, 0, D);
+    near = Math.min(near, Math.hypot(o.cam.position.x - D, o.cam.position.z - D));
+  });
+  assert.ok(near > before - 0.3, `the lens stayed out: ${near.toFixed(2)} m at its nearest, ${before.toFixed(2)} m before`);
+  // and one standing still behind him, staring (a wind-up holds 0.6 s and more), is under the boom: it stays out
+  wolf.setPosition(D, 0, D + 1.4);
+  run(o, 1.2, ph);
+  const behind = Math.hypot(o.cam.position.x - D, o.cam.position.z - D);
+  assert.ok(behind > before - 0.3, `a wolf standing behind him leaves the lens ${behind.toFixed(2)} m out`);
+  wolf.setPosition(D + 50, 0, D);
+  console.log(`# a wolf across the boom: the lens ${before.toFixed(2)} m out, ${near.toFixed(2)} m at its nearest`);
+});
+
 console.log(`# ${passed} passed`);
