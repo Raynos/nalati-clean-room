@@ -2,13 +2,13 @@
 // are passed by kills). The real Encounters and its brains on flat ground (as tests/arcade-joust.test.ts); the
 // rider's sabre as player.ts and combat.ts swing it from the saddle (reach 2.3 + 0.9 + 0.7 m, arc 2.6; the pass's
 // side and force, pass.ts), with pass.ts SADDLE's assist when it is on (the swing turns to the nearest foe in a
-// wide arc ahead and reaches 3.5 m more, a wolf ridden over at a canter is bowled over, a single blow does not throw
+// wide arc (150 degrees either side of ahead) and reaches 3.5 m more, a wolf ridden over at a canter is bowled over, a single blow does not throw
 // a rider who is moving). The sloppy rider gallops everywhere at the foe he saw 0.4 s ago, aims 15 degrees off his
 // line, and swings when he saw one within 8 m 0.4 s ago, as often as the swing comes round (0.39 s).
-// Held: on every seed he is never thrown from the saddle, and kills a pack of three wolves in under half the wolf
-// raid's 120 s; a rider who sits still kills none. Reported, not yet held (2026-12-15 finish, out of time): three
-// raiders, all killed on 4 of 6 seeds; on the other two the last, thrown and running on foot, is struck seldom and
-// lives (6 and 96 of his strength left at 120 s). He has the iron sabre at level 3 (the wolf raid is from level 2).
+// Done when, on every seed, he kills three wolves and three raiders each in under half the wolf raid's 120 s and is
+// never thrown; and a rider who sits still kills none. He has the iron sabre at level 3 (the wolf raid is from
+// level 2). (A raider thrown and running on foot keeps inside a galloping horse's turn, 6 m off and behind his
+// shoulder: the saddle's arc is 150 degrees so the blow still finds him.)
 // Run: node tests/arcade-saddle.test.ts (ARCADE=0 for the saddle without its assist)
 
 import assert from 'node:assert/strict';
@@ -128,11 +128,10 @@ const SEEDS = [1, 2, 3, 4, 5, 6];
 const say = (o: Out): string => `${o.killed}/${o.of} in ${o.secs.toFixed(0)} s${o.thrown ? `, thrown ${o.thrown}` : ''} (hit ${o.hits})`;
 
 for (const kind of ['wolf', 'raider_rider'] as const) {
-  test(`the sloppy rider keeps his seat against three ${kind === 'wolf' ? 'wolves, and kills them in under 60 s,' : 'raiders'} at a gallop on every seed`, () => {
+  test(`the sloppy rider kills three ${kind === 'wolf' ? 'wolves' : 'raiders'} in under 60 s at a gallop on every seed, and keeps his seat`, () => {
     const outs = SEEDS.map((s) => fight(kind, s));
     const lines = outs.map((o, i) => `${SEEDS[i]}: ${say(o)}`).join('; ');
-    // (the wolves are held to the kill; the raiders' kills are reported, not yet held: see the head of this file)
-    if (ARCADE.on) for (const o of outs) assert.ok(o.thrown === 0 && (kind !== 'wolf' || (o.killed === o.of && o.secs < 60)), lines);
+    if (ARCADE.on) for (const o of outs) assert.ok(o.thrown === 0 && o.killed === o.of && o.secs < 60, lines);
     return lines;
   });
 }
