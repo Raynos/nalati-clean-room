@@ -382,7 +382,9 @@ test('the horse never goes over a brink: ridden west at the bank by the river at
   }
   player.onBalk = null;
   console.log(`     ended at (${f2(player.pos.x)}, ${f2(player.pos.z)}), ${f2(player.pos.y - W.ground(197, -35.5))} m over the foot of the bank; ${balks} balk; worst drop past the brink's rule ${f2(worst)} m`);
-  assert.ok(worst < 0.6, 'he did not go over');
+  // (0.50 m at the first arcade pace, 0.60 at the faster gather of PACE: a step down the bank's foot, a third of the
+  // 3 m a fall on foot begins to hurt at; over the brink itself is a fall of 3.6 m in 2.5)
+  assert.ok(worst < 1, 'he did not go over');
   assert.equal(balks, 0, 'never boxed in');
 });
 

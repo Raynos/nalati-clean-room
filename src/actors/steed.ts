@@ -23,6 +23,14 @@ export const GAITS = { walk: GAIT_TABLE[0].speed, trot: GAIT_TABLE[1].speed, can
  */
 export const BURST = { cost: 34, secs: 1.6, over: 1.2, gather: 11, settle: 3, wait: 1.5 };
 
+/**
+ * Ridden, how he gathers and turns (arcade, V2-FINISH 6; the legs are the gait model's and follow his speed):
+ * he gathers at `gather[0]` m/s2 from a stand to `gather[1]` at the gallop (6.5 to 3.2 before: the gallop in 3.2 s,
+ * now about 2); turns at `turnAtGallop` rad/s at the gallop (1.05 before); asked the other way at speed he checks to
+ * `checkTo` m/s (a walk before), so a turn at the gallop never needs the ease.
+ */
+export const PACE = { gather: [9.5, 5.5], turnAtGallop: 1.6, checkTo: GAITS.canter };
+
 export class Steed {
   /**
    * His body (horse-body.ts, order 2.7): a skinned body on 45 bones that takes the stride's pose by its own
@@ -149,14 +157,14 @@ export class Steed {
     if (throttle > 0.02) {
       const d = wrapAngle(wantYaw - this.yaw);
       // a horse cannot spin at a gallop: the turning circle widens with speed
-      const rate = lerp(3.0, 1.05, clamp(sp / GAITS.gallop, 0, 1));
+      const rate = lerp(3.0, PACE.turnAtGallop, clamp(sp / GAITS.gallop, 0, 1));
       turn = clamp(d * 3.2, -rate, rate);
-      // asked to go the other way at speed: check hard before coming round
-      if (Math.abs(d) > 2.2 && sp > GAITS.trot) this.speed = damp(this.speed, GAITS.walk, 2.2, dt);
+      // asked to go the other way at speed: he checks before coming round, to a canter (arcade; a walk before)
+      if (Math.abs(d) > 2.2 && sp > GAITS.trot) this.speed = damp(this.speed, PACE.checkTo, 2.2, dt);
     }
     this.yawRate = damp(this.yawRate, turn, 9, dt);
     this.yaw = wrapAngle(this.yaw + this.yawRate * dt);
-    const accel = target > this.speed ? gather || lerp(6.5, 3.2, clamp(sp / GAITS.gallop, 0, 1)) : settle || 9.5;
+    const accel = target > this.speed ? gather || lerp(PACE.gather[0], PACE.gather[1], clamp(sp / GAITS.gallop, 0, 1)) : settle || 9.5;
     if (this.speed < target) this.speed = Math.min(target, this.speed + accel * dt);
     else this.speed = Math.max(target, this.speed - accel * dt);
     return out.set(Math.sin(this.yaw) * this.speed * dt, 0, Math.cos(this.yaw) * this.speed * dt);

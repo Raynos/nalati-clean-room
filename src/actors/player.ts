@@ -151,7 +151,7 @@ const ALONG = { turns: [0.35, 0.7, 1.05, 1.4, 1.75], keep: 0.92, lose: 0.4, swin
  * most `far` m), his width and `wide` m more; the line leans by the least of `turns` (rad) clear to `past` m beyond
  * it. A rider's own turn of more than `free` rad is left alone.
  */
-const ROUND = { ahead: 1, far: 16, wide: 0.4, turns: [0.12, 0.25, 0.4, 0.55, 0.75, 1], past: 3, free: 0.6 };
+const ROUND = { ahead: 1.3, far: 18, wide: 0.4, turns: [0.12, 0.25, 0.4, 0.55, 0.75, 1], past: 3, free: 0.6 };
 /** What he steers round: walls, rocks, rails, carts, yurts, and trunks. */
 const ROUND_MASK = GROUP.STATIC | GROUP.EDGE | GROUP.TRUNK;
 /** Wedged this long (s), the trees part for him (0.6 before the arcade pass: he stood that long among them). */

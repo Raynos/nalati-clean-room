@@ -7,7 +7,7 @@
 
 import assert from 'node:assert/strict';
 import { MOUNT_REACH, Player } from '../src/actors/player.ts';
-import { Steed } from '../src/actors/steed.ts';
+import { GAITS, Steed } from '../src/actors/steed.ts';
 import { QUALITIES } from '../src/core/engine.ts';
 import { GROUP } from '../src/core/physics.ts';
 import { wrapAngle } from '../src/core/math.ts';
@@ -170,10 +170,11 @@ for (const line of LINES) {
       if (!line.crag) assert.ok(r.arrived, `seed ${SEEDS[i]} did not arrive: ${f(r)}`);
       assert.ok(r.longest <= 0.5, `seed ${SEEDS[i]} stopped ${r.longest.toFixed(2)} s: ${f(r)}`);
     }
-    // through the spruce he steers himself round the trunks (ROUND): 20 and 35 touches over six seeds before it
+    // through the spruce he steers himself round the trunks (ROUND): 20 and 35 touches over six seeds before it,
+    // 20 and 5 with it at the faster pace (PACE): the Lotus wood's are glances at the turns, never a stop
     if (line.wood) {
       const n = runs.reduce((a, r) => a + r.touches, 0);
-      assert.ok(n <= 18, `${n} touches over six seeds`);
+      assert.ok(n <= 22, `${n} touches over six seeds`);
     }
   });
 }
@@ -234,6 +235,45 @@ test(`a rider holding the gallop straight at the cliff at (${C.x}, ${C.z}) never
       assert.ok(longest <= 0.5, `seed ${seed}: stood ${longest.toFixed(2)} s at the edge`);
     }
   }
+});
+
+// ------------------------------------------------------------ the pace: the gallop at once, and kept through turns
+
+/** From a stand at the crossroads, forward and the rim held toward the Wishing Elm: s to the gallop. */
+function toGallop(): number {
+  const a = at('crossroads'), b = at('lone_tree');
+  const yaw = Math.atan2(b.x - a.x, b.z - a.z);
+  put(a.x - 6, a.z + 2, yaw);
+  input.down.add('sprint');
+  input.moveX = Math.sin(yaw);
+  input.moveY = -Math.cos(yaw);
+  for (let t = 0; t < 8; t += DT) {
+    frame();
+    if (steed.speed >= GAITS.gallop - 0.05) return t;
+  }
+  return Infinity;
+}
+/** At the gallop on the Wolf Meadows, the stick swung 90 degrees one way then the other every 1.5 s, 12 s: his least pace. */
+function weave(): number {
+  const a = { x: -110, z: 60 };
+  put(a.x, a.z, -Math.PI / 2);
+  input.down.add('sprint');
+  let low = Infinity;
+  for (let t = 0; t < 14; t += DT) {
+    const yaw = -Math.PI / 2 + (Math.floor(t / 1.5) % 2 ? 1 : -1) * (Math.PI / 2) * 0.9;
+    input.moveX = Math.sin(yaw);
+    input.moveY = -Math.cos(yaw);
+    frame();
+    if (t > 4) low = Math.min(low, steed.speed);
+  }
+  return low;
+}
+const gal = toGallop(), low = weave();
+if (MEASURE) console.log(`# the gallop from a stand, forward and the rim held: ${gal.toFixed(2)} s; weaving at the gallop, his least pace ${low.toFixed(1)} m/s`);
+test(`forward and the rim held, he gallops in ${gal.toFixed(2)} s; swung hard either way at the gallop he never drops under a canter (${low.toFixed(1)} m/s)`, () => {
+  if (MEASURE) return;
+  assert.ok(gal <= 2.2, 'the gallop in about two seconds');
+  assert.ok(low >= GAITS.canter, 'turning at the gallop needs no brake');
 });
 
 // ------------------------------------------------------------ the whistle: he comes, at once

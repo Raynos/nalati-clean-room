@@ -229,7 +229,9 @@ test('7.11: his length turns with him: turned beside a wall, his chest and croup
     if (i < 30) continue;
     for (const end of [0.8, -0.8]) {
       const ex = player.pos.x + Math.sin(steed.yaw) * end;
-      worst = Math.max(worst, ex + 0.4 - (x - 0.3));
+      // (beside the wall's 14 m: at the arcade pace his circle can take him round its end, where there is no wall)
+      const ez = player.pos.z + Math.cos(steed.yaw) * end;
+      if (Math.abs(ez - M.z) < 7 && player.pos.x < x - 0.3) worst = Math.max(worst, ex + 0.4 - (x - 0.3));
     }
   }
   wall.remove();
