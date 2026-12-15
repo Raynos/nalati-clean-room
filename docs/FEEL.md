@@ -1774,3 +1774,19 @@ asserted.
 Touches (his chest against a solid), six seeds: the open lines 119
 to 53, the Lotus spruce 20 to 16, the spruce west of the pass road
 35 to 14; the corral 17.4 to 10.9 s.
+
+### The whistle and the mount (f39190c)
+
+| The whistle (`FETCH`, horse-sense.ts) and the mount  | Value     |
+|------------------------------------------------------|-----------|
+| Whistled from further than this, he is put down, m   | 20        |
+| (not with a straight way of under this already), m   | 34        |
+| Put down this far off, behind the camera, m          | 34        |
+| No straight way in there: a few metres off, m        | 6         |
+| Called with no way found, twice: at the side, m      | 4         |
+| The mount offered standing, m (`MOUNT_REACH`)        | 4.5 (3.2) |
+| And as he comes to the whistle, m                    | 6.5 (5)   |
+
+From 45 places 40 and 120 m off (the Leopard Crags' two hard
+spots, the crossroads, the Wolf Meadows), to be mounted: 4.7 to
+79.5 s before, 1.1 to 4.0 s now (`tests/arcade-horse.test.ts`).
