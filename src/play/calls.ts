@@ -24,6 +24,7 @@
 
 import { angleDelta, clamp, wrapAngle } from '../core/math.ts';
 import type { Logic } from '../game/logic.ts';
+import { ARCADE } from '../game/pressure.ts';
 import { getPoi } from '../world/layout.ts';
 
 /** A sign is seen or heard this far (5.4: three hundred metres). */
@@ -96,6 +97,27 @@ export const CALL = {
   },
 };
 
+/**
+ * The riding calls as arcade games (Jake's play, 2026-12-15: "its mostly all the horse riding based quests that need
+ * to be arcadey"), on with ARCADE.on (pressure.ts). Judged by bad riders in tests/arcade-calls.test.ts.
+ *  - The stampede baulks at the escarpment: its front slows to a stand `baulk` m short of going over, and goes over
+ *    only when the call's time is out. A rider in the saddle within `turnR` m of its front, from any side, at any
+ *    pace over a walk, turns it at `turnRate`; turned once headed away `turnedFor` s.
+ *  - The caravan walks at `pace` with a rider within `escortR` m, through raiders (none stops it); a raider robs it
+ *    only with no rider within `meetR` m.
+ *  - The storm's foals: one a rider in the saddle comes within `followR` m of is turned for home, and runs in to the
+ *    Horse-Master's yurt by himself at `run` m/s; one within `callR` m of him comes to him at `come` m/s.
+ *  - The procession sees a rider only in its eyes (within its gaze ahead of its head, and not once it is at the
+ *    mounds), and only after `seenSecs` s there (the time drains as fast when he is out of them); followed is
+ *    within `followR` m of its head for `need` of the time.
+ */
+export const CALLS_ARCADE = {
+  stampede: { baulk: 6, turnR: 30, turnSpeed: 2, turnRate: Math.PI / 2, turnedFor: 1 },
+  caravan: { pace: 3.5, escortR: 90, meetR: 90 },
+  storm: { followR: 22, run: 7, callR: 40, come: 4 },
+  procession: { seenSecs: 2, followR: 100, need: 0.5 },
+};
+
 type Kind = 'wolves' | 'stampede' | 'caravan' | 'storm' | 'procession' | 'walker';
 const KIND: Record<string, Kind> = {
   hap_wolf_raid: 'wolves', hap_stampede: 'stampede', hap_caravan: 'caravan', hap_storm_front: 'storm', hap_ghost_procession: 'procession',
@@ -134,14 +156,16 @@ export interface CallState {
   away: number;
   /** caravan: the head of the camels and how far along the road */
   caravan: P & { s: number; moving: boolean };
-  /** storm: the foals, and whether each is in */
-  foals: Array<P & { in: boolean }>;
+  /** storm: the foals, and whether each is in (and with the assist, turned for home) */
+  foals: Array<P & { in: boolean; led?: boolean }>;
   /** procession: its members (head first), how far along its path, the share of time followed, and whether seen */
   column: P[];
   s: number;
   followed: number;
   watched: number;
   seen: boolean;
+  /** procession, with the assist: seconds he has been in its eyes (draining when he is out of them) */
+  eyes?: number;
 }
 
 export class Calls {
@@ -245,16 +269,19 @@ export class Calls {
   }
 
   private stampede(c: CallState, dt: number, r: CallRider): void {
-    const S = CALL.stampede, f = c.front;
+    const S = CALL.stampede, f = c.front, A = ARCADE.on ? CALLS_ARCADE.stampede : null;
     f.speed = S.slow + (S.fast - S.slow) * clamp(c.t / S.ramp, 0, 1);
     const toBrink = Math.atan2(S.brink.z - f.z, S.brink.x - f.x);
+    // (the assist: it baulks at the edge, slowing to a stand short of it; it goes over only when the time is out)
+    if (A) f.speed *= clamp((dist(f, S.brink) - S.overR - A.baulk) / 30, 0, 1);
     // a rider at its front on the brink's side, not behind it, at a canter or more, turns it away from the brink
+    // (the assist: from any side, at any pace over a walk, from farther, faster)
     const dx = r.x - f.x, dz = r.z - f.z, d = Math.hypot(dx, dz);
     const ahead = dx * Math.cos(f.heading) + dz * Math.sin(f.heading);
-    if (r.mounted && r.speed >= S.turnSpeed && d < S.turnR && ahead > -4) {
+    if (r.mounted && r.speed >= (A ? A.turnSpeed : S.turnSpeed) && d < (A ? A.turnR : S.turnR) && (A || ahead > -4)) {
       // it turns from the side he is on
       const side = Math.sign(-Math.sin(f.heading) * dx + Math.cos(f.heading) * dz) || 1;
-      f.heading = wrapAngle(f.heading - side * S.turnRate * dt);
+      f.heading = wrapAngle(f.heading - side * (A ? A.turnRate : S.turnRate) * dt);
     } else {
       // left alone it bends back toward the brink, slowly
       f.heading = wrapAngle(f.heading + clamp(angleDelta(f.heading, toBrink), -0.15 * dt, 0.15 * dt));
@@ -263,37 +290,47 @@ export class Calls {
     f.z += Math.sin(f.heading) * f.speed * dt;
     c.away = Math.abs(angleDelta(f.heading, toBrink)) > Math.PI * 0.6 ? c.away + dt : 0;
     if (dist(f, S.brink) < S.overR) this.end(false);
-    else if (c.away >= S.turnedFor) this.end(true);
+    else if (c.away >= (A ? A.turnedFor : S.turnedFor)) this.end(true);
   }
 
   private caravan(c: CallState, dt: number, r: CallRider): void {
-    const K = CALL.caravan, cv = c.caravan;
+    const K = CALL.caravan, cv = c.caravan, A = ARCADE.on ? CALLS_ARCADE.caravan : null;
     const foes = this.host.foes(c.id);
-    const near = dist(r, cv) < K.escortR;
+    const near = dist(r, cv) < (A ? A.escortR : K.escortR);
     let blocked = false;
     for (const f of foes) {
       const d = dist(f, cv);
-      if (d < K.blockR) blocked = true;
+      // (the assist: raiders do not stop the camels; they walk on through)
+      if (d < K.blockR && !A) blocked = true;
       // a raider at the camels with no rider near to meet him robs them
-      if (d < K.robR && dist(r, cv) > K.meetR) {
+      if (d < K.robR && dist(r, cv) > (A ? A.meetR : K.meetR)) {
         this.end(false);
         return;
       }
     }
     cv.moving = near && !blocked;
     if (cv.moving) {
-      cv.s += K.pace * dt;
+      cv.s += (A ? A.pace : K.pace) * dt;
       along(K.road, cv.s, cv);
     }
     if (cv.s >= length(K.road)) this.end(true);
   }
 
   private storm(c: CallState, dt: number, r: CallRider): void {
-    const K = CALL.storm, home = poi('herd_yurt');
+    const K = CALL.storm, home = poi('herd_yurt'), A = ARCADE.on ? CALLS_ARCADE.storm : null;
     for (const f of c.foals) {
       if (f.in) continue;
       const d = dist(f, r);
-      if (r.mounted && d < K.followR && d > K.followGap) {
+      // (the assist: a foal he comes near is turned for home, and runs in by himself)
+      if (A && r.mounted && d < A.followR) f.led = true;
+      if (A && (f.led || (r.mounted && d < A.callR))) {
+        // turned, he runs in; within call of the rider, he comes to him
+        const to = f.led ? home : r, dh = dist(f, to), step = Math.min(dh, (f.led ? A.run : A.come) * dt);
+        if (dh > 1e-6) {
+          f.x += ((to.x - f.x) / dh) * step;
+          f.z += ((to.z - f.z) / dh) * step;
+        }
+      } else if (r.mounted && d < K.followR && d > K.followGap) {
         // he follows the rider in the saddle, up to a foal's run
         const step = Math.min(d - K.followGap, Math.min(K.followMax, Math.max(2, r.speed + 1)) * dt);
         f.x += ((r.x - f.x) / d) * step;
@@ -305,24 +342,30 @@ export class Calls {
   }
 
   private procession(c: CallState, dt: number, r: CallRider): void {
-    const K = CALL.procession;
+    const K = CALL.procession, A = ARCADE.on ? CALLS_ARCADE.procession : null;
     c.s += K.pace * dt;
     c.column.forEach((m, i) => along(K.path, Math.max(0, c.s - i * K.gap), m));
     const head = c.column[0], next = along(K.path, c.s + 1, { x: 0, z: 0 });
     const gazeAt = Math.atan2(next.z - head.z, next.x - head.x);
     const dh = dist(r, head);
-    if (c.column.some((m) => dist(r, m) < K.nearR) || (dh < K.gazeR && Math.abs(angleDelta(gazeAt, Math.atan2(r.z - head.z, r.x - head.x))) < K.gaze)) {
+    // (at the mounds, going under, the dead look nowhere)
+    const inEyes = dh < K.gazeR && Math.abs(angleDelta(gazeAt, Math.atan2(r.z - head.z, r.x - head.x))) < K.gaze && !(A && c.s >= length(K.path));
+    // (the assist: only its eyes see, and only a rider who stays in them)
+    if (A) c.eyes = Math.max(0, (c.eyes ?? 0) + (inEyes ? dt : -dt));
+    const seen = A ? (c.eyes ?? 0) >= A.seenSecs : c.column.some((m) => dist(r, m) < K.nearR) || inEyes;
+    if (seen) {
       c.seen = true;
       this.end(false, 'seen');
       return;
     }
     // followed: the share of the time since he first had it in sight that he kept it so
-    if (c.watched > 0 || dh < K.followR) {
+    const followR = A ? A.followR : K.followR;
+    if (c.watched > 0 || dh < followR) {
       c.watched += dt;
-      if (dh < K.followR) c.followed += dt;
+      if (dh < followR) c.followed += dt;
     }
     if (c.s - (K.members - 1) * K.gap >= length(K.path)) {
-      const ok = c.watched > 0 && c.followed / c.watched >= K.need;
+      const ok = c.watched > 0 && c.followed / c.watched >= (A ? A.need : K.need);
       this.end(ok, ok ? 'followed' : 'lost');
     }
   }

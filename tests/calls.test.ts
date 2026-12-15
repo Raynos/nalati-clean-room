@@ -9,8 +9,12 @@ import { Emitter } from '../src/core/events.ts';
 import type { GameEvents, TimePhase } from '../src/game/contract.ts';
 import { DATA } from '../src/game/data/index.ts';
 import { type Logic, createLogic } from '../src/game/logic.ts';
+import { ARCADE } from '../src/game/pressure.ts';
 import { CALL, type CallRider, Calls, SIGN_RANGE } from '../src/play/calls.ts';
 import { getPoi } from '../src/world/layout.ts';
+
+// the calls' own rules, well and badly, without their assist (CALLS_ARCADE: the bad riders are tests/arcade-calls.test.ts)
+ARCADE.on = false;
 
 class MemStorage {
   map = new Map<string, string>();
