@@ -212,6 +212,10 @@ export function trial(r, mode, x, z, dir, jump = false) {
   const g2 = TRIAL.gain * TRIAL.gain;
   for (let f = 1; f <= frames; f++) {
     player.update(TRIAL.dt, stick, rig);
+    // the horse's own frame, as game.ts runs it after the rider's: his jump's arc (steed.ts update) lives there.
+    // Without it a jump rose at 6.4 m/s for good: unseen while a horse shut in a pen stood dead at its wall, but
+    // once he kept his pace along it (V2-FINISH 6, ALONG) he reached a trot, jumped, and rose out over 3.5 m walls
+    if (mode === 'mounted') steed.update(TRIAL.dt, false);
     const dx = player.pos.x - x;
     const dz = player.pos.z - z;
     if (!Number.isFinite(dx) || !Number.isFinite(dz)) return -1;
