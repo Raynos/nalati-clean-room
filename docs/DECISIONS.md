@@ -6665,3 +6665,29 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
   behind him still draws it in. Not seen in-engine: the real
   bite frame. The wolves' lunge cannot be set from outside
   their AI, so the proof is the test and the held wolf.
+- 2026-12-15 · a wolf's stare, its spring and the grass round
+  a waiting pack · B6's second rerun, look faults 1, 5 and 6.
+  The stare stood tall on straight legs with its nose 15
+  degrees over him: now it is down 0.13 m on bent legs, the
+  trunk level, the head out before the shoulders with the
+  muzzle level, and 0.6 of the way up to his face is left to
+  its eyes. The leap reared the trunk 0.36 rad and the head
+  went up with it, jaws open, which read as a howl: the neck
+  now gives the rear back bone by bone and holds the bite's
+  toss, so the head goes out level, and a wolf looks at him
+  through windup, leap and strike. A wolf standing in the
+  fight had no grass down round it (only one moving or coming
+  did, four at most): now one in the fight within 16 m parts
+  the grass standing, and the beasts have six pushers of
+  eight, so a pack of six all show. The grass shader reads
+  eight pushers a blade where it read six: no draw is added,
+  and the phone's cost is not measured. No AI timing and no
+  place a wolf winds up is changed. Game 7cdc18f, board
+  docs/look/zone/wolf-stare1. Still wrong: fault 9, the face's
+  coat, is not done (tools/beasts/room/blender/coat_wolf.py
+  and a rebake of wolf-c.webp); in the staged pack of six only
+  three wolves could be found in the frame, before and after,
+  and why is not known; a lying or sleeping wolf is still a
+  name over grass; the leap was shot held on the ground, not
+  in the air; leopards and boars take the level head in a leap
+  too and were not shot. Gate owed.
