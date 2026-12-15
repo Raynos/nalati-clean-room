@@ -6981,3 +6981,17 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
     second grass pusher 2.3 m behind him from 7 m/s.
   - Not measured: frame time. Under 100 particles alive at a gallop
     of the pool's 1,536; no new draw, texture or geometry.
+- 2026-12-15 · V2 finish, the horse itself · The horse is never
+  stopped dead (60a6663). Where he held at a wall, a rise, a gap, a
+  rail or a brink he turns along it to the side the rider steers
+  (kept while he slides, unless the rider turns back), keeping 0.92
+  of his step; he holds, and the balk speaks, only where both ways
+  along are shut. A body pinned by what the look missed tries the
+  same turns; a push up a face too steep goes along it; trees part
+  after 0.25 s wedged (0.6). The safety stays: no fall past the
+  brink's own rule. Sloppy rider on 19 lines, 6 seeds
+  (arcade-horse.test): 19 runs never arrived, longest stop 55 s;
+  now every asserted line arrives, no stop over 0.5 s. Tests that
+  held the dead stop now hold the slide (mounted-body, horse-mind,
+  deep-water). Known trap left: off the bridge's south end under
+  its deck.
