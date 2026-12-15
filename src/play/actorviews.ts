@@ -124,6 +124,9 @@ function gearFor(a: Actor): HumanGear {
 }
 
 const RANGED_ATTACKS = new Set(['arrow', 'volley', 'parthian', 'spirit']);
+/** a horse's hooves about his ground point, m at scale 1: fore and aft, either side */
+const HOOF_F = [-0.75, 0.75];
+const HOOF_S = [-0.3, 0.3];
 /** What a blow looks like (4.9a), s: a thrown rider's horse runs on this long, he is this long falling, and a beast cut
  * down in its spring is this long coming down. */
 const RUN_OFF_SECS = 3.4;
@@ -187,6 +190,8 @@ interface View {
   /** Ground covered this step, m, and the turn rate, rad/s. */
   moved: number;
   yawRate: number;
+  /** how far a mounted man's horse stands down into a steep bank so his downhill hooves reach it, m (eased) */
+  bank: number;
   flash: number;
   flinch: number;
   deadT: number;
@@ -301,7 +306,7 @@ export class ActorViews {
     const v: View = {
       a, pool: null, kind, body: null, show: { alert: 0, crouch: 0, lie: 0, rear: 0, act: 0, snarl: 0, howl: 0, dead: 0, stare: 0 }, anim: newAnim(), human: null, figure: null, ha: null, stance: 'none', hasRanged: false, hasMelee: false,
       horsePool: null, horseAnim: newAnim(), horseGait: null, horseCoat: Math.floor(seed * 97) % HORSE_COATS.length,
-      scale: a.def.scale * (BUILD[arch] ?? 1), px: a.x, pz: a.z, pyaw: a.yaw, speed: 0, moved: 0, yawRate: 0, flash: 0, flinch: 0, deadT: 0, buried: 0, fade: a.hidden ? 0 : 1, seed,
+      scale: a.def.scale * (BUILD[arch] ?? 1), px: a.x, pz: a.z, pyaw: a.yaw, speed: 0, moved: 0, yawRate: 0, bank: 0, flash: 0, flinch: 0, deadT: 0, buried: 0, fade: a.hidden ? 0 : 1, seed,
     };
     const own = kind ? bodyFor(a)?.file : undefined;
     if (own) this.fetchBody(own);
@@ -510,6 +515,25 @@ export class ActorViews {
     return v.deadT > 3.4 ? (v.deadT - 3.4) * 0.6 * v.scale : 0;
   }
 
+  /**
+   * The Host's horses glow onto the ground they stand on (Gate 4, B9: a pale horse hung over a dark bank with nothing
+   * at its feet): each ghost's horse within 30 m of the lens takes a firelight slot the flames have left empty, as a
+   * cold light under his belly (a negative strength, src/gfx/globals.ts fireLight), so a pale pool lies round his
+   * hooves and the grass and rock there catch it.
+   */
+  spiritLights(slots: THREE.Vector4[], cx: number, cz: number): void {
+    const pool = this.horsePools.get('horse_ghost');
+    if (!pool) return;
+    for (const v of pool.views) {
+      const a = v.a;
+      if (!a.mounted || a.hidden || v.fade < 0.3 || (a.x - cx) ** 2 + (a.z - cz) ** 2 > 900) continue;
+      let k = 0;
+      while (k < slots.length && slots[k].w !== 0) k++;
+      if (k === slots.length) return;
+      slots[k].set(a.x, a.y + 0.8, a.z, -0.9 * v.fade * (a.alive ? 1 : Math.max(0, 1 - v.deadT)));
+    }
+  }
+
   /** A beast that has its own body: what its pose shows, eased, and the body put where it stands. */
   private bodied(v: View, body: BeastBody, dt: number): void {
     const a = v.a, s = v.show, pose = a.pose;
@@ -707,15 +731,25 @@ export class ActorViews {
       const hf = this.heightAt(a.x + fx, a.z + fz);
       const hb = this.heightAt(a.x - fx, a.z - fz);
       const pitch = clamp(Math.atan2(hf - hb, 2), -0.45, 0.45);
+      // (Gate 4, B9: across a steep bank his downhill hooves ran out of leg and hung over the slope.) He stands down
+      // into the bank by as much as the lowest hoof's ground lies under the plane his body is pitched to, a little
+      // short of all of it and never past a third of a metre, so the downhill legs reach and the uphill ones fold
+      let gap = 0;
+      for (const f of HOOF_F) for (const s of HOOF_S) {
+        const g = this.heightAt(a.x + fx * f * hs + fz * s * hs, a.z + fz * f * hs - fx * s * hs);
+        gap = Math.max(gap, a.y + Math.sin(pitch) * f * hs - g);
+      }
+      v.bank = damp(v.bank, clamp(gap - 0.08, 0, 0.34 * hs), 8, dt);
+      const y = a.y - this.sink(v) - v.bank;
       // his stride is the gait model's: it goes by the ground he covered
       stride.step({
-        dt, x: a.x, y: a.y - this.sink(v), z: a.z, yaw: a.yaw, speed: a.alive ? v.speed : 0, dist: a.alive ? v.moved : 0, turn: v.yawRate,
+        dt, x: a.x, y, z: a.z, yaw: a.yaw, speed: a.alive ? v.speed : 0, dist: a.alive ? v.moved : 0, turn: v.yawRate,
         ground: this.heightAt, pitch, scale: hs, lean: an.turn, rear: an.rear, dead: an.dead, time: this.time,
       });
       an.gait = stride.number;
       an.phase = stride.ridePhase;
       const i = horse.views.indexOf(v);
-      horse.quad.place(i, a.x, a.y - this.sink(v), a.z, a.yaw, hs * (0.02 + 0.98 * v.fade), pitch, 0);
+      horse.quad.place(i, a.x, y, a.z, a.yaw, hs * (0.02 + 0.98 * v.fade), pitch, 0);
       horse.quad.setStride(i, stride, an, v.speed);
       // hoof beats: a fore foot coming down at the trot or faster, where it came down
       for (const e of stride.events) if (e.down && e.foot < 2 && e.gait >= 2) this.onStep?.(a, e.x, e.y, e.z, stride.number / 4);

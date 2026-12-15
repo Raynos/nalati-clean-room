@@ -146,19 +146,24 @@ ${WIND_GLSL}
 vec3 fireLight(vec3 wp, vec3 N, float wrap) {
   vec3 sum = vec3(0.0);
   for (int i = 0; i < 4; i++) {
-    float w = uFires[i].w;
+    // (a negative w is a cold light: a ghost's horse of the Host, Gate 4 B9, so the ground he stands on takes his glow)
+    float w = abs(uFires[i].w);
     if (w < 0.001) continue;
+    vec3 tint = uFires[i].w > 0.0 ? vec3(1.9, 0.82, 0.3) : vec3(0.42, 0.78, 1.3);
     vec3 L = uFires[i].xyz - wp;
     float d2 = dot(L, L);
     float d = sqrt(d2);
-    float fall = w / (1.0 + d2 * 0.09) * (1.0 - smoothstep(14.0, 24.0, d));
+    // (a cold light is a ghost's glow, held to a pool round his hooves, since the night's own light on the grass is
+    // so little that a trace of it lit the meadow 6 m off; a flame's reaches the next tents)
+    bool cold = uFires[i].w < 0.0;
+    float fall = w / (1.0 + d2 * (cold ? 0.6 : 0.09)) * (cold ? 1.0 - smoothstep(1.4, 3.6, d) : 1.0 - smoothstep(14.0, 24.0, d));
     // (Gate 4, B9: by a fire at night a horse and rider were lit like a lamp was on them, on ground that stayed
     // dark.) The fire's light is held near it, so a body at three metres is not white hot, and the ground at its
     // foot takes it as a pool: what faces up, below the flame, is lit as rough ground is, not by its angle alone
     fall = fall / (1.0 + fall * 1.2);
     float nl = dot(N, L / max(d, 0.01));
     float pool = 0.62 * saturate(N.y) * (1.0 - smoothstep(0.0, 1.2, wp.y - uFires[i].y));
-    sum += vec3(1.9, 0.82, 0.3) * fall * mix(max(max(nl, 0.0) * 0.8 + 0.2, pool), 1.0, wrap * 0.7);
+    sum += tint * fall * mix(max(max(nl, 0.0) * 0.8 + 0.2, pool), 1.0, wrap * 0.7);
   }
   return sum;
 }

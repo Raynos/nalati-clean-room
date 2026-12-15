@@ -3083,6 +3083,8 @@ export class Game {
           this.fireGain[worst] = f.size * 2.4 * dark * fl;
         }
         for (let k = 0; k < 4; k++) if (slots[k].w !== 0) slots[k].w = this.fireGain[k];
+        // and the Host's pale horses, in the slots left: a cold pool at their feet (Gate 4, B9)
+        this.combat.views.spiritLights(slots, cx, cz);
       }
       this.fireT += rawDt;
     }

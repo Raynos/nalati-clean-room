@@ -197,6 +197,7 @@ varying vec3 vPoints;
 varying vec4 vLook;
 varying vec2 vFade;
 varying vec2 vUv;
+varying float vRestY;
 ${HERD_SKIN}
 ${HORSE_HAIR_GLSL}
 void main() {
@@ -215,6 +216,7 @@ void main() {
   vLook = aLook;
   vFade = aFade;
   vUv = uv;
+  vRestY = position.y;
   gl_Position = projectionMatrix * viewMatrix * wp;
 }`;
 
@@ -233,6 +235,7 @@ uniform vec3 uWhite;
 uniform vec4 uSpirit; // rgb glow colour, a amount (ghost horses)
 uniform sampler2D uSkinM;
 varying vec2 vUv;
+varying float vRestY;
 ${HORSE_LIGHT_GLSL}
 ${HORSE_SKIN_GLSL}
 void main() {
@@ -248,8 +251,21 @@ void main() {
   vec3 col = horseLight(alb, vColor, N, vWorld);
   // a blow landed: he flashes white (V1's); a ghost's horse is its glow
   col = mix(col, vec3(2.4, 2.2, 1.9), vLook.z);
-  float rim = pow(1.0 - saturate(dot(N, normalize(uCamPos - vWorld))), 3.0);
-  col = mix(col, uSpirit.rgb * (0.5 + rim * 2.6), uSpirit.a);
+  if (uSpirit.a > 0.0) {
+    // (Gate 4, B9: a ghost's horse was 72% one flat glow, brighter than the living horses beside it and with no form
+    // of its own.) He is lit from within as a pale horse is by the moon: a lit side toward the hour's key and a shade
+    // side that meet across the barrel, the belly and the inside of the legs dim, the rim the brightest, the tack and
+    // the long hair a step under the coat; the legs go to a flat pale mist toward the hooves, over the cold pool his
+    // glow lays on the ground (the fire slots, game.ts)
+    float rim = pow(1.0 - saturate(dot(N, normalize(uCamPos - vWorld))), 3.0);
+    vec3 K = normalize(vec3(uSunDir.x, max(uSunDir.y, 0.35), uSunDir.z));
+    float key = saturate(dot(N, K) * 0.62 + 0.38);
+    float ao = mix(0.4, 1.0, smoothstep(-0.8, 0.35, N.y));
+    float form = (0.06 + 0.5 * key * key + 0.12 * saturate(N.y)) * ao * mix(0.62, 1.0, step(0.95, vColor.a));
+    float mist = 1.0 - smoothstep(0.12, 0.62, vRestY);
+    form = mix(form, 0.3, mist * 0.7);
+    col = mix(col, uSpirit.rgb * (form + rim * 0.75), uSpirit.a);
+  }
   gl_FragColor = vec4(applyHaze(col, vWorld), 1.0);
 }`;
 

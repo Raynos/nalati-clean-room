@@ -238,6 +238,13 @@ const ITEMS = `(() => {
       // (stage.hold: what is spawned stands where it is put, awake and still, for a line-up of kinds: the dead risen
       // out of the ground, and no one goes anywhere or minds anyone)
       if (st.hold) for (const a of spawned) if (a) { a.mem.risen = 1; a.hidden = false; a.invulnerable = true; a.def = { ...a.def, speed: 0, aggro: 0 }; }
+      // (stage.pin: the spawned are nailed where they are put, facing their yaw and shown, whatever their brain says:
+      // a rider of the Host keeps riding his line with no speed of his own, and was 30 m off by the frame)
+      if (st.pin) spawned.forEach((a, i) => {
+        if (!a) return;
+        const b = t.spawn[i];
+        for (const [k, v] of [['x', b.x], ['z', b.z], ['vx', 0], ['vz', 0], ['yaw', b.yaw || 0], ['hidden', false]]) Object.defineProperty(a, k, { get: () => v, set() {}, configurable: true });
+      });
       // (stage.pose, [pose, attack]: the spawned held in that pose for as long as the frame takes, and in a fight (mode
       // 2, so the grass parts round it): a beast's windup, gathered to spring at the rider)
       if (st.pose) for (const a of spawned) if (a) { a.mem.provoked = 1; if (st.pose[1]) a.mem.mode = 2; a.pose = st.pose[0]; a.attack = st.pose[1] || ''; a.poseDur = 1e6; a.poseT = 0.9e6; }
