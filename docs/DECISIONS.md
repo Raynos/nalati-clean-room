@@ -6860,3 +6860,16 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
   - Ruled out with the same probe at a gallop: the footfall shake
     (trauma never over 0.021, so the lens moves 0.00002 rad) and the
     body's height under the lens (mm on the meadow).
+- 2026-12-15 · V2 finish, riding quests · The move down is arcade
+  (ec4b68a). The player's rider takes the field's assist and the herd
+  the flock's (MOVE_ARCADE in move.ts, on with ARCADE.on). A fright at
+  the brink takes no one and the river takes no one (the signs stay);
+  a stray over her fright comes on along the road by herself; one
+  caught on a bank for 6 s steps back onto the road; lost behind only
+  past 160 m (80). Thunder frightens 2 s (5). The loads, the string
+  and the last call are as they were. Bad riders (arcade-move): chaser
+  and header 8 of 72 animals in, trotter 50 of 72; now 72 of 72 each,
+  every load. Sitting at the high camp still loses a load. Changed
+  test: move.test's three loss rules (behind, brink, river) run with
+  the move's assist off (MoveDown.arcade = false); the drover's own
+  runs pass with it on.
