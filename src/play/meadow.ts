@@ -24,7 +24,7 @@ import { MEADOW_QUEST } from '../game/data/quests-chapters.ts';
 import { RIDERS } from '../game/data/riders.ts';
 import type { Logic } from '../game/logic.ts';
 import type { NoticeWorld } from '../game/notice.ts';
-import { ANIMALS, type Animal, Field, type Source } from '../game/pressure.ts';
+import { ANIMALS, ARCADE, type Animal, Field, type Source } from '../game/pressure.ts';
 
 /** Where it happens: the herd on the Running Ground, its way down the Shepherds Ramp and the Field, the mound's door. */
 export const MEADOW_AT = {
@@ -70,6 +70,16 @@ export const MEADOW_TUNE = {
   back: 0.4,
   /** at the door he stands and looks this long, s */
   look: 4,
+  /**
+   * The assist (ARCADE.on; Jake's play, 2026-12-15: the riding quests are to be arcade): a mare or foal this near the
+   * player's rider, at any pace and from any side, is turned at once (while the riders at the place have hands for
+   * her); however fast he comes she feels him only at her own distance and never scatters from him; the Host drives
+   * from `arcadeBehind` m back, so the herd goes at a walk; at the Field of Kings the riders there take any number, and
+   * six turned there passes at once; and at the door with too few turned the Host sits his horses while the rider is
+   * up with the herd (within MEADOW_AT.upR): only a drive he has left goes on to start again.
+   */
+  turnR: 8,
+  arcadeBehind: 12.5,
 };
 
 export type MeadowState = 'herd' | 'turned' | 'gone';
@@ -132,6 +142,8 @@ export class Meadow {
   private wide = new Set<string>();
   private step = -1;
   private t = 0;
+  /** the Host sits his horses at the door while the rider is up with the herd and too few are turned (the assist) */
+  private held = false;
 
   constructor(logic: Logic, world: NoticeWorld, seed = 14) {
     this.logic = logic;
@@ -228,6 +240,7 @@ export class Meadow {
     this.tries++;
     this.turned = 0;
     this.turnedHere = 0;
+    this.held = false;
     this.seg = 0;
     this.place = 0;
     this.field = new Field(this.world, this.seed + this.tries);
@@ -283,7 +296,8 @@ export class Meadow {
     const fx = Math.sin(h), fz = Math.cos(h);
     this.sources.forEach((s, i) => {
       const side = (i - (this.sources.length - 1) / 2) * T.spread;
-      const tx = mid.x - fx * T.behind + fz * side, tz = mid.z - fz * T.behind - fx * side;
+      const behind = ARCADE.on ? T.arcadeBehind : T.behind;
+      const tx = mid.x - fx * behind + fz * side, tz = mid.z - fz * behind - fx * side;
       const r = this.host[i];
       if (!(dt > 0)) {
         s.x = r.x = tx;
@@ -291,7 +305,7 @@ export class Meadow {
         return;
       }
       const d = Math.hypot(tx - s.x, tz - s.z);
-      const sp = Math.min(d / dt, T.pace * (d > 6 ? 2.2 : 1));
+      const sp = this.held ? 0 : Math.min(d / dt, T.pace * (d > 6 ? 2.2 : 1));
       s.vx = d > 1e-6 ? ((tx - s.x) / d) * sp : 0;
       s.vz = d > 1e-6 ? ((tz - s.z) / d) * sp : 0;
       s.x += s.vx * dt;
@@ -345,8 +359,11 @@ export class Meadow {
       you = this.field.source('rider', 'rider', r.x, r.z, r.mounted ? 2.4 : 1.7);
       you.id = -1;
     }
-    you.vx = (r.x - you.x) / dt;
-    you.vz = (r.z - you.z) / dt;
+    // (the assist: however fast he comes, a mare feels him only at her own distance and never scatters from him, so that
+    // he can come up to her and turn her; to the field he is a rider standing where he is)
+    const still = ARCADE.on;
+    you.vx = still ? 0 : (r.x - you.x) / dt;
+    you.vz = still ? 0 : (r.z - you.z) / dt;
     you.x = r.x;
     you.z = r.z;
     you.speed = r.speed;
@@ -380,7 +397,9 @@ export class Meadow {
         continue;
       }
       if (this.wide.delete(m.id)) a.to = null;
-      if (this.turnedHere >= T.perPlace) {
+      // (the assist: at the Field of Kings, the last place, the riders there take any number)
+      const last = ARCADE.on && this.place === MEADOW_AT.placeEnd.length - 1;
+      if (this.turnedHere >= T.perPlace && !last) {
         // the riders here have their hands full: the Host rides a stray down and back into the herd
         const out = Math.min(...this.sources.map((s) => dist(s, a))) > T.loose * 0.8;
         a.to = out ? { x: mid.x, z: mid.z, r: 6 } : null;
@@ -390,7 +409,9 @@ export class Meadow {
       const back = line - (a.x * fx + a.z * fz);
       const near = Math.min(...this.sources.map((s) => dist(s, a)));
       const taken = this.flanks.some((f) => dist(f, a) < T.take);
-      if (back > T.clearOf || near > T.loose || taken) {
+      // (the assist: one the rider comes near is turned, at any pace and from any side)
+      const cut = ARCADE.on && dist(r, a) < T.turnR;
+      if (back > T.clearOf || near > T.loose || taken || cut) {
         m.state = 'turned';
         a.out = true;
         this.turned++;
@@ -400,13 +421,18 @@ export class Meadow {
     }
     const left = this.herd.filter((m) => m.kind !== 'stallion' && m.state === 'herd');
     const atDoor = dist(mid, MEADOW_AT.door) < MEADOW_AT.doorR;
-    if (this.turned >= T.pass && (left.length === 0 || atDoor)) {
+    const lastPlace = this.place === MEADOW_AT.placeEnd.length - 1;
+    // (the assist: six turned at the Field of Kings passes at once)
+    if (this.turned >= T.pass && (left.length === 0 || atDoor || (ARCADE.on && lastPlace))) {
       this.done('turned');
+    } else if (atDoor && left.length && ARCADE.on && dist(r, mid) < MEADOW_AT.upR) {
+      // (the assist: at the door with too few turned, the Host sits his horses while the rider is up with the herd)
+      this.held = true;
     } else if (atDoor || left.length === 0) {
       // too few turned by the door: the Host has them, and drives them again from the Running Ground
       this.onEvent?.('again');
       this.setDrive();
-    }
+    } else this.held = false;
   }
 
   /** The drive done: the stallions and every mare and foal not turned go under the mound; the turned go home. */

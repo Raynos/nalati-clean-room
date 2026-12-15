@@ -8,6 +8,7 @@
 import type { ObjectiveLine } from '../game/logic.ts';
 import type { MoveDown } from '../game/move.ts';
 import { type MoveUp, UP } from '../game/move-up.ts';
+import { ARCADE } from '../game/pressure.ts';
 import { MEADOW_AT, MEADOW_TUNE, type Meadow } from './meadow.ts';
 
 export interface XZ {
@@ -85,9 +86,12 @@ export function meadowGuide(md: Meadow | null, at: XZ): Guide | null {
     }
   }
   const c = md.counts();
-  const full = md.turnedHere >= MEADOW_TUNE.perPlace;
+  // (the assist: at the Field of Kings the riders take any number)
+  const full = md.turnedHere >= MEADOW_TUNE.perPlace && !(ARCADE.on && md.place === MEADOW_AT.placeEnd.length - 1);
   const text = full
     ? `The riders here have ${MEADOW_TUNE.perPlace}: ride on with the herd to the next place`
-    : 'Ride in at a mare\'s shoulder from the herd\'s side and push her out to a rider on the flank';
+    : ARCADE.on
+      ? 'Ride up to a mare or a foal: each you come near turns for home'
+      : 'Ride in at a mare\'s shoulder from the herd\'s side and push her out to a rider on the flank';
   return { line: line(text, c.turned, MEADOW_TUNE.pass), goal: goal ?? md.middle() };
 }

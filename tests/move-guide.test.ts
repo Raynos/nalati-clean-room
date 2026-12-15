@@ -119,7 +119,8 @@ test('the drive\'s tracker: up to the herd, then the nearest mare or foal to pus
   assert.deepEqual(g.goal, { x: 9, z: 0 }, 'the nearest mare or foal still with the herd (not a stallion, not one turned)');
   assert.equal(g.line.have, 1);
   assert.equal(g.line.need, 6);
-  assert.ok(/push her out to a rider on the flank/.test(g.line.text));
+  // (the assist, 2026-12-15: one he comes near turns; without it, he pushes her out to a rider on the flank)
+  assert.ok(/each you come near turns/.test(g.line.text), g.line.text);
   assert.ok(/Ride up to the herd/.test(meadowGuide({ ...md, beat: 'up' } as unknown as Meadow, { x: 0, z: 0 })!.line.text));
   assert.equal(meadowGuide({ ...md, beat: 'camp' } as unknown as Meadow, { x: 0, z: 0 }), null);
 });
