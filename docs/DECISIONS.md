@@ -6900,3 +6900,13 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
     higher of the two. Meadow height noise 0.22 to 0.11 m/s.
   - Left: a trunk or rock across the boom still draws it in at once
     (5.6 m in one frame passing a tree at (144, -130)).
+- 2026-12-15 · V2 finish, feel · The dynamic resolution hunted
+  (38c2338). It stepped up after 240 quick frames (2 s at 120 Hz) and
+  down 0.1 after 24 slow ones, with no memory, so a machine at its
+  edge went up and down every 3 to 4 s on a ride: each change builds
+  the scene's targets anew (a hitch) and blurs or sharpens the
+  picture. Now (RES in engine.ts): up after 4 s of quick frames,
+  counted in seconds; a step up undone inside 12 s is only undone
+  (0.05) and the next try waits twice as long, to 120 s; the 0.5 s
+  after a change is not counted. Modelled (tests/res-pace): 181
+  changes in ten minutes to 18. Not measured on Jake's Mac.
