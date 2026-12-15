@@ -42,6 +42,8 @@ player.rideAt = (x, z) => rideSpot(W.surface, x, z);
 // (ARCADE_GREEN=1 measures him green, as he is until chapter 5's first: play/firsts.ts. Not GREEN: shells set
 // that to a colour)
 if ((globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env.ARCADE_GREEN) player.green = GREEN;
+// (ARCADE_NIGHT=1 measures him shy of the dark, as he is at night until chapter 7's first)
+if ((globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env.ARCADE_NIGHT) player.nightShy = true;
 
 /** Mounted at rest at (x, z), facing (dx, dz). */
 function put(x: number, z: number, yaw: number): void {
