@@ -360,8 +360,9 @@ export const QUIET_CSS = `
 .qh[data-layout="desktop"] .q-map { left: 30px; bottom: 44px; }
 .qh[data-layout="desktop"] .q-bar { bottom: 26px; }
 /* a fight from the saddle at a desk: the lens rides low and close behind the horse, and the rider's bar and the row of
-   his moves lay across the horse's hind legs. Both stand aside to the right of him, clear of his heels */
-.qh[data-layout="desktop"][data-mounted="1"] .q-bar, .qh[data-layout="desktop"][data-mounted="1"] .q-me { left: calc(50% + 250px); }
+   his moves lay across the horse's hind legs. Both stand aside to the right of him, clear of his heels (and no
+   further than leaves the row 20 px short of the gait's readout in a narrow window: at 1024 wide it is 109 px) */
+.qh[data-layout="desktop"][data-mounted="1"] .q-bar, .qh[data-layout="desktop"][data-mounted="1"] .q-me { left: calc(50% + max(0px, min(250px, 50vw - 403px))); }
 
 /* ---- chat (order 4.7): the riders' words, a line each, the name in brass. A desktop keeps six over its minimap; a phone the newest, at the feed's place */
 .qh .q-chat { position: absolute; left: calc(var(--sl) + 14px); top: calc(var(--st) + 118px); max-width: 300px; opacity: 0; transition: opacity 0.6s; pointer-events: none; text-shadow: var(--ts); }
