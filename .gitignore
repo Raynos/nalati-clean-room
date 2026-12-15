@@ -22,3 +22,7 @@ tools/screen/out/
 docs/look/horse-walk/refs/
 # the hands tool's run reports (order 2.11a); the stills, clip and board are in docs/look/hands
 tools/hands/out/
+# Blender's and python's compiled scripts
+__pycache__/
+# a gate's reviewers' own screenshots (Gate 4: 1.9 GB of them): on the machine for the answers that cite them, never committed
+docs/look/gates/*/shots-*/
