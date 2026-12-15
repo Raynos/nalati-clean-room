@@ -7408,3 +7408,10 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
   title's shot. Their long frames (the walks, the warning's shader)
   and the physics figures stand; the garbage figures were with
   that view, not his.
+- 2026-12-15 · V2 finish, graphics · The long hair's strands (5bc4a42).
+  In the horse's fragment shader, under the define HAIR_STRANDS
+  (off on the phone tier and in a pageless test): strands 17 mm
+  wide by rest x and z, tone 0.58 to 1.48; strands dropped toward
+  the tip (from 0.62 of the hair's freedom, 80 per cent at the end);
+  a band of sun along the strand (power 18, 0.3). No texture, no
+  new draw. Shots: tail-before-noon, tail-after-noon, and dusk.
