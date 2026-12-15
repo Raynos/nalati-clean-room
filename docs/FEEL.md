@@ -1057,6 +1057,36 @@ it on the road, a trotter as the chaser at a trot.
 The time is the string's own walk (the herd is in before it). Every
 load comes. A rider who sits at the high camp still loses a load.
 
+#### The move up (2026-12-15, finish push)
+
+Chapter 8's last beat (`UP_ARCADE` in `src/game/move-up.ts`, on with
+`ARCADE.on`). Fixed first: each sheep read her neighbour's place on
+the road (`this.sheep[a.id]`, ids from 1), and the last had no way.
+
+| The move up                                          | Value   |
+|------------------------------------------------------|---------|
+| The crossroads pull a sheep down another road        | no      |
+| A fright within 6 m of the brink takes her over      | no      |
+| He is with the flock within, m; and after, s         | 40; 10  |
+| While he is: one this far from its middle, m, or this | 16; 20 |
+| far behind it, m, comes on along the road by herself |         |
+| While he is not, the camp's two riders sit and wait  | yes     |
+| Lost behind past this from every rider, m (80)       | 160     |
+
+Bad riders (`tests/arcade-move-up.test.ts`), six seeds, 0.4 s late:
+a chaser at the flock's middle at a canter, a header 8 m ahead of it
+on the road, a trotter.
+
+| Rider    | Without                    | With                   |
+|----------|----------------------------|------------------------|
+| Chaser   | 0 of 84 up                 | 84 of 84, 488 s        |
+| Header   | 0 of 84 up                 | 84 of 84, 488 s        |
+| Trotter  | 0 of 84 up                 | 84 of 84, 488 s        |
+
+488 s is the string's walk of 585 m. A rider who takes the point and
+sits there loses all 14 (he got 12 before: the camp's riders drove
+the flock without him).
+
 The corner's job (`JOB` in `src/play/corner-job.ts`): the drive
 passes at 9 of 12 and fails at 480 s or with more than 3 lost; the
 wolf shows when a ewe is within 21 m or the rider within 12 m,
