@@ -6518,3 +6518,20 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
   variant was tried and read worse; the standing forty's faces
   are dots at 7 m; the seated plain figures were not changed.
   Phone draws not measured; gate owed.
+- 2026-12-15 · the Host's pale horses (Gate 4, B9) · A ghost's
+  horse (HorseHerd, uSpirit) was 72% one flat glow; it is now lit
+  from within as a pale horse by the moon: lit side to the hour's
+  key, shade side, dim belly, rim brightest, tack a step under,
+  the legs to a pale mist at the hooves. Each ghost's horse
+  within 30 m takes a firelight slot the flames left empty as a
+  cold light (a negative w, fireLight), a pool of 3.6 m at its
+  feet; a mounted man's horse stands down into a steep bank up
+  to 0.34 m so its downhill hooves reach. The camera tool's
+  stage.pin holds the Host's riders, who rode 30 m off before.
+  Game f3ca0b8, board docs/look/zone/host-glow1. Still wrong:
+  on the bank the horse rears (the AI's pose) against a near
+  cliff, a slope no horse would stand on; the pool shows on rock
+  but is faint in tall grass; the ghosts are still the brightest
+  thing at night, now with form; only four slots, so by a camp's
+  fires the Host gets none; the riders' own glow (figure spirit)
+  untouched. No draw added; phone and gate owed.
