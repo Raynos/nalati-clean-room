@@ -7288,3 +7288,10 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
   upright is unchanged (its dark lies on grass, under the people).
   Also 666f691: the wide pause's left column names the horse and
   his mood under the rider and the tale.
+- 2026-12-15 · V2 finish, graphics · Hoof dust under a low sun (ce8e4d8).
+  The effects pool lights every puff with 0.42 sun + 0.75 sky and
+  knows no shade. gallop-fx.ts now scales what it emits (dust, turf
+  haze, snow, the water's puff) so the sun's share falls to a fifth
+  between a sun 26 degrees up and one 7 degrees up. The pool's own
+  light (smoke, combat dust) is untouched. Shaded grass in the first
+  frame was measured, not changed: about 19 per cent of sunlit.
