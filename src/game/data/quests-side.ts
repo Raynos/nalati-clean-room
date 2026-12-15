@@ -371,7 +371,7 @@ export const HAPPENING_QUESTS: QuestDef[] = [
     id: 'hap_stampede', title: 'Stampede!', kind: 'happening', level: 6, requires: ['mq_horse'], repeatable: true,
     summary: 'Dust over the Running Ground: horse thieves have spooked the wild herd toward the escarpment.',
     steps: [{
-      text: 'Ride at the herd\'s front on the brink\'s side and turn it',
+      text: 'Ride up to the herd\'s front, from any side, and turn it from the brink',
       objectives: [{ type: 'flag', flag: 'call:hap_stampede:won', text: 'The herd turned' }],
       marker: 'herd_range',
     }],
@@ -387,7 +387,7 @@ export const HAPPENING_QUESTS: QuestDef[] = [
     id: 'hap_storm_front', title: 'Storm Front', kind: 'happening', level: 9, requires: ['mq_horse'], repeatable: true,
     summary: 'The Horse-Master\'s horn: a storm is rolling over the Sky Meadow, and the foals are out on the Running Ground.',
     steps: [{
-      text: 'Ride near each foal so he follows, and lead them all to the Horse-Master\'s yurt',
+      text: 'Ride near each foal and he runs home to the Horse-Master\'s yurt by himself',
       objectives: [{ type: 'flag', flag: 'call:hap_storm_front:won', text: 'The foals in' }],
       marker: 'herd_range',
     }],
