@@ -6691,3 +6691,10 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
   name over grass; the leap was shot held on the ground, not
   in the air; leopards and boars take the level head in a leap
   too and were not shot. Gate owed.
+- 2026-12-15 · swarm faults (swarm-faults lane) · The five runs' body
+  faults (9bcf0e1, a frame or ten each): a body between the rider on foot
+  and his standing horse was pushed off each into the other, the last
+  push winning, and two bodies that could not go straight off stayed in
+  each other. Both are fixed in the fight's pushes (36396c6). The wild
+  herd in the standing horse on a steep face (r001) and an outrider
+  0.31 m into the herd (r002) are still open.
