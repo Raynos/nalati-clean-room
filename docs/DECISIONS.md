@@ -7033,3 +7033,18 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
   64 px up (188). Left as it was: a phone's buttons (each is a
   thumb's place, and the joust needs the strike before a foe has
   turned), the chat's last lines, the place cards (top third).
+- 2026-12-15 · V2 finish, feel · A half-second stutter 20 s into
+  play (33ebd1b). Found in the running page (a scratch build, headless
+  Chrome at 60, him sprinting east from (-120, -40), each frame's
+  parts timed, then the profiler): 4 to 10 frames in a row of 30 to
+  132 ms, none of the timed parts, all in people.open's ground tests
+  under layWalks. It lays the people's walks "a millisecond a
+  frame" but looked at the budget only between walks, and one walk
+  is an A* of hundreds of tests. Now a test asked past the budget
+  ends the call; the A* (costs, links, closed cells, heap) and every
+  test (to the centimetre) are kept, and the next frame goes on.
+  The same 40 s run: none over 25 ms, every walk laid (in about 11
+  s of frames). The walks are the ones laid whole
+  (tests/lay-walks-pace). On foot and at 60 there were no other
+  long frames on four runs across the valley; the gallop in the page
+  was not measured (a fresh save's horse would not go).
