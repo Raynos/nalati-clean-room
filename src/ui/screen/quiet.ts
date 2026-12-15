@@ -663,6 +663,8 @@ export class QuietHud implements HudApi {
     set(root, 'fight', fight ? '1' : '0');
     // the open ride: in the saddle, nothing turned on the rider
     set(root, 'quiet', s.mounted && !fight ? '1' : '0');
+    // (in the saddle at all: a desk's fight bar stands aside of the horse, css.ts)
+    set(root, 'mounted', s.mounted ? '1' : '0');
 
     // ---- the way
     const q = s.quest;
