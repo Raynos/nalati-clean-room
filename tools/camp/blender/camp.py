@@ -1,6 +1,7 @@
 # The camp's built things, by script (docs/REMASTER-ZONE.md, thing 10): the felt yurt (closed, and in summer with its
 # lower felt rolled up over the reed screen), the corral's posts, rails and lashings, the fold's wattle hurdles and
-# stakes, the two-wheeled arba, the carved balbal, and a hollowed-log trough.
+# stakes, the two-wheeled arba, the carved balbal, and a hollowed-log trough; and a yurt struck (its roof poles in a
+# sheaf, the crown ring, the door, the folded lattice and the rolled felts), for the morning a camp moves.
 #   /opt/homebrew/bin/blender -b --python tools/camp/blender/camp.py -- <out.bin> [--blend <file.blend>]
 # Each piece is written at two levels (near: the desktop's; lite: the phone's, fewer segments, the same thing) into
 # one binary file the game reads (src/world/camp-kit.ts):
@@ -21,7 +22,7 @@ import sys
 import bmesh
 import bpy
 import numpy as np
-from mathutils import Euler, Vector, noise
+from mathutils import Euler, Matrix, Vector, noise
 from mathutils.bvhtree import BVHTree
 
 ARGS = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
@@ -182,6 +183,15 @@ class Mesh:
                 self.face([rows[j][i], rows[j][i1], rows[j + 1][i1], rows[j + 1][i]], mat, [(aa0, y0), (aa1, y0), (aa1, y1), (aa0, y1)])
         return rows
 
+    def add(self, o, M):
+        """Another mesh's faces, placed by a matrix (a thing built lying or standing square, then leant where it goes)."""
+        base = len(self.v)
+        for p, w in zip(o.v, o.wear):
+            self.v.append(M @ p)
+            self.wear.append(w)
+        for ids, mat, uvs in o.f:
+            self.f.append((tuple(base + i for i in ids), mat, uvs))
+
 
 # ------------------------------------------------------------------------------------------------------------ the yurt
 
@@ -323,6 +333,99 @@ def yurt(summer, D):
     m.box((0, 0.055, dz + 1.27), (0.7, 0.03, 1.3), BAND2)
     for i in (-1, 0, 1):
         m.box((0, 0.068, dz + 1.27 + i * 0.4), (0.3, 0.03, 0.3), OCHRE, rot=(0, math.pi / 4, 0))
+    return m
+
+
+# ------------------------------------------------------------------------------------------------- the yurt struck
+
+
+def leant(side, out, tilt, y=0.0):
+    """Where a thing leant on the sheaf stands: round it by `side`, its foot `out` m from the middle, tipped in by `tilt`."""
+    return Matrix.Rotation(side, 4, 'Y') @ Matrix.Translation((0, y, out)) @ Matrix.Rotation(tilt, 4, 'X')
+
+
+def struck(D):
+    """A yurt down on the morning the camp moves: its roof poles stood in a sheaf and tied, the crown ring leant on
+    them, the door in its frame leant on the other side, two sections of the wall's lattice folded and stood on end,
+    and the felts rolled and roped beside them. In the yurt's frame: the door's side is +z."""
+    rnd = random.Random(41)
+    near = D >= 1
+    m = Mesh()
+    # ---- the roof poles: each bent a forearm above its foot, where it turned up off the wall; they cross at the tie
+    n = 26 if near else 12
+    tie = Vector((0.0, 2.02, 0.0))
+    for i in range(n):
+        a = i / n * TAU + rnd.uniform(-0.09, 0.09)
+        rb = rnd.uniform(0.56, 0.8)
+        out = Vector((math.sin(a), 0, math.cos(a)))
+        foot = out * rb + Vector((0, -0.06, 0))
+        through = tie + Vector((math.sin(a + 2.2) * 0.07, rnd.uniform(-0.06, 0.06), math.cos(a + 2.2) * 0.07))
+        d = (through - foot).normalized()
+        top = foot + d * rnd.uniform(2.5, 2.78)
+        knee = foot + d * 0.52 + out * 0.075
+        if near:
+            m.tube([foot, knee, foot + d * 1.45, top], [0.027, 0.025, 0.021, 0.014], 5, WOOD)
+        else:
+            m.tube([foot, knee, top], [0.03, 0.027, 0.017], 3, WOOD)
+    for k, yy in enumerate((2.0, 2.06) if near else (2.03,)):
+        m.torus((0, yy, 0), 0.1 - 0.012 * k, 0.024, 10 if near else 6, 4 if near else 3, ROPE)
+    # ---- the crown ring, its bent bars outward, leant on the sheaf on the door's side
+    c = Mesh()
+    rr = CR * 1.12
+    c.torus((0, 0, 0), rr, 0.07, 24 if near else 14, 6 if near else 4, WOOD_D)
+    for axis in (0, 1):
+        for o in ((-0.24, 0.0, 0.24) if near else (0.0,)):
+            h = math.sqrt(max(0.0, rr * rr - o * o))
+            pts = []
+            seg = 8 if near else 4
+            for i in range(seg + 1):
+                s = -h + 2 * h * i / seg
+                yy = 0.03 + 0.17 * (1 - (s / h) ** 2)
+                pts.append((s, yy, o) if axis == 0 else (o, yy, s))
+            c.tube(pts, 0.03, 5 if near else 3, WOOD_D)
+    tilt = math.radians(55)
+    m.add(c, leant(0.12, 0.8, tilt, (rr + 0.07) * math.sin(tilt) - 0.03))
+    # ---- the door in its frame, its painted leaves outward, leant on the far side from the felts
+    d = Mesh()
+    d.box((-0.56, 0.95, 0), (0.14, 1.9, 0.2), WOOD_D)
+    d.box((0.56, 0.95, 0), (0.14, 1.9, 0.2), WOOD_D)
+    d.box((0, 1.84, 0), (1.36, 0.17, 0.24), WOOD_D)
+    d.box((0, 0.06, 0), (1.2, 0.1, 0.22), WOOD_D)
+    for sx in (-0.245, 0.245):
+        d.box((sx, 0.95, 0.03), (0.47, 1.6, 0.08), DOOR)
+        if near:
+            for sy in (0.56, 1.3):
+                d.box((sx, sy, 0.075), (0.36, 0.62, 0.02), DOOR)
+                d.box((sx, sy, 0.09), (0.19, 0.19, 0.02), OCHRE, rot=(0, 0, math.pi / 4))
+    if near:
+        d.box((0, 0.95, 0.072), (0.022, 1.58, 0.012), DARK)
+    m.add(d, leant(-1.75, 1.05, -math.radians(24.5), -0.03))
+    # ---- two sections of the wall's lattice, folded: the slats lie side by side in two layers, their ends uneven,
+    # tied round with rawhide; stood on end against the sheaf
+    for b, (side, tip) in enumerate(((2.55, -19.5), (3.5, -21.0))):
+        g = Mesh()
+        ns = 7 if near else 4
+        w = 0.46
+        step = w / ns
+        g.box((0, 1.1, 0), (w - 0.03, 2.0, 0.1), DARK)
+        for layer in (-1, 1):
+            for i in range(ns):
+                x = -w / 2 + step * (i + 0.5) + layer * step * 0.22
+                lo = rnd.uniform(-0.02, 0.14)
+                hi = rnd.uniform(2.08, 2.26)
+                g.box((x, (lo + hi) / 2, layer * 0.075), (step * 0.74, hi - lo, 0.05), WOOD, rot=(0, 0, rnd.uniform(-0.012, 0.012)))
+        for yy in ((0.42, 1.12, 1.82) if near else (1.12,)):
+            g.box((0, yy, 0), (w + 0.05, 0.045, 0.235), ROPE)
+        m.add(g, leant(side, 0.93, math.radians(tip), -0.03))
+    # ---- the felts rolled and roped, two on the ground and one on them, the band's cloth tied round each
+    f = Mesh()
+    sides = 12 if near else 9
+    for k, (cy, cz, mat, half) in enumerate(((0.3, -0.31, FELT, 0.9), (0.31, 0.31, ROOF, 0.84), (0.83, 0.02, FELT, 0.8))):
+        x0 = rnd.uniform(-0.06, 0.06)
+        f.tube([(x0 - half, cy, cz), (x0 + half, cy, cz)], 0.3 - 0.02 * k, sides, mat, wear=0.25 if cy < 0.5 else 0.05)
+        for sx in ((-0.5, 0.5) if near else (0.0,)):
+            f.torus((x0 + sx, cy, cz), 0.305 - 0.02 * k, 0.016, 10 if near else 6, 3, BAND, axis='x')
+    m.add(f, leant(1.02, 1.72, 0.0, -0.03))
     return m
 
 
@@ -654,6 +757,7 @@ def write(meshes):
 PIECES = [
     ('yurt', lambda D: yurt(False, D)),
     ('yurt-summer', lambda D: yurt(True, D)),
+    ('yurt-struck', lambda D: struck(D)),
     ('post', lambda D: post(D)),
     ('rail', lambda D: rail(D)),
     ('lash', lambda D: lash(D)),
