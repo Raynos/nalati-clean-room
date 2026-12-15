@@ -7118,3 +7118,11 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
   a column 780 px at most (17 in 620). The staging's card share
   (0.3, src/play/staging.ts) is untouched, so every shot frames as
   before. A phone's card is unchanged.
+- 2026-12-15 · V2 finish, the horse itself · The pace is easy (4392391):
+  forward and the rim held, the gallop in 2.0 s (3.15); he turns at
+  1.6 rad/s at the gallop (1.05) and a hard turn checks him to a
+  canter, not a walk, so a turn at the gallop needs no ease (least
+  pace swung hard each way 12.8 m/s, was 7.1). The gallop stays
+  free; the gait model and its footfall are untouched. The riding
+  quests' bot horse (arcade-ride-fixture) keeps the old figures: it
+  is lane B's measure and is the harder of the two.
