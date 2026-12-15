@@ -7273,3 +7273,11 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
   who follows the mark wide at the climb's hairpin (12.7 -> 22.4 s);
   at half he is unharmed and a rider steering at the place itself
   arrives 4 times in 6 (was 2).
+- 2026-12-15 · V2 finish, riding quests · The bow from the saddle
+  needed only the arrow's bend (25 degrees from the saddle): with it
+  a sloppy rider at a gallop brings down three wolves in 4-10 s and
+  a lone raider on 5 of 6 seeds. The draw (0.62 s) and the arrow's
+  reach were left as they are. Not measured: the Khan's last ride
+  (the test's world could not put him in his third phase outside
+  the barrow: he took no blow) and the Gold chapter's ride, whose
+  steps are places reached, with no clock.
