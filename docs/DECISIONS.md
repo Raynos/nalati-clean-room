@@ -7472,3 +7472,9 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
   spruce for a generated painting target (retired). What is solid
   there is unchanged (it was always placed as a poplar). The title
   was reshot over it: the words read as before.
+- 2026-12-15 · V2 finish, the horse itself · The riding quests are
+  measured at the horse's pace in force (4b10abc), and tuned to it,
+  not their asserts: a kokpar rival carrier rides 0.55 of his gallop
+  (0.6), the Naiman's best is 0.85 (0.75), race_sky's third rival
+  rides silver (0.96 of it). In a race the horse leans onto the next
+  gate, not the tracked quest's mark (3f741c5).
