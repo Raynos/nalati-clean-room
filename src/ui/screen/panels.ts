@@ -226,6 +226,15 @@ export const PANEL_CSS = `
   .mn .ps-rail .pn-main .btn:first-child { padding: 19px 8px; font-size: 14px; margin-bottom: 9px; }
   .mn .ps-set .pn-tabs { padding: 6px 22px 0; }
 }
+/* ---- the map on a wide screen: the map is the sheet's height and the zone's tally stands beside it (it was a 450 px
+   square over seven bars, in a sheet two thirds empty) */
+@media (min-width: 900px) and (min-height: 600px) {
+  .mn .pn.map .pn-sheet { max-width: 1080px; }
+  .mn .pn.map .mp-wrap { flex-direction: row; align-items: stretch; }
+  .mn .pn.map .mp { padding: 12px 14px 14px 26px; }
+  .mn .pn.map .zp { width: 300px; box-sizing: border-box; align-content: center; gap: 14px; padding: 8px 30px 8px 12px; }
+  .mn .pn.map .zp-r { grid-template-columns: 96px minmax(0, 1fr) 40px; }
+}
 /* ---- the settings (order 4.7a): the pages' rows, the keys, and the text size on every panel's words */
 .mn .pn-body, .mn .pn-tabs { zoom: var(--text-scale, 1); }
 .mn .set.kb { padding: 5px 0; }

@@ -895,6 +895,7 @@ export class Menus {
     }
     pn.classList.toggle('yurt', this.open === 'yurt');
     pn.classList.toggle('pause', this.open === 'pause');
+    pn.classList.toggle('map', this.open === 'map');
     pn.innerHTML = `<div class="pn-sheet">${html}</div>`;
     const body = pn.querySelector('.pn-body') as HTMLElement | null;
     if (body) body.scrollTop = scroll;
