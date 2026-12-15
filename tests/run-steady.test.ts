@@ -94,7 +94,7 @@ player.groundAt = (x: number, z: number) => W.zone.heightAt(x, z);
 player.rideAt = (x: number, z: number) => rideSpot(W.surface, x, z);
 
 /** Galloping 12 s from (x0, z0) along `yaw` (a body's, +z at 0), the thumb on the rim; the lens frame by frame. */
-function gallop(x0: number, z0: number, yaw: number, seq: number[]): { step: number; lensY: number; bodyY: number; dist: number } {
+function gallop(x0: number, z0: number, yaw: number, seq: number[], secs = 12, speed = 0): { step: number; lensY: number; bodyY: number; dist: number } {
   const cam = new THREE.PerspectiveCamera(50, 16 / 10, 0.1, 2000);
   const rig = new CameraRig(cam);
   rig.groundAt = (x, z) => W.ground(x, z);
@@ -104,7 +104,7 @@ function gallop(x0: number, z0: number, yaw: number, seq: number[]): { step: num
   };
   if (player.mounted) player.dismount();
   const y0 = W.ground(x0, z0);
-  Object.assign(steed, { x: x0, y: y0, z: z0, yaw, speed: 0, yawRate: 0, air: 0, vy: 0, rearT: 0, stamina: steed.maxStamina, winded: false, gallops: true });
+  Object.assign(steed, { x: x0, y: y0, z: z0, yaw, speed, yawRate: 0, air: 0, vy: 0, rearT: 0, stamina: steed.maxStamina, winded: false, gallops: true });
   player.teleport(x0, y0 + 0.05, z0, yaw);
   player.mount();
   rig.yaw = rig.view = rig.moveYaw = yaw - Math.PI;
@@ -118,7 +118,7 @@ function gallop(x0: number, z0: number, yaw: number, seq: number[]): { step: num
   input.stick.y = -1;
   const lens: number[] = [], body: number[] = [], ts: number[] = [];
   let t = 0, i = 0, step = 0, back = -1;
-  while (t < 12) {
+  while (t < secs) {
     const dt = seq[i++ % seq.length];
     t += dt;
     input.update();
@@ -128,7 +128,7 @@ function gallop(x0: number, z0: number, yaw: number, seq: number[]): { step: num
     rig.update(dt, input as never, player.camera(), W.physics);
     input.endFrame();
     const b = Math.hypot(cam.position.x - player.pos.x, cam.position.z - player.pos.z);
-    if (back >= 0 && t > 1) step = Math.max(step, Math.abs(b - back) / dt);
+    if (back >= 0 && t > Math.min(1, secs / 8)) step = Math.max(step, Math.abs(b - back) / dt);
     back = b;
     lens.push(cam.position.y);
     body.push(player.pos.y);
@@ -168,6 +168,21 @@ test('at a gallop over rolling land the lens does not jump in at a crest, and do
     }
   }
   console.log('# ' + seen.join('\n# '));
+});
+
+test('at a gallop past a tree the lens is drawn in before its trunk comes across the boom, not in one frame', () => {
+  // (the spruce at (-253, -141), alone on the slope, passed 1.6 m to his left from 35 m back at a gallop: the trunk came
+  // across the boom 1 to 3 m from him and drew the lens in 2.3 m in one frame, 280 m/s at 120 Hz)
+  const t = W.flora.placed.filter((p: { kind: string }) => p.kind === 'spruce').sort((a: { x: number; z: number }, b: { x: number; z: number }) => Math.hypot(a.x + 253, a.z + 141) - Math.hypot(b.x + 253, b.z + 141))[0];
+  assert.ok(Math.hypot(t.x + 253, t.z + 141) < 1, 'the spruce stands');
+  const yaw = Math.atan2(1, 0.3);
+  const x0 = t.x - Math.sin(yaw) * 35 - Math.cos(yaw) * 1.6, z0 = t.z - Math.cos(yaw) * 35 + Math.sin(yaw) * 1.6;
+  for (const [name, seq] of [['120 Hz', [1 / 120]], ['8 and 25 ms', [0.008, 0.025]]] as const) {
+    const r = gallop(x0, z0, yaw, [...seq], 4, 14);
+    console.log(`# ${name}: boom at most ${r.step.toFixed(0)} m/s, ${r.dist.toFixed(0)} m ridden`);
+    assert.ok(r.dist > 40, `${name}: he galloped ${r.dist.toFixed(0)} m`);
+    assert.ok(r.step < 60, `${name}: the boom changed at ${r.step.toFixed(0)} m/s in a frame`);
+  }
 });
 
 done();

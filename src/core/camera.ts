@@ -120,6 +120,8 @@ const BOOM_BALL = 0.4;
 const FOOT = { climb: 8, ease: 10, most: 0.5, cut: 3 } as const;
 /** 1/s: how fast the boom is drawn in when the land alone is across it (a crest behind him); anything else, at once. */
 const LAND_IN = 8;
+/** In the saddle, how far ahead (seconds of his travel) a tree's trunk is looked for across the boom, to draw it in early. */
+const TRUNK_AHEAD = 0.6;
 /** A body (ACTOR) the lens would be in: it is lifted over it, this far at a time, to this much at most. */
 const BODY_STEP = 0.25;
 const BODY_LIFT = 2.5;
@@ -340,6 +342,9 @@ export class CameraRig {
   private footV = 0;
   private footLast = 0;
   private footInit = false;
+  /** where he stood last frame across the ground (the trunk look-ahead's travel) */
+  private lastX = NaN;
+  private lastZ = NaN;
 
   /**
    * The lens follows his height smoothed (FOOT): the body's feet step a few millimetres to a few centimetres from one
@@ -535,7 +540,24 @@ export class CameraRig {
         const thing = physics.sphereCast(_p.x, _p.y, _p.z, ux, uy, uz, BOOM_BALL, reach + 0.3, THING_MASK);
         if (thing > hit + 0.01 && (this.bodyT <= BODY_HOLD || body > hit + 0.01)) allowed = Math.max(allowed, damp(this.dist, allowed, LAND_IN, dt));
       }
+      // (in the saddle, a tree's trunk that will be across the boom TRUNK_AHEAD s on draws it in now, at LAND_IN: one
+      // galloped past came across it and drew the lens in 2.3 m in one frame. Easing it once there cannot work, the
+      // eased lens would stand in the trunk)
+      if (this.ride > 0.5 && !this.snapping && dt > 0 && this.lastX === this.lastX) {
+        const ax = ((tg.pos.x - this.lastX) / dt) * TRUNK_AHEAD, az = ((tg.pos.z - this.lastZ) / dt) * TRUNK_AHEAD;
+        const a2 = ax * ax + az * az;
+        // (from a walk up; not across a place he was put at once)
+        if (a2 > 1 && a2 < (30 * TRUNK_AHEAD) ** 2) {
+          // (at four points along the way: a cast that starts inside a trunk does not see it)
+          let ahead = Infinity;
+          for (let k = 1; k <= 4; k++) ahead = Math.min(ahead, physics.sphereCast(_p.x + (ax * k) / 4, _p.y, _p.z + (az * k) / 4, ux, uy, uz, BOOM_BALL, reach + 0.3, GROUP.TRUNK));
+          const there = Math.max(0.5, ahead - 0.12);
+          if (there < this.dist) allowed = Math.min(allowed, damp(this.dist, there, LAND_IN, dt));
+        }
+      }
     }
+    this.lastX = tg.pos.x;
+    this.lastZ = tg.pos.z;
     if (allowed < this.dist) this.dist = allowed;
     else this.dist = Math.min(allowed, this.dist + dt * 7);
     _tp.copy(_p).addScaledVector(_o, clamp(this.dist / reach, 0, 1));
