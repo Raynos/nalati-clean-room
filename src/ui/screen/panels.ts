@@ -113,6 +113,13 @@ export const PANEL_CSS = `
 .mn .tk-opts button .ic { color: var(--brass); }
 .mn .tk-opts button.accept, .mn .tk-opts button.turnin { background: rgba(230, 199, 128, 0.14); border-bottom-color: var(--brass); color: var(--cream); box-shadow: inset 2px 0 0 var(--brass); }
 .mn .tk-next { color: var(--brass); }
+/* a phone on its side: the dark under a talk's words was 250 px of a 402 px screen and stood on the horse's legs and
+   the speakers' feet. It is the card's own share of the picture, and the name and calling are one row */
+@media (orientation: landscape) and (max-height: 599px) {
+  .mn .tk::before { height: 42%; min-height: 0; background: linear-gradient(rgba(10, 12, 28, 0), rgba(10, 12, 28, 0.66) 46%, rgba(10, 12, 28, 0.92)); }
+  .mn .tk .tk-who { flex-direction: row; align-items: baseline; gap: 10px; margin-bottom: 4px; }
+  .mn .tk .tk-line { min-height: 48px; }
+}
 /* a wide screen's talk card: the words larger, and the dark under them a third of the picture and thinner (the first
    talk in the game stood its people over near-black 414 px deep at 1440 by 900, the words 17 px in it) */
 @media (min-width: 900px) and (min-height: 600px) {
