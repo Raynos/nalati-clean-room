@@ -19,11 +19,11 @@ ones a player feels in the first minutes.
 | 3  | Camp moves down and up made arcade          | Opus B |
 | 4  | Valley calls and the joust made arcade      | Opus B |
 | 5  | Kokpar retuned so skill still counts        | Opus B |
-| 6  | First 15 minutes played fresh, snags fixed  | Opus C |
+| 6  | The horse itself arcade, off any quest      | Opus C |
 | 7  | Quest text matches the arcade rules         | Opus C |
 | 8  | The gallop: speed, dust, mane, reins        | Fable  |
 | 9  | Title, pause and ride HUD screens           | Fable  |
-| 10 | Full suite, gate and a 5-run swarm          | Lead   |
+| 10 | Full suite and gate, run behind the build   | Lead   |
 
 ## The lanes
 
@@ -43,11 +43,13 @@ ones a player feels in the first minutes.
   (`RIDING.kokpar.yieldR`, `carrySpeed`).
 - Uses the bad-rider tests (`tests/arcade-*.test.ts`) as the measure.
 
-**Opus C, the first 15 minutes.**
-- Plays the built game as a new player from the title through the first
-  ride and the first herding.
-- Fixes every snag, trap and confusing line it meets, then goes on
-  through the later riding quests for as long as time allows.
+**Opus C, the horse itself.**
+- Makes plain riding arcade, off any quest: the horse does not balk or
+  stop dead, steers itself round trees, rocks and fences, takes rises
+  and fords without the rider lining it up, comes at once to a whistle
+  and can be mounted from further off.
+- Measured as the quests are: a bad scripted rider crossing the valley
+  on set lines, timed, with the count of stops, before and after.
 - Rewrites tracker lines that still describe the old hard rules.
 
 **Fable, all graphics.**
@@ -57,28 +59,32 @@ ones a player feels in the first minutes.
 - Every look change is shown in the running game, never as a mockup.
 
 **Lead.** Briefs, reviews each commit, rebuilds the served game (port
-26184) and runs the final checks.
+26184) after each commit lands, and runs the suite and gate in the
+background while the lanes go on building.
+
+This is a building plan. No lane plays the game through, no reviewer
+is spawned, and nothing waits on Jake: a lane proves its work with its
+own scripted test, in seconds, and goes on to its next item.
 
 ## The clock
 
 | Time      | What happens                                |
 |-----------|---------------------------------------------|
 | 0:00-0:10 | Briefs out, four lanes start                |
-| 0:40      | Rebuild on 26184, photos, Jake's first play |
-| 1:20      | Rebuild, photos, Jake's second play         |
-| 1:25      | Freeze: lanes finish or back out            |
-| 1:25-1:55 | Full suite, gate, 5-run swarm, fixes        |
+| 0:10-1:50 | Build; served game rebuilt as commits land  |
+| 1:20      | Full suite and gate start in the background |
+| 1:50      | Lanes finish or back out; suite faults fixed|
 | 2:00      | Final build pushed, report                  |
 
-The full suite takes about 25 minutes, which is why the freeze is at
-1:25.
+The suite (about 25 minutes) and the gate (about 8) run behind the
+build, so no lane stops for them.
 
 ## Out of scope
 
 - New content.
 - The other short bars: faces, beasts, weather, wind, sound.
 - The phone frame-rate figure.
-- The two full playthroughs by hand.
+- Any playthrough, by hand or by a helper, and the swarm.
 - The ship itself: Jake's call after he plays the result.
 
 ## Needed from Jake
@@ -86,6 +92,6 @@ The full suite takes about 25 minutes, which is why the freeze is at
 - **Stutter:** on foot, on the horse or both, and is the display 120 Hz?
 - **Emoji keyboard:** which key was pressed when it popped up? A page
   cannot block the Globe key, so the fix may be moving a binding.
-- **At 0:40 and 1:20:** five minutes of play each, to confirm mouse
-  lock, double-tap zoom and text selection with real hands.
+- **Whenever he next plays** (nothing waits on it): mouse lock,
+  double-tap zoom and text selection, which only real hands can prove.
 - **Yurt commit:** revert the unfinished 6845e4c from main, or leave it?
