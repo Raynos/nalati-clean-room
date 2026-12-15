@@ -494,8 +494,21 @@ export class Figure extends SkinBody {
 
     // ---- skirts on the thighs; in the saddle they lie further out, over the horse
     for (let side = 0; side < 2; side++) {
-      const th = B[side === 0 ? BONE.thighL : BONE.thighR];
-      B[this.iSkirt[side]].quaternion.copy(ID).slerp(th.quaternion, mount ? 0.96 : 0.6);
+      const th = B[side === 0 ? BONE.thighL : BONE.thighR], sk = B[this.iSkirt[side]];
+      sk.quaternion.copy(ID).slerp(th.quaternion, mount ? 0.96 : 0.6);
+      sk.scale.set(1, 1, 1);
+      if (mount) continue;
+      // A thigh laid out level (seated cross-legged on the ground) is also turned over about its own length, so the
+      // knee bends level. A skirt that took part of that turn was wrung into blades of its pale lining standing over
+      // the shins. From 60 degrees of lift on, the skirt goes where the thigh points and takes none of its turn: it
+      // lies along the thigh, its front upward, as cloth lies over a knee; and it falls in on the thigh (the bell it
+      // hangs in when he stands would lie out as a stiff board a hand over the leg), a little short of the knee.
+      _v.set(0, -1, 0).applyQuaternion(th.quaternion);
+      let flat = clamp((_v.y + 0.5) / 0.35, 0, 1);
+      if (flat <= 0) continue;
+      flat = flat * flat * (3 - 2 * flat);
+      sk.quaternion.slerp(_q.setFromUnitVectors(_w.set(0, -1, 0), _v), flat);
+      sk.scale.set(1 - 0.3 * flat, 1 - 0.08 * flat, 1 - 0.3 * flat);
     }
 
     // ---- the braid hangs from the head and is late for everything
