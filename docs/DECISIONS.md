@@ -7268,3 +7268,8 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
   given by each step (iron sabre at 3, Damask at 12, Moon at 15):
   raiders, the Host and the Storm Walker all fall inside half the
   step's time on every seed, the Walker in 131-140 s of 420.
+- 2026-12-15 · V2 finish, the horse itself · He leans onto the way
+  (afc8e17) at half strength, not whole: a full lean took a rider
+  who follows the mark wide at the climb's hairpin (12.7 -> 22.4 s);
+  at half he is unharmed and a rider steering at the place itself
+  arrives 4 times in 6 (was 2).
