@@ -28,6 +28,7 @@ import { type AnimalWorld, Herd, SpatialGrid } from '../game/ai/herd.ts';
 import type { ActivityDef, Bus } from '../game/contract.ts';
 import { medalFor } from '../game/data/activities.ts';
 import { RIDERS } from '../game/data/riders.ts';
+import { ARCADE } from '../game/pressure.ts';
 import type { Logic } from '../game/logic.ts';
 import { getPoi, getRoad } from '../world/layout.ts';
 import type {
@@ -156,8 +157,12 @@ export const RIDING = {
 /**
  * The snatch (order 5.6): what the rider can reach down for from the saddle, the goat at kokpar and a lost lamb
  * in the grass alike: in the saddle, slower than a fast canter, and this close.
+ * Arcade (ARCADE.on, 2026-12-15 finish): at any pace, a gallop too, and from SNATCH_ARCADE.reach m (the match's
+ * grabReach): a rider who rides at a lamb takes it as he goes by, though his line is a few metres off.
  */
+export const SNATCH_ARCADE = { reach: 3.5 };
 export function canSnatch(mounted: boolean, speed: number, dist: number): boolean {
+  if (ARCADE.on) return mounted && dist <= SNATCH_ARCADE.reach;
   return mounted && Math.abs(speed) < RIDING.kokpar.snatchSpeed && dist <= RIDING.kokpar.snatchR;
 }
 

@@ -11,6 +11,7 @@ import type { GameEvents } from '../src/game/contract.ts';
 import { ACTIVITIES } from '../src/game/data/activities.ts';
 import { DATA } from '../src/game/data/index.ts';
 import { type Logic, SAVE_KEY, SAVE_VERSION, type SaveState, createLogic } from '../src/game/logic.ts';
+import { ARCADE } from '../src/game/pressure.ts';
 import { KOKPAR_FIELD, KOKPAR_TEAMS, RIDING, Riding, snatchLamb } from '../src/play/riding.ts';
 import type { AbortReason, FinishResult, KokparCue, RiderState, RidingHost, RidingInput } from '../src/play/riding-types.ts';
 import { PICKUPS } from '../src/play/placements.ts';
@@ -294,7 +295,11 @@ test('a lost lamb is snatched up from the saddle at a canter, by the same snatch
     return false;
   };
   assert.ok(pass(8.6, true, state[0]), 'at a canter he has it');
+  // (past him at a gallop by the snatch's own rule; with its assist on, riding.ts SNATCH_ARCADE, a gallop takes it)
+  ARCADE.on = false;
   assert.ok(!pass(14.8, true, state[1]), 'at a gallop it is past him');
+  ARCADE.on = true;
+  assert.ok(pass(14.8, true, state[1]), 'at a gallop, arcade, he has it');
   assert.ok(!pass(1.9, false, state[1]), 'on foot it is the walk-up pickup, not the snatch');
   // the snatch counts as the lamb found, as the walk-up pickup does
   const r = rig({ ...HORSE(), completions: { mq_horse: 1, mq_arrival: 1 } }, 5);

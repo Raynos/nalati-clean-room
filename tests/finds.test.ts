@@ -8,6 +8,7 @@ import { Emitter } from '../src/core/events.ts';
 import type { GameEvents } from '../src/game/contract.ts';
 import { EAGLE_KINDS, FINDS_LOW_SUN, FINDS_SADDLE, FIND_KINDS, FIND_SENSE, SNATCH_KINDS, lowSun } from '../src/game/data/finds.ts';
 import { SAVE_KEY, SAVE_VERSION, createLogic } from '../src/game/logic.ts';
+import { ARCADE } from '../src/game/pressure.ts';
 import { Director } from '../src/play/director.ts';
 import type { DirectorHost, DirectorPlayer, PickupState } from '../src/play/director-types.ts';
 import { FindSense, HORSE_NOTICE_GAP, eagleMarks, snatchFind } from '../src/play/finds.ts';
@@ -59,7 +60,11 @@ test('the snatch takes a lamb, a ribbon, a feather and a thing for the wall at a
   for (const k of ['lamb', 'ribbon', 'feather', 'wall']) {
     const p = S.find((q) => q.kind === k)!;
     assert.equal(snatchFind(S, { x: p.x + 1.2, z: p.z, speed: 8.6, mounted: true })?.id, p.id, k);
+    // (not at a gallop: the snatch's own rule; with its assist on, riding.ts SNATCH_ARCADE, a gallop takes it too)
+    ARCADE.on = false;
     assert.equal(snatchFind(S, { x: p.x + 1.2, z: p.z, speed: 14.8, mounted: true }), null, `${k} at a gallop`);
+    ARCADE.on = true;
+    assert.equal(snatchFind(S, { x: p.x + 1.2, z: p.z, speed: 14.8, mounted: true })?.id, p.id, `${k} at a gallop, arcade`);
   }
   const c = S.find((q) => q.kind === 'cache')!;
   assert.equal(snatchFind(S, { x: c.x + 0.5, z: c.z, speed: 6, mounted: true })?.kind ?? null, null, 'gold is searched for, not snatched');
