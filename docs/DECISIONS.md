@@ -7190,3 +7190,9 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
   or a trot they are as before. A class on the plates' layer, no
   work per plate. game.ts held another lane's hunk, so its two
   lines went in as a blob of HEAD plus the hunk.
+- 2026-12-15 · V2 finish, the horse itself · A bridge's side is a
+  brink (47913a4): the brink check was terrain against terrain and never
+  saw the deck, so a wobble at the Künes bridge's south end took the
+  horse down the bank in under it, where he stood for good. Off a
+  deck's side by more than 0.5 m, and in under a deck, are now
+  brinks he slides along. 2 of 6 sloppy runs stood; now none.
