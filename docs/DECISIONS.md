@@ -6646,3 +6646,22 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
   story fight 20 m plus its sight from any enemy four levels over its
   chapter (8e6d16f). The other three (Moss-Beard, the Captain, the Khan) are
   within a level or three of their chapters and fair.
+- 2026-12-15 · a wolf at his back and the lens (camera lane, B6
+  rerun 2 faults 3 and 7) · Both had one cause, and the grass
+  fix could not reach it. On foot the boom was swept for bodies
+  from the pivot, 1.5 m up, with a 0.4 m ball. A wolf's capsule
+  stands about 1.1 m tall at its feet: the lunge lifts the
+  drawn wolf, not its collider. A wolf pressed to his back to
+  bite touched the ball at the boom's very foot, so the boom
+  went to 0.5 m at once. The lens then sat on his back (fault 7,
+  the pack gone from the picture), or went over his head
+  looking down into the grass, with him in the near fade
+  (fault 3). Now bodies are swept from 0.6 m higher, so only one
+  as tall as a man draws the boom in, and only after it has
+  stood there 0.35 s. A wolf held 0.7 m behind him had drawn
+  the lens from 5.5 m to 3.3; now it leaves it at 5.5. Game
+  2e46c49; tests/lens-near-him.test.ts has the case (on HEAD
+  the lens came to 0.10 m). A man or a stone warrior standing
+  behind him still draws it in. Not seen in-engine: the real
+  bite frame. The wolves' lunge cannot be set from outside
+  their AI, so the proof is the test and the held wolf.
