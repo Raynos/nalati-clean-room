@@ -888,8 +888,10 @@ export class Menus {
       const qid = L.tracked ?? L.active()[0]?.id;
       const qd = qid ? L.data.quests[qid] : undefined;
       const qstep = qd ? qd.steps[L.active().find((a) => a.id === qid)?.step ?? 0] : undefined;
+      const hs = this.d.horse?.() ?? null;
       const who = `<div class="ps-who"><b>${esc(me.name)}</b><i>${esc(me.title)}</i><span>Level ${L.level}</span></div>`
-        + (qd ? `<div class="ps-now"><em>The tale you follow</em><b>${esc(qd.title)}</b>${qstep ? `<i>${esc(qstep.text)}</i>` : ''}</div>` : '');
+        + (qd ? `<div class="ps-now"><em>The tale you follow</em><b>${esc(qd.title)}</b>${qstep ? `<i>${esc(qstep.text)}</i>` : ''}</div>` : '')
+        + (hs && hs.name ? `<div class="ps-now"><em>Your horse</em><b>${esc(hs.name)}</b>${hs.mood ? `<i>${esc(hs.mood)}</i>` : ''}</div>` : '');
       html = `${this.head('Rest a Moment')}<div class="ps"><div class="ps-rail">${who}<div class="pn-btns pn-main"><button class="btn" data-a="close">Ride on</button><button class="btn alt" data-a="save">Save now</button><button class="btn alt" data-a="unstuck">Unstuck</button>${this.d.photo ? '<button class="btn alt" data-a="photo">Photo mode</button>' : ''}${!thumbs && canFullscreen() ? `<button class="btn alt" data-a="full">${fullscreenOn() ? 'Leave full screen' : 'Full screen'}${this.d.input.keyFor('full') ? ` (${esc(this.d.input.keyFor('full'))})` : ''}</button>` : ''}</div></div><div class="ps-set">${tabs}<div class="pn-body">${body}
         <div class="pn-btns"><button class="btn red" data-a="wipe" data-v="0">Start a new journey</button></div></div></div></div>`;
     }
