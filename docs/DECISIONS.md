@@ -6698,3 +6698,9 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
   each other. Both are fixed in the fight's pushes (36396c6). The wild
   herd in the standing horse on a steep face (r001) and an outrider
   0.31 m into the herd (r002) are still open.
+- 2026-12-15 · 9.2/9.4 · Jake: the ship's swarm is 5 runs at the most
+  ("Fuck that shit lol, 5 runs at the most"), not the plan's 200 or a
+  40-run stage swarm; a quick swarm on the ship's commit is the 9.2
+  evidence. The bars ship as short ("Ship them as short"): no more
+  reviewer rounds; the ledger says which bars are short and why. How the
+  build resumes after the machine move is Jake's to tell the next lead.
