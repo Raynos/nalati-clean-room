@@ -988,6 +988,45 @@ shoulder), six seeds each:
 
 A rider who does nothing still brings none.
 
+#### The assist on the drives that are turned, not brought
+
+The stolen mares (chapter 7, `MARES_TUNE` in `src/play/mares.ts`)
+and the Host's herd (chapter 14, `MEADOW_TUNE` in
+`src/play/meadow.ts`) are another's to drive and the player's to
+turn, so the flock's half of the assist is off there. With
+`ARCADE.on`:
+
+| The turned drives                                    | Value   |
+|------------------------------------------------------|---------|
+| A mare or foal this near the rider is turned, m      | 8       |
+| His pace is hidden from the field: never a scatter   | yes     |
+| Raiders / the Host ride this far behind, m (10)      | 12.5    |
+| The raiders' pace, m/s (2.6)                         | 1.9     |
+| A turned mare canters home to the corral, m/s        | 6       |
+| Six turned passes at once (mares; meadow at place 3) | yes     |
+| At the road / the door, short: they wait while he is | 45; 60  |
+| up with the drive, within m                          |         |
+| Field of Kings: the riders take any number           | yes     |
+
+The sunrise (`src/play/sunrise.ts`): once the rider has been within
+24 m of the freed herd, it goes on to the ford with the riders
+behind it wherever he rides.
+
+Judged by bad riders, six seeds each (`tests/arcade-mares.test.ts`,
+`arcade-meadow`, `arcade-sunrise`): a chaser at the middle at a
+canter, a header 8 m ahead of it, a trotter, a leader (sunrise: in
+among the herd, then on to the ford); all 0.4 s late.
+
+| Drive        | Without                       | With               |
+|--------------|-------------------------------|--------------------|
+| Mares        | 13 of 18 first try, 21-170 s; | 18 of 18 first     |
+|              | 2 stalled at 8 of 9 for ever  | try, 11-34 s       |
+| Meadow       | 7 of 18 first try, 71-273 s;  | 18 of 18 first     |
+|              | 5 stalled; trotter 2-4 tries  | try, 28-78 s       |
+| Sunrise      | leader 3 of 6 across          | 12 of 12, 30-37 s  |
+
+A rider who sits still turns none and moves none.
+
 The corner's job (`JOB` in `src/play/corner-job.ts`): the drive
 passes at 9 of 12 and fails at 480 s or with more than 3 lost; the
 wolf shows when a ewe is within 21 m or the rider within 12 m,
