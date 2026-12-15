@@ -6497,3 +6497,24 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
   shows a head drawn whole caught and the same head dissolved
   not. Tools 30b8864. r001's 4770 flora and 1167 head frames were
   counted before this.
+- 2026-12-15 · the feast's seating, pass 2 · The people's 'sit'
+  loop is now cross-legged for everyone who uses it (the feast,
+  the camp at its fire, the bard, the valley's riders, Marat):
+  seat 0.18 m up, thighs out flat 45 degrees off the front and
+  turned so the knee bends level, shins folded under. Ways by
+  `sitWay`: hands on knees, leaning on the left hand, a bowl
+  raised (a mesh on the hand bone, three draws at most while
+  near), bent over the lap (Marat, for the ewe). Changed the one
+  loop, not a new one, so the opening's sitting pose is done
+  with it. The four guests left at the camp's fire 55 m off sit
+  at the row's end. The grass beside the ring's camp side is
+  grazed short (layout pad 0.55) so the felts lie on turf. The
+  plain forty have eyes, brows, cheek shade, a mouth, a collar,
+  cuffs, a hem band, folded arms or a bowl. Game 5001b6c, board
+  docs/look/zone/feast-seat1. Still wrong: the built bodies'
+  coat skirt follows the turned thighs and stretches into pale
+  blades over the shins (a cloth-skinning fault: weight the
+  front panels to the hips in the bodies' build); a raised-knee
+  variant was tried and read worse; the standing forty's faces
+  are dots at 7 m; the seated plain figures were not changed.
+  Phone draws not measured; gate owed.
