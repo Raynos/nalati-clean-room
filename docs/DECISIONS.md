@@ -7467,3 +7467,8 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
   fix wanted: a few uploads a frame ahead of first draw
   (renderer.initTexture over what is in the scene but culled),
   under a millisecond or two.
+- 2026-12-15 · V2 finish, graphics · The fir by the drove road is
+  its poplar again (f137b72). The tree at (-9.0, 207.4) was drawn as a
+  spruce for a generated painting target (retired). What is solid
+  there is unchanged (it was always placed as a poplar). The title
+  was reshot over it: the words read as before.
