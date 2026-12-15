@@ -236,6 +236,12 @@ export const PANEL_CSS = `
   .mn .ps-rail .pn-main .btn:first-child { padding: 19px 8px; font-size: 14px; margin-bottom: 9px; }
   .mn .ps-set .pn-tabs { padding: 6px 22px 0; }
 }
+/* ---- the bag, the journal and the sheet on a wide screen are as tall as what is in them, from the same top (a
+   journal of one tale and a bag of two things were each a sheet 810 px deep, nine tenths of it empty) */
+@media (min-width: 900px) and (min-height: 600px) {
+  .mn .pn[data-p="bag"].on, .mn .pn[data-p="quests"].on, .mn .pn[data-p="sheet"].on { align-items: flex-start; }
+  .mn .pn[data-p="bag"] .pn-sheet, .mn .pn[data-p="quests"] .pn-sheet, .mn .pn[data-p="sheet"] .pn-sheet { flex: 0 1 760px; margin-top: 9vh; margin-bottom: 0; min-height: 440px; max-height: calc(100% - 14vh); }
+}
 /* ---- the map on a wide screen: the map is the sheet's height and the zone's tally stands beside it (it was a 450 px
    square over seven bars, in a sheet two thirds empty) */
 @media (min-width: 900px) and (min-height: 600px) {
