@@ -7257,3 +7257,14 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
   (0.9 to 1.7) and is 1.0 m at most (1.25): it is seen at his heels
   and is spent before the lens. The puffs' fade near the lens
   (particles.ts) is as it was.
+- 2026-12-15 · V2 finish, riding quests · The saddle's fights,
+  finished: the blow turns through 150 degrees (a thrown raider
+  running on foot kept behind the horse's shoulder inside its
+  turn), a man on foot is ridden down as a wolf is, and with the
+  assist a blow from the saddle carries the horse's pace, up to
+  twice its worth at a gallop. The pace, not a flat multiplier, so
+  that riding at a foe is what makes the blow; on foot and foe
+  against foe nothing changed. Measured with the gear the story has
+  given by each step (iron sabre at 3, Damask at 12, Moon at 15):
+  raiders, the Host and the Storm Walker all fall inside half the
+  step's time on every seed, the Walker in 131-140 s of 420.
