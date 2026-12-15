@@ -170,6 +170,19 @@ export class Physics {
     this.ray = new RAPIER.Ray({ x: 0, y: 0, z: 0 }, { x: 0, y: -1, z: 0 });
     this.ball = new RAPIER.Ball(0.5);
     this.capsule = new RAPIER.Capsule(0.5, 0.3);
+    // (after each step Rapier walks every collider back into JS to map any made inside the step: 0.22 ms of a 0.23 ms
+    // step with the valley's 3300, several steps a frame, and some 30 MB a second of garbage at a ride. Every collider
+    // here is made and removed through the JS API, which maps it there and then, so the walk runs only when the count
+    // has changed)
+    const w = this.world as unknown as { mapNewSoftBodies(): void };
+    const mapAll = w.mapNewSoftBodies.bind(w);
+    let known = -1;
+    w.mapNewSoftBodies = (): void => {
+      const n = this.world.colliders.len();
+      if (n === known) return;
+      known = n;
+      mapAll();
+    };
   }
 
   static async create(): Promise<Physics> {
