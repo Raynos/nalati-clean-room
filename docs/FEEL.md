@@ -1123,6 +1123,35 @@ Limits: 150 s (procession 180, which walks its own 111 s). Sitting
 still loses each; riding 8 m ahead of the procession's head is seen
 (41-55 s); waiting at the yurt brings only 2 or 3 foals in.
 
+#### The joust (2026-12-15, finish push)
+
+`JOUST` in `src/play/pass.ts`, on with `ARCADE.on`, for the player's
+lance only (raiders against each other are as they were):
+
+| The joust                                            | Value    |
+|------------------------------------------------------|----------|
+| Couched lance held from the press, s (0.14-0.41)     | 0-1.1    |
+| Its reach past the lance's own 5 m, m                | 2.5      |
+| What it meets at a gallop is thrown                  | yes      |
+| A raider's lance throws a rider with a lance in hand | no       |
+| at a gallop                                          |          |
+
+The window to press, head on at a gallop against a raider's (about
+25 m/s closing), was 7-15 m (0.37 s) and is now 35 m out to the
+moment they meet.
+
+Bad riders (`tests/arcade-joust.test.ts`, the real raider brain), six
+seeds (his line 0-2.5 m off the raider's, the raider 50-75 m off),
+each pressing 0.4 s after he sees his distance:
+
+| Rider              | Without                   | With            |
+|--------------------|---------------------------|-----------------|
+| Eager (means 25 m) | 6 of 6, struck at 4.8-5 m | 6 of 6, 7.1-7.4 m |
+| Steady (15 m)      | 0 of 6, thrown each time  | 6 of 6, not thrown |
+| Late (10 m)        | 0 of 6, thrown each time  | 6 of 6, not thrown |
+
+One who never presses throws no one.
+
 The corner's job (`JOB` in `src/play/corner-job.ts`): the drive
 passes at 9 of 12 and fails at 480 s or with more than 3 lost; the
 wolf shows when a ewe is within 21 m or the rider within 12 m,
