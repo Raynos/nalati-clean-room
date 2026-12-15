@@ -1279,6 +1279,14 @@ given him by each step:
 
 The Walker's step is 420 s; the rest are held to 60 s.
 
+The bow from the saddle (recurve, level 4; drawn full, loosed every
+0.75 s at the foe he saw within 40 m, aim 15 degrees off), with the
+arrow's 25-degree bend: three wolves fall in 4-10 s on every seed
+(0-3 of 3 in 60 s without, thrown 1-2 times); a lone raider on 5 of
+6 seeds in 14-25 s (none without). On the sixth the arrows go to the
+valley's own raiders, nearer his aim. The draw and the arrow's reach
+were not what failed, so they are as they were.
+
 The corner's job (`JOB` in `src/play/corner-job.ts`): the drive
 passes at 9 of 12 and fails at 480 s or with more than 3 lost; the
 wolf shows when a ewe is within 21 m or the rider within 12 m,
