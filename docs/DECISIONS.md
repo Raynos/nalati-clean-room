@@ -7156,3 +7156,10 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
   riding, the page refreshes the broad phase about once a frame
   (1.04), not several times; the refresh is 0.06 ms a frame there
   now. The saving is about 0.2 ms a frame and the garbage.
+- 2026-12-15 · V2 finish, graphics · The bag, the journal and the
+  sheet are content-tall on a wide screen (4bccc15). From 900 by 600 px
+  each hangs 9vh from the top, 440 px at least, and grows to the
+  screen less 14vh, where its body scrolls as before (checked with
+  2,000 px of content: the sheet ends 37 px above the foot). The
+  top is fixed so the tabs do not move as pages change. The panel
+  now carries data-p with its name for rules of this kind.
