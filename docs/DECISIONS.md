@@ -7111,3 +7111,10 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
   the painted map the last row or column of it is drawn on, under a
   veil of 0.3 (four strip copies and up to four fills, only when
   the rider is within 80 m of an edge).
+- 2026-12-15 · V2 finish, graphics · A wide screen's talk card is
+  lighter and its words larger (a65b403). From 900 by 600 px: the dark
+  under the words is 34 per cent of the height (46), 0.6 at its
+  middle and 0.9 at the foot (0.8 and 0.94); the words are 20 px in
+  a column 780 px at most (17 in 620). The staging's card share
+  (0.3, src/play/staging.ts) is untouched, so every shot frames as
+  before. A phone's card is unchanged.
