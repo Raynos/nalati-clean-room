@@ -59,7 +59,11 @@ export const thrownBy = (unhorse: boolean, lanceInHand: boolean, speed: number):
  *  - a wolf, or a man on foot, he rides over at `bowl` m/s or more is bowled over (`bowlR` m) and hurt;
  *  - moving (over `moving` m/s), no single blow throws him from the saddle.
  */
-export const SADDLE = { reach: 3.5, arc: (150 * Math.PI) / 180, hitArc: 1.6, cone: (25 * Math.PI) / 180, bowR: 60, bowl: 7, bowlR: 2.2, moving: 1 };
+export const SADDLE = {
+  reach: 3.5, arc: (150 * Math.PI) / 180, hitArc: 1.6, cone: (25 * Math.PI) / 180, bowR: 60, bowl: 7, bowlR: 2.2, moving: 1,
+  /** close by (within `nearR` m), with nothing in the cone, the arrow bends to a foe within `nearCone` of the aim */
+  nearR: 15, nearCone: 1.6,
+};
 /** A blow from the saddle carries the horse's pace: its worth is times 1 + `pace` * speed / GALLOP (twice at a gallop). */
 export const SADDLE_PACE = 1;
 /** The blow's worth from the saddle at `speed`: 1 with the assist off or on foot. */
@@ -79,6 +83,22 @@ export function saddleFoe<T extends { x: number; z: number }>(x: number, z: numb
     }
   }
   return best;
+}
+
+/**
+ * The arrow from the saddle's order among the foes within its cone (added to the angle off the aim, lower first): the
+ * foe the step names (its kill objective's group), then one that is on him (has struck or is coming at him), then the
+ * rest; a foe neither named nor on him is ranked behind every one that is.
+ */
+export function saddleRank(a: { group?: string; aggro?: boolean }, named: ReadonlySet<string>): number {
+  if (a.group && named.has(a.group)) return 0;
+  return a.aggro ? 10 : 20;
+}
+/** The groups the steps under way name to be killed (logic's active quests, their current step's kill objectives). */
+export function namedGroups(active: readonly { id: string; step: number }[], quests: Record<string, { steps: readonly { objectives: readonly { type: string; group?: string }[] }[] }>): Set<string> {
+  const out = new Set<string>();
+  for (const q of active) for (const o of quests[q.id]?.steps[q.step]?.objectives ?? []) if (o.type === 'kill' && o.group) out.add(o.group);
+  return out;
 }
 
 /** What the bowl needs of the foes and the sweep (encounters.ts Encounters.actors and melee). */

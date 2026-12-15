@@ -11,7 +11,8 @@
 // pace with the assist (pass.ts saddlePower). A rider who sits still brings down none. (A raider thrown and running
 // on foot keeps inside a galloping horse's turn, 6 m off and behind his shoulder: the saddle's arc is 150 degrees.)
 // The bow (mq_bow, the recurve bow at level 4): drawn full and loosed every 0.75 s at the foe he saw within 40 m, his
-// aim 15 degrees off: three wolves held as above; a lone raider reported.
+// aim 15 degrees off, the arrow bent to the step's foe first (the valley's own raiders ride near): three wolves, and a
+// lone raider, held as above.
 // Run: node tests/arcade-saddle.test.ts (ARCADE=0 for the saddle without its assist)
 
 import assert from 'node:assert/strict';
@@ -24,7 +25,7 @@ import { ARCADE } from '../src/game/pressure.ts';
 import type { EncounterHost } from '../src/play/encounter-types.ts';
 import { Encounters } from '../src/play/encounters.ts';
 import { looseShot, type Shot } from '../src/play/bow.ts';
-import { GALLOP, bearing, bowlWolves, passForce, passWeapon, saddle, saddleFoe, saddlePower, strikeSide, thrownBy } from '../src/play/pass.ts';
+import { GALLOP, bearing, bowlWolves, passForce, passWeapon, saddle, saddleFoe, saddlePower, saddleRank, strikeSide, thrownBy } from '../src/play/pass.ts';
 
 declare const process: { env: Record<string, string | undefined> };
 if (process.env.ARCADE === '0') ARCADE.on = false;
@@ -123,7 +124,9 @@ function fight(m: Meet, seed: number, still = false): Out {
         const ay = Math.atan2(g.x - P.x, g.z - P.z) + (seed % 2 ? OFF : -OFF);
         const ox = P.x, oy = 2.4, oz = P.z;
         const dx = Math.sin(ay), dz = Math.cos(ay), dy = (0.9 - oy) / Math.max(1, g.d);
-        const tgt = enc.aimTarget(ox, oy, oz, dx, dy, dz, 95, SA ? SA.cone : 0.032, aimAt);
+        // (the step names his group: combat.ts ranks the cone's foes by pass.ts saddleRank)
+        const rank = SA ? (a: Actor): number => saddleRank(a, NAMED) : undefined;
+        const tgt = enc.aimTarget(ox, oy, oz, dx, dy, dz, 95, SA ? SA.cone : 0.032, aimAt, rank) ?? (SA ? enc.aimTarget(ox, oy, oz, dx, dy, dz, SA.nearR, SA.nearCone, aimAt, rank) : null);
         const mark = tgt ? aimAt : { x: ox + dx * g.d, y: 0.9, z: oz + dz * g.d };
         const sh = looseShot({ cls: 'bow', draw: 1, still: false, ox, oy, oz, ax: mark.x, ay: mark.y, az: mark.z, avx: tgt ? tgt.vx : 0, avz: tgt ? tgt.vz : 0 }, shot);
         enc.fire({
@@ -159,6 +162,7 @@ function fight(m: Meet, seed: number, still = false): Out {
 
 const SEEDS = [1, 2, 3, 4, 5, 6];
 const aimAt = { x: 0, y: 0, z: 0 };
+const NAMED: ReadonlySet<string> = new Set(['t_saddle']);
 const shot: Shot = { dx: 0, dy: 0, dz: 1, speed: 0, gravity: 0, power: 1, force: 0 };
 const say = (o: Out): string => `${o.killed}/${o.of} in ${o.secs.toFixed(0)} s${o.thrown ? `, thrown ${o.thrown}` : ''} (hit ${o.hits})`;
 
@@ -166,9 +170,7 @@ for (const m of [WOLVES, RAIDERS, GHOSTS, WALKER, BOW_WOLVES, BOW_RAIDER]) {
   test(`the sloppy rider brings down ${m.name} in under half of ${m.limit} s at a gallop on every seed, and keeps his seat`, () => {
     const outs = SEEDS.map((s) => fight(m, s));
     const lines = outs.map((o, i) => `${SEEDS[i]}: ${say(o)}`).join('; ');
-    // (the lone raider with the bow is reported, not held: on one seed the arrows, bent to the foe nearest the aim,
-    // go to the valley's own raiders riding in nearer the line, and his own lives)
-    if (ARCADE.on) for (const o of outs) assert.ok(o.thrown === 0 && (m === BOW_RAIDER || (o.killed === o.of && o.secs < m.limit / 2)), lines);
+    if (ARCADE.on) for (const o of outs) assert.ok(o.thrown === 0 && o.killed === o.of && o.secs < m.limit / 2, lines);
     return lines;
   });
 }

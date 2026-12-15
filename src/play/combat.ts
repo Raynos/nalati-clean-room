@@ -25,7 +25,8 @@ import { ShotViews } from './shotviews.ts';
 import { VOICE, hitLayer, hitSound, strikeSound } from './opening-sound.ts';
 import { cueSound } from './act-sound.ts';
 import { AIM_HOLD, REINS, Reins, STILL, aimSlow, looseShot, onStill, type Shot } from './bow.ts';
-import { MISS, THROW, bearing, bowlWolves, javelinForce, joust, passForce, passWeapon, saddle, saddleFoe, saddlePower, strikeSide, thrownBy } from './pass.ts';
+import { MISS, THROW, bearing, bowlWolves, javelinForce, joust, namedGroups, passForce, passWeapon, saddle, saddleFoe, saddlePower, saddleRank, strikeSide, thrownBy } from './pass.ts';
+import { DATA } from '../game/data/index.ts';
 import { WALL, stoneAhead } from './stones.ts';
 import { FIGHT_BODY, HIT_STOP, hitStopFor } from '../game/fight-body.ts';
 import { Encounters } from './encounters.ts';
@@ -671,7 +672,11 @@ export class Combat implements EncounterHost {
     // (the saddle's assist, pass.ts SADDLE: from the saddle it bends to the foe nearest the aim within a wide cone)
     const SA = p.mounted ? saddle() : null;
     const cone = SA ? SA.cone : (this.input.touch ? 0.075 : 0.032) * (bow ? 1 : 1.3);
-    const target = this.enc.aimTarget(ox, oy, oz, dir.x, dir.y, dir.z, bow ? 95 : 45, cone, _aim);
+    // (from the saddle the arrow takes the step's foe first, then one on him, never one who is not his foe first)
+    const named = SA ? namedGroups(this.logic.active(), DATA.quests) : null;
+    const rank = named ? (a: Actor): number => saddleRank(a, named) : undefined;
+    const target = this.enc.aimTarget(ox, oy, oz, dir.x, dir.y, dir.z, bow ? 95 : 45, cone, _aim, rank)
+      ?? (SA ? this.enc.aimTarget(ox, oy, oz, dir.x, dir.y, dir.z, SA.nearR, SA.nearCone, _aim, rank) : null);
     // the mark: what the crosshair is on, and how it moves; or the point forty metres out (over his shoulder the
     // lens stands off to one side of him, so the shot is zeroed on what the mark is on when that is nearer)
     let ax: number;

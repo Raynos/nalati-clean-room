@@ -2023,6 +2023,7 @@ export class Encounters {
    */
   aimTarget(
     ox: number, oy: number, oz: number, dx: number, dy: number, dz: number, range: number, cone: number, out: { x: number; y: number; z: number },
+    rank?: (a: Actor) => number,
   ): Actor | null {
     const l = Math.hypot(dx, dy, dz);
     if (l < 1e-9) return null;
@@ -2050,7 +2051,8 @@ export class Encounters {
       const c = (vx * ux + vy * uy + vz * uz) / d;
       const ang = Math.acos(c > 1 ? 1 : c < -1 ? -1 : c) - Math.atan(b.radius / d);
       if (ang > cone) continue;
-      const score = Math.max(0, ang) + (d / Math.max(1, range)) * 0.05;
+      // (rank: the caller's own order first, then the angle off the aim: the saddle's arrow, combat.ts)
+      const score = Math.max(0, ang) + (d / Math.max(1, range)) * 0.05 + (rank ? rank(a) : 0);
       if (score >= bestScore) continue;
       if (!this.visible(ox, oy, oz, tx, ty, tz, d - b.radius, room)) continue;
       best = a;
