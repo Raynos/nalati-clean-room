@@ -7454,3 +7454,16 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
   right of the middle (at 1440 wide: 790 to 1150, the horse 540 to
   690). On foot and on a phone nothing moves. The camera is not
   touched.
+- 2026-12-15 · V2 finish, feel · The garbage on a ride, measured
+  from behind him (the title's shot taken off): 48 MB a second at
+  a canter, 10 s from (-60, 40); spread thin, none over 2.5 (three's
+  per-draw uniforms, the horse's leg reach, the lens's solids
+  cutting, a body file parsed as it streams in). The earlier 47 to
+  50 stand.
+- 2026-12-15 · V2 finish, feel · The 24 to 30 ms frame at (-20,
+  211), not fixed: 101 to 103 texture uploads (13 textures and one
+  geometry) inside the engine's render of that frame, every run;
+  the object was not named (the stacks end in three's draw). The
+  fix wanted: a few uploads a frame ahead of first draw
+  (renderer.initTexture over what is in the scene but culled),
+  under a millisecond or two.
