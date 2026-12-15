@@ -1,8 +1,9 @@
 // A ride up the River Road on horseback (order 1.5's ride): from the south
 // gate, where the road comes into the valley, north over the Künes bridge,
-// past the camp to the Crossroads Cairn, at a canter, as a phone player with
-// a keyboard rides it: W held to go, a thumb on the right of the screen to
-// follow the road's bends. It stops short of the cairn and sits a few seconds.
+// past the camp to the Crossroads Cairn, at a canter, as a player with a
+// keyboard rides it: W held to go, A and D to follow the road's bends (chosen
+// while recording from where he is: setup below). It stops short of the
+// cairn and sits a few seconds.
 //
 // A fresh save has no horse, so the setup (run once in the page before the
 // first frame, tools/replay/page.js) gets him the honest way, through the
@@ -12,24 +13,18 @@
 // Everything after that is device input.
 const actions = [];
 const key = (f, k, down) => actions.push({ f, key: k, down });
-/** a slow touch drag on the right half of the screen: dx pixels over n frames */
-const drag = (f, dx, n = 12, x = 300, y = 330) => {
-  actions.push({ f, touch: 'start', x, y });
-  for (let i = 1; i <= n; i++) actions.push({ f: f + i, touch: 'move', x: x + Math.round((dx * i) / n), y });
-  actions.push({ f: f + n + 2, touch: 'end' });
-};
 
 key(30, 'KeyW', true);
-// the road's bends: a touch east toward the bridge, back west past the
-// Hunters Trail fork, then a touch east again for the cairn
-for (const [f, dx] of DRAGS()) drag(f, dx);
 key(1740, 'KeyW', false);
 
-function DRAGS() {
-  return [[60, 14], [420, -34], [1080, 20], [1380, 26]];
-}
-
-/** run in the page through window.__game, before the first frame */
+/**
+ * run in the page through window.__game, before the first frame. Recording, it also steers: each frame it holds
+ * A or D toward the next point of the old ride's line (the committed ride of 2026-12-14, one point a second: the
+ * bridge's south end, over the deck, past the sheep and the hoard to the cairn), as a rider who watches the road
+ * does, and the recorder writes those keys down like any other. Played back, the steering is off (mode 'play'):
+ * the ride is the recorded keys alone. (V2-FINISH 6: the blind list of keys and drags it was rode off the bridge
+ * once the horse kept his pace along what he met.)
+ */
 function setup() {
   const g = window.__game;
   const L = g.logic;
@@ -61,6 +56,33 @@ function setup() {
   s.speed = 0;
   s.visible = true;
   p.mount();
+  const opts = window.__REPLAY_OPTS || {};
+  if (opts.mode !== 'record') return;
+  const line = [[0.3, 237.4], [1.1, 228.8], [1.9, 220.2], [2.6, 211.7], [3.1, 203.3], [3.3, 194.9], [2.3, 186.5], [1.2, 178.0],
+    [0.1, 169.4], [-1.0, 160.9], [-1.5, 153.3], [-2.7, 145.2], [-4.8, 137.3], [-5.9, 128.8], [-7.0, 120.3], [-8.0, 111.7],
+    [-9.3, 103.5], [-9.8, 95.0], [-9.8, 86.4], [-9.8, 77.8], [-9.8, 69.2], [-9.8, 60.6], [-9.0, 52.1], [-7.6, 43.6],
+    [-6.2, 35.1], [-4.8, 26.6], [-3.5, 18.2], [-2.1, 9.7], [-1.4, 5.9]];
+  let k = 0;
+  let held = '';
+  const press = (code, down) => window.dispatchEvent(new KeyboardEvent(down ? 'keydown' : 'keyup', { code, key: code.slice(3).toLowerCase(), bubbles: true }));
+  const steer = () => {
+    if (!p.mounted) return requestAnimationFrame(steer);
+    while (k < line.length - 1 && Math.hypot(line[k][0] - p.pos.x, line[k][1] - p.pos.z) < 6) k++;
+    const [tx, tz] = line[k];
+    const want = Math.atan2(tx - p.pos.x, tz - p.pos.z);
+    let err = want - s.yaw;
+    while (err > Math.PI) err -= 2 * Math.PI;
+    while (err < -Math.PI) err += 2 * Math.PI;
+    // (yaw grows turning left here: facing north, yaw pi; east, pi / 2)
+    const next = err < -0.06 ? 'KeyD' : err > 0.06 ? 'KeyA' : '';
+    if (next !== held) {
+      if (held) press(held, false);
+      if (next) press(next, true);
+      held = next;
+    }
+    requestAnimationFrame(steer);
+  };
+  requestAnimationFrame(steer);
 }
 
 export default { name: 'river-road', frames: 2100, actions, setup };
