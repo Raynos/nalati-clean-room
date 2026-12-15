@@ -1937,3 +1937,43 @@ bends to 1.7 rad while the rider asks under 0.6 rad of turn. Panlong
 straight at the climb, steered at the place: 2/6 -> 4/6 arrive.
 Steered at the mark: 12.3-12.7 s -> 12.4-13.0 s. Steered 60 deg
 off: heading off his line 0.17-0.22 rad, as before.
+
+### From the saddle without getting down (f5709c6, 8d311a3)
+
+`SADDLE_REACH` (director.ts), with the assist: in the saddle, at any
+pace, a talk, a hand-in, a find, the board, the fire, the mares and
+the ribbon pole are offered from 4.5 m (`reach`; their own radius
+when wider). A place a step asks him to ride to (`ridden`: the
+bridge, the Lone Tree, the herd's range, the riders' ridge, the storm
+ground, the kokpar field) counts from 15 m outside its edge (`ring`).
+A door into the ground is offered in the saddle; pressed, the game
+gets him down at it (`DirectorHost.getDown`). The gold's door does
+the same as he rides in (`EndgameHost.getDown`).
+
+tests/arcade-saddle-reach.test.ts, the sloppy rider cantering past
+each of 101 things on offer, 0.5 to 3 m off, pressing 0.4 s late:
+
+| measure                         | before      | after       |
+|---------------------------------|-------------|-------------|
+| had in one pass                 | 67 of 606   | 595 of 606  |
+| ridden place, 8 m outside edge  | 0 of 36     | 36 of 36    |
+| barrow door in the saddle       | not offered | gets down   |
+
+The 11 left are the camp's crowd round the fire (the hunter, the
+bard, the trader, the children 1.5 m from it): the nearer and the
+faced one takes the prompt, as on foot.
+
+### The arrow's foe, the Khan's last ride, the gold's ride
+
+The arrow from the saddle (`saddleRank`, pass.ts) takes the step's
+named foe first, then one on him (aggro), then the rest; with nothing
+in the 25 deg cone, within 15 m it bends through 1.6 rad. The lone
+raider with the bow: 5 of 6 -> 6 of 6 seeds, 9-37 s of 120.
+
+The Khan's last ride (phase 3, Barrow sabre, level 20), from 28 in
+100 of his health: 83-102 s (thrown twice on one seed) -> 23-29 s,
+never thrown. Held in tests/arcade-saddle.test.ts.
+
+The gold's ride (ch13), sloppy rider at a canter: the ride 18-20 s,
+the parley 1-2 s, the carry 7-11 s, on every seed, never circling
+(rings 22 and 14 m already wide). No change but the door's get-down.
