@@ -1729,3 +1729,18 @@ metre and 0.6 m in any half second). Not met: the bridge's south
 end, where a wobble takes him down the bank under the deck and he
 is stood (1 seed of 6, 26 s); the line is kept and printed, not
 asserted.
+
+### He steers himself round (`ROUND`, bf2224f)
+
+| Steering round (`ROUND`)                             | Value     |
+|------------------------------------------------------|-----------|
+| From pace, and only off a slide                      | trot x0.9 |
+| Looked along the rider's line, s of pace (m at most) | 1 (16)    |
+| His width and this more, m                           | 0.4       |
+| The least lean that clears, rad                      | 0.12-1    |
+| Clear this far past the thing, m                     | 3         |
+| A rider's turn past this is his alone, rad           | 0.6       |
+
+Touches (his chest against a solid), six seeds: the open lines 119
+to 53, the Lotus spruce 20 to 16, the spruce west of the pass road
+35 to 14; the corral 17.4 to 10.9 s.
