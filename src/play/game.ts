@@ -2172,8 +2172,13 @@ export class Game {
     p.groundAt = (x, z) => this.world.zone.heightAt(x, z);
     // (and what he stands on, a deck too: a bridge's side is a brink to him)
     p.topAt = (x, z) => this.world.ground(x, z);
-    // (arcade: he leans onto the way drawn him to the step's place, the waymark, when the rider's line is near it)
-    p.wayAt = () => this.questMark;
+    // (arcade: he leans onto the way drawn him to the step's place, the waymark, when the rider's line is near it;
+    // in a race, the Lotus Ride or a courier ride the way is the next gate, not the tracked quest's mark, which
+    // stays on the giver or the start while it runs)
+    p.wayAt = () => {
+      const rc = this.riding.race;
+      return rc && rc.state === 'run' ? rc.next : this.questMark;
+    };
     // (and in chapter 8's Captain step the Circle of the Watchers is for a man on foot: stones.ts)
     p.noSwimAt = (x, z) => (this.horseSense.mind.ground.noSwim?.(x, z) ?? false) || circleShut(this.logic, x, z, p.pos.x, p.pos.z);
     p.onBrink = () => a.play('horse_rear', { vol: 0.8 });

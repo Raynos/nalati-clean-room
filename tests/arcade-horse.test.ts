@@ -18,6 +18,7 @@ import { buildWater } from '../src/world/water.ts';
 import { FOLD, FORD, getPoi } from '../src/world/layout.ts';
 import { GREEN } from '../src/play/firsts.ts';
 import { waymark } from '../src/play/waymark.ts';
+import { RACE_ROUTES } from '../src/play/riding.ts';
 import { LateEyes, SEEDS, sloppy } from './arcade-ride-fixture.ts';
 import { horseFromDisk } from './horse-fixture.ts';
 import { buildWorld, done, test } from './world-fixture.ts';
@@ -78,6 +79,8 @@ interface Line {
   name: string; pts: Array<{ x: number; z: number }>; crag?: boolean; trap?: boolean; wood?: boolean;
   /** the game draws him the way to the line's end (play/waymark.ts), as for a step's place */
   way?: boolean;
+  /** a race: the way is the next gate (game.ts wayAt while a race runs), and the rider makes for it */
+  gates?: boolean;
   /** with the way drawn, the rider still steers at the line's end, not at the mark */
   blind?: boolean;
   /** the rider steers this far (rad) off the way, and holds it */
@@ -130,6 +133,8 @@ const LINES: Line[] = [
   { name: 'straight at the climb from Panlong, the way drawn, steered at the place', pts: [at('panlong'), at('dragon_climb')], way: true, blind: true, crag: true },
   // (and steered 60 degrees off the way: he goes where he is steered, never pulled back onto it)
   { name: 'sixty degrees off the way from the camp to the crossroads', pts: [at('campfire'), at('crossroads')], way: true, off: 1.05, crag: true },
+  // (a race's gates, the way being the next gate as game.ts gives it while a race runs)
+  ...['race_valley', 'race_dragon'].map((id) => ({ name: `the gates of ${id}`, pts: [RACE_ROUTES[id].start, ...RACE_ROUTES[id].cps], gates: true })),
   { name: 'the crossroads to the Ridge of Riders', pts: [at('crossroads'), at('riders_ridge')] },
   { name: 'the camp to the Heron Marsh', pts: [at('campfire'), at('reed_marsh')] },
   { name: 'the camp to the Poplar Shallows', pts: [at('campfire'), at('poplar_grove')] },
@@ -155,6 +160,7 @@ function rideLine(line: Line, seed: number): Run {
   const drawn = line.way || WAY_ALL;
   const mark = (x: number, z: number): { x: number; z: number } => waymark(x, z, end, W.zone, WAY_WORLD);
   player.wayAt = drawn && !NO_LEAN ? () => mark(player.pos.x, player.pos.z) : null;
+  if (line.gates && !NO_LEAN) player.wayAt = () => line.pts[Math.min(k, line.pts.length - 1)];
   let offSum = 0, offN = 0;
   while (t < limit) {
     const seen = eyes.push({ x: player.pos.x, z: player.pos.z, yaw: steed.yaw });
