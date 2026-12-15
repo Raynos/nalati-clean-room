@@ -7206,3 +7206,8 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
   (488). The weather and the guide are keyed to the move's own
   state (the storm lasts until the camp is in, the guide reads the
   place), so they come in the shorter move as before.
+- 2026-12-15 · V2 finish, the horse itself · Green is a trot, not a
+  walk (50e31aa): a new player's horse is green through chapters 1
+  to 4, and at a walk in every stream and up every bank a sloppy
+  rider took 2 to 3.5 times as long. The trot keeps the first's
+  meaning: the gallop through water is what chapter 5 gives.
