@@ -214,7 +214,7 @@ export const PANEL_CSS = `
 .fr .fr-dead .rule::after { display: none; }
 /* ---- the pause (V2-FINISH 9, B20): on a wide screen who he is, the tale he follows and the ways on are a column down
    the left, and the settings are beside them; a phone keeps its one column, the ways on first */
-.mn .ps { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.mn .ps { flex: 1; min-height: 0; display: flex; flex-direction: column; margin-bottom: 26px; }
 .mn .ps-rail { flex: none; display: flex; flex-direction: column; }
 .mn .ps-set { flex: 1; min-height: 0; min-width: 0; display: flex; flex-direction: column; }
 .mn .ps-who, .mn .ps-now { display: none; }
