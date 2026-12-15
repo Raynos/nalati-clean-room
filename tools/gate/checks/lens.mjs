@@ -10,6 +10,9 @@ import { pathToFileURL } from 'node:url';
 
 export const name = 'lens';
 export const item = 'A6';
+// its scenarios are staged on the media kit's fixed clock and judged by where the lens is, not when: it runs beside
+// another browser check
+export const pair = true;
 
 export async function run(ctx) {
   const { lensRun } = await import(pathToFileURL(join(ctx.root, 'tools/gate/lens.mjs')).href);

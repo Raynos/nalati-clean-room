@@ -8,6 +8,8 @@ import { join } from 'node:path';
 import { runChild } from '../spawn.mjs';
 
 export const name = 'notice';
+// a ride played frame-locked on the fixed clock, judged by what was noticed, not when: it runs beside another browser check
+export const pair = true;
 
 export async function run(ctx) {
   const url = await ctx.serve();

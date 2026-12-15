@@ -329,6 +329,10 @@ const ctx = {
   serve,
   log: null,
 };
+/** each check's time in the last gate, ms: the paired checks start longest first */
+const TIMES_FILE = join(OUT, 'check-times.json');
+let lastTimes = {};
+try { lastTimes = JSON.parse(readFileSync(TIMES_FILE, 'utf8')); } catch { /* first run: the checks' own order */ }
 const runCheck = async (c, lane = 0) => {
   const r = await runOne(c, { ...ctx, serve: () => serve(lane), log: (s) => appendFileSync(join(OUT, c.name + '.log'), s + '\n') });
   results.push(r);
@@ -362,7 +366,8 @@ const lanes = [
     if (build) await runStep(build);
     // the checks that judge only state, two at once, each on its own page and server; then each that measures
     // (time, frame gaps, draws, sound, memory) with no browser beside it
-    const queue = checks.filter((k) => k.browser && !k.alone && k.pair);
+    // the longest first, by the last gate's times (tools/gate/out/check-times.json), so the two lanes end together
+    const queue = checks.filter((k) => k.browser && !k.alone && k.pair).sort((a, b) => (lastTimes[b.name] ?? 0) - (lastTimes[a.name] ?? 0));
     await Promise.all((oneLane ? [0] : [0, 1]).map(async (lane) => {
       for (let c = queue.shift(); c; c = queue.shift()) await runCheck(c, lane);
     }));
@@ -372,6 +377,11 @@ const lanes = [
 await Promise.all(lanes);
 for (const c of checks.filter((k) => k.alone)) await runCheck(c);
 stopServer();
+try {
+  const times = { ...lastTimes };
+  for (const r of results) if (r.ms > 0) times[r.name] = r.ms;
+  writeFileSync(TIMES_FILE, JSON.stringify(times, null, 1) + '\n');
+} catch { /* the times are a hint only */ }
 if (!checks.length) say(`      (no machines in ${checksDir.replace(root + '/', '')})`);
 
 const overTime = Date.now() - T0 > LIMIT_MS;

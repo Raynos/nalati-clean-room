@@ -7,6 +7,9 @@ import { join } from 'node:path';
 import { runChild } from '../spawn.mjs';
 
 export const name = 'replay';
+// it judges where the rider is on each frame of the fixed clock, frame-locked, not when: three playbacks at once at
+// load 88 read the same 0.002 m (2026-12-14), so it runs beside another browser check
+export const pair = true;
 
 export async function run(ctx) {
   const url = await ctx.serve();

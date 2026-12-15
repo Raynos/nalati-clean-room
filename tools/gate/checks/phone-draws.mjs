@@ -42,6 +42,9 @@ import { openGame, sessionName } from '../probes/page.mjs';
 
 export const name = 'phone-draws';
 export const timeout = 360;
+// it counts draws and triangles, which do not hang on the machine's speed (the processor slowed four times gives the
+// same draws, above), so it runs beside another browser check
+export const pair = true;
 
 const DRAWS = 200;
 const TRIS = 1.5e6;
