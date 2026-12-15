@@ -6623,3 +6623,12 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
   grass floor (33be1fa) hold it; no change. Still wrong: the
   camp's laden pack horses are not bodies the shot looks round,
   so one stands in front of him in the wide.
+- 2026-12-15 · swarm faults (swarm-faults lane) · Of seed 3's four
+  deaths (9bcf0e1, hour 21) one was the game's: a level 2 rider killed
+  by a level 10 balbal of field_stones, 16 m from chapter 1's pair of
+  wolves, which the rider chased 19 m off their mark. The west four
+  balbals and the mound's level 7 robbers now come after the Lotus Ride
+  (afterQuest mq_courier), and tests/story-ground.test.ts keeps each
+  story fight 20 m plus its sight from any enemy four levels over its
+  chapter (8e6d16f). The other three (Moss-Beard, the Captain, the Khan) are
+  within a level or three of their chapters and fair.
