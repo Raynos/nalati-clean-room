@@ -7402,3 +7402,9 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
   Note: my page figures before 15:58 (lists one and two, on foot
   and riding) were drawn from the title's shot, the lens held at
   (0, 0.9, 232) (above); the gallop probe's are not.
+- 2026-12-15 · V2 finish, feel · Correction to the line above: not
+  "before 15:58" but every page probe of mine except the gallop
+  probe (hitch, ride-page, garbage, steps, pinch) was drawn from the
+  title's shot. Their long frames (the walks, the warning's shader)
+  and the physics figures stand; the garbage figures were with
+  that view, not his.
