@@ -79,24 +79,24 @@ export class InstanceCull {
         _sphere.copy(m0.boundingSphere!).applyMatrix4(m0.matrixWorld);
         if (!_planes.intersectsSphere(_sphere)) continue;
       }
-      const count = Math.max(...e.meshes.map((m) => m.count));
+      const count = most(e.meshes);
       if (!e.draw || e.draw.count < e.own.count) e.draw = fresh(e.own);
       const src = e.own.array as Float32Array;
       const dst = e.draw.array as Float32Array;
       let n = 0;
       for (let i = 0; i < count; i++) {
         const b = i * 16;
-        const s = Math.hypot(src[b], src[b + 1], src[b + 2]);
+        const s = len3(src, b);
         if (s === 0) continue;
         const x = src[b + 12], y = src[b + 13], z = src[b + 14];
-        const r = -e.radius * Math.max(s, Math.hypot(src[b + 4], src[b + 5], src[b + 6]), Math.hypot(src[b + 8], src[b + 9], src[b + 10]));
+        const r = -e.radius * Math.max(s, len3(src, b + 4), len3(src, b + 8));
         let out = false;
         for (let k = 0; k < 6; k++) {
           const p = P[k];
           if (p.normal.x * x + p.normal.y * y + p.normal.z * z + p.constant < r) { out = true; break; }
         }
         if (out) continue;
-        dst.set(src.subarray(b, b + 16), n * 16);
+        copy16(src, b, dst, n * 16);
         n++;
       }
       upload(e.draw, n);
@@ -134,7 +134,7 @@ export class InstanceCull {
       if (!e) continue;
       let n = done.get(e);
       if (n === undefined) {
-        const count = Math.max(...e.meshes.map((m) => m.count));
+        const count = most(e.meshes);
         const k = key + '/' + e.own.version + '/' + count;
         if (e.shade && e.shadeKey === k) n = e.shadeN;
         else {
@@ -144,14 +144,14 @@ export class InstanceCull {
           n = 0;
           for (let i = 0; i < count; i++) {
             const b = i * 16;
-            const s = Math.hypot(s0[b], s0[b + 1], s0[b + 2]);
+            const s = len3(s0, b);
             if (s === 0) continue;
             const x = s0[b + 12], y = s0[b + 13], z = s0[b + 14];
-            const r = half + e.radius * Math.max(s, Math.hypot(s0[b + 4], s0[b + 5], s0[b + 6]), Math.hypot(s0[b + 8], s0[b + 9], s0[b + 10]));
+            const r = half + e.radius * Math.max(s, len3(s0, b + 4), len3(s0, b + 8));
             const sx = v[0] * x + v[4] * y + v[8] * z + v[12];
             const sy = v[1] * x + v[5] * y + v[9] * z + v[13];
             if (Math.abs(sx) > r || Math.abs(sy) > r) continue;
-            d.set(s0.subarray(b, b + 16), n * 16);
+            copy16(s0, b, d, n * 16);
             n++;
           }
           upload(e.shade, n);
@@ -165,6 +165,22 @@ export class InstanceCull {
       px.count = Math.min(px.count, n);
     }
   }
+}
+
+// (no garbage per instance: a view per copy, Math.hypot's arguments and a spread of the counts each frame came to
+// about 70 MB a second at a gallop through the woods, a minor collection every few frames)
+function len3(a: Float32Array, b: number): number {
+  return Math.sqrt(a[b] * a[b] + a[b + 1] * a[b + 1] + a[b + 2] * a[b + 2]);
+}
+
+function copy16(src: Float32Array, b: number, dst: Float32Array, o: number): void {
+  for (let k = 0; k < 16; k++) dst[o + k] = src[b + k];
+}
+
+function most(meshes: THREE.InstancedMesh[]): number {
+  let n = 0;
+  for (const m of meshes) n = Math.max(n, m.count);
+  return n;
 }
 
 function fresh(own: THREE.InstancedBufferAttribute): THREE.InstancedBufferAttribute {
