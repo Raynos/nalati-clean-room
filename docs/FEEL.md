@@ -1811,3 +1811,20 @@ to 53, the Lotus spruce 20 to 16, the spruce west of the pass road
 From 45 places 40 and 120 m off (the Leopard Crags' two hard
 spots, the crossroads, the Wolf Meadows), to be mounted: 4.7 to
 79.5 s before, 1.1 to 4.0 s now (`tests/arcade-horse.test.ts`).
+
+### The pace (`PACE` in steed.ts, 4392391)
+
+| Ridden (`PACE`)                                       | Now    | Before |
+|------------------------------------------------------|--------|--------|
+| Gathers from a stand, m/s2                           | 9.5    | 6.5    |
+| Gathers at the gallop, m/s2                          | 5.5    | 3.2    |
+| Turns at the gallop, rad/s                           | 1.6    | 1.05   |
+| Asked the other way at speed, checks to              | canter | walk   |
+| From a stand to the gallop, rim held, s              | 2.00   | 3.15   |
+| Swung 162 deg each way at the gallop, least m/s      | 12.8   | 7.1    |
+| `ROUND.ahead`, s of his pace                         | 1.3    | 1      |
+
+The gallop is still free and the burst alone spends his wind. The
+legs are the gait model's and follow his speed; the gait, gait-clock
+and horse-body tests pass unchanged. The "Time to a gallop" and
+"Turning circle" tables above are V1's and now stand as the before.
