@@ -7295,3 +7295,44 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
   between a sun 26 degrees up and one 7 degrees up. The pool's own
   light (smoke, combat dust) is untouched. Shaded grass in the first
   frame was measured, not changed: about 19 per cent of sunlit.
+- 2026-12-15 · V2 finish, feel · The gallop in the page at 60
+  (scratch build, headless Chrome, 1280 x 800). Two things to know
+  for any such probe: the lent mare does not gallop (game.ts sets
+  `gallops` off while she is lent; the probe forced it on), and
+  after closeTitle an opening shot held the lens at (0, 0.9, 232)
+  until the rig's cine was taken off. With both: the rolling route
+  from (0, -120) at a canter, the lens steady (largest step 0.02 m
+  a frame); two woods at 14.8 m/s, frames all under 25 ms but one
+  of 36 ms, the lens jumping 2.6 m in a frame twice at (-45, 121)
+  and (-39, 122). 9cb0d12 draws in early for a solid coming at the
+  boom from the side as well: in node, six woods, one jump over
+  0.5 m left (1.0 m, a trunk crossing within a metre of him), the
+  lens 0.2 m nearer there on average. In the page after it, a
+  canter into the wood at (-74.5, 193) still jumped 4.0 m once at
+  (-50, 201), and the drawing in itself runs at 0.5 to 0.6 m a
+  frame at 60 when the gap is 4 m (LAND_IN 8). Not done: canter
+  woods in node, and a cap on the rate.
+- 2026-12-15 · V2 finish, feel · What warming hidden things costs
+  at the start: the phone view (402 x 874 at 2, touch, CPU slowed
+  4x, open line), three loads each: title at 5.64 s median without
+  (5.28 to 5.66), 5.83 s with (5.80 to 5.92). About 0.19 s, under
+  the quarter second: it stays before the title.
+- 2026-12-15 · V2 finish, feel · The trackpad's zoom on a Mac, for
+  Jake, plainly:
+  - Pinch, Chrome: reaches the page as wheel events with Control
+    down; the page cancels them (page-guard.ts, not passive).
+    Shown in headless Chrome: a synthesized touchpad pinch came as
+    24 such wheels and the page's scale stayed 1. Stopped.
+  - Pinch, Safari: comes as Safari's gesture events (and a wheel
+    with Control); the page cancels both. Not run here (no Safari
+    in the kit). Stopped by every account; not shown.
+  - Two-finger double tap (smart zoom), Chrome and Safari: the
+    browser's own gesture; no event the page can cancel reaches it
+    (no wheel, no gesture event, no double click). The viewport
+    tag (user-scalable=no) is honoured on phones, not on a Mac's
+    browser as far as is known. Not shown either way: no script
+    here can make the gesture. If it zooms, Command and 0 or a
+    second two-finger double tap undoes it; macOS can turn it off
+    (System Settings, Trackpad, Scroll and Zoom, Smart zoom).
+  - The game's own full screen does not change any of these: the
+    keyboard lock is for keys only.
