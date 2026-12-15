@@ -40,8 +40,9 @@ Answers are linked, never paraphrased.
 
 States at HEAD c359a7b, 2026-12-15 (order 9.4). No bar had "taste
 only" from both reviewers at Gate 4, and none but B6 has been judged
-again since, so every pair bar reads short: its faults are named, and
-the fixes since are the builders' own, unjudged. B1, B12, B19 and B24
+again since (twice, short both times), so every pair bar reads short:
+its faults are named, and the fixes since are the builders' own,
+unjudged. B1, B12, B19 and B24
 are also unfelt for Jake. B2 is met by its machine only (no reviewer
 could judge it). B27's "unfelt" is "unfelt: proxy only, device
 unverified" (order 9.3): its figure is a proxy, and Jake has given
@@ -350,8 +351,9 @@ shot; the answer says it in full.
 - Opus: `docs/look/gates/8.10-gate4/answer-opus.md`, Part C
   (claude-opus-5-5), the same gate.
 - B6 rerun: `docs/look/gates/8.10-gate4/b6-rerun/answer-opus.md`
-  (a fresh Opus, `?warn=body`). B6's second rerun (`b6-rerun2/`) is
-  being played; no answer is filed.
+  (a fresh Opus, `?warn=body`). B6 rerun 2:
+  `docs/look/gates/8.10-gate4/b6-rerun2/answer-opus.md` (another
+  fresh Opus, the same comparison, filed in 89b724c).
 - The shots the answers cite are in `shots-codex/`, `shots-opus/` and
   `b6-rerun/shots/` beside them: 2.2 GB, on this machine only, not
   committed.
@@ -466,6 +468,26 @@ What every entry rests on:
   right-hand buttons (b6-rerun, faults 1 to 9; night: "cannot
   judge", all three in daylight). The lead's call: B6 fails on the
   game, not the comparison (DECISIONS 2026-12-14).
+- Rerun 2, on a build with f9f302b (89b724c): the control is found.
+  The reviewer named ctl-3, the planted door, as the one that
+  differs, and found "no difference" between ctl-1 and ctl-2. The
+  comparison works. B6 is not met (answer, Part C, faults 1 to 10):
+  "Wolves are nameplates, not animals, in the grass" (c1-04,
+  c2-10-2); "The rider hides the wolf at the moment it winds up"
+  (c1-13); the lens in the grass mid-fight (c1v-58.2-camera-in-grass);
+  the HUD's name and the right-hand buttons over the wolf's head
+  (c3-01-crop-wolf-under-hud, c3-06-wolf-under-buttons); the clean
+  doors' tell "reads as a howl, not a spring", the muzzle thrown to
+  the sky (c1v-42.9-head-up); the lens lurching onto the rider's back
+  at a bite; the nameplate 150 to 250 px over its wolf (c2-09-1);
+  from the front the coat shows "a blank pale wedge" (c1-07); a wolf
+  that waits also stares, "So the stare stops meaning 'now' and
+  becomes wallpaper" (c1-15, c3-02-1). "I won every fight by swinging
+  and the whirlwind, not by reading the wolves." Night: "cannot
+  judge", all three doors by day. The lead's routing (DECISIONS
+  2026-12-15): looks to the Fable lane, the lens to the camera lane,
+  the tell's meaning, the HUD over the wolves and the nameplates to a
+  B6 lane.
 - Codex, past the wolves: a lancer's "shoulder and weapon could be
   hidden by a tree"; the Storm Walker's "hand or feet sometimes left
   the frame" and the rings lost in the whiteout; the Khan's sword
@@ -481,14 +503,14 @@ What every entry rests on:
   blow under a talk card (a0c8e40). Still wrong (f9f302b): "from in
   front the stare reads as a wolf standing tall; the leap still rears
   nose up; at 6 m a yearling is 25 px tall".
-- Open: the men's and the bosses' intent is read from decals, not
-  bodies; the dark is unjudged.
+- Open: rerun 2's ten faults (routed, no fix yet); the men's and the
+  bosses' intent is read from decals, not bodies; the dark is
+  unjudged.
 - Evidence: board docs/look/gates/8.10-gate4/b6-tell (42bb5fd);
-  tools/fixtures/warn-body.mjs; tests fair.
-- Owed: b6-rerun2's answer. If the planted door is told apart and
-  the rest is taste only, the wolves by day pass; the dark and the
-  men are still owed. If it misses the plant again, the lead's call:
-  change 2, or B6 stays short.
+  tools/fixtures/warn-body.mjs; tests fair; rerun 2's answer, with
+  its control found.
+- Owed: fixes for rerun 2's faults; then a fresh reviewer on the same
+  three doors, and one fight at night; the men and the bosses.
 
 **B7** One painted hand at 2 m and at 2 km. *Short.*
 - Codex: the stream's bank "a hard ribbon across the slope"; near
@@ -918,11 +940,11 @@ is filed.
   say "gate owed": the Host's horses (f3ca0b8), the seated skirts
   (1573a58) and his back to a wall (efaa808); the feast (5001b6c,
   inside that gate) did not measure its phone draws.
-- [ ] **B6's second rerun** (`b6-rerun2/`): its answer filed and
-  read against the key.
+- [x] **B6's second rerun** (`b6-rerun2/`, 89b724c): the control is
+  found; B6 stays short and its ten faults are routed.
 - [ ] **The bars.** Every pair bar is short with fixes unjudged.
   Either a fresh pair is put on the bars whose faults were fixed
-  (8.10 allows five rounds; one is spent on B6), or they ship as
+  (8.10 allows five rounds; two are spent on B6), or they ship as
   short. Open with no fix at all: B1 (turn on a pin, herd at
   distance), B3 (hands on the reins), B4 (faces and walks), B14 (two
   ways), B17 (wants), B19 (the herd at a run), B21 (six readouts),
