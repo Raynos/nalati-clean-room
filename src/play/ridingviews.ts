@@ -451,8 +451,8 @@ export class RidingViews {
       const m = race.medalTimes;
       this.el.tg.innerHTML = `<b>● ${fmt(m.gold)}</b> &nbsp; <i>● ${fmt(m.silver)}</i> &nbsp; <u>● ${fmt(m.bronze)}</u>`;
       if (race.state === 'countdown') count = race.count;
+      // (no "missed a gate" warning: a later gate, up to two on, takes the ones before it, so a run never misses one)
       if (race.abortIn >= 0) warn = (race.abortIn >= race.limit - race.t ? 'Time is running out! ' : 'Back to the course! ') + Math.ceil(race.abortIn);
-      else if (race.missed) warn = 'Missed a gate: turn back';
     } else if (kok && kok.state !== 'done') {
       this.el.big.textContent = kok.score + ' : ' + kok.rivalScore;
       this.el.sub.textContent = 'Kokpar · ' + Math.max(0, Math.ceil(kok.left)) + ' s';

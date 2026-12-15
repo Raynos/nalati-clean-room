@@ -141,8 +141,6 @@ export interface RaceView {
   medalTimes: { gold: number; silver: number; bronze: number };
   /** Seconds on the clock at which the run ends with no medal (2.5x bronze). */
   limit: number;
-  /** The rider touched a later checkpoint without this one: show "go back". */
-  missed: boolean;
   /** Seconds left before an abort (dismounted / off the route / the clock running out), or -1. */
   abortIn: number;
   /** Set once finished (state 'done'), else null. */

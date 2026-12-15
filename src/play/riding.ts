@@ -1073,7 +1073,7 @@ class RaceRival {
 class RaceRun {
   readonly view: RaceView = {
     id: '', name: '', kind: 'race', t: 0, next: { x: 0, z: 0, r: 0 }, index: 0, total: 0, lap: 1, laps: 1, state: 'countdown', count: 3,
-    medalTimes: { gold: 0, silver: 0, bronze: 0 }, limit: 0, missed: false, abortIn: -1, result: null,
+    medalTimes: { gold: 0, silver: 0, bronze: 0 }, limit: 0, abortIn: -1, result: null,
   };
   readonly result: FinishResult = { activity: '', score: 0, medal: 'none', best: 0, newBest: false, place: 1 };
   active = false;
@@ -1134,7 +1134,6 @@ class RaceRun {
     v.medalTimes.silver = def.medals.silver;
     v.medalTimes.bronze = def.medals.bronze;
     v.limit = def.medals.bronze * RIDING.timeLimit;
-    v.missed = false;
     v.abortIn = -1;
     v.result = null;
     this.setNext();
@@ -1303,7 +1302,6 @@ class RaceRun {
       }
       if (hit >= 0) {
         v.index = hit + 1;
-        v.missed = false;
         if (v.index >= v.total) {
           this.finish();
         } else {
