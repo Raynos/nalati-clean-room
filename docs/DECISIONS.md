@@ -7009,3 +7009,12 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
     the left (the name over the way in, which was at the right foot)
     and the shade is behind the column, not across the foot.
   - Seen at 1440x900, 2560x1080, 402x874 and 874x402.
+- 2026-12-15 · V2 finish, graphics · The pause is two columns on a
+  wide screen (77b9c61; B20's open item, "the pause's settings block is
+  still the screen's bulk"). From 900 by 600 px: a 320 px column
+  with the rider's name, line and level, the tale he follows and its
+  step, and the ways on stacked at its foot; the settings beside it,
+  the sheet 1,060 px at most. Every button and row is in the page as
+  before (the gate's checks open the pause and read its rows), so a
+  phone's pause is unchanged. Not done: the phone's pause, the map,
+  the bag, the shop.
