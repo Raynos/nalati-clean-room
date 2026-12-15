@@ -7336,3 +7336,28 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
     (System Settings, Trackpad, Scroll and Zoom, Smart zoom).
   - The game's own full screen does not change any of these: the
     keyboard lock is for keys only.
+- 2026-12-15 · V2 finish, riding · What a rider does from the
+  saddle (director.ts SADDLE_REACH, with the assist): every
+  interactable but a door into the ground is offered in the saddle
+  from 4.5 m at any pace. A door is offered too, and pressing it
+  gets him down (DirectorHost.getDown); the gold's door gets him
+  down as he rides in (EndgameHost.getDown). Only the six places
+  steps ask him to ride to take the 15 m ring; a climb's top keeps
+  its own edge, on foot. Tried and dropped: holding the last prompt
+  0.6 s after he passes it. It added nothing (595 of 606 either
+  way); the 11 left are the crowd round the camp fire. Not
+  measured: the stolen mares' and the gold parley's own act
+  (mares.ts, endgame-job.ts) keep their reach and pace rules.
+- 2026-12-15 · V2 finish, riding · The arrow's order from the
+  saddle (pass.ts saddleRank, Encounters.aimTarget's rank): the
+  step's named foe (its kill objective's group), then a foe that is
+  aggro, then any. "Never a rider who is not his foe": the valley's
+  own raiders are foes too, so they are put last rather than left
+  out. Within 15 m with nothing in the cone, the arrow bends through
+  1.6 rad: the lone raider fell on the last seed only with this.
+- 2026-12-15 · V2 finish, riding · The Khan "inside the barrow":
+  his last ride (phase 3, KHAN_PHASE.ride) is out on the steppe on
+  his route, not in the barrow. Measured there, from khanAbroad at
+  just under 28 in 100: the saddle's assist already does it (23-29
+  s of 600). The chamber's phase 1 sleeps (invulnerable) until
+  woken: that is why the first measure showed no damage.
