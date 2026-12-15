@@ -333,7 +333,10 @@ or the order that builds it), its comparison and its references.
 - 9.3's proxy figure (docs/FEEL.md, "The phone"): the run with the
   storm, ten minutes, at 933f9aa: fewest 26 frames a second, median
   39, 18 s under 30, on a machine at load 15-16. 7.8's check fails on
-  it. A run on a quiet machine is owed.
+  it. Run again on the same build on a quieter machine (load 4-13),
+  2026-12-15: fewest 36, p1 41, median 60, 0 s under 30. 7.8's check
+  passes on it, and it is the filed proxy figure. No phone run has
+  been made on a commit after 933f9aa.
 - Refs: none; not a picture.
 
 Gaps in the pack, for 0.9's gate-prep: no horse clip at 80 m (B1 is
@@ -908,10 +911,12 @@ for Jake.*
 **B27** 60 on a ride; never under 30 in the run. *Unfelt: proxy
 only, device unverified.*
 - Codex and Opus: cannot judge.
-- Evidence: docs/FEEL.md, "The phone (order 9.3)"; the gate's
-  phone-draws check (under 200 draws and 1.5 M triangles at 12
-  places, 2026-12-15).
-- Owed: the run again on a quiet machine (above); Jake's own phone.
+- Evidence: docs/FEEL.md, "The phone (order 9.3)": the quieter run
+  on 933f9aa, fewest 36 frames a second, median 60, 0 s under 30
+  (proxy); the gate's phone-draws check (under 200 draws and 1.5 M
+  triangles at 12 places, 2026-12-15).
+- Owed: Jake's own phone. A proxy run on the ship's commit is
+  advised: 933f9aa is 172 commits behind HEAD.
 
 ## What the ship (9.5) still needs
 
@@ -927,12 +932,13 @@ is filed.
   run, and the gate's swarm-deaths fails on it. At V2's limits (main
   7520 game s, side 10770) and two at once, the runs of that swarm
   took 46 to 68 wall minutes each: 200 runs is about four days of
-  wall time. The lead's call: run it, or file B25 short on a stage
+  wall time. Jake's call (asked by the lead): run it, or file B25
+  short on a stage
   swarm (40 runs, about 20 hours).
-- [ ] **9.3, the phone.** The run with the storm again on a quiet
-  machine (1-minute load under about 6), on the same build of
-  933f9aa; the figure filed in docs/FEEL.md as proxy. Owed by this
-  lane; see "The phone" note under B27.
+- [x] **9.3, the phone.** Rerun on 933f9aa on a quieter machine
+  (load 4-13): fewest 36, median 60, 0 s under 30; 7.8's check
+  passes; filed in docs/FEEL.md as proxy, device unverified. Not
+  done: a proxy run on the ship's commit itself.
 - [ ] **A green gate on the ship's commit.** The gate of 2026-12-15
   on f22d424 (clean clone, gate-red lane) is red on two: swarm-deaths
   (the old swarm, above) and first-load ("the median title at 5.1 s,

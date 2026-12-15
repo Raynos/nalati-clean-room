@@ -1413,6 +1413,10 @@ touch, an iPhone's user agent, the processor slowed four times,
 |-------------------|------------|--------|----------|-----------|------|
 | 7.4, at de696f6   | 48         | 60     | 0 s      | 199       | 1054 |
 | 9.3, at 933f9aa   | 26         | 39     | 18 s     | 159       | 1075 |
+| 9.3 quieter, same | 36         | 60     | 0 s      | 149       | 1088 |
+
+Load averages through each run: 7.4's 10-16, 9.3's 15-16, 9.3's
+quieter run 4-13 (4.3 at its start, 10-12 for most of it).
 
 The 1st percentile second held 28 frames and the longest frame was
 67 ms. Triangles were 0.82 M at the median and 1.42 M at most, and
@@ -1431,6 +1435,22 @@ A shared machine cannot separate a change in the game since 7.4 from
 the load on it. The figure stands as taken. A run on a quiet machine
 is owed before the last report: the same command on the same build,
 alone. The ledger's B27 reads "unfelt: proxy only, device unverified".
+
+**The quieter run (2026-12-15, 10:50 to 11:01): 7.8's check passes.**
+The same build (the 933f9aa folder, not rebuilt) and the same command,
+label `phone-160-storm-933f9aa-quiet`, started once the 1-minute load
+had fallen to 5. The reviewers had stopped, but lanes were still at
+work, and the run's own browser adds load: it was 4.3 at the start
+and 10-12 for most of the ten minutes. So "quieter", not quiet. Its
+last line: fewest frames in a second 36 (p1 41, median 60, 0 s under
+30), longest frame 100 ms; draws 86 (max 149), triangles 0.79 M (max
+1.20 M); memory 1088 MB; main thread 13.65 ms a frame, the herd 2.07
+ms (max 4.56); stampedes called 1, rescues 0, remounts 0, at a run
+78% of seconds, errors 0. The main thread is back near 7.4's
+12.4-12.8 ms and the herd near its 1.5-1.7, so run 1's 23.7 ms was
+mostly the load on the machine. This is the filed proxy figure. It is
+of 933f9aa: the game has changed much since, and no phone run has been
+made on the ship's commit.
 
 ## The replay's rides: a known trap (2026-12-14)
 
