@@ -94,7 +94,7 @@ player.groundAt = (x: number, z: number) => W.zone.heightAt(x, z);
 player.rideAt = (x: number, z: number) => rideSpot(W.surface, x, z);
 
 /** Galloping 12 s from (x0, z0) along `yaw` (a body's, +z at 0), the thumb on the rim; the lens frame by frame. */
-function gallop(x0: number, z0: number, yaw: number, seq: number[], secs = 12, speed = 0): { step: number; lensY: number; bodyY: number; dist: number } {
+function gallop(x0: number, z0: number, yaw: number, seq: number[], secs = 12, speed = 0, stickY = -1): { step: number; lensY: number; bodyY: number; dist: number } {
   const cam = new THREE.PerspectiveCamera(50, 16 / 10, 0.1, 2000);
   const rig = new CameraRig(cam);
   rig.groundAt = (x, z) => W.ground(x, z);
@@ -115,7 +115,7 @@ function gallop(x0: number, z0: number, yaw: number, seq: number[], secs = 12, s
   input.endFrame();
   input.stick.active = true;
   input.stick.x = 0;
-  input.stick.y = -1;
+  input.stick.y = stickY;
   const lens: number[] = [], body: number[] = [], ts: number[] = [];
   let t = 0, i = 0, step = 0, back = -1;
   while (t < secs) {
@@ -185,6 +185,21 @@ test('at a gallop past a tree the lens is drawn in before its trunk comes across
       console.log(`# ${where}, ${name}: boom at most ${r.step.toFixed(0)} m/s, ${r.dist.toFixed(0)} m ridden`);
       assert.ok(r.dist > 40, `${where}, ${name}: he galloped ${r.dist.toFixed(0)} m`);
       assert.ok(r.step < 60, `${where}, ${name}: the boom changed at ${r.step.toFixed(0)} m/s in a frame`);
+    }
+  }
+});
+
+test('at a canter into the woods (the lens 6.5 m back) the lens is never drawn in faster than 0.25 m a frame at 120', () => {
+  // (the wood the page's gallop met at (-74.5, 193) going east-north-east: at a canter the lens jumped 4.0 m in one frame
+  // at (-50, 201); and the poplar wood at (-39, 124))
+  const yaw = Math.atan2(1, 0.3);
+  for (const [where, sx, sz] of [['the wood at (-74.5, 193)', -74.5, 193], ['the poplar wood', -39 - Math.sin(yaw) * 35, 124 - Math.cos(yaw) * 35]] as const) {
+    for (const [name, seq] of [['120 Hz', [1 / 120]], ['60 Hz', [1 / 60]]] as const) {
+      const r = gallop(sx, sz, yaw, [...seq], 4, 8.6, -0.75);
+      const most = r.step * seq[0];
+      console.log(`# canter, ${where}, ${name}: the boom at most ${most.toFixed(2)} m in a frame, ${r.dist.toFixed(0)} m ridden`);
+      assert.ok(r.dist > 25, `${where}, ${name}: he rode ${r.dist.toFixed(0)} m`);
+      assert.ok(most < (seq[0] < 0.01 ? 0.25 : 0.5), `${where}, ${name}: the boom moved ${most.toFixed(2)} m in a frame`);
     }
   }
 });

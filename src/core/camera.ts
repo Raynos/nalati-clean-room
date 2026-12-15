@@ -124,6 +124,8 @@ const LAND_IN = 8;
 const TRUNK_AHEAD = 0.6;
 /** ... and how far to the side of the boom (the ball's radius, m), where he stands now. */
 const BOOM_FAT = 1.2;
+/** m/s: the most the riding boom is drawn in (see `lagging`). */
+const RIDE_IN = 28;
 /** A body (ACTOR) the lens would be in: it is lifted over it, this far at a time, to this much at most. */
 const BODY_STEP = 0.25;
 const BODY_LIFT = 2.5;
@@ -347,6 +349,8 @@ export class CameraRig {
   /** where he stood last frame across the ground (the trunk look-ahead's travel) */
   private lastX = NaN;
   private lastZ = NaN;
+  /** the riding boom still being drawn in to where it may stand: the lens is let pass through what is across it */
+  private lagging = false;
 
   /**
    * The lens follows his height smoothed (FOOT): the body's feet step a few millimetres to a few centimetres from one
@@ -563,8 +567,11 @@ export class CameraRig {
     }
     this.lastX = tg.pos.x;
     this.lastZ = tg.pos.z;
-    if (allowed < this.dist) this.dist = allowed;
+    // (in the saddle never faster than RIDE_IN: 0.47 m a frame at 60, 0.23 at 120; what came across the boom too
+    // fast to be drawn in for is passed through for those frames, not snapped to)
+    if (allowed < this.dist) this.dist = this.ride > 0.5 && !this.snapping ? Math.max(allowed, this.dist - RIDE_IN * dt) : allowed;
     else this.dist = Math.min(allowed, this.dist + dt * 7);
+    this.lagging = this.dist > allowed + 0.01;
     _tp.copy(_p).addScaledVector(_o, clamp(this.dist / reach, 0, 1));
     // over the land, and over the grass there (GRASS); a look up that would take the lens down into the grass is let
     // go of until it is over it, so the lens stays on its boom, back from him, not pushed up into his back
@@ -620,7 +627,7 @@ export class CameraRig {
       // (on foot the same: drawn in toward his chest the lens came to rest in his head)
       // (drawn in over him on foot, the line in is from as high as the lens went: it is drawn in off a wall, not down)
       const pivot = this.shoulder > 0.5 ? this.eyeS : _hp.set(_p.x, Math.max(_p.y, this.footY + (this.ride > 0.5 ? RIDE.over : lerp(HEAD_OVER, HEAD_CRANE, this.crane))), _p.z);
-      this.keepOut(cam.position, pivot, this.eyeS, physics, tg.indoors);
+      if (!this.lagging) this.keepOut(cam.position, pivot, this.eyeS, physics, tg.indoors);
     }
     // ---- him in the picture: a lens drawn in close over him (a tent, a wall behind him) looks down at him, as far as
     // keeps his middle in the lower part of the picture, not out over his head past him (Gate 4 B26, after-frames)
