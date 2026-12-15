@@ -89,6 +89,9 @@ const LINES: Line[] = [
   // good, 2 seeds of 6; the deck's side and the ground under it are a brink now: player.ts brinkAhead, topAt)
   { name: 'the road in over the bridge to the camp', pts: [at('start'), at('bridge'), at('campfire')] },
   { name: 'the camp to the corral and its pens', pts: [at('smith'), at('healer_yurt'), at('corral')] },
+  { name: 'over the Künes off the ford, east and west', pts: [{ x: 30, z: 225 }, { x: 30, z: 140 }, { x: -60, z: 140 }, { x: -60, z: 225 }] },
+  { name: 'across the red camp\'s ground, both ways', pts: [{ x: 150, z: -14 }, { x: 180, z: -14 }, { x: 210, z: -14 }, { x: 180, z: 16 }, { x: 180, z: -44 }] },
+  { name: 'the Horse-Master\'s yurt to the Running Ground and back', pts: [at('herd_yurt'), at('herd_range'), at('herd_yurt')] },
   { name: 'the crossroads to the Snow Lotus mouth', pts: [at('crossroads'), at('lotus_mouth'), at('eagle_hut')] },
   { name: 'the crossroads over the Field of Kings', pts: [at('crossroads'), at('barrow_door'), at('great_mound')] },
   { name: 'up the Coiling Dragon Climb to the rim', pts: [{ x: 21, z: -140 }, { x: 44, z: -128 }, { x: 66, z: -104 }, { x: 84, z: -82 }, at('sky_rim')] },
