@@ -6,12 +6,15 @@
 // Run: node tests/arcade-horse.test.ts   (ARCADE_MEASURE=1 prints every figure and asserts nothing)
 
 import assert from 'node:assert/strict';
-import { Player } from '../src/actors/player.ts';
+import { MOUNT_REACH, Player } from '../src/actors/player.ts';
 import { Steed } from '../src/actors/steed.ts';
 import { QUALITIES } from '../src/core/engine.ts';
 import { GROUP } from '../src/core/physics.ts';
 import { wrapAngle } from '../src/core/math.ts';
 import { RIDE_BODY, rideSpot } from '../src/play/safe-ground.ts';
+import { MIND } from '../src/play/horse-mind.ts';
+import { HorseSense, senseGround } from '../src/play/horse-sense.ts';
+import { buildWater } from '../src/world/water.ts';
 import { FOLD, FORD, getPoi } from '../src/world/layout.ts';
 import { LateEyes, SEEDS, sloppy } from './arcade-ride-fixture.ts';
 import { horseFromDisk } from './horse-fixture.ts';
@@ -231,6 +234,47 @@ test(`a rider holding the gallop straight at the cliff at (${C.x}, ${C.z}) never
       assert.ok(longest <= 0.5, `seed ${seed}: stood ${longest.toFixed(2)} s at the edge`);
     }
   }
+});
+
+// ------------------------------------------------------------ the whistle: he comes, at once
+
+// (the horse-mind test's hardest places: the rider on the Leopard Crags, the horse 40 and 120 m off all round)
+MIND.searchSlices = 30;
+const G = senseGround(W.physics, { ground: W.ground, wade: W.water, fallFoot: buildWater(W.zone).fallFoot });
+/** Whistled from (hx, hz) to the rider at (rx, rz), the camera 6 m behind him to the south: s until he can be mounted. */
+function whistle(hx: number, hz: number, rx: number, rz: number, fetch: boolean): number {
+  player.mounted = false;
+  Object.assign(steed, { x: hx, y: W.ground(hx, hz), z: hz, yaw: 0, speed: 0, yawRate: 0, air: 0, vy: 0 });
+  const s = new HorseSense(G, 7);
+  if (fetch) {
+    s.place = (x, z) => rideSpot(W.surface, x, z, 3);
+    s.eye = () => ({ x: rx, z: rz + 6 });
+  }
+  s.call(steed, rx, rz);
+  for (let t = 0; t < 110; t += DT) {
+    s.update(DT, steed, false, rx, rz);
+    steed.update(DT);
+    const d = Math.hypot(steed.x - rx, steed.z - rz);
+    // (game.ts: the reach while he comes, and at a stand)
+    if (d < (s.mind.coming && Math.abs(steed.speed) > 2 ? MOUNT_REACH.coming : MOUNT_REACH.stand)) return t;
+  }
+  return Infinity;
+}
+test('whistled from 40 to 120 m off, round the Leopard Crags or on the open valley, he can be mounted within 8 s', () => {
+  const was: number[] = [], now: number[] = [];
+  for (const [rx, rz] of [[-135.6, -203.3], [-142.1, -200.3], [0, 0], [-120, 70]]) {
+    for (let a = 0; a < 8; a++) {
+      for (const d of [40, 120]) {
+        const hs = rideSpot(W.surface, rx + Math.sin(a * 0.785) * d, rz + Math.cos(a * 0.785) * d, 1);
+        if (!hs || W.water(hs.x, hs.z) > 0.3) continue;
+        if (MEASURE) was.push(whistle(hs.x, hs.z, rx, rz, false));
+        now.push(whistle(hs.x, hs.z, rx, rz, true));
+      }
+    }
+  }
+  const fig = (v: number[]): string => v.map((t) => (Number.isFinite(t) ? t.toFixed(1) : 'never')).join(', ');
+  if (MEASURE) console.log(`# the whistle, s to be mounted, from ${now.length} places:\n#   without the fetch: ${fig(was)}\n#   with it: ${fig(now)}`);
+  else for (const t of now) assert.ok(t <= 8, `came in ${t.toFixed(1)} s: ${fig(now)}`);
 });
 
 if (MEASURE) console.log(`# touches, six seeds: ${TOUCHES.map(([n, k]) => `${n} ${k}`).join('; ')}`);

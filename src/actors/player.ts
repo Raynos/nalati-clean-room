@@ -58,6 +58,8 @@ const FOOT = { r: 0.32, h: 1.76 };
 const HOLD = { line: 0.15, slack: 0.4, reach: 0.3 };
 /** Under this speed, m/s, he is at a stand: the ease held is getting down, and the prompt offers it. */
 export const STAND_SPEED = 0.4;
+/** How near the horse must be to swing up, m: at a stand, and while he comes to the whistle (3.2 and 5 before V2-FINISH 6). */
+export const MOUNT_REACH = { stand: 4.5, coming: 6.5 } as const;
 
 /** Climbing on marked ledges (V2-BUILD 6.1; src/play/climbing.ts): on foot, it has the body while he is on the wall. */
 export interface ClimbHook {
@@ -561,10 +563,10 @@ export class Player {
   }
 
   /**
-   * How near the horse must be to swing up, m: 3.2 at a stand, more while he comes to the whistle (the game sets it),
+   * How near the horse must be to swing up, m: MOUNT_REACH, more while he comes to the whistle (the game sets it),
    * so a rider can take him as he passes (V2-PLAN 3, "Keeping him"; order 4.4).
    */
-  mountReach = 3.2;
+  mountReach: number = MOUNT_REACH.stand;
   /** The last mount was taken with him moving (on the run): the speed he was at, m/s; 0 at a stand. */
   mountedOnRun = 0;
   /** seconds left in which a horse taken on the run keeps his pace with no thumb on him */

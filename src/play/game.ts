@@ -14,7 +14,7 @@ import { clamp, damp } from '../core/math.ts';
 import { WIND_UNIT } from '../core/wind.ts';
 import { World } from '../world/world.ts';
 import { getPoi } from '../world/layout.ts';
-import { Player, STAND_SPEED } from '../actors/player.ts';
+import { MOUNT_REACH, Player, STAND_SPEED } from '../actors/player.ts';
 import { GAITS, Steed } from '../actors/steed.ts';
 import { Staging, beatLines, heardBeats, threatened, type StagePerson } from './staging.ts';
 import { RideLine } from '../ui/ride-line.ts';
@@ -396,6 +396,9 @@ export class Game {
     this.surface = surfaceGround(physics, (x, z) => world.ground(x, z), (x, z) => world.wade(x, z));
     const sense = senseGround(physics, { ground: (x, z) => world.ground(x, z), wade: (x, z) => world.wade(x, z), fallFoot: world.water.fallFoot });
     this.horseSense = new HorseSense(sense);
+    // whistled from far, or with no way to the rider, he is put down nearer, out of the picture (arcade, V2-FINISH 6)
+    this.horseSense.place = (x, z) => (this.player.room ? null : rideSpot(this.surface, x, z, 3));
+    this.horseSense.eye = () => this.engine.camera.position;
 
     const start = getPoi('start');
     this.player = new Player(engine, physics, 'coat_blue', { tall: (x, z) => world.surface(x, z).tall, water: (x, z) => world.wade(x, z) });
@@ -2334,7 +2337,8 @@ export class Game {
     // on foot beside the horse the whistle swings you up, as V1's horse button did. In the saddle it is a whistle
     // (V2-BUILD 7.16): getting down is the ease held at a stand, the prompt, or E
     // coming to the whistle he can be taken as he passes (order 4.4): the reach is longer while he runs to you
-    player.mountReach = player.canRide && !player.mounted && this.horseSense.mind.coming && Math.abs(steed.speed) > 2 ? 5 : 3.2;
+    // (arcade, V2-FINISH 6: 4.5 m at a stand, 6.5 as he comes; it was 3.2 and 5)
+    player.mountReach = player.canRide && !player.mounted && this.horseSense.mind.coming && Math.abs(steed.speed) > 2 ? MOUNT_REACH.coming : MOUNT_REACH.stand;
     if (!held && input.hit('whistle') && player.canRide && !player.mounted && Math.hypot(steed.x - player.pos.x, steed.z - player.pos.z) < player.mountReach + 0.4) {
       input.pressed.delete('whistle');
       input.pressed.add('interact');

@@ -245,6 +245,9 @@ export class HorseMind {
     this.go('patted', MIND.patFor);
   }
 
+  /** Called, he found no way at all to the rider (set here, cleared by whoever acts on it). */
+  lost = false;
+
   get coming(): boolean {
     return this.act === 'come';
   }
@@ -403,7 +406,11 @@ export class HorseMind {
         const P0 = this.path;
         // (no way yet, or at the end of the best so far while a better is looked for: he waits on it)
         if (!P0.length) {
-          if (!this.seeking) this.go('stand', this.between(MIND.stand));
+          if (!this.seeking) {
+            // (no way to the rider at all: the game may put him down nearer, horse-sense.ts)
+            this.lost = true;
+            this.go('stand', this.between(MIND.stand));
+          }
           break;
         }
         const end = P0[P0.length - 1];
