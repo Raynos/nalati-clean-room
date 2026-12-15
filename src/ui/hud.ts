@@ -115,6 +115,23 @@ export function drawMiniMap(ctx: CanvasRenderingContext2D, W: number, range: num
     const sy = (s.z + 250 - range) * px;
     ctx.imageSmoothingEnabled = true;
     ctx.drawImage(img, sx, sy, range * 2 * px, range * 2 * px, 0, 0, W, W);
+    // past the painted map's edge the land runs on in the colours of its last row, under a thin veil (the game begins
+    // 14 m from the zone's south edge, and the lower third of the first minimap a player sees was a flat dark slab)
+    const x0 = Math.ceil((range - 250 - s.x) * k), x1 = Math.floor((range + 250 - s.x) * k);
+    const y0 = Math.ceil((range - 250 - s.z) * k), y1 = Math.floor((range + 250 - s.z) * k);
+    if (x0 > 0 || y0 > 0 || x1 < W || y1 < W) {
+      const cv = ctx.canvas;
+      if (y0 > 0 && y0 < W) ctx.drawImage(cv, 0, y0 + 1, W, 1, 0, 0, W, y0 + 1);
+      if (y1 < W && y1 > 0) ctx.drawImage(cv, 0, y1 - 2, W, 1, 0, y1 - 1, W, W - y1 + 1);
+      if (x0 > 0 && x0 < W) ctx.drawImage(cv, x0 + 1, 0, 1, W, 0, 0, x0 + 1, W);
+      if (x1 < W && x1 > 0) ctx.drawImage(cv, x1 - 2, 0, 1, W, x1 - 1, 0, W - x1 + 1, W);
+      ctx.fillStyle = 'rgba(19, 25, 53, 0.3)';
+      if (y0 > 0) ctx.fillRect(0, 0, W, Math.min(W, y0));
+      if (y1 < W) ctx.fillRect(0, Math.max(0, y1), W, W - Math.max(0, y1));
+      const ya = Math.max(0, y0), yb = Math.min(W, y1);
+      if (x0 > 0) ctx.fillRect(0, ya, Math.min(W, x0), yb - ya);
+      if (x1 < W) ctx.fillRect(Math.max(0, x1), ya, W - Math.max(0, x1), yb - ya);
+    }
   }
   const u = W / 88;
   const at = (x: number, z: number): [number, number, boolean] => {
