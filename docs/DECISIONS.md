@@ -6944,3 +6944,16 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
     the button reads "Leave full screen (Y)". Not seen: that Escape
     keeps the pointer lock (needs real hands; Chrome's documented
     behaviour with Escape locked in full screen).
+- 2026-12-15 · V2 finish, riding quests · The joust is arcade for the
+  player's lance (JOUST in pass.ts, on with ARCADE.on). Pressed at a
+  gallop the couched lance is held from the press for 1.1 s (the
+  thrust is lengthened to it; it was 0.14-0.41 s), reaches 2.5 m
+  farther and throws what it meets (force at least THROW). A raider's
+  lance does not throw a rider with his lance in hand at a gallop
+  (combat.ts hitPlayer through pass.ts thrownBy); riders.ts and the
+  raiders' own jousts are unchanged. The window head on was 7-15 m
+  and is now 35 m out to the meeting. Bad riders pressing 0.4 s late
+  (arcade-joust, the real raider brain): eager 6 of 6, steady and
+  late 0 of 12 and thrown; now 18 of 18, never thrown. joust.test is
+  unchanged: its bot holds the lance by COUCH, the rules without the
+  assist, and passes.
