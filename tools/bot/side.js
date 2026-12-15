@@ -12,7 +12,7 @@
 
 import {
   g, B, C, DT, hyp, clamp, wrap, poi, log, note, P, dist, keyNow, objectives, enemies, npcSpot, surf,
-  travelTo, mountUp, dismount, wait, talkTo, restUntil, hunt, steerDir,
+  travelTo, mountUp, dismount, wait, talkTo, restUntil, hunt, steerDir, archery,
 } from './bot.js';
 import { VISTAS } from '/src/play/placements.ts';
 import { lipAt, wayUp } from '/src/game/climb.ts';
@@ -90,6 +90,11 @@ export function sideStart() {
   // (test runs: --side-only a,b keeps just those jobs)
   const only = B.opts.sideOnly ? B.opts.sideOnly.split(',') : null;
   S.jobs = AGENDA.filter(([id]) => (!only && !CHORES.includes(id)) || (only && only.includes(id))).map(([id, kind, after, lvl]) => ({ id, kind, after, lvl, state: 'pending', tries: 0, notBefore: 0, runs: [] }));
+  // (a test may name a board job the agenda leaves to the filler, e.g. job_butts)
+  for (const id of only ?? []) {
+    const q = L().data.quests[id];
+    if (!S.jobs.some((j) => j.id === id) && q && q.kind === 'bounty') S.jobs.push({ id, kind: 'bounty', after: null, lvl: 1, state: 'pending', tries: 0, notBefore: 0, runs: [] });
+  }
   for (const h of HAPS) S.haps[h] = { fired: 0, answered: 0, done: 0, expired: 0, events: [] };
   B.focus = null;
   B.hap = null;
@@ -141,6 +146,7 @@ function finishJob(j, result) {
   log(`SIDE end ${j.id}: ${result} in ${run.secs} s, deaths ${run.deaths}, L${run.lvl0}>${run.lvl1}${j.state === 'pending' ? ' (will try again later)' : ''}`);
   B.focus = null;
   B.sideBlocked = null;
+  B.sideIdle = {};
   B.sideCheck = true;
   B.task = null;
 }
@@ -395,6 +401,10 @@ function* doObjectives(key) {
       }
       case 'activity':
         yield* activity(o.activity, o.medal ?? null, 3);
+        break;
+      case 'hit_target':
+        // the board's "Arrows at the Butts" (seed 4 sat on it from 5722 game s to the wall at 20582 with no plan)
+        yield* archery();
         break;
       default:
         note(`no plan for a ${o.type} objective in ${key}`);

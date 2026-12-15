@@ -23,6 +23,7 @@
 //   --query     extra URL query (e.g. "hour=19&freeze") appended as is
 //   --side      side content too: side quests, bounties, races, kokpar, happenings (side.js)
 //   --side-only a,b  test: only these side jobs (ids from side.js AGENDA)
+//   --accept a,b     test setup: take these quests or board jobs at once (the board deals its three at random)
 //   --side-timeout S  game seconds without progress before a side job is given up (default 600)
 //   --kokpar-pull B  the button kokpar pulls and grabs with: attack (default) or interact
 //   --race-idle ID   test: start race ID and sit still at the start until its clock runs out
@@ -67,6 +68,7 @@ if (val('--nodrink-once', '')) opts.noDrinkOnce = val('--nodrink-once', '');
 if (flag('--khan-fall')) opts.khanFall = true;
 if (flag('--side')) opts.side = true;
 if (val('--side-only', '')) opts.sideOnly = val('--side-only', '');
+if (val('--accept', '')) opts.accept = val('--accept', '');
 if (val('--side-timeout', '')) opts.sideTimeout = Number(val('--side-timeout', '600'));
 if (val('--kokpar-pull', '')) opts.kokparPull = val('--kokpar-pull', 'attack');
 if (val('--race-idle', '')) opts.raceIdle = val('--race-idle', '');
@@ -85,9 +87,9 @@ const minutes = Number(val('--minutes', 60));
 const base = val('--url', 'http://localhost:26183');
 const query = val('--query', '');
 const botPath = val('--bot', '/tools/bot/bot.js');
-// a second bot session must also start with nalati-bot (the developer's nalati-main is never touched)
+// a second bot session must also start with nalati-bot, or nalati-sf (the swarm-faults lane's); the developer's nalati-main is never touched
 const session = val('--session', 'nalati-bot');
-if (!session.startsWith('nalati-bot')) throw new Error('--session must start with nalati-bot');
+if (!/^nalati-(bot|sf)/.test(session)) throw new Error('--session must start with nalati-bot or nalati-sf');
 const env = { ...process.env, AGENT_BROWSER_SESSION: session };
 const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
 const logPath = join(OUT, `run-${stamp}.log`);
@@ -127,7 +129,9 @@ async function inject(fresh) {
   say(`bodies watch: ${evalJs(BODIES + '\n;window.__bodies.install()')}`);
   // the lens watch (QA C): the camera's near plane in no hillside and no tree's trunk
   say(`lens watch: ${evalJs(LENS + '\n;window.__lensWatch.install()')}`);
-  const r = evalJs(`import('${botPath}?v=${Date.now()}').then((m) => m.start(${JSON.stringify(opts)})).catch((e) => 'ERR ' + e.stack)`);
+  // no ?v= on the URL: side.js imports '/tools/bot/bot.js' as is, and a second copy of bot.js has no game (g null);
+  // the page was just loaded, so its module map holds no older bot
+  const r = evalJs(`import('${botPath}').then((m) => m.start(${JSON.stringify(opts)})).catch((e) => 'ERR ' + e.stack)`);
   say(`bot: ${typeof r === 'string' ? r : JSON.stringify(r)}`);
 }
 

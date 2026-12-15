@@ -2525,8 +2525,12 @@ function* laneShots() {
   }
 }
 
+/** Arrows into the camp's butts until the step's hit_target count is full: Erbol's five (mq_bow:1), the board's ten (job_butts). */
 function* archery() {
   const key = keyNow();
+  const [qid, st] = key.split(':');
+  const oi = Math.max(0, (g.logic.data.quests[qid]?.steps[Number(st)]?.objectives ?? []).findIndex((o) => o.type === 'hit_target'));
+  const hits = () => g.logic.progress(qid)?.counts[oi] ?? 0;
   B.doing = 'archery at the butts';
   yield* travelTo(SHOOTING_LINE.x, SHOOTING_LINE.z, { tol: 1.2, foot: true, mount: 'no' });
   yield* swapTo('ranged');
@@ -2535,7 +2539,7 @@ function* archery() {
   // a player who sees the arrows stick high on the straw aims lower (the bow is zeroed far out)
   let hold = 0;
   let firstHold = -1;
-  const hits0 = g.logic.progress('mq_bow')?.counts[0] ?? 0;
+  const hits0 = hits();
   while (keyNow() === key) {
     const b = BUTTS[bi % BUTTS.length];
     const cam = g.engine.camera.position;
@@ -2555,16 +2559,16 @@ function* archery() {
       shots++;
       if (shots % 3 === 0) bi++;
       if (shots === 25) {
-        const now = g.logic.progress('mq_bow')?.counts[0] ?? 0;
+        const now = hits();
         note(`25 arrows at the butts, ${now - hits0} counted (targets wired: ${g.director.targets.length} butts; arrowHit counted ${now - hits0})`);
       }
       // let the arrow land, then judge the shot
-      const before = g.logic.progress('mq_bow')?.counts[0] ?? 0;
+      const before = hits();
       for (let k = 0; k < 30; k++) {
         C.yaw = yawTo(b.x - cam.x, b.z - cam.z);
         yield;
       }
-      const after = g.logic.progress('mq_bow')?.counts[0] ?? before;
+      const after = g.logic.progress(qid) ? hits() : before;
       if (after > before && firstHold < 0) {
         firstHold = hold;
         if (hold > 0) note('archery: first arrow counted only after holding ' + hold.toFixed(2) + ' m low (' + shots + ' arrows)');
@@ -3195,14 +3199,19 @@ function beginStep(key) {
   equipBest();
   B.task = null;
   B.taskRuns = 0;
-  B.progressT = B.t;
+  // a side job back from a happening keeps the time it had already gone without progress: seed 4's job_butts
+  // was broken off by a happening every 300 to 400 s, each return set this clock to nought, and its 600 s never came
+  B.progressT = B.t - (B.sideIdle[key] ?? 0);
   B.lastCounts = JSON.stringify(mainQuest()?.counts ?? []);
 }
+/** side job step -> game seconds gone without progress when a happening broke it off (side.js clears it when the job ends) */
+B.sideIdle = {};
 
 function endStep(result) {
   const c = B.cur;
   if (!c) return;
   c.secs = +(B.t - c.t0).toFixed(1);
+  if (c.side && g.logic.data.quests[c.key.split(':')[0]]?.kind !== 'happening') B.sideIdle[c.key] = B.t - B.progressT;
   c.lvl1 = g.logic.level;
   c.result = c.result || result;
   c.gearEnd = gearLine();
@@ -3828,6 +3837,10 @@ export async function start(opts = {}) {
     L.add(flask, 8);
     log('SETUP: kit for L' + L.level + ': ' + got.join(', ') + ', 8 ' + flask + ' (test run)');
   }
+  if (B.opts.accept) {
+    // test setup (not an honest run): take these quests or board jobs without the board's deal
+    for (const id of B.opts.accept.split(',')) log(`SETUP: accept ${id}: ${g.logic.accept(id) ? 'taken' : 'refused'} (test run)`);
+  }
   if (B.opts.ranged) {
     // test setup (not an honest run): this in the ranged slot, as the game puts on the first one picked up
     g.logic.add(B.opts.ranged, 1);
@@ -3896,5 +3909,5 @@ B.start = start;
 // for side.js (the side content plays through the same moves)
 export {
   g, B, C, DT, TAU, hyp, clamp, wrap, poi, yawTo, log, note, shot, P, dist, keyNow, objectives, enemies, threat, npcSpot, surf,
-  travelTo, mountUp, dismount, wait, talkTo, restUntil, hunt, steerDir, potionCount, shopAt, endStep, matches,
+  travelTo, mountUp, dismount, wait, talkTo, restUntil, hunt, steerDir, potionCount, shopAt, endStep, matches, archery,
 };
