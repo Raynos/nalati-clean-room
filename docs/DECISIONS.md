@@ -7126,3 +7126,23 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
   free; the gait model and its footfall are untouched. The riding
   quests' bot horse (arcade-ride-fixture) keeps the old figures: it
   is lane B's measure and is the harder of the two.
+- 2026-12-15 · V2 finish, feel · Garbage at a ride (0bb9627,
+  96d958c). V8's sampling heap profiler over 10 s of a canter in
+  the page (scratch build, unminified): 150 MB a second. 72 of it
+  was the instance culler (src/core/instance-cull.ts) making a
+  view, Math.hypot's arguments and a spread per tree per frame; 30
+  was Rapier's walk of every collider back into JS after each
+  step, to map colliders made inside it (the game makes none),
+  0.22 ms of a 0.23 ms step with 3300 colliders, run on every
+  broad-phase refresh. The culler now copies by hand; the walk runs
+  only when the collider count has changed. Now 50 MB a second,
+  spread thin (no source over 3.5). Not measured: the minor GC
+  pauses themselves on a MacBook, nor a full gallop (the page's
+  horse held a canter).
+- 2026-12-15 · V2 finish, feel · Left: a tree's trunk across the
+  riding boom still draws the lens in 2.3 to 2.6 m in one frame
+  (one tree in six on a gallop past lone trees). Easing it like
+  the land does not work: the eased lens is inside the trunk and
+  the near-plane keep-out pulls it in anyway. A fix wants the
+  trunk seen through (faded) or the boom drawn in before it
+  arrives; neither was done.
