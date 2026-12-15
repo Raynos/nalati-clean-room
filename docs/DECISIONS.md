@@ -7059,3 +7059,13 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
   13.2, competent 13.3; the sloppy rider still wins every match by
   2 or more. A catch-up that slowed the rivals' pick-up when ahead
   was tried and dropped (it broke "the rivals score unopposed").
+- 2026-12-15 · V2 finish, feel · Mac keys (dcc7d56). The pause's line
+  of keys was written out by hand and said Ctrl for the dodge, the
+  key beside the Globe key on a Mac (the emoji picker); it now names
+  each key as bound (V on a Mac, any change shown). The defaults on
+  a Mac were read against macOS's own keys: none is Control or the
+  Globe key; Option (the second dodge) opens nothing outside a text
+  field; Command is never the game's. Not proven: whether Shift
+  pressed five times (the burst at a gallop) opens Sticky Keys; that
+  is off on a Mac unless set in Accessibility, on by default on
+  Windows.
