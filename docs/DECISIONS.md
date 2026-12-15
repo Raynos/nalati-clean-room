@@ -6995,3 +6995,17 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
   held the dead stop now hold the slide (mounted-body, horse-mind,
   deep-water). Known trap left: off the bridge's south end under
   its deck.
+- 2026-12-15 · V2 finish, graphics · The title's picture (5943734).
+  Jake: "main menu looks cutoff", "dont see horse legs"; the lead's
+  reframe stood them whole but small, in shade, over a dark foot.
+  - title-shot.ts sets the lens: 8.2 m behind the middle of rider
+    and horse (further if the two would fill over 36% of the half
+    width), 1.15 m up, swung 0.32 rad round so the horse stands
+    beyond him, their feet 13% up the picture and the pair 40% of
+    the half width right of the middle. Upright: 11 m, 1.6 m up,
+    feet 25.5% up, in the middle. A wide picture under 520 px high:
+    10.5 m, in the middle.
+  - On a screen 900 px wide or more the words are one column down
+    the left (the name over the way in, which was at the right foot)
+    and the shade is behind the column, not across the foot.
+  - Seen at 1440x900, 2560x1080, 402x874 and 874x402.
