@@ -476,6 +476,7 @@ export class Menus {
       }
       // one Escape closes everything open, a conversation and a shop too, and goes no further: the game's own
       // pause on the same key is not opened behind it (Appendix A item 9)
+      if (e.code === 'Escape' && performance.now() < this.quietEscUntil) return;
       if (e.code === 'Escape' && this.open !== 'name' && (this.open || this.d.director.dialogue || this.d.director.shop)) {
         e.preventDefault();
         this.closeEverything();
@@ -686,6 +687,11 @@ export class Menus {
 
   /** when an Escape last closed everything (performance.now()) */
   private escapedAt = -Infinity;
+  /**
+   * Until this time (performance.now()) an Escape does nothing here: the Escape that took the mouse from the game
+   * has opened the pause (the game's Input.onLockLost), and is not also the Escape that shuts it.
+   */
+  quietEscUntil = 0;
 
   /** Close every panel, the shop and every conversation (each conversation's own ending still runs). */
   closeEverything(): void {

@@ -479,8 +479,13 @@ export class Engine {
   }
 
   resize(): void {
-    const w = Math.max(1, Math.round(window.visualViewport?.width ?? window.innerWidth));
-    const h = Math.max(1, Math.round(window.visualViewport?.height ?? window.innerHeight));
+    // the picture is the size of the window. The visual viewport is read for a phone's bars and keyboard; once the
+    // page is zoomed (a pinch, a double tap the browser took for a zoom) it is the zoomed part only, and a picture
+    // sized to that shrank into the corner: zoomed, the window's own size is kept
+    const vv = window.visualViewport;
+    const whole = !vv || Math.abs(vv.scale - 1) > 0.01;
+    const w = Math.max(1, Math.round(whole ? window.innerWidth : vv.width));
+    const h = Math.max(1, Math.round(whole ? window.innerHeight : vv.height));
     this.width = w;
     this.height = h;
     this.portrait = h >= w;

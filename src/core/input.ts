@@ -36,8 +36,16 @@ export const HOLD_S = 0.42;
  * the run on foot and the burst in the saddle, Ctrl the dodge on foot and the ease in the saddle. The rider's
  * body takes the one that is his now and never reads the other.
  */
+/**
+ * A Mac's keyboard (Jake, 2026-12-15: "emoji keyboard keeps going up"): the corner key under Shift is the Globe key,
+ * which opens the emoji picker and which no page can take, and Control beside it makes the system's own chords
+ * (Control and Space, Control and an arrow). So on a Mac the dodge begins on V, with Option as its second key, and
+ * Control begins on nothing (a player can still put a thing on it).
+ */
+export const MAC = typeof navigator !== 'undefined' && /Macintosh|Mac OS X/.test(navigator.userAgent ?? '');
+const DODGE_KEY = MAC ? 'KeyV' : 'ControlLeft';
 const KEYS: Record<string, Btn | Btn[]> = {
-  Space: 'jump', ShiftLeft: ['sprint', 'burst'], ShiftRight: ['sprint', 'burst'], KeyC: 'crouch', ControlLeft: ['dodge', 'ease'], AltLeft: 'dodge', KeyV: 'dodge',
+  Space: 'jump', ShiftLeft: ['sprint', 'burst'], ShiftRight: ['sprint', 'burst'], KeyC: 'crouch', [DODGE_KEY]: ['dodge', 'ease'], AltLeft: MAC ? ['dodge', 'ease'] : 'dodge', ...(MAC ? {} : { KeyV: 'dodge' as Btn }),
   KeyE: 'interact', KeyR: 'whistle', KeyF: 'eagle', KeyH: 'potion', KeyG: 'gesture', Tab: 'target',
   // 1 is the weapon's move: the stance's on the arc (V1's first skill until the stance is changed); 2 and 3 stay V1's
   Digit1: 'move', Digit2: 'skill2', Digit3: 'skill3', KeyM: 'map', KeyI: 'bag', KeyB: 'bag', KeyJ: 'quests', KeyL: 'quests', KeyK: 'sheet', Escape: 'pause', KeyP: 'pause',
@@ -54,7 +62,7 @@ export const BINDABLE: ReadonlyArray<{ id: string; word: string; key: string }> 
   { id: 'up', word: 'Ahead', key: 'KeyW' }, { id: 'down', word: 'Back', key: 'KeyS' },
   { id: 'left', word: 'Left', key: 'KeyA' }, { id: 'right', word: 'Right', key: 'KeyD' },
   { id: 'jump', word: 'Jump', key: 'Space' }, { id: 'run', word: 'Run; burst', key: 'ShiftLeft' },
-  { id: 'dodge', word: 'Dodge; ease', key: 'ControlLeft' }, { id: 'low', word: 'Stay low', key: 'KeyC' },
+  { id: 'dodge', word: 'Dodge; ease', key: DODGE_KEY }, { id: 'low', word: 'Stay low', key: 'KeyC' },
   { id: 'use', word: 'What the world asks', key: 'KeyE' }, { id: 'move', word: "The weapon's move", key: 'Digit1' },
   { id: 'stance', word: 'Stance; weapon wheel', key: 'KeyQ' }, { id: 'whistle', word: 'Whistle', key: 'KeyR' },
   { id: 'eagle', word: 'Cast the eagle', key: 'KeyF' }, { id: 'mend', word: 'Mend', key: 'KeyH' },
@@ -75,7 +83,7 @@ export function keyName(code: string): string {
   if (code.startsWith('Digit')) return code.slice(5);
   if (code.startsWith('Numpad')) return 'Num ' + code.slice(6);
   if (code.startsWith('Arrow')) return code.slice(5);
-  const short: Record<string, string> = { ShiftLeft: 'Shift', ShiftRight: 'R Shift', ControlLeft: 'Ctrl', ControlRight: 'R Ctrl', AltLeft: 'Alt', AltRight: 'R Alt', Escape: 'Esc', Backquote: '`', Minus: '-', Equal: '=', BracketLeft: '[', BracketRight: ']', Semicolon: ';', Quote: "'", Comma: ',', Period: '.', Slash: '/', Backslash: '\\', CapsLock: 'Caps', MetaLeft: 'Cmd', MetaRight: 'R Cmd' };
+  const short: Record<string, string> = { ShiftLeft: 'Shift', ShiftRight: 'R Shift', ControlLeft: 'Ctrl', ControlRight: 'R Ctrl', AltLeft: MAC ? 'Option' : 'Alt', AltRight: MAC ? 'R Option' : 'R Alt', Escape: 'Esc', Backquote: '`', Minus: '-', Equal: '=', BracketLeft: '[', BracketRight: ']', Semicolon: ';', Quote: "'", Comma: ',', Period: '.', Slash: '/', Backslash: '\\', CapsLock: 'Caps', MetaLeft: 'Cmd', MetaRight: 'R Cmd' };
   return short[code] ?? code;
 }
 
@@ -83,6 +91,17 @@ export function keyName(code: string): string {
 const FLICK = { ms: 250, px: 60 };
 /** px: one mouse event moves the look this far at most (a jump of the cursor is not a look) */
 const MOUSE_JUMP = 120;
+
+/**
+ * Keys the page never answers, bound or not: the browser's own use of them (a scroll, the focus moved, Firefox's
+ * quick find on ' and /, Backspace as "back", Alt opening a menu bar) is stopped on the way down and on the way up.
+ * Escape is left alone: it is the browser's way out of a taken mouse and of full screen.
+ */
+const QUIET = new Set(['Space', 'Tab', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Quote', 'Slash', 'Backspace', 'AltLeft', 'AltRight']);
+/** ms: the mouse is not asked for twice inside this (an ask still in the browser's hands) */
+const LOCK_ASK_MS = 300;
+/** Refusals before a browser that has never once given the mouse is taken for one that never will (the drag looks). */
+const LOCK_REFUSALS = 3;
 
 /** Arrows and WASD: read every frame in update(), not through KEYS. */
 const MOVE_KEYS = ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'];
@@ -152,8 +171,22 @@ export class Input {
   blocked = false;
   /** Mouse is captured (desktop). */
   locked = false;
-  /** The browser refused the pointer lock: the mouse looks by dragging. */
+  /**
+   * The browser will not give the mouse: it has refused LOCK_REFUSALS times and never once given it (a frame that is
+   * not allowed the lock). The mouse then looks by dragging and its buttons still strike; every click still asks.
+   */
   noLock = false;
+  /** The mouse has been given at least once (so a refusal is the browser's wait after an Escape, not a browser that never locks). */
+  everLocked = false;
+  /** Refusals since the mouse was last given. */
+  refusals = 0;
+  /** The game let the mouse go itself (a panel opened): the loss that follows is not the player's (onLockLost is not called). */
+  scriptUnlock = false;
+  /** The mouse was taken away and the game did not ask for it: Escape, another window, the browser's own doing. */
+  onLockLost: (() => void) | null = null;
+  private lockAskedAt = -1e9;
+  /** mouse moves to drop after the mouse is given (the browser's own jump as it takes the cursor) */
+  private skipMove = 0;
   readonly settings: InputSettings = { mouse: 0.0023, touch: 0.0062, touchAccel: 0.55, invertY: false, aimToggle: false, pad: 1, leftHanded: false };
   /** The keys as they are now (order 4.7a): a code to what it presses, the tap-and-holds, and the four ways' keys. */
   private keyMap: Record<string, Btn | Btn[]> = { ...KEYS };
@@ -250,21 +283,38 @@ export class Input {
     window.addEventListener('keydown', (e) => this.key(e, true));
     window.addEventListener('keyup', (e) => this.key(e, false));
     window.addEventListener('blur', () => this.clear());
+    window.addEventListener('pagehide', () => this.clear());
     document.addEventListener('visibilitychange', () => this.clear());
     document.addEventListener('pointerlockchange', () => {
+      const was = this.locked;
       this.locked = document.pointerLockElement === el;
-      if (this.locked) this.noLock = false;
+      if (this.locked) {
+        this.noLock = false;
+        this.everLocked = true;
+        this.refusals = 0;
+        this.skipMove = 1;
+      } else if (was) {
+        // what the mouse held is let go with it (a strike or a guard held as the lock went would stay held)
+        for (const b of ['attack', 'fire', 'aim', 'block'] as Btn[]) this.release(b);
+        const own = this.scriptUnlock;
+        this.scriptUnlock = false;
+        if (!own) this.onLockLost?.();
+      }
     });
-    // a browser that will not lock the pointer: the mouse looks by dragging instead (pmove)
-    document.addEventListener('pointerlockerror', () => {
-      this.noLock = true;
-    });
+    // a refused ask. The browser refuses for a second or so after the player's own Escape, and when the window is
+    // not in front: neither is a browser that never locks, so one refusal ends nothing and the next click asks again
+    // (Jake, 2026-12-15: one refusal turned the mouse's look off until the page was loaded again). Only a browser
+    // that has never given the mouse and has refused LOCK_REFUSALS times is played by dragging (pmove).
+    document.addEventListener('pointerlockerror', () => this.refused());
     el.addEventListener('pointerdown', (e) => this.pdown(e));
     el.addEventListener('pointermove', (e) => this.pmove(e));
     el.addEventListener('pointerup', (e) => this.pup(e));
     el.addEventListener('pointercancel', (e) => this.pup(e));
     el.addEventListener('contextmenu', (e) => e.preventDefault());
     el.addEventListener('wheel', (e) => {
+      // (a trackpad's pinch comes as a wheel with Control down: it is the page's zoom, stopped in src/core/page-guard.ts,
+      // and never the lens's distance)
+      if (e.ctrlKey) return;
       this.wheel += Math.sign(e.deltaY);
     }, { passive: true });
   }
@@ -272,9 +322,19 @@ export class Input {
   wheel = 0;
 
   private key(e: KeyboardEvent, down: boolean): void {
-    if (e.repeat) return;
     const t = e.target as HTMLElement | null;
     if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA')) return;
+    // Command is the browser's and the system's (reload, close, the next window): a key pressed with it is not the
+    // game's. macOS sends no keyup for a key let go while Command is down, so as Command comes up every key is let go
+    // (a way held through Command and Tab kept the rider walking).
+    if (e.code === 'MetaLeft' || e.code === 'MetaRight') {
+      if (!down) this.clear();
+      return;
+    }
+    if (e.metaKey) return;
+    // the browser's own answer to a key the game plays on, each time it repeats and as it comes up too
+    if (e.code !== 'Escape' && (QUIET.has(e.code) || this.playKeys.has(e.code) || !!this.keyMap[e.code] || !!this.holdMap[e.code])) e.preventDefault();
+    if (e.repeat) return;
     if (down && this.playKeys.has(e.code)) this.touch = false;
     if (down && (this.playKeys.has(e.code) || MODIFIERS.has(e.code))) this.padLast = false;
     if (down) this.onGesture?.();
@@ -292,7 +352,6 @@ export class Input {
         if (down) this.press(one);
         else this.release(one);
       }
-      if (e.code === 'Space' || e.code === 'AltLeft' || e.code === 'Tab') e.preventDefault();
     }
   }
 
@@ -336,12 +395,34 @@ export class Input {
     // would be taken for a browser that never locks (pointerlockerror)
     const ua = (navigator as Navigator & { userActivation?: { isActive: boolean } }).userActivation;
     if (!ua?.isActive) return;
+    this.lock();
+  }
+
+  /**
+   * Ask the browser for the mouse. A refusal is counted (refused) and ends nothing: the next click asks again. Not
+   * asked twice inside LOCK_ASK_MS, so an ask still in the browser's hands is not doubled.
+   */
+  lock(): void {
+    if (this.locked || document.pointerLockElement) return;
+    const now = performance.now();
+    if (now - this.lockAskedAt < LOCK_ASK_MS) return;
+    this.lockAskedAt = now;
     try {
+      // (a browser that answers with a promise rejects it and sends pointerlockerror as well: the error counts the
+      // refusal once, and the rejection is only kept from the console)
       const p = this.el.requestPointerLock?.() as unknown as Promise<void> | undefined;
       p?.catch?.(() => {});
     } catch {
-      // refused without a gesture: the next click takes it
+      this.refused();
     }
+  }
+  private refused(): void {
+    this.refusals++;
+    if (!this.everLocked && this.refusals >= LOCK_REFUSALS) this.noLock = true;
+  }
+  /** The mouse is the game's to take and it does not have it: a click on the picture takes it (the HUD says so). */
+  get wantsLock(): boolean {
+    return !this.locked && !this.noLock && !this.touch && !this.padLast && !this.blocked && (this.everLocked || this.refusals > 0);
   }
 
   private pdown(e: PointerEvent): void {
@@ -349,10 +430,13 @@ export class Input {
     this.padLast = false;
     if (e.pointerType === 'mouse') {
       this.touch = false;
+      // (the middle button's own scroll-by-dragging is not the game's)
+      if (e.button === 1) e.preventDefault?.();
       if (this.blocked) return;
-      if (!this.locked && !this.noLock) {
-        this.el.requestPointerLock?.();
-        return;
+      if (!this.locked) {
+        // the click that takes the mouse is not a strike; where the browser never gives it, the click is both
+        this.lock();
+        if (!this.noLock) return;
       }
       if (e.button === 0) this.press('attack'), this.press('fire');
       else if (e.button === 2) {
@@ -394,11 +478,16 @@ export class Input {
 
   private pmove(e: PointerEvent): void {
     if (e.pointerType === 'mouse') {
-      // relative motion under pointer lock, so the mouse never runs off the window's edge; where the browser refuses
-      // the lock, the same relative motion while a button is held (a drag). One event's jump is capped: a cursor
+      // relative motion under pointer lock, so the mouse never runs off the window's edge; without the lock, the
+      // same relative motion while a button is held (a drag). One event's jump is capped: a cursor
       // carried across the window to a button (or the browser's own spike as the lock is taken) is not a look that
       // throws the lens at the sky (Gate 4, ctl-3: after each lock the picture tipped up until it was mostly sky)
-      if ((this.locked || (this.noLock && e.buttons)) && !this.blocked) {
+      if (this.skipMove > 0 && this.locked) {
+        this.skipMove--;
+        return;
+      }
+      // (without the lock a held button drags the look, whether the browser never locks or has only not yet)
+      if ((this.locked || e.buttons) && !this.blocked) {
         const mx = Math.max(-MOUSE_JUMP, Math.min(MOUSE_JUMP, e.movementX));
         const my = Math.max(-MOUSE_JUMP, Math.min(MOUSE_JUMP, e.movementY));
         this.lookX += mx * this.settings.mouse * this.lookScale;

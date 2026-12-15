@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { Engine, QUALITIES, pickQuality } from '../core/engine.ts';
 import { HOLD_S, Input } from '../core/input.ts';
+import { guardPage } from '../core/page-guard.ts';
 import { frameLog } from '../core/frame-log.ts';
 import { CameraRig } from '../core/camera.ts';
 import { GROUP, Physics } from '../core/physics.ts';
@@ -340,6 +341,8 @@ export class Game {
   private talkWith = '';
   /** a talk card was up at the last frame (a key that shut it since does nothing more) */
   private talkOpen = false;
+  /** "Click to look around": shown while the mouse is the game's to take and it does not have it (Input.wantsLock) */
+  private lockHint!: HTMLElement;
   /** a panel, a fade or the title held the hands at the last frame */
   private shutLast = false;
   private talkCam = { pos: new THREE.Vector3(), look: new THREE.Vector3(), fov: 40, blend: 1 };
@@ -1076,6 +1079,21 @@ export class Game {
       if (this.menus.open === '' && this.front.open === '' && !this.director.dialogue && !this.fading && this.player.alive) this.menus.toggle('pause');
     });
 
+    // the mouse taken away and not by the game (Escape, another window in front): the world waits behind the pause
+    // panel, where a click on Resume takes the mouse back. Before this the game ran on with a mouse that turned
+    // nothing (Jake, 2026-12-15). The Escape that did it is not also read as "shut the pause".
+    input.onLockLost = () => {
+      if (this.menus.open !== '' || this.front.open !== '' || this.director.dialogue || this.fading || !this.player.alive) return;
+      this.menus.quietEscUntil = performance.now() + 400;
+      this.menus.show('pause');
+    };
+    // and where the mouse is the game's to take and it does not have it (a panel shut by a key, which no browser
+    // counts as a click): the picture says how to take it
+    this.lockHint = document.createElement('div');
+    this.lockHint.textContent = 'Click to look around';
+    this.lockHint.style.cssText = 'position:absolute;left:50%;top:64%;transform:translateX(-50%);padding:9px 18px;border-radius:999px;background:rgba(14,16,30,0.62);border:1px solid rgba(255,240,206,0.28);color:#fff0c8;font:italic 500 16px/1 "Cochin","Palatino","Palatino Linotype","Book Antiqua",Georgia,serif;letter-spacing:0.04em;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity 0.25s';
+    ui.appendChild(this.lockHint);
+
     // ---- title, death and ending cards
     this.front = new Front(ui);
     // the credits roll (order 8.4a): Saule's song as it stands, and every line of docs/CREDITS.md
@@ -1128,6 +1146,7 @@ export class Game {
     const engine = new Engine(canvas, pickQuality());
     const audio = createAudio();
     const input = new Input(canvas);
+    guardPage(canvas);
     input.onGesture = () => audio.unlock();
     // the horse's body is read before the game is made: the steed and every herd wear it from their first frame
     const [world, physics] = await Promise.all([World.create(engine, onProgress), Physics.create(), loadHorseFiles()]);
@@ -1538,6 +1557,7 @@ export class Game {
     if (!hs.skills[this.stance]) this.stance = 0;
     hs.stance = this.stance;
     hs.hidden = this.params.has('nohud') || !!this.director.dialogue || this.fading || this.menus.open !== '' || this.front.open !== '' || this.fallenT > 0 || this.deadT > 0.7;
+    this.lockHint.style.opacity = this.input.wantsLock && !hs.hidden ? '1' : '0';
     // mid-race or mid-match nobody stops to talk: no prompts for people by the course
     const sporting = this.riding.race !== null || this.riding.kokpar !== null;
     const pr = sporting ? null : this.director.prompt;
@@ -2224,7 +2244,8 @@ export class Game {
     this.talkOpen = !!director.dialogue;
     if (talkShut || director.dialogue) input.pressed.delete('interact');
     if (talkShut) input.pressed.delete('pause');
-    if (input.hit('pause')) menus.open ? menus.close() : menus.toggle('pause');
+    // (an Escape that took the mouse away has opened the pause already, in onLockLost: the same key does not shut it)
+    if (input.hit('pause') && performance.now() >= menus.quietEscUntil) menus.open ? menus.close() : menus.toggle('pause');
     if (input.hit('bag')) menus.toggle('bag');
     if (input.hit('quests')) menus.toggle('quests');
     if (input.hit('map')) menus.toggle('map');
@@ -2242,7 +2263,10 @@ export class Game {
     const shut = held || this.front.open !== '';
     if (this.shutLast && !shut) input.relock();
     this.shutLast = shut;
-    if (held && !input.blocked && document.pointerLockElement) document.exitPointerLock();
+    if (held && !input.blocked && document.pointerLockElement) {
+      input.scriptUnlock = true;
+      document.exitPointerLock();
+    }
     input.blocked = held || this.frozen || this.front.open !== '';
     // your yurt's panel stands in its room: the lens goes inside while it is open (the sheet docked right on a wide screen)
     this.yurtInside.update(menus.open === 'yurt' ? homeYurt(this.logic).at : null, rawDt, engine.camera, world.sky.hour, innerWidth >= 900 ? Math.min(0.5, 560 / innerWidth) : 0);
