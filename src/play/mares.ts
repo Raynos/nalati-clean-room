@@ -25,7 +25,7 @@
 import { MARES_QUEST } from '../game/data/quests-chapters.ts';
 import type { Logic } from '../game/logic.ts';
 import type { NoticeWorld } from '../game/notice.ts';
-import { ANIMALS, type Animal, Field, type Source } from '../game/pressure.ts';
+import { ANIMALS, ARCADE, type Animal, Field, type Source } from '../game/pressure.ts';
 
 /** The twelve, by name. `tied`: led ahead to the red camp, not driven. Ak Bie is Marat's old mare. */
 export const MARES: ReadonlyArray<{ id: string; name: string; tied: boolean }> = [
@@ -86,6 +86,18 @@ export const MARES_TUNE = {
   apart: 2.4,
   /** Karabas goes at this share of his strength */
   half: 0.5,
+  /**
+   * The assist (ARCADE.on; Jake's play, 2026-12-15: the riding quests are to be arcade): a driven mare this near the
+   * player's rider, at any pace and from any side, is turned at once and stays turned, and however fast he comes a mare
+   * feels him only at her own distance and never scatters from him; the raiders drive at `arcadePace` from
+   * `arcadeBehind` m back, so the drive goes at a walk; six turned passes at once, whatever is still driven; and at
+   * the Kings Road with too few turned the raiders sit their horses while he is up with them (within `catchR`): only a
+   * drive he has left goes on to start again. A turned mare canters home to the corral at `homePace`.
+   */
+  turnR: 8,
+  arcadePace: 1.9,
+  arcadeBehind: 12.5,
+  homePace: 6,
 };
 
 export type MareState = 'driven' | 'turned' | 'kept' | 'tied' | 'loose' | 'home';
@@ -125,6 +137,8 @@ export class Mares {
   private animals = new Map<string, Animal>();
   private sources: Source[] = [];
   private step = -1;
+  /** the raiders sit their horses at the Kings Road while the rider is up with them and too few are turned (MARES_TUNE.turnR) */
+  private held = false;
 
   constructor(logic: Logic, world: NoticeWorld, seed = 7) {
     this.logic = logic;
@@ -268,6 +282,7 @@ export class Mares {
     this.sources = [];
     this.raiders.length = 0;
     this.turned = 0;
+    this.held = false;
     this.tries++;
     const S = MARES_AT.start, east = Math.atan2(MARES_AT.way[1].x - S.x, MARES_AT.way[1].z - S.z);
     let k = 0;
@@ -305,7 +320,8 @@ export class Mares {
     const fx = Math.sin(h), fz = Math.cos(h);
     this.sources.forEach((s, i) => {
       const side = (i - (this.sources.length - 1) / 2) * MARES_TUNE.spread;
-      const tx = mid.x - fx * MARES_TUNE.behind + fz * side, tz = mid.z - fz * MARES_TUNE.behind - fx * side;
+      const behind = ARCADE.on ? MARES_TUNE.arcadeBehind : MARES_TUNE.behind;
+      const tx = mid.x - fx * behind + fz * side, tz = mid.z - fz * behind - fx * side;
       const r = this.raiders[i];
       if (!(dt > 0)) {
         s.x = r.x = tx;
@@ -313,7 +329,8 @@ export class Mares {
         return;
       }
       const d = Math.hypot(tx - s.x, tz - s.z);
-      const sp = Math.min(d / dt, MARES_TUNE.pace * (d > 6 ? 2.2 : 1));
+      const pace = ARCADE.on ? MARES_TUNE.arcadePace : MARES_TUNE.pace;
+      const sp = this.held ? 0 : Math.min(d / dt, pace * (d > 6 ? 2.2 : 1));
       s.vx = d > 1e-6 ? ((tx - s.x) / d) * sp : 0;
       s.vz = d > 1e-6 ? ((tz - s.z) / d) * sp : 0;
       s.x += s.vx * dt;
@@ -331,8 +348,11 @@ export class Mares {
       you.id = -1;
     }
     if (r && you) {
-      you.vx = (r.x - you.x) / dt;
-      you.vz = (r.z - you.z) / dt;
+      // (the assist: however fast he comes, a mare feels him only at her own distance and never scatters from him, so
+      // that he can come up to her and turn her; to the field he is a rider standing where he is)
+      const still = ARCADE.on;
+      you.vx = still ? 0 : (r.x - you.x) / dt;
+      you.vz = still ? 0 : (r.z - you.z) / dt;
       you.x = r.x;
       you.z = r.z;
       you.speed = r.speed;
@@ -342,14 +362,27 @@ export class Mares {
     this.field.step(dt);
     const mid = this.middle(), h = this.heading(mid), fx = Math.sin(h), fz = Math.cos(h);
     const line = this.sources.reduce((s, q) => s + (q.x * fx + q.z * fz), 0) / this.sources.length;
+    const C = MARES_AT.corral;
     for (const m of this.mares) {
       const a = this.animals.get(m.id);
+      if (a && m.state === 'turned' && ARCADE.on) {
+        // (the assist: a turned mare canters home to the corral, where the camp's riders take her in)
+        const d = dist(m, C), step = Math.min(Math.max(0, d - MARES_AT.homeR), MARES_TUNE.homePace * dt);
+        if (step > 0) {
+          m.x += ((C.x - m.x) / d) * step;
+          m.z += ((C.z - m.z) / d) * step;
+          m.yaw = Math.atan2(C.x - m.x, C.z - m.z);
+        }
+        m.speed = step / dt;
+      }
       if (!a || m.state !== 'driven') continue;
       Object.assign(m, { x: a.x, z: a.z, yaw: a.yaw, speed: a.speed });
       if (this.beat !== 'drive') continue;
       const back = line - (a.x * fx + a.z * fz);
       const near = Math.min(...this.sources.map((s) => dist(s, a)));
-      if (back > MARES_TUNE.clearOf || near > MARES_TUNE.loose) {
+      // (the assist: one the rider comes near is turned, at any pace and from any side)
+      const cut = ARCADE.on && !!r && dist(r, a) < MARES_TUNE.turnR;
+      if (back > MARES_TUNE.clearOf || near > MARES_TUNE.loose || cut) {
         // the camp's riders take her home
         m.state = 'turned';
         a.out = true;
@@ -359,16 +392,21 @@ export class Mares {
     }
     if (this.beat !== 'drive') return;
     const left = this.mares.filter((m) => m.state === 'driven');
-    if (this.turned >= MARES_TUNE.pass && (left.length === 0 || mid.x >= MARES_AT.road)) {
+    const atRoad = mid.x >= MARES_AT.road;
+    // (the assist: enough turned passes at once, and the raiders keep what is still driven)
+    if (this.turned >= MARES_TUNE.pass && (ARCADE.on || left.length === 0 || atRoad)) {
       for (const m of left) m.state = 'kept';
       this.kept = left.length;
       if (left.length) this.onEvent?.('kept');
       this.done('turned');
-    } else if (mid.x >= MARES_AT.road || left.length === 0) {
+    } else if (atRoad && left.length && ARCADE.on && !!r && dist(r, mid) < MARES_TUNE.catchR) {
+      // (the assist: at the Kings Road with too few turned, the raiders sit their horses while he is up with them)
+      this.held = true;
+    } else if (atRoad || left.length === 0) {
       // not enough turned before the Kings Road: the drive starts again (and the turned are driven again with it)
       this.onEvent?.('again');
       this.setDrive();
-    }
+    } else this.held = false;
   }
 
   /**
