@@ -7250,3 +7250,10 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
   Three runs since: no program linked in play, no frame over 25
   ms. Not measured: what the extra links cost before the title on
   a phone.
+- 2026-12-15 · V2 finish, graphics · Road dust goes with the horse
+  (ce08875). The lens rides 5.2 m behind him, so dust left standing
+  at the hoof met it 0.35 s later as a pale blot. It now leaves the
+  hoof forward at 0.55 of his pace (drag 2.2), lives 0.5 to 0.85 s
+  (0.9 to 1.7) and is 1.0 m at most (1.25): it is seen at his heels
+  and is spent before the lens. The puffs' fade near the lens
+  (particles.ts) is as it was.
