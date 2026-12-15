@@ -916,6 +916,47 @@ test('60 s soak, ~25 actors: no NaN, no deep overlaps', () => {
   console.log(`# soak: ${r.host.hits.length} player hits, ${r.host.actorHits.length} actor hits, ${r.kills.length} kills, ${shots} arrows, worst overlap ${(worst * 100).toFixed(0)}% of a radius`);
 });
 
+test('a rider caught between the man on foot and his horse standing slips out clear of both (swarm 9bcf0e1)', () => {
+  // he got down beside a raider: pushed off the man into the horse and off the horse into the man, the last push won,
+  // and the raider stood up to 0.55 m in one or the other (10 of 120 places in the page, 0 now)
+  const deep = (a: Actor, x: number, z: number, yaw: number, half: number, r: number): number => {
+    const g = capsuleGap(x, z, yaw, half, a.x, a.z, a.yaw, HORSE_BODY.half, [0, 0]);
+    return r + HORSE_BODY.r - Math.hypot(g[0], g[1]);
+  };
+  let worst = 0;
+  for (const side of [0.4, 0.6, 0.8]) for (const along of [-0.5, 0, 0.5]) {
+    const r = rig('day', 5);
+    const B = { x: 0, z: 100 };
+    at(r, B.x + 1.25, B.z);
+    const p = r.enc.player;
+    Object.assign(p, { mounted: false, radius: 0.32, height: 1.76, yaw: 0 });
+    Object.assign(r.enc.steed, { on: true, x: B.x, z: B.z, yaw: 0 });
+    const a = r.enc.spawn('raider', B.x + side, B.z + along, { group: 't_wedge' }) as Actor;
+    a.mounted = true;
+    a.yaw = 0;
+    r.enc.makeWay(p.x, p.z, p.yaw);
+    worst = Math.max(worst, deep(a, p.x, p.z, 0, 0, p.radius), deep(a, B.x, B.z, 0, HORSE_BODY.half, HORSE_BODY.r));
+  }
+  assert.ok(worst < 0.01, `clear of the man and his horse (deepest ${worst.toFixed(2)} m)`);
+});
+
+test('two riders in each other where neither can go straight off slip apart along what holds them (swarm 9bcf0e1)', () => {
+  // seed 3: two of the Host 0.44 m in each other for ten frames at the mound's foot, each push shut to both
+  const r = rig('night', 5);
+  r.host.blocked = (x?: number) => Math.abs((x ?? 0) - 2000) > 0.3; // a lane running north, 0.6 m wide
+  at(r, 2000, 2060);
+  const a = r.enc.spawn('raider', 2000, 2000, { group: 't_lane' }) as Actor;
+  const b = r.enc.spawn('raider', 2000.1, 2000.1, { group: 't_lane' }) as Actor;
+  for (const q of [a, b]) {
+    q.mounted = true;
+    q.yaw = Math.PI / 2;
+  }
+  run(r, 0.25);
+  const g = capsuleGap(a.x, a.z, a.yaw, HORSE_BODY.half, b.x, b.z, b.yaw, HORSE_BODY.half, [0, 0]);
+  const depth = 2 * HORSE_BODY.r - Math.hypot(g[0], g[1]);
+  assert.ok(depth < 0.3, `apart in the lane (${depth.toFixed(2)} m in each other)`);
+});
+
 test('a rider pushes the Host\'s riders, Kara Bek and an outrider off his horse against a bank too steep for them', () => {
   // the swarm on 3ea8a13: on the Ridge of Riders and the plateau's rim the rider's horse stood up to 1 m into
   // ghost, ghost_lancer, ghost_bek and raider_outrider, each held on a bank too steep for the fight's men (Combat.blocked's

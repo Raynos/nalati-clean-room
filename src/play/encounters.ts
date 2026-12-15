@@ -1009,6 +1009,16 @@ export class Encounters {
         } else if (bOk) {
           b.x += nx * over;
           b.z += nz * over;
+        } else {
+          // neither can go straight off (swarm 9bcf0e1, seed 3: two of the Host 0.44 m in each other for ten frames
+          // at the mound's foot): the lighter slips along what holds him, as a body the rider stands in does, else the other
+          const [m, k] = wb >= wa ? [b, 1] : [a, -1];
+          const mx = m.x, mz = m.z;
+          this.giveWay(m, nx * k, nz * k, over);
+          if (m.x === mx && m.z === mz) {
+            const o = m === a ? b : a;
+            this.giveWay(o, -nx * k, -nz * k, over);
+          }
         }
       }
     }
@@ -1024,15 +1034,30 @@ export class Encounters {
     p.x = x;
     p.z = z;
     p.yaw = yaw;
+    // his horse standing means he is on foot: on the frame he gets down, the fight's copy still had him mounted
+    // (synced before his controller ran), and his horse was left out of the pushes
+    if (this.steed.on) p.mounted = false;
     this.clearPlayer();
   }
 
-  /** The player is moved by its own controller: actors make way. */
+  /**
+   * The player is moved by its own controller: actors make way. A body between the rider on foot and his horse
+   * standing is pushed off the one into the other, so the pushes are made again, and one still caught slips out
+   * along the horse's length (swarm 9bcf0e1: a raider stood 0.5 m in the rider a frame after he got down beside it,
+   * and in his standing horse when the horse's push came last).
+   */
   private clearPlayer(): void {
+    for (let pass = 0; pass < 3; pass++) if (!this.clearOnce()) return;
+    this.unwedge();
+  }
+
+  /** One round of the player's pushes (him, then his horse standing); how many bodies were moved. */
+  private clearOnce(): number {
     const recs = this.recs;
     const n = recs.length;
     const p = this.player;
-    if (!p.alive) return;
+    let moved = 0;
+    if (!p.alive) return 0;
     for (let i = 0; i < n; i++) {
       const a = recs[i].a;
       if (!a.alive || a.hidden || a.room !== p.room) continue;
@@ -1052,10 +1077,11 @@ export class Encounters {
       const nx = d > 1e-4 ? dx / d : Math.sin(a.yaw + Math.PI);
       const nz = d > 1e-4 ? dz / d : Math.cos(a.yaw + Math.PI);
       this.giveWay(a, nx, nz, rsum - d);
+      if (rsum - d > 1e-3) moved++;
     }
     // his horse standing where he left it, or coming to the whistle: the fight's bodies make way for it too
     const s = this.steed;
-    if (!s.on || p.mounted || p.room) return;
+    if (!s.on || p.mounted || p.room) return moved;
     for (let i = 0; i < n; i++) {
       const a = recs[i].a;
       if (!a.alive || a.hidden || a.room) continue;
@@ -1072,6 +1098,56 @@ export class Encounters {
       const nx = d > 1e-4 ? g[0] / d : Math.sin(s.yaw + Math.PI / 2);
       const nz = d > 1e-4 ? g[1] / d : Math.cos(s.yaw + Math.PI / 2);
       this.giveWay(a, nx, nz, rsum - d);
+      if (rsum - d > 1e-3) moved++;
+    }
+    return moved;
+  }
+
+  /** How deep a body is in the rider (his circle on foot), m; 0 when clear. */
+  private inRider(a: Actor, ba: BodySize): number {
+    const p = this.player;
+    if (a.y + ba.height < p.y || p.y + p.height < a.y) return 0;
+    const ha = Encounters.half(a);
+    const rsum = (ha > 0 ? HORSE_BODY.r * Encounters.scaleOf(a) : ba.radius) + p.radius;
+    const g = capsuleGap(p.x, p.z, p.yaw, 0, a.x, a.z, a.yaw, ha, _gap);
+    return Math.max(0, rsum - Math.hypot(g[0], g[1]));
+  }
+
+  /** How deep a body is in the rider's horse standing, m; 0 when clear. */
+  private inSteed(a: Actor, ba: BodySize): number {
+    const s = this.steed;
+    const ha = Encounters.half(a);
+    const rsum = (ha > 0 ? HORSE_BODY.r * Encounters.scaleOf(a) : ba.radius) + HORSE_BODY.r;
+    const g = capsuleGap(s.x, s.z, s.yaw, HORSE_BODY.half, a.x, a.z, a.yaw, ha, _gap);
+    return Math.max(0, rsum - Math.hypot(g[0], g[1]));
+  }
+
+  /**
+   * A body still caught between the rider on foot and his horse after the pushes slips out along the horse's length,
+   * toward the nearer end, to the first place a quarter metre apart that is clear of both (up to 4 m); else it stays.
+   */
+  private unwedge(): void {
+    const p = this.player;
+    const s = this.steed;
+    if (!p.alive || !s.on || p.mounted || p.room) return;
+    const tx = Math.sin(s.yaw), tz = Math.cos(s.yaw);
+    for (const rec of this.recs) {
+      const a = rec.a;
+      if (!a.alive || a.hidden || a.room) continue;
+      const ba = rec.body;
+      if (this.inRider(a, ba) <= 1e-3 && this.inSteed(a, ba) <= 1e-3) continue;
+      const x0 = a.x, z0 = a.z;
+      const side = (a.x - s.x) * tx + (a.z - s.z) * tz >= 0 ? 1 : -1;
+      let clear = false;
+      for (let k = 1; k <= 16 && !clear; k++) {
+        a.x = x0 + tx * side * 0.25 * k;
+        a.z = z0 + tz * side * 0.25 * k;
+        clear = !this.host.blocked(a.x, a.z, a.room) && this.inRider(a, ba) <= 1e-3 && this.inSteed(a, ba) <= 1e-3;
+      }
+      if (!clear) {
+        a.x = x0;
+        a.z = z0;
+      }
     }
   }
 
