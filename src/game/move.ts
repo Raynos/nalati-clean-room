@@ -32,7 +32,7 @@
 import type { Physics } from '../core/physics.ts';
 import { getPoi, getRoad, DROVE } from '../world/layout.ts';
 import type { NoticeWorld } from './notice.ts';
-import { ANIMALS, Field, flockOf, type Animal, type Source } from './pressure.ts';
+import { ANIMALS, ARCADE, Field, flockOf, type Animal, type Source } from './pressure.ts';
 
 export interface XZ {
   x: number;
@@ -183,6 +183,24 @@ export const MOVE = {
   riderTop: 5,
   calmR: 12,
 } as const;
+
+/**
+ * The move as an arcade game (Jake's play, 2026-12-15: the riding quests need to feel "way easier, stickier, and
+ * arcadey"). With ARCADE.on the player's rider takes the field's assist (pressure.ts: he reaches farther, never
+ * scatters them, turns them straight away from him) and the herd takes the flock's (it holds together from farther
+ * off, keeps along the road after he has pressed it, runs back to the others when it has strayed). Over that:
+ *  - one out of the herd's body, over her fright, comes on along the road by herself, wherever the string is;
+ *  - a stroke of thunder frightens for `panicSecs` (5 without), and a fright at the brink does not take her over it;
+ *  - the river takes none: the sign is given, and those still out come on by themselves;
+ *  - one left behind is lost only past `behind` m from every rider (80 without).
+ * The loads, the string and the last call are as they are without it.
+ */
+export const MOVE_ARCADE = {
+  panicSecs: 2,
+  behind: 160,
+  /** one caught against a bank, no farther on in this long, s, steps back onto the road */
+  stuckSecs: 6,
+};
 
 /** A mare's reach ahead of her as she steps (her body's radius), and the step she takes up without a climb, m. */
 const MARE_BODY = { r: 0.42, step: 0.35 };
@@ -483,10 +501,23 @@ export class MoveDown {
   /** how long the string has waited for the herd, s (-1: it has given up waiting, until they are up with it) */
   private waitT = 0;
   private hint = new Map<number, number>();
+  /** each one's farthest on along the route and how long since (the assist's unsticking) */
+  private stuck = new Map<number, { s: number; t: number }>();
   private readonly _p = { x: 0, z: 0, dx: 0, dz: 1 };
   private readonly _q = { x: 0, z: 0, dx: 0, dz: 1 };
   /** which move: chapter 12's down in the storm, or a summer's (order 8.7) */
   readonly trip: Trip;
+  private _arcade = false;
+
+  /** The assist (MOVE_ARCADE): on from ARCADE.on when the move is made; a test of a rule turns it off. */
+  get arcade(): boolean {
+    return this._arcade && ARCADE.on;
+  }
+  set arcade(on: boolean) {
+    this._arcade = on;
+    this.player.assist = on;
+    this.field.assist = on;
+  }
 
   constructor(world: MoveWorld, via: Via, seed = 1, trip: Trip = DOWN) {
     this.world = world;
@@ -539,6 +570,7 @@ export class MoveDown {
     for (let k = 0; k < 120; k++) F.step(this.dt);
     for (const r of [this.player, ...this.riders.map((q) => q.source)]) r.active = true;
     F.time = 0;
+    this.arcade = ARCADE.on;
   }
 
   private rand(): number {
@@ -687,12 +719,28 @@ export class MoveDown {
       for (const h of live) {
         const a = h.animal, f = this.along(a), s = f.s, home = a.panic <= 0 && s > this.route.length - MOVE.home && Math.hypot(a.x - rc.x, a.z - rc.z) < MOVE.home + 10;
         if (home) a.to = { x: rc.x, z: rc.z, r: MOVE.arrive - 6 };
-        else if (a.panic <= 0 && (mostIn || (s < tail - MOVE.holdOff && (strays.has(h) || this.waitT < 0)))) {
+        else if (a.panic <= 0 && (mostIn || (this.arcade && strays.has(h)) || (s < tail - MOVE.holdOff && (strays.has(h) || this.waitT < 0)))) {
           // the way the herd knows (off the road, back onto it first: on the climb a line to a point farther on
           // crosses the bank; beside the bridge, back to its end)
           const p = this.wayPoint(a, f, this._q);
           a.to = { x: p.x, z: p.z, r: 1 };
         } else a.to = null;
+        // (the assist: one caught against a bank or a ledge, coming no farther on for `stuckSecs`, steps back onto the
+        // road where she is, and goes on along it)
+        if (this.arcade && !home && a.panic <= 0 && a.to) {
+          const b = this.stuck.get(a.id) ?? { s, t: 0 };
+          this.stuck.set(a.id, b);
+          if (s > b.s + 2) {
+            b.s = s;
+            b.t = 0;
+          } else if ((b.t += dt) > MOVE_ARCADE.stuckSecs && f.off > 1) {
+            const q = this.route.at(s + 1, this._q);
+            a.x = q.x;
+            a.z = q.z;
+            a.yaw = Math.atan2(q.dx, q.dz);
+            b.t = 0;
+          }
+        }
       }
     }
     this.field.step(dt);
@@ -910,7 +958,7 @@ export class MoveDown {
       .slice(0, MOVE.thunderTakes);
     for (const { h } of near) {
       const A = h.animal;
-      A.panic = 5;
+      A.panic = this.arcade ? MOVE_ARCADE.panicSecs : 5;
       A.from = T.id;
       A.bias = (this.rand() - 0.5) * 2.2;
       A.upset = true;
@@ -941,7 +989,7 @@ export class MoveDown {
       const a = h.animal, b = brinkDist(a.x, a.z);
       if (b < MOVE.brinkSign) this.sign('brink', [h.id], 'brink');
       if (a.panic > 0 && b < MOVE.brinkSign) this.sign('brink', [h.id], 'brink:' + h.id);
-      if (a.panic > 0 && b < MOVE.brink) this.lose(h, 'brink');
+      if (a.panic > 0 && b < MOVE.brink && !this.arcade) this.lose(h, 'brink');
     }
     // left behind: farther than eighty metres back from the last rider
     const riders = [this.player, ...this.riders.map((q) => q.source)];
@@ -951,7 +999,7 @@ export class MoveDown {
       const near = Math.min(...riders.map((q) => Math.hypot(q.x - a.x, q.z - a.z)));
       if (s >= last) continue;
       if (near > MOVE.behindSign) this.sign('behind', [h.id], 'behind:' + h.id + ':' + Math.floor(this.time / 60));
-      if (near > MOVE.behind) this.lose(h, 'behind');
+      if (near > (this.arcade ? MOVE_ARCADE.behind : MOVE.behind)) this.lose(h, 'behind');
     }
     // the river: the string comes within sight of it (the sign, naming those still out), and reaches it (in the
     // storm: in the summer's calm the river is only a river)
@@ -960,7 +1008,7 @@ export class MoveDown {
     if (r0 - this.lead < MOVE.riverWarn) this.sign('storm', this.gathered().strays.map((h) => h.id), 'river');
     if (this.lead >= r0 && !this.signed.has('river:reached')) {
       this.signed.add('river:reached');
-      for (const h of this.gathered().strays) this.lose(h, 'storm');
+      if (!this.arcade) for (const h of this.gathered().strays) this.lose(h, 'storm');
     }
   }
 

@@ -88,6 +88,12 @@ function ride(m: MoveDown, secs: number, o: { skip?: string[]; r?: Rider; stop?:
 }
 
 const fresh = (via: Via, seed = 3): MoveDown => new MoveDown(world, via, seed);
+/** A move without its assist (MOVE_ARCADE): the rules that lose an animal are tested as they are (the bad riders are tests/arcade-move.test.ts). */
+const bare = (via: Via, seed = 3): MoveDown => {
+  const m = fresh(via, seed);
+  m.arcade = false;
+  return m;
+};
 
 test('the two routes, and their marks', () => {
   const out: string[] = [];
@@ -174,7 +180,7 @@ test('a save in mid-river resumes there', () => {
 });
 
 test('one left eighty metres behind the last rider is lost, with the sign at sixty', () => {
-  const m = fresh('bridge', 9);
+  const m = bare('bridge', 9);
   ride(m, 1500, { stop: (q) => q.phase === 'road' && q.lead > 300 });
   const h = m.moving[m.moving.length - 1];
   // back up the road from the hindmost of the riders (the camp's two ride with the string's tail when the herd is
@@ -206,7 +212,7 @@ test('one left eighty metres behind the last rider is lost, with the sign at six
 });
 
 test('one that panics within six metres of the brink goes over; the herd coming up on it is the sign', () => {
-  const m = fresh('ford', 11);
+  const m = bare('ford', 11);
   ride(m, 1500, { stop: (q) => q.moving.some((h) => brinkDist(h.animal.x, h.animal.z) < MOVE.brink) });
   const h = m.moving.find((q) => brinkDist(q.animal.x, q.animal.z) < MOVE.brink)!;
   assert.ok(m.events.some((e) => e.type === 'sign' && e.why === 'brink'), 'the brink was signed');
@@ -220,7 +226,7 @@ test('one that panics within six metres of the brink goes over; the herd coming 
 });
 
 test('in the storm, one not gathered when the string reaches the river is lost, named before it', () => {
-  const m = fresh('bridge', 13);
+  const m = bare('bridge', 13);
   // early on the road (the herd goes on ahead of the string, and is over the river before the string is near it)
   ride(m, 1500, { stop: (q) => q.phase === 'road' && q.lead > 60 });
   const h = m.moving[0];
