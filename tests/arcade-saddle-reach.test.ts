@@ -8,6 +8,9 @@
 // Done when, with the assist, he has 97 in 100 in one pass (the camp's crowd round the fire is the rest) and every place
 // counts; without it he must get down for most. A door into the ground (the barrow's) is offered in the saddle and the
 // game gets him down at it.
+// What the step under way names (its person, its find, its thing to press: director.ts stepWants) takes the prompt
+// ahead of anything nearer: had in one pass on every seed, in the saddle at a canter and on foot at a run (4 m/s, his
+// line 0.15 to 0.9 m off), crowd or none.
 // Run: node tests/arcade-saddle-reach.test.ts (ARCADE=0 for the saddle without its assist)
 
 import assert from 'node:assert/strict';
@@ -25,6 +28,8 @@ const zone = getZone();
 const DT = 1 / 30;
 const LAG = 12;
 const CANTER = 8.6;
+/** on foot he runs by */
+const FOOT = 4;
 let passed = 0;
 function test(name: string, fn: () => string | void): void {
   const line = fn();
@@ -64,10 +69,10 @@ function rig(): { dir: Director; p: DirectorPlayer; entered: string[]; host: Hos
 }
 
 /** One canter past (x, z), `off` m to its side, from 30 m before it to 30 m after; true if he had it in the pass. */
-function pass(r: ReturnType<typeof rig>, id: string, x: number, z: number, off: number, a: number): boolean {
+function pass(r: ReturnType<typeof rig>, id: string, x: number, z: number, off: number, a: number, pace = CANTER): boolean {
   const ux = Math.sin(a), uz = Math.cos(a);
   const seen: Array<string | null> = [];
-  for (let s = -30; s <= 30; s += CANTER * DT) {
+  for (let s = -30; s <= 30; s += pace * DT) {
     r.p.x = x + ux * s - uz * off;
     r.p.z = z + uz * s + ux * off;
     r.p.y = zone.heightAt(r.p.x, r.p.z);
@@ -109,6 +114,46 @@ test('from the saddle at a canter he has each thing in one pass', () => {
   const line = `${got} of ${of} passes (${of / SEEDS.length} things); must get down or come round: ${[...missed].map(([k, n]) => `${k} ${n}`).join(', ') || 'none'}${where.length && ARCADE.on ? ` (${where.join(', ')})` : ''}`;
   // (the misses left are crowded: a person 1.5 m from the camp fire, where the nearer and the faced one wins, as on foot)
   if (ARCADE.on) assert.ok(got >= of * 0.97, line);
+  return line;
+});
+
+test('the step\'s own person, find or thing is had in one pass, crowd or none, in the saddle and on foot', () => {
+  const r = rig();
+  r.dir.update(DT, r.p);
+  // a step that names each in turn (director.ts stepWants reads the current step's talk, pickup and interact)
+  const q = '__step_wants';
+  const step = { text: '', objectives: [] as unknown[] };
+  (r.logic.data.quests as Record<string, unknown>)[q] = { id: q, steps: [step] };
+  r.logic.active = () => [{ id: q, step: 0, counts: [0], done: false }];
+  const things = r.dir.interactables.filter((it) => it.room === null && !SADDLE_REACH.foot.has(it.kind) && (it.kind === 'npc' || it.kind === 'pickup' || it.kind === 'pole'));
+  const outs: string[] = [];
+  let got = 0, of = 0, before = 0;
+  for (const mounted of [true, false]) for (const it of things) for (const seed of SEEDS) {
+    step.objectives = [];
+    r.p.mounted = mounted;
+    r.p.x = it.x; r.p.z = it.z; r.p.y = zone.heightAt(it.x, it.z);
+    r.dir.update(DT, r.p);
+    if (r.dir.prompt?.id !== it.id) continue;
+    // (without the step naming it, was it had? the crowd's misses)
+    r.p.x = it.x + 200; r.p.z = it.z + 200;
+    r.dir.update(DT, r.p);
+    const off = (seed % 2 ? 1 : -1) * (0.5 + 0.5 * (seed - 1)) * (mounted ? 1 : 0.3);
+    const pace = mounted ? CANTER : FOOT;
+    // (a line along a bank above or below it, out of the reach's 3.6 m of height, is the ground's, not the crowd's)
+    const ca = seed * 1.05;
+    const cx = it.x - Math.cos(ca) * off, cz = it.z + Math.sin(ca) * off;
+    if ([-2, 0, 2].some((k) => Math.abs(zone.heightAt(cx + Math.sin(ca) * k, cz + Math.cos(ca) * k) - it.y) > 3.6)) continue;
+    if (pass(r, it.id, it.x, it.z, off, seed * 1.05, pace)) before++;
+    step.objectives = [it.kind === 'npc' ? { type: 'talk', npc: it.ref } : it.kind === 'pickup' ? { type: 'pickup', kind: it.ref, count: 1 } : { type: 'interact', target: it.id }];
+    r.p.x = it.x + 200; r.p.z = it.z + 200;
+    r.dir.update(DT, r.p);
+    of++;
+    if (pass(r, it.id, it.x, it.z, off, seed * 1.05, pace)) got++;
+    else outs.push(`${it.id}@${seed}${mounted ? '' : ' on foot'}`);
+  }
+  delete (r.logic.data.quests as Record<string, unknown>)[q];
+  const line = `${got} of ${of} (not named by the step: ${before})${outs.length ? ` (missed: ${outs.join(', ')})` : ''}`;
+  if (ARCADE.on) assert.equal(got, of, line);
   return line;
 });
 

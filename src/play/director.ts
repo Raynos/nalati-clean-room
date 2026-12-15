@@ -59,6 +59,8 @@ const TALK_LEAVE = 6;
 const REACH_DY = 2.6;
 /** Facing weight in the prompt score (metres per unit of 1 - cos). */
 const FACING_W = 1.5;
+/** what the step under way names wins the prompt over anything else in reach (2026-12-15 finish) */
+const STEP_FIRST = 100;
 /** Fraction of max HP a fall into the chasm costs. */
 const FALL_DAMAGE = 0.25;
 
@@ -460,6 +462,7 @@ export class Director {
     const fz = Math.cos(P.yaw);
     let best: Interactable | null = null;
     let bs = Infinity;
+    const wanted = this.stepWants();
     for (let i = 0; i < this.interactables.length; i++) {
       const it = this.interactables[i];
       const dx = it.x - P.x;
@@ -471,7 +474,9 @@ export class Director {
       // no talk is begun with a fight on him (order 4.1a)
       if (it.kind === 'npc' && this.host.threat?.()) continue;
       const cos = d > 0.05 ? (dx * fx + dz * fz) / d : 1;
-      const score = d + (1 - cos) * FACING_W;
+      // what the step under way names (its person, its find, its thing to press) is put ahead of anything nearer
+      const named = (it.kind === 'npc' || it.kind === 'pickup' ? wanted.has(it.ref) : wanted.has(it.id)) ? STEP_FIRST : 0;
+      const score = d + (1 - cos) * FACING_W - named;
       if (score < bs) {
         bs = score;
         best = it;
@@ -486,6 +491,22 @@ export class Director {
     o.icon = this.iconFor(best);
     o.text = this.textFor(best);
     this.prompt = o;
+  }
+
+  private readonly wants = new Set<string>();
+
+  /** The people, finds and things the current steps of the quests under way name (talk, pickup, interact). */
+  private stepWants(): ReadonlySet<string> {
+    const w = this.wants;
+    w.clear();
+    for (const q of this.logic.active()) {
+      for (const o of this.logic.data.quests[q.id]?.steps[q.step]?.objectives ?? []) {
+        if (o.type === 'talk') w.add(o.npc);
+        else if (o.type === 'pickup') w.add(o.kind);
+        else if (o.type === 'interact') w.add(o.target);
+      }
+    }
+    return w;
   }
 
   private iconFor(it: Interactable): PromptIcon {
