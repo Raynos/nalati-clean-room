@@ -1963,6 +1963,12 @@ The 11 left are the camp's crowd round the fire (the hunter, the
 bard, the trader, the children 1.5 m from it): the nearer and the
 faced one takes the prompt, as on foot.
 
+What the step under way names (its person, its find, its thing to
+press; director.ts `stepWants`) now takes the prompt ahead of
+anything nearer, in the saddle and on foot (c4b3765). Each thing
+named in turn, the sloppy rider by it at a canter, and at a run on
+foot: 1131 of 1131 had in one pass (1123 by nearness alone).
+
 ### The arrow's foe, the Khan's last ride, the gold's ride
 
 The arrow from the saddle (`saddleRank`, pass.ts) takes the step's
