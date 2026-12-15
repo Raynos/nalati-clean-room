@@ -6553,3 +6553,20 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
   chapter 1 stands in front of Marat and hides him, since a
   sheep has no lying pose (SHEEP has no `lie`), and he sits in
   tall grass. No draw added; gate owed.
+- 2026-12-15 · his back to a wall on foot (camera lane, B26
+  item 5) · Drawn in all the way, the lens stood 0.6 m over his
+  hat, inside the 1.6 m near fade, so he was dithered out and
+  the picture was the floor (the vault's corner at 156,68; the
+  Khan's fight at 164,75). It now goes up to 3.4 m over his feet
+  and in over him (HEAD_CRANE), looks a little lower past him,
+  and is drawn in off a wall from that height, not down. Out of
+  a fight, standing with the look at rest 1.2 s and the boom
+  under 1.4 m, the picture comes round to the nearest side with
+  3 m of room (the clear-side search the wakings use). Every
+  travel, the Unstuck button's too, is now a cut. The fight
+  turn wins in a fight; a look by hand holds. Game efaa808;
+  tests/lens-near-him.test.ts (two new); gate lens check green.
+  Still wrong: the Khan's capsule is a man's (scale 1) under a
+  figure drawn 1.65 times, so a lens beside him can stand in
+  his sleeve; the crane is top-down under a high roof. Gate
+  owed.
