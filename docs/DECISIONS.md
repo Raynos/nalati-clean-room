@@ -6957,3 +6957,27 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
   late 0 of 12 and thrown; now 18 of 18, never thrown. joust.test is
   unchanged: its bot holds the lance by COUCH, the rules without the
   assist, and passes.
+- 2026-12-15 · V2 finish, graphics · The gallop's look (7828e2a).
+  Jake's play: riding felt bad; at a gallop the lens backed off to
+  7.8 m and the horse shrank, with nothing thrown up behind him.
+  - The lens (one marked hunk in camera.ts): past a canter it comes
+    in 2.6 m (a burst 1.1 m more), he rides 0.05 higher in the frame,
+    and it opens 5 degrees wide (3 tall), a burst 4 (2) more. Wide
+    screen at a gallop: 5.2 m back, 2.3 m up, 66 degrees; it was
+    7.8 m, 3.2 m, 61. Changed test: ride-camera now asks for further
+    back up to a canter, then in close and lower.
+  - Each footfall the gait model reports throws dust and grit off
+    road, gravel and rock (not when wet), clods and blades off turf,
+    powder off snow, spray and a ring out of water (gallop-fx.ts, the
+    one particle pool, its own dice so seeded runs are unmoved; the
+    phone's tier throws half). A puff now thins away from 4.5 m to
+    1.5 m off the lens (particles.ts): his own dust went over the
+    lens as a brown smear.
+  - Mane and tail tips stream 0.24 m at a gallop (0.13); the tail is
+    carried 1.0 rad (0.65). The rider's back is at 45 degrees (34)
+    and he sits back when a gait is lost in under a second.
+  - The edge blur at a gallop is 0.7 (0.55), 1.15 in a burst, with
+    thin lines of wind by the lens (off on the phone's tier). A
+    second grass pusher 2.3 m behind him from 7 m/s.
+  - Not measured: frame time. Under 100 particles alive at a gallop
+    of the pool's 1,536; no new draw, texture or geometry.
