@@ -1635,7 +1635,7 @@ void main() {
     float th = dot(T, H) + (n - 0.5) * 0.3;
     float band = pow(max(0.0, 1.0 - th * th), 18.0);
     float lit = smoothstep(-0.35, 0.5, dot(N, uSunDir));
-    shine = (alb * 2.4 + vec3(0.030, 0.022, 0.014)) * uSunColor * (band * 0.3 * lit * cloudShadow(vWorld) * sunShadow(vWorld + N * 0.05, 0.5));
+    shine = (min(alb * 2.4, vec3(0.45)) + vec3(0.030, 0.022, 0.014)) * uSunColor * (band * 0.3 * lit * cloudShadow(vWorld) * sunShadow(vWorld + N * 0.05, 0.5));
   }
 #endif
   gl_FragColor = vec4(applyHaze(horseLight(alb, vColor, N, vWorld) + horseSheen(alb, vColor, N, vWorld) + shine, vWorld), 1.0);
