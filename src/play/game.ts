@@ -2768,11 +2768,14 @@ export class Game {
       const pz = player.pos.z;
       // on a phone the rider stands whole between the words and the button, the valley open above the hat
       const tall = engine.camera.aspect < 1;
-      const back = tall ? 9.5 : 8.5;
+      // on a wide screen he and his horse stand whole too, their feet on the ground a sixth of the way up the picture
+      // (Jake, 2026-12-15: "main menu looks cutoff", "dont see horse legs": the lens looked up over him at the range
+      // and the picture's foot cut him at the waist and his horse at the saddle)
+      const back = tall ? 9.5 : 11.5;
       const cx = px + Math.sin(a) * back;
       const cz = pz + Math.cos(a) * back;
-      this.titleCam.pos.set(cx, Math.max(world.ground(cx, cz) + 1.3, player.pos.y + (tall ? 3.6 : 2.5) + Math.sin(t * 0.13) * 0.35), cz);
-      this.titleCam.look.set(px - Math.sin(a) * (tall ? 14 : 10), player.pos.y + (tall ? 2.0 : 4.6), pz - Math.cos(a) * (tall ? 14 : 10));
+      this.titleCam.pos.set(cx, Math.max(world.ground(cx, cz) + 1.3, player.pos.y + (tall ? 3.6 : 2.3) + Math.sin(t * 0.13) * 0.35), cz);
+      this.titleCam.look.set(px - Math.sin(a) * (tall ? 14 : 10), player.pos.y + (tall ? 2.0 : 3.0), pz - Math.cos(a) * (tall ? 14 : 10));
       this.titleCam.fov = engine.camera.aspect < 1 ? 52 : 40;
       rig.cine = this.titleCam;
       rig.yaw = 0;
@@ -2975,7 +2978,8 @@ export class Game {
       fl.cornerBottom = lay === 'portrait' ? 300 : 0;
     }
     // in talk the panel names the speaker: no name plates or quest marks from across the camp over its words
-    this.combat.floaters.setTags(this.director.dialogue ? NO_TAGS : this.riders.tagsWith(this.people.tags), engine.camera);
+    // (no names over a talk, nor under the title's words: Marat's stood on "Ride out")
+    this.combat.floaters.setTags(this.director.dialogue || this.front.open === 'title' ? NO_TAGS : this.riders.tagsWith(this.people.tags), engine.camera);
     menus.update(rawDt);
     this.fillHud(rawDt);
 
