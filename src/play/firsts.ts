@@ -3,7 +3,7 @@
 // is in the save as every flag is. The journal says them in a herder's words. Pure: the tests run it under node.
 //
 // Chapter 5's first (order 6.2): he takes water and the steep path. Until then he is green at both: in water over
-// half his knee, or on ground steeper than GREEN.grade, he picks his way at a walk however he is asked. On the Lotus
+// half his knee, or on ground steeper than GREEN.grade, he picks his way at a trot however he is asked. On the Lotus
 // Ride, up the valley and through its stream, he learns it (mq_courier's ride sets first:water), and after that he
 // takes both at the pace he is asked for.
 
@@ -48,9 +48,15 @@ export const GREEN = {
   water: 0.25,
   /** ground rising or falling more than this over the run (about 17 degrees) he picks his way over */
   grade: 0.3,
+  /**
+   * the gait he goes there, at most (arcade, V2-FINISH 6: at a walk a sloppy rider crawled, and a new player is
+   * green through chapters 1 to 4; over the Künes off the ford 20.5 s grown to 52.5 s, the Snow Lotus mouth 11.4 s
+   * to 40.5 s. At a trot it still tells: the gallop through water and up the bank is what chapter 5 gives him)
+   */
+  gait: 'trot' as 'walk' | 'trot',
 };
 
-/** Whether a green horse picks his way here, at a walk: water over GREEN.water, or ground steeper than GREEN.grade. */
+/** Whether a green horse picks his way here, at GREEN.gait: water over GREEN.water, or ground steeper than GREEN.grade. */
 export function picksHisWay(green: boolean, wade: number, grade: number): boolean {
   return green && (wade > GREEN.water || Math.abs(grade) > GREEN.grade);
 }

@@ -364,9 +364,9 @@ export class Player {
   wade = 0;
   /**
    * Green at water and the steep path (the game sets it until chapter 5's first, play/firsts.ts; null once learned):
-   * in water deeper than `water` m, or on ground steeper than `grade` over the run, he picks his way at a walk.
+   * in water deeper than `water` m, or on ground steeper than `grade` over the run, he picks his way at `gait`.
    */
-  green: { water: number; grade: number } | null = null;
+  green: { water: number; grade: number; gait: 'walk' | 'trot' } | null = null;
   /** Shy of the dark (order 6.5): until chapter 7's first, at night he will not be asked past a canter. */
   nightShy = false;
   /** The ground's rise over the run he last covered in the saddle (+ up), and where that run began. */
@@ -1218,7 +1218,7 @@ export class Player {
       steed.holding = false;
       steed.burstT = 0;
     } else top *= wadeShare(this.wade, true);
-    // green at water and the steep path until chapter 5's first (order 6.2): he picks his way through at a walk
+    // green at water and the steep path until chapter 5's first (order 6.2): he picks his way through at GREEN.gait
     const run = Math.hypot(this.pos.x - this.gradeAt.x, this.pos.z - this.gradeAt.z);
     if (run > 1.5 || run < 1e-6) {
       if (run > 1.5 && run < 6 && this.body.grounded) this.grade = (this.pos.y - this.gradeAt.y) / run;
@@ -1227,7 +1227,7 @@ export class Player {
       this.gradeAt.z = this.pos.z;
     }
     const green = this.green;
-    if (green && !swim && (this.wade > green.water || Math.abs(this.grade) > green.grade)) top = Math.min(top, GAITS.walk);
+    if (green && !swim && (this.wade > green.water || Math.abs(this.grade) > green.grade)) top = Math.min(top, GAITS[green.gait]);
     if (this.nightShy && !swim) top = Math.min(top, GAITS.canter);
     const d = steed.drive(dt, throttle, want, top, _m, surge ? BURST.gather : 0, steed.holding && steed.windWait > 0 ? BURST.settle : 0);
     // he jumps what is asked of him, and by himself what is under a metre and lined up for him (V2-BUILD 7.2)

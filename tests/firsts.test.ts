@@ -51,9 +51,10 @@ test('green: water over half his knee, or ground steeper than the grade, he pick
   assert.ok(picksHisWay(true, 0, -GREEN.grade - 0.01), 'down the steep path too');
   assert.ok(!picksHisWay(true, GREEN.water - 0.01, GREEN.grade - 0.01), 'dry and gentle ground');
   assert.ok(!picksHisWay(false, 1, 1), 'once learned, never');
-  // player.ts keeps the same rule: the walk is his top while the game hands him green
+  // player.ts keeps the same rule: GREEN's gait (a trot, arcade) is his top while the game hands him green
+  assert.equal(GREEN.gait, 'trot', 'green, he goes there at a trot (arcade)');
   const src = readFileSync(new URL('../src/actors/player.ts', import.meta.url).pathname, 'utf8');
-  assert.ok(/green && !swim && \(this\.wade > green\.water \|\| Math\.abs\(this\.grade\) > green\.grade\)\) top = Math\.min\(top, GAITS\.walk\)/.test(src), 'player.ts caps him at a walk');
+  assert.ok(/green && !swim && \(this\.wade > green\.water \|\| Math\.abs\(this\.grade\) > green\.grade\)\) top = Math\.min\(top, GAITS\[green\.gait\]\)/.test(src), 'player.ts caps him at the green gait');
   const game = readFileSync(new URL('../src/play/game.ts', import.meta.url).pathname, 'utf8');
   assert.ok(game.includes("player.green = learned(this.logic, 'water') ? null : GREEN;"), 'game.ts hands the player green until the first');
 });

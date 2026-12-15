@@ -16,6 +16,7 @@ import { MIND } from '../src/play/horse-mind.ts';
 import { HorseSense, senseGround } from '../src/play/horse-sense.ts';
 import { buildWater } from '../src/world/water.ts';
 import { FOLD, FORD, getPoi } from '../src/world/layout.ts';
+import { GREEN } from '../src/play/firsts.ts';
 import { LateEyes, SEEDS, sloppy } from './arcade-ride-fixture.ts';
 import { horseFromDisk } from './horse-fixture.ts';
 import { buildWorld, done, test } from './world-fixture.ts';
@@ -38,6 +39,8 @@ player.steed = steed;
 player.groundAt = (x, z) => W.zone.heightAt(x, z);
 player.topAt = (x, z) => W.ground(x, z);
 player.rideAt = (x, z) => rideSpot(W.surface, x, z);
+// (GREEN=1 measures him green, as he is until chapter 5's first: play/firsts.ts)
+if ((globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env.GREEN) player.green = GREEN;
 
 /** Mounted at rest at (x, z), facing (dx, dz). */
 function put(x: number, z: number, yaw: number): void {
