@@ -7174,3 +7174,12 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
   other way, a longer limit or a lower bronze, was left: the
   bronze is a time the canterer beats, and that should still mean
   something on the board.
+- 2026-12-15 · V2 finish, feel · The trunk across the riding boom,
+  after all (57598d0): in the saddle the boom is cast from four
+  points along his next 0.6 s of travel for trunks only, and one
+  found there draws the lens in now at the land's rate. The lone
+  spruce: 2.3 m in a frame (309 m/s) to 37 m/s. Six dense woods at
+  a gallop: worst jump 4.8 m to 2.5; still four over 0.5 m, from a
+  trunk that comes across sideways (the horse swerves, the lens
+  swings) and one from a STATIC solid. The lens is 0.15 m nearer
+  in woods on average (5.07 m against 5.22).
