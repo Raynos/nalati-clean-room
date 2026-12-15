@@ -1869,3 +1869,11 @@ On a deck a drop of more than 0.5 m off its side, looked for 1.2 and
 a deck more than 0.6 m over him. The road in over the Künes bridge,
 sloppy rider, six seeds: 2 never arrived (stood 49 s under the
 deck), now 6 of 6 in 10.0-11.3 s, no stop.
+
+### Green at a trot (50e31aa)
+
+Until chapter 5's first, in water over 0.25 m or on ground steeper
+than 0.3 he goes at most at `GREEN.gait`, a trot (was a walk).
+Sloppy rider, green, slowest of six seeds: over the Künes off the
+ford 52.5 -> 33.3 s, the Snow Lotus mouth 40.5 -> 24.9 s, Poplar
+Shallows 36.0 -> 23.5 s (once learned: 20.5, 11.4, 17.0 s).
