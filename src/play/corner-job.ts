@@ -255,6 +255,7 @@ export class CornerJob {
     F.move = (a, dx, dz) => this.walk(a, dx, dz);
     F.way = this.onward ? (a) => wayRoad(a.x, a.z) : (a) => wayHome(a.x, a.z);
     this.rider = F.source('rider', 'rider', JOB.start.x, JOB.start.z, 2.4);
+    this.rider.assist = F.assist = true;
     this.wolf = F.source('wolf', 'wolf', SITES.wolf.x, SITES.wolf.z, JOB.wolf.low);
     this.wolfYaw = Math.atan2(-18 - SITES.wolf.x, 160 - SITES.wolf.z);
     // the flock as it grazes when the beat begins: twenty seconds for the cast's spots to close up to a flock

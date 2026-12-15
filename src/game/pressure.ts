@@ -101,6 +101,42 @@ export const FIELD = {
   herdSense: 45,
 } as const;
 
+/**
+ * The assist (Jake's play, 2026-12-15: herding "needs to feel way easier, stickier, and arcadey"). The field above
+ * is stock handled as stock is: a rider must be noticed, must keep behind the shoulder, must not come on fast, and a
+ * ewe out of touch stands where she is. With the assist on, as it is in the game, a rider herds by being near:
+ *
+ *  - he (the player's rider alone: Source.assist) reaches farther, and an animal inside his reach has noticed him;
+ *  - he never scatters them, however fast he comes (a wolf and the storm still do, for a shorter time);
+ *  - an animal he presses turns straight away from him, wherever her shoulder is;
+ *  - she takes the way she knows far more surely, and keeps to it for some seconds after he has dropped back;
+ *  - a flock holds together from farther off, and one that has strayed or bolted comes back to it of herself;
+ *  - before a gate, a moved animal makes for its middle and goes through.
+ *
+ * The first three are the player's rider's alone (Source.assist); the last three are the flock's, in a drive that is
+ * the player's to bring to a gate (Field.assist). `on` false is the field alone, whatever a job has set.
+ */
+export const ARCADE = {
+  on: true,
+  /** a rider's reach, as a factor on the animal's distance */
+  reach: 1.8,
+  /** she leans along the way she knows this much (FIELD.way without the assist) */
+  way: 2.6,
+  /** and keeps to it, at a trot that dies away, this long after she was last pressed, s */
+  carry: 5,
+  /** flocking: leaning to neighbours' heading within this, m; the flock is felt (and made for) from this far, m */
+  far: 9,
+  sense: 90,
+  /** how hard she makes for the flock's middle (0.7 without the assist), and past this far from it she runs, m */
+  coh: 1.4,
+  runHome: 14,
+  /** a fright lasts this long, s (FIELD.panicSecs without the assist) */
+  panicSecs: 2,
+  /** a gate's mouth: within this far before it, m, widening by `spread` m each metre out, a moved animal goes for it */
+  funnel: 18,
+  spread: 0.8,
+};
+
 export interface Source extends Seen {
   id: number;
   source: SourceKind;
@@ -108,6 +144,8 @@ export interface Source extends Seen {
   vx: number;
   vz: number;
   active: boolean;
+  /** the player's own rider: the assist (ARCADE) is his alone. Raiders, the Host and the camp's riders herd by the field's own rules. */
+  assist?: boolean;
 }
 
 export interface Animal {
@@ -129,6 +167,8 @@ export interface Animal {
   upset: boolean;
   /** seconds since she was last pressed */
   eased: number;
+  /** seconds since the player's rider last pressed her (Source.assist): the assist's carry and its gate are his push's alone */
+  driven: number;
   /** the push on her this step: its size and its way */
   pressed: number;
   px: number;
@@ -207,6 +247,12 @@ export class Field {
    * she stands, or null where she is off it. A pressed animal leans along it; an unpressed one does not take it.
    */
   way: ((a: Animal) => { x: number; z: number } | null) | null = null;
+  /**
+   * The assist's part that is the flock's and not the rider's (ARCADE: the flock holds from farther off, a stray comes
+   * back, the way is kept to, a gate is gone through, a fright is short). On in a drive the player brings to a gate;
+   * off where the animals are another's to drive and the player's to turn (the stolen mares, the Host's herd).
+   */
+  assist = false;
   /** the sources the flock has raised the alarm for */
   private alarm = new Set<number>();
   private seed: number;
@@ -228,7 +274,7 @@ export class Field {
 
   add(kind: AnimalKind, x: number, z: number, yaw = 0, lead = false): Animal {
     const a: Animal = {
-      id: this.nextId++, kind, x, z, yaw, speed: 0, lead, panic: 0, from: -1, bias: 0, upset: false, eased: 99, pressed: 0, px: 0, pz: 0, tx: 0, tz: 0,
+      id: this.nextId++, kind, x, z, yaw, speed: 0, lead, panic: 0, from: -1, bias: 0, upset: false, eased: 99, driven: 99, pressed: 0, px: 0, pz: 0, tx: 0, tz: 0,
       alert: 0, look: -1, alone: false, wait: 1 + this.rand() * 4, goal: yaw, stepT: 0, to: null, out: false,
     };
     this.animals.push(a);
@@ -252,7 +298,7 @@ export class Field {
   reach(a: Animal, s: Source): number {
     const dx = a.x - s.x, dz = a.z - s.z, d = Math.hypot(dx, dz) || 1e-6;
     const closing = Math.max(0, (s.vx * dx + s.vz * dz) / d);
-    return a.kind.reach * REACH[s.source] * (1 + closing * FIELD.grow);
+    return a.kind.reach * REACH[s.source] * (ARCADE.on && s.assist ? ARCADE.reach : 1) * (1 + closing * FIELD.grow);
   }
 
   private senses(a: Animal): Senses {
@@ -277,17 +323,23 @@ export class Field {
       if (a.out) continue;
       const fx = Math.sin(a.yaw), fz = Math.cos(a.yaw);
       const senses = this.senses(a);
-      let px = 0, pz = 0, tx = 0, tz = 0, most = 0;
+      let px = 0, pz = 0, tx = 0, tz = 0, most = 0, mine = false;
       a.look = -1;
       for (const s of this.sources) {
         if (!s.active) continue;
         const dx = a.x - s.x, dz = a.z - s.z, d = Math.hypot(dx, dz) || 1e-6;
         const was = N.level(a.id, s.id);
-        const lvl = N.observe(a.id, senses, a.x, a.z, s.id, s, dt);
+        let lvl = N.observe(a.id, senses, a.x, a.z, s.id, s, dt);
         if (lvl >= 1 && was < 1) newly.push({ a, s, d });
         const ux = dx / d, uz = dz / d;
         const closing = Math.max(0, s.vx * ux + s.vz * uz);
-        const reach = a.kind.reach * REACH[s.source] * (1 + closing * FIELD.grow);
+        // (the assist: a rider reaches farther, and inside his reach he is noticed)
+        const assist = ARCADE.on && !!s.assist;
+        const reach = a.kind.reach * REACH[s.source] * (assist ? ARCADE.reach : 1) * (1 + closing * FIELD.grow);
+        if (assist && d < reach && lvl < 1) {
+          N.tell(a.id, s.id);
+          lvl = 1;
+        }
         // her head comes up for a wolf she half knows of, and for anything she has noticed that is near enough to matter
         const heed = s.source === 'wolf' ? (lvl >= 0.3 ? 2 + lvl : 0) : lvl >= 1 && d < reach * 1.6 ? 1 - d / (reach * 1.6) : 0;
         if (heed > most) {
@@ -296,11 +348,12 @@ export class Field {
         }
         if (lvl < 1 || a.to || d >= reach) continue;
         const w = 1 - d / reach;
-        if (closing > FIELD.panicClosing && d < reach * FIELD.panicInside) this.scare(a, s, (this.rand() - 0.5) * 2.2, 'panic');
+        if (assist) mine = true;
+        if (!assist && closing > FIELD.panicClosing && d < reach * FIELD.panicInside) this.scare(a, s, (this.rand() - 0.5) * 2.2, 'panic');
         // the shoulder: a source behind it sends her forward, on the heading she has; a source ahead of it turns
         // her away. Between the two she is turned the more the nearer it is to her shoulder.
         const off = Math.acos(clamp(ux * fx + uz * fz, -1, 1));
-        const turn = clamp((off - FIELD.behind) / (Math.PI / 2 - FIELD.behind), 0, 1) * Math.min(1, w * 4);
+        const turn = (assist ? 1 : clamp((off - FIELD.behind) / (Math.PI / 2 - FIELD.behind), 0, 1)) * Math.min(1, w * 4);
         px += ux * w;
         pz += uz * w;
         tx += ux * turn;
@@ -312,6 +365,7 @@ export class Field {
           tz += s.vz * lead;
         }
       }
+      a.driven = mine ? 0 : a.driven + dt;
       a.tx = tx;
       a.tz = tz;
       a.px = px;
@@ -338,6 +392,7 @@ export class Field {
     }
 
     // ---- the flock, and the step
+    const flockAssist = ARCADE.on && this.assist;
     for (const a of A) {
       if (a.out) continue;
       const K = a.kind, walk = K.speeds[0], trot = K.speeds[1], run = K.speeds[2];
@@ -345,7 +400,7 @@ export class Field {
       for (const b of A) {
         if (b === a || b.out) continue;
         const dx = b.x - a.x, dz = b.z - a.z, d = Math.hypot(dx, dz) || 1e-6;
-        if (d > (a.herd ? FIELD.herdSense : FIELD.sense)) continue;
+        if (d > (flockAssist ? ARCADE.sense : a.herd ? FIELD.herdSense : FIELD.sense)) continue;
         const w = b.lead ? 2 : 1;
         // the ones through the gate are no pull on the ones still out
         if (!b.to || a.to) {
@@ -353,7 +408,7 @@ export class Field {
           cz += b.z * w;
           cw += w;
         }
-        if (d < FIELD.far && (!b.to || a.to)) {
+        if (d < (flockAssist ? ARCADE.far : FIELD.far) && (!b.to || a.to)) {
           hx += Math.sin(b.yaw) * b.speed * w;
           hz += Math.cos(b.yaw) * b.speed * w;
           sp += b.speed * w;
@@ -411,16 +466,36 @@ export class Field {
           want = walk * 0.6;
         }
       } else {
-        vx = a.tx + cdx * coh * 0.7 + sx * 0.9;
-        vz = a.tz + cdz * coh * 0.7 + sz * 0.9;
-        // moved, she takes the way she knows
-        const known = p > FIELD.edge && this.way ? this.way(a) : null;
+        const cohK = flockAssist ? ARCADE.coh : 0.7;
+        vx = a.tx + cdx * coh * cohK + sx * 0.9;
+        vz = a.tz + cdz * coh * cohK + sz * 0.9;
+        // moved, she takes the way she knows; with the assist she keeps to it a while after the push is gone
+        const carried = flockAssist && a.driven < ARCADE.carry ? 1 - a.driven / ARCADE.carry : 0;
+        const known = (p > FIELD.edge || carried > 0) && this.way ? this.way(a) : null;
         if (known) {
-          const k = FIELD.way * Math.min(1, p * 4);
+          // (a wolf's push or the storm's is no drive: she leans along the way for it only as the field has her)
+          const k = carried > 0 ? ARCADE.way * carried : FIELD.way * Math.min(1, p * 4);
           vx += known.x * k;
           vz += known.z * k;
+          if (carried > 0) want = trot * Math.min(1, carried * 2);
         }
-        if (p > FIELD.edge) want = p < FIELD.trotAt ? walk + (trot - walk) * ((p - FIELD.edge) / (FIELD.trotAt - FIELD.edge)) : trot + (run * 0.8 - trot) * Math.min(1, (p - FIELD.trotAt) / (1 - FIELD.trotAt));
+        // the assist: before a gate she is not yet through, a moved animal makes for its middle and goes through
+        if (carried > 0) {
+          for (const g of this.gates) {
+            if (g.through.has(a.id)) continue;
+            const along = (a.x - g.x) * g.fx + (a.z - g.z) * g.fz;
+            if (along > 0.5 || along < -ARCADE.funnel) continue;
+            const side = (a.x - g.x) * -g.fz + (a.z - g.z) * g.fx;
+            if (Math.abs(side) > g.width / 2 + 1 - along * ARCADE.spread) continue;
+            const gx = g.x + g.fx * 2.5 - a.x, gz = g.z + g.fz * 2.5 - a.z, gl = Math.hypot(gx, gz) || 1e-6;
+            const k = 2 + 3 * (1 + along / ARCADE.funnel);
+            vx += (gx / gl) * k;
+            vz += (gz / gl) * k;
+            want = Math.max(want, trot);
+            break;
+          }
+        }
+        if (p > FIELD.edge) want = Math.max(want, p < FIELD.trotAt ? walk + (trot - walk) * ((p - FIELD.edge) / (FIELD.trotAt - FIELD.edge)) : trot + (run * 0.8 - trot) * Math.min(1, (p - FIELD.trotAt) / (1 - FIELD.trotAt)));
         // she goes as her neighbours go, a little slower, and leans toward their heading
         const flow = spw > 0 ? sp / spw : 0;
         if (flow > FIELD.flowAt) {
@@ -448,6 +523,8 @@ export class Field {
         }
         // back to the flock when she has fallen behind it, off the others when they crowd her
         if (coh > 0.1) want = Math.max(want, trot * coh);
+        // the assist: one far from the flock (strayed, or bolted and over her fright) runs back to it
+        if (flockAssist && cw > 0 && dc > ARCADE.runHome) want = Math.max(want, run * 0.8);
         if (sep > 0.15) want = Math.max(want, Math.min(trot, walk * (0.5 + sep)));
         if (want < 0.05 && !a.upset) {
           // grazing: a few steps to fresh grass now and then, back toward the others when she has strayed
@@ -503,7 +580,7 @@ export class Field {
       a.bias = bias;
       this.events.push({ t: this.time, type, id: a.id, by: s.id });
     }
-    a.panic = FIELD.panicSecs;
+    a.panic = ARCADE.on && this.assist ? ARCADE.panicSecs : FIELD.panicSecs;
     a.from = s.id;
     a.upset = true;
     a.eased = 0;

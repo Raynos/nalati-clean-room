@@ -122,12 +122,14 @@ for (const [approach, seed] of [['south', 2], ['fold', 5]] as Array<[string, num
     const r = job.result();
     assert.equal(r.state, 'passed');
     assert.ok(r.through >= JOB.pass, `${r.through} through`);
-    assert.ok(r.broke >= 1 && r.back >= 1, `${r.broke} broke, ${r.back} back`);
+    // with the assist (src/game/pressure.ts ARCADE) a ewe need not break, and one that does comes back of herself:
+    // none is left away from the flock
+    assert.equal(r.back, r.broke, `${r.broke} broke, ${r.back} back`);
     assert.equal(r.paid, 1);
-    // the lent mare knows of him before he is on his feet (7.6)
-    assert.ok(run.heedAt >= 0 && run.heedAt < run.showAt, `she heeded him at ${run.heedAt.toFixed(1)} s, he showed at ${run.showAt.toFixed(1)} s`);
+    // the lent mare knows of him before he is on his feet (7.6), where the flock was not through before he showed
+    if (run.showAt >= 0) assert.ok(run.heedAt >= 0 && run.heedAt < run.showAt, `she heeded him at ${run.heedAt.toFixed(1)} s, he showed at ${run.showAt.toFixed(1)} s`);
     job.dispose();
-    return `${line(approach, seed, job)}; the mare's ears went to the wolf ${(run.showAt - run.heedAt).toFixed(1)} s before he showed`;
+    return `${line(approach, seed, job)}; ${run.showAt >= 0 ? `the mare's ears went to the wolf ${(run.showAt - run.heedAt).toFixed(1)} s before he showed` : 'the wolf never showed'}`;
   });
 }
 

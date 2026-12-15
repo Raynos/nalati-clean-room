@@ -947,6 +947,47 @@ rises at 2.5 a second and falls at 0.25; once noticed, a thing is
 held to 1.25 times the distance. A horse hears 1.3 times as far as
 a sheep. The lent mare's nose for wolf is 2.2 times a horse's.
 
+### The assist (herding as an arcade game), 2026-12-15
+
+Jake played the sheep and said: "really fucking hard, it needs to
+feel way easier, stickier, and arcadey". The field above is unchanged
+and still under every animal; over it, the player's own rider and a
+drive he brings to a gate take the assist (`ARCADE` in
+`src/game/pressure.ts`; raiders, the Host and the camp's riders do
+not).
+
+| The assist (`ARCADE`)                                 | Value  |
+|-------------------------------------------------------|--------|
+| The player's reach (times the animal's distance)      | 1.8    |
+| Inside it he is noticed at once; he never scatters    | yes    |
+| She turns straight away from him, shoulder or not     | yes    |
+| She leans along the way she knows (0.8 without)       | 2.6    |
+| And keeps to it after his last push, s                | 5      |
+| Flock: heading from within; felt and made for from, m | 9; 90  |
+| She makes for the flock's middle (0.7 without)        | 1.4    |
+| Past this far from it she runs back to it, m          | 14     |
+| A fright lasts, s (5 without)                         | 2      |
+| A gate's mouth: this far before it, m; widening per m | 18; 0.8 |
+
+The flock's wolf with the assist (`FLOCK_ARCADE`, flock-job.ts): he
+looks 4 s (1.8), lopes at 4.4 m/s (5.5) and rushes at 6.5 (9); a blow
+reaches him 2.5 m past its own reach (0.6); a mounted rider moving
+3 m/s or more within 5.5 m of him has ridden him off; he takes the
+foal on his third go, falling back 3.5 s after each of the first two.
+
+Judged by riders who herd badly (`tests/arcade-herding.test.ts`: one
+rides at a place behind the flock at a canter he never eases, one
+straight at its middle; neither knows the ford, the wolf or the
+shoulder), six seeds each:
+
+| Drive                        | Without        | With            |
+|------------------------------|----------------|-----------------|
+| Marat's fold                 | 0 of 12, 480 s | 12 of 12, 25-29 s |
+| The road up (chapter 1)      | 0 of 12, 900 s | 12 of 12, 62-71 s |
+| The flock, mare, foal, wolf  | failed (wolf)  | 12 of 12, 28-35 s |
+
+A rider who does nothing still brings none.
+
 The corner's job (`JOB` in `src/play/corner-job.ts`): the drive
 passes at 9 of 12 and fails at 480 s or with more than 3 lost; the
 wolf shows when a ewe is within 21 m or the rider within 12 m,

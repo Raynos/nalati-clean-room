@@ -28,7 +28,7 @@
 import type { CharacterBody, Physics } from '../core/physics.ts';
 import { Drive, type Tally } from '../game/drive.ts';
 import type { NoticeWorld } from '../game/notice.ts';
-import { ANIMALS, Field, flockOf, type Animal, type Source } from '../game/pressure.ts';
+import { ANIMALS, ARCADE, Field, flockOf, type Animal, type Source } from '../game/pressure.ts';
 import { CORRAL, FOLD } from '../world/layout.ts';
 import type { BeastMember, HorseMember, Place } from './cast.ts';
 import { SHEEP_BODY, type CornerGame } from './corner-cast.ts';
@@ -76,6 +76,26 @@ export const FLOCK = {
   },
   /** a blow lands on him within its reach and this much more (his body), m */
   body: 0.6,
+} as const;
+
+/**
+ * The wolf with the assist on (src/game/pressure.ts ARCADE; Jake's play, 2026-12-15: the riding quests "easier,
+ * stickier, arcadey"). He looks longer and comes slower, a blow reaches him from farther, and a rider who only rides
+ * at him drives him off: no blow is needed. He does not take the foal the first time he reaches her: she bolts to
+ * her mother, he falls back and comes again, and only on his third go does the beat fail.
+ */
+export const FLOCK_ARCADE = {
+  look: 4,
+  lope: 4.4,
+  speed: 6.5,
+  /** a blow lands within its reach and this much more, m (FLOCK.body without the assist) */
+  body: 2.5,
+  /** a mounted rider moving this fast, m/s, within this of him, m, has ridden him off */
+  rideSpeed: 3,
+  rideOff: 5.5,
+  /** he takes her on this go; before it he falls back this long, s, and looks again */
+  goes: 3,
+  back: 3.5,
 } as const;
 
 /** The rider as the job sees him each step. */
@@ -197,6 +217,9 @@ export class FlockJob {
   private bodies = new Map<number, CharacterBody>();
   private vy = new Map<number, number>();
   private wolfSpeed = 0;
+  /** the assist: how many times he has reached the foal, and the seconds he is still falling back */
+  private wolfGoes = 0;
+  private wolfBack = 0;
   private dt = 1 / 60;
 
   constructor(world: FlockWorld, seed = 1, limit: number = FLOCK.limit) {
@@ -228,6 +251,7 @@ export class FlockJob {
     F.move = (a, dx, dz) => this.walk(a, dx, dz);
     F.way = (a) => wayUp(a.x, a.z);
     this.rider = F.source('rider', 'rider', FLOCK.start.x, FLOCK.start.z, 2.4);
+    this.rider.assist = F.assist = true;
     const bed = FLOCK.wolf.bed;
     this.wolf = F.source('wolf', 'wolf', bed.x, bed.z, FLOCK.wolf.low);
     this.wolfYaw = Math.atan2(FLOCK.flock.x - bed.x, FLOCK.flock.z - bed.z);
@@ -320,7 +344,7 @@ export class FlockJob {
     if (S !== 'run' && S !== 'look') return false;
     const w = this.wolf, d = Math.hypot(w.x - x, w.z - z);
     if (d < 10) this.swings++;
-    if (d > reach + FLOCK.body) return false;
+    if (d > reach + (ARCADE.on ? FLOCK_ARCADE.body : FLOCK.body)) return false;
     this.wolfState = 'struck';
     this.wolfT = 0;
     this.struck = true;
@@ -330,8 +354,16 @@ export class FlockJob {
 
   private wolfMind(dt: number, r: FlockRider): void {
     const K = FLOCK.wolf, w = this.wolf, W = this.world;
-    const S = this.wolfState;
+    const A = ARCADE.on ? FLOCK_ARCADE : null;
+    let S = this.wolfState;
     if (S === 'gone' || S === 'took') return;
+    // the assist: a rider who rides at him, up on his feet, has driven him off (the same as a blow that landed)
+    if (A && (S === 'look' || S === 'run') && r.mounted && Math.hypot(r.vx, r.vz) >= A.rideSpeed && Math.hypot(r.x - w.x, r.z - w.z) < A.rideOff) {
+      S = this.wolfState = 'struck';
+      this.wolfT = 0;
+      this.struck = true;
+      this.onStruck?.();
+    }
     this.wolfT += dt;
     const f = this.foal;
     const df = Math.hypot(f.x - w.x, f.z - w.z);
@@ -347,15 +379,33 @@ export class FlockJob {
       // up out of the grass, head high, eyes on the foal: then he comes
       this.wolfLie = Math.max(0, this.wolfLie - dt / 0.6);
       this.wolfYaw += clamp(wrap(toFoal - this.wolfYaw), -2 * dt, 2 * dt);
-      if (this.wolfT > K.look) {
+      if (this.wolfT > (A ? A.look : K.look)) {
         this.wolfState = 'run';
         this.wolfT = 0;
       }
     } else if (S === 'run') {
       this.wolfLie = 0;
-      this.wolfYaw += clamp(wrap(toFoal - this.wolfYaw), -K.turn * dt, K.turn * dt);
-      want = df > K.rushAt ? K.lope : K.speed;
-      if (df < K.take) {
+      if (this.wolfBack > 0) {
+        // the assist: he reached her and she bolted; he falls back, and then stands and looks again
+        this.wolfBack -= dt;
+        this.wolfYaw += clamp(wrap(toFoal + Math.PI - this.wolfYaw), -K.turn * dt, K.turn * dt);
+        want = K.lope;
+        if (this.wolfBack <= 0) {
+          this.wolfState = 'look';
+          this.wolfT = 0;
+        }
+      } else {
+        this.wolfYaw += clamp(wrap(toFoal - this.wolfYaw), -K.turn * dt, K.turn * dt);
+        want = df > K.rushAt ? (A ? A.lope : K.lope) : A ? A.speed : K.speed;
+      }
+      if (this.wolfBack <= 0 && this.wolfState === 'run' && df < K.take && A && this.wolfGoes < A.goes - 1) {
+        this.wolfGoes++;
+        this.wolfBack = A.back;
+        // she bolts to her mother (the field's own fright, from him)
+        f.panic = Math.max(f.panic, ARCADE.panicSecs);
+        f.from = w.id;
+        f.upset = true;
+      } else if (this.wolfBack <= 0 && this.wolfState === 'run' && df < K.take) {
         this.wolfState = 'took';
         this.wolfSpeed = 0;
         w.active = false;
@@ -422,19 +472,21 @@ export class FlockJob {
 
   private save(): unknown {
     return {
-      field: this.field.save(), wolf: { state: this.wolfState, lie: this.wolfLie, yaw: this.wolfYaw, t: this.wolfT, speed: this.wolfSpeed },
+      field: this.field.save(), wolf: { state: this.wolfState, lie: this.wolfLie, yaw: this.wolfYaw, t: this.wolfT, speed: this.wolfSpeed, goes: this.wolfGoes, back: this.wolfBack },
       swings: this.swings, struck: this.struck,
     };
   }
 
   private load(snap: unknown): void {
-    const s = snap as { field: unknown; wolf: { state: WolfState; lie: number; yaw: number; t: number; speed: number }; swings: number; struck: boolean };
+    const s = snap as { field: unknown; wolf: { state: WolfState; lie: number; yaw: number; t: number; speed: number; goes?: number; back?: number }; swings: number; struck: boolean };
     this.field.load(s.field);
     this.wolfState = s.wolf.state;
     this.wolfLie = s.wolf.lie;
     this.wolfYaw = s.wolf.yaw;
     this.wolfT = s.wolf.t;
     this.wolfSpeed = s.wolf.speed;
+    this.wolfGoes = s.wolf.goes ?? 0;
+    this.wolfBack = s.wolf.back ?? 0;
     this.swings = s.swings;
     this.struck = s.struck;
     this.time = 0;

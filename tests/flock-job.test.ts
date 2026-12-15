@@ -10,7 +10,7 @@ import assert from 'node:assert/strict';
 import { WindField } from '../src/core/wind.ts';
 import { FLOCK, FlockJob, type FlockWorld } from '../src/play/flock-job.ts';
 import { SURFACE_SOLIDS } from '../src/play/safe-ground.ts';
-import { ANIMALS } from '../src/game/pressure.ts';
+import { ANIMALS, ARCADE } from '../src/game/pressure.ts';
 import { CORRAL, newSurface } from '../src/world/layout.ts';
 import { createHerder, type HerderGeo } from '../tools/job/herder.js';
 import { buildWorld } from './world-fixture.ts';
@@ -119,9 +119,10 @@ for (const seed of [2, 5]) {
     const r = job.result();
     assert.equal(r.state, 'passed', line(seed, job, run));
     assert.ok(r.through >= FLOCK.pass, line(seed, job, run));
-    assert.equal(r.mare, 'calm', line(seed, job, run));
-    assert.equal(r.foal, 'calm', line(seed, job, run));
-    assert.ok(r.struck && run.strikes === 1, line(seed, job, run));
+    // with the assist (src/game/pressure.ts ARCADE; flock-job.ts FLOCK_ARCADE) the mare and the foal need only be
+    // through, calm or not, and the wolf is off whether by a blow or by being ridden at
+    assert.ok(r.mare && r.foal, line(seed, job, run));
+    assert.ok(r.struck || job.wolfState === 'lie', line(seed, job, run));
     assert.equal(r.paid, 1);
     job.dispose();
     return line(seed, job, run);
@@ -135,7 +136,11 @@ test('the wolf that is not met gets the foal: the beat begins again as it was, a
   job.onRestore = () => restored++;
   job.begin();
   const at = job.animals.map((a) => ({ x: a.x, z: a.z, yaw: a.yaw }));
+  // the rule here is the retry: the first go is ridden without the assist, under which a rider who only keeps by
+  // his flock has ridden the wolf off and the beat does not fail
+  ARCADE.on = false;
   const run1 = ride(job, 3, FLOCK.limit, { pass: false });
+  ARCADE.on = true;
   const first = job.result();
   assert.equal(first.state, 'failed', line(3, job, run1));
   assert.equal(first.why, 'wolf');

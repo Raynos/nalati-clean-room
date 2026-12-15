@@ -22,7 +22,7 @@ export const MAIN_QUESTS: QuestDef[] = [
         outro: [
           { who: 'shepherd', text: 'You are Sarybai\'s rider? Good. This one put her foot in a marmot hole, and I will not leave her.' },
           { who: 'shepherd', text: 'Take my old mare. She is saddled, she knows the road, and she will not gallop for anyone.' },
-          { who: 'shepherd', text: 'My twelve are on the bank. Over the ford, through my fold and up the road to the corral at camp. Slow behind them.' },
+          { who: 'shepherd', text: 'My twelve are on the bank. Over the ford, through my fold and up the road to the corral at camp. Ride up behind them and they will go.' },
         ],
       },
       { text: 'Mount Marat\'s old mare', objectives: [{ type: 'mount', text: 'In the saddle' }], marker: 'start' },
