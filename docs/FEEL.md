@@ -1087,6 +1087,21 @@ on the road, a trotter.
 sits there loses all 14 (he got 12 before: the camp's riders drove
 the flock without him).
 
+Later the same day the moves were shortened: while the player is up
+with the herd (`withR` 40 m; the move up also keeps it 10 s after he
+leaves) the string goes at 6 m/s, `MOVE_ARCADE.pace` and
+`UP_ARCADE.pace` (it walked at 1.5 and 1.2 m/s), and at a walk when
+he leaves it; the move down's string trots in once the herd is in.
+
+| Bad rider | Move down, was | Move down, now | Move up, was | Now     |
+|-----------|----------------|----------------|--------------|---------|
+| Chaser    | 513-673 s      | 219-235 s      | 488 s        | 153 s   |
+| Header    | 513-673 s      | 211-223 s      | 488 s        | 217 s   |
+| Trotter   | 513-673 s      | 218-224 s      | 488 s        | 163 s   |
+
+The move down's 90 s of loading is in its figures. A rider who sits
+still at the high camp still loses a load.
+
 #### The valley's riding calls (2026-12-15, finish push)
 
 `CALLS_ARCADE` in `src/play/calls.ts`, on with `ARCADE.on` (old
