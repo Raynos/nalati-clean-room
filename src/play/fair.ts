@@ -3,8 +3,9 @@
 //   - Grass parts where a beast moves: a wolf, a leopard or a boar running
 //     through the grass near the rider leaves it pressed behind it (the trail
 //     of src/world/press.ts), and the one coming at him, or else the nearest
-//     on the move, pushes the grass aside round itself (the grass's pushers,
-//     four of the six: the rider and his horse keep theirs).
+//     on the move or standing by him in the fight, pushes the grass aside
+//     round itself (the grass's pushers, six of the eight: the rider and his
+//     horse keep theirs).
 //   - A blow from behind is heard first: an enemy that begins an attack on him
 //     from off the picture is heard, and its seen twin put up (src/ui/twins.ts),
 //     the moment it begins, before the blow can land.
@@ -28,11 +29,18 @@ export const FAIR = {
   print: 0.42,
   firm: 0.75,
   /**
-   * pushers: how many of the grass's six the beasts may have, and how wide one is (times its size), m. (Two until
-   * Gate 4, B5: of a pack of three in the Wolf Meadows' grass the third was only a name)
+   * pushers: how many of the grass's eight the beasts may have, and how wide one is (times its size), m. (Two until
+   * Gate 4, B5: of a pack of three in the Wolf Meadows' grass the third was only a name. Four of six until B6's
+   * second rerun: chapter 2's pack is six, and four name plates stood over two wolves)
    */
-  pushers: 4,
+  pushers: 6,
   push: 1.25,
+  /**
+   * and one in the fight with him that stands and waits its turn this near, m, parts the grass as one on the move
+   * does (B6's second rerun: a wolf standing 3 to 8 m off in the tall grass was a name plate with no wolf under it,
+   * not an ear over the tips; only the ones moving or coming had the grass down round them)
+   */
+  stand: 16,
   /** the one coming at him pushes wider: the grass lies down round a wolf as it gathers to spring */
   pushAttack: 1.9,
   /** and wider still in its windup: it crouches in a pan of flattened grass some two metres across (Gate 4, B6) */
@@ -194,7 +202,8 @@ export class FairFirst {
         t.pz = a.z;
       }
       const coming = a.aggro && a.attack !== '' && a.pose !== 'recover';
-      if (coming || moving) pushOrder.push([coming ? d - 1000 : d, a, coming ? (a.pose === 'windup' ? FAIR.pushWindup : FAIR.pushAttack) * size : FAIR.push * size]);
+      const waits = a.aggro && d < FAIR.stand;
+      if (coming || moving || waits) pushOrder.push([coming ? d - 1000 : d, a, coming ? (a.pose === 'windup' ? FAIR.pushWindup : FAIR.pushAttack) * size : FAIR.push * size]);
     }
     for (const id of this.tracks.keys()) if (!seen.has(id)) this.tracks.delete(id);
     pushOrder.sort((p, q) => p[0] - q[0]);

@@ -280,7 +280,7 @@ ${GLSL_HEIGHT}
 ${GLSL_GROUND}
 uniform mat4 uShadowMatrix;
 uniform vec4 uShadowParams;
-uniform vec4 uPushers[6];
+uniform vec4 uPushers[8];
 uniform vec4 uFade;   // fadeIn0, fadeIn1, fadeOut0, fadeOut1
 uniform float uWidth;
 
@@ -369,7 +369,7 @@ ${G_SHAPE}
   // stands again by the edge of the push. The rider and his horse wade as they did
   float low = 0.0;
   float dish = 0.0;
-  for (int i = 0; i < 6; i++) {
+  for (int i = 0; i < 8; i++) {
     vec4 pu = uPushers[i];
     vec2 dp = xz - pu.xz;
     float d = length(dp);

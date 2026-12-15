@@ -115,9 +115,9 @@ export class World {
     return this.zone.surfaceAt(x, z, this.surf);
   }
 
-  /** Something pressing the grass down this frame (feet, hooves, bodies). Up to 6. */
+  /** Something pressing the grass down this frame (feet, hooves, bodies). Up to 8. */
   push(x: number, y: number, z: number, radius: number, low = false): void {
-    if (this.pushN >= 6) return;
+    if (this.pushN >= G.uPushers.value.length) return;
     // (low: a beast's push. The grass under it lies nearly flat and dark, so it is seen in grass taller than it
     // is; the shader knows it by a width given negative)
     (G.uPushers.value[this.pushN++] as THREE.Vector4).set(x, y, z, low ? -radius : radius);
@@ -143,7 +143,7 @@ export class World {
     this.cliffs?.update(cam.position);
     this.bushes.update(cam);
     this.props.update(dt);
-    for (let i = this.pushN; i < 6; i++) (G.uPushers.value[i] as THREE.Vector4).set(0, -9999, 0, 0.001);
+    for (let i = this.pushN; i < G.uPushers.value.length; i++) (G.uPushers.value[i] as THREE.Vector4).set(0, -9999, 0, 0.001);
     this.pushN = 0;
   }
 }

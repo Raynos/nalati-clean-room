@@ -284,6 +284,9 @@ const ITEMS = `(() => {
         await A.g.startJob('move', { via: st.move === 'ford' ? 'ford' : 'bridge' });
         await M.secs(st.moveWait || 4);
       }
+      // (stage.js: a camera's own staging, for what has no stage here: the text of a function (A, M, t), awaited; A.g is
+      // the game, M.secs waits. The summer camps' site and a move's phase are set this way.)
+      if (st.js) await (0, eval)('(' + st.js + ')')(A, M, t);
       // (stage.gold: chapter 13 held at a beat, 8.1: 'carry' has Sarybai and Karabas mounted on the rider's flanks
       // with the gold; 'door' has the lights lit on the ridge, 'ridge' has them going out)
       if (st.gold) {

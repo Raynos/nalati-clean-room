@@ -454,12 +454,22 @@ const HOWL = [-0.42, -0.32, -0.42];
 const GATHER = [-0.35, -0.1, 0.23];
 /**
  * The stare before the spring (Gate 4, B6: the gather's crouch sank a wolf below the grass tops, the same crouch it
- * circles in, and a reviewer saw no windup in about 25 bites): it stops with its head up and level over the grass,
- * turned on what it will spring at, ears up, the pale of its muzzle and ruff to him; the body low behind the head,
+ * circles in, and a reviewer saw no windup in about 25 bites): it stops with its head level over the grass,
+ * turned on what it will spring at, ears up, its face to him; the body low behind the head,
  * the haunches sunk (`drop` m, the trunk pitched `pitch` rad nose up and taken `back` m over the hind feet), and the
- * shoulder blades bunched (`blades` m).
+ * shoulder blades bunched (`blades` m). (Second rerun: it stood tall on straight legs with its nose 15 degrees over
+ * him, and read as a wolf standing. Now it is down on bent legs, the trunk level, the head carried out before the
+ * shoulders at their height with the muzzle level, and `eyes` of the way up to his face is left to its eyes: the
+ * grass round a wolf in its windup lies flat for a metre and a half, so low is seen.)
  */
-const STARE = { neck: [-0.55, -0.2, 0.68], drop: 0.04, pitch: 0.2, back: 0.06, blades: 0.05 };
+const STARE = { neck: [0.2, 0.04, -0.18], drop: 0.13, pitch: 0.05, back: 0.08, blades: 0.05, eyes: 0.6 };
+/**
+ * A leap rears the trunk (`rise`): the neck gives it back, bone by bone, so the head goes out level at what it
+ * springs at and does not go up with the forehand. (Gate 4, B6, second rerun: the leap threw the muzzle to the sky
+ * with the jaws open, and a reviewer read each bite's last half second as a howl. A wolf that goes for him keeps
+ * its head low and its eyes on him; one that throws its head back is calling.) They sum to the trunk's 0.85.
+ */
+const LEAP = [0.33, 0.2, 0.32];
 /** fallen on its side: the trunk's height, its roll, and what each leg's bones are drawn up by (fore, hind), rad */
 const DEAD = { y: 0.13, roll: 1.42, fore: [0.35, 0.25, 0.3], hind: [-0.3, 0.3, -0.25] };
 
@@ -748,7 +758,10 @@ export class BeastBody extends SkinBody {
       // (the stare's head comes up at once: the eye takes the moment it rises)
       this.carry[i] += (want - this.carry[i]) * damp(6 + 14 * stare, dt);
       const share = i === n - 1 ? 0.4 : 0.6 / (n - 1);
-      B[this.neck[i]].rotation.set(this.carry[i] + (i === 0 ? nod + crop : 0) - this.lookPitch * share * (1 - graze), this.lookYaw * share * (1 - graze * 0.7), 0, 'YXZ');
+      // (the leap's share is not eased with the carry: it goes with the trunk's rear, frame for frame, and the bite's
+      // toss of the head, BITE's last, is held back in it; staring, the head stays level and the eyes go up to him)
+      const level = rise * (LEAP[i] ?? 0) + (i === n - 1 ? -BITE[i] * act * Math.min(1, rise * 2.4) : 0);
+      B[this.neck[i]].rotation.set(this.carry[i] + level + (i === 0 ? nod + crop : 0) - this.lookPitch * share * (1 - graze) * (1 - STARE.eyes * stare), this.lookYaw * share * (1 - graze * 0.7), 0, 'YXZ');
     }
     if (this.iJaw >= 0) B[this.iJaw].rotation.x = Math.max(graze * (0.1 + 0.1 * Math.sin(this.time * 9 + this.seed * 5)) + sstep(2.2, 3, g) * (K.pant ?? 0.16), act * 0.62, snarl * 0.2, howl * 0.34, fall * 0.22);
     // ears: toward what it looks at; flat back at a run; a flick now and then

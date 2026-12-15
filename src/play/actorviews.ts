@@ -576,7 +576,8 @@ export class ActorViews {
     body.pose({
       dt, x: a.x, y: a.y, z: a.z, yaw: a.yaw, ground: this.heightAt, scale: v.scale,
       alert: s.alert, crouch: s.crouch, lie: s.lie, rear: s.rear, act: s.act, snarl: s.snarl, howl: s.howl, dead: s.dead, air,
-      stare: s.stare, look: stares ? this.prey : null,
+      // (a wolf's eyes are on him from its stare through its spring to its bite: Gate 4, B6, second rerun)
+      stare: s.stare, look: stares || (a.def.archetype === 'wolf' && (pose === 'leap' || pose === 'strike')) ? this.prey : null,
     });
     // cut down in its spring (a heavy cut in 'leap' or 'strike' puts it 'down', 4.9a): it does not pop into the grass,
     // it comes down out of the air over a third of a second and its spring carries it on a little as it falls
