@@ -344,6 +344,12 @@ export const QUIET_CSS = `
 /* and what the world asks stands under his horse's feet, not on them: on the open ride the bar and his plate are
    away, and the lens at a gallop stands him lower and larger in the picture */
 .qh[data-layout="desktop"][data-quiet="1"] .q-prompt { bottom: 64px; }
+/* and a place's card, or a tale's, comes up small down the left under the way, not across the middle of the picture
+   over the land he is riding into (B21's open item: "place cards across the middle") */
+.qh[data-layout="desktop"][data-quiet="1"] .h-banner { left: 30px; right: auto; margin: 0; padding-top: 12px; max-width: 30vw; text-align: left; }
+.qh[data-layout="desktop"][data-quiet="1"] .h-banner .text, .qh[data-layout="desktop"][data-quiet="1"] .h-banner.big .text { font-size: 21px; padding: 0; margin-top: 7px; }
+.qh[data-layout="desktop"][data-quiet="1"] .h-banner .sub { padding: 0; }
+.qh[data-layout="desktop"][data-quiet="1"] .h-banner .rule { margin-left: 0; width: 150px; background: linear-gradient(90deg, currentColor, transparent); }
 .qh[data-layout="desktop"] .q-pop { right: 30px; top: 70px; }
 .qh[data-layout="desktop"] .q-eagle { right: 78px; top: 20px; }
 .qh[data-layout="desktop"] .q-map { left: 30px; bottom: 44px; }
