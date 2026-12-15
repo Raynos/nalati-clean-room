@@ -910,10 +910,10 @@ export class Flora {
         if ((wetOk || fordOk) && s.road < 0.1 && zone.heightAt(jx, jz) < 12 && zone.slopeAt(jx, jz) < 0.5 && !nearPad(jx, jz, 4) && zone.roadDistAt(jx, jz) > 10 && zone.roadLineDistAt(jx, jz) > 10 && zone.waterDepthAt(jx, jz) <= 0 && marshAt(jx, jz) < 0.3 && !nearCorner(jx, jz, 3.5)) {
           const y = zone.heightAt(jx, jz);
           const h = lerp(11, 20, hash2(ix, iz, 55));
-          // one of the row by the drove road is a fir (the look loop's A1: the second tree from the left on the way
-          // down to the bridge). It stands where its poplar stood and is as solid as it was: only what is drawn differs
-          if (Math.abs(jx + 8.98) < 0.06 && Math.abs(jz - 207.4) < 0.06) spruce[0].push({ x: jx, y: y - 0.25, z: jz, rot: hash2(ix, iz, 57) * 6.28, sx: 13.6, sy: 14.8, tilt: (hash2(ix, iz, 59) - 0.5) * 0.06 });
-          else poplar[Math.floor(hash2(ix, iz, 56) * 2)].push({ x: jx, y: y - 0.2, z: jz, rot: hash2(ix, iz, 57) * 6.28, sx: h * (0.85 + hash2(ix, iz, 58) * 0.4), sy: h, tilt: (hash2(ix, iz, 59) - 0.5) * 0.06 });
+          // (one of the row by the drove road was drawn as a fir, for a painted look target since retired: 9 m from the
+          // lens of the game's first frame it stood as a dark banded column down the picture's left. It is the poplar
+          // the row gives it again; what is solid there never changed)
+          poplar[Math.floor(hash2(ix, iz, 56) * 2)].push({ x: jx, y: y - 0.2, z: jz, rot: hash2(ix, iz, 57) * 6.28, sx: h * (0.85 + hash2(ix, iz, 58) * 0.4), sy: h, tilt: (hash2(ix, iz, 59) - 0.5) * 0.06 });
           this.placed.push({ x: jx, y, z: jz, r: 0.3 + h * 0.012, h, kind: 'poplar' });
         }
       }
