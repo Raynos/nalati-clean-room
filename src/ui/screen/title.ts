@@ -23,7 +23,7 @@ export const TITLE_CSS = `
 
 /* ---- brass */
 .fr-title.tt { --f-ui: "Optima", "Avenir Next", "Gill Sans", "Segoe UI", system-ui, sans-serif; --f-title: "Optima", "Avenir Next", "Gill Sans", "Segoe UI", system-ui, sans-serif;
-  background: linear-gradient(180deg, rgba(12, 14, 30, 0.12) 0%, rgba(12, 14, 30, 0) 30%, rgba(12, 14, 30, 0.1) 52%, rgba(12, 14, 30, 0.78) 100%); text-align: left; }
+  background: linear-gradient(180deg, rgba(12, 14, 30, 0.5) 0%, rgba(12, 14, 30, 0.3) 28%, rgba(12, 14, 30, 0) 44%, rgba(12, 14, 30, 0) 70%, rgba(12, 14, 30, 0.62) 100%); text-align: left; }
 .fr-title.tt .tt-head { left: calc(var(--sl) + 30px); right: 30px; top: calc(var(--st) + 9vh); align-items: flex-start; text-align: left; }
 .fr-title.tt .tt-head::before { content: ""; position: absolute; z-index: -1; inset: -46px -30px -34px -30px; background: radial-gradient(ellipse at 34% 50%, rgba(10, 14, 30, 0.6), rgba(10, 14, 30, 0) 72%); pointer-events: none; }
 .fr-title.tt .kick { order: 3; color: #e6c780; letter-spacing: 0.34em; font-size: 9.500px; margin-top: 12px; }
@@ -46,12 +46,16 @@ export const TITLE_CSS = `
   .fr-title.tt .tt-foot { left: auto; right: calc(var(--sr) + 34px); bottom: calc(var(--sb) + 9vh); align-items: flex-end; }
 }
 @media (min-width: 900px) and (min-height: 600px) {
-  .fr-title.tt .tt-head { left: 8vw; right: calc(50% + 90px); top: auto; bottom: 11vh; }
+  /* a wide screen: the words are one column down its left, the name over the way in, and the right of the picture is
+     the rider's and his horse's (src/play/title-shot.ts stands them there); the shade is the column's, not the foot's */
+  .fr-title.tt { background: linear-gradient(90deg, rgba(8, 10, 22, 0.66) 0%, rgba(8, 10, 22, 0.44) 26%, rgba(8, 10, 22, 0) 54%), linear-gradient(180deg, rgba(8, 10, 22, 0.16) 0%, rgba(8, 10, 22, 0) 24%, rgba(8, 10, 22, 0) 80%, rgba(8, 10, 22, 0.3) 100%); }
+  .fr-title.tt .tt-head { left: 7vw; right: calc(52% + 40px); top: auto; bottom: calc(9vh + 206px); }
+  .fr-title.tt .tt-head::before { display: none; }
   .fr-title.tt h1 { font-size: 96px; }
   .fr-title.tt h2 { font-size: 15px; margin-top: 24px; padding-top: 24px; }
   .fr-title.tt .kick { font-size: 11px; margin-top: 16px; }
   .fr-title.tt .tag { font-size: 18px; max-width: 420px; }
-  .fr-title.tt .tt-foot { left: auto; right: 8vw; bottom: 11vh; align-items: flex-end; }
+  .fr-title.tt .tt-foot { left: 7vw; right: auto; bottom: 9vh; align-items: flex-start; }
   .fr-title.tt button.go { font-size: 19px; }
 }
 `;

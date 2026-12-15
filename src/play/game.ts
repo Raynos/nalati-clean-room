@@ -74,6 +74,7 @@ import { FindSense, eagleMarks, snatchFind } from './finds.ts';
 import { FIND_KINDS } from '../game/data/finds.ts';
 import { PICKUPS } from './placements.ts';
 import { VISTA_LOOK, VISTA_SHOT, vistaShot, vistaSide } from './vista.ts';
+import { titleShot } from './title-shot.ts';
 import { RidingViews } from './ridingviews.ts';
 import { HomeView } from './home-view.ts';
 import { GallopFx } from './gallop-fx.ts';
@@ -2777,20 +2778,9 @@ export class Game {
     // ---- the title card: a slow drift behind the rider, looking north to the snow range
     if (this.front.open === 'title') {
       const t = (this.titleT += rawDt);
-      const a = Math.sin(t * 0.09) * 0.5;
-      const px = player.pos.x;
-      const pz = player.pos.z;
-      // on a phone the rider stands whole between the words and the button, the valley open above the hat
-      const tall = engine.camera.aspect < 1;
-      // on a wide screen he and his horse stand whole too, their feet on the ground a sixth of the way up the picture
-      // (Jake, 2026-12-15: "main menu looks cutoff", "dont see horse legs": the lens looked up over him at the range
-      // and the picture's foot cut him at the waist and his horse at the saddle)
-      const back = tall ? 9.5 : 11.5;
-      const cx = px + Math.sin(a) * back;
-      const cz = pz + Math.cos(a) * back;
-      this.titleCam.pos.set(cx, Math.max(world.ground(cx, cz) + 1.3, player.pos.y + (tall ? 3.6 : 2.3) + Math.sin(t * 0.13) * 0.35), cz);
-      this.titleCam.look.set(px - Math.sin(a) * (tall ? 14 : 10), player.pos.y + (tall ? 2.0 : 3.0), pz - Math.cos(a) * (tall ? 14 : 10));
-      this.titleCam.fov = engine.camera.aspect < 1 ? 52 : 40;
+      // he and his horse stand whole and large, low in the picture, clear of the words (title-shot.ts; Jake,
+      // 2026-12-15: "main menu looks cutoff", "dont see horse legs")
+      titleShot(this.titleCam, t, engine.camera.aspect, window.innerHeight <= 520, player.pos.x, player.pos.y, player.pos.z, steed.visible && !player.mounted ? steed : null, (x, z) => world.ground(x, z));
       rig.cine = this.titleCam;
       rig.yaw = 0;
       rig.pitch = -0.1;
