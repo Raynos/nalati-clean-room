@@ -121,7 +121,7 @@ export class GallopFx {
     }
     if (k > 0.55 && !this.lite) {
       for (let i = 0; i < T.haze; i++) {
-        p.emit(P.puff, e.x + rnd(0.2), y + 0.1, e.z + rnd(0.2), w.x + bx * 1.2 + rnd(0.5), 0.4 + r01() * 0.5, w.z + bz * 1.2 + rnd(0.5), 0.6 + r01() * 0.5, 0.12, 0.55 + r01() * 0.3, T.hazeRgb[0], T.hazeRgb[1], T.hazeRgb[2], -0.1, 1.6);
+        p.emit(P.puff, e.x + rnd(0.2), y + 0.1, e.z + rnd(0.2), w.x + bx * 1.2 + rnd(0.5), 0.4 + r01() * 0.5, w.z + bz * 1.2 + rnd(0.5), 0.45 + r01() * 0.3, 0.1, 0.3 + r01() * 0.14, T.hazeRgb[0], T.hazeRgb[1], T.hazeRgb[2], -0.1, 1.6);
       }
     }
   }
