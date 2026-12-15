@@ -359,7 +359,8 @@ for (const id of ['race_valley', 'race_dragon', 'race_sky']) {
     assert.ok(fast.result!.newBest);
     assert.equal(fast.rig.host.countdown.join(','), '3,2,1,0', 'countdown beats');
     assert.equal(fast.rig.host.frozen, false, 'released after the countdown');
-    assert.equal(fast.rig.host.checkpoints, RACE_ROUTES[id].cps.length - 1);
+    // (a gate cut inside gateCatch of the one after it is counted with it, in one call)
+    assert.ok(fast.rig.host.checkpoints > 0 && fast.rig.host.checkpoints <= RACE_ROUTES[id].cps.length - 1);
     assert.equal(fast.rig.host.missed, 0, 'a clean run never hears "Missed a gate"');
     assert.equal(fast.rig.logic.medal(id), 'gold');
     assert.equal(fast.rig.logic.bestScore(id), fast.result!.score);
@@ -376,12 +377,14 @@ for (const id of ['race_valley', 'race_dragon', 'race_sky']) {
   });
 }
 
-test('race rules: checkpoints in order, missed checkpoints, abort when dismounted, off the route or out of time', () => {
+test('race rules: checkpoints in order, near misses and skipped gates count, abort when dismounted, off the route or out of time', () => {
   const route = RACE_ROUTES.race_valley;
-  // skipping ahead flags the miss and does not count
+  // arcade (2026-12-15): a gate reached before the one due counts the one skipped, with no "Missed a gate"; a gate
+  // passed wide of its ring, within gateCatch of it, counts
   {
     const r = rig(HORSE_STATE());
     const bot = new BotHorse();
+    bot.place(route.start.x, route.start.z, route.start.yaw);
     r.rd.update(DT, bot.rider());
     assert.ok(r.rd.start('race_valley'));
     for (let k = 0; k < 3.2 / DT; k++) r.rd.update(DT, bot.rider());
@@ -391,14 +394,22 @@ test('race rules: checkpoints in order, missed checkpoints, abort when dismounte
     bot.place(c2.x, c2.z, 0);
     r.rd.update(DT, bot.rider());
     r.rd.update(DT, bot.rider());
-    assert.equal(r.rd.race!.index, 0, 'later checkpoint does not count');
-    assert.ok(r.rd.race!.missed, 'missed flag');
-    assert.equal(r.host.missed, 1, 'one miss cue');
+    assert.equal(r.rd.race!.index, 2, 'the gate skipped on the way to the next counts');
+    assert.equal(r.host.missed, 0, 'no miss cue');
+    const c3 = route.cps[2];
+    const wide = c3.r * (RIDING.gateCatch - 0.3);
+    const l = Math.hypot(c3.x - c2.x, c3.z - c2.z);
+    bot.place(c3.x - ((c3.z - c2.z) / l) * wide, c3.z + ((c3.x - c2.x) / l) * wide, 0);
+    r.rd.update(DT, bot.rider());
+    assert.equal(r.rd.race!.index, 3, `a gate passed ${wide.toFixed(1)} m off its post counts`);
+    bot.place(c3.x - ((c3.z - c2.z) / l) * 40, c3.z + ((c3.x - c2.x) / l) * 40, 0);
+    r.rd.update(DT, bot.rider());
+    assert.equal(r.rd.race!.index, 3, 'and one 40 m off does not');
     // on foot the right checkpoint does not count either
     bot.mounted = false;
-    bot.place(route.cps[0].x, route.cps[0].z, 0);
+    bot.place(route.cps[3].x, route.cps[3].z, 0);
     r.rd.update(DT, bot.rider());
-    assert.equal(r.rd.race!.index, 0, 'must be mounted');
+    assert.equal(r.rd.race!.index, 3, 'must be mounted');
     for (let k = 0; k < 5.2 / DT; k++) r.rd.update(DT, bot.rider());
     assert.equal(r.rd.race, null, 'aborted after 5 s on foot');
     assert.deepEqual(r.host.aborts, ['dismounted']);

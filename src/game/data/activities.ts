@@ -8,7 +8,7 @@ export const ACTIVITIES: Record<string, ActivityDef> = {
   race_valley: {
     id: 'race_valley', name: 'Valley Sprint', kind: 'race', poi: 'race_valley',
     desc: 'A flat-out baiga from the crossroads cairn down the valley to the camp and back. Pure speed.',
-    medals: { gold: 45, silver: 55, bronze: 70 },
+    medals: { gold: 40, silver: 52, bronze: 70 },
     rewards: {
       bronze: { xp: 80, tenge: 30, items: [{ item: 'bridle_rope' }] },
       silver: { xp: 180, tenge: 60, items: [{ item: 'blanket_felt' }] },
@@ -18,7 +18,7 @@ export const ACTIVITIES: Record<string, ActivityDef> = {
   race_dragon: {
     id: 'race_dragon', name: 'Coiling Dragon Run', kind: 'race', poi: 'race_dragon',
     desc: 'Up the switchbacks of the Coiling Dragon to the Rim of the Sky. Cut the corners if you dare.',
-    medals: { gold: 60, silver: 72, bronze: 90 },
+    medals: { gold: 48, silver: 60, bronze: 90 },
     rewards: {
       bronze: { xp: 260, tenge: 60, items: [{ item: 'bridle_studded' }] },
       silver: { xp: 380, tenge: 110, items: [{ item: 'blanket_red' }] },
@@ -28,7 +28,7 @@ export const ACTIVITIES: Record<string, ActivityDef> = {
   race_sky: {
     id: 'race_sky', name: 'Sky Circuit', kind: 'race', poi: 'race_sky',
     desc: 'A long loop of the Sky Grasslands past the tarn and the running ground. Save his wind for the last hill.',
-    medals: { gold: 70, silver: 85, bronze: 105 },
+    medals: { gold: 60, silver: 75, bronze: 105 },
     rewards: {
       bronze: { xp: 420, tenge: 90, items: [{ item: 'blanket_stitched' }] },
       silver: { xp: 600, tenge: 160, items: [{ item: 'saddle_silver' }] },
@@ -58,7 +58,7 @@ export const ACTIVITIES: Record<string, ActivityDef> = {
   courier_lotus: {
     id: 'courier_lotus', name: 'The Lotus Ride', kind: 'courier', poi: 'camp',
     desc: 'Carry word from Aq Bulaq up Snow Lotus Valley to the eagle hunter\'s hut. Speed is respect.',
-    medals: { gold: 34, silver: 44, bronze: 60 },
+    medals: { gold: 24, silver: 34, bronze: 60 },
     rewards: {
       bronze: { xp: 100, tenge: 40, items: [{ item: 'kumis', count: 3 }] },
       silver: { xp: 150, tenge: 80, items: [{ item: 'boots_riding' }] },

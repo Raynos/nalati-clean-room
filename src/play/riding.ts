@@ -66,7 +66,13 @@ export const RIDING = {
   bronc: { lean: 3.4, tip: -0.6, noise: 0.5, damp: 2.2, buck: 1.5, big: 1.6, idleBuck: 1.8, fill: 11, holdFill: 0.7, engaged: 1.5, cling: 0.06, keep: 0.6 },
   /** Thrown: he is back within this many seconds (it was 20). */
   returnWithin: 12,
+  /**
+   * A gate's ring, as drawn; it is taken by a rider who passes within checkpointR * gateCatch of its post (arcade,
+   * 2026-12-15: it was the ring alone, 7 m, and a gate run past at a gallop meant a circle back). A rider who
+   * reaches one of the next two gates has the ones he skipped counted too: no "Missed a gate", no circle back.
+   */
   checkpointR: 7,
+  gateCatch: 2.2,
   /** Race abort: dismounted this long, or this far from the route. */
   dismountGrace: 5,
   offRoute: 80,
@@ -990,16 +996,22 @@ export const RACE_RIVALS: Record<string, string[]> = {
   courier_lotus: ['baurzhan', 'daulet', 'serik'],
 };
 const riderName = (id: string): string => RIDERS.find((r) => r.id === id)?.name ?? id;
-/** A rival's time is this share smaller each day, down to `floor` of it. */
-export const RIVAL_GAIN = { perDay: 0.012, floor: 0.88 };
+/** A rival's time is this share smaller each day, down to `floor` of it (arcade, 2026-12-15: it was 1.2% a day to 88%). */
+export const RIVAL_GAIN = { perDay: 0.004, floor: 0.96 };
+/**
+ * The race rivals' rubber band: a rival `reach` m ahead of the player rides at (1 - trail) of his pace, one as far
+ * behind him at (1 + lead) of it.
+ */
+export const RIVAL_BAND = { reach: 40, trail: 0.2, lead: 0 };
 
 /**
- * The time a race's rival i is paced to ride on a day of the clock: the first beats silver, the second scrapes
- * bronze, the third (three-rider races) rides between gold and silver; each a little quicker every day.
+ * The time a race's rival i is paced to ride on a day of the clock: the first rides silver, the second scrapes
+ * bronze, the third (three-rider races) rides a little inside silver; each a little quicker every day. (Arcade,
+ * 2026-12-15: they were paced to beat silver, and the third between gold and silver.)
  */
 export function rivalPace(def: ActivityDef, i: number, day: number): number {
   const m = def.medals;
-  const base = [m.silver * 0.97, m.bronze * 0.92, (m.gold + m.silver) / 2][i];
+  const base = [m.silver, m.bronze * 0.92, m.silver * 0.96][i];
   return base * Math.max(RIVAL_GAIN.floor, 1 - RIVAL_GAIN.perDay * Math.max(0, day));
 }
 
@@ -1048,7 +1060,6 @@ class RaceRun {
   private doneT = 0;
   private px = 0;
   private pz = 0;
-  private missedAt = -1;
   private readonly geos = new Map<string, RouteGeo>();
   private readonly logic: Logic;
   private readonly bus: Bus;
@@ -1094,7 +1105,6 @@ class RaceRun {
     this.countT = 0;
     this.dismountT = 0;
     this.doneT = 0;
-    this.missedAt = -1;
     this.active = true;
     this.px = route.start.x;
     this.pz = route.start.z;
@@ -1243,31 +1253,26 @@ class RaceRun {
     if (left <= 0) return this.abort('time');
     if (left < RIDING.timeWarn) v.abortIn = v.abortIn < 0 ? left : Math.min(v.abortIn, left);
 
-    // checkpoints, in order, mounted, swept from the last position
+    // checkpoints, in order, mounted, swept from the last position; a near miss counts (gateCatch), and a later gate
+    // reached counts the ones skipped on the way to it (arcade, 2026-12-15)
     if (r.mounted) {
       const cps = this.route.cps;
-      const c = cps[v.index];
-      if (segDist(c.x, c.z, this.px, this.pz, r.x, r.z) <= c.r) {
-        v.index++;
+      let hit = -1;
+      for (let j = v.index; j <= v.index + 2 && j < v.total; j++) {
+        const cj = cps[j];
+        if (segDist(cj.x, cj.z, this.px, this.pz, r.x, r.z) <= cj.r * RIDING.gateCatch) {
+          hit = j;
+          break;
+        }
+      }
+      if (hit >= 0) {
+        v.index = hit + 1;
         v.missed = false;
-        this.missedAt = -1;
         if (v.index >= v.total) {
           this.finish();
         } else {
           this.setNext();
           this.host.onCheckpoint?.(v.index, v.total);
-        }
-      } else {
-        for (let j = v.index + 1; j <= v.index + 2 && j < v.total; j++) {
-          const cj = cps[j];
-          if (Math.hypot(cj.x - r.x, cj.z - r.z) <= cj.r) {
-            v.missed = true;
-            if (this.missedAt !== v.index) {
-              this.missedAt = v.index;
-              this.host.onMissed?.();
-            }
-            break;
-          }
         }
       }
     }
@@ -1303,9 +1308,10 @@ class RaceRun {
         rv.v = Math.max(0, rv.v - 6 * dt);
         rv.s = Math.min(g.length, rv.s + rv.v * dt);
       } else {
-        // rubber band: press on when the player leads, ease off when he trails far behind
-        const lead = clamp((ps - rv.s) / 50, -1, 1);
-        const band = lead > 0 ? 1 + 0.1 * lead : 1 + 0.12 * lead;
+        // rubber band, in the player's favour (arcade, 2026-12-15): they hold their pace when he leads and ease off
+        // hard when he trails (it was +10% when he led, -12% at 50 m behind)
+        const lead = clamp((ps - rv.s) / RIVAL_BAND.reach, -1, 1);
+        const band = lead > 0 ? 1 + RIVAL_BAND.lead * lead : 1 + RIVAL_BAND.trail * lead;
         const target = Math.min(G.gallop, rv.vmax * g.factor(rv.s) * band);
         rv.v = rv.v < target ? Math.min(target, rv.v + 4 * dt) : Math.max(target, rv.v - 7 * dt);
         rv.s += rv.v * dt;
