@@ -148,4 +148,50 @@ test("a cliff's long face, its triangles' middles far off, is solid where it sta
   assert.ok(ph.overlapsBall(D, 2.5, z + 40, 0.2, GROUP.LENS), 'built where it stands near him');
 });
 
+test('his back to a wall on foot, the lens goes high over him, out of the near fade, and he stays in the picture', () => {
+  const D = 700;
+  // a wall 0.45 m behind him (the gold chamber's at 164,75), and his foe 3 m in front
+  ph.addStaticBox(D, 4, D + 0.45 + 0.3, 6, 4, 0.3, 0, GROUP.DUNGEON);
+  const o = make(D, D, false);
+  o.tg.foe = { x: D, y: 0, z: D - 3, r: 0.8 };
+  run(o, 2, ph);
+  const p = o.cam.position;
+  const head = Math.hypot(p.x - D, p.y - 1.7, p.z - D);
+  // (a body within 1.6 m of the lens is dithered away: the near fade, actors/figure-material.ts)
+  assert.ok(head > 1.5, `the lens is ${head.toFixed(2)} m from his head (y ${p.y.toFixed(2)})`);
+  o.cam.updateMatrixWorld();
+  for (const [what, v] of [['his middle', new THREE.Vector3(D, 1.0, D)], ['the foe', new THREE.Vector3(D, 1.2, D - 3)]] as const) {
+    const s = v.clone().project(o.cam);
+    assert.ok(Math.abs(s.x) < 1 && Math.abs(s.y) < 1 && s.z < 1, `${what} is in the picture (${s.x.toFixed(2)}, ${s.y.toFixed(2)})`);
+  }
+  console.log(`# his back to a wall: the lens ${p.y.toFixed(2)} m up, ${head.toFixed(2)} m from his head`);
+});
+
+test('standing in a corner out of a fight, the look at rest, the picture comes round to the side with room', () => {
+  const D = 800;
+  // a wall behind him to the south and one to his west, as in the vault's corner (156,68)
+  ph.addStaticBox(D, 4, D + 0.6 + 0.3, 6, 4, 0.3, 0, GROUP.DUNGEON);
+  ph.addStaticBox(D - 0.6 - 0.3, 4, D, 0.3, 4, 6, 0, GROUP.DUNGEON);
+  const o = make(D, D, false);
+  o.tg.foe = undefined;
+  run(o, 4, ph);
+  // the boom has its room: the lens is well back from him
+  const p = o.cam.position;
+  const flat = Math.hypot(p.x - D, p.z - D);
+  assert.ok(flat > 2.5, `the lens is ${flat.toFixed(2)} m out (yaw ${o.rig.yaw.toFixed(2)})`);
+  // the same in a fight: the picture is the fight's, not turned off the foe
+  const q = make(D, D, false);
+  q.tg.foe = { x: D, y: 0, z: D - 3, r: 0.8 };
+  run(q, 4, ph);
+  assert.ok(Math.abs(q.rig.yaw) < 0.3, `in a fight the picture stays on the foe (yaw ${q.rig.yaw.toFixed(2)})`);
+  // and a look by hand within the wait is kept
+  const h = make(D, D, false);
+  h.tg.foe = undefined;
+  run(h, 0.5, ph, () => { h.input.lookX = 0.002; });
+  const y0 = h.rig.yaw;
+  run(h, 0.8, ph, () => { h.input.lookX = 0; });
+  assert.ok(Math.abs(h.rig.yaw - y0) < 0.05, `a look by hand holds for the wait (${y0.toFixed(2)} to ${h.rig.yaw.toFixed(2)})`);
+  console.log(`# in a corner: the picture came round to yaw ${o.rig.yaw.toFixed(2)}, the lens ${flat.toFixed(2)} m out`);
+});
+
 console.log(`# ${passed} passed`);

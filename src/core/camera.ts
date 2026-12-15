@@ -124,6 +124,19 @@ const HEAD_REACH = 1.1;
 const HEAD_IN = 0.55;
 const HEAD_OVER = 2.3;
 /**
+ * m over his feet: drawn in all the way (his back to a wall), the lens goes up this high over him, out of the near
+ * fade (the 1.6 m round the lens in which a body is dithered away), and looks down at him and past him. At HEAD_OVER
+ * it stood 0.6 m over his hat and he was gone from the picture (Gate 4 B26: the vault's corner at 156,68 and the
+ * Khan's fight at 164,75, his back to the gold chamber's wall, the lens in the Khan's sleeve).
+ */
+const HEAD_CRANE = 3.4;
+/**
+ * On foot, standing, out of a fight, the look thumb at rest `wait` s and the boom held under `short` m (his back to a
+ * wall, a corner): the picture comes round, at `turn` a second, to the nearest side with SIDE_ROOM behind him (Gate 4
+ * B26: in the vault's corner the wall and a pillar filled the picture and he could not see a way out).
+ */
+const WALL = { wait: 1.2, short: 1.4, turn: 1.6, every: 0.25 } as const;
+/**
  * m: a tree's crown shortens the boom no further than this, and the lens then goes into its leaves, not into him (the
  * leaves within a metre or so of the lens are not drawn, world/trees.ts). Stopped at a crown he rode under the edge of,
  * the boom came down to nothing and the lens stood in his head (the swarm, r001 and r002: 1167 and 4096 frames, the
@@ -282,19 +295,30 @@ export class CameraRig {
    * over his head in its boughs (Gate 4, boss-kara-bek at -131,-94).
    */
   private clearSide(tg: CameraTarget, physics: Physics): void {
+    const yaw = this.roomYaw(tg, physics);
+    if (yaw !== null) this.yaw = this.view = this.moveYaw = yaw;
+  }
+
+  /** The yaw nearest the lens's own with SIDE_ROOM behind him for the boom (its own if it has it); null if none has. */
+  private roomYaw(tg: CameraTarget, physics: Physics): number | null {
     const y = tg.pos.y + (tg.mounted ? RIDE.pivot : 1.5);
     const room = (yaw: number): number => physics.sphereCast(tg.pos.x, y, tg.pos.z, Math.sin(yaw), 0, Math.cos(yaw), 0.25, SIDE_ROOM, LENS_MASK);
-    if (room(this.yaw) >= SIDE_ROOM) return;
+    if (room(this.yaw) >= SIDE_ROOM) return this.yaw;
     for (let k = 1; k <= 8; k++) {
       for (const s of [1, -1]) {
         const yaw = wrapAngle(this.yaw + s * k * (Math.PI / 8));
-        if (room(yaw) >= SIDE_ROOM) {
-          this.yaw = this.view = this.moveYaw = yaw;
-          return;
-        }
+        if (room(yaw) >= SIDE_ROOM) return yaw;
       }
     }
+    return null;
   }
+
+  /** s the boom has been held short with him standing, out of a fight (WALL), and where the picture is coming round to */
+  private wallT = 0;
+  private wallAt = 0;
+  private wallYaw: number | null = null;
+  /** 0..1: how far up over him overHead put the lens this frame (HEAD_OVER .. HEAD_CRANE) */
+  private crane = 0;
 
   update(dt: number, input: Input, tg: CameraTarget, physics: Physics | null): void {
     this.t += dt;
@@ -378,6 +402,22 @@ export class CameraRig {
         if (Math.abs(off) > keep) this.yaw += (off - Math.sign(off) * keep) * (1 - Math.exp(-dt * FIGHT.turn));
       }
     }
+    // on foot, standing, out of a fight, his back to a wall: the picture comes round to the nearest side with room
+    // (once it has begun it comes all the way round, unless he moves, looks, fights or aims)
+    const still = !!physics && !tg.mounted && !fighting && !first && !this.wantFirst && !this.cine && tg.speed < 0.5 && sm < 0.15 && this.idle >= WALL.wait;
+    this.wallT = still && this.dist < WALL.short ? this.wallT + dt : 0;
+    if (!still) this.wallYaw = null;
+    else if (this.wallT > 0.4 || this.wallYaw !== null) {
+      if (this.wallT > 0.4 && (this.wallYaw === null || this.t - this.wallAt > WALL.every)) {
+        this.wallAt = this.t;
+        this.wallYaw = this.roomYaw(tg, physics as Physics);
+      }
+      if (this.wallYaw !== null) {
+        const off = wrapAngle(this.wallYaw - this.yaw);
+        this.yaw += off * (1 - Math.exp(-dt * WALL.turn));
+        if (Math.abs(off) < 0.02) this.wallYaw = null;
+      }
+    }
     this.yaw = Math.atan2(Math.sin(this.yaw), Math.cos(this.yaw));
     if (!this.turnBack) this.moveYaw = this.yaw;
     const carried = this.carry * this.carry * (3 - 2 * this.carry);
@@ -446,6 +486,7 @@ export class CameraRig {
       _tp.y = g;
     }
     // squeezed in on the horse, the lens goes over the rider's head, not into his back; on foot the same, nearer him
+    this.crane = 0;
     if (this.ride > 0.5) this.clear(_tp, tg);
     else this.overHead(_tp, tg);
 
@@ -487,7 +528,8 @@ export class CameraRig {
     if (physics && this.fp < 0.5) {
       this.overBodies(cam.position, physics, dt);
       // (on foot the same: drawn in toward his chest the lens came to rest in his head)
-      const pivot = this.shoulder > 0.5 ? this.eyeS : _hp.set(_p.x, Math.max(_p.y, tg.pos.y + (this.ride > 0.5 ? RIDE.over : HEAD_OVER)), _p.z);
+      // (drawn in over him on foot, the line in is from as high as the lens went: it is drawn in off a wall, not down)
+      const pivot = this.shoulder > 0.5 ? this.eyeS : _hp.set(_p.x, Math.max(_p.y, tg.pos.y + (this.ride > 0.5 ? RIDE.over : lerp(HEAD_OVER, HEAD_CRANE, this.crane))), _p.z);
       this.keepOut(cam.position, pivot, this.eyeS, physics, tg.indoors);
     }
     // ---- him in the picture: a lens drawn in close over him (a tent, a wall behind him) looks down at him, as far as
@@ -496,7 +538,8 @@ export class CameraRig {
     if (this.fp < 0.5 && this.shoulder < 0.5 && this.cineW < 0.5) {
       const flat = Math.max(0.3, Math.hypot(cam.position.x - tg.pos.x, cam.position.z - tg.pos.z));
       const down = Math.atan2(cam.position.y - (tg.pos.y + (tg.mounted ? 1.9 : 1.1)), flat);
-      tiltTo = Math.max(0, down - ((cam.fov * Math.PI) / 180) * 0.3 + pitch);
+      // (right over him, lower in it: the picture is of what is in front of him, the foe he faces from a wall)
+      tiltTo = Math.max(0, down - ((cam.fov * Math.PI) / 180) * lerp(0.3, 0.36, this.crane) + pitch);
     }
     this.tilt = this.snapping ? tiltTo : tiltTo > this.tilt ? damp(this.tilt, tiltTo, 10, dt) : damp(this.tilt, tiltTo, 3, dt);
     const look = pitch - this.tilt;
@@ -633,9 +676,16 @@ export class CameraRig {
   private overHead(at: THREE.Vector3, tg: CameraTarget): void {
     const d = Math.hypot(at.x - tg.pos.x, at.z - tg.pos.z);
     if (d >= HEAD_REACH) return;
-    const low = tg.pos.y + HEAD_OVER;
+    // (nearer in, higher and drawn in over him, off the wall behind: out of the near fade; keepOut brings it down
+    // under a low roof)
+    const out = smoothstep(HEAD_REACH * HEAD_IN, HEAD_REACH, d);
+    const low = tg.pos.y + lerp(HEAD_CRANE, HEAD_OVER, out);
     if (at.y >= low) return;
-    at.y = lerp(low, at.y, smoothstep(HEAD_REACH * HEAD_IN, HEAD_REACH, d));
+    at.y = lerp(low, at.y, out);
+    this.crane = 1 - out;
+    const k = 1 - 0.8 * (1 - out);
+    at.x = tg.pos.x + (at.x - tg.pos.x) * k;
+    at.z = tg.pos.z + (at.z - tg.pos.z) * k;
   }
 
   /** A lens in a body (a beast, a man, the horse: their capsules) is lifted over it, a step at a time. */

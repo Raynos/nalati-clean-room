@@ -1769,7 +1769,9 @@ export class Game {
       // (the lens turned first: the teleport puts it with him, behind him as he will face)
       rig.yaw = to.yaw + Math.PI;
       rig.pitch = -0.1;
-      player.teleport(at.x, at.y + 0.1, at.z, to.yaw);
+      // (a cut however short: the Unstuck button moved him under 2 m in the vault's corner and the lens stayed on the
+      // wall, Gate 4 B26; put with him, it turns to the side with room)
+      player.teleport(at.x, at.y + 0.1, at.z, to.yaw, true);
       this.unstuck.reset();
       this.fadeEl.style.opacity = '0';
       setTimeout(() => (this.fading = false), 250);
