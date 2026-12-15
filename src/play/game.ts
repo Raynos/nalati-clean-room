@@ -4,7 +4,8 @@
 import * as THREE from 'three';
 import { Engine, QUALITIES, pickQuality } from '../core/engine.ts';
 import { HOLD_S, Input } from '../core/input.ts';
-import { guardPage } from '../core/page-guard.ts';
+import { guardLeave, guardPage } from '../core/page-guard.ts';
+import { toggleFullscreen } from '../core/fullscreen.ts';
 import { frameLog } from '../core/frame-log.ts';
 import { CameraRig } from '../core/camera.ts';
 import { GROUP, Physics } from '../core/physics.ts';
@@ -1154,6 +1155,15 @@ export class Game {
     // 7.18) then draws without linking any
     const warm = engine.warm();
     const game = new Game(engine, world, physics, input, audio);
+    // the game's own full screen, Escape kept for the pause (core/fullscreen.ts); and in play a close of the tab asks
+    // first and the browser's back pauses (core/page-guard.ts guardLeave)
+    input.onFull = toggleFullscreen;
+    guardLeave({
+      inPlay: () => game.front.open === '' && !game.menus.blocking && !game.fading && !game.director.dialogue && game.player.alive,
+      onBack: () => {
+        if (game.menus.open === '') game.menus.show('pause');
+      },
+    });
     await Promise.all([warm, engine.warm()]);
     onProgress?.(1);
     (window as unknown as { __game: Game }).__game = game;

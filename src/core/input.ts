@@ -23,7 +23,9 @@ export type Btn =
   // order 4.7: the sheet of rider and horse
   | 'sheet'
   // the one button, as a pad has it (View): map, then bag, then song, then shut
-  | 'menu';
+  | 'menu'
+  // the game's own full screen, which holds Escape for the pause (src/core/fullscreen.ts)
+  | 'full';
 
 /** What a tap or a hold does: a button pressed once, or a thing done (the HUD's one button opens its list). */
 export type Act = Btn | (() => void);
@@ -49,6 +51,8 @@ const KEYS: Record<string, Btn | Btn[]> = {
   KeyE: 'interact', KeyR: 'whistle', KeyF: 'eagle', KeyH: 'potion', KeyG: 'gesture', Tab: 'target',
   // 1 is the weapon's move: the stance's on the arc (V1's first skill until the stance is changed); 2 and 3 stay V1's
   Digit1: 'move', Digit2: 'skill2', Digit3: 'skill3', KeyM: 'map', KeyI: 'bag', KeyB: 'bag', KeyJ: 'quests', KeyL: 'quests', KeyK: 'sheet', Escape: 'pause', KeyP: 'pause',
+  // (F, the usual key for it, is the eagle's)
+  KeyY: 'full',
 };
 /** Keys that are a tap and a hold: a tap presses one thing as the key comes up, a hold the other once it has lasted HOLD_S. */
 const TAP_HOLD: Record<string, [Btn, Btn]> = { KeyQ: ['stance', 'swap'] };
@@ -69,6 +73,7 @@ export const BINDABLE: ReadonlyArray<{ id: string; word: string; key: string }> 
   { id: 'gesture', word: 'A gesture', key: 'KeyG' }, { id: 'target', word: 'Next enemy', key: 'Tab' },
   { id: 'map', word: 'Map', key: 'KeyM' }, { id: 'bag', word: 'Bag', key: 'KeyB' },
   { id: 'song', word: 'Song', key: 'KeyJ' }, { id: 'sheet', word: 'Rider and horse', key: 'KeyK' },
+  { id: 'full', word: 'Full screen', key: 'KeyY' },
   { id: 'pause', word: 'Pause', key: 'Escape' },
 ];
 const WAYS = ['up', 'down', 'left', 'right'] as const;
@@ -246,6 +251,8 @@ export class Input {
   readonly stick = { active: false, ox: 0, oy: 0, x: 0, y: 0, r: 56 };
   /** Called on any first gesture (audio unlock). */
   onGesture: (() => void) | null = null;
+  /** The full screen's key went down (in its own event: src/core/fullscreen.ts toggleFullscreen). */
+  onFull: (() => void) | null = null;
   /** Test hook: forces movement and held buttons. */
   script: { moveX?: number; moveY?: number; hold?: Btn[] } | null = null;
   /** The rider is in the saddle (the rider's body sets it): a pad's A and B are the burst and the ease there. */
@@ -347,6 +354,11 @@ export class Input {
       return;
     }
     const b = this.keyMap[e.code];
+    // the full screen is taken in the key's own event, the one the browser grants it to, and in a panel as well
+    if (down && b === 'full') {
+      this.onFull?.();
+      return;
+    }
     if (b) {
       for (const one of typeof b === 'string' ? [b] : b) {
         if (down) this.press(one);

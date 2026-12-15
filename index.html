@@ -45,7 +45,7 @@
 <style>
   /* a game and not a page: nothing scrolls, bounces, zooms, selects, drags or shows the browser's own menus
      (the events a style cannot stop are stopped in src/core/page-guard.ts) */
-  html, body { margin: 0; height: 100%; background: #131935; color-scheme: dark; overflow: hidden; overscroll-behavior: none; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+  html, body { margin: 0; height: 100%; background: #131935; color-scheme: dark; overflow: hidden; overflow: clip; overscroll-behavior: none; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
   body { position: fixed; inset: 0; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; -webkit-user-drag: none; }
   body *:not(input):not(textarea) { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-user-drag: none; }
   #game { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; outline: none; }

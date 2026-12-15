@@ -16,6 +16,7 @@ import { itemIcon } from './item-icons.ts';
 import { around, placeLabels, type Box } from './map-labels.ts';
 import { IS_TOUCH } from '../core/engine.ts';
 import { BINDABLE, keyName } from '../core/input.ts';
+import { canFullscreen, fullscreenOn, toggleFullscreen, watchFullscreen } from '../core/fullscreen.ts';
 import { calledName, chestPut, chestTake, pitchYurt, rackHang, rackTake, strikeYurt, wallHang, wallTake, yurt, type YurtAt } from '../game/home.ts';
 import type { TimePhase } from '../game/contract.ts';
 import { BUTTON_SCALE, DEFAULT_PREFS, type Gfx, type Prefs, applyPrefs, loadPrefs, savePrefs } from './settings.ts';
@@ -496,6 +497,8 @@ export class Menus {
     window.addEventListener('resize', () => this.layout());
     this.layout();
     this.loadSettings();
+    // Escape held while full screen (src/core/fullscreen.ts), let go as it ends; the pause's button says which it is
+    watchFullscreen(() => (this.dirty = true));
   }
 
   private layout(): void {
@@ -869,7 +872,7 @@ export class Menus {
           + (thumbs ? TOUCH_GUIDE : `<div class="keys"><kbd>WASD</kbd> move · <kbd>Shift</kbd> run, burst · <kbd>Space</kbd> jump · <kbd>Ctrl</kbd> dodge, ease (hold at a stand: get down) · <kbd>C</kbd> stay low · <kbd>LMB</kbd> strike / loose · <kbd>RMB</kbd> guard / aim · <kbd>1</kbd> the weapon's move · <kbd>Q</kbd> the other move (hold: bow or blade) · <kbd>E</kbd> what the prompt names · <kbd>R</kbd> whistle · <kbd>F</kbd> eagle · <kbd>G</kbd> a gesture · <kbd>Tab</kbd> next enemy · <kbd>H</kbd> drink · <kbd>M</kbd> map · <kbd>B</kbd> bag · <kbd>J</kbd> song · <kbd>Esc</kbd> pause, as they begin (the Keys page changes them)</div>`);
       }
       // Ride on and its fellows above the tabs: the settings grew past a phone's screen and put them under it
-      html = `${this.head('Rest a Moment')}<div class="pn-btns pn-main"><button class="btn" data-a="close">Ride on</button><button class="btn alt" data-a="save">Save now</button><button class="btn alt" data-a="unstuck">Unstuck</button>${this.d.photo ? '<button class="btn alt" data-a="photo">Photo mode</button>' : ''}</div>${tabs}<div class="pn-body">${body}
+      html = `${this.head('Rest a Moment')}<div class="pn-btns pn-main"><button class="btn" data-a="close">Ride on</button><button class="btn alt" data-a="save">Save now</button><button class="btn alt" data-a="unstuck">Unstuck</button>${this.d.photo ? '<button class="btn alt" data-a="photo">Photo mode</button>' : ''}${!thumbs && canFullscreen() ? `<button class="btn alt" data-a="full">${fullscreenOn() ? 'Leave full screen' : 'Full screen'}${this.d.input.keyFor('full') ? ` (${esc(this.d.input.keyFor('full'))})` : ''}</button>` : ''}</div>${tabs}<div class="pn-body">${body}
         <div class="pn-btns"><button class="btn red" data-a="wipe" data-v="0">Start a new journey</button></div></div>`;
     }
     pn.classList.toggle('yurt', this.open === 'yurt');
@@ -979,6 +982,10 @@ export class Menus {
     const L = this.d.logic;
     const D = this.d;
     switch (a) {
+      case 'full':
+        // (in the click's own event, the one the browser grants a full screen to; the label turns as it comes)
+        toggleFullscreen();
+        break;
       case 'photo':
         if (!D.photo) break;
         this.photoBar = true;
