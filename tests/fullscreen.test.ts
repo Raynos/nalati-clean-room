@@ -163,4 +163,15 @@ await test('in play a close asks first, once a key has been pressed in the page;
   assert.equal(hist.backs, 1, 'out of play the back goes on');
 });
 
+await test('on a Mac the pause\'s line of keys names the keys as they are: the dodge on V (not Ctrl, beside the Globe key), full screen on Y', async () => {
+  const { Menus } = await import('../src/ui/menus.ts');
+  const line = (Menus.prototype as unknown as { keysLine(this: unknown): string }).keysLine.call({ d: { input } });
+  assert.ok(line.includes('<kbd>V</kbd> dodge'), line);
+  assert.ok(line.includes('<kbd>Y</kbd> full screen'), line);
+  assert.ok(line.includes('<kbd>WASD</kbd> move'), line);
+  assert.ok(!line.includes('Ctrl'), line);
+  input.bindKeys({ dodge: 'KeyX' });
+  assert.ok((Menus.prototype as unknown as { keysLine(this: unknown): string }).keysLine.call({ d: { input } }).includes('<kbd>X</kbd> dodge'));
+});
+
 console.log(`# ${passed} passed`);

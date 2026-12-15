@@ -501,6 +501,14 @@ export class Menus {
     watchFullscreen(() => (this.dirty = true));
   }
 
+  /** The settings' line of keys, each as it is bound now (the Keys page changes them). */
+  keysLine(): string {
+    const I = this.d.input;
+    const k = (id: string): string => `<kbd>${esc(I.keyFor(id) || 'none')}</kbd>`;
+    const ways = ['up', 'left', 'down', 'right'].map((w) => I.keyFor(w)).join('');
+    return `<kbd>${esc(ways)}</kbd> move · ${k('run')} run, burst · ${k('jump')} jump · ${k('dodge')} dodge, ease (hold at a stand: get down) · ${k('low')} stay low · <kbd>LMB</kbd> strike / loose · <kbd>RMB</kbd> guard / aim · ${k('move')} the weapon's move · ${k('stance')} the other move (hold: bow or blade) · ${k('use')} what the prompt names · ${k('whistle')} whistle · ${k('eagle')} eagle · ${k('gesture')} a gesture · ${k('target')} next enemy · ${k('mend')} drink · ${k('map')} map · ${k('bag')} bag · ${k('song')} song · ${k('full')} full screen · <kbd>Esc</kbd> pause (the Keys page changes them)`;
+  }
+
   private layout(): void {
     this.root.dataset.wide = Math.min(window.innerWidth, window.innerHeight) >= 560 ? '1' : '0';
   }
@@ -869,7 +877,8 @@ export class Menus {
           + `<div class="set-note">Trees and grass follow a new setting on the next start. Your place is kept: if a tree grows where you stood, you wake beside it.</div>`
           + `<div class="pn-btns"><button class="btn alt" data-a="savefile">Write the journey to a file</button><button class="btn alt" data-a="loadfile">Read a journey from a file</button></div>`
           + (this.fileNote ? `<div class="set-note">${esc(this.fileNote)}</div>` : '')
-          + (thumbs ? TOUCH_GUIDE : `<div class="keys"><kbd>WASD</kbd> move · <kbd>Shift</kbd> run, burst · <kbd>Space</kbd> jump · <kbd>Ctrl</kbd> dodge, ease (hold at a stand: get down) · <kbd>C</kbd> stay low · <kbd>LMB</kbd> strike / loose · <kbd>RMB</kbd> guard / aim · <kbd>1</kbd> the weapon's move · <kbd>Q</kbd> the other move (hold: bow or blade) · <kbd>E</kbd> what the prompt names · <kbd>R</kbd> whistle · <kbd>F</kbd> eagle · <kbd>G</kbd> a gesture · <kbd>Tab</kbd> next enemy · <kbd>H</kbd> drink · <kbd>M</kbd> map · <kbd>B</kbd> bag · <kbd>J</kbd> song · <kbd>Esc</kbd> pause, as they begin (the Keys page changes them)</div>`);
+          // (the keys as they are now: on a Mac the dodge is V, not Ctrl, the key beside the Globe key; and as changed)
+          + (thumbs ? TOUCH_GUIDE : `<div class="keys">${this.keysLine()}</div>`);
       }
       // Ride on and its fellows above the tabs: the settings grew past a phone's screen and put them under it
       // (V2-FINISH 9, B20: the pause was a settings form. On a wide screen it is two columns: who he is, what he is about
