@@ -1846,3 +1846,11 @@ The gallop is still free and the burst alone spends his wind. The
 legs are the gait model's and follow his speed; the gait, gait-clock
 and horse-body tests pass unchanged. The "Time to a gallop" and
 "Turning circle" tables above are V1's and now stand as the before.
+
+### The bridge's side (47913a4)
+
+On a deck a drop of more than 0.5 m off its side, looked for 1.2 and
+2.2 m ahead (`DECK_EDGE`), is a brink, and so is ground ahead under
+a deck more than 0.6 m over him. The road in over the Künes bridge,
+sloppy rider, six seeds: 2 never arrived (stood 49 s under the
+deck), now 6 of 6 in 10.0-11.3 s, no stop.
