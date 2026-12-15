@@ -7219,3 +7219,11 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
   puts them under the way and the feed. On foot, in a fight and on
   a phone they are as before. A line said on the move now also
   stands clear of the prompt (a59e6d2).
+- 2026-12-15 · V2 finish, graphics · A phone on its side: the pause
+  in two columns, the place card at the left (ab6f2d0). Landscape under
+  600 px tall and from 640 px wide: the ways on are a 224 px column
+  and the settings take the sheet's height (they had 145 px of a
+  402 px screen). In the saddle with nothing turned on him the
+  place card is left-set in 16 px type under the way and the feed.
+  A phone upright keeps both as they were, with 26 px kept clear
+  over the sheet's corner marks (a8fe00e).
