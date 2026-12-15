@@ -7239,3 +7239,14 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
   foot, foes against foes, the damage of a blow. Three wolves now
   fall on every seed; three raiders on 4 of 6, where the last,
   thrown and running, outlives the pass.
+- 2026-12-15 · V2 finish, feel · The first warning on the ground
+  (bed0de3). Running east from (-120, -40) in the page, one frame
+  of 67 to 108 ms near (7, -40) on two runs in three; logging
+  renderer.info.programs per frame named it: the warning's plane
+  (src/gfx/fx.ts), made on first use, after the engine's warm, and
+  hidden things were not warmed anyway (traverseVisible; 50 of 134
+  material kinds hidden at the title). Now one warning and one arc
+  are made hidden at the start and warm walks hidden things too.
+  Three runs since: no program linked in play, no frame over 25
+  ms. Not measured: what the extra links cost before the title on
+  a phone.
