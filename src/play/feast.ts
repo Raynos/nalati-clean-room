@@ -47,12 +47,15 @@ export const FEAST = {
   night: 21.1,
   /** the Host comes off the Ridge of Riders, and his horse runs from it */
   ridge: { x: -150, z: -62 },
-  /** turned more than this off the line he bolts on, rad, and held so this long, he is brought round; or he runs out after `spent` s */
+  /**
+   * turned more than this off the line he bolts on, rad, and held so this long, he is brought round; or he runs out
+   * after `spent` s (arcade, Jake's play 2026-12-15: held 2.5 s, run out at 30 s)
+   */
   roundCone: 2.0,
-  round: 2.5,
-  spent: 30,
-  /** how fast he pulls back to his own line while he bolts, rad/s (a rein turning him faster wins), and his pace, m/s */
-  pull: 0.7,
+  round: 1.5,
+  spent: 20,
+  /** how fast he pulls back to his own line while he bolts, rad/s (a rein turning him faster wins; it was 0.7), and his pace, m/s */
+  pull: 0.5,
   pace: 12,
 };
 
