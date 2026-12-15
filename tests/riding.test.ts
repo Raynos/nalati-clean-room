@@ -984,6 +984,9 @@ test('kokpar: idle gets nothing, a competent rider wins every match with a rank,
     assert.ok(run.result!.medal !== 'none', `run ${i}: a rank with ${run.score}`);
   }
   assert.ok(Math.max(...strong) >= ACTIVITIES.kokpar.medals.gold, `strong best ${Math.max(...strong)}`);
+  // skill earns (2026-12-15 finish): the strong bot's mean is clearly over the sloppy rider's of
+  // tests/arcade-kokpar.test.ts, which that test holds under 11.5
+  assert.ok(mean(strong) >= 12.5, `strong mean ${mean(strong).toFixed(1)}`);
 });
 
 test('kokpar rules: grab close at any pace, tug can be lost, abort when leaving the field', () => {
@@ -1001,8 +1004,9 @@ test('kokpar rules: grab close at any pace, tug can be lost, abort when leaving 
   for (let k = 0; k < 1 / DT; k++) r.rd.update(DT, bot.rider());
   assert.equal(kp.canGrab, false);
   assert.equal(r.rd.grab(), false);
-  // galloping over it (arcade, 2026-12-15: it was slower than 12 m/s only), and close by at a walk
-  bot.place(kp.carcass.x + RIDING.kokpar.grabReach - 0.5, kp.carcass.z, 0);
+  // galloping over it (arcade, 2026-12-15: it was slower than 12 m/s only; at a gallop the reach is gallopReach,
+  // under the checked horse's grabReach), and close by at a walk
+  bot.place(kp.carcass.x + RIDING.kokpar.gallopReach - 0.5, kp.carcass.z, 0);
   bot.speed = 14.8;
   r.rd.update(DT, bot.rider());
   assert.ok(kp.canGrab, 'at a gallop');

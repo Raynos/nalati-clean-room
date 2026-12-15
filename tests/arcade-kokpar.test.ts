@@ -3,8 +3,9 @@
 // it when he sees the prompt, late; with it he gallops straight for his kazan, no swerve, and braces when he sees
 // the prompt, late; in a tug he takes hold late and holds; a rival with it he rides at, and takes hold of it, or
 // shoulders it loose when he sees the prompt, late.
-// Done when, at every seed and against both teams: he wins the match, with a rank; and a rider who sits his horse
-// scores nothing.
+// Done when, at every seed and against both teams: he wins the match, with a rank, by two goals or more; the rivals
+// score some; his mean stays clearly under the strong bot's (riding.test, 13); and a rider who sits his horse scores
+// nothing.
 // Run: node tests/arcade-kokpar.test.ts
 
 import assert from 'node:assert/strict';
@@ -73,7 +74,15 @@ for (const id of ['kokpar', 'kokpar_naiman']) {
       assert.ok(m.result, `seed ${SEEDS[i]} finished`);
       assert.ok(m.score > m.rivals, `seed ${SEEDS[i]}: ${m.score} to ${m.rivals}`);
       assert.ok(m.result!.medal !== 'none', `seed ${SEEDS[i]}: no rank with ${m.score}`);
+      assert.ok(m.score - m.rivals >= 2, `seed ${SEEDS[i]}: wins by a few, ${m.score} to ${m.rivals}`);
     }
+    // a match, not a walkover: the rivals score some; and skill still earns, the sloppy rider's mean stays clearly
+    // under the strong bot's of tests/riding.test.ts (13)
+    const rivals = ms.reduce((s, m) => s + m.rivals, 0);
+    const mean = ms.reduce((s, m) => s + m.score, 0) / ms.length;
+    console.log(`  mean ${mean.toFixed(1)}, rivals ${rivals} over ${ms.length} matches`);
+    assert.ok(rivals >= ms.length, `the rivals score some: ${rivals}`);
+    assert.ok(mean <= 11.5, `the sloppy rider scores clearly under the strong bot: mean ${mean.toFixed(1)}`);
   });
 }
 

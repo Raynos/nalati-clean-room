@@ -105,6 +105,8 @@ export const RIDING = {
      * still takes it; he scores from goalCatch times the kazan's ring (it was the ring, 3.5 m).
      */
     grabReach: 3.5,
+    /** At a gallop (over grabSpeed) the reach is this: a rider who checks his horse at the goat takes it from farther (skill earns, 2026-12-15 finish). */
+    gallopReach: 2.6,
     grabGrace: 0.7,
     goalCatch: 1.6,
     /** A rival does not pick up the loose goat while the rider is this close to it: it is his to take (arcade). */
@@ -112,21 +114,23 @@ export const RIDING = {
     /** The shoulder: riding into a carrier alongside, this close and no slower than him less `shoulderGive`, knocks the goat loose (it was 2.4 m, 1.5 m/s). */
     shoulderR: 4,
     shoulderGive: 4,
-    /** The barging team: a rider alongside the carrier this long shoulders him; a rider bracing (hold) shrugs it off (it was 0.5 s). */
-    bargeAfter: 1.0,
+    /** The barging team: a rider alongside the carrier this long shoulders him; a rider bracing (hold) shrugs it off (it was 0.5 s, then 1 s). */
+    bargeAfter: 0.6,
     /** A shoulder pressed out of reach: the next is this long coming (it was 1.5 s). */
     missCool: 0.3,
-    /** A rival this close for tugAfter seconds starts a tug (it was 1.2 s). */
+    /** A rival this close for tugAfter seconds starts a tug (it was 1.2 s, then 2 s). */
     tugR: 1.8,
-    tugAfter: 2.0,
+    tugAfter: 0.8,
     tugNeed: 1,
     /** A tug still undecided after this many seconds goes to whoever is ahead. */
     tugMax: 4,
-    /** The tug's pull: the rider's at full hold, per s (it was 0.8), against a rival's base + skill * his skill (it was 0.42 + 0.75). */
-    tugPull: 1.6,
+    /** The tug's pull: the rider's at full hold, per s (it was 0.8, then 1.6), against a rival's base + skill * his skill (it was 0.42 + 0.75). */
+    tugPull: 1.0,
     tugRival: [0.25, 0.5],
-    /** Cap the player's horse at this while carrying (it was 12.5, under the rivals' gallop), and at tugSpeed while wrestling. */
-    carrySpeed: 11,
+    /** Each fresh pull (a mash) in a tug adds this much (it was 0.1): working the pull beats holding it. */
+    tugMash: 0.2,
+    /** Cap the player's horse at this while carrying (it was 12.5, under the rivals' gallop, then 11), and at tugSpeed while wrestling. */
+    carrySpeed: 10,
     tugSpeed: 6,
     resetT: 2.5,
     /** After a goal the goat is thrown back in up to this far from the middle, m... */
@@ -1678,11 +1682,13 @@ class KokparMatch {
     this.holdPrev = input.hold;
     v.speedCap = v.tug ? K.tugSpeed : this.carrier === -1 ? K.carrySpeed : NO_CAP;
     // the goat in reach, at any pace; a press a beat after it went by still takes it (arcade, 2026-12-15)
+    // (reached down for at a gallop it is nearer: a rider who checks his horse at the goat takes it from farther)
     const goatD = Math.hypot(r.x - v.carcass.x, r.z - v.carcass.z);
     const loose = v.state === 'play' && this.carrier === -2 && r.mounted;
-    if (loose && goatD <= K.grabReach) this.grabAgo = 0;
+    const reach = Math.abs(r.speed) > K.grabSpeed ? K.gallopReach : K.grabReach;
+    if (loose && goatD <= reach) this.grabAgo = 0;
     else this.grabAgo += dt;
-    v.canGrab = loose && (goatD <= K.grabReach || (this.grabAgo <= K.grabGrace && goatD <= K.grabReach * 2));
+    v.canGrab = loose && (goatD <= reach || (this.grabAgo <= K.grabGrace && goatD <= reach * 2));
     // what the prompt offers: the shoulder on a rival carrier alongside, the brace against a barging one
     v.canShoulder = false;
     v.brace = false;
@@ -1760,7 +1766,7 @@ class KokparMatch {
     const t = this.tugView;
     const k = this.rv[t.rival];
     const strength = (K.tugRival[0] + K.tugRival[1] * k.skill) * (1 + 0.25 * this.edge) * (1 - K.catchUp.tug * this.behind());
-    t.t += pull * K.tugPull * dt + mash * 0.1 - strength * dt;
+    t.t += pull * K.tugPull * dt + mash * K.tugMash - strength * dt;
     this.tugT += dt;
     // a long stalemate goes to whoever has more of the goat
     if (this.tugT >= K.tugMax) t.t = t.t >= t.need * 0.5 ? t.need : 0;
