@@ -43,8 +43,9 @@ function down(cam: THREE.PerspectiveCamera, x: number, y: number, z: number): nu
   return (1 - new THREE.Vector3(x, y, z).project(cam).y) / 2;
 }
 
-test('at every gait his middle is in the lower third of an upright picture, and the lens is further back and wider the faster he goes', () => {
+test('at every gait his middle is in the lower third of an upright picture; the lens is wider the faster he goes, further back up to a canter, and at a gallop and a burst in close and low behind him', () => {
   let lastBack = 0;
+  let lastUp = 0;
   let lastFov = 0;
   const seen: string[] = [];
   for (const [name, speed] of [['walk', 1.9], ['trot', 4.4], ['canter', 8.6], ['gallop', 14.8], ['burst', 17.8]] as const) {
@@ -53,11 +54,18 @@ test('at every gait his middle is in the lower third of an upright picture, and 
     for (let i = 0; i < 600; i++) step(o);
     const y = down(o.cam, o.tg.pos.x, o.tg.pos.y + RIDE.mid, o.tg.pos.z);
     const back = Math.hypot(o.cam.position.x - o.tg.pos.x, o.cam.position.z - o.tg.pos.z);
+    const up = o.cam.position.y - o.tg.pos.y;
     assert.ok(y > 2 / 3 && y < 0.8, `${name}: his middle ${y.toFixed(3)} down the picture`);
-    assert.ok(Math.abs(y - RIDE.tall.frame) < 0.01, `${name}: his middle ${y.toFixed(3)} down, the frame asks ${RIDE.tall.frame}`);
-    assert.ok(back > lastBack + 0.2 && o.cam.fov >= lastFov, `${name}: ${back.toFixed(1)} m back at ${o.cam.fov.toFixed(1)} degrees, after ${lastBack.toFixed(1)} m at ${lastFov.toFixed(1)}`);
+    // (V2-FINISH 8, the gallop's look: past a canter the lens comes in, and he rides 0.05 higher in the picture, which
+    // brings it down behind him)
+    const fast = name === 'gallop' || name === 'burst';
+    const frame = RIDE.tall.frame - (fast ? 0.05 : 0);
+    assert.ok(Math.abs(y - frame) < 0.01, `${name}: his middle ${y.toFixed(3)} down, the frame asks ${frame}`);
+    assert.ok((fast ? back < lastBack - 0.2 : back > lastBack + 0.2) && o.cam.fov >= lastFov, `${name}: ${back.toFixed(1)} m back at ${o.cam.fov.toFixed(1)} degrees, after ${lastBack.toFixed(1)} m at ${lastFov.toFixed(1)}`);
+    if (fast) assert.ok(up < lastUp - 0.1, `${name}: the lens is ${up.toFixed(2)} m up, a canter's is ${lastUp.toFixed(2)}`);
     assert.ok(Math.abs(o.rig.pitch - RIDE.tall.pitch) < 0.005, `${name}: the lens settles level (${o.rig.pitch.toFixed(3)})`);
     lastBack = back;
+    if (!fast) lastUp = up;
     lastFov = o.cam.fov;
     seen.push(`${name} ${y.toFixed(3)} down, ${back.toFixed(1)} m back, ${(o.cam.position.y - o.tg.pos.y).toFixed(1)} m up, ${o.cam.fov.toFixed(0)} deg`);
   }

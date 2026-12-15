@@ -83,6 +83,9 @@ void main() {
       vec2 r = vec2(q.x * cos(a) - q.y * sin(a), q.x * sin(a) + q.y * cos(a));
       mv.xy += r * size;
       fade = vKind > 2.5 && vKind < 3.5 ? (1.0 - t) * smoothstep(0.0, 0.12, t) : 1.0 - t * t;
+      // a puff thins away as the lens comes up to it, from four of its own widths off (4.5 m at most) to one and a
+      // half (1.5 m): the dust his own horse raised went over the lens behind him as one brown smear (V2-FINISH 8)
+      if (vKind > 2.5 && vKind < 3.5) fade *= smoothstep(min(size * 1.5, 1.5), min(size * 4.0, 4.5), -mv.z);
     }
     gl_Position = projectionMatrix * mv;
   }

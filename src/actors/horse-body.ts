@@ -555,9 +555,9 @@ export class HorseBody {
     // The lag is of the bounce about where the trunk rides: a canter and a gallop carry it low the whole stride (a
     // quarter of a metre, by their sources), and hair lifted by that stands over his neck as a comb.
     this.rideWas += (g.trunk.bounce - this.rideWas) * Math.min(1, o.dt * 3);
-    _hair.set(wx * 0.03 - (o.lean ?? 0) * 0.04, -(g.trunk.bounce - this.rideWas) * 1.2 + Math.min(0.035, speed * 0.003), wz * 0.03 - Math.min(0.13, speed * 0.011));
+    _hair.set(wx * 0.03 - (o.lean ?? 0) * 0.04, -(g.trunk.bounce - this.rideWas) * 1.2 + Math.min(HAIR_RUN.lift, speed * 0.0036), wz * 0.03 - Math.min(HAIR_RUN.back, speed * 0.0165));
     this.hairWas.lerp(_hair, Math.min(1, o.dt * 5));
-    (U.uHair.value as THREE.Vector4).set(this.hairWas.x, this.hairWas.y, this.hairWas.z, 0.012 + 0.012 * lv + Math.min(0.03, speed * 0.003));
+    (U.uHair.value as THREE.Vector4).set(this.hairWas.x, this.hairWas.y, this.hairWas.z, 0.012 + 0.012 * lv + Math.min(HAIR_RUN.flutter, speed * 0.0032));
 
     const r = this.rider;
     if (r) {
@@ -636,7 +636,8 @@ export class HorseBody {
     B[this.iHead].rotation.x = neckA * 0.55 - GRAZE.head * down;
 
     // ---- the tail: carried a little at speed, swinging with the stride
-    const lift = sstep(1.3, 2, g.number) * 0.25 + sstep(2.2, 3.2, g.number) * 0.4 + Math.max(rear, 0) * 0.5;
+    // (at a full gallop it is carried out behind him: 1.0 rad up from its hang where it was 0.65, the hair streaming off it)
+    const lift = sstep(1.3, 2, g.number) * 0.25 + sstep(2.2, 3.2, g.number) * 0.4 + sstep(3.2, 4, g.number) * TAIL_GALLOP + Math.max(rear, 0) * 0.5;
     const own = o.clock !== undefined;
     this.sway += (Math.sin(g.ridePhase * Math.PI * 2) * 0.1 * Math.min(1, g.number) - this.sway) * (own ? 1 : Math.min(1, o.dt * 6));
     const tl = [0.5, 0.3, 0.15, 0.05, 0, 0];
@@ -1330,6 +1331,14 @@ function makeReins(material: THREE.ShaderMaterial): THREE.Mesh {
 }
 
 // ---------------------------------------------------------------- the material
+
+/**
+ * The long hair at speed (V2-FINISH 8): the most the mane's and tail's tips stream back and lift (m; they were 0.13 and
+ * 0.035, and a gallop's 14.8 m/s now reaches 0.24 and 0.053), and the most their flutter grows by (m; it was 0.03).
+ */
+const HAIR_RUN = { back: 0.27, lift: 0.06, flutter: 0.05 };
+/** rad: how much further the tail is carried from a canter to a full gallop */
+const TAIL_GALLOP = 0.35;
 
 /**
  * The long hair's stream, after the skin: a vertex of the mane or the tail moves by how free it is (its red), the

@@ -76,6 +76,7 @@ import { PICKUPS } from './placements.ts';
 import { VISTA_LOOK, VISTA_SHOT, vistaShot, vistaSide } from './vista.ts';
 import { RidingViews } from './ridingviews.ts';
 import { HomeView } from './home-view.ts';
+import { GallopFx } from './gallop-fx.ts';
 import { YurtInside } from './yurt-inside.ts';
 import { Birds, EAGLE, Eagle, Happenings, WAKING_STONES, Weather, Wildlife } from './skylife.ts';
 import { Calls, SIGN_RANGE } from './calls.ts';
@@ -226,6 +227,8 @@ export class Game {
   readonly rideViews: RidingViews;
   /** Your own yurt where it is pitched, and your horse's tack as you chose it (5.8, 5.11): home-view.ts. */
   private readonly homeView: HomeView;
+  /** What his horse throws up at each footfall and the wind's lines at a burst (gallop-fx.ts). */
+  private readonly gallopFx: GallopFx;
   private readonly yurtInside: YurtInside;
   readonly eagle: Eagle;
   readonly weather: Weather;
@@ -691,6 +694,7 @@ export class Game {
     engine.scene.add(this.rideViews.group);
     this.homeView = new HomeView(engine, this.logic, this.steed.body, (x, z) => world.ground(x, z));
     engine.scene.add(this.homeView.group);
+    this.gallopFx = new GallopFx(this.combat.fx, { surface: (x, z) => world.surface(x, z), water: (x, z) => world.wade(x, z) }, engine.quality.tier === 'phone');
     this.yurtInside = new YurtInside((x, z) => world.ground(x, z), engine.quality.tier === 'phone');
     engine.scene.add(this.yurtInside.group);
     this.steed.name = this.logic.getBlob<string>('horse.name') ?? '';
@@ -2938,6 +2942,9 @@ export class Game {
     // this step (the same footfalls steed.onFootfall hands the hoof sound)
     if (!player.mounted && player.vel.x * player.vel.x + player.vel.z * player.vel.z > 0.04) world.press(player.pos.x, player.pos.z, 0.3, player.vel.x, player.vel.z, 0.7);
     if (steed.visible) for (const e of steed.stride.events) if (e.down) world.press(e.x, e.z, 0.32, Math.sin(steed.yaw), Math.cos(steed.yaw), e.gait >= 3 ? 1 : 0.85);
+    // and what each hoof throws up: dust, clods, spray (gallop-fx.ts); at a canter and over the grass closes behind him
+    if (steed.visible && !player.room) for (const e of steed.stride.events) this.gallopFx.footfall(e, steed.yaw, steed.speed);
+    if (player.mounted && steed.speed > 7) world.push(player.pos.x - Math.sin(steed.yaw) * 2.3, player.pos.y, player.pos.z - Math.cos(steed.yaw) * 2.3, 1.25);
 
     // the flock of a job, ahead of him in the saddle, opens the riding camera to its shape
     const herd = player.camera().herd;
@@ -2995,7 +3002,10 @@ export class Game {
 
     // ---- feel: speed blur, wind in the ears
     const rush = player.camera().rush;
-    engine.fx.speed = damp(engine.fx.speed, player.mounted ? rush * 0.55 : 0, 5, rawDt);
+    // (past the gallop, in a burst: the blur to its full, and the wind's lines going by the lens, gallop-fx.ts)
+    const surge = player.mounted ? clamp((Math.abs(steed.speed) - steed.top) / (steed.top * 0.2), 0, 1) : 0;
+    engine.fx.speed = damp(engine.fx.speed, player.mounted ? rush * 0.7 + surge * 0.45 : 0, 5, rawDt);
+    this.gallopFx.lines(rawDt, surge, Math.sin(steed.yaw), Math.cos(steed.yaw), engine.camera.position.x, engine.camera.position.y, engine.camera.position.z, player.pos.y);
     rig.forward(_f);
     audio.setListener(engine.camera.position.x, engine.camera.position.y, engine.camera.position.z, _f.x, _f.z);
     // under the mounds the steppe falls silent: no wind, birds or grass, a low drone in the stone, every sound closed in

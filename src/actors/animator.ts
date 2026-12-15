@@ -289,6 +289,9 @@ export class HumanAnimator {
   private clothO = new THREE.Vector3();
   private clothNew = true;
   private blinkN = 0;
+  /** in the saddle: the gait he rode at a moment ago, and how hard he is being pulled up (0..1): he sits back against it */
+  private rodeAt = 0;
+  private brace = 0;
 
   constructor(h: Human, seed = Math.random()) {
     this.h = h;
@@ -572,7 +575,13 @@ export class HumanAnimator {
       const w = riding;
       t[MV + 1] = mix(t[MV + 1], -0.9 + gal * 0.07 + post * 0.05, w);
       t[MV + 2] = mix(t[MV + 2], -gal * 0.05, w);
-      this.set(J.hip, mix(0, -6, gal) - roll * 4, 0, 0, w);
+      // pulled up, he sits back against the reins: a gait lost in under a second braces him full (V2-FINISH 8)
+      const lost = dt > 0 ? (this.rodeAt - g) / dt : 0;
+      this.rodeAt = g;
+      this.brace += (Math.min(1, Math.max(0, lost * 0.9)) - this.brace) * Math.min(1, dt * (lost > 0.2 ? 7 : 2.5));
+      const br = this.brace;
+      // (low over the neck at a gallop: the back at 45 degrees where it was 34, V2-FINISH 8)
+      this.set(J.hip, mix(0, -9, gal) - roll * 4 + br * 7, 0, 0, w);
       // the lower leg hangs back under the knee so the boot sits in the stirrup iron (quadruped.ts hangs it there)
       this.set(J.tL, mix(-63, -55, gal) - post * 8, 0, 30, w);
       this.set(J.tR, mix(-63, -55, gal) - post * 8, 0, -30, w);
@@ -582,13 +591,13 @@ export class HumanAnimator {
       this.set(J.ftR, -12, -14, 0, w);
       // into a turn the horse banks and the rider goes with it a little more: the head stays level over the turn and
       // the hands stay on the withers (rolled far over, the outside arm stuck out at the shoulder and the head lolled)
-      this.set(J.sp, mix(6, 26, gal) + roll * 5 + Math.sin(p2 * 2) * 2 * (1 - gal), 0, -s.lean * 6, w);
-      this.set(J.ch, mix(2, 8, gal), 0, -s.lean * 3, w);
-      this.set(J.hd, mix(-4, -24, gal), s.lookYaw / D, s.lean * 11, w);
+      this.set(J.sp, mix(6, 33, gal) + roll * 5 + Math.sin(p2 * 2) * 2 * (1 - gal) - br * 15, 0, -s.lean * 6, w);
+      this.set(J.ch, mix(2, 12, gal) - br * 4, 0, -s.lean * 3, w);
+      this.set(J.hd, mix(-4, -34, gal) + br * 8, s.lookYaw / D, s.lean * 11, w);
       // reins: both hands when unarmed, the left hand otherwise
       // (crouched over the neck at a gallop the arms come back toward the body, or the hands ride up to the shoulders)
       const bob = Math.sin(p2 * 2) * 3 * sstep(0.5, 2, g) + roll * 6;
-      const reach = mix(-22, -4, gal);
+      const reach = mix(-22, -4, gal) - br * 10;
       const bend = mix(-50, -42, gal);
       if (s.stance !== 'bow') {
         this.set(J.aL, reach + bob, -29, 3 - s.lean * 5, w);

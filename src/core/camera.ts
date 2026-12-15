@@ -485,17 +485,26 @@ export class CameraRig {
     this.followY(tg.pos.y, dt);
     _p.set(tg.pos.x, this.footY + this.pivotY, tg.pos.z);
     // the riding boom: near at a walk, further back with his speed, and opened by a herd
-    const rideWant = lerp(lay.near, lay.far, this.pace) + this.open;
+    // ---- THE GALLOP'S LOOK (the graphics lane's one hunk, V2-FINISH 8): past a canter the lens stops backing off and
+    // comes in behind him, he rides a little higher in the picture (`frame` less 0.05), which brings the lens down
+    // (3.2 m over his feet at 7.8 m back becomes 2.3 m at 5.2), and the lens opens further: the ground goes by close
+    // and fast, and he is larger in the picture at a gallop, not smaller. A burst brings it in and opens it a little
+    // more. `gal` 0 a canter .. 1 the gallop; `surge` 0 the gallop .. 1 the top of a burst. Metres in: 2.6 and 1.1;
+    // degrees: wide 5 and 4, tall 3 and 2.
+    const gal = smoothstep(0.55, 1, this.pace), surge = clamp((this.pace - 1) * 4.4, 0, 1);
+    const rideFrame = lay.frame - gal * 0.05;
+    const rideWant = lerp(lay.near, lay.far, this.pace) - gal * 2.6 - surge * 1.1 + this.open;
     let want = lerp(4.5 * (portrait ? 1.22 : 1), rideWant, this.ride) * this.zoom * (tg.indoors ? 0.72 : 1);
     // looking up from below pulls in so the ground does not swallow the camera
     want *= lerp(1, 0.62, smoothstep(0.1, 0.9, pitch));
     // the riding lens: wider with his speed
-    const rideFov = lerp(lay.fov[0], lay.fov[1], this.pace ** 1.5);
+    const rideFov = lerp(lay.fov[0], lay.fov[1], this.pace ** 1.5) + gal * (portrait ? 3 : 5) + surge * (portrait ? 2 : 4);
+    // ---- (the gallop's look ends)
     // to the right of him; in a turn to the right, to his left: the outside
     const turned = this.lead / RIDE.leadMax;
     const side = lerp(portrait ? 0.32 : 0.62, lay.side * (turned < 0 ? Math.max(-1, 1 + 2 * turned) : 1), this.ride);
     // the rise that puts the horse's middle `frame` of the way down the picture when the lens is at the riding pitch
-    const drop = Math.atan((2 * lay.frame - 1) * Math.tan((rideFov * Math.PI) / 360)) - ridePitch;
+    const drop = Math.atan((2 * rideFrame - 1) * Math.tan((rideFov * Math.PI) / 360)) - ridePitch;
     const rideRise = RIDE.mid - RIDE.pivot + want * (Math.sin(ridePitch) + Math.cos(ridePitch) * Math.tan(drop));
     const rise = lerp(portrait ? 0.95 : 0.42, rideRise, this.ride);
     // the boom, from the pivot to where the lens would be; rock, a wall or the ground on it shortens it
