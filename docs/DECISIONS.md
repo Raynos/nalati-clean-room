@@ -7381,3 +7381,14 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
   by calling front.closeTitle() without the ride button's
   `rig.cine = null` (my probes; tools/screen/all.mjs does the
   same); the button is the only way a player closes the title.
+- 2026-12-15 · V2 finish, feel · The long frame in the wood ridden
+  from (-74.5, 193): 24 to 36 ms, all in the render, at (-20, 211)
+  on every run; no shader linked there, but 13 textures and a
+  geometry were uploaded in that one frame (renderer.info.memory):
+  something streamed in near the camp is drawn for the first time.
+  Not fixed: its textures want uploading ahead (initTexture), a few
+  a frame. In the page after 467cf96 the lens there moves at most
+  0.47 m a frame (one 0.50 on a long frame), where it jumped 4.0 m.
+  Note: my page figures before 15:58 (lists one and two, on foot
+  and riding) were drawn from the title's shot, the lens held at
+  (0, 0.9, 232) (above); the gallop probe's are not.
