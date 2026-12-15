@@ -223,6 +223,8 @@ export class Staging {
   private with = '';
   /** a shot was taken in this talk (a far voice keeps it) */
   private held = false;
+  /** the line whose one to set it round is not (yet) to be seen: looked for each frame till he is */
+  private unseen = '';
   private shot: Shot = { pos: { x: 0, y: 0, z: 0 }, look: { x: 0, y: 0, z: 0 }, fov: 40, kind: 'two', ok: false };
   private beatNow: StagedBeat | null = null;
   private readonly does: StageDoes = { shot: null, breakOff: false, facing: null, turnTo: null };
@@ -304,9 +306,15 @@ export class Staging {
     if (!who) {
       o.shot = null;
       o.facing = null;
-      this.said.push(`${b ? b.beat.key : 'talk'}:${dv.index}:none`);
+      // (looked for again next frame: one spoken to inside his yurt comes out to his door a frame after the talk
+      // opens, and was never staged; the lens stayed his own, in the yurt's felt, the speaker unseen; the move-down,
+      // Sarybai at 157,-157, Gate 4 B25)
+      if (key !== this.unseen) this.said.push(`${b ? b.beat.key : 'talk'}:${dv.index}:none`);
+      this.unseen = key;
+      this.key = '';
       return o;
     }
+    this.unseen = '';
     if (b && b.beat !== this.beatNow) {
       this.beatNow = b.beat;
       for (const p of b.beat.poses ?? []) if (p.at === 'start') this.said.push('pose:' + p.id);

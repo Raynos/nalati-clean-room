@@ -326,4 +326,30 @@ test('the kit stages a talk round its speaker, keeps its side, and lets the lens
   assert.equal(end.facing, null);
 });
 
+test('one spoken to inside his yurt is staged once he comes out to his door, not left to the lens he had', () => {
+  const r = rig();
+  r.dir.update(0.1, r.p);
+  while (r.dir.dialogue) r.dir.close();
+  const M = OPENING_AT.marat;
+  const my = W.ground(M.x, M.z);
+  r.p.x = M.x + Math.sin(M.yaw) * 2;
+  r.p.z = M.z + Math.cos(M.yaw) * 2;
+  r.dir.talkTo('shepherd');
+  // inside as the talk opens (people.ts: not shown), out at his door the frame after (spoken to, he is seen)
+  const people: StagePerson[] = [{ id: 'shepherd', x: M.x, y: my, z: M.z, face: 0.95, shown: false }];
+  const sees = (): StageSees => ({
+    dialogue: r.dir.dialogue, people, horse: null, foes: [], hurtAgo: 99, physics: W.physics, ground: W.ground, aspect: PHONE,
+    rider: { x: r.p.x, y: W.ground(r.p.x, r.p.z), z: r.p.z, face: FOOT, yaw: 0, mounted: false, speed: 0, room: '' },
+    cam: { x: r.p.x + 3, y: my + 3, z: r.p.z + 3 },
+  });
+  const first = r.kit.update(sees());
+  assert.equal(first.shot, null, 'not to be seen yet: no shot');
+  r.kit.update(sees());
+  people[0].shown = true;
+  const next = r.kit.update(sees());
+  assert.ok(next.shot && next.shot.ok, 'staged once he is out');
+  assert.equal(next.facing, 'shepherd');
+  assert.equal(r.kit.said.filter((s) => s.endsWith(':none')).length, 1, 'the unseen line is said once');
+});
+
 done();
