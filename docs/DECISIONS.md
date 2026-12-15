@@ -7415,3 +7415,9 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
   the tip (from 0.62 of the hair's freedom, 80 per cent at the end);
   a band of sun along the strand (power 18, 0.3). No texture, no
   new draw. Shots: tail-before-noon, tail-after-noon, and dusk.
+- 2026-12-15 · V2 finish, graphics · A mounted fight's bar stands
+  aside (c50c831). The HUD's root carries data-mounted; at a desk, in the
+  saddle, the rider's bar and the row of moves are centred 250 px
+  right of the middle (at 1440 wide: 790 to 1150, the horse 540 to
+  690). On foot and on a phone nothing moves. The camera is not
+  touched.
