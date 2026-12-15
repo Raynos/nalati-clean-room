@@ -7104,3 +7104,9 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
   from 450) and the zone's tally is a 300 px column beside it. A
   phone's map is unchanged. Not done: the painted map itself is
   drawn from a 500 px picture and is soft at that size.
+- 2026-12-15 · V2 finish, graphics · The minimap runs on past the
+  zone's edge (59daca4). The game begins 14 m from the south edge, so
+  the first minimap's lower third was the canvas's dark fill. Past
+  the painted map the last row or column of it is drawn on, under a
+  veil of 0.3 (four strip copies and up to four fills, only when
+  the rider is within 80 m of an edge).
