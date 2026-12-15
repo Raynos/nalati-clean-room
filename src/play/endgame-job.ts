@@ -13,6 +13,7 @@ import type { HorseCoat } from '../actors/horse-body.ts';
 import type { Cast, HorseMember, PersonMember } from './cast.ts';
 import { type Companion, Gold, GOLD_TUNE } from './gold.ts';
 import { MEADOW_AT, MEADOW_TUNE, Meadow } from './meadow.ts';
+import { ARCADE } from '../game/pressure.ts';
 import { MeadowView } from './meadow-view.ts';
 import { saddleBags } from './pack-loads.ts';
 import { RidgeLights } from './ridge-lights.ts';
@@ -181,7 +182,9 @@ export class EndgameJob {
     this.meadow.onEvent = (e) => {
       this.sound.job('meadow', e);
       const at = e.startsWith('place:') ? Number(e.slice(6)) : -1;
-      if (at >= 0) host.hud.banner('The drive', MEADOW_AT.places[at], `Ride in at a mare's shoulder and push her out to the riders on the flanks: here they can take ${MEADOW_TUNE.perPlace}`, false);
+      // (the words are the rule in force: with the assist a mare or foal he comes near is turned, MEADOW_TUNE.turnR)
+      const how = ARCADE.on ? 'Ride in among the mares and foals: each one you come near turns' : 'Ride in at a mare\'s shoulder and push her out to the riders on the flanks';
+      if (at >= 0) host.hud.banner('The drive', MEADOW_AT.places[at], `${how}. Here they can take ${MEADOW_TUNE.perPlace}`, false);
       else if (e.startsWith('turned:')) host.hud.banner('The drive', '', `${this.meadow.counts().turned} of ${this.meadow.counts().all} turned`, false);
       const s = MEADOW_SAID[e];
       if (s) host.hud.banner(s[0], '', s[1], e === 'done:horn' || e === 'done:stays');

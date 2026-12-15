@@ -768,7 +768,8 @@ export class Game {
     this.mares.onEvent = (e) => {
       const said: Record<string, [string, string]> = {
         horn: ['Riders in Red', 'A horn at the camp: twelve mares are gone east, Ak Bie among them'],
-        caught: ['The drive', 'Cut the mares out and turn them west, before the Kings Road'],
+        // (arcade, MARES_TUNE.turnR: a driven mare he comes near is turned)
+        caught: ['The drive', 'Ride in among the mares: each one you come near turns for home. Six before the Kings Road'],
         again: ['The drive', 'Too few turned: they are driven on. Again, from the start'],
         turned: ['The drive', 'The camp\'s riders have the ones you turned. Follow the rest'],
         camp: ['The red camp', 'Get down. Wolves are at the picket line'],

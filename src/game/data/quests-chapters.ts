@@ -28,7 +28,8 @@ export const CHAPTER_7: QuestDef = {
       // his first: he runs at night (src/play/firsts.ts)
       { text: 'Chase the drive east along the valley floor', objectives: [{ type: 'flag', flag: 'mares:caught', text: 'Up with the drive' }], setOnDone: ['first:night'] },
       {
-        text: 'Cut the driven mares out and turn them west, before the Kings Road',
+        // (arcade, MARES_TUNE.turnR: a driven mare he comes within 8 m of is turned, at any pace, from any side)
+        text: 'Ride in among the driven mares: each one you come near turns for home. Six before the Kings Road',
         objectives: [{ type: 'flag', flag: 'mares:turned', text: 'Six or more turned' }],
         outro: [{ who: 'shepherd', text: 'The camp\'s riders have the ones you turned. The rest are going east with the red coats.' }],
       },
@@ -252,7 +253,8 @@ export const CHAPTER_14: QuestDef = {
     },
     {
       // the drive (src/play/meadow.ts): at three places, six in ten of the mares and foals turned by the third
-      text: 'Turn the mares and foals from the mound, at three places on the way',
+      // (arcade, MEADOW_TUNE.turnR: a mare or foal he comes within 8 m of is turned)
+      text: 'At the three places, ride in among the mares and foals: each one you come near turns from the mound',
       objectives: [{ type: 'flag', flag: 'meadow:turned', text: 'Six in ten turned' }], marker: 'herd_range',
     },
     {
