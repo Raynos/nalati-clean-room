@@ -137,6 +137,15 @@ const LOOK = {
   /** how fast (m/s) his length is pushed off what its ends meet */
   push: 5,
 };
+/**
+ * The slide along what he would hold at (V2-FINISH 6, arcade: "never stopped dead"): the asked line turned by each of
+ * `turns` (rad) to one side, then the other, until it is clear; the step he takes along it is `keep` of the asked;
+ * his pace is lost at `lose` /s; his heading swings to it at `swing` /s; the side is kept `hold` s after a slide,
+ * unless the rider steers more than `override` rad to the other side.
+ */
+const ALONG = { turns: [0.35, 0.7, 1.05, 1.4, 1.75], keep: 0.92, lose: 0.4, swing: 10, hold: 0.8, override: 2.2 };
+/** Wedged this long (s), the trees part for him (0.6 before the arcade pass: he stood that long among them). */
+const WEDGE_THREAD = 0.25;
 /** A horse this far (m) inside a trunk is among the trees already: they part for him at once. */
 const IN_TRUNK = 0.03;
 const SURFACE_MASK = GROUP.TERRAIN | GROUP.STATIC | GROUP.TRUNK | GROUP.EDGE | GROUP.ACTOR | GROUP.DUNGEON;
@@ -164,6 +173,8 @@ const _w = new THREE.Vector3();
 const _q = new THREE.Quaternion();
 const _m = new THREE.Vector3();
 const _n = new THREE.Vector3();
+const _a = new THREE.Vector3();
+const _s = new THREE.Vector3();
 
 export class Player {
   readonly human: Human;
@@ -238,6 +249,9 @@ export class Player {
   heldAtBrink = false;
   private balkT = 0;
   private balkCd = 0;
+  /** The slide along what he met (ALONG): the side he slides to, and seconds it is kept. */
+  private alongSide = 1;
+  private alongT = 0;
   /** Seconds since block started (parry window). */
   blockT = 0;
   sprinting = false;
@@ -1211,39 +1225,67 @@ export class Player {
     // horse sense: no horse goes over a brink. Where the ground ahead falls away like a cliff it checks and holds
     // (terrain against terrain, so a bridge deck over a river is not a brink)
     this.brinkCd = Math.max(0, this.brinkCd - dt);
+    this.alongT = Math.max(0, this.alongT - dt);
     const push = Math.hypot(d.x, d.z);
-    let held = false;
     // (on ground he cannot stand on he is sliding already: the way down is the only way)
-    if (this.groundAt && this.room === '' && push > 1e-4 && !this.body.steep) {
-      const here = this.groundAt(this.pos.x, this.pos.z);
-      for (const far of BRINK) {
-        const ax = this.pos.x + (d.x / push) * far, az = this.pos.z + (d.z / push) * far;
-        const fall = here - this.groundAt(ax, az);
-        // (and water he cannot swim is a brink to him)
-        if (fall < far * 1.2 + 0.6 && !this.noSwimAt?.(ax, az)) continue;
-        if (Math.abs(steed.speed) > GAITS.canter * 0.8 && this.brinkCd <= 0) {
-          this.brinkCd = 4;
-          steed.rearT = 0.7;
-          this.onBrink?.();
-        }
-        steed.speed *= Math.exp(-dt * 14);
-        d.x = 0;
-        d.z = 0;
-        held = true;
-        break;
+    const open = this.room === '' && push > 1e-4 && !this.body.steep;
+    const step0 = _a.copy(d);
+    const pace = steed.speed;
+    let held = open && this.brinkAhead(d.x / push, d.z / push);
+    // and he looks ahead by his length: a rise he cannot stand on, a gap under his width, a wall square on
+    this.refusing = !held && open && steed.air <= 0 && this.lookAhead(dt, d);
+    // arcade (V2-FINISH 6): where he would hold he slides along it instead, his heading turned along it and his pace
+    // kept, as a kart along a barrier. He holds only where both ways along are shut
+    if ((held || this.refusing) && steed.air <= 0 && this.slideAlong(dt, step0, want, d)) {
+      held = false;
+      this.refusing = false;
+      this.refusedRise = false;
+      steed.speed = pace * Math.exp(-dt * ALONG.lose);
+    }
+    if (held) {
+      if (Math.abs(steed.speed) > GAITS.canter * 0.8 && this.brinkCd <= 0) {
+        this.brinkCd = 4;
+        steed.rearT = 0.7;
+        this.onBrink?.();
       }
+      steed.speed *= Math.exp(-dt * 14);
+      d.x = 0;
+      d.z = 0;
     }
     this.heldAtBrink = held;
-    // and he looks ahead by his length: a rise he cannot stand on, a gap under his width, a wall square on
-    this.refusing = this.room === '' && !this.body.steep && steed.air <= 0 && Math.hypot(d.x, d.z) > 1e-4 && this.lookAhead(dt, d);
     // ground too steep to stand on carries him down it, whatever he is asked
     this.slide(dt, d);
     const before = _w.copy(this.pos);
     this.slid(dt, this.body.move(d.x, swim ? this.float(dt, RIDE_WATER.chest) : this.drop(dt), d.z));
     this.longShape(dt);
+    const asked = Math.hypot(d.x, d.z);
+    // pinned by what his look did not see (a lip, a rail under his look, a deck over him): the step turned along it,
+    // as the slide above, the side he slides to first (arcade, V2-FINISH 6)
+    // (the ground made along the step asked: his ends pushed off a rail can move him and leave him where he was)
+    if (throttle > 0.3 && asked > 1e-4 && !swim && this.room === '' && this.threadT <= 0 && ((this.pos.x - before.x) * d.x + (this.pos.z - before.z) * d.z) / asked < asked * 0.45) {
+      const head = Math.atan2(d.x, d.z);
+      // (a step of at least a trot's: the check below has taken his pace off by the time he is pinned)
+      const step = Math.max(asked, GAITS.trot * dt) * ALONG.keep;
+      found: for (const side of [this.alongSide, -this.alongSide]) {
+        for (const a of ALONG.turns) {
+          const c = head + side * a;
+          const fx = Math.sin(c), fz = Math.cos(c);
+          if (this.brinkAhead(fx, fz)) continue;
+          const m = this.body.move(fx * step, this.drop(dt), fz * step);
+          if (Math.hypot(m.x, m.z) < step * 0.6) continue;
+          this.alongSide = side;
+          this.alongT = ALONG.hold;
+          // (his heading to the way the body went, which a wall slid along turns from the way tried)
+          d.set(m.x, 0, m.z);
+          steed.yaw = dampAngle(steed.yaw, Math.atan2(d.x, d.z), ALONG.swing, dt);
+          // (and his length kept out of what he went along)
+          this.longShape(dt);
+          break found;
+        }
+      }
+    }
     // blocked by a tree or a cliff: the horse checks instead of grinding on
     const got = Math.hypot(this.pos.x - before.x, this.pos.z - before.z);
-    const asked = Math.hypot(d.x, d.z);
     if (asked > 0.02 && got < asked * 0.45) {
       steed.speed *= Math.exp(-dt * 9);
       this.wedgeT += dt;
@@ -1269,7 +1311,7 @@ export class Player {
     }
     // wedged between trunks: after a moment of pushing the horse shoulders through the stand (trees stop meaning anything for a breath)
     // (and at once when he is held inside a trunk: his free walk passes through them, and a thread can end in one)
-    if (this.threadT <= 0 && this.room === '' && (this.wedgeT > 0.6 || (this.wedgeT > 0 && this.inTrunk()))) {
+    if (this.threadT <= 0 && this.room === '' && (this.wedgeT > WEDGE_THREAD || (this.wedgeT > 0 && this.inTrunk()))) {
       this.threadT = 1.5;
       this.applyMask();
     }
@@ -1392,6 +1434,17 @@ export class Player {
     if (up < 0) {
       d.x -= f.x * up;
       d.z -= f.z * up;
+      // in the saddle (arcade, V2-FINISH 6) what the stick asked up the slope goes along it instead, to the side it
+      // leans to (or he slid to last), and his heading with it: he works across the face, never stands pushing at it
+      if (this.mounted && this.steed) {
+        const lean = d.x * -f.z + d.z * f.x;
+        const side = Math.abs(lean) > -up * 0.1 ? Math.sign(lean) : this.alongSide;
+        this.alongSide = side;
+        this.alongT = ALONG.hold;
+        d.x += -f.z * side * -up * ALONG.keep;
+        d.z += f.x * side * -up * ALONG.keep;
+        this.steed.yaw = dampAngle(this.steed.yaw, Math.atan2(d.x, d.z), ALONG.swing * 0.5, dt);
+      }
     }
     const step = this.slideV * this.slideLevel * dt;
     if (this.slipT > 0) {
@@ -1593,6 +1646,60 @@ export class Player {
     d.x *= k;
     d.z *= k;
     return true;
+  }
+
+  /** A brink on the line (fx, fz): the ground ahead falls away like a cliff, or is water he cannot swim. */
+  private brinkAhead(fx: number, fz: number): boolean {
+    if (!this.groundAt) return false;
+    const here = this.groundAt(this.pos.x, this.pos.z);
+    for (const far of BRINK) {
+      const ax = this.pos.x + fx * far, az = this.pos.z + fz * far;
+      // (terrain against terrain, so a bridge deck over a river is not a brink)
+      if (here - this.groundAt(ax, az) >= far * 1.2 + 0.6 || this.noSwimAt?.(ax, az)) return true;
+    }
+    return false;
+  }
+
+  /**
+   * Where he would hold at what he met (a brink, a rise, a wall, a gap), the way along it (V2-FINISH 6, arcade): the
+   * asked step turned by ALONG.turns to the side the rider steers to (or the side he slid to last, while he slides),
+   * then the other, the first that is clear of a brink and of what he looks ahead for. The step `out` goes that
+   * way, of about the length asked, and his heading is turned to it. False when both sides are shut.
+   */
+  private slideAlong(dt: number, asked: THREE.Vector3, want: number, out: THREE.Vector3): boolean {
+    const steed = this.steed!;
+    const push = Math.hypot(asked.x, asked.z);
+    if (push < 1e-4) return false;
+    const head = Math.atan2(asked.x, asked.z);
+    const off = wrapAngle(want - head);
+    // the rider's steering decides the side; while he slides it stays (steered into what he slides along, he goes
+    // on along it, as a kart does), unless the rider turns back past `override` from the way he is going
+    if (this.alongT <= 0 ? Math.abs(off) > 0.05 : Math.abs(wrapAngle(want - steed.yaw)) > ALONG.override) this.alongSide = off >= 0 ? 1 : -1;
+    const speed = steed.speed;
+    const tmp = _s;
+    for (const side of [this.alongSide, -this.alongSide]) {
+      for (const a of ALONG.turns) {
+        const c = head + side * a;
+        const fx = Math.sin(c), fz = Math.cos(c);
+        if (this.brinkAhead(fx, fz)) continue;
+        tmp.set(fx * push, 0, fz * push);
+        const shut = this.lookAhead(dt, tmp);
+        steed.speed = speed;
+        if (shut) continue;
+        out.copy(tmp).multiplyScalar(ALONG.keep);
+        this.alongSide = side;
+        this.alongT = ALONG.hold;
+        steed.yaw = dampAngle(steed.yaw, Math.atan2(tmp.x, tmp.z), ALONG.swing, dt);
+        return true;
+      }
+    }
+    this.refusedRise = false;
+    // (both shut: he holds, and what held him first is what he says)
+    if (this.brinkAhead(asked.x / push, asked.z / push)) return false;
+    tmp.copy(asked);
+    this.lookAhead(dt, tmp);
+    steed.speed = speed;
+    return false;
   }
 
   /**

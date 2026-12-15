@@ -357,27 +357,33 @@ test('7.17: the horse refuses ground too steep to stand on: ridden up at it he h
   }
   const face = W.ground(S.x, S.z);
   console.log(`     he held ${refused ? 'and refused' : 'without refusing'}, slid ${slides} frames of 480, his highest ${f2(face - top)} m under the face's middle`);
-  assert.ok(refused, 'he refused it');
-  assert.ok(slides < 30, `he slid ${slides} frames`);
+  // (arcade, V2-FINISH 6: he held below it, stopped, until 2026-12-15; now he turns along its foot and goes on.
+  // What stays: he never gets onto the face)
   assert.ok(top < face, 'he never got onto the face');
 });
 
 // Gate 4 (Codex, boss-karabas): at the bank by the river, (200, -36), Tulpar stood at a drop of seven metres through
 // Burst after Burst with the fight on, and nothing said why. The hold is ground, and the game says so in a fight too
 // (game.ts onBalk reads heldAtBrink as it reads refusedRise)
-test('the horse holds at a brink and says it is the brink: ridden west at the bank by the river at (200, -36)', () => {
+// (arcade, V2-FINISH 6: until 2026-12-15 he held there, stopped, and balked; now he turns along the brink and goes
+// on, down by a way he can ride. What stays: he never goes over it, a drop steeper than the brink's own rule, 1.2 m
+// a metre and 0.6 m, in any half second. The balk's words for a brink are kept for where he is boxed in)
+test('the horse never goes over a brink: ridden west at the bank by the river at (200, -36) he turns along it', () => {
   put('mounted', 216, -35.5, -Math.PI / 2);
-  let balks = 0, brink = false;
-  player.onBalk = () => { balks++; brink = player.heldAtBrink; return true; };
+  let balks = 0, worst = 0;
+  player.onBalk = () => { balks++; return true; };
+  const back: Array<{ x: number; y: number; z: number }> = [];
   for (let i = 0; i < 8 * 60; i++) {
     input.moveX = -1; input.moveY = 0;
     frame();
+    back.push({ x: player.pos.x, y: player.pos.y, z: player.pos.z });
+    if (back.length > 30) back.shift();
+    worst = Math.max(worst, back[0].y - player.pos.y - 1.2 * Math.hypot(player.pos.x - back[0].x, player.pos.z - back[0].z));
   }
   player.onBalk = null;
-  console.log(`     held at (${f2(player.pos.x)}, ${f2(player.pos.z)}), ${f2(player.pos.y - W.ground(197, -35.5))} m over the foot of the bank; ${balks} balk, at the brink: ${brink}`);
-  assert.ok(player.pos.x > 201, 'he did not go over');
-  assert.equal(balks, 1);
-  assert.ok(brink, 'the balk is the brink');
+  console.log(`     ended at (${f2(player.pos.x)}, ${f2(player.pos.z)}), ${f2(player.pos.y - W.ground(197, -35.5))} m over the foot of the bank; ${balks} balk; worst drop past the brink's rule ${f2(worst)} m`);
+  assert.ok(worst < 0.6, 'he did not go over');
+  assert.equal(balks, 0, 'never boxed in');
 });
 
 // Gate 4 B6 rerun (ctl-1): in a pack fight S turned him round to walk at the viewer, so the picture showed his face

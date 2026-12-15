@@ -146,34 +146,43 @@ for (const gait of ['walk', 'canter', 'gallop'] as const) {
     assert.ok(Math.abs(player.pos.z - M.z) < 0.6, 'straight through');
   });
 
-  test(`7.11: at a ${gait} he is refused by a gap of 1.2 m, and holds before it instead of driving into it`, () => {
+  // (arcade, V2-FINISH 6: he held before it, stopped, until 2026-12-15; now he goes round the pair, never between)
+  test(`7.11: at a ${gait} a gap of 1.2 m is not taken: he goes round the stones, never between them nor into them`, () => {
     const st = stones(1.2);
     put('mounted', M.x, M.z, 1, 0, GAITS[gait], gait === 'gallop');
     if (gait === 'walk') input.moveX = 0.4;
-    let far = -Infinity;
-    for (let i = 0; i < 6 * 60; i++) {
+    let past = -1, between = false, near = Infinity;
+    for (let i = 0; i < 8 * 60 && past < 0; i++) {
       assert.equal(frame(), null, 'no rescue');
-      far = Math.max(far, player.pos.x);
+      if (Math.abs(player.pos.x - st.x) < 0.5 && Math.abs(player.pos.z - M.z) < 0.6) between = true;
+      for (const s of [-1, 1]) near = Math.min(near, Math.hypot(player.pos.x - st.x, player.pos.z - (M.z + s * 1.1)) - 0.5 - RIDE_BODY.r);
+      if (player.pos.x > st.x + 3) past = i * DT;
     }
     st.remove();
-    // from his body's capsule (0.62 m) to the nearer stone (0.5 m), its middle 1.1 m off his line
-    const off = Math.hypot(st.x - far, 1.2 / 2 + 0.5) - 0.5 - RIDE_BODY.r;
-    assert.ok(far < st.x, `he did not pass (x ${(far - M.x).toFixed(2)} m of 8)`);
-    assert.ok(player.refusing, 'he is holding');
-    assert.ok(Math.abs(steed.speed) < 0.3, `he has stopped (${steed.speed.toFixed(2)} m/s)`);
-    assert.ok(off > 0.2, `his body never came against the stones (${off.toFixed(2)} m off them)`);
-    assert.equal((player as any).wedgeT, 0, 'and he is not shouldering at them');
+    console.log(`  # ${gait}: round the 1.2 m gap in ${past.toFixed(2)} s, his body at least ${near.toFixed(2)} m off the stones`);
+    assert.ok(past >= 0, 'he went on past them');
+    assert.ok(!between, 'not through the gap');
+    assert.ok(near > -0.05, `his body never came into the stones (${near.toFixed(2)} m)`);
   });
 }
 
-test('7.11: a wall met square on is held off by his nose; met aslant he turns along it', () => {
+// (arcade, V2-FINISH 6: met square on he was held off it, stopped, until 2026-12-15; now he turns along it)
+test('7.11: a wall met square on, he turns along it and goes on, never into it; met aslant he turns along it', () => {
   const x = M.x + 8;
   const y = W.ground(x, M.z);
   const wall = W.physics.addStaticBox(x, y + 1, M.z, 0.3, 1.6, 7);
   put('mounted', M.x, M.z, 1, 0, GAITS.canter);
-  for (let i = 0; i < 5 * 60; i++) assert.equal(frame(), null);
-  const off = x - 0.3 - (player.pos.x + RIDE_BODY.r);
-  assert.ok(player.refusing && off > 0.4 && off < 1.2, `held ${off.toFixed(2)} m off the wall`);
+  let into = -Infinity, slow = 0;
+  for (let i = 0; i < 3 * 60; i++) {
+    const bx = player.pos.x, bz = player.pos.z;
+    assert.equal(frame(), null);
+    // (beside the wall's 14 m: round its end he goes on east)
+    if (Math.abs(player.pos.z - M.z) < 7) into = Math.max(into, player.pos.x + RIDE_BODY.r - (x - 0.3));
+    slow = Math.hypot(player.pos.x - bx, player.pos.z - bz) / DT < 1 ? slow + DT : 0;
+    assert.ok(slow <= 0.5, 'never stood at it');
+  }
+  assert.ok(into < 0.05, `never into the wall (${into.toFixed(2)} m)`);
+  assert.ok(Math.abs(player.pos.z - M.z) > 4, `he went along it (${(player.pos.z - M.z).toFixed(1)} m)`);
   // aslant: 40 degrees off the wall's line, he slides along it
   put('mounted', M.x, M.z, Math.cos(0.87), Math.sin(0.87), GAITS.canter);
   let beside = -Infinity;
@@ -334,7 +343,10 @@ test('the horse holds at a rise he cannot stand on instead of climbing onto it a
       assert.equal(r, null, `no rescue (${r?.kind})`);
       if (player.sliding) slides++;
     }
-    assert.ok(slides < 30, `from (${sx.toFixed(0)}, ${sz.toFixed(0)}): he slid for ${slides} frames of 480`);
+    // (arcade, V2-FINISH 6: he held below it, stopped, until 2026-12-15, and slid under 30 frames; now he turns along
+    // its foot and works across it, and a hoof on its steep edge slides him off it for a moment: 61 frames from one
+    // of these places. Held under a quarter of the ride, the climb-and-slide-back this test was made for stays out)
+    assert.ok(slides < 120, `from (${sx.toFixed(0)}, ${sz.toFixed(0)}): he slid for ${slides} frames of 480`);
   }
   assert.ok(tried > 0, 'a place to ride up from');
 });

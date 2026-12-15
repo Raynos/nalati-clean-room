@@ -287,7 +287,8 @@ test('ridden at a trot, he jumps by himself what is under a metre, and not what 
   rail(1.25, spot2.x, spot2.z);
   const high = at(spot2.x, spot2.z, 0);
   console.log(`  # a rail 1.25 m high: jumped ${high?.jumped}, past ${high?.past}`);
-  assert.ok(high && !high.jumped && !high.past, 'held at the high rail');
+  // (arcade, V2-FINISH 6: he held at it, stopped, until 2026-12-15; now he does not jump it and goes round its end)
+  assert.ok(high && !high.jumped, 'never jumped the high rail');
 });
 
 done();
