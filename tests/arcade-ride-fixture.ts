@@ -93,6 +93,13 @@ export const HORSE_STATE = (medal = false): Partial<SaveState> => ({
   flags: ['unlock:horse'], completions: { mq_horse: 1 }, ...(medal ? { medals: { kokpar: 'bronze' } } : {}),
 });
 
+/**
+ * BOT_PACE_NOW=1 rides the pace in force (steed.ts PACE); without it, the pace before the arcade pace. Left so: at
+ * the pace in force kokpar seed 3 wins only 7 to 6 (was 9 to 3) and race_sky's seed 3 comes second in 73.2 s
+ * (was first in 69.1 s), each against an assert. The lead's to decide (V2-FINISH 6, second list, item 4).
+ */
+const OLD = !(globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env.BOT_PACE_NOW;
+
 /** The player's horse: steed.drive turning and acceleration, player.ts stamina (as tests/riding.test.ts rides it). */
 export class BotHorse {
   x = 0;
@@ -124,12 +131,14 @@ export class BotHorse {
     const gal = sprint && this.stamina > 1;
     const target = Math.min(cap, gal ? 14.8 : 8.6);
     const d = wrapAngle(want - this.yaw);
-    const rate = 3.0 + (1.05 - 3.0) * clamp(sp / 14.8, 0, 1);
+    // (the pace in force, steed.ts PACE: turnAtGallop 1.6, checkTo the canter, gather 9.5 to 5.5; it was 1.05, a
+    // check to 1.9 and 6.5 to 3.2 before the arcade pace)
+    const rate = 3.0 + (OLD ? 1.05 - 3.0 : 1.6 - 3.0) * clamp(sp / 14.8, 0, 1);
     const turn = clamp(d * 3.2, -rate, rate);
-    if (Math.abs(d) > 2.2 && sp > 4.4) this.speed += (1.9 - this.speed) * (1 - Math.exp(-2.2 * dt));
+    if (Math.abs(d) > 2.2 && sp > 4.4) this.speed += ((OLD ? 1.9 : 8.6) - this.speed) * (1 - Math.exp(-2.2 * dt));
     this.yawRate += (turn - this.yawRate) * (1 - Math.exp(-9 * dt));
     this.yaw = wrapAngle(this.yaw + this.yawRate * dt);
-    const accel = target > this.speed ? 6.5 + (3.2 - 6.5) * clamp(sp / 14.8, 0, 1) : 9.5;
+    const accel = target > this.speed ? (OLD ? 6.5 + (3.2 - 6.5) * clamp(sp / 14.8, 0, 1) : 9.5 + (5.5 - 9.5) * clamp(sp / 14.8, 0, 1)) : 9.5;
     if (this.speed < target) this.speed = Math.min(target, this.speed + accel * dt);
     else this.speed = Math.max(target, this.speed - accel * dt);
     if (gal && this.speed > 8.6) this.stamina = Math.max(0, this.stamina - dt * 7);
