@@ -7227,3 +7227,15 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
   place card is left-set in 16 px type under the way and the feed.
   A phone upright keeps both as they were, with 26 px kept clear
   over the sheet's corner marks (a8fe00e).
+- 2026-12-15 · V2 finish, riding quests · Fighting from the saddle
+  is arcade (pass.ts SADDLE, combat.ts). The wolf raid, the Storm
+  Walker and the raiders on the road are passed by kills, and a
+  rider galloping with his aim a little off met a foe in reach a
+  few times a minute, struck him on the pass's side, and was thrown
+  by a wolf's leap. Now from the saddle the blow turns to the
+  nearest foe within 110 degrees ahead and reaches 3.5 m more, an
+  arrow bends within 25 degrees, a wolf ridden over is bowled, and
+  no single blow throws a rider who is moving. Not changed: on
+  foot, foes against foes, the damage of a blow. Three wolves now
+  fall on every seed; three raiders on 4 of 6, where the last,
+  thrown and running, outlives the pass.
