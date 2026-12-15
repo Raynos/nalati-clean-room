@@ -6475,3 +6475,25 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
   and the Unstuck button are cuts however short the move. The
   Captain's coat at melee: 0 to 5 of 57 frames, all inside the
   watch's margin only, left as is.
+- 2026-12-15 · the swarm's limits on V2 · V1's 2600 and 7300 game
+  s cut V2's longer story short. Five quick seeds on 9bcf0e1, cap
+  lifted, two at once at load 17 to 88: main finished in 5011,
+  4466 and 4483 s; side in 7174 s; seed 4 looped on the Butts and
+  ran out 150 wall min. None was clean (a body frame and lens
+  frames in each). So, as V1's side limit, 1.5 times the slowest
+  to finish: main 7520, side 10770. The wall guard is now 1.25
+  game s a wall s (101 and 144 min), not 2. Runs went 1.32 to 1.77
+  game s a wall s two at once, so at 2 the wall cut runs still
+  playing. FEEL.md "Time limits on V2". Tools 929cf29.
+- 2026-12-15 · the lens watch's false positives · The camera
+  lane found two. "flora": a tree's shader draws no leaf within
+  1.2 m of the lens and no wood within 0.35 m (dissolved to 0.8),
+  so the watch leaves a tree out within 0.8 m. "a body (head)"
+  owned by "scene" was mostly the rider's own head. His body is
+  the cast's (cast.worn), so the watch did not know it as his and
+  counted it in first person. It is now his. Also, any body is
+  left out while uNearFade dissolves it round the lens: the riding
+  camera, not first person or a staged shot. The watch's test
+  shows a head drawn whole caught and the same head dissolved
+  not. Tools 30b8864. r001's 4770 flora and 1167 head frames were
+  counted before this.
