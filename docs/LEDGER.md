@@ -38,7 +38,7 @@ Answers are linked, never paraphrased.
 | B26 | Nothing wrong  | The lens is inside nothing, ever            | short   |
 | B27 | The phone      | 60 on a ride; never under 30 in the run     | unfelt  |
 
-States at HEAD c30efa2, 2026-12-15 (order 9.4). No bar had "taste
+States at HEAD c359a7b, 2026-12-15 (order 9.4). No bar had "taste
 only" from both reviewers at Gate 4, and none but B6 has been judged
 again since, so every pair bar reads short: its faults are named, and
 the fixes since are the builders' own, unjudged. B1, B12, B19 and B24
@@ -341,7 +341,7 @@ B12's and B21's HUDs are landscape only; B15 has four references.
 
 ## Gate 4, bar by bar (order 9.4)
 
-The state of each bar at HEAD c30efa2, 2026-12-15. The record is the
+The state of each bar at HEAD c359a7b, 2026-12-15. The record is the
 answers. A fault here is a label that points into them by door and
 shot; the answer says it in full.
 
@@ -365,7 +365,7 @@ What every entry rests on:
   docs/DECISIONS.md. Each commit named has a DECISIONS line and,
   for a look, a board under docs/look/zone/.
 - "Open" is a fault named at Gate 4 with no fix found in DECISIONS
-  or the log 63df8ba..c30efa2.
+  or the log 63df8ba..c359a7b.
 
 **B1** The horse at 2, 20 and 80 m. *Short; unfelt for Jake.*
 - Codex: can judge. At 2 m the neck and chest "broad rigid faces" in
@@ -427,9 +427,10 @@ What every entry rests on:
   and the shepherds "the same man in another coat" (a3f-e2-1,
   a3f-b-6); his own face stiff (bg-h); no walks: "most stand".
 - Fixed, unjudged: the feast seated each his own way, the plain
-  forty given faces (5001b6c; still wrong: the coat skirt "stretches
-  into pale blades over the shins", "the standing forty's faces are
-  dots at 7 m"); faces kept in frame at talks (68b3007).
+  forty given faces (5001b6c; still wrong: "the standing forty's
+  faces are dots at 7 m"), the skirts along the seated thighs
+  (1573a58; still wrong: "a patch of trouser shows through the skirt
+  at the hip from the side"); faces kept in frame at talks (68b3007).
 - Open: the faces alike and still; no walk to tell anyone by.
 - Evidence: 4.6's turntables; board docs/look/zone/feast-seat1.
 - Owed: faces and walks; 5.3a's match of walk to face, by the pair.
@@ -836,8 +837,10 @@ for Jake.*
   edge (12e3c47); E at sport (9ab1233); the saddle kept, the moves
   started (e10becf); the crossing answered (13dce18); the picket's
   reach (4e740da); Pitch (065a809); men give way on a bank (5f4301f);
-  a talk card (a0c8e40); the wake out of the pine (9803def). Not a
-  trap on HEAD: the ossuary corner (64b7575's line).
+  a talk card (a0c8e40); the wake out of the pine (9803def); the
+  vault corner at 156,68, where he was dithered out against the wall
+  (efaa808). Not a trap on HEAD: the ossuary corner (64b7575's
+  line).
 - Machine as it stands: stuck-scan "0 traps" (gate of 2026-12-15 on
   f22d424). The quick swarm on 9bcf0e1 had no clean run: a body
   through another in each, 1 to 10 frames; seed 4 looped on "Arrows
@@ -845,8 +848,7 @@ for Jake.*
   limits on V2"). The gate's swarm-deaths fails on that swarm: "1
   death before level 3 ... r003-s3 L2 mq_wolves:0 at 114,57". No
   full swarm (200 runs) has been run on V2.
-- Open: the vault corner at 156,68 (DECISIONS: "item 10's"; no fix
-  line); the Butts loop; the bodies' frames; the early death.
+- Open: the Butts loop; the bodies' frames; the early death.
 - Owed: 9.2's full swarm, passing.
 
 **B26** The lens is inside nothing, ever (machine). *Short.*
@@ -867,14 +869,18 @@ for Jake.*
   out of his head, over the grass, off a cliff's long face (33be1fa:
   the storm-walker bank "34 of 34 frames in the rock, now none");
   the kara-bek wake (9803def: 30 of 31 frames to 0 to 2 of 35); the
-  watch's false positives (30b8864). Left as it is: the Captain's
-  coat at melee, "0 to 5 of 57 frames, all inside the watch's margin
+  watch's false positives (30b8864); his back to a wall on foot, the
+  lens craned 3.4 m over him (efaa808: the vault at 156,68, the
+  Khan's fight at 164,75; still wrong: "the Khan's capsule is a
+  man's (scale 1) under a figure drawn 1.65 times, so a lens beside
+  him can stand in his sleeve"). Left as it is: the Captain's coat
+  at melee, "0 to 5 of 57 frames, all inside the watch's margin
   only" (9803def's line).
 - Machine as it stands: the gate's lens check passes (2026-12-15 on
-  f22d424). The quick swarm on 9bcf0e1 counted 3178 to 15086 lens
-  frames a run, before 33be1fa and 30b8864; no swarm since.
-- Open: the vault corner at 156,68 and the Khan's coat at 164,75
-  have no fix line; the swarm's lens frames.
+  f22d424; efaa808's line: green again on it). The quick swarm on
+  9bcf0e1 counted 3178 to 15086 lens frames a run, before 33be1fa
+  and 30b8864; no swarm since.
+- Open: the Khan's sleeve; the swarm's lens frames.
 - Owed: a swarm whose lens watch reads 0 on the ship's commit (9.2).
 
 **B27** 60 on a ride; never under 30 in the run. *Unfelt: proxy
@@ -887,7 +893,7 @@ only, device unverified.*
 
 ## What the ship (9.5) still needs
 
-As of 2026-12-15, HEAD c30efa2. Each line is open until its evidence
+As of 2026-12-15, HEAD c359a7b. Each line is open until its evidence
 is filed.
 
 - [ ] **9.1, two runs by hand.** Codex and Opus, each from a new save
@@ -908,10 +914,10 @@ is filed.
 - [ ] **A green gate on the ship's commit.** The gate of 2026-12-15
   on f22d424 (clean clone, gate-red lane) is red on two: swarm-deaths
   (the old swarm, above) and first-load ("the median title at 5.1 s,
-  over 5.0 s", with the machine's load at 14 to 31). Lanes since owe
-  a gate: the feast
-  (5001b6c) and the Host's horses (f3ca0b8) say "gate owed", and
-  phone draws were not measured for either.
+  over 5.0 s", with the machine's load at 14 to 31). Commits since
+  say "gate owed": the Host's horses (f3ca0b8), the seated skirts
+  (1573a58) and his back to a wall (efaa808); the feast (5001b6c,
+  inside that gate) did not measure its phone draws.
 - [ ] **B6's second rerun** (`b6-rerun2/`): its answer filed and
   read against the key.
 - [ ] **The bars.** Every pair bar is short with fixes unjudged.
