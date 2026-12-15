@@ -10,6 +10,7 @@
 // level 12), and the Storm Walker (420 s; the Moon sabre at level 15). The blow from the saddle carries the horse's
 // pace with the assist (pass.ts saddlePower). A rider who sits still brings down none. (A raider thrown and running
 // on foot keeps inside a galloping horse's turn, 6 m off and behind his shoulder: the saddle's arc is 150 degrees.)
+// The Khan's last ride (600 s; the Barrow sabre at level 20), from 28 in 100 of his health, held as above.
 // The bow (mq_bow, the recurve bow at level 4): drawn full and loosed every 0.75 s at the foe he saw within 40 m, his
 // aim 15 degrees off, the arrow bent to the step's foe first (the valley's own raiders ride near): three wolves, and a
 // lone raider, held as above.
@@ -18,6 +19,7 @@
 import assert from 'node:assert/strict';
 import { Emitter } from '../src/core/events.ts';
 import { MODE, resetBoards } from '../src/game/ai/common.ts';
+import { KHAN_PHASE, khanAbroad } from '../src/game/ai/bosses.ts';
 import type { Actor } from '../src/game/ai/types.ts';
 import type { GameEvents } from '../src/game/contract.ts';
 import { createLogic } from '../src/game/logic.ts';
@@ -49,7 +51,7 @@ class MemStorage {
 interface Out { killed: number; of: number; secs: number; thrown: number; hits: number }
 
 /** Who he meets, how many, and what the story has given him by then: weapon, level, the hour, the step's time. */
-interface Meet { kind: string; n: number; weapon: string; level: number; night: boolean; limit: number; name: string; bow?: boolean }
+interface Meet { kind: string; n: number; weapon: string; level: number; night: boolean; limit: number; name: string; bow?: boolean; ride?: boolean }
 const WOLVES: Meet = { kind: 'wolf', n: 3, weapon: 'sabre_iron', level: 3, night: false, limit: 120, name: 'three wolves' };
 const RAIDERS: Meet = { kind: 'raider_rider', n: 3, weapon: 'sabre_iron', level: 3, night: false, limit: 120, name: 'three raiders' };
 // (the Host's riders, mq_riders at level 12: the Damask sabre of level 9 from the bazaar; they ride at night)
@@ -58,6 +60,9 @@ const GHOSTS: Meet = { kind: 'ghost', n: 3, weapon: 'sabre_damask', level: 12, n
 const WALKER: Meet = { kind: 'storm_walker', n: 1, weapon: 'sabre_moon', level: 15, night: false, limit: 420, name: 'the Storm Walker' };
 // (the bow from the saddle, mq_bow at level 4: the recurve bow; "Wolves shot from the saddle", and a raider)
 const BOW_WOLVES: Meet = { kind: 'wolf', n: 3, weapon: 'bow_recurve', level: 4, night: false, limit: 120, name: 'three wolves with the bow', bow: true };
+// the Khan's last ride (mq_khan's phase 3, bosses.ts): out of the mound (khanAbroad) and just under KHAN_PHASE.ride,
+// so his first think turns him onto his route at the gallop, exposed; the Barrow sabre at level 20
+const KHAN: Meet = { kind: 'altyn_khan', n: 1, weapon: 'sabre_barrow', level: 20, night: false, limit: 600, name: 'the Khan on his last ride', ride: true };
 const BOW_RAIDER: Meet = { kind: 'raider_rider', n: 1, weapon: 'bow_recurve', level: 4, night: false, limit: 120, name: 'a raider with the bow', bow: true };
 
 function fight(m: Meet, seed: number, still = false): Out {
@@ -85,6 +90,13 @@ function fight(m: Meet, seed: number, still = false): Out {
   for (let i = 0; i < m.n; i++) {
     const a = (seed - 1) * 1.05 + (i - 1) * 0.5;
     foes.push(enc.spawn(kind, Math.sin(a) * (40 + i * 4), Math.cos(a) * (40 + i * 4), { group: 't_saddle' }) as Actor);
+  }
+  if (m.ride) {
+    logic.setFlag('khan:phase2');
+    for (const a of foes) {
+      khanAbroad(a, 0);
+      a.hp = Math.round(a.maxHp * KHAN_PHASE.ride) - 1;
+    }
   }
   let time = 0;
   enc.update(DT, time, m.night ? 'night' : 'day');
@@ -166,7 +178,7 @@ const NAMED: ReadonlySet<string> = new Set(['t_saddle']);
 const shot: Shot = { dx: 0, dy: 0, dz: 1, speed: 0, gravity: 0, power: 1, force: 0 };
 const say = (o: Out): string => `${o.killed}/${o.of} in ${o.secs.toFixed(0)} s${o.thrown ? `, thrown ${o.thrown}` : ''} (hit ${o.hits})`;
 
-for (const m of [WOLVES, RAIDERS, GHOSTS, WALKER, BOW_WOLVES, BOW_RAIDER]) {
+for (const m of [WOLVES, RAIDERS, GHOSTS, WALKER, KHAN, BOW_WOLVES, BOW_RAIDER]) {
   test(`the sloppy rider brings down ${m.name} in under half of ${m.limit} s at a gallop on every seed, and keeps his seat`, () => {
     const outs = SEEDS.map((s) => fight(m, s));
     const lines = outs.map((o, i) => `${SEEDS[i]}: ${say(o)}`).join('; ');
