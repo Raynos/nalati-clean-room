@@ -1151,6 +1151,14 @@ export class Zone {
     const rockN = (n2 - 0.5) * 0.25;
     out.rock = smoothstep(1.2, 1.6, slope + rockN) + smoothstep(96, 132, h + n1 * 30) * smoothstep(0.35, 0.7, slope + rockN);
     out.rock = clamp01(out.rock);
+    // a burial mound is heaped earth: where the Mound Path is cut into the Golden Mound's foot the bank is steep, and
+    // it was painted as a grey stain of rock on the mound's face. It is turf like the rest of the mound
+    if (out.rock > 0) {
+      for (let i = 0; i < MOUNDS.length; i++) {
+        const m = MOUNDS[i];
+        out.rock *= smoothstep(m.r, m.r * 1.1, Math.hypot(x - m.x, z - m.z));
+      }
+    }
     out.snow = clamp01(smoothstep(104, 128, h + (n1 - 0.5) * 34 - slope * 9) * (1 - smoothstep(1.3, 1.9, slope)));
 
     out.alpine = smoothstep(34, 50, h) * (1 - out.snow);

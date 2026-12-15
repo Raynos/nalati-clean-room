@@ -16,7 +16,7 @@ import * as THREE from 'three';
 import type { Engine } from '../core/engine.ts';
 import { hash2 } from '../core/math.ts';
 import { G, GLSL_COMMON, GLSL_LIGHT, GLSL_SHADOW, globalUniforms } from '../gfx/globals.ts';
-import { type Zone, CELL, GRID_MIN, GRID_N, WATER_Y, getPoi, newSurface } from './layout.ts';
+import { type Zone, CELL, GRID_MIN, GRID_N, MOUNDS, WATER_Y, getPoi, newSurface } from './layout.ts';
 import { MASK_N } from './terrain.ts';
 import { ROCK_NAMES, type RockLevel, loadRockFile, rockKit, rockMarks, rockMaterial, setWetFall } from './rocks.ts';
 import { SNOW_CRAG, snowBase } from '../game/data/climbs.ts';
@@ -117,6 +117,9 @@ export function cliffPlaces(zone: Zone, keepOut: (x: number, z: number) => boole
     const iz = Math.round(z / st);
     const y = zone.heightAt(x, z);
     if (y < WATER_Y + 1.5 || zone.waterDepthAt(x, z) > 0) continue;
+    // a burial mound is heaped earth and no rock stands out of it: one outcrop stood sunk 4.6 m in the Golden Mound's
+    // west flank, over the Mound Path's cut, and what showed of it was a few dark slabs in the air over the grass
+    if (MOUNDS.some((m) => Math.hypot(x - m.x, z - m.z) < m.r * 1.1)) continue;
     let s = 1.0 + hash2(ix, iz, 402) * 0.35;
     const gap = 5.0 * s;
     let near = false;
