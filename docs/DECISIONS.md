@@ -7183,3 +7183,10 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
   trunk that comes across sideways (the horse swerves, the lens
   swings) and one from a STATIC solid. The lens is 0.15 m nearer
   in woods on average (5.07 m against 5.22).
+- 2026-12-15 · V2 finish, graphics · At a canter a plate is its
+  mark alone (dad2503; B21, mid-screen clear on a ride). In the saddle
+  above 6 m/s (back under 4.5) the name and calling on every plate
+  fade out in 0.35 s and the quest marks stay; on foot, at a walk
+  or a trot they are as before. A class on the plates' layer, no
+  work per plate. game.ts held another lane's hunk, so its two
+  lines went in as a blob of HEAD plus the hunk.
