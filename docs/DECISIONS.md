@@ -7048,3 +7048,14 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
   (tests/lay-walks-pace). On foot and at 60 there were no other
   long frames on four runs across the valley; the gallop in the page
   was not measured (a fresh save's horse would not go).
+- 2026-12-15 · V2 finish, riding quests · Kokpar's balance: skill
+  earns again. The arcade pass left every rider at 12-15 goals and
+  the rivals at none. Lowering yieldR (rivals take more loose goats)
+  only made the sloppy rider lose matches; what separates the riders
+  is how they ride, so the levers are there: a goat reached down for
+  at a gallop is 2.6 m off (3.5 m checked), the carry is capped at
+  10 m/s, a rival alongside starts a tug in 0.8 s, and a fresh pull
+  is worth twice a held one. Sloppy 8-13 to 1-4 (mean 10.2), strong
+  13.2, competent 13.3; the sloppy rider still wins every match by
+  2 or more. A catch-up that slowed the rivals' pick-up when ahead
+  was tried and dropped (it broke "the rivals score unopposed").
