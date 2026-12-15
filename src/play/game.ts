@@ -672,7 +672,6 @@ export class Game {
         rideSound.onCheckpoint();
         this.rig.punchFov(2.5);
       },
-      onMissed: () => rideSound.onMissed(),
       onFinish: (r) => {
         const def = this.logic.data.activities[r.activity];
         this.rideViews.finish(r, def?.name ?? 'Finish', r.activity === 'kokpar');

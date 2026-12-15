@@ -182,7 +182,8 @@ test('every moment of a race and a match is heard', () => {
   const types = readFileSync(new URL('../src/play/riding-types.ts', import.meta.url).pathname, 'utf8');
   const host = types.slice(types.indexOf('// ---- races, courier, kokpar'), types.indexOf('}', types.indexOf('// ---- races, courier, kokpar')));
   const moments = [...host.matchAll(/(on[A-Z]\w+)\?\(/g)].map((m) => m[1]);
-  assert.ok(moments.length >= 6, moments.join(','));
+  // (five: the missed-gate cry went with the warning, 2026-12-15)
+  assert.ok(moments.length >= 5, moments.join(','));
   const cues = (types.match(/export type KokparCue = ([^;]+);/)?.[1] ?? '').match(/'(\w+)'/g)!.map((c) => c.slice(1, -1)) as KokparCue[];
   assert.ok(cues.length >= 6, cues.join(','));
   const lines: string[] = [];
@@ -209,7 +210,6 @@ test('every moment of a race and a match is heard', () => {
     } else if (m === 'onCue') {
       for (const c of cues) once(`kokpar ${c}`, () => rs.onCue(c, 10, 10));
     } else if (m === 'onCheckpoint') once('checkpoint', () => rs.onCheckpoint());
-    else if (m === 'onMissed') once('missed', () => rs.onMissed());
     else throw new Error(`${m}: a moment this test does not know`);
   }
   // the three of kokpar that were never played before are played now

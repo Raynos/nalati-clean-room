@@ -228,8 +228,6 @@ export interface RidingHost {
   /** Countdown beat: 3, 2, 1, then 0 = go. */
   onCountdown?(activity: string, n: number): void;
   onCheckpoint?(index: number, total: number): void;
-  /** Rode past a later checkpoint: the one at race.next was missed. */
-  onMissed?(): void;
   onFinish?(r: FinishResult): void;
   onAbort?(activity: string, reason: AbortReason): void;
   /** Kokpar moments. */

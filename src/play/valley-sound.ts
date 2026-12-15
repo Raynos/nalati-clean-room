@@ -183,7 +183,6 @@ export const RIDE_SOUND = {
   count: 'countdown' as SfxId,
   go: { race: 'horn_start' as SfxId, kokpar: 'whistle' as SfxId },
   checkpoint: 'checkpoint' as SfxId,
-  missed: 'ui_error' as SfxId,
   /** over the line: the finish, the crowd if he medalled, and the stinger */
   finish: 'finish' as SfxId,
   crowd: 'crowd_cheer' as SfxId,
@@ -204,7 +203,7 @@ export const RIDE_SOUND = {
 type RideSink = Pick<AudioEngine, 'play' | 'stinger'>;
 
 /** The races' and kokpar's sounds, by RidingHost's own names: game.ts's host calls each from its own. */
-export class RideSound implements Pick<RidingHost, 'onCountdown' | 'onCheckpoint' | 'onMissed' | 'onFinish' | 'onAbort' | 'onCue'> {
+export class RideSound implements Pick<RidingHost, 'onCountdown' | 'onCheckpoint' | 'onFinish' | 'onAbort' | 'onCue'> {
   private readonly audio: RideSink;
   private readonly ground: (x: number, z: number) => number;
 
@@ -220,10 +219,6 @@ export class RideSound implements Pick<RidingHost, 'onCountdown' | 'onCheckpoint
 
   onCheckpoint(): void {
     this.audio.play(RIDE_SOUND.checkpoint);
-  }
-
-  onMissed(): void {
-    this.audio.play(RIDE_SOUND.missed);
   }
 
   onFinish(r: FinishResult): void {
