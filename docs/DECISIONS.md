@@ -7146,3 +7146,9 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
   the near-plane keep-out pulls it in anyway. A fix wants the
   trunk seen through (faded) or the boom drawn in before it
   arrives; neither was done.
+- 2026-12-15 · V2 finish, the horse itself · The words match the
+  arcade rules (aaa82d9): chapter 7's step and banner said to cut the
+  mares out, chapter 14's to ride at a mare's shoulder and push her
+  to a rider on the flank; with the assist a mare or foal the rider
+  comes within 8 m of is turned, and they now say so. The valley
+  calls' lines are lane B's, whose rules for them change today.
