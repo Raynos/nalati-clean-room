@@ -48,7 +48,56 @@ export const JOUST = { hold: 1.1, reach: 2.5 };
 export const joust = (): typeof JOUST | null => (ARCADE.on ? JOUST : null);
 /** A raider's lance throws this rider? (with the assist: not one with a lance in hand at a gallop) */
 export const thrownBy = (unhorse: boolean, lanceInHand: boolean, speed: number): boolean =>
-  unhorse && !(ARCADE.on && lanceInHand && Math.abs(speed) > 0.6 * GALLOP);
+  unhorse && !(ARCADE.on && lanceInHand && Math.abs(speed) > 0.6 * GALLOP) && !(ARCADE.on && Math.abs(speed) > SADDLE.moving);
+
+/**
+ * Fighting from the saddle as an arcade game (2026-12-15 finish), on with ARCADE.on, for the player in the saddle
+ * only (on foot, and foes against each other, as they were):
+ *  - a swing or a lance turns to the nearest foe within `reach` m more than the weapon's and `arc` either side of
+ *    his heading, and strikes the whole of `hitArc` round that line;
+ *  - an arrow loosed from the saddle bends to the foe nearest his aim within `cone` of it and `bowR` m;
+ *  - a wolf he rides over at `bowl` m/s or more is bowled over (`bowlR` m);
+ *  - moving (over `moving` m/s), no single blow throws him from the saddle.
+ */
+export const SADDLE = { reach: 2.5, arc: (110 * Math.PI) / 180, hitArc: 1.6, cone: (25 * Math.PI) / 180, bowR: 60, bowl: 7, bowlR: 2.2, moving: 1 };
+/** The saddle's assist, or null when it is off. */
+export const saddle = (): typeof SADDLE | null => (ARCADE.on ? SADDLE : null);
+/** The foe a blow from the saddle turns to: the nearest within `range` m and `arc` of `yaw`, or null. */
+export function saddleFoe<T extends { x: number; z: number }>(x: number, z: number, yaw: number, range: number, arc: number, foes: Iterable<T>): T | null {
+  let best: T | null = null;
+  let bd = range;
+  for (const f of foes) {
+    const dx = f.x - x, dz = f.z - z, d = Math.hypot(dx, dz);
+    if (d < bd && Math.abs(bearing(yaw, dx, dz)) <= arc) {
+      bd = d;
+      best = f;
+    }
+  }
+  return best;
+}
+
+/** What the bowl needs of the foes and the sweep (encounters.ts Encounters.actors and melee). */
+interface BowlFoe { x: number; z: number; alive: boolean; hidden?: boolean; def: { archetype: string } }
+interface BowlEnc<S> { actors: readonly BowlFoe[]; melee(s: S): unknown[] }
+const bowled = new WeakMap<object, number>();
+/**
+ * A wolf ridden over at `SADDLE.bowl` m/s or more is bowled over: a blow at the horse's full force (and once a
+ * second each). Returns how many were bowled now; nothing with the assist off.
+ */
+export function bowlWolves<S>(enc: BowlEnc<S>, r: { x: number; y: number; z: number; yaw: number; speed: number; mounted: boolean }, time: number,
+  sweep: (yaw: number, range: number) => S): number {
+  const SA = saddle();
+  if (!SA || !r.mounted || Math.abs(r.speed) < SA.bowl) return 0;
+  let n = 0;
+  for (const a of enc.actors) {
+    if (!a.alive || a.hidden || a.def.archetype !== 'wolf') continue;
+    const dx = a.x - r.x, dz = a.z - r.z, d = Math.hypot(dx, dz);
+    if (d > SA.bowlR || time - (bowled.get(a) ?? -9) < 1) continue;
+    bowled.set(a, time);
+    n += enc.melee(sweep(Math.atan2(dx, dz), d + 0.5)).length;
+  }
+  return n;
+}
 
 /** Where the enemy lies off the horse's heading `yaw`: rad, 0 dead ahead, + to his right, - to his left. */
 export function bearing(yaw: number, dx: number, dz: number): number {

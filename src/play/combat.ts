@@ -25,7 +25,7 @@ import { ShotViews } from './shotviews.ts';
 import { VOICE, hitLayer, hitSound, strikeSound } from './opening-sound.ts';
 import { cueSound } from './act-sound.ts';
 import { AIM_HOLD, REINS, Reins, STILL, aimSlow, looseShot, onStill, type Shot } from './bow.ts';
-import { MISS, THROW, bearing, javelinForce, joust, passForce, passWeapon, strikeSide, thrownBy } from './pass.ts';
+import { MISS, THROW, bearing, bowlWolves, javelinForce, joust, passForce, passWeapon, saddle, saddleFoe, strikeSide, thrownBy } from './pass.ts';
 import { WALL, stoneAhead } from './stones.ts';
 import { FIGHT_BODY, HIT_STOP, hitStopFor } from '../game/fight-body.ts';
 import { Encounters } from './encounters.ts';
@@ -198,6 +198,13 @@ export class Combat implements EncounterHost {
     s.mounted = p.mounted;
     s.concealed = p.concealed;
     s.away = this.away || this.carded;
+    // (the saddle's assist, pass.ts SADDLE: a wolf ridden over at a canter or more is bowled over)
+    if (p.mounted && p.alive && !s.away) {
+      bowlWolves(this.enc, { x: p.pos.x, y: p.pos.y, z: p.pos.z, yaw: p.yaw, speed: p.speed, mounted: p.mounted }, time, (yaw, range) => ({
+        x: p.pos.x, y: p.pos.y, z: p.pos.z, yaw, range, arc: 0.4, max: 1, force: 1,
+        hit: { weaponClass: p.meleeClass, power: this.powerMul, mounted: true, gallop: 1 },
+      }));
+    }
     s.room = p.room;
     s.radius = p.mounted ? 0.62 : 0.32;
     s.height = p.mounted ? 2.5 : 1.76;
@@ -551,7 +558,11 @@ export class Combat implements EncounterHost {
     const foe = pw ? this.passFoe(s.range + 2.5) : null;
     const b = foe ? bearing(p.yaw, foe.x - p.pos.x, foe.z - p.pos.z) : 0;
     const side = foe ? strikeSide(b) : 0;
-    const yaw = side === 0 ? p.yaw : p.yaw - side * Math.PI * 0.5 * 0.85;
+    // (the saddle's assist, pass.ts SADDLE: the blow turns to the nearest foe in a wide arc ahead, and reaches him)
+    const SA = s.mounted ? saddle() : null;
+    const live = SA ? this.enc.actors.filter((a) => a.alive && !a.hidden && a.room === p.room) : [];
+    const aimed = SA ? saddleFoe(p.pos.x, p.pos.z, p.yaw, s.range + 0.7 + SA.reach, SA.arc, live) : null;
+    const yaw = aimed ? Math.atan2(aimed.x - p.pos.x, aimed.z - p.pos.z) : side === 0 ? p.yaw : p.yaw - side * Math.PI * 0.5 * 0.85;
     const passF = pw ? passForce(pw, p.speed, b) : 0;
     const fxd = Math.sin(yaw);
     const fzd = Math.cos(yaw);
@@ -584,7 +595,8 @@ export class Combat implements EncounterHost {
     const st = s.cls === p.meleeClass ? this.guards.active(p) : null;
     const k = st ? st.strike : null;
     const hits = this.enc.melee({
-      x: p.pos.x, y: p.pos.y, z: p.pos.z, yaw, range: s.range + (s.mounted ? 0.7 : 0) + (k ? k.reach : 0) + (J ? J.reach : 0), arc: k ? k.arc : s.arc,
+      x: p.pos.x, y: p.pos.y, z: p.pos.z, yaw, range: s.range + (s.mounted ? 0.7 : 0) + (k ? k.reach : 0) + (J ? J.reach : 0) + (SA ? SA.reach : 0),
+      arc: Math.max(k ? k.arc : s.arc, SA ? SA.hitArc : 0),
       hit: { weaponClass: s.cls, power: s.power * this.powerMul, mounted: s.mounted, gallop: s.gallop }, force,
       max: k ? k.max : undefined, push: k ? k.push : undefined, stance: st,
     });
@@ -656,7 +668,9 @@ export class Combat implements EncounterHost {
     let oy = cam.position.y + dir.y * 0.55 - 0.06;
     let oz = cam.position.z + dir.z * 0.55;
     // a thumb is not a mouse: bend the shot toward what the crosshair is all but on
-    const cone = (this.input.touch ? 0.075 : 0.032) * (bow ? 1 : 1.3);
+    // (the saddle's assist, pass.ts SADDLE: from the saddle it bends to the foe nearest the aim within a wide cone)
+    const SA = p.mounted ? saddle() : null;
+    const cone = SA ? SA.cone : (this.input.touch ? 0.075 : 0.032) * (bow ? 1 : 1.3);
     const target = this.enc.aimTarget(ox, oy, oz, dir.x, dir.y, dir.z, bow ? 95 : 45, cone, _aim);
     // the mark: what the crosshair is on, and how it moves; or the point forty metres out (over his shoulder the
     // lens stands off to one side of him, so the shot is zeroed on what the mark is on when that is nearer)
