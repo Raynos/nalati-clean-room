@@ -1614,7 +1614,31 @@ void main() {
   vec3 alb = horseSkin(horseAlbedo(vColor, uCoat, uPoints, uWhite, uMark), vColor, skin, uPoints, uRelief.y);
   alb = coatMarks(alb, vColor, vRest, uCoat, uPoints);
   alb = tackPaint(alb, vColor, vRest);
-  gl_FragColor = vec4(applyHaze(horseLight(alb, vColor, N, vWorld) + horseSheen(alb, vColor, N, vWorld), vWorld), 1.0);
+  vec3 shine = vec3(0.0);
+#ifdef HAIR_STRANDS
+  // THE LONG HAIR'S STRANDS (V2-FINISH, the tail from behind): with the lens low and close the tail is at the foot of
+  // every ride frame, and it read as one flat dark board with a comb's edge. Each finger's width of it is its own
+  // strand, lighter or darker; the strands end at their own lengths, so the tip is ragged and not cut; and the sun
+  // lies across them as a band (the light of hair: along a strand, not off a face). No texture; not on the phone.
+  if (isHair > 0.5) {
+    float c = vRest.x * 58.0 + vRest.z * 41.0;
+    float ci = floor(c), cf = fract(c);
+    float n = mix(fract(sin(ci * 12.9898) * 43758.5453), fract(sin((ci + 1.0) * 12.9898) * 43758.5453), cf * cf * (3.0 - 2.0 * cf));
+    float fine = fract(sin(floor(c * 2.0) * 78.233) * 43758.5453);
+    if (fine < smoothstep(0.62, 1.0, vColor.r) * 0.8) discard;
+    alb *= 0.58 + 0.9 * n;
+    vec3 dp1 = dFdx(vWorld), dp2 = dFdy(vWorld);
+    vec3 Ng = normalize(cross(dp1, dp2));
+    vec3 T = cross(dp2, Ng) * dFdx(vRest.y) + cross(Ng, dp1) * dFdy(vRest.y);
+    T = normalize(T + vec3(0.0, 1e-6, 0.0));
+    vec3 H = normalize(normalize(uCamPos - vWorld) + uSunDir);
+    float th = dot(T, H) + (n - 0.5) * 0.3;
+    float band = pow(max(0.0, 1.0 - th * th), 18.0);
+    float lit = smoothstep(-0.35, 0.5, dot(N, uSunDir));
+    shine = (alb * 2.4 + vec3(0.030, 0.022, 0.014)) * uSunColor * (band * 0.3 * lit * cloudShadow(vWorld) * sunShadow(vWorld + N * 0.05, 0.5));
+  }
+#endif
+  gl_FragColor = vec4(applyHaze(horseLight(alb, vColor, N, vWorld) + horseSheen(alb, vColor, N, vWorld) + shine, vWorld), 1.0);
 }`;
 
 const _qRest = new THREE.Quaternion();
@@ -1649,6 +1673,8 @@ function horseMaterial(coat: HorseCoat, like?: THREE.ShaderMaterial): THREE.Shad
         },
     vertexShader: HORSE_VERT,
     fragmentShader: HORSE_FRAG,
+    // (the long hair's strands and band: not on the phone's tier; and a body built with no page, in a test, has none)
+    defines: typeof location === 'undefined' || pickQuality().tier === 'phone' ? {} : { HAIR_STRANDS: '' },
     side: THREE.DoubleSide,
   });
 }
