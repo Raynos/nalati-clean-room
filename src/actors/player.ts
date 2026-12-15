@@ -156,6 +156,14 @@ const ALONG = { turns: [0.35, 0.7, 1.05, 1.4, 1.75], keep: 0.92, lose: 0.4, swin
 const ROUND = { ahead: 1.3, far: 18, wide: 0.4, turns: [0.12, 0.25, 0.4, 0.55, 0.75, 1], past: 3, free: 0.6 };
 /** What he steers round: walls, rocks, rails, carts, yurts, and trunks. */
 const ROUND_MASK = GROUP.STATIC | GROUP.EDGE | GROUP.TRUNK;
+/**
+ * The way (arcade, V2-FINISH 6, second list): at a trot or faster, with the rider's line within `catch` rad of the
+ * way the game draws him (the waymark), he leans `lean` of the way onto the rider's line, as a kart onto its racing
+ * line; once on it he holds it through a bend of up to `hold` rad while the rider asks no turn of more than `free`
+ * rad off his heading. The rider's hard turn wins. Within `near` m of the mark the mark is not followed. (At a lean
+ * of 1 a rider who follows the mark was slowed at the climb's hairpin, 12.7 s to 22.4 s; at 0.5 he is not.)
+ */
+export const WAY = { catch: 0.61, hold: 1.7, free: 0.6, near: 4, lean: 0.5 };
 /** Wedged this long (s), the trees part for him (0.6 before the arcade pass: he stood that long among them). */
 const WEDGE_THREAD = 0.25;
 /** A horse this far (m) inside a trunk is among the trees already: they part for him at once. */
@@ -343,6 +351,10 @@ export class Player {
   onBalk: (() => boolean) | null = null;
   /** Terrain height (set by the game): the horse's sense of a brink. */
   groundAt: ((x: number, z: number) => number) | null = null;
+  /** The way the game draws him to the step's place (its waymark), null with no step (set by the game). */
+  wayAt: (() => { x: number; z: number } | null) | null = null;
+  /** He is on the way (WAY), and holds it through its bends. */
+  private onWay = false;
   /** What he stands on: terrain, or a deck over it (set by the game): a deck's side is a brink to him. */
   topAt: ((x: number, z: number) => number) | null = null;
   /** Water he cannot swim (set by the game: the plunge under the fall): refused as a brink is. */
@@ -1192,7 +1204,8 @@ export class Player {
       want = carriedPast(steed.yaw, want, this.passMissT);
     }
     // arcade (V2-FINISH 6): at a trot or faster he looks along the rider's line and leans round what stands on it
-    else if (live && !first && mag > HOLD.line) want = this.steerRound(want);
+    else if (live && !first && mag > HOLD.line) want = this.steerRound(this.followWay(want));
+    else this.onWay = false;
     let top = GAITS.canter * steed.speedMul;
     const surge = steed.holding && steed.burstT > 0;
     if (steed.holding) {
@@ -1695,6 +1708,22 @@ export class Player {
       }
     }
     return want;
+  }
+
+  /** The rider's line, leaned onto the way when it is near it (WAY). */
+  private followWay(want: number): number {
+    const steed = this.steed!;
+    const w = this.wayAt?.();
+    if (!w || steed.speed < GAITS.trot * 0.9 || this.room || steed.air > 0 || this.swimming) {
+      this.onWay = false;
+      return want;
+    }
+    const dx = w.x - this.pos.x, dz = w.z - this.pos.z;
+    if (dx * dx + dz * dz < WAY.near * WAY.near) return want;
+    const off = wrapAngle(Math.atan2(dx, dz) - want);
+    const held = this.onWay && Math.abs(off) < WAY.hold && Math.abs(wrapAngle(want - steed.yaw)) < WAY.free;
+    this.onWay = held || Math.abs(off) < WAY.catch;
+    return this.onWay ? wrapAngle(want + off * WAY.lean) : want;
   }
 
   /** A brink on the line (fx, fz): the ground ahead falls away like a cliff, or is water he cannot swim. */

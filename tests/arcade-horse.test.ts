@@ -6,7 +6,7 @@
 // Run: node tests/arcade-horse.test.ts   (ARCADE_MEASURE=1 prints every figure and asserts nothing)
 
 import assert from 'node:assert/strict';
-import { MOUNT_REACH, Player } from '../src/actors/player.ts';
+import { MOUNT_REACH, Player, WAY } from '../src/actors/player.ts';
 import { GAITS, Steed } from '../src/actors/steed.ts';
 import { QUALITIES } from '../src/core/engine.ts';
 import { GROUP } from '../src/core/physics.ts';
@@ -17,6 +17,7 @@ import { HorseSense, senseGround } from '../src/play/horse-sense.ts';
 import { buildWater } from '../src/world/water.ts';
 import { FOLD, FORD, getPoi } from '../src/world/layout.ts';
 import { GREEN } from '../src/play/firsts.ts';
+import { waymark } from '../src/play/waymark.ts';
 import { LateEyes, SEEDS, sloppy } from './arcade-ride-fixture.ts';
 import { horseFromDisk } from './horse-fixture.ts';
 import { buildWorld, done, test } from './world-fixture.ts';
@@ -73,7 +74,24 @@ function frame(): void {
   input.pressed.clear();
 }
 
-interface Line { name: string; pts: Array<{ x: number; z: number }>; crag?: boolean; trap?: boolean; wood?: boolean }
+interface Line {
+  name: string; pts: Array<{ x: number; z: number }>; crag?: boolean; trap?: boolean; wood?: boolean;
+  /** the game draws him the way to the line's end (play/waymark.ts), as for a step's place */
+  way?: boolean;
+  /** with the way drawn, the rider still steers at the line's end, not at the mark */
+  blind?: boolean;
+  /** the rider steers this far (rad) off the way, and holds it */
+  off?: number;
+}
+/** ARCADE_WAY=1 gives every line the way */
+const WAY_ALL = !!(globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env.ARCADE_WAY;
+const NO_LEAN = !!(globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env.ARCADE_NO_LEAN;
+// (ARCADE_WAY_HOLD=<rad> tries another hold through the way's bends, for the figures)
+const HOLD_TRY = (globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env.ARCADE_WAY_HOLD;
+if (HOLD_TRY) WAY.hold = Number(HOLD_TRY);
+const LEAN_TRY = (globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env.ARCADE_WAY_LEAN;
+if (LEAN_TRY) WAY.lean = Number(LEAN_TRY);
+const WAY_WORLD = { wade: (x: number, z: number) => W.water(x, z), flora: W.flora, props: W.props };
 const at = (id: string): { x: number; z: number } => {
   const p = getPoi(id);
   return { x: p.x, z: p.z };
@@ -106,12 +124,18 @@ const LINES: Line[] = [
   { name: 'up the Coiling Dragon Climb to the rim', pts: [{ x: 21, z: -140 }, { x: 44, z: -128 }, { x: 66, z: -104 }, { x: 84, z: -82 }, at('sky_rim')] },
   // (its end stands on a crag over him: no straight way gets there, but he is never stood at its foot)
   { name: 'straight at the climb from Panlong', pts: [at('panlong'), at('dragon_climb')], crag: true },
+  // (the same with the way drawn him, as for a step's place there: he takes the road and arrives)
+  { name: 'straight at the climb from Panlong, the way drawn', pts: [at('panlong'), at('dragon_climb')], way: true },
+  // (and with the way drawn, the rider steering at the place itself, never at the mark: the horse finds the road)
+  { name: 'straight at the climb from Panlong, the way drawn, steered at the place', pts: [at('panlong'), at('dragon_climb')], way: true, blind: true, crag: true },
+  // (and steered 60 degrees off the way: he goes where he is steered, never pulled back onto it)
+  { name: 'sixty degrees off the way from the camp to the crossroads', pts: [at('campfire'), at('crossroads')], way: true, off: 1.05, crag: true },
   { name: 'the crossroads to the Ridge of Riders', pts: [at('crossroads'), at('riders_ridge')] },
   { name: 'the camp to the Heron Marsh', pts: [at('campfire'), at('reed_marsh')] },
   { name: 'the camp to the Poplar Shallows', pts: [at('campfire'), at('poplar_grove')] },
 ];
 
-interface Run { time: number; arrived: boolean; stops: number; longest: number; stopped: number; where: string; touches: number }
+interface Run { time: number; arrived: boolean; stops: number; longest: number; stopped: number; where: string; touches: number; pulled: number }
 
 /** The sloppy rider down a line at a seed: steers late and too hard at the next point, the gallop held throughout. */
 function rideLine(line: Line, seed: number): Run {
@@ -125,18 +149,30 @@ function rideLine(line: Line, seed: number): Run {
   let k = 1;
   let t = 0, stopT = 0, stops = 0, longest = 0, stopped = 0, going = false, where = '', touches = 0, touching = false;
   input.down.add('sprint');
+  const end = line.pts[line.pts.length - 1];
+  // (the way drawn: the rider makes, late and sloppy, for the mark the game shows him, as a player does; the horse
+  // is given it to lean onto, unless ARCADE_NO_LEAN=1, for the figures before)
+  const drawn = line.way || WAY_ALL;
+  const mark = (x: number, z: number): { x: number; z: number } => waymark(x, z, end, W.zone, WAY_WORLD);
+  player.wayAt = drawn && !NO_LEAN ? () => mark(player.pos.x, player.pos.z) : null;
+  let offSum = 0, offN = 0;
   while (t < limit) {
     const seen = eyes.push({ x: player.pos.x, z: player.pos.z, yaw: steed.yaw });
     const p = line.pts[k];
     if (Math.hypot(p.x - player.pos.x, p.z - player.pos.z) < (k === line.pts.length - 1 ? 6 : 8)) {
-      if (++k >= line.pts.length) return { time: t, arrived: true, stops, longest, stopped, where, touches };
+      if (++k >= line.pts.length) return { time: t, arrived: true, stops, longest, stopped, where, touches, pulled: offN ? offSum / offN : 0 };
       continue;
     }
-    const q = line.pts[k];
+    const q = drawn && !line.blind && k === line.pts.length - 1 ? mark(seen.x, seen.z) : line.pts[k];
     const bearing = Math.atan2(q.x - seen.x, q.z - seen.z);
     // (he oversteers by half again, but never past the way round behind him)
     const err = wrapAngle(bearing - seen.yaw);
-    const aim = seen.yaw + Math.sign(err) * Math.min(Math.abs(err) * 1.5, Math.max(Math.abs(err), 2.6)) + me.wobble(t);
+    let aim = seen.yaw + Math.sign(err) * Math.min(Math.abs(err) * 1.5, Math.max(Math.abs(err), 2.6)) + me.wobble(t);
+    // (steering off the way: his line is the way's, turned `off`; the horse should go where he is steered)
+    if (line.off !== undefined) {
+      aim = bearing + line.off + me.wobble(t);
+      if (t > 3) { offSum += Math.abs(wrapAngle(steed.yaw - aim)); offN++; }
+    }
     if (TRACE === line.name + seed && Math.round(t * 60) % 30 === 0) {
       const P = player as any;
       console.log(`t ${t.toFixed(1)} at (${player.pos.x.toFixed(1)}, ${player.pos.z.toFixed(1)}) yaw ${steed.yaw.toFixed(2)} aim ${wrapAngle(aim).toFixed(2)} bearing ${bearing.toFixed(2)} sp ${steed.speed.toFixed(1)} side ${P.alongSide} alongT ${P.alongT.toFixed(2)} steep ${player.body.steep} refusing ${player.refusing} slideV ${P.slideV.toFixed(1)} wp ${k} wedge ${P.wedgeT.toFixed(2)} thread ${P.threadT.toFixed(2)} y ${player.pos.y.toFixed(2)} grounded ${player.body.grounded} vel ${player.vel.length().toFixed(1)}`);
@@ -163,7 +199,7 @@ function rideLine(line: Line, seed: number): Run {
       }
     } else stopT = 0;
   }
-  return { time: t, arrived: false, stops, longest, stopped, touches, where: where + ` ended at (${player.pos.x.toFixed(0)}, ${player.pos.z.toFixed(0)})` };
+  return { time: t, arrived: false, stops, longest, stopped, touches, pulled: offN ? offSum / offN : 0, where: where + ` ended at (${player.pos.x.toFixed(0)}, ${player.pos.z.toFixed(0)})` };
 }
 
 const all: Array<{ line: string; runs: Run[] }> = [];
@@ -173,7 +209,7 @@ const SOLID = GROUP.STATIC | GROUP.EDGE | GROUP.TRUNK;
 for (const line of LINES) {
   const runs = SEEDS.map((s) => rideLine(line, s));
   all.push({ line: line.name, runs });
-  const f = (r: Run): string => `${r.arrived ? r.time.toFixed(1) + 's' : 'NOT ARRIVED'} touches ${r.touches} stops ${r.stops} (longest ${r.longest.toFixed(2)}s, all ${r.stopped.toFixed(1)}s) ${r.where}`;
+  const f = (r: Run): string => `${r.arrived ? r.time.toFixed(1) + 's' : 'NOT ARRIVED'} touches ${r.touches} stops ${r.stops} (longest ${r.longest.toFixed(2)}s, all ${r.stopped.toFixed(1)}s)${line.off !== undefined ? ` off his line by ${r.pulled.toFixed(2)} rad` : ''} ${r.where}`;
   if (MEASURE) console.log(`# ${line.name}:\n#   ${runs.map(f).join('\n#   ')}`);
   TIMES.push([line.name, Math.max(...runs.map((r) => r.time))]);
   TOUCHES.push([line.name, runs.reduce((a, r) => a + r.touches, 0)]);
@@ -182,6 +218,8 @@ for (const line of LINES) {
     for (const [i, r] of runs.entries()) {
       if (!line.crag) assert.ok(r.arrived, `seed ${SEEDS[i]} did not arrive: ${f(r)}`);
       assert.ok(r.longest <= 0.5, `seed ${SEEDS[i]} stopped ${r.longest.toFixed(2)} s: ${f(r)}`);
+      // steered off the way, he goes on the rider's line (his heading off it by under 0.3 rad on the mean), never the way's
+      if (line.off !== undefined) assert.ok(r.pulled < 0.3, `seed ${SEEDS[i]} pulled: ${f(r)}`);
     }
     // through the spruce he steers himself round the trunks (ROUND): 20 and 35 touches over six seeds before it,
     // 20 and 5 with it at the faster pace (PACE): the Lotus wood's are glances at the turns, never a stop
