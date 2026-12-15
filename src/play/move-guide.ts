@@ -31,7 +31,7 @@ export function moveUpGuide(m: MoveUp | null): Guide | null {
   const kept = m.sheep.filter((s) => s.state !== 'lost').length;
   // the point: some way up the road ahead of the flock's middle, where the rider who leads them rides
   const i = Math.min(m.length, Math.round(m.flockAlong()) + 18);
-  return { line: line('Ride point up the road ahead of the flock; a ewe falling back, ride round her and bring her on', kept, UP.sheep), goal: m.route[i] };
+  return { line: line('Ride point up the road ahead of the flock; a ewe falling back, ride at her and she comes on', kept, UP.sheep), goal: m.route[i] };
 }
 
 /** The move down (chapter 12): the loads roped at the high camp, then the herd brought down behind the string. */
@@ -65,7 +65,7 @@ export function moveDownGuide(m: MoveDown | null, at: XZ): Guide | null {
     }
     goal = { x: x / flock.length, z: z / flock.length };
   }
-  const text = strays.length ? 'One is out of the herd: ride round her and bring her back behind the string' : 'Bring the herd down behind the string to the road camp';
+  const text = strays.length ? 'One is out of the herd: ride at her from any side and she goes back' : 'Keep up with the herd: with you by it, the string makes pace to the road camp';
   return { line: line(text, kept, m.herd.length), goal: goal ?? m.route.at(m.lead) };
 }
 

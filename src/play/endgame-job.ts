@@ -50,7 +50,7 @@ const GOLD_SAID: Record<string, [string, string]> = {
   parley: ['The red camp', 'Speak with Karabas at his tent'],
   carry: ['The gold', 'Across the Field of Kings to the small mound. The dead are riding'],
   mount: ['The gold', 'The gold is on your saddle: mount and ride'],
-  getdown: ['The barrow door', 'Get down, and put your back to his'],
+  getdown: ['The barrow door', 'Down at the door, and put your back to his'],
   wave1: ['The barrow door', 'The dead come'],
   wave2: ['The barrow door', 'A third of the gold is in. They come again'],
   wave3: ['The barrow door', 'Two thirds in. They come a third time'],
