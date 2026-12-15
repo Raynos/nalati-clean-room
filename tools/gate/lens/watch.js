@@ -43,7 +43,14 @@
 // Left out as no fault of the lens: the sky, the grass, bushes, water, the
 // land's own mesh (the heightfield is tested instead), anything see-through
 // (smoke, light, a ring on the ground), animals (the lens assert keeps them),
-// and a drawn thing smaller than SMALL (a flower, a tuft, a pebble).
+// and a drawn thing smaller than SMALL (a flower, a tuft, a pebble). And what
+// the thing's own shader does not draw where the lens is (2026-12-14): a
+// tree's leaves within 1.2 m and its wood within 0.35 m, dissolved to 0.8 m
+// (src/world/trees.ts treeHole), so nothing of a tree within HOLE_WOOD; and a
+// body while uNearFade is up (the riding camera: not first person, not a
+// staged shot), which dissolves it within 0.5 m (1.15 m for the V1 figure).
+// The rider's own body is the cast's, built in Blender (src/play/cast.ts
+// worn), and is named the rider and left out in first person.
 // Below ground (the barrow: the rider in a room, or the steppe put away) the
 // land, the steppe's trunks and everything the world draws on it are over the
 // lens by design and are left out: there the lens is tested against the
@@ -61,6 +68,8 @@
   const CLEAR = 0.2;
   /** a drawn thing whose ball is smaller than this (m) is ground cover, not something the lens can be in */
   const SMALL = 0.6;
+  /** m from the lens inside which a tree's shader leaves its wood (and its leaves, to 1.2 m) undrawn or dissolved */
+  const HOLE_WOOD = 0.8;
   /** frames between walks of the scene for what is drawn */
   const RESCAN = 60;
   /** the barrow's own colliders (physics GROUP.DUNGEON) */
@@ -111,6 +120,7 @@
   /** who a body is: the rider, a person of the camp by id, the fight's nearest enemy by kind, else what owns it */
   function whoIs(G, h, x, z) {
     if (h.own) return 'rider';
+    if (h.tag) return h.tag;
     const ps = G.people && G.people.list;
     if (ps) for (const p of ps) if (p.human && p.human.mesh === h.mesh) return 'person ' + p.id;
     const as = G.combat && G.combat.enc && G.combat.enc.actors;
@@ -124,11 +134,23 @@
     const own = owners(g);
     const drawn = [];
     const humans = [];
+    // the bodies the cast dresses (src/play/cast.ts): the rider's own, built in Blender, which follows the game's V1
+    // figure and is drawn in its place, and each member's, by name
+    const cast = new Map();
+    const C = g.cast;
+    if (C && C.worn && C.worn.body && C.worn.body.root) C.worn.body.root.traverse((o) => cast.set(o, 'rider'));
+    if (C && Array.isArray(C.members)) for (const m of C.members) if (m && m.body && m.body.root) m.body.root.traverse((o) => { if (!cast.has(o)) cast.set(o, `${m.kind || 'cast'} ${m.name || ''}`.trim()); });
     const walk = (o, owner) => {
       const name = own.get(o) || owner;
       if (NOT_THINGS.has(name)) return;
       if (o.isSkinnedMesh) {
-        if (o.skeleton && o.skeleton.bones.length >= 18 && !o.userData.horse) humans.push({ mesh: o, own: !!(g.player && g.player.human && g.player.human.mesh === o), owner: name || 'scene' });
+        const tag = cast.get(o) || '';
+        // a body's own shader dissolves it near the lens while uNearFade is up (not in first person, not in a staged
+        // shot): within 0.5 m (figure-material.ts, body-material.ts) or 1.15 m (the V1 figure's NEARFADE) it is gone
+        const mat = Array.isArray(o.material) ? o.material[0] : o.material;
+        const fs = mat && typeof mat.fragmentShader === 'string' ? mat.fragmentShader : '';
+        const fades = !!(mat && mat.uniforms && mat.uniforms.uNearFade && fs.includes('uNearFade') && (!fs.includes('#ifdef NEARFADE') || (mat.defines && mat.defines.NEARFADE)));
+        if (o.skeleton && o.skeleton.bones.length >= 18 && !o.userData.horse) humans.push({ mesh: o, own: tag === 'rider' || !!(g.player && g.player.human && g.player.human.mesh === o), tag, owner: name || 'scene', fades });
       } else if (o.isMesh && o.geometry && o.geometry.attributes.position) {
         const mats = Array.isArray(o.material) ? o.material : [o.material];
         const clear = mats.every((m) => !m || m.transparent || m.visible === false || m.depthWrite === false || m.colorWrite === false);
@@ -136,7 +158,10 @@
         if (!clear && !beast) {
           const geo = o.geometry;
           if (!geo.boundingSphere) geo.computeBoundingSphere();
-          drawn.push({ mesh: o, owner: name || 'scene', name: nameOf(o) || name || 'scene' });
+          // a tree's own shader (src/world/trees.ts treeHole) does not draw its leaves within 1.2 m of the lens
+          // (a spruce's 1.6) nor its wood within 0.35 m, and dissolves the wood to 0.8 m
+          const holed = mats.some((m) => m && typeof m.fragmentShader === 'string' && m.fragmentShader.includes('treeHole('));
+          drawn.push({ mesh: o, owner: name || 'scene', name: nameOf(o) || name || 'scene', holed });
         }
       }
       for (const c of o.children) walk(c, name);
@@ -244,7 +269,8 @@
         if (R < SMALL) return;
         if (Math.hypot(cx - c.x, cy - c.y, cz - c.z) > R + reach) return;
         const d = nearTri(geo, M, c, reach);
-        if (d < reach) hits.push({ what: it.owner, name: it.name, d: r2(d - c.r), depth: r2(c.r - d), at: _near.map(r2), tris: ((geo.index ? geo.index.count : geo.attributes.position.count) / 3) | 0 });
+        // what a tree's shader does not draw there is nothing the lens is in
+        if (d < reach && !(it.holed && d < HOLE_WOOD)) hits.push({ what: it.owner, name: it.name, d: r2(d - c.r), depth: r2(c.r - d), at: _near.map(r2), tris: ((geo.index ? geo.index.count : geo.attributes.position.count) / 3) | 0 });
       };
       if (m.isInstancedMesh) {
         const arr = m.instanceMatrix.array;
@@ -268,6 +294,8 @@
     for (const h of W.humans) {
       const m = h.mesh;
       if ((h.own && fp > 0.5) || !shown(m)) continue;
+      // dissolved where the lens is, by its own shader: more of it not drawn there than drawn
+      if (h.fades) { const u = (Array.isArray(m.material) ? m.material[0] : m.material).uniforms.uNearFade; if (u && u.value >= 0.5) continue; }
       const bones = m.skeleton.bones;
       const re = bones[0].matrixWorld.elements;
       if (Math.hypot(re[12] - c.x, re[13] + 1 - c.y, re[14] - c.z) > 2.6 + c.r + CLEAR) continue;
