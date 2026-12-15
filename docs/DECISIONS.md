@@ -6570,6 +6570,20 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
   figure drawn 1.65 times, so a lens beside him can stand in
   his sleeve; the crane is top-down under a high roof. Gate
   owed.
+- 2026-12-15 · the gate under 10 minutes (gate-red lane) · The
+  gate took 11m39s and 12m23s. Replay, lens, notice and
+  phone-draws judge state, not time (the ride plays back at
+  0.002 m three at once at load 88; draws and triangles are
+  counts), so they now run two at once on their own pages and
+  servers with the other paired checks, and the pair queue starts
+  the longest first by the last gate's times
+  (tools/gate/out/check-times.json, written at its end). On a
+  clean clone of f22d424, the same tree both ways: 7m25s with it
+  at load 9 to 18, 8m49s without it at load 9 to 13; the paired
+  checks gave the verdicts they give alone. Tools c359a7b. Still
+  slow: stuck-scan 83-94 s and phone-draws 106-109 s are the
+  longest; the first-load family stays alone and its title
+  median read 5.1 s at load 18 (4.1 s at 13).
 - 2026-12-15 · 9.4 the ledger (ledger lane) · No bar had "taste
   only" from both reviewers at Gate 4, and no reviewer has judged
   a bar since but B6 (missed again; b6-rerun2 being played). So
