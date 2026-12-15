@@ -2616,7 +2616,7 @@ export class Game {
       // (the camp waits on the road out for him: said as the move is taken up, here or from a save)
       if (!this.moveUp.going) this.hud.banner('The move up', '', 'The camp waits on the road out with Marat\'s flock. Ride to it in the saddle and take the point', true);
       this.moveUp.onEvent = (e) => {
-        if (e.type === 'go') this.hud.banner('The move up', '', 'You have the point. Lead them up the road at a walk; the camp\'s riders hold the flanks', false);
+        if (e.type === 'go') this.hud.banner('The move up', '', 'You have the point. Lead them up the road: near you they keep a good pace; the camp\'s riders hold the flanks', false);
         else if (e.type === 'cross') this.hud.banner('The crossroads', 'Four roads, and the flock wants all of them', '', false);
         else if (e.type === 'brink') this.hud.banner('The brink', 'Easy above the drop: a fright here goes over', '', false);
         else if (e.type === 'behind') this.hud.banner('One behind', 'A ewe is falling back down the road', '', false);
