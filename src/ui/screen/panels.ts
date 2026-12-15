@@ -236,6 +236,15 @@ export const PANEL_CSS = `
   .mn .ps-rail .pn-main .btn:first-child { padding: 19px 8px; font-size: 14px; margin-bottom: 9px; }
   .mn .ps-set .pn-tabs { padding: 6px 22px 0; }
 }
+/* a phone on its side: the ways on are a column down the left and the settings have the sheet's height beside them
+   (under the ways on they had 145 px of a 402 px screen, three rows) */
+@media (orientation: landscape) and (max-height: 599px) and (min-width: 640px) {
+  .mn .ps { flex-direction: row; margin-bottom: 0; border-top: 1px solid var(--line); }
+  .mn .ps-rail { width: 224px; box-sizing: border-box; padding: 8px 12px 10px; border-right: 1px solid var(--line); justify-content: center; }
+  .mn .ps-rail .pn-btns.pn-main { flex-direction: column; flex-wrap: nowrap; gap: 6px; margin: 0; }
+  .mn .ps-rail .pn-main .btn { flex: none; padding: 10px 6px; font-size: 10.500px; }
+  .mn .ps-rail .pn-main .btn:first-child { padding: 13px 6px; font-size: 12.500px; }
+}
 /* ---- the bag, the journal and the sheet on a wide screen are as tall as what is in them, from the same top (a
    journal of one tale and a bag of two things were each a sheet 810 px deep, nine tenths of it empty) */
 @media (min-width: 900px) and (min-height: 600px) {

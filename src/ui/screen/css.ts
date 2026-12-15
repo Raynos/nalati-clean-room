@@ -350,6 +350,11 @@ export const QUIET_CSS = `
 .qh[data-layout="desktop"][data-quiet="1"] .h-banner .text, .qh[data-layout="desktop"][data-quiet="1"] .h-banner.big .text { font-size: 21px; padding: 0; margin-top: 7px; }
 .qh[data-layout="desktop"][data-quiet="1"] .h-banner .sub { padding: 0; }
 .qh[data-layout="desktop"][data-quiet="1"] .h-banner .rule { margin-left: 0; width: 150px; background: linear-gradient(90deg, currentColor, transparent); }
+/* (a phone on its side too: the card stood in the middle of a screen 402 px tall, on the land ahead of the horse) */
+.qh[data-layout="landscape"][data-quiet="1"] .h-banner { left: max(var(--sl), 18px); right: auto; margin: 0; max-width: 38vw; text-align: left; }
+.qh[data-layout="landscape"][data-quiet="1"] .h-banner .text, .qh[data-layout="landscape"][data-quiet="1"] .h-banner.big .text { font-size: 16px; padding: 0; }
+.qh[data-layout="landscape"][data-quiet="1"] .h-banner .sub { padding: 0; }
+.qh[data-layout="landscape"][data-quiet="1"] .h-banner .rule { margin-left: 0; width: 120px; background: linear-gradient(90deg, currentColor, transparent); }
 .qh[data-layout="desktop"] .q-pop { right: 30px; top: 70px; }
 .qh[data-layout="desktop"] .q-eagle { right: 78px; top: 20px; }
 .qh[data-layout="desktop"] .q-map { left: 30px; bottom: 44px; }
