@@ -7211,3 +7211,11 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
   to 4, and at a walk in every stream and up every bank a sloppy
   rider took 2 to 3.5 times as long. The trot keeps the first's
   meaning: the gallop through water is what chapter 5 gives.
+- 2026-12-15 · V2 finish, graphics · On an open ride a place's
+  card stands at the top left (04f0c6c; B21's open item, "place cards
+  across the middle"). At a desk, in the saddle with nothing turned
+  on him, the card and a tale's card are left-set at 30 px in 21 px
+  type (36 and 48), 30vw wide at most, and the HUD's own stacker
+  puts them under the way and the feed. On foot, in a fight and on
+  a phone they are as before. A line said on the move now also
+  stands clear of the prompt (a59e6d2).
