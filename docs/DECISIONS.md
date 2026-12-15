@@ -6584,3 +6584,16 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
   V2 (200 runs at V2's limits, two at once, is about four days);
   the gate red on swarm-deaths and first-load; the phone's quiet
   rerun owed. docs/LEDGER.md, 0bf57d6 and 5129e0b.
+- 2026-12-15 · 8.10 Gate 4 · B6 rerun 2 (fresh Opus, ?warn=body, key re-dealt:
+  ctl-3 planted with windup). The reviewer named ctl-3 as the one that
+  differs and found no difference between ctl-1 and ctl-2: the control is
+  found. It read the clean doors' tell as a stand-and-stare then a muzzle
+  thrown to the sky (the lunge's leap), and ctl-3's as a 0.3 s level stare
+  with no throw, so it called ctl-3's warning shorter, not gone; the lead
+  counts the control as found (right door, twins alike). B6 itself is not
+  met: wolves are nameplates in the grass, the rider and the HUD hide the
+  stare, the leap reads as a howl, a wolf that waits also stares (so the
+  stare stops meaning now), and fights are won by swinging, not by reading
+  (it never guarded or dodged on a tell). Routed: looks to the Fable lane,
+  the lens to the camera lane, the tell's meaning, the HUD over wolves and
+  the nameplates to a B6 lane.
