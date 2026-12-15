@@ -113,6 +113,13 @@ const LENS_SLACK = 0.04;
 const LENS_CLEAR = 0.24;
 /** The ball the boom is swept with: the lens stops this far off what it meets, its near plane's ball and the clearance. */
 const BOOM_BALL = 0.4;
+/**
+ * The lens's follow of his height (followY): his climb eased at `climb` 1/s, the rest at `ease` 1/s, kept within `most`
+ * m of him; a change of more than `cut` m in a frame is a cut (a teleport), taken at once.
+ */
+const FOOT = { climb: 8, ease: 10, most: 0.5, cut: 3 } as const;
+/** 1/s: how fast the boom is drawn in when the land alone is across it (a crest behind him); anything else, at once. */
+const LAND_IN = 8;
 /** A body (ACTOR) the lens would be in: it is lifted over it, this far at a time, to this much at most. */
 const BODY_STEP = 0.25;
 const BODY_LIFT = 2.5;
@@ -282,6 +289,7 @@ export class CameraRig {
     this.lead = 0;
     this.turnBack = false;
     this.eyeInit = false;
+    this.footInit = false;
     if (!this.cine) {
       this.cineW = 0;
       this.cineLast = null;
@@ -327,6 +335,30 @@ export class CameraRig {
   private crane = 0;
   /** s a body has stood on the boom (BODY_HOLD) */
   private bodyT = 0;
+  /** his feet's height as the lens follows it (followY), its climb in m/s, and the height a frame ago */
+  private footY = 0;
+  private footV = 0;
+  private footLast = 0;
+  private footInit = false;
+
+  /**
+   * The lens follows his height smoothed (FOOT): the body's feet step a few millimetres to a few centimetres from one
+   * frame to the next over the land's facets at a gallop, and the lens took every step, so the whole picture shook
+   * under a steady horse (Jake 2026-12-15, "when running the screen shakes"). His climb is carried on (a slope is
+   * followed with no lag); what is left is eased, and never more than FOOT.most off him.
+   */
+  private followY(y: number, dt: number): void {
+    if (!this.footInit || this.snapping || Math.abs(y - this.footY) > FOOT.cut) {
+      this.footY = this.footLast = y;
+      this.footV = 0;
+      this.footInit = true;
+      return;
+    }
+    if (dt <= 0) return;
+    this.footV = damp(this.footV, (y - this.footLast) / dt, FOOT.climb, dt);
+    this.footLast = y;
+    this.footY = clamp(damp(this.footY + this.footV * dt, y, FOOT.ease, dt), y - FOOT.most, y + FOOT.most);
+  }
 
   update(dt: number, input: Input, tg: CameraTarget, physics: Physics | null): void {
     this.t += dt;
@@ -450,7 +482,8 @@ export class CameraRig {
     _r.set(Math.cos(this.view), 0, -Math.sin(this.view));
     const targetPivot = tg.mounted ? RIDE.pivot : 1.5;
     this.pivotY = damp(this.pivotY, targetPivot, 6, dt);
-    _p.set(tg.pos.x, tg.pos.y + this.pivotY, tg.pos.z);
+    this.followY(tg.pos.y, dt);
+    _p.set(tg.pos.x, this.footY + this.pivotY, tg.pos.z);
     // the riding boom: near at a walk, further back with his speed, and opened by a herd
     const rideWant = lerp(lay.near, lay.far, this.pace) + this.open;
     let want = lerp(4.5 * (portrait ? 1.22 : 1), rideWant, this.ride) * this.zoom * (tg.indoors ? 0.72 : 1);
@@ -486,6 +519,13 @@ export class CameraRig {
       // a crown shortens it only so far (LEAF_KEEP): past that the lens goes into the leaves, not into him
       const leaf = physics.sphereCast(_p.x, _p.y, _p.z, ux, uy, uz, BOOM_BALL, reach + 0.3, GROUP.LEAVES);
       allowed = Math.min(reach, Math.max(0.5, hit - 0.12), Math.max(LEAF_KEEP, leaf - 0.12));
+      // (the land alone across the boom, the crest he has just ridden over: drawn in at LAND_IN, not in one frame. At
+      // a gallop over a rise the lens jumped 2 to 4 m nearer from one frame to the next; keepOut below keeps it out of
+      // the ground meanwhile)
+      if (allowed < this.dist && !this.snapping && allowed >= hit - 0.13) {
+        const thing = physics.sphereCast(_p.x, _p.y, _p.z, ux, uy, uz, BOOM_BALL, reach + 0.3, THING_MASK);
+        if (thing > hit + 0.01 && (this.bodyT <= BODY_HOLD || body > hit + 0.01)) allowed = Math.max(allowed, damp(this.dist, allowed, LAND_IN, dt));
+      }
     }
     if (allowed < this.dist) this.dist = allowed;
     else this.dist = Math.min(allowed, this.dist + dt * 7);
@@ -543,7 +583,7 @@ export class CameraRig {
       this.overBodies(cam.position, physics, dt);
       // (on foot the same: drawn in toward his chest the lens came to rest in his head)
       // (drawn in over him on foot, the line in is from as high as the lens went: it is drawn in off a wall, not down)
-      const pivot = this.shoulder > 0.5 ? this.eyeS : _hp.set(_p.x, Math.max(_p.y, tg.pos.y + (this.ride > 0.5 ? RIDE.over : lerp(HEAD_OVER, HEAD_CRANE, this.crane))), _p.z);
+      const pivot = this.shoulder > 0.5 ? this.eyeS : _hp.set(_p.x, Math.max(_p.y, this.footY + (this.ride > 0.5 ? RIDE.over : lerp(HEAD_OVER, HEAD_CRANE, this.crane))), _p.z);
       this.keepOut(cam.position, pivot, this.eyeS, physics, tg.indoors);
     }
     // ---- him in the picture: a lens drawn in close over him (a tent, a wall behind him) looks down at him, as far as
@@ -551,7 +591,7 @@ export class CameraRig {
     let tiltTo = 0;
     if (this.fp < 0.5 && this.shoulder < 0.5 && this.cineW < 0.5) {
       const flat = Math.max(0.3, Math.hypot(cam.position.x - tg.pos.x, cam.position.z - tg.pos.z));
-      const down = Math.atan2(cam.position.y - (tg.pos.y + (tg.mounted ? 1.9 : 1.1)), flat);
+      const down = Math.atan2(cam.position.y - (this.footY + (tg.mounted ? 1.9 : 1.1)), flat);
       // (right over him, lower in it: the picture is of what is in front of him, the foe he faces from a wall)
       tiltTo = Math.max(0, down - ((cam.fov * Math.PI) / 180) * lerp(0.3, 0.36, this.crane) + pitch);
     }
@@ -697,7 +737,7 @@ export class CameraRig {
     // (nearer in, higher and drawn in over him, off the wall behind: out of the near fade; keepOut brings it down
     // under a low roof)
     const out = smoothstep(HEAD_REACH * HEAD_IN, HEAD_REACH, d);
-    const low = tg.pos.y + lerp(HEAD_CRANE, HEAD_OVER, out);
+    const low = Math.max(this.footY, tg.pos.y) + lerp(HEAD_CRANE, HEAD_OVER, out);
     if (at.y >= low) return;
     at.y = lerp(low, at.y, out);
     this.crane = 1 - out;
@@ -727,7 +767,8 @@ export class CameraRig {
   /** In the saddle the lens stays out of the horse and the man on him: near them it keeps above the rider's head. */
   private clear(at: THREE.Vector3, tg: CameraTarget): void {
     const d = Math.hypot(at.x - tg.pos.x, at.z - tg.pos.z);
-    const low = tg.pos.y + lerp(RIDE.over, RIDE.floor, smoothstep(RIDE.reach * 0.55, RIDE.reach, d));
+    // (a floor over his head: from the higher of his feet and the lens's follow of them)
+    const low = Math.max(this.footY, tg.pos.y) + lerp(RIDE.over, RIDE.floor, smoothstep(RIDE.reach * 0.55, RIDE.reach, d));
     if (at.y < low) at.y = low;
   }
 }
