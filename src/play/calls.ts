@@ -109,13 +109,14 @@ export const CALL = {
  *    Horse-Master's yurt by himself at `run` m/s; one within `callR` m of him comes to him at `come` m/s.
  *  - The procession sees a rider only in its eyes (within its gaze ahead of its head, and not once it is at the
  *    mounds), and only after `seenSecs` s there (the time drains as fast when he is out of them); followed is
- *    within `followR` m of its head for `need` of the time.
+ *    within `followR` m of its head for `need` of the time. It walks at `pace` (it was 2.5 m/s: its walk to the
+ *    mounds was 111 s of the call's 180).
  */
 export const CALLS_ARCADE = {
   stampede: { baulk: 6, turnR: 30, turnSpeed: 2, turnRate: Math.PI / 2, turnedFor: 1 },
   caravan: { pace: 3.5, escortR: 90, meetR: 90 },
   storm: { followR: 22, run: 7, callR: 40, come: 4 },
-  procession: { seenSecs: 2, followR: 100, need: 0.5 },
+  procession: { seenSecs: 2, followR: 100, need: 0.5, pace: 3.5 },
 };
 
 type Kind = 'wolves' | 'stampede' | 'caravan' | 'storm' | 'procession' | 'walker';
@@ -343,7 +344,7 @@ export class Calls {
 
   private procession(c: CallState, dt: number, r: CallRider): void {
     const K = CALL.procession, A = ARCADE.on ? CALLS_ARCADE.procession : null;
-    c.s += K.pace * dt;
+    c.s += (A ? A.pace : K.pace) * dt;
     c.column.forEach((m, i) => along(K.path, Math.max(0, c.s - i * K.gap), m));
     const head = c.column[0], next = along(K.path, c.s + 1, { x: 0, z: 0 });
     const gazeAt = Math.atan2(next.z - head.z, next.x - head.x);

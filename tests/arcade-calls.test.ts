@@ -11,7 +11,7 @@
 //
 // The raiders at the caravan are calls.test's stand-in: four wait by the road, ride at the camels once they are
 // near, and fall to a rider who comes within 3 m. Each bad rider must answer each call on every seed, in his first
-// try and in well under half its time (the procession walks its own pace: he must follow it to the mounds); and a
+// try and in well under half its time (the procession too, which he must follow to the mounds at its pace); and a
 // rider who sits where he heard the call must lose it.
 // Run: node tests/arcade-calls.test.ts            (ARCADE=0 to see them without their assist)
 
@@ -163,7 +163,7 @@ for (const k of CALLS) {
       if (ARCADE.on && !process.env.SHOW) {
         for (const o of outs) {
           assert.ok(o.won && o.kept === k.good, lines);
-          if (k.id !== 'hap_ghost_procession') assert.ok(o.secs < limit * 0.5, `in well under half its ${limit} s: ${lines}`);
+          assert.ok(o.secs < limit * 0.5, `in well under half its ${limit} s: ${lines}`);
         }
       }
       return lines;
