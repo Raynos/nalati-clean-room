@@ -1027,6 +1027,36 @@ among the herd, then on to the ford); all 0.4 s late.
 
 A rider who sits still turns none and moves none.
 
+#### The move down (2026-12-15, finish push)
+
+Chapter 12's move (`MOVE_ARCADE` in `src/game/move.ts`, on with
+`ARCADE.on`): the player's rider takes the assist and the herd the
+flock's half; over that:
+
+| The move down                                        | Value   |
+|------------------------------------------------------|---------|
+| A stroke of thunder frightens for, s (5)             | 2       |
+| A fright within 6 m of the brink takes her over      | no      |
+| The river takes those not gathered                   | no      |
+| One out of the herd's body comes on along the road   | yes     |
+| Lost behind past this from every rider, m (80)       | 160     |
+| Caught on a bank this long, s, she steps onto the road | 6     |
+
+Judged by bad riders (`tests/arcade-move.test.ts`), six seeds, odd
+by the bridge and even by the ford, 0.4 s late, from the high camp:
+each stands at the nearest load to rope it, then on the road a
+chaser rides at the herd's middle at a canter, a header 8 m ahead of
+it on the road, a trotter as the chaser at a trot.
+
+| Rider    | Without                     | With                  |
+|----------|-----------------------------|-----------------------|
+| Chaser   | 8 of 72 in (0-5 a run)      | 72 of 72, 513-673 s   |
+| Header   | 8 of 72 in (0-5 a run)      | 72 of 72, 513-673 s   |
+| Trotter  | 50 of 72 in (4-10 a run)    | 72 of 72, 515-673 s   |
+
+The time is the string's own walk (the herd is in before it). Every
+load comes. A rider who sits at the high camp still loses a load.
+
 The corner's job (`JOB` in `src/play/corner-job.ts`): the drive
 passes at 9 of 12 and fails at 480 s or with more than 3 lost; the
 wolf shows when a ewe is within 21 m or the rider within 12 m,
