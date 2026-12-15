@@ -56,7 +56,7 @@ export const thrownBy = (unhorse: boolean, lanceInHand: boolean, speed: number):
  *  - a swing or a lance turns to the nearest foe within `reach` m more than the weapon's and `arc` either side of
  *    his heading, and strikes the whole of `hitArc` round that line;
  *  - an arrow loosed from the saddle bends to the foe nearest his aim within `cone` of it and `bowR` m;
- *  - a wolf he rides over at `bowl` m/s or more is bowled over (`bowlR` m);
+ *  - a wolf, or a man on foot, he rides over at `bowl` m/s or more is bowled over (`bowlR` m) and hurt;
  *  - moving (over `moving` m/s), no single blow throws him from the saddle.
  */
 export const SADDLE = { reach: 3.5, arc: (110 * Math.PI) / 180, hitArc: 1.6, cone: (25 * Math.PI) / 180, bowR: 60, bowl: 7, bowlR: 2.2, moving: 1 };
@@ -77,7 +77,11 @@ export function saddleFoe<T extends { x: number; z: number }>(x: number, z: numb
 }
 
 /** What the bowl needs of the foes and the sweep (encounters.ts Encounters.actors and melee). */
-interface BowlFoe { x: number; z: number; alive: boolean; hidden?: boolean; def: { archetype: string } }
+interface BowlFoe { x: number; z: number; alive: boolean; hidden?: boolean; mounted?: boolean; def: { archetype: string; tier?: string } }
+/** What a horse at a canter rides down: a wolf, or a man on foot (not a beast of a boss, not the giant). */
+const BOWLED = new Set(['raider', 'ghostRider', 'wight', 'wightArcher']);
+const bowls = (a: BowlFoe): boolean =>
+  a.def.archetype === 'wolf' || (!a.mounted && a.def.tier !== 'boss' && BOWLED.has(a.def.archetype));
 interface BowlEnc<S> { actors: readonly BowlFoe[]; melee(s: S): unknown[] }
 const bowled = new WeakMap<object, number>();
 /**
@@ -90,7 +94,7 @@ export function bowlWolves<S>(enc: BowlEnc<S>, r: { x: number; y: number; z: num
   if (!SA || !r.mounted || Math.abs(r.speed) < SA.bowl) return 0;
   let n = 0;
   for (const a of enc.actors) {
-    if (!a.alive || a.hidden || a.def.archetype !== 'wolf') continue;
+    if (!a.alive || a.hidden || !bowls(a)) continue;
     const dx = a.x - r.x, dz = a.z - r.z, d = Math.hypot(dx, dz);
     if (d > SA.bowlR || time - (bowled.get(a) ?? -9) < 1) continue;
     bowled.set(a, time);
