@@ -18,7 +18,8 @@ const CSS = `
 
 /** The thumbs' places, as the HUD draws them (src/ui/screen/quiet.ts): read, never changed. */
 const THUMBS = '.qh[data-touch="1"] .qb, .qh[data-touch="1"] .q-prompt, .qh[data-touch="1"] .q-menu, .qh[data-touch="1"] .q-eagle, .qh[data-touch="1"] .q-stick.on';
-const BAR = '.qh:not([data-touch="1"]) .q-bar';
+// (and the prompt: on an open ride at a desk it stands 64 px up, under the horse's feet, where the line would lie on it)
+const BAR = '.qh:not([data-touch="1"]) .q-bar, .qh:not([data-touch="1"]) .q-prompt';
 /** px kept between the line and the highest thumb's place */
 const GAP = 12;
 
