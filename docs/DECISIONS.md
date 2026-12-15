@@ -7025,3 +7025,11 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
   wins at once; while he slides along something the slide wins (a
   rider aiming into the corral circled it otherwise). Touches in
   the spruce 20 and 35 to 16 and 14 over six seeds.
+- 2026-12-15 · V2 finish, graphics · Two readouts on an open ride at
+  a desk (b1385ac; B21, "six, not two"). Style rules only, on the quiet
+  HUD's open-ride state (in the saddle, nothing turned on him): the
+  wind's line shows only while wind is spent or low; the menu's mark
+  is at 0.22 unless it has news or the mouse is on it; the prompt is
+  64 px up (188). Left as it was: a phone's buttons (each is a
+  thumb's place, and the joust needs the strike before a foe has
+  turned), the chat's last lines, the place cards (top third).
