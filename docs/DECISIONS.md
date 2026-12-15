@@ -7196,3 +7196,13 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
   horse down the bank in under it, where he stood for good. Off a
   deck's side by more than 0.5 m, and in under a deck, are now
   brinks he slides along. 2 of 6 sloppy runs stood; now none.
+- 2026-12-15 · V2 finish, riding quests · The moves are four
+  minutes. What paced them was the string (the loads on their
+  beasts), which walked at 1.5 m/s down and 1.2 up; the herd and
+  the flock already went at the rider's pace and waited on it. With
+  ARCADE.on the string goes at 6 m/s while the player is up with
+  the herd, and walks when he leaves it, so the move is as long as
+  he is away. Bad riders: down 211-235 s (513-673), up 153-217 s
+  (488). The weather and the guide are keyed to the move's own
+  state (the storm lasts until the camp is in, the guide reads the
+  place), so they come in the shorter move as before.
