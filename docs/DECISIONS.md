@@ -6597,3 +6597,11 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
   (it never guarded or dodged on a tell). Routed: looks to the Fable lane,
   the lens to the camera lane, the tell's meaning, the HUD over wolves and
   the nameplates to a B6 lane.
+- 2026-12-15 · swarm faults (swarm-faults lane) · Seed 4's loop on
+  "Arrows at the Butts" (9bcf0e1, 5722 to 20582 game s) was the bot's:
+  side.js had no plan for hit_target, and its 600 s give-up was reset
+  each time a happening broke the job off (every 300 to 400 s). The game
+  keeps the job dealt until ten arrows are in; the wolf raid is the
+  corral's happening. The bot now shoots the board's butts as it shoots
+  Erbol's five and keeps a side job's idle time across happenings
+  (8a6d2b3); job_butts done in 31.7 game s from mq_storm:0.
