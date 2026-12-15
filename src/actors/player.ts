@@ -144,6 +144,14 @@ const LOOK = {
  * unless the rider steers more than `override` rad to the other side.
  */
 const ALONG = { turns: [0.35, 0.7, 1.05, 1.4, 1.75], keep: 0.92, lose: 0.4, swing: 10, hold: 0.8, override: 2.2 };
+/**
+ * He steers himself round what stands on the rider's line (V2-FINISH 6): looked for `ahead` s of his pace on (at
+ * most `far` m), his width and `wide` m more; the line leans by the least of `turns` (rad) clear to `past` m beyond
+ * it. A rider's own turn of more than `free` rad is left alone.
+ */
+const ROUND = { ahead: 1, far: 16, wide: 0.4, turns: [0.12, 0.25, 0.4, 0.55, 0.75, 1], past: 3, free: 0.6 };
+/** What he steers round: walls, rocks, rails, carts, yurts, and trunks. */
+const ROUND_MASK = GROUP.STATIC | GROUP.EDGE | GROUP.TRUNK;
 /** Wedged this long (s), the trees part for him (0.6 before the arcade pass: he stood that long among them). */
 const WEDGE_THREAD = 0.25;
 /** A horse this far (m) inside a trunk is among the trees already: they part for him at once. */
@@ -1177,6 +1185,8 @@ export class Player {
       this.passMissT -= dt;
       want = carriedPast(steed.yaw, want, this.passMissT);
     }
+    // arcade (V2-FINISH 6): at a trot or faster he looks along the rider's line and leans round what stands on it
+    else if (live && !first && mag > HOLD.line) want = this.steerRound(want);
     let top = GAITS.canter * steed.speedMul;
     const surge = steed.holding && steed.burstT > 0;
     if (steed.holding) {
@@ -1646,6 +1656,39 @@ export class Player {
     d.x *= k;
     d.z *= k;
     return true;
+  }
+
+  /**
+   * He steers himself round (V2-FINISH 6, arcade): at a trot or faster, a trunk, a rock, a rail or a wall on the
+   * rider's line within ROUND.ahead s of his pace has him lean that line by the least turn that clears it (and its
+   * far side), the side he is already to of it first. The rider's own turn of more than ROUND.free is his alone.
+   */
+  private steerRound(want: number): number {
+    const steed = this.steed!;
+    const sp = Math.abs(steed.speed);
+    // (sliding along what he met, the slide has him: leaning off it would only bring him back to it)
+    if (sp < GAITS.trot * 0.9 || this.room !== '' || steed.air > 0 || this.swimming || this.alongT > 0) return want;
+    if (Math.abs(wrapAngle(want - steed.yaw)) > ROUND.free) return want;
+    const ph = this.physics, p = this.pos;
+    const y = p.y + LOOK.up + LOOK.r;
+    const r = LOOK.r + ROUND.wide;
+    const reach = Math.min(ROUND.far, NOSE + sp * ROUND.ahead);
+    const fx = Math.sin(want), fz = Math.cos(want);
+    const t = ph.ballCast(p.x, y, p.z, fx, 0, fz, r, reach, ROUND_MASK, _n);
+    if (!(t < reach) || Math.abs(_n.y) > LOOK.floor) return want;
+    // (the side of it he is to: what he met faces him that way)
+    const first = _n.x * fz - _n.z * fx >= 0 ? 1 : -1;
+    const past = t + ROUND.past;
+    for (const a of ROUND.turns) {
+      for (const side of [first, -first]) {
+        const c = want + side * a;
+        const cx = Math.sin(c), cz = Math.cos(c);
+        if (ph.sphereCast(p.x, y, p.z, cx, 0, cz, r, past, ROUND_MASK) < past) continue;
+        if (this.brinkAhead(cx, cz)) continue;
+        return wrapAngle(c);
+      }
+    }
+    return want;
   }
 
   /** A brink on the line (fx, fz): the ground ahead falls away like a cliff, or is water he cannot swim. */

@@ -9,6 +9,7 @@ import assert from 'node:assert/strict';
 import { Player } from '../src/actors/player.ts';
 import { Steed } from '../src/actors/steed.ts';
 import { QUALITIES } from '../src/core/engine.ts';
+import { GROUP } from '../src/core/physics.ts';
 import { wrapAngle } from '../src/core/math.ts';
 import { RIDE_BODY, rideSpot } from '../src/play/safe-ground.ts';
 import { FOLD, FORD, getPoi } from '../src/world/layout.ts';
@@ -62,7 +63,7 @@ function frame(): void {
   input.pressed.clear();
 }
 
-interface Line { name: string; pts: Array<{ x: number; z: number }>; crag?: boolean; trap?: boolean }
+interface Line { name: string; pts: Array<{ x: number; z: number }>; crag?: boolean; trap?: boolean; wood?: boolean }
 const at = (id: string): { x: number; z: number } => {
   const p = getPoi(id);
   return { x: p.x, z: p.z };
@@ -78,8 +79,8 @@ const LINES: Line[] = [
   { name: 'the crossroads up Panlong to the shrine', pts: [at('crossroads'), at('panlong'), at('pass_shrine')] },
   { name: 'the camp to the barrow', pts: [at('campfire'), at('barrow_door')] },
   { name: 'the camp to the kokpar field', pts: [at('campfire'), at('kokpar_field')] },
-  { name: 'across the spruce under the Lotus trail', pts: [{ x: -55, z: -112 }, { x: -80, z: -140 }, { x: -92, z: -168 }] },
-  { name: 'across the spruce west of the pass road', pts: [{ x: -12, z: -148 }, { x: -30, z: -180 }, { x: -42, z: -208 }] },
+  { name: 'across the spruce under the Lotus trail', pts: [{ x: -55, z: -112 }, { x: -80, z: -140 }, { x: -92, z: -168 }], wood: true },
+  { name: 'across the spruce west of the pass road', pts: [{ x: -12, z: -148 }, { x: -30, z: -180 }, { x: -42, z: -208 }], wood: true },
   // (a known trap, kept to be read: a wobble off the south end of the bridge takes him down under its deck, and
   // there he is stood. Its figure is printed; it is not held to the asserts)
   { name: 'the road in over the bridge to the camp', pts: [at('start'), at('bridge'), at('campfire')], trap: true },
@@ -94,7 +95,7 @@ const LINES: Line[] = [
   { name: 'the camp to the Poplar Shallows', pts: [at('campfire'), at('poplar_grove')] },
 ];
 
-interface Run { time: number; arrived: boolean; stops: number; longest: number; stopped: number; where: string }
+interface Run { time: number; arrived: boolean; stops: number; longest: number; stopped: number; where: string; touches: number }
 
 /** The sloppy rider down a line at a seed: steers late and too hard at the next point, the gallop held throughout. */
 function rideLine(line: Line, seed: number): Run {
@@ -106,13 +107,13 @@ function rideLine(line: Line, seed: number): Run {
   for (let i = 1; i < line.pts.length; i++) len += Math.hypot(line.pts[i].x - line.pts[i - 1].x, line.pts[i].z - line.pts[i - 1].z);
   const limit = len / 4 + 20;
   let k = 1;
-  let t = 0, stopT = 0, stops = 0, longest = 0, stopped = 0, going = false, where = '';
+  let t = 0, stopT = 0, stops = 0, longest = 0, stopped = 0, going = false, where = '', touches = 0, touching = false;
   input.down.add('sprint');
   while (t < limit) {
     const seen = eyes.push({ x: player.pos.x, z: player.pos.z, yaw: steed.yaw });
     const p = line.pts[k];
     if (Math.hypot(p.x - player.pos.x, p.z - player.pos.z) < (k === line.pts.length - 1 ? 6 : 8)) {
-      if (++k >= line.pts.length) return { time: t, arrived: true, stops, longest, stopped, where };
+      if (++k >= line.pts.length) return { time: t, arrived: true, stops, longest, stopped, where, touches };
       continue;
     }
     const q = line.pts[k];
@@ -130,6 +131,10 @@ function rideLine(line: Line, seed: number): Run {
     frame();
     t += DT;
     const pace = Math.hypot(player.pos.x - bx, player.pos.z - bz) / DT;
+    // a touch: his chest (0.8 m ahead of his middle, a metre up) comes against a trunk, a rock, a rail or a wall
+    const chest = W.physics.overlapsBall(player.pos.x + Math.sin(steed.yaw) * 0.8, player.pos.y + 1, player.pos.z + Math.cos(steed.yaw) * 0.8, 0.45, SOLID);
+    if (chest && !touching) touches++;
+    touching = chest;
     if (pace > 3) going = true;
     if (going && pace < 1) {
       if (stopT === 0) stops++;
@@ -142,22 +147,30 @@ function rideLine(line: Line, seed: number): Run {
       }
     } else stopT = 0;
   }
-  return { time: t, arrived: false, stops, longest, stopped, where: where + ` ended at (${player.pos.x.toFixed(0)}, ${player.pos.z.toFixed(0)})` };
+  return { time: t, arrived: false, stops, longest, stopped, touches, where: where + ` ended at (${player.pos.x.toFixed(0)}, ${player.pos.z.toFixed(0)})` };
 }
 
 const all: Array<{ line: string; runs: Run[] }> = [];
 const TIMES: Array<[string, number]> = [];
+const TOUCHES: Array<[string, number]> = [];
+const SOLID = GROUP.STATIC | GROUP.EDGE | GROUP.TRUNK;
 for (const line of LINES) {
   const runs = SEEDS.map((s) => rideLine(line, s));
   all.push({ line: line.name, runs });
-  const f = (r: Run): string => `${r.arrived ? r.time.toFixed(1) + 's' : 'NOT ARRIVED'} stops ${r.stops} (longest ${r.longest.toFixed(2)}s, all ${r.stopped.toFixed(1)}s) ${r.where}`;
+  const f = (r: Run): string => `${r.arrived ? r.time.toFixed(1) + 's' : 'NOT ARRIVED'} touches ${r.touches} stops ${r.stops} (longest ${r.longest.toFixed(2)}s, all ${r.stopped.toFixed(1)}s) ${r.where}`;
   if (MEASURE) console.log(`# ${line.name}:\n#   ${runs.map(f).join('\n#   ')}`);
   TIMES.push([line.name, Math.max(...runs.map((r) => r.time))]);
+  TOUCHES.push([line.name, runs.reduce((a, r) => a + r.touches, 0)]);
   test(`${line.name}: the sloppy rider ${line.crag ? 'is' : 'arrives at every seed,'} never stopped half a second`, () => {
     if (MEASURE || line.trap) return;
     for (const [i, r] of runs.entries()) {
       if (!line.crag) assert.ok(r.arrived, `seed ${SEEDS[i]} did not arrive: ${f(r)}`);
       assert.ok(r.longest <= 0.5, `seed ${SEEDS[i]} stopped ${r.longest.toFixed(2)} s: ${f(r)}`);
+    }
+    // through the spruce he steers himself round the trunks (ROUND): 20 and 35 touches over six seeds before it
+    if (line.wood) {
+      const n = runs.reduce((a, r) => a + r.touches, 0);
+      assert.ok(n <= 18, `${n} touches over six seeds`);
     }
   });
 }
@@ -220,5 +233,6 @@ test(`a rider holding the gallop straight at the cliff at (${C.x}, ${C.z}) never
   }
 });
 
+if (MEASURE) console.log(`# touches, six seeds: ${TOUCHES.map(([n, k]) => `${n} ${k}`).join('; ')}`);
 if (MEASURE) console.log(`# slowest run of each line: ${TIMES.map(([n, s]) => `${n} ${s.toFixed(1)} s`).join('; ')}`);
 done();
