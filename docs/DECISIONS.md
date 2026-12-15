@@ -6886,3 +6886,17 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
   header, trotter; now 84 of 84 each in 488 s. Taking the point and
   sitting there: 0 of 14. Changed test: move-up.test's well-against-
   badly rides run without the assist (well 14, badly 1).
+- 2026-12-15 · V2 finish, feel · At a gallop over rolling land the
+  picture shook (9002c76). Same probe, galloping over three rises:
+  - Over a crest the boom's sweep met the land behind him and the
+    lens came 2.3 to 4.2 m nearer in one frame (280 to 500 m/s).
+    Now the land alone across the boom draws it in at 8/s (LAND_IN;
+    rock, trunks, walls and bodies still at once, and keepOut still
+    keeps the near plane out of the ground): at most 29 m/s.
+  - The lens's pivot took the body's height raw, and the body steps
+    mm to cm a frame over the 1 m facets. The rig now follows his
+    height (FOOT: climb carried on at 8/s, the rest at 10/s, within
+    0.5 m, a 3 m change is a cut); the floors over his head take the
+    higher of the two. Meadow height noise 0.22 to 0.11 m/s.
+  - Left: a trunk or rock across the boom still draws it in at once
+    (5.6 m in one frame passing a tree at (144, -130)).
