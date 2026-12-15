@@ -6848,3 +6848,15 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
     stampede, caravan, storm foals, procession). Found: move-up.ts
     wayPoint reads this.sheep[a.id], one off (ids start at 1), so
     the last sheep has no way and each reads her neighbour's place.
+- 2026-12-15 · V2 finish, feel · The screen shook as he ran on foot
+  (f1a4815). Found in a node probe (real Input, Player, CameraRig, world;
+  frames of 1/120, 1/60 and 8/25 ms): with the sprint held past his
+  wind, it went on and off every frame or two (stamina > 1 to sprint,
+  22/s back the frame after), and the lens's sprint widening (rush
+  0.6 x 4 deg) stepped with it: 200 to 401 starts in 14 s, the field
+  of view's frame-to-frame noise 82 to 146 deg/s. Now a sprint starts
+  only with 25 of 100 wind (going on needs > 1), and the rig eases
+  the widening at 3/s: 4 starts, at most 7 deg/s.
+  - Ruled out with the same probe at a gallop: the footfall shake
+    (trauma never over 0.021, so the lens moves 0.00002 rad) and the
+    body's height under the lens (mm on the meadow).
