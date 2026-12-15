@@ -7018,3 +7018,10 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
   before (the gate's checks open the pause and read its rows), so a
   phone's pause is unchanged. Not done: the phone's pause, the map,
   the bag, the shop.
+- 2026-12-15 · V2 finish, the horse itself · At a trot or faster he
+  steers himself round (bf2224f): a trunk, rock, rail or wall on the
+  rider's line within a second of his pace leans the line by the
+  least turn that clears it. The rider's turn of more than 0.6 rad
+  wins at once; while he slides along something the slide wins (a
+  rider aiming into the corral circled it otherwise). Touches in
+  the spruce 20 and 35 to 16 and 14 over six seeds.
