@@ -7361,3 +7361,10 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
   just under 28 in 100: the saddle's assist already does it (23-29
   s of 600). The chamber's phase 1 sleeps (invulnerable) until
   woken: that is why the first measure showed no damage.
+- 2026-12-15 · V2 finish, the horse itself · Left as they are: a
+  foe's body needs no change (328ec74: 24 of 24 ridden past, never
+  stood; ALONG slides him by). The gap in a close wood, ROUND made
+  to want 0.3 or 0.5 m more room, was tried and dropped: the Lotus
+  spruce's glances 20 -> 23, 20 (they come in his slides along the
+  trunks, where ROUND is off). The test horse (BotHorse) stays at
+  the old pace (80db5f7): at the new, two asserts break; the lead's.
