@@ -7368,3 +7368,16 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
   spruce's glances 20 -> 23, 20 (they come in his slides along the
   trunks, where ROUND is off). The test horse (BotHorse) stays at
   the old pace (80db5f7): at the new, two asserts break; the lead's.
+- 2026-12-15 · V2 finish, feel · The saddle's draw-in is capped
+  at 28 m/s (467cf96): 0.47 m a frame at 60, 0.23 at 120; while it
+  catches up the lens passes through what is across the boom (no
+  keep-out) rather than snapping in. Canter woods (6.5 m back) are
+  in tests/run-steady beside the gallop ones: the wood at (-74.5,
+  193) that jumped 4.0 m in the page, now 0.46 m at 60, 0.23 at
+  120. Left: one gallop step of 0.42 m at 120 Hz in the poplar
+  wood, (-38, 126), from the near-plane keep-out once caught up.
+- 2026-12-15 · V2 finish, feel · The shot that held the lens at
+  (0, 0.9, 232) is the title's own camera: only a script meets it,
+  by calling front.closeTitle() without the ride button's
+  `rig.cine = null` (my probes; tools/screen/all.mjs does the
+  same); the button is the only way a player closes the title.
