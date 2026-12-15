@@ -177,11 +177,15 @@ test('at a gallop past a tree the lens is drawn in before its trunk comes across
   assert.ok(Math.hypot(t.x + 253, t.z + 141) < 1, 'the spruce stands');
   const yaw = Math.atan2(1, 0.3);
   const x0 = t.x - Math.sin(yaw) * 35 - Math.cos(yaw) * 1.6, z0 = t.z - Math.cos(yaw) * 35 + Math.sin(yaw) * 1.6;
-  for (const [name, seq] of [['120 Hz', [1 / 120]], ['8 and 25 ms', [0.008, 0.025]]] as const) {
-    const r = gallop(x0, z0, yaw, [...seq], 4, 14);
-    console.log(`# ${name}: boom at most ${r.step.toFixed(0)} m/s, ${r.dist.toFixed(0)} m ridden`);
-    assert.ok(r.dist > 40, `${name}: he galloped ${r.dist.toFixed(0)} m`);
-    assert.ok(r.step < 60, `${name}: the boom changed at ${r.step.toFixed(0)} m/s in a frame`);
+  // (and into the poplar wood at (-39, 124), the horse turning along the trunks it meets: two came across the boom
+  // from the side and drew the lens in 2.5 m in one frame)
+  for (const [where, sx, sz] of [['the spruce', x0, z0], ['the poplar wood', -39 - Math.sin(yaw) * 35, 124 - Math.cos(yaw) * 35]] as const) {
+    for (const [name, seq] of [['120 Hz', [1 / 120]], ['8 and 25 ms', [0.008, 0.025]]] as const) {
+      const r = gallop(sx, sz, yaw, [...seq], 4, 14);
+      console.log(`# ${where}, ${name}: boom at most ${r.step.toFixed(0)} m/s, ${r.dist.toFixed(0)} m ridden`);
+      assert.ok(r.dist > 40, `${where}, ${name}: he galloped ${r.dist.toFixed(0)} m`);
+      assert.ok(r.step < 60, `${where}, ${name}: the boom changed at ${r.step.toFixed(0)} m/s in a frame`);
+    }
   }
 });
 

@@ -120,8 +120,10 @@ const BOOM_BALL = 0.4;
 const FOOT = { climb: 8, ease: 10, most: 0.5, cut: 3 } as const;
 /** 1/s: how fast the boom is drawn in when the land alone is across it (a crest behind him); anything else, at once. */
 const LAND_IN = 8;
-/** In the saddle, how far ahead (seconds of his travel) a tree's trunk is looked for across the boom, to draw it in early. */
+/** In the saddle, how far ahead (seconds of his travel) a solid (a trunk, a post) is looked for across the boom, to draw it in early. */
 const TRUNK_AHEAD = 0.6;
+/** ... and how far to the side of the boom (the ball's radius, m), where he stands now. */
+const BOOM_FAT = 1.2;
 /** A body (ACTOR) the lens would be in: it is lifted over it, this far at a time, to this much at most. */
 const BODY_STEP = 0.25;
 const BODY_LIFT = 2.5;
@@ -550,7 +552,10 @@ export class CameraRig {
         if (a2 > 1 && a2 < (30 * TRUNK_AHEAD) ** 2) {
           // (at four points along the way: a cast that starts inside a trunk does not see it)
           let ahead = Infinity;
-          for (let k = 1; k <= 4; k++) ahead = Math.min(ahead, physics.sphereCast(_p.x + (ax * k) / 4, _p.y, _p.z + (az * k) / 4, ux, uy, uz, BOOM_BALL, reach + 0.3, GROUP.TRUNK));
+          // (and with a fat ball, here and on: a trunk or a post that comes at the boom from the side, as the horse turns
+          // along what it meets or the lens swings, is drawn in for before it is on it; at the close gallop lens these
+          // still jumped 1.5 to 5 m in a frame through the woods)
+          for (let k = 0; k <= 4; k++) ahead = Math.min(ahead, physics.sphereCast(_p.x + (ax * k) / 4, _p.y, _p.z + (az * k) / 4, ux, uy, uz, k ? BOOM_BALL : BOOM_FAT, reach + 0.3, THING_MASK));
           const there = Math.max(0.5, ahead - 0.12);
           if (there < this.dist) allowed = Math.min(allowed, damp(this.dist, there, LAND_IN, dt));
         }
