@@ -7281,3 +7281,10 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
   (the test's world could not put him in his third phase outside
   the barrow: he took no blow) and the Gold chapter's ride, whose
   steps are places reached, with no clock.
+- 2026-12-15 · V2 finish, graphics · A sideways phone's talk card
+  (a2613fb). Landscape under 600 px tall: the dark is 42 per cent of the
+  height with no 250 px floor, 0.66 at its middle; the name and the
+  calling share a row; the line's floor is 48 px (70). A phone
+  upright is unchanged (its dark lies on grass, under the people).
+  Also 666f691: the wide pause's left column names the horse and
+  his mood under the rider and the tale.
