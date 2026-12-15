@@ -1263,6 +1263,22 @@ With the assist he is never thrown. On the two raider seeds that fall
 short the last raider, thrown and running on foot, lives. One who
 sits still kills none.
 
+Later the same day: the arc a blow turns through is 150 degrees (a
+thrown raider running on foot kept 6 m off behind the horse's
+shoulder, 115 degrees, inside its turn); a man on foot ridden over
+at 7 m/s is bowled as a wolf is (raiders, the Host, the dead); and
+a blow from the saddle is worth 1 + speed / 14.8 of itself
+(`saddlePower`, twice at a gallop). With the gear the story has
+given him by each step:
+
+| Foes (gear, level)             | Without                 | With            |
+|--------------------------------|-------------------------|-----------------|
+| Three raiders (iron, 3)        | 0 of 3, thrown 2-9      | 3 of 3, 10-22 s |
+| Three of the Host (Damask, 12) | 3 in 11-49 s, thrown 1  | 3 of 3, 4-31 s  |
+| Storm Walker (Moon, 15)        | up at 210 s, thrown 12+ | down, 131-140 s |
+
+The Walker's step is 420 s; the rest are held to 60 s.
+
 The corner's job (`JOB` in `src/play/corner-job.ts`): the drive
 passes at 9 of 12 and fails at 480 s or with more than 3 lost; the
 wolf shows when a ewe is within 21 m or the rider within 12 m,
