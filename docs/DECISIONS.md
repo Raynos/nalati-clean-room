@@ -6816,3 +6816,35 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
     s); a late press is thrown. Its numbers are in player.ts (COUCH)
     and ai/riders.ts. herd-run.ts has no pass or fail; the Stampede
     call is calls.ts, the herding lane's.
+- 2026-12-15 · Jake's play · The turned drives are arcade (220e92e,
+  8b7b075, fca20bc). Jake: the horse-riding quests need to feel "way
+  easier, stickier, and arcadey". The stolen mares (chapter 7) and the
+  Host's herd (chapter 14) are another's to drive and the player's to
+  turn, so the flock's assist does not fit; with ARCADE.on instead:
+  - A mare or foal within 8 m of the rider is turned, at any pace,
+    from any side. His pace is hidden from the field, so he never
+    scatters them and they do not flee before him. Raiders and the
+    Host ride 12.5 m back (10), so the drive walks. A turned mare
+    canters home to the corral.
+  - No stalls: six turned passes at once (the meadow: at its last
+    place, where the riders take any number). Was: a drive with one
+    mare left that never reached the road never ended.
+  - No restart for a shortfall: at the Kings Road or the door, with
+    too few turned, the drive waits while he is up with it. Only a
+    drive he has left starts again.
+  - The sunrise's freed herd, once he has been with it, goes on to
+    the ford with the riders wherever he rides.
+  - Judged by bad riders, six seeds each (tests/arcade-mares,
+    arcade-meadow, arcade-sunrise): mares 13 of 18 first try in 21
+    to 170 s (two stalled for ever) to 18 of 18 in 11 to 34 s;
+    meadow 7 of 18 (five stalled) to 18 of 18 in 28 to 78 s; sunrise
+    leader 3 of 6 to 6 of 6 in 30 to 37 s. Sitting still: none.
+  - Changed test: move-guide reads the meadow's new line ("Ride up
+    to a mare or a foal: each you come near turns for home").
+  - Not done, still as hard as before: the move down (move.ts; its
+    test's drover is tuned to the old field, and player.assist alone
+    broke it), the move up (move-up.ts; its test asks that riding
+    well brings more than riding badly), and the calls (calls.ts:
+    stampede, caravan, storm foals, procession). Found: move-up.ts
+    wayPoint reads this.sheep[a.id], one off (ids start at 1), so
+    the last sheep has no way and each reads her neighbour's place.
