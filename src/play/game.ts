@@ -2992,6 +2992,8 @@ export class Game {
     // in talk the panel names the speaker: no name plates or quest marks from across the camp over its words
     // (no names over a talk, nor under the title's words: Marat's stood on "Ride out")
     this.combat.floaters.setTags(this.director.dialogue || this.front.open === 'title' ? NO_TAGS : this.riders.tagsWith(this.people.tags), engine.camera);
+    // (ridden past at a canter or faster the plates are their marks alone: floaters.ts)
+    this.combat.floaters.ride(player.mounted && Math.abs(steed.speed) > (this.combat.floaters.riding ? 4.5 : 6));
     menus.update(rawDt);
     this.fillHud(rawDt);
 

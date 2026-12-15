@@ -38,6 +38,10 @@ const CSS = `
 .fl-tag .nm { display: block; white-space: nowrap; letter-spacing: 0.02em; }
 .fl-tag.near .nm { pointer-events: auto; width: max-content; margin: 0 auto; padding: 6px 8px; touch-action: none; }
 .fl-tag .ti { display: block; white-space: nowrap; font-size: 10px; font-weight: 500; color: #e3c987; letter-spacing: 0.06em; }
+/* ridden past at a canter or faster a plate is its mark alone (V2-FINISH 9, B21: the names and callings of a camp
+   ridden through stood across the middle of the screen, one of them on the rider's head) */
+.fl-tag .nm, .fl-tag .ti { transition: opacity 0.35s; }
+.fl-layer.ride .fl-tag .nm, .fl-layer.ride .fl-tag .ti { opacity: 0; pointer-events: none; }
 .fl-tag .mk { display: block; height: 30px; font: 800 30px/30px Georgia, "Times New Roman", serif; color: #ffd24a; -webkit-text-stroke: 4px rgba(40, 22, 4, 0.9); paint-order: stroke fill;
   text-shadow: 0 0 12px rgba(255, 190, 60, 0.75); animation: fl-bob 1.6s ease-in-out infinite; }
 .fl-tag .mk.turn { color: #8ef0a0; text-shadow: 0 0 12px rgba(120, 240, 150, 0.7); -webkit-text-stroke-color: rgba(6, 34, 12, 0.9); }
@@ -129,6 +133,13 @@ export class Floaters {
   /** Plates right of this line and above `cornerBottom` are hidden (minimap and menu column). */
   cornerLeft = 1e9;
   cornerBottom = 0;
+  riding = false;
+  /** He rides at a canter or faster: the plates are their marks alone until he slows. */
+  ride(on: boolean): void {
+    if (on === this.riding) return;
+    this.riding = on;
+    this.layer.classList.toggle('ride', on);
+  }
   private readonly boxX = new Float32Array(16);
   private readonly boxY = new Float32Array(16);
   private readonly tagX = new Float32Array(16);
