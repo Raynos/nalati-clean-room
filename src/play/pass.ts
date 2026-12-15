@@ -26,8 +26,11 @@ export const PASS: Record<PassWeapon, { base: number; speed: number; line: 'ahea
 
 /** A blow this hard throws a rider from the saddle (his or yours). */
 export const THROW = 0.85;
-/** A pass that strikes nothing at a canter or more: he is carried on his line for `secs`, turning at `turn` of his rate. */
-export const MISS = { speed: 7, secs: 1.3, turn: 0.25 };
+/**
+ * A pass that strikes nothing at a canter or more: he is carried on his line for `secs`, turning at `turn` of his
+ * rate. (Arcade, Jake's play 2026-12-15: it was 1.3 s at a quarter of his turn, a whiffed pass a long way round.)
+ */
+export const MISS = { speed: 7, secs: 0.6, turn: 0.5 };
 
 /** Where the enemy lies off the horse's heading `yaw`: rad, 0 dead ahead, + to his right, - to his left. */
 export function bearing(yaw: number, dx: number, dz: number): number {
