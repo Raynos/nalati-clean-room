@@ -7381,6 +7381,16 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
   by calling front.closeTitle() without the ride button's
   `rig.cine = null` (my probes; tools/screen/all.mjs does the
   same); the button is the only way a player closes the title.
+- 2026-12-15 · V2 finish, riding · The first two chapters' lines,
+  read with the assist on: only Marat's "Ride up behind them" was
+  out of date (a pressed ewe leans onto the road she knows from any
+  side, pressure.ts ARCADE.way); it now says "from any side".
+  Kept: chapter 2's "Ride west ... and get down" and its wolves on
+  foot. That is the chapter's own scene (kill objectives `foot`,
+  order 4.3), not a thing the saddle can now do. The thrown banner
+  "Come at him from behind, slowly" is the taming's (chapter 3),
+  outside this read; it is left. The race's missed-gate cry
+  (RidingHost.onMissed, RideSound) is gone: nothing called it.
 - 2026-12-15 · V2 finish, feel · The long frame in the wood ridden
   from (-74.5, 193): 24 to 36 ms, all in the render, at (-20, 211)
   on every run; no shader linked there, but 13 textures and a
