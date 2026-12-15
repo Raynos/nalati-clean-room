@@ -120,6 +120,13 @@ interface ShadowProxy {
   sync?: (proxy: THREE.Mesh) => void;
 }
 
+/**
+ * The dynamic resolution's pace (tuneResolution), seconds: a sharper picture is tried after `upWait` of quick frames,
+ * and after twice as long each time a step up is taken back inside `undone`, to `upMost`; the `settle` after a change
+ * is not counted. Counted in seconds, not frames, so a 120 Hz screen tries no sooner than a 60 Hz one.
+ */
+export const RES = { upWait: 4, undone: 12, upMost: 120, settle: 0.5 } as const;
+
 const FS_VERT = /* glsl */ `
 varying vec2 vUv;
 void main() { vUv = position.xy * 0.5 + 0.5; gl_Position = vec4(position.xy, 0.0, 1.0); }`;
@@ -196,7 +203,12 @@ export class Engine {
   // frame timing
   private frameMs = 16;
   private slowFrames = 0;
-  private fastFrames = 0;
+  /** s of frames in a row quick enough to try a sharper picture, and the wait asked for (RES) */
+  private fastFor = 0;
+  private upWait: number = RES.upWait;
+  /** s since the picture's resolution last changed, and whether that change was up */
+  private sinceRes = 1e9;
+  private lastUp = false;
   fps = 60;
   drawCalls = 0;
   triangles = 0;
@@ -755,20 +767,29 @@ export class Engine {
     const ms = dt * 1000;
     this.frameMs = damp(this.frameMs, ms, 4, dt);
     this.fps = 1000 / Math.max(1, this.frameMs);
+    // (the frames just after a change are the change's own cost, the targets built anew: not counted)
+    this.sinceRes += dt;
+    if (this.sinceRes < RES.settle) return;
     if (ms > 21) this.slowFrames++;
     else this.slowFrames = Math.max(0, this.slowFrames - 1);
-    if (ms < 17.2) this.fastFrames++;
-    else this.fastFrames = 0;
+    this.fastFor = ms < 17.2 ? this.fastFor + dt : 0;
     let next = this.renderScale;
     if (this.slowFrames > 24) {
-      next = clamp(this.renderScale - 0.1, 0.55, 1);
+      // a step up that had to be taken back soon after is only taken back, and waits twice as long before it is
+      // tried again (it hunted: up after four seconds, down again at the next busy stretch of a ride, each change a
+      // hitch and a blur)
+      const undo = this.lastUp && this.sinceRes < RES.undone;
+      next = clamp(this.renderScale - (undo ? 0.05 : 0.1), 0.55, 1);
       this.slowFrames = 0;
-    } else if (this.fastFrames > 240) {
+      if (undo) this.upWait = Math.min(RES.upMost, this.upWait * 2);
+    } else if (this.fastFor > this.upWait) {
       next = clamp(this.renderScale + 0.05, 0.55, 1);
-      this.fastFrames = 0;
+      this.fastFor = 0;
     }
     if (next !== this.renderScale) {
+      this.lastUp = next > this.renderScale;
       this.renderScale = next;
+      this.sinceRes = 0;
       this.buildTargets();
     }
   }
