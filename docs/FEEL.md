@@ -1203,6 +1203,24 @@ the first pass:
 One who sits his horse 6 m off never takes it; on foot it is the
 walk-up pickup.
 
+#### A race finished is a medal (2026-12-15, finish push)
+
+With `ARCADE.on` a race or the Lotus Ride finished inside its time
+(2.5 times bronze) is a bronze at least (`RaceRun.finish` in
+`src/play/riding.ts`); silver and gold are still the clock's. The
+sloppy rider held to one pace (`tests/arcade-race-pace.test.ts`, six
+seeds):
+
+| Route        | Canter, before = after | Trot, before   | Trot, after |
+|--------------|------------------------|----------------|-------------|
+| Valley       | 47-54 s, 6 medals      | 85-105 s, none | 6 bronze    |
+| Dragon       | 57-64 s, 6 medals      | 103-121 s, none| 6 bronze    |
+| Sky          | 71-81 s, 6 medals      | 133-159 s, none| 6 bronze    |
+| Lotus Ride   | 30-33 s, 6 silver      | 56-66 s, 4 of 6| 6 bronze    |
+
+The time limits are 175, 225, 262 and 150 s: the trotter takes about
+half of each, and more on the Valley Sprint (up to 60%).
+
 The corner's job (`JOB` in `src/play/corner-job.ts`): the drive
 passes at 9 of 12 and fails at 480 s or with more than 3 lost; the
 wolf shows when a ewe is within 21 m or the rider within 12 m,
