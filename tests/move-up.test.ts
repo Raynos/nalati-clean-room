@@ -63,6 +63,13 @@ const badly: Policy = (m, r, dt) => {
   toward(r, m.route[i].x, m.route[i].z, 11, dt);
 };
 
+/** A move up without its assist (UP_ARCADE): riding well and badly are told apart by the field's own rules (the bad riders with the assist are tests/arcade-move-up.test.ts). */
+function bare(): MoveUp {
+  const m = new MoveUp(DUSK);
+  m.arcade = false;
+  return m;
+}
+
 function ride(policy: Policy, m = new MoveUp(DUSK), r: UpRider = { x: m.route[0].x, z: m.route[0].z, speed: 0, mounted: true }, until = (mm: MoveUp) => mm.done) {
   for (let n = 0; n < 40000 && !until(m); n++) {
     policy(m, r, DT);
@@ -96,7 +103,7 @@ test('the route goes from the river camp by the crossroads and above the brink t
 
 for (const [name, policy] of [['well', well], ['badly', badly]] as const) {
   test(`a bot rides the move up ${name}, to the end`, () => {
-    const { m } = ride(policy);
+    const { m } = ride(policy, bare());
     assert.ok(m.done, `done (t ${m.t.toFixed(0)} s, lead ${m.lead.toFixed(0)} of ${m.length})`);
     results[name] = { arrived: m.arrived(), lost: m.lost(), t: m.t, events: m.events.filter((e) => e.type !== 'arrived').map((e) => e.type + ('id' in e ? ':' + e.id : '') + ('why' in e ? ':' + e.why : '')) };
     return `${m.arrived().length} of ${UP.sheep} arrived in ${(m.t / 60).toFixed(1)} min; lost ${m.lost().join(', ') || 'none'}`;

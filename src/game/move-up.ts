@@ -19,7 +19,7 @@
 
 import { getRoad } from '../world/layout.ts';
 import type { NoticeWorld } from './notice.ts';
-import { ANIMALS, Field, type Animal, type Source } from './pressure.ts';
+import { ANIMALS, ARCADE, Field, type Animal, type Source } from './pressure.ts';
 import { SITE } from './site.ts';
 
 export interface XZ {
@@ -65,6 +65,29 @@ export const UP = {
    * this of the flock's middle, m (Gate 4: the move went off on its own while he stood at the fire, and he never saw it)
    */
   takeR: 30,
+};
+
+/**
+ * The move up as an arcade game (Jake's play, 2026-12-15: the riding quests need to feel "way easier, stickier, and
+ * arcadey"). With ARCADE.on the player's rider takes the field's assist (pressure.ts: he reaches farther, never
+ * scatters them, turns them straight away from him) and the flock the flock's (it holds together from farther off,
+ * keeps along the road after he has pressed it, runs back to the others when it has strayed). Over that:
+ *  - the crossroads pull none down another road: the flock knows its way through;
+ *  - while he is with the flock (`withR`), one out of its body (`strayR` m from its middle) or fallen `back` m behind
+ *    it comes on along the road by herself, at a trot;
+ *  - a fright at the brink does not take her over it; one left behind is lost only past `behind` m from every rider.
+ * The string and the last call are as they are without it.
+ */
+export const UP_ARCADE = {
+  strayR: 16,
+  back: 20,
+  behind: 160,
+  /**
+   * he is with the flock within this of its middle, m, and for this long after he was, s; the camp's two riders drive
+   * the flank only while he is (left, they sit and wait for him)
+   */
+  withR: 40,
+  withSecs: 10,
 };
 
 /** The brink of the climb (7.7): round its second hairpin, from (79, -125) to (84, -151) (docs/look/sites.md "Brinks"). */
@@ -192,6 +215,21 @@ export class MoveUp {
   private readonly arms: XZ[];
   private readonly player: Source;
   private readonly flankers: Source[];
+  /** each sheep by her animal's id in the field (ids start at 1) */
+  private readonly byId = new Map<number, Sheep>();
+  private _arcade = false;
+  /** how long since the player was with the flock, s */
+  private withT = 0;
+
+  /** The assist (UP_ARCADE): on from ARCADE.on when the move is made; a test of a rule turns it off. */
+  get arcade(): boolean {
+    return this._arcade && ARCADE.on;
+  }
+  set arcade(on: boolean) {
+    this._arcade = on;
+    this.player.assist = on;
+    this.field.assist = on;
+  }
 
   constructor(world: NoticeWorld, seed = 11) {
     this.route = upRoute();
@@ -205,11 +243,13 @@ export class MoveUp {
       const r = 3 + (i % 5) * 1.6, ang = (i / UP.sheep) * Math.PI * 2;
       const a = this.field.add(ANIMALS.sheep, start.x + Math.sin(ang) * r, start.z + Math.cos(ang) * r, yaw, i === 0);
       this.sheep.push({ id: `sheep_${i + 1}`, a, state: 'flock', idx: 22 });
+      this.byId.set(a.id, this.sheep[i]);
     }
     this.riders = [{ x: start.x + 10, z: start.z - 4 }, { x: start.x + 10, z: start.z + 4 }];
     this.player = this.field.source('rider', 'rider', start.x, start.z, 2.4);
     this.flankers = this.riders.map((r) => this.field.source('rider', 'rider', r.x, r.z, 2.4));
     this.field.way = (a) => this.wayFor(a);
+    this.arcade = ARCADE.on;
   }
 
   /** Where a load is: `k` behind the lead. */
@@ -263,14 +303,14 @@ export class MoveUp {
   }
 
   private wayPoint(a: Animal): XZ | null {
-    const s = this.sheep[a.id];
+    const s = this.byId.get(a.id);
     if (!s || s.state !== 'flock' || !this.going) return null;
-    if (dist(a, UP.cross) < UP.crossR && this.arms.length) {
+    if (dist(a, UP.cross) < UP.crossR && this.arms.length && !this.arcade) {
       const near = [this.player, ...this.flankers].some((q) => Math.hypot(q.x - a.x, q.z - a.z) < UP.held);
       if (!near) return this.arms[a.id % this.arms.length];
     }
     const i = s.idx;
-    if (dist(a, this.route[i]) > UP.wayWithin) return null;
+    if (dist(a, this.route[i]) > UP.wayWithin) return this.arcade ? this.route[i] : null;
     return this.route[Math.min(this.length, i + UP.wayAhead)];
   }
 
@@ -315,6 +355,7 @@ export class MoveUp {
     }
     // the riders of the camp: each holds a flank of the flock, out from its edge, at a rider's pace
     const m = this.middle(), fa = Math.round(this.flockAlong());
+    this.withT = dist(p, m) < UP_ARCADE.withR ? 0 : this.withT + dt;
     const ahead = this.route[Math.min(this.length, fa + 6)], back = this.route[Math.max(0, fa - 6)];
     const hx = ahead.x - back.x, hz = ahead.z - back.z, hl = Math.hypot(hx, hz) || 1;
     // the flock's reach round its middle: the mean distance of its sheep, at least 3 m
@@ -336,7 +377,9 @@ export class MoveUp {
         tx = tail.x + side * 3;
         tz = tail.z;
       }
-      const d = Math.hypot(tx - q.x, tz - q.z), step = holdBack ? 0 : Math.min(d, (withString ? 2.5 : 1) * UP.riderPace * dt);
+      // (with the assist the camp's riders drive with him: when he has left the flock they sit and wait for him)
+      const waiting = this.arcade && !withString && this.withT >= UP_ARCADE.withSecs;
+      const d = Math.hypot(tx - q.x, tz - q.z), step = holdBack || waiting ? 0 : Math.min(d, (withString ? 2.5 : 1) * UP.riderPace * dt);
       const ox = q.x, oz = q.z;
       if (d > 1e-6) {
         q.x += ((tx - q.x) / d) * step;
@@ -348,6 +391,19 @@ export class MoveUp {
       this.riders[k].x = q.x;
       this.riders[k].z = q.z;
     });
+    // (the assist: while he is with the flock, one out of its body, or fallen behind it, comes on along the road by
+    // herself; a rider who has left it has left them where they are)
+    if (this.arcade) {
+      for (const s of this.sheep) {
+        if (s.state !== 'flock') continue;
+        const out = this.withT < UP_ARCADE.withSecs && (dist(s.a, m) > UP_ARCADE.strayR || s.idx < fa - UP_ARCADE.back);
+        if (out && s.a.panic <= 0) {
+          const off = dist(s.a, this.route[s.idx]) > 4;
+          const w = this.route[Math.min(this.length, s.idx + (off ? 1 : UP.wayAhead))];
+          s.a.to = { x: w.x, z: w.z, r: 1 };
+        } else s.a.to = null;
+      }
+    }
     this.field.step(dt);
     this.placeSheep();
     // the string: at a walk, waiting when the flock has fallen far behind
@@ -373,12 +429,12 @@ export class MoveUp {
       }
       const bd = brinkDist(a.x, a.z);
       if (bd < UP.brinkSign) this.sign('brink', { type: 'brink' });
-      if (a.panic > 0 && bd < UP.brink) {
+      if (a.panic > 0 && bd < UP.brink && !this.arcade) {
         this.lose(s, 'brink');
         continue;
       }
       const near = Math.min(...riders.map((q) => dist(a, q)));
-      if (s.idx < lastAlong && near > UP.behind) {
+      if (s.idx < lastAlong && near > (this.arcade ? UP_ARCADE.behind : UP.behind)) {
         this.lose(s, 'behind');
         continue;
       }
