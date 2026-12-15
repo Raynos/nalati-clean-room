@@ -6910,3 +6910,17 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
   (0.05) and the next try waits twice as long, to 120 s; the 0.5 s
   after a change is not counted. Modelled (tests/res-pace): 181
   changes in ten minutes to 18. Not measured on Jake's Mac.
+- 2026-12-15 · V2 finish, riding quests · The valley's riding calls
+  are arcade (CALLS_ARCADE in calls.ts, on with ARCADE.on). The
+  stampede baulks 6 m short of the escarpment and goes over only at
+  time-out; a rider within 30 m of its front, any side, any pace over
+  2 m/s, turns it at 90 deg/s. The caravan walks at 3.5 m/s with a
+  rider within 90 m and raiders no longer stop it. A foal he comes
+  within 22 m of runs home by himself; one within 40 m comes to him.
+  The procession sees him only in its eyes, for 2 s (draining as
+  fast), and not at the mounds. Bad riders (arcade-calls): stampede
+  0 of 18 to 18 of 18 in 33-69 s; caravan 99-135 s to 48-68 s; foals
+  42-88 s to 39-72 s; procession 0 of 18 to 18 of 18 followed.
+  Sitting still loses each; riding in the procession's eyes is seen;
+  waiting at the yurt brings 2 or 3 foals in. Changed test:
+  calls.test runs the calls' rules with ARCADE off.
