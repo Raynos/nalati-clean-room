@@ -202,6 +202,30 @@ export const PANEL_CSS = `
 .fr .fr-dead p { font-family: "Optima", "Avenir Next", system-ui, sans-serif; font-style: normal; color: rgba(248, 241, 223, 0.85); }
 .fr .fr-dead .rule { width: 120px; height: 12px; background: ${HORNS} center / 72px 12px no-repeat, linear-gradient(90deg, transparent, #e6c780 30%, #e6c780 70%, transparent) center / 100% 1px no-repeat; }
 .fr .fr-dead .rule::after { display: none; }
+/* ---- the pause (V2-FINISH 9, B20): on a wide screen who he is, the tale he follows and the ways on are a column down
+   the left, and the settings are beside them; a phone keeps its one column, the ways on first */
+.mn .ps { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.mn .ps-rail { flex: none; display: flex; flex-direction: column; }
+.mn .ps-set { flex: 1; min-height: 0; min-width: 0; display: flex; flex-direction: column; }
+.mn .ps-who, .mn .ps-now { display: none; }
+@media (min-width: 900px) and (min-height: 600px) {
+  .mn .pn.pause { background: linear-gradient(90deg, rgba(8, 10, 24, 0.62), rgba(8, 10, 24, 0.3)); backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); }
+  .mn .pn.pause .pn-sheet { max-width: 1060px; }
+  .mn .ps { flex-direction: row; border-top: 1px solid var(--line); margin: 0 10px 10px; }
+  .mn .ps-rail { width: 320px; box-sizing: border-box; padding: 26px 28px 24px; border-right: 1px solid var(--line); background: rgba(8, 10, 24, 0.28); }
+  .mn .ps-who { display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; }
+  .mn .ps-who b { font: 600 24px/1.1 var(--f-title); letter-spacing: 0.08em; color: var(--cream); }
+  .mn .ps-who i { font: 600 10px/1.4 var(--f-ui); font-style: normal; letter-spacing: 0.24em; text-transform: uppercase; color: var(--brass); }
+  .mn .ps-who span { margin-top: 2px; font: 600 11px/1 var(--f-ui); letter-spacing: 0.2em; text-transform: uppercase; color: rgba(248, 241, 223, 0.66); }
+  .mn .ps-now { display: flex; flex-direction: column; gap: 8px; margin-top: 22px; padding-top: 22px; border-top: 1px solid var(--line); text-align: center; }
+  .mn .ps-now em { font: 600 9.500px/1 var(--f-ui); font-style: normal; letter-spacing: 0.28em; text-transform: uppercase; color: var(--brass); }
+  .mn .ps-now b { font: 600 18px/1.2 var(--f-title); letter-spacing: 0.04em; color: var(--cream); }
+  .mn .ps-now i { font: italic 400 14px/1.45 var(--f-title); color: rgba(248, 241, 223, 0.82); }
+  .mn .ps-rail .pn-btns.pn-main { flex-direction: column; flex-wrap: nowrap; gap: 9px; margin: auto 0 0; padding-top: 26px; }
+  .mn .ps-rail .pn-main .btn { flex: none; padding: 14px 8px; font-size: 11.500px; }
+  .mn .ps-rail .pn-main .btn:first-child { padding: 19px 8px; font-size: 14px; margin-bottom: 9px; }
+  .mn .ps-set .pn-tabs { padding: 6px 22px 0; }
+}
 /* ---- the settings (order 4.7a): the pages' rows, the keys, and the text size on every panel's words */
 .mn .pn-body, .mn .pn-tabs { zoom: var(--text-scale, 1); }
 .mn .set.kb { padding: 5px 0; }

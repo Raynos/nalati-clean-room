@@ -872,10 +872,20 @@ export class Menus {
           + (thumbs ? TOUCH_GUIDE : `<div class="keys"><kbd>WASD</kbd> move · <kbd>Shift</kbd> run, burst · <kbd>Space</kbd> jump · <kbd>Ctrl</kbd> dodge, ease (hold at a stand: get down) · <kbd>C</kbd> stay low · <kbd>LMB</kbd> strike / loose · <kbd>RMB</kbd> guard / aim · <kbd>1</kbd> the weapon's move · <kbd>Q</kbd> the other move (hold: bow or blade) · <kbd>E</kbd> what the prompt names · <kbd>R</kbd> whistle · <kbd>F</kbd> eagle · <kbd>G</kbd> a gesture · <kbd>Tab</kbd> next enemy · <kbd>H</kbd> drink · <kbd>M</kbd> map · <kbd>B</kbd> bag · <kbd>J</kbd> song · <kbd>Esc</kbd> pause, as they begin (the Keys page changes them)</div>`);
       }
       // Ride on and its fellows above the tabs: the settings grew past a phone's screen and put them under it
-      html = `${this.head('Rest a Moment')}<div class="pn-btns pn-main"><button class="btn" data-a="close">Ride on</button><button class="btn alt" data-a="save">Save now</button><button class="btn alt" data-a="unstuck">Unstuck</button>${this.d.photo ? '<button class="btn alt" data-a="photo">Photo mode</button>' : ''}${!thumbs && canFullscreen() ? `<button class="btn alt" data-a="full">${fullscreenOn() ? 'Leave full screen' : 'Full screen'}${this.d.input.keyFor('full') ? ` (${esc(this.d.input.keyFor('full'))})` : ''}</button>` : ''}</div>${tabs}<div class="pn-body">${body}
-        <div class="pn-btns"><button class="btn red" data-a="wipe" data-v="0">Start a new journey</button></div></div>`;
+      // (V2-FINISH 9, B20: the pause was a settings form. On a wide screen it is two columns: who he is, what he is about
+      // and the ways on down the left, and the settings to their right; a phone keeps the one column, ways first)
+      const L = this.d.logic;
+      const me = this.d.rider?.() ?? { name: calledName(L), title: 'Rider of Aq Bulaq, of the Kerey' };
+      const qid = L.tracked ?? L.active()[0]?.id;
+      const qd = qid ? L.data.quests[qid] : undefined;
+      const qstep = qd ? qd.steps[L.active().find((a) => a.id === qid)?.step ?? 0] : undefined;
+      const who = `<div class="ps-who"><b>${esc(me.name)}</b><i>${esc(me.title)}</i><span>Level ${L.level}</span></div>`
+        + (qd ? `<div class="ps-now"><em>The tale you follow</em><b>${esc(qd.title)}</b>${qstep ? `<i>${esc(qstep.text)}</i>` : ''}</div>` : '');
+      html = `${this.head('Rest a Moment')}<div class="ps"><div class="ps-rail">${who}<div class="pn-btns pn-main"><button class="btn" data-a="close">Ride on</button><button class="btn alt" data-a="save">Save now</button><button class="btn alt" data-a="unstuck">Unstuck</button>${this.d.photo ? '<button class="btn alt" data-a="photo">Photo mode</button>' : ''}${!thumbs && canFullscreen() ? `<button class="btn alt" data-a="full">${fullscreenOn() ? 'Leave full screen' : 'Full screen'}${this.d.input.keyFor('full') ? ` (${esc(this.d.input.keyFor('full'))})` : ''}</button>` : ''}</div></div><div class="ps-set">${tabs}<div class="pn-body">${body}
+        <div class="pn-btns"><button class="btn red" data-a="wipe" data-v="0">Start a new journey</button></div></div></div></div>`;
     }
     pn.classList.toggle('yurt', this.open === 'yurt');
+    pn.classList.toggle('pause', this.open === 'pause');
     pn.innerHTML = `<div class="pn-sheet">${html}</div>`;
     const body = pn.querySelector('.pn-body') as HTMLElement | null;
     if (body) body.scrollTop = scroll;
