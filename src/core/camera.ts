@@ -226,6 +226,8 @@ export class CameraRig {
   private upCap = 0.95;
   private t = 0;
   private fovKick = 0;
+  /** his sprint's rush on foot, eased (the lens a little wider as he sprints) */
+  private footRush = 0;
   /** Seconds the transition takes. */
   switchTime = 0.34;
   groundAt: (x: number, z: number) => number = () => -1e9;
@@ -567,7 +569,11 @@ export class CameraRig {
 
     // ---- field of view
     const sfov = (portrait ? RIDE.shoulder.tall : RIDE.shoulder.wide).fov;
-    const tpFov = lerp(lerp((portrait ? 66 : 50) + (tg.mounted ? 0 : tg.rush * 4), rideFov, this.ride), lerp(sfov[0], sfov[1], this.aim), this.shoulder);
+    // (his sprint's rush eased in and out, never a step: a sprint going on and off widened and narrowed the lens by
+    // 2.4 degrees from one frame to the next, and the screen shook as he ran, Jake 2026-12-15)
+    const rushTo = tg.mounted ? 0 : tg.rush;
+    this.footRush = this.snapping ? rushTo : damp(this.footRush, rushTo, 3, dt);
+    const tpFov = lerp(lerp((portrait ? 66 : 50) + this.footRush * 4, rideFov, this.ride), lerp(sfov[0], sfov[1], this.aim), this.shoulder);
     const fpFov = lerp(portrait ? 74 : 60, portrait ? 52 : 40, this.aim);
     let fov = lerp(tpFov, fpFov, this.fp) + this.fovKick;
 

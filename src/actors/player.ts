@@ -681,7 +681,9 @@ export class Player {
       this.sprinting = steed.holding;
       this.stamina = Math.min(this.maxStamina, this.stamina + dt * 16);
     } else {
-      this.sprinting = wantSprint && this.stamina > 1 && !first && !this.crouching && !this.act;
+      // (a sprint run out of wind starts again only with a quarter of it back: held at empty it went on and off every
+      // frame or two, the lens's rush with it, and the screen shook as he ran, Jake 2026-12-15)
+      this.sprinting = wantSprint && this.stamina > (this.sprinting ? 1 : 25) && !first && !this.crouching && !this.act;
       if (this.sprinting) this.stamina = Math.max(0, this.stamina - dt * 11);
       else if (this.regenDelay < 3.2) this.stamina = Math.min(this.maxStamina, this.stamina + dt * (this.blocking ? 8 : 22));
       if (steed) {
