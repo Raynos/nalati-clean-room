@@ -6736,3 +6736,31 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
   The audit of the eight other clean rooms and the engine was an Opus
   helper's; unadjustedMovement was left out (it changes the mouse's
   feel).
+- 2026-12-15 · Jake's play · Herding is an arcade game (05308d5).
+  Jake: "the herding sheep quest is really fucking hard, it needs to
+  feel way easier, stickier, and arcadey", and "its mostly all the
+  horse riding based quests that need to be arcaedy". This overrules
+  the plan's stock handling (V2-PLAN "Herding", 7.4) as the game's
+  difficulty: the field is kept, and an assist sits over it (ARCADE in
+  src/game/pressure.ts; values and figures in docs/FEEL.md, "The
+  assist").
+  - The player's rider alone (Source.assist): a longer reach, noticed
+    at once, never scatters, turns an animal straight away from him.
+  - A drive he brings to a gate (Field.assist; the two sheep drives so
+    far): the way is taken and kept to for 5 s after his push, the
+    flock holds from far off, strays run back, a gate is gone
+    through. Only his push carries them: a wolf's push did, and the
+    flock walked home alone, until Animal.driven.
+  - The second drive's wolf is ridden off by riding at him and takes
+    the foal on his third go (FLOCK_ARCADE).
+  - Judged by riders who herd badly (tests/arcade-herding.test.ts):
+    0 of 12 in the whole time before, 12 of 12 in 25 to 71 s now; a
+    rider who does nothing brings none. Not judged: a person at the
+    controls, and whether 30 s is now too short a drive.
+  - Tests changed: corner-job no longer asks that a ewe break and be
+    fetched; flock-job no longer asks for a calm mare and one blow,
+    and rides its retry's first go without the assist.
+  - Raiders, the Host and the camp's riders herd by the field's own
+    rules. The mares, the meadow, the two moves and the calls are an
+    Opus lane's; the stallion, races, courier, kokpar and the feast's
+    games another's.
