@@ -1236,6 +1236,33 @@ seeds):
 The time limits are 175, 225, 262 and 150 s: the trotter takes about
 half of each, and more on the Valley Sprint (up to 60%).
 
+#### Fighting from the saddle (2026-12-15, finish push)
+
+`SADDLE` in `src/play/pass.ts`, on with `ARCADE.on`, for the player
+in the saddle only (on foot, and foes against each other, as before):
+
+| From the saddle                                   | Value          |
+|---------------------------------------------------|----------------|
+| A swing turns to the nearest foe within, of ahead | 110 deg        |
+| ... and reaches past the weapon's own, m          | 3.5            |
+| ... and strikes round that line, rad              | 1.6 at least   |
+| An arrow bends to the foe within, of the aim      | 25 deg (1.8)   |
+| A wolf ridden over at, m/s, within, m, is bowled  | 7; 2.2         |
+| No single blow throws a rider moving over, m/s    | 1              |
+
+Bad riders (`tests/arcade-saddle.test.ts`, the real Encounters):
+iron sabre, level 3, a gallop at the foe he saw 0.4 s ago, his aim
+15 degrees off his line, a swing whenever he saw one within 8 m:
+
+| Foes          | Without                       | With                      |
+|---------------|-------------------------------|---------------------------|
+| Three wolves  | 1-2 of 3 in 120 s, thrown 1-8 | 3 of 3 in 6-17 s          |
+| Three raiders | 0 of 3 in 120 s, thrown 2-9   | 3 of 3 on 4 seeds, 14-33 s|
+
+With the assist he is never thrown. On the two raider seeds that fall
+short the last raider, thrown and running on foot, lives. One who
+sits still kills none.
+
 The corner's job (`JOB` in `src/play/corner-job.ts`): the drive
 passes at 9 of 12 and fails at 480 s or with more than 3 lost; the
 wolf shows when a ewe is within 21 m or the rider within 12 m,
