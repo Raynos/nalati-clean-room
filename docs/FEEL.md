@@ -1152,6 +1152,36 @@ each pressing 0.4 s after he sees his distance:
 
 One who never presses throws no one.
 
+#### Kokpar's balance (2026-12-15, finish push)
+
+The arcade pass left every rider at 12-15 goals and the rivals at
+none: skill no longer earned more. `RIDING.kokpar` in
+`src/play/riding.ts` now:
+
+| Kokpar                                         | Was | Now |
+|------------------------------------------------|-----|-----|
+| Grab reach at a gallop (over 8.6 m/s), m       | 3.5 | 2.6 |
+| Grab reach with the horse checked, m           | 3.5 | 3.5 |
+| Carry speed cap, m/s                           | 11  | 10  |
+| A rival alongside starts a tug after, s        | 2   | 0.8 |
+| The rider's pull at full hold, per s           | 1.6 | 1.0 |
+| Each fresh pull (a mash) adds                  | 0.1 | 0.2 |
+| A Naiman alongside shoulders after, s          | 1   | 0.6 |
+
+Goals a match over six seeds each (sloppy: `tests/arcade-kokpar`,
+0.3-0.5 s late, straight lines; competent and strong:
+`tests/riding.test.ts`, the camp's team):
+
+| Rider                   | Before                 | After                  |
+|-------------------------|------------------------|------------------------|
+| Sloppy, camp            | 11-15 to 0-3           | 8-12 to 1-4 (9.8)      |
+| Sloppy, Naiman          | 9-16 to 0-4            | 9-13 to 1-4 (10.5)     |
+| Competent (holds)       | 13-15, rivals 0 (14.0) | 13-14, rivals 0 (13.3) |
+| Strong (checks, mashes) | 12-13, rivals 0 (12.8) | 13-14, rivals 0 (13.2) |
+
+The sloppy rider still wins every match, by 2 or more, with a rank.
+One who sits his horse scores nothing.
+
 The corner's job (`JOB` in `src/play/corner-job.ts`): the drive
 passes at 9 of 12 and fails at 480 s or with more than 3 lost; the
 wolf shows when a ewe is within 21 m or the rider within 12 m,
