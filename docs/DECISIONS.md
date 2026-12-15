@@ -7051,7 +7051,8 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
 - 2026-12-15 · V2 finish, riding quests · Kokpar's balance: skill
   earns again. The arcade pass left every rider at 12-15 goals and
   the rivals at none. Lowering yieldR (rivals take more loose goats)
-  only made the sloppy rider lose matches; what separates the riders
+  barely moved it alone, and with a tighter grab it cost the sloppy
+  rider matches while the bots kept 13; what separates the riders
   is how they ride, so the levers are there: a goat reached down for
   at a gallop is 2.6 m off (3.5 m checked), the carry is capped at
   10 m/s, a rival alongside starts a tug in 0.8 s, and a fresh pull
