@@ -6570,3 +6570,17 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
   figure drawn 1.65 times, so a lens beside him can stand in
   his sleeve; the crane is top-down under a high roof. Gate
   owed.
+- 2026-12-15 · 9.4 the ledger (ledger lane) · No bar had "taste
+  only" from both reviewers at Gate 4, and no reviewer has judged
+  a bar since but B6 (missed again; b6-rerun2 being played). So
+  every pair bar is filed short, each with its faults by shot, the
+  fix for each by commit or "open", and what is owed; the fixes are
+  the builders' own and unjudged. B2 is met by its machine only
+  (slide at most 1.83 cm, on 7e9a68a), B22 unheard, B27 unfelt
+  (proxy only, device unverified). Open with no fix at all: B1's
+  turn on a pin and the herd at distance, B3's hands, B4's faces
+  and walks, B14, B17's wants, B19's herd at a run, B21's six
+  readouts. For the ship: 9.1's runs not played; no full swarm on
+  V2 (200 runs at V2's limits, two at once, is about four days);
+  the gate red on swarm-deaths and first-load; the phone's quiet
+  rerun owed. docs/LEDGER.md, 0bf57d6 and 5129e0b.
