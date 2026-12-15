@@ -6535,3 +6535,21 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
   thing at night, now with form; only four slots, so by a camp's
   fires the Host gets none; the riders' own glow (figure spirit)
   untouched. No draw added; phone and gate owed.
+- 2026-12-15 · a coat's skirts on a sitting man · The blades over
+  the shins of everyone sitting cross-legged were not a fault of
+  the bodies' weights: each skirt has its own joint (skirtL,
+  skirtR), and figure.ts gave it 0.6 of the thigh's whole turn.
+  The seated thigh is turned over about its length as well as
+  laid out, so the skirt was wrung. Fixed in the game, not the
+  bodies' build (no body rebuilt): from 60 degrees of a thigh's
+  lift on, its skirt goes where the thigh points and takes none
+  of the turn, and the joint is drawn in (0.7 across, 0.92 long)
+  so the bell it hangs in does not lie out as a board. Under 60
+  degrees and in the saddle nothing changes. Game 1573a58, board
+  docs/look/zone/sit-skirt1. Still wrong: a patch of trouser
+  shows through the skirt at the hip from the side; the hem
+  stands up a little at the knee; the seated thighs splay almost
+  in one line (the pose). Found on the way: the hurt ewe of
+  chapter 1 stands in front of Marat and hides him, since a
+  sheep has no lying pose (SHEEP has no `lie`), and he sits in
+  tall grass. No draw added; gate owed.
