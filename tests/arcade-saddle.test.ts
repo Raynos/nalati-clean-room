@@ -5,10 +5,11 @@
 // wide arc (150 degrees either side of ahead) and reaches 3.5 m more, a wolf ridden over at a canter is bowled over, a single blow does not throw
 // a rider who is moving). The sloppy rider gallops everywhere at the foe he saw 0.4 s ago, aims 15 degrees off his
 // line, and swings when he saw one within 8 m 0.4 s ago, as often as the swing comes round (0.39 s).
-// Done when, on every seed, he kills three wolves and three raiders each in under half the wolf raid's 120 s and is
-// never thrown; and a rider who sits still kills none. He has the iron sabre at level 3 (the wolf raid is from
-// level 2). (A raider thrown and running on foot keeps inside a galloping horse's turn, 6 m off and behind his
-// shoulder: the saddle's arc is 150 degrees so the blow still finds him.)
+// Done when, on every seed and never thrown, he brings down in under half the step's time: three wolves and three
+// raiders (the wolf raid's 120 s; the iron sabre at level 3), three riders of the Host at night (the Damask sabre at
+// level 12), and the Storm Walker (420 s; the Moon sabre at level 15). The blow from the saddle carries the horse's
+// pace with the assist (pass.ts saddlePower). A rider who sits still brings down none. (A raider thrown and running
+// on foot keeps inside a galloping horse's turn, 6 m off and behind his shoulder: the saddle's arc is 150 degrees.)
 // Run: node tests/arcade-saddle.test.ts (ARCADE=0 for the saddle without its assist)
 
 import assert from 'node:assert/strict';
@@ -20,7 +21,7 @@ import { createLogic } from '../src/game/logic.ts';
 import { ARCADE } from '../src/game/pressure.ts';
 import type { EncounterHost } from '../src/play/encounter-types.ts';
 import { Encounters } from '../src/play/encounters.ts';
-import { GALLOP, bearing, bowlWolves, passForce, passWeapon, saddle, saddleFoe, strikeSide, thrownBy } from '../src/play/pass.ts';
+import { GALLOP, bearing, bowlWolves, passForce, passWeapon, saddle, saddleFoe, saddlePower, strikeSide, thrownBy } from '../src/play/pass.ts';
 
 declare const process: { env: Record<string, string | undefined> };
 if (process.env.ARCADE === '0') ARCADE.on = false;
@@ -43,7 +44,17 @@ class MemStorage {
 
 interface Out { killed: number; of: number; secs: number; thrown: number; hits: number }
 
-function fight(kind: 'wolf' | 'raider_rider', seed: number, still = false): Out {
+/** Who he meets, how many, and what the story has given him by then: weapon, level, the hour, the step's time. */
+interface Meet { kind: string; n: number; weapon: string; level: number; night: boolean; limit: number; name: string }
+const WOLVES: Meet = { kind: 'wolf', n: 3, weapon: 'sabre_iron', level: 3, night: false, limit: 120, name: 'three wolves' };
+const RAIDERS: Meet = { kind: 'raider_rider', n: 3, weapon: 'sabre_iron', level: 3, night: false, limit: 120, name: 'three raiders' };
+// (the Host's riders, mq_riders at level 12: the Damask sabre of level 9 from the bazaar; they ride at night)
+const GHOSTS: Meet = { kind: 'ghost', n: 3, weapon: 'sabre_damask', level: 12, night: true, limit: 120, name: 'three riders of the Host' };
+// (the Storm Walker, mq_storm at level 15: the Moon sabre of level 13; the step is 420 s)
+const WALKER: Meet = { kind: 'storm_walker', n: 1, weapon: 'sabre_moon', level: 15, night: false, limit: 420, name: 'the Storm Walker' };
+
+function fight(m: Meet, seed: number, still = false): Out {
+  const kind = m.kind;
   resetBoards();
   const bus = new Emitter<GameEvents>();
   let thrown = 0, hits = 0;
@@ -54,29 +65,29 @@ function fight(kind: 'wolf' | 'raider_rider', seed: number, still = false): Out 
     hitPlayer: (h) => { hits++; if (thrownBy(!!h.unhorse, false, enc.player.speed)) thrown++; return true; },
     onSpawn() {}, onRemove() {}, onDeath() {}, onActorHit() {}, onTelegraph() {}, onShot() {}, onImpact() {}, onStrike() {}, onCue() {},
   };
-  const logic = createLogic(bus, { phase: () => 'day', playerPos: () => enc.player, isMounted: () => true }, new MemStorage(), { seed: 7 });
+  const logic = createLogic(bus, { phase: () => (m.night ? 'night' : 'day'), playerPos: () => enc.player, isMounted: () => true }, new MemStorage(), { seed: 7 });
   // (the wolf raid comes from level 2 on: he has the plain sabre Sarybai hands up in chapter 1)
-  logic.add('sabre_iron');
-  logic.equip('sabre_iron');
-  while (logic.level < 3) logic.addXp(logic.xpToNext);
+  logic.add(m.weapon);
+  logic.equip(m.weapon);
+  while (logic.level < m.level) logic.addXp(logic.xpToNext);
   enc = new Encounters(logic, bus, null, host, { seed: 7 + seed });
   const P = enc.player;
   let yaw = (seed - 1) * 1.05;
   Object.assign(P, { x: 0, z: 0, y: 0, alive: true, away: false, mounted: true, speed: 0, vx: 0, vz: 0, level: 6, yaw });
   const foes: Actor[] = [];
-  for (let i = 0; i < 3; i++) {
+  for (let i = 0; i < m.n; i++) {
     const a = (seed - 1) * 1.05 + (i - 1) * 0.5;
     foes.push(enc.spawn(kind, Math.sin(a) * (40 + i * 4), Math.cos(a) * (40 + i * 4), { group: 't_saddle' }) as Actor);
   }
   let time = 0;
-  enc.update(DT, time, 'day');
+  enc.update(DT, time, m.night ? 'night' : 'day');
   for (const a of foes) {
     a.aggro = true;
     a.mem.mode = MODE.combat;
   }
   const seen: Array<{ x: number; z: number; d: number } | null> = [];
   let swingT = 0, speed = 0, t = 0;
-  for (; t < 120 && foes.some((a) => a.alive); t += DT) {
+  for (; t < m.limit / 2 && foes.some((a) => a.alive); t += DT) {
     time += DT;
     const live = foes.filter((a) => a.alive);
     let near: Actor | null = null;
@@ -113,13 +124,13 @@ function fight(kind: 'wolf' | 'raider_rider', seed: number, still = false): Out 
       const sy = aimed ? Math.atan2(aimed.x - P.x, aimed.z - P.z) : side === 0 ? aim : aim - side * Math.PI * 0.5 * 0.85;
       enc.melee({
         x: P.x, y: 0, z: P.z, yaw: sy, range: SABRE.range + 0.7 + (SA ? SA.reach : 0), arc: Math.max(SABRE.arc, SA ? SA.hitArc : 0),
-        hit: { weaponClass: 'sabre', power: 1, mounted: true, gallop: speed / GALLOP }, force: Math.max(0.3, Math.min(1, passForce(pw, speed, b))),
+        hit: { weaponClass: 'sabre', power: saddlePower(true, speed), mounted: true, gallop: speed / GALLOP }, force: Math.max(0.3, Math.min(1, passForce(pw, speed, b))),
       });
     }
     bowlWolves(enc, { x: P.x, y: 0, z: P.z, yaw, speed, mounted: true }, time, (y, range) => ({
       x: P.x, y: 0, z: P.z, yaw: y, range, arc: 0.4, max: 1, force: 1, hit: { weaponClass: 'sabre' as const, power: 1, mounted: true, gallop: 1 },
     }));
-    enc.update(DT, time, 'day');
+    enc.update(DT, time, m.night ? 'night' : 'day');
   }
   return { killed: foes.filter((a) => !a.alive).length, of: foes.length, secs: t, thrown, hits };
 }
@@ -127,17 +138,19 @@ function fight(kind: 'wolf' | 'raider_rider', seed: number, still = false): Out 
 const SEEDS = [1, 2, 3, 4, 5, 6];
 const say = (o: Out): string => `${o.killed}/${o.of} in ${o.secs.toFixed(0)} s${o.thrown ? `, thrown ${o.thrown}` : ''} (hit ${o.hits})`;
 
-for (const kind of ['wolf', 'raider_rider'] as const) {
-  test(`the sloppy rider kills three ${kind === 'wolf' ? 'wolves' : 'raiders'} in under 60 s at a gallop on every seed, and keeps his seat`, () => {
-    const outs = SEEDS.map((s) => fight(kind, s));
+for (const m of [WOLVES, RAIDERS, GHOSTS, WALKER]) {
+  test(`the sloppy rider brings down ${m.name} in under half of ${m.limit} s at a gallop on every seed, and keeps his seat`, () => {
+    const outs = SEEDS.map((s) => fight(m, s));
     const lines = outs.map((o, i) => `${SEEDS[i]}: ${say(o)}`).join('; ');
-    if (ARCADE.on) for (const o of outs) assert.ok(o.thrown === 0 && o.killed === o.of && o.secs < 60, lines);
+    if (ARCADE.on) for (const o of outs) assert.ok(o.thrown === 0 && o.killed === o.of && o.secs < m.limit / 2, lines);
     return lines;
   });
 }
 
 test('a rider who sits still kills none', () => {
-  const o = fight('wolf', 1, true);
+  const w = fight(WALKER, 1, true);
+  assert.equal(w.killed, 0, say(w));
+  const o = fight(WOLVES, 1, true);
   assert.equal(o.killed, 0, say(o));
   return say(o);
 });

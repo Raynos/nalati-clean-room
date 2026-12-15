@@ -60,6 +60,11 @@ export const thrownBy = (unhorse: boolean, lanceInHand: boolean, speed: number):
  *  - moving (over `moving` m/s), no single blow throws him from the saddle.
  */
 export const SADDLE = { reach: 3.5, arc: (150 * Math.PI) / 180, hitArc: 1.6, cone: (25 * Math.PI) / 180, bowR: 60, bowl: 7, bowlR: 2.2, moving: 1 };
+/** A blow from the saddle carries the horse's pace: its worth is times 1 + `pace` * speed / GALLOP (twice at a gallop). */
+export const SADDLE_PACE = 1;
+/** The blow's worth from the saddle at `speed`: 1 with the assist off or on foot. */
+export const saddlePower = (mounted: boolean, speed: number): number =>
+  ARCADE.on && mounted ? 1 + SADDLE_PACE * Math.min(1, Math.abs(speed) / GALLOP) : 1;
 /** The saddle's assist, or null when it is off. */
 export const saddle = (): typeof SADDLE | null => (ARCADE.on ? SADDLE : null);
 /** The foe a blow from the saddle turns to: the nearest within `range` m and `arc` of `yaw`, or null. */

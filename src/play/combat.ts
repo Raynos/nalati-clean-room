@@ -25,7 +25,7 @@ import { ShotViews } from './shotviews.ts';
 import { VOICE, hitLayer, hitSound, strikeSound } from './opening-sound.ts';
 import { cueSound } from './act-sound.ts';
 import { AIM_HOLD, REINS, Reins, STILL, aimSlow, looseShot, onStill, type Shot } from './bow.ts';
-import { MISS, THROW, bearing, bowlWolves, javelinForce, joust, passForce, passWeapon, saddle, saddleFoe, strikeSide, thrownBy } from './pass.ts';
+import { MISS, THROW, bearing, bowlWolves, javelinForce, joust, passForce, passWeapon, saddle, saddleFoe, saddlePower, strikeSide, thrownBy } from './pass.ts';
 import { WALL, stoneAhead } from './stones.ts';
 import { FIGHT_BODY, HIT_STOP, hitStopFor } from '../game/fight-body.ts';
 import { Encounters } from './encounters.ts';
@@ -597,7 +597,7 @@ export class Combat implements EncounterHost {
     const hits = this.enc.melee({
       x: p.pos.x, y: p.pos.y, z: p.pos.z, yaw, range: s.range + (s.mounted ? 0.7 : 0) + (k ? k.reach : 0) + (J ? J.reach : 0) + (SA ? SA.reach : 0),
       arc: Math.max(k ? k.arc : s.arc, SA ? SA.hitArc : 0),
-      hit: { weaponClass: s.cls, power: s.power * this.powerMul, mounted: s.mounted, gallop: s.gallop }, force,
+      hit: { weaponClass: s.cls, power: s.power * this.powerMul * saddlePower(s.mounted, p.speed), mounted: s.mounted, gallop: s.gallop }, force,
       max: k ? k.max : undefined, push: k ? k.push : undefined, stance: st,
     });
     // a pass that strikes nothing at a canter or more costs the turn: he is carried on past (pass.ts MISS)
