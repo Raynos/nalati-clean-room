@@ -6764,3 +6764,55 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
     rules. The mares, the meadow, the two moves and the calls are an
     Opus lane's; the stallion, races, courier, kokpar and the feast's
     games another's.
+- 2026-12-15 · Jake's play · The riding games are arcade (ed3ef03,
+  46924b1, d4f916f, 204ded4, 36ccd43). Jake: the horse-riding quests
+  need to feel "way easier, stickier, and arcadey". This overrules the
+  plan's difficulty for them. Judged by a sloppy rider over six seeds
+  (tests/arcade-ride-fixture.ts): he sees the game 0.3 to 0.5 s late,
+  oversteers, gallops everywhere, follows prompts late.
+  - Breaking the stallion. Was: a leap from 2.6 m alongside only (40
+    to 150 degrees off his nose); a seat that tipped over by itself
+    (+1.4); calm filling in 26 s inside a 0.3 band; thrown at the
+    brink. Is: a leap from 4.5 m anywhere but his nose, still taken
+    0.6 s late; he walks when a walker is near; the seat rights itself
+    (-0.6); softer bucks; calm fills in 11 s inside 0.5, only while
+    the rider leans or grips; leaning against the brink he clings on
+    for a little calm; thrown, 60% of his calm is kept; back in 12 s,
+    not 20. Sloppy: on at 2 of 6 seeds in 180 s, broken at 1 (154 s,
+    thrown twice); now on in 2.5 s and broken in 17 to 33 s, never
+    thrown. Hands off he is thrown and never broken.
+  - Races and the Lotus Ride. Was: a gate was its 7 m ring, a gate
+    run past meant a circle back ("Missed a gate"); rivals paced to
+    beat silver and pressed on 10% when the rider led. Is: a gate is
+    taken 15.4 m off its post (the ring drawn is as it was), a gate
+    skipped on the way to the next one counts and nothing cries
+    "missed"; rivals ride silver, hold their pace when he leads and
+    ease off to 80% 40 m ahead; they better their times 0.4% a day to
+    96% (was 1.2% to 88%). The medal times follow the wider gates
+    (valley 40/52/70, dragon 48/60/90, sky 60/75/105, Lotus 24/34/60).
+    Sloppy: 2nd to 4th in 9 of 18 race runs, bronze or silver; now
+    1st in 18 of 18, silver (valley 40-46 s, dragon 49-55 s, sky 61-
+    70 s), the Lotus Ride 21-25 s, gold or silver. The careful bot
+    still takes gold, a trotting one bronze and is beaten.
+  - Kokpar. Was: the goat snatched from 2 m under 12 m/s; carried at
+    12.5 m/s with rivals at 12.2 to 13.2; tugs lost to a held pull;
+    a kazan of 3.5 m. Is: the goat taken from 3.5 m at any pace and
+    0.7 s late; a rival leaves it to the rider within 2.5 m of it; a
+    kazan scores from 5.6 m; a pull or shoulder within 4 m of a rival
+    carrier knocks it loose; his pull is twice theirs; rivals gallop
+    10 to 11.3 and carry at 60% of it, slower still when they lead;
+    the goat goes back in when he is back to the middle. The ranks
+    rise from 2/4/6 goals to 3/7/11. Sloppy: lost 12 of 12 matches,
+    0-3 goals to 8-14; now won 12 of 12, 9-16 to 0-4. Hands off: 0 to
+    7. Not kept: skill showing in goals (competent and strong bots
+    both reach the clock's limit, 12 to 15).
+  - The feast's bolt: held 1.5 s off his line (was 2.5), pulled back
+    at 0.5 rad/s (was 0.7), runs out at 20 s (was 30). Sloppy: round
+    in 5.5-6.3 s, now 4.5-4.8 s.
+  - The pass: a whiff carries him on 0.6 s at half his turn (was 1.3
+    s at a quarter).
+  - Not changed. The Qaisar bout is on foot. The joust: the couched
+    lance wins when pressed 7 to 15 m from a raider at a gallop (0.37
+    s); a late press is thrown. Its numbers are in player.ts (COUCH)
+    and ai/riders.ts. herd-run.ts has no pass or fail; the Stampede
+    call is calls.ts, the herding lane's.
