@@ -7152,3 +7152,7 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
   to a rider on the flank; with the assist a mare or foal the rider
   comes within 8 m of is turned, and they now say so. The valley
   calls' lines are lane B's, whose rules for them change today.
+- 2026-12-15 · V2 finish, feel · Correction to 96d958c's subject:
+  riding, the page refreshes the broad phase about once a frame
+  (1.04), not several times; the refresh is 0.06 ms a frame there
+  now. The saving is about 0.2 ms a frame and the garbage.
