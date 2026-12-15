@@ -6873,3 +6873,16 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
   test: move.test's three loss rules (behind, brink, river) run with
   the move's assist off (MoveDown.arcade = false); the drover's own
   runs pass with it on.
+- 2026-12-15 · V2 finish, riding quests · The move up is arcade
+  (see its commit; UP_ARCADE in move-up.ts). Bug fixed: wayPoint read
+  this.sheep[a.id] with ids from 1, so each sheep leaned to her
+  neighbour's place and the last had no way; now by id. With the
+  assist: the crossroads pull none away, the brink takes none, and
+  while the player is within 40 m of the flock (and 10 s after) a
+  stray or laggard comes on along the road by herself and the camp's
+  riders drive the flanks; when he has left, they sit and wait for
+  him (with the fix they had driven the flock up without him). Bad
+  riders (arcade-move-up): 0 of 84 sheep up for each of chaser,
+  header, trotter; now 84 of 84 each in 488 s. Taking the point and
+  sitting there: 0 of 14. Changed test: move-up.test's well-against-
+  badly rides run without the assist (well 14, badly 1).
