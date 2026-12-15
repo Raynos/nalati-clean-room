@@ -7415,6 +7415,39 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
   the tip (from 0.62 of the hair's freedom, 80 per cent at the end);
   a band of sun along the strand (power 18, 0.3). No texture, no
   new draw. Shots: tail-before-noon, tail-after-noon, and dusk.
+- 2026-12-15 · V2 finish, riding · Riding lines reworded to the
+  assist's rules (words only):
+  - Thrown by the wild horse (game.ts): "Come at him from behind,
+    slowly." -> "Come at him from any side but his nose, and leap."
+  - Stampede step (quests-side.ts): "Ride at the herd's front on
+    the brink's side and turn it" -> "Ride up to the herd's front,
+    from any side, and turn it from the brink".
+  - Storm Front step: "Ride near each foal so he follows, and lead
+    them all to the Horse-Master's yurt" -> "Ride near each foal and
+    he runs home to the Horse-Master's yurt by himself".
+  - Move up guide (move-guide.ts): "... a ewe falling back, ride
+    round her and bring her on" -> "... ride at her and she comes
+    on".
+  - Move down guide: "One is out of the herd: ride round her and
+    bring her back behind the string" -> "... ride at her from any
+    side and she goes back"; "Bring the herd down behind the string
+    to the road camp" -> "Keep up with the herd: with you by it, the
+    string makes pace to the road camp".
+  - Move up banner (game.ts): "Lead them up the road at a walk" ->
+    "Lead them up the road: near you they keep a good pace".
+  - Gold door banner (endgame-job.ts): "Get down, and put your back
+    to his" -> "Down at the door, and put your back to his".
+  - Chapter 1, Marat (earlier today): "Ride up behind them and they
+    will go." -> "Ride at them from any side: they go."
+  Left, the old rule still holds: chapter 2's get down and wolves
+  on foot; the feast bout's "Get down"; the circle of the Watchers
+  on foot; the smith's balbal "close and slow" (the axe's pass is
+  still slow and close, pass.ts); the Host's "passes at a gallop";
+  the horse-master's "He will throw you" and his whistle lines;
+  the move down's "stand at a load until it is tied" (not read
+  against its rule); kokpar's hints (no pace in them); the Naiman's
+  "Brace, or be thrown" (not read against its rule). No line found
+  on the joust's couch, the snatch, or talking from the saddle.
 - 2026-12-15 · V2 finish, graphics · A mounted fight's bar stands
   aside (c50c831). The HUD's root carries data-mounted; at a desk, in the
   saddle, the rider's bar and the row of moves are centred 250 px
