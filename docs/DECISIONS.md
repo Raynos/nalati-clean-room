@@ -7163,3 +7163,14 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
   2,000 px of content: the sheet ends 37 px above the foot). The
   top is fixed so the tabs do not move as pages change. The panel
   now carries data-p with its name for rules of this kind.
+- 2026-12-15 · V2 finish, riding quests · A race finished is a
+  medal: with ARCADE.on a run that goes through every gate inside
+  the race's time is a bronze at least. First Baiga asks a medal
+  of any rank and the Lotus Ride is the courier's step, so a rider
+  who trotted a race through and got nothing for it failed the
+  quest; now he has it (18 of 18 race runs at a trot, against 0).
+  The medal times are unchanged: silver and gold are still won on
+  the clock, and the valley's riders still beat a trotter. The
+  other way, a longer limit or a lower bronze, was left: the
+  bronze is a time the canterer beats, and that should still mean
+  something on the board.
