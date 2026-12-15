@@ -8,8 +8,8 @@
 //  - the header: he rides at a place 8 m ahead of the flock's middle, on the road on (he "rides point", badly);
 //  - the trotter: as the chaser, at a trot he never quickens.
 //
-// Each must bring the whole flock up to the high camp on every seed, in about the time the string takes to walk the
-// road; and a rider who takes the point and then sits there must lose some.
+// Each must bring the whole flock up to the high camp on every seed, in about four minutes (the string goes at a
+// canter while he is with the flock); and a rider who takes the point and then sits there must lose some.
 // Run: node tests/arcade-move-up.test.ts            (ARCADE=0 to see it without its assist; DEBUG=1 the ride each 20 s)
 
 import assert from 'node:assert/strict';
@@ -83,7 +83,7 @@ for (const way of ['chaser', 'header', 'trotter'] as Way[]) {
       for (const o of outs) {
         assert.ok(o.done, lines);
         assert.equal(o.arrived, UP.sheep, `the whole flock: ${lines}`);
-        assert.ok(o.secs < 700, `in about the string's own time: ${lines}`);
+        assert.ok(o.secs < 245, `in about four minutes, the string at a canter with him: ${lines}`);
       }
     }
     return lines;

@@ -200,6 +200,10 @@ export const MOVE_ARCADE = {
   behind: 160,
   /** one caught against a bank, no farther on in this long, s, steps back onto the road */
   stuckSecs: 6,
+  /** with the player's rider within `withR` m of one of the herd, the string goes at `pace` m/s (a slow canter;
+   * 1.5 without), and the herd is driven on at his pace */
+  withR: 40,
+  pace: 6,
 };
 
 /** A mare's reach ahead of her as she steps (her body's radius), and the step she takes up without a climb, m. */
@@ -833,10 +837,15 @@ export class MoveDown {
     this.held = this.waitT > 0;
     const end = R.length;
     const [d0, d1] = R.river;
+    // (arcade: the string trots while the player is up with the herd, or the herd is all in, and walks when he
+    // leaves it)
+    const P = this.player;
+    const up = this.arcade && (!this.moving.length || this.moving.some((h) => Math.hypot(h.animal.x - P.x, h.animal.z - P.z) < MOVE_ARCADE.withR));
+    const pace = up ? MOVE_ARCADE.pace : MOVE.pace;
     for (const l of live) {
       if (l.arrived) continue;
       const before = live.find((o) => o.slot === l.slot - 1);
-      let want = l.slot === 0 ? (this.held ? l.s : l.s + MOVE.pace * dt) : Math.min(l.s + MOVE.pace * 1.3 * dt, (before ? before.s : end) - MOVE.gap);
+      let want = l.slot === 0 ? (this.held ? l.s : l.s + pace * dt) : Math.min(l.s + pace * 1.3 * dt, (before ? before.s : end) - MOVE.gap);
       // the bridge takes one beast at a time
       if (R.via === 'bridge' && d0 >= 0 && l.s < d0 - MOVE.deckWait + 0.01) {
         const on = live.some((o) => o !== l && o.s >= d0 - 0.5 && o.s <= d1 + 1.5);

@@ -79,6 +79,8 @@ export const UP = {
  * The string and the last call are as they are without it.
  */
 export const UP_ARCADE = {
+  /** with the player up with the flock (within `withR` m, or out of it under `withSecs` s) the string goes at this, m/s (1.2 without) */
+  pace: 6,
   strayR: 16,
   back: 20,
   behind: 160,
@@ -412,7 +414,9 @@ export class MoveUp {
     if (gapBack < UP.holdOff) this.waitT = 0;
     else if (gapBack > UP.hold && this.waitT >= 0) this.waitT += dt;
     if (this.waitT > UP.waitMax) this.waitT = -1;
-    if (this.waitT <= 0) this.lead = Math.min(this.length, this.lead + UP.pace * dt);
+    // (arcade: the string goes at UP_ARCADE.pace while the player is with the flock, at a walk when he has left it)
+    const pace = this.arcade && this.withT < UP_ARCADE.withSecs ? UP_ARCADE.pace : UP.pace;
+    if (this.waitT <= 0) this.lead = Math.min(this.length, this.lead + pace * dt);
     if (dist(m, UP.cross) < UP.crossR) this.sign('cross', { type: 'cross' });
     // losses and arrivals
     const hc = SITE.high;
