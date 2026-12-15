@@ -272,12 +272,13 @@ test('the Naiman play differently: they shoulder an unbraced carrier off the goa
   assert.ok(naiman > camp, 'the Naiman knock the goat loose more');
 });
 
-test('the ranks stay and every rank wins tack', () => {
+test('the ranks (raised with the arcade match, 2026-12-15) each win tack', () => {
   for (const id of ['kokpar', 'kokpar_naiman']) {
     for (const m of ['bronze', 'silver', 'gold'] as const) {
       assert.ok((ACTIVITIES[id].rewards[m].items ?? []).some((it) => DATA.items[it.item]?.kind === 'tack'), `${id} ${m}`);
     }
-    assert.deepEqual(ACTIVITIES[id].medals, { gold: 6, silver: 4, bronze: 2 });
+    // (arcade, 2026-12-15: V1's 2, 4 and 6 goals rose with the arcade match's goals)
+    assert.deepEqual(ACTIVITIES[id].medals, { gold: 11, silver: 7, bronze: 3 });
   }
 });
 

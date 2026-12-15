@@ -949,7 +949,7 @@ function playKokpar(skill: KokparSkill, seed: number): { score: number; rig: Rig
   return { score: r.host.finishes[0]?.score ?? -1, rig: r, tugs, result: r.host.finishes[0] ?? null };
 }
 
-test('kokpar: idle gets nothing, a competent rider scores 2+, a strong one can reach 6', () => {
+test('kokpar: idle gets nothing, a competent rider wins every match with a rank, a strong one reaches the Champion (arcade, 2026-12-15)', () => {
   const idle = playKokpar('idle', 3);
   assert.equal(idle.score, 0);
   assert.ok(idle.rig.rd.kokpar!.rivalScore >= 3, 'rivals score when unopposed');
@@ -968,7 +968,8 @@ test('kokpar: idle gets nothing, a competent rider scores 2+, a strong one can r
   {
     const c = runs[0];
     assert.ok(c.result);
-    assert.equal(c.result!.medal, c.score >= 6 ? 'gold' : c.score >= 4 ? 'silver' : c.score >= 2 ? 'bronze' : 'none');
+    const M = ACTIVITIES.kokpar.medals;
+    assert.equal(c.result!.medal, c.score >= M.gold ? 'gold' : c.score >= M.silver ? 'silver' : c.score >= M.bronze ? 'bronze' : 'none');
     assert.deepEqual(c.rig.events.find((e) => e.type === 'activity:done')?.payload, { activity: 'kokpar', score: c.score, medal: c.result!.medal });
     for (const cue of ['whistle', 'grab', 'goal', 'end'] as KokparCue[]) assert.ok(c.rig.host.cues.includes(cue), `cue ${cue}`);
     assert.equal(c.rig.logic.bestScore('kokpar'), c.score);
@@ -976,13 +977,16 @@ test('kokpar: idle gets nothing, a competent rider scores 2+, a strong one can r
   assert.ok(runs.some((run) => run.rig.host.cues.includes('lost')) && runs.some((run) => run.rig.host.cues.includes('steal')), 'goats lost and stolen');
   const mean = (a: number[]): number => a.reduce((x, y) => x + y, 0) / a.length;
   console.log(`  kokpar goals: competent ${comp.join(', ')} (mean ${mean(comp).toFixed(1)}); strong ${strong.join(', ')} (mean ${mean(strong).toFixed(1)})`);
-  for (const c of comp) assert.ok(c >= 2, `competent scored ${c}`);
-  assert.ok(Math.max(...strong) >= 6, `strong best ${Math.max(...strong)}`);
-  assert.ok(comp.filter((c) => c >= 6).length <= 1, '6 is not easy');
-  assert.ok(mean(strong) > mean(comp) + 1.5, 'skill shows');
+  // (it asked that 6 goals be hard and the strong rider clear of the competent one: the arcade match is sticky, the
+  // goat kept once taken, and both ride it to as many goals as the clock allows)
+  for (const [i, run] of runs.entries()) {
+    assert.ok(run.score > (run.rig.rd.kokpar?.rivalScore ?? 99), `run ${i}: ${run.score} to ${run.rig.rd.kokpar?.rivalScore}`);
+    assert.ok(run.result!.medal !== 'none', `run ${i}: a rank with ${run.score}`);
+  }
+  assert.ok(Math.max(...strong) >= ACTIVITIES.kokpar.medals.gold, `strong best ${Math.max(...strong)}`);
 });
 
-test('kokpar rules: grab only slow and close, tug can be lost, abort when leaving the field', () => {
+test('kokpar rules: grab close at any pace, tug can be lost, abort when leaving the field', () => {
   const r = rig(HORSE_STATE());
   const bot = new BotHorse();
   bot.place(KOKPAR_FIELD.x, KOKPAR_FIELD.z, 0);
@@ -991,12 +995,17 @@ test('kokpar rules: grab only slow and close, tug can be lost, abort when leavin
   for (let k = 0; k < 3.1 / DT; k++) r.rd.update(DT, bot.rider());
   const kp = r.rd.kokpar!;
   assert.equal(kp.state, 'play');
-  // galloping over it: no grab
-  bot.place(kp.carcass.x, kp.carcass.z, 0);
-  bot.speed = 12;
-  r.rd.update(DT, bot.rider());
+  // out of reach: no grab, once the grab's grace has run
+  bot.place(kp.carcass.x + RIDING.kokpar.grabReach * 3, kp.carcass.z, 0);
+  bot.speed = 3;
+  for (let k = 0; k < 1 / DT; k++) r.rd.update(DT, bot.rider());
   assert.equal(kp.canGrab, false);
   assert.equal(r.rd.grab(), false);
+  // galloping over it (arcade, 2026-12-15: it was slower than 12 m/s only), and close by at a walk
+  bot.place(kp.carcass.x + RIDING.kokpar.grabReach - 0.5, kp.carcass.z, 0);
+  bot.speed = 14.8;
+  r.rd.update(DT, bot.rider());
+  assert.ok(kp.canGrab, 'at a gallop');
   bot.speed = 3;
   r.rd.update(DT, bot.rider());
   assert.ok(kp.canGrab);

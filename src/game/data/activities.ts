@@ -38,7 +38,7 @@ export const ACTIVITIES: Record<string, ActivityDef> = {
   kokpar: {
     id: 'kokpar', name: 'Kokpar', kind: 'kokpar', poi: 'kokpar_field',
     desc: 'Snatch the goat from the scrum and carry it to the kazan. Points per goal. Ranks: Jigit, Batyr, Champion.',
-    medals: { gold: 6, silver: 4, bronze: 2 },
+    medals: { gold: 11, silver: 7, bronze: 3 },
     rewards: {
       bronze: { xp: 120, tenge: 50, items: [{ item: 'charm_kamshy' }, { item: 'bridle_studded' }] },
       silver: { xp: 380, tenge: 120, items: [{ item: 'bridle_kokpar' }] },
@@ -48,7 +48,7 @@ export const ACTIVITIES: Record<string, ActivityDef> = {
   kokpar_naiman: {
     id: 'kokpar_naiman', name: 'Kokpar against the Naiman', kind: 'kokpar', poi: 'kokpar_field',
     desc: 'The Naiman ride over from the pass. They do not wrestle for the goat: they hunt it, and shoulder a carrier off it. Brace, or be thrown.',
-    medals: { gold: 6, silver: 4, bronze: 2 },
+    medals: { gold: 11, silver: 7, bronze: 3 },
     rewards: {
       bronze: { xp: 200, tenge: 80, items: [{ item: 'blanket_red' }] },
       silver: { xp: 450, tenge: 150, items: [{ item: 'bridle_silver' }] },

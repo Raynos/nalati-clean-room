@@ -99,21 +99,53 @@ export const RIDING = {
     /** The rider's snatch (order 5.6): reached down for at speed, up to a fast canter, from this close. */
     snatchSpeed: 12,
     snatchR: 2.0,
-    /** The shoulder: riding into a carrier alongside, this close and no slower than him less `shoulderGive`, knocks the goat loose. */
-    shoulderR: 2.4,
-    shoulderGive: 1.5,
-    /** The barging team: a rider alongside the carrier this long shoulders him; a rider bracing (hold) shrugs it off. */
-    bargeAfter: 0.5,
-    /** A rival this close for tugAfter seconds starts a tug. */
+    /**
+     * Arcade (Jake's play, 2026-12-15): in the match the rider takes the loose goat from `grabReach` m at any pace,
+     * a gallop too (it was the snatch: 2 m and under 12 m/s), and a press `grabGrace` s after it went out of reach
+     * still takes it; he scores from goalCatch times the kazan's ring (it was the ring, 3.5 m).
+     */
+    grabReach: 3.5,
+    grabGrace: 0.7,
+    goalCatch: 1.6,
+    /** A rival does not pick up the loose goat while the rider is this close to it: it is his to take (arcade). */
+    yieldR: 2.5,
+    /** The shoulder: riding into a carrier alongside, this close and no slower than him less `shoulderGive`, knocks the goat loose (it was 2.4 m, 1.5 m/s). */
+    shoulderR: 4,
+    shoulderGive: 4,
+    /** The barging team: a rider alongside the carrier this long shoulders him; a rider bracing (hold) shrugs it off (it was 0.5 s). */
+    bargeAfter: 1.0,
+    /** A shoulder pressed out of reach: the next is this long coming (it was 1.5 s). */
+    missCool: 0.3,
+    /** A rival this close for tugAfter seconds starts a tug (it was 1.2 s). */
     tugR: 1.8,
-    tugAfter: 1.2,
+    tugAfter: 2.0,
     tugNeed: 1,
     /** A tug still undecided after this many seconds goes to whoever is ahead. */
     tugMax: 4,
-    /** Cap the player's horse at this while carrying, and at tugSpeed while wrestling. */
-    carrySpeed: 12.5,
+    /** The tug's pull: the rider's at full hold, per s (it was 0.8), against a rival's base + skill * his skill (it was 0.42 + 0.75). */
+    tugPull: 1.6,
+    tugRival: [0.25, 0.5],
+    /** Cap the player's horse at this while carrying (it was 12.5, under the rivals' gallop), and at tugSpeed while wrestling. */
+    carrySpeed: 11,
     tugSpeed: 6,
     resetT: 2.5,
+    /** After a goal the goat is thrown back in up to this far from the middle, m... */
+    throwIn: 5,
+    /** ...when the rider is this close to the middle, or this long after the reset at the latest (arcade, 2026-12-15). */
+    waitR: 12,
+    waitMax: 4,
+    /** The rivals' gallop, base + skill * this (it was 11.5 + 2), and how long one takes to pick up the goat, base - skill * this. */
+    rivalV: [10, 1.5],
+    rivalReact: [1.0, 0.5],
+    /** A rival with the goat rides for his kazan at this share of his gallop (it was 0.72: the rider on a tired horse never caught him). */
+    rivalCarry: 0.6,
+    /** The rivals sharpen when the rider runs ahead of a goal every 30 s and ease off when he falls behind: this range (it was -0.4..0.6). */
+    edge: [-0.6, 0.6],
+    /**
+     * The catch-up: with the rivals `behind` goals up on the rider, their carrier rides (1 - carry) of his pace and
+     * their pull in a tug is (1 - tug) of theirs (in between, in proportion).
+     */
+    catchUp: { behind: 3, carry: 0.4, tug: 0.4 },
   },
 } as const;
 
@@ -1392,15 +1424,17 @@ class KokparMatch {
   private stealCool = 0;
   private tugT = 0;
   /**
-   * -0.7..0.7: how far the player runs ahead of a five-goal pace. The rivals
-   * sharpen when he leads and ease off when he trails, so two goals come to
-   * anyone who rides and six takes real work.
+   * K.edge's range: how far the player runs ahead of a four-goal pace. The
+   * rivals sharpen when he leads and ease off when he trails (arcade,
+   * 2026-12-15: easing off further than they sharpen).
    */
   private edge = 0;
   private def!: ActivityDef;
   /** the team played: how they play */
   private style: 'tug' | 'barge' = 'tug';
   private holdPrev = false;
+  /** seconds since the loose goat was last in the rider's reach (the grab's grace) */
+  private grabAgo = 99;
   /** a barging rider's time alongside the carrier */
   private bargeT: number[] = [0, 0, 0, 0];
   private readonly rng: () => number;
@@ -1437,8 +1471,8 @@ class KokparMatch {
       k.view.name = team.names[i];
       k.view.look = team.style === 'barge' ? 'naiman' : RIVAL_LOOKS[i];
       k.skill = team.skill[i];
-      k.maxV = 11.5 + 2 * k.skill;
-      k.react = 1.0 - 0.5 * k.skill;
+      k.maxV = K.rivalV[0] + K.rivalV[1] * k.skill;
+      k.react = K.rivalReact[0] - K.rivalReact[1] * k.skill;
     });
     this.bargeT.fill(0);
     const v = this.view;
@@ -1583,7 +1617,7 @@ class KokparMatch {
 
     v.t += dt;
     v.left = Math.max(0, K.match - v.t);
-    this.edge = clamp((v.score - v.t / 30) / 2, -0.4, 0.6);
+    this.edge = clamp((v.score - v.t / 30) / 2, K.edge[0], K.edge[1]);
     if (!r.alive) return this.abort('died');
     const off = Math.hypot(r.x - KOKPAR_FIELD.x, r.z - KOKPAR_FIELD.z);
     if (off > KOKPAR_FIELD.r + K.leaveR) return this.abort('left-field');
@@ -1601,10 +1635,12 @@ class KokparMatch {
 
     if (v.state === 'reset') {
       this.resetT -= dt;
-      if (this.resetT <= 0) {
+      // the goat goes back in when the rider is back to the middle (arcade: the referee waits for him), or waitMax s on
+      const back = Math.hypot(r.x - KOKPAR_FIELD.x, r.z - KOKPAR_FIELD.z) <= K.waitR;
+      if (this.resetT <= 0 && (back || this.resetT <= -K.waitMax)) {
         v.state = 'play';
         const a = this.rng() * TAU;
-        const d = this.rng() * 5;
+        const d = this.rng() * K.throwIn;
         v.carcass.x = KOKPAR_FIELD.x + Math.sin(a) * d;
         v.carcass.z = KOKPAR_FIELD.z + Math.cos(a) * d;
         this.cue('whistle');
@@ -1620,27 +1656,33 @@ class KokparMatch {
       v.carcass.z = r.z;
       const gl = KOKPAR_FIELD.goal;
       // a goal needs clean possession: win the tug first
-      if (v.state === 'play' && !v.tug && Math.hypot(r.x - gl.x, r.z - gl.z) <= gl.r) {
+      if (v.state === 'play' && !v.tug && Math.hypot(r.x - gl.x, r.z - gl.z) <= gl.r * K.goalCatch) {
         v.score++;
         this.cue('goal');
         this.toReset();
       }
-    } else if (this.carrier >= 0 && !v.tug && this.stealCool <= 0 && r.mounted && input.hold && !this.holdPrev) {
-      // the shoulder: ridden into the carrier alongside, no slower than him, the goat is knocked loose
+    } else if (this.carrier >= 0 && !v.tug && this.stealCool <= 0 && r.mounted && ((input.hold && !this.holdPrev) || mash)) {
+      // the shoulder: ridden into the carrier alongside, no slower than him, the goat is knocked loose; a snatch at
+      // it (a pull pressed) alongside does it too (arcade, 2026-12-15: it was the shoulder alone, and a miss cost 1.5 s)
       const k = this.rv[this.carrier];
       if (Math.hypot(k.x - r.x, k.z - r.z) <= K.shoulderR && Math.abs(r.speed) + K.shoulderGive >= k.speed) {
         k.shakeT = 2;
         this.drop(k.x, k.z);
         this.stealCool = 1;
         this.cue('steal');
-      } else this.stealCool = 1.5;
+      } else this.stealCool = K.missCool;
     } else if (this.carrier >= 0 && !v.tug && this.stealCool <= 0 && r.mounted && pull >= 0.5) {
       const k = this.rv[this.carrier];
       if (Math.hypot(k.x - r.x, k.z - r.z) <= K.tugR) this.startTug(this.carrier, 'steal');
     }
     this.holdPrev = input.hold;
     v.speedCap = v.tug ? K.tugSpeed : this.carrier === -1 ? K.carrySpeed : NO_CAP;
-    v.canGrab = v.state === 'play' && this.carrier === -2 && canSnatch(r.mounted, r.speed, Math.hypot(r.x - v.carcass.x, r.z - v.carcass.z));
+    // the goat in reach, at any pace; a press a beat after it went by still takes it (arcade, 2026-12-15)
+    const goatD = Math.hypot(r.x - v.carcass.x, r.z - v.carcass.z);
+    const loose = v.state === 'play' && this.carrier === -2 && r.mounted;
+    if (loose && goatD <= K.grabReach) this.grabAgo = 0;
+    else this.grabAgo += dt;
+    v.canGrab = loose && (goatD <= K.grabReach || (this.grabAgo <= K.grabGrace && goatD <= K.grabReach * 2));
     // what the prompt offers: the shoulder on a rival carrier alongside, the brace against a barging one
     v.canShoulder = false;
     v.brace = false;
@@ -1672,6 +1714,11 @@ class KokparMatch {
     for (let i = 0; i < this.rv.length; i++) this.stepRival(i, dt, r);
 
     if (v.t >= K.match) this.end();
+  }
+
+  /** 0..1: how far the rivals are ahead on goals (the catch-up) */
+  private behind(): number {
+    return clamp((this.view.rivalScore - this.view.score) / K.catchUp.behind, 0, 1);
   }
 
   private drop(x: number, z: number): void {
@@ -1712,8 +1759,8 @@ class KokparMatch {
   private tug(dt: number, pull: number, mash: number): void {
     const t = this.tugView;
     const k = this.rv[t.rival];
-    const strength = (0.42 + 0.75 * k.skill) * (1 + 0.25 * this.edge);
-    t.t += pull * 0.8 * dt + mash * 0.1 - strength * dt;
+    const strength = (K.tugRival[0] + K.tugRival[1] * k.skill) * (1 + 0.25 * this.edge) * (1 - K.catchUp.tug * this.behind());
+    t.t += pull * K.tugPull * dt + mash * 0.1 - strength * dt;
     this.tugT += dt;
     // a long stalemate goes to whoever has more of the goat
     if (this.tugT >= K.tugMax) t.t = t.t >= t.need * 0.5 ? t.need : 0;
@@ -1779,7 +1826,9 @@ class KokparMatch {
       tz = v.carcass.z;
       const d = Math.hypot(tx - k.x, tz - k.z);
       if (d < 9) sp = Math.min(sp, 4 + d * 0.5);
-      if (d < 1.6 && k.speed < (barge ? K.snatchSpeed : K.grabSpeed) && k.shakeT <= 0) {
+      // (the rider at the goat has the first go at it: a rival leaves it to him while he is within yield m of it)
+      const contested = r.mounted && Math.hypot(r.x - tx, r.z - tz) <= K.yieldR;
+      if (d < 1.6 && k.speed < (barge ? K.snatchSpeed : K.grabSpeed) && k.shakeT <= 0 && !contested) {
         k.grabT += dt;
         if (k.grabT >= k.react * (1 - 0.2 * this.edge)) {
           this.carrier = i;
@@ -1811,7 +1860,7 @@ class KokparMatch {
       const gl = C.rivalGoal;
       tx = gl.x;
       tz = gl.z;
-      sp = maxV * (tug ? 0.45 : 0.72);
+      sp = maxV * (tug ? 0.45 : K.rivalCarry) * (1 - K.catchUp.carry * this.behind());
       if (v.state === 'play' && Math.hypot(gl.x - k.x, gl.z - k.z) <= gl.r) {
         v.rivalScore++;
         this.cue('whistle');
