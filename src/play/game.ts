@@ -638,7 +638,7 @@ export class Game {
         this.hud.hurt(damage / player.maxHp, 0);
         this.rig.shake(0.8);
         audio.play('land_heavy');
-        this.hud.banner('Thrown', 'Get up', 'He will circle back. Come at him from behind, slowly.');
+        this.hud.banner('Thrown', 'Get up', 'He will circle back. Come at him from any side but his nose, and leap.');
       },
       onTamed: () => {
         this.player.bronc = false;
