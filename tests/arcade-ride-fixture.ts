@@ -93,12 +93,8 @@ export const HORSE_STATE = (medal = false): Partial<SaveState> => ({
   flags: ['unlock:horse'], completions: { mq_horse: 1 }, ...(medal ? { medals: { kokpar: 'bronze' } } : {}),
 });
 
-/**
- * BOT_PACE_NOW=1 rides the pace in force (steed.ts PACE); without it, the pace before the arcade pace. Left so: at
- * the pace in force kokpar seed 3 wins only 7 to 6 (was 9 to 3) and race_sky's seed 3 comes second in 73.2 s
- * (was first in 69.1 s), each against an assert. The lead's to decide (V2-FINISH 6, second list, item 4).
- */
-const OLD = !(globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env.BOT_PACE_NOW;
+/** BOT_PACE_OLD=1 rides the pace before the arcade pace (steed.ts PACE), for the record; without it, the pace in force. */
+const OLD = !!(globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env.BOT_PACE_OLD;
 
 /** The player's horse: steed.drive turning and acceleration, player.ts stamina (as tests/riding.test.ts rides it). */
 export class BotHorse {

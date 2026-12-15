@@ -142,8 +142,11 @@ export const RIDING = {
     /** The rivals' gallop, base + skill * this (it was 11.5 + 2), and how long one takes to pick up the goat, base - skill * this. */
     rivalV: [10, 1.5],
     rivalReact: [1.0, 0.5],
-    /** A rival with the goat rides for his kazan at this share of his gallop (it was 0.72: the rider on a tired horse never caught him). */
-    rivalCarry: 0.6,
+    /**
+     * A rival with the goat rides for his kazan at this share of his gallop (it was 0.72: the rider on a tired horse
+     * never caught him; then 0.6, until the test rider rode the horse's pace in force and seed 3 won only 7 to 6).
+     */
+    rivalCarry: 0.55,
     /** The rivals sharpen when the rider runs ahead of a goal every 30 s and ease off when he falls behind: this range (it was -0.4..0.6). */
     edge: [-0.6, 0.6],
     /**
@@ -190,7 +193,8 @@ export function snatchLamb<T extends SnatchTarget>(pickups: readonly T[], r: { x
  */
 export const KOKPAR_TEAMS: Record<string, { names: string[]; skill: number[]; style: 'tug' | 'barge' }> = {
   kokpar: { names: ['Daulet', 'Arman', 'Yerlan', 'Nurbol'], skill: [0.35, 0.5, 0.65, 0.85], style: 'tug' },
-  kokpar_naiman: { names: ['Bolat', 'Qairat', 'Ermek', 'Zhaqsylyq'], skill: [0.45, 0.55, 0.6, 0.75], style: 'barge' },
+  // (the Naiman's best was 0.75: with the carry at 0.55 the sloppy rider's mean against them rose to 11.7, over the strong rider's mark)
+  kokpar_naiman: { names: ['Bolat', 'Qairat', 'Ermek', 'Zhaqsylyq'], skill: [0.45, 0.55, 0.6, 0.85], style: 'barge' },
 };
 
 /** Good Kazakh horse names offered when naming the stallion. */
@@ -1044,6 +1048,12 @@ export const RIVAL_GAIN = { perDay: 0.004, floor: 0.96 };
  * behind him at (1 + lead) of it.
  */
 export const RIVAL_BAND = { reach: 40, trail: 0.2, lead: 0 };
+/**
+ * The third rival's share of silver, by route (0.96 where none is given). The Sky Circuit's two long laps at the
+ * horse's pace in force (steed.ts PACE) had the sloppy rider second behind him at 0.96 (seed 3, 73.2 s to his ~72):
+ * there he rides silver (V2-FINISH 6, last list).
+ */
+export const RIVAL_THIRD: Record<string, number> = { race_sky: 1 };
 
 /**
  * The time a race's rival i is paced to ride on a day of the clock: the first rides silver, the second scrapes
@@ -1052,7 +1062,7 @@ export const RIVAL_BAND = { reach: 40, trail: 0.2, lead: 0 };
  */
 export function rivalPace(def: ActivityDef, i: number, day: number): number {
   const m = def.medals;
-  const base = [m.silver, m.bronze * 0.92, m.silver * 0.96][i];
+  const base = [m.silver, m.bronze * 0.92, m.silver * (RIVAL_THIRD[def.id] ?? 0.96)][i];
   return base * Math.max(RIVAL_GAIN.floor, 1 - RIVAL_GAIN.perDay * Math.max(0, day));
 }
 
