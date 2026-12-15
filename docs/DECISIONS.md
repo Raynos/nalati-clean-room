@@ -7077,3 +7077,13 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
   the old "never put down" rule for the arcade push. The mount is
   offered at 4.5 m (3.2) and 6.5 m as he comes (5). To be mounted:
   4.7-79.5 s before, 1.1-4.0 s now, over 45 places.
+- 2026-12-15 · V2 finish, graphics · No rock on a burial mound (b0797dd;
+  the cheap frame found on a ride east out of the first camp: at
+  92, 96 looking east, dark slabs hung in the air over the Golden
+  Mound). The cliff placer put one outcrop on the mound's west
+  flank, where the Mound Path's cut makes a steep bank; it stood
+  4.6 m in the ground and its top showed as slabs. cliffPlaces now
+  skips ground within 1.1 radii of a mound (1,316 walls to 1,315),
+  and the ground's rock paint is off inside a mound's radius. The
+  turf haze of a gallop is also halved (size 0.3 to 0.44 m, life
+  0.45 to 0.75 s): from behind it read as grey blots.
