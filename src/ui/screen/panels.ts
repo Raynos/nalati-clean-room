@@ -113,6 +113,16 @@ export const PANEL_CSS = `
 .mn .tk-opts button .ic { color: var(--brass); }
 .mn .tk-opts button.accept, .mn .tk-opts button.turnin { background: rgba(230, 199, 128, 0.14); border-bottom-color: var(--brass); color: var(--cream); box-shadow: inset 2px 0 0 var(--brass); }
 .mn .tk-next { color: var(--brass); }
+/* a wide screen's talk card: the words larger, and the dark under them a third of the picture and thinner (the first
+   talk in the game stood its people over near-black 414 px deep at 1440 by 900, the words 17 px in it) */
+@media (min-width: 900px) and (min-height: 600px) {
+  .mn .tk { padding-bottom: 36px; }
+  .mn .tk::before { height: 34%; min-height: 230px; background: linear-gradient(rgba(10, 12, 28, 0), rgba(10, 12, 28, 0.6) 48%, rgba(10, 12, 28, 0.9)); }
+  .mn .tk .tk-box { max-width: 780px; }
+  .mn .tk .tk-who b { font-size: 17px; }
+  .mn[data-wide="1"] .tk .tk-line { font-size: 20px; line-height: 1.5; min-height: 62px; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9), 0 0 12px rgba(10, 12, 28, 0.6); }
+  .mn .tk .tk-opts button { font-size: 16px; }
+}
 
 /* ---- the naming */
 .mn .nmx p { color: rgba(248, 241, 223, 0.75); }
