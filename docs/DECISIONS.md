@@ -7478,3 +7478,8 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
   (0.6), the Naiman's best is 0.85 (0.75), race_sky's third rival
   rides silver (0.96 of it). In a race the horse leans onto the next
   gate, not the tracked quest's mark (3f741c5).
+- 2026-12-15 · V2 finish, graphics · Two limits on the last two. The
+  mounted fight's shift is min(250 px, half the width less 403 px),
+  so at 1024 wide it is 109 px and the row ends 20 px short of the
+  gait. The long hair's band takes at most 0.45 of the hair's own
+  colour, for a pale tail (capped by reasoning, not seen in a shot).
