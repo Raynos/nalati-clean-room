@@ -7098,3 +7098,9 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
   turn back" warning, which no run could raise (a later gate takes
   the ones before it); the host's onMissed sound hook is as dead and
   is left, as it runs through game.ts.
+- 2026-12-15 · V2 finish, graphics · The map is the sheet's height
+  on a wide screen (ccfcee8). From 900 by 600 px the sheet is 1,080 px
+  at most, the map square takes its height (675 px at 1440 by 900,
+  from 450) and the zone's tally is a 300 px column beside it. A
+  phone's map is unchanged. Not done: the painted map itself is
+  drawn from a 500 px picture and is soft at that size.
