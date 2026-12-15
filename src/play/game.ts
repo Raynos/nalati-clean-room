@@ -576,6 +576,9 @@ export class Game {
         // he rides out to die at sunrise: the sky turns while the fade carries the rider up
         if (this.player.room !== '') world.sky.hour = 6.05;
       },
+      getDown: () => {
+        if (this.player.mounted) this.player.dismount();
+      },
       heightAt: (x, z) => world.ground(x, z),
       startActivity: (id) => {
         this.riding.start(id);

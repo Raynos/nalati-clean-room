@@ -136,6 +136,8 @@ export interface DirectorHost {
   startActivity?(activity: string): void;
   /** Altyn Khan broke out of the mound: the actor (if any) is already moved to `khan`; the player is travelled separately. */
   onKhanBurst?(khan: Spot): void;
+  /** Set the rider on his feet (arcade: a door into the ground taken from the saddle gets him down first). */
+  getDown?(): void;
   /** Ground height on the surface (default: the baked Zone). */
   heightAt?(x: number, z: number): number;
   /**

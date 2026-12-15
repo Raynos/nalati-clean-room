@@ -6,7 +6,8 @@
 // presses. Then he rides by each place a step asks him to ride to (director.ts SADDLE_REACH.ridden), his line 8 m
 // outside its edge: it counts if he is told he is there.
 // Done when, with the assist, he has 97 in 100 in one pass (the camp's crowd round the fire is the rest) and every place
-// counts; without it he must get down for most. (The doors into the ground still want him on foot.)
+// counts; without it he must get down for most. A door into the ground (the barrow's) is offered in the saddle and the
+// game gets him down at it.
 // Run: node tests/arcade-saddle-reach.test.ts (ARCADE=0 for the saddle without its assist)
 
 import assert from 'node:assert/strict';
@@ -45,16 +46,21 @@ class Host implements DirectorHost {
   onVista(_poi: string): void {}
   startActivity(_a: string): void {}
   onKhanBurst(_k: Spot): void {}
+  downs = 0;
+  getDown(): void {
+    this.downs++;
+  }
 }
 
-function rig(): { dir: Director; p: DirectorPlayer; entered: string[] } {
+function rig(): { dir: Director; p: DirectorPlayer; entered: string[]; host: Host; logic: ReturnType<typeof createLogic> } {
   const bus = new Emitter<GameEvents>();
   const p: DirectorPlayer = { x: 0, y: 0, z: 0, yaw: 0, mounted: true, room: null, alive: true };
   const logic = createLogic(bus, { phase: () => 'day', playerPos: () => p, isMounted: () => p.mounted }, new MemStorage(), { seed: 5 });
-  const dir = new Director(logic, bus, new Host(), { zone, actors: [] });
+  const host = new Host();
+  const dir = new Director(logic, bus, host, { zone, actors: [] });
   const entered: string[] = [];
   bus.on('poi:enter', (e) => entered.push(e.poi));
-  return { dir, p, entered };
+  return { dir, p, entered, host, logic };
 }
 
 /** One canter past (x, z), `off` m to its side, from 30 m before it to 30 m after; true if he had it in the pass. */
@@ -123,6 +129,21 @@ test('a place a step asks him to ride to counts as he rides by 8 m outside it', 
   const line = `${got} of ${of}${outs.length ? ` (not: ${outs.join(', ')})` : ''}`;
   if (ARCADE.on) assert.equal(got, of, line);
   return line;
+});
+
+test('the barrow door is offered in the saddle and the game gets him down at it', () => {
+  const r = rig();
+  const it = r.dir.interactables.find((i) => i.id === 'barrow_door')!;
+  r.p.x = it.x + Math.sin(it.yaw) * 2;
+  r.p.z = it.z + Math.cos(it.yaw) * 2;
+  r.p.y = zone.heightAt(r.p.x, r.p.z);
+  r.p.yaw = Math.atan2(it.x - r.p.x, it.z - r.p.z);
+  r.dir.update(DT, r.p);
+  const offered = r.dir.prompt?.id === 'barrow_door';
+  if (ARCADE.on) assert.ok(offered, 'the door offered in the saddle');
+  if (offered) r.dir.interact();
+  if (ARCADE.on) assert.equal(r.host.downs, 1, 'got down at it');
+  return `offered in the saddle: ${offered}; got down: ${r.host.downs}`;
 });
 
 console.log(`# ${passed} passed`);

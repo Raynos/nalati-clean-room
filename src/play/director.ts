@@ -41,7 +41,8 @@ import { ARCADE } from '../game/pressure.ts';
 /**
  * From the saddle, arcade (2026-12-15 finish; on with ARCADE.on): a talk, a hand-in, a pick-up, the ribbon pole, the
  * mares' milking, the board and the fire are taken from the saddle from `reach` m (the mount's own reach) at any pace;
- * only a door into the ground (the barrow's, the gold door, the way out) still wants him on foot. A place a step asks
+ * a door into the ground (the barrow's, the gold door, the way out) is fought on foot: pressed from the saddle, the game
+ * gets him down at it (DirectorHost.getDown) before it opens. A place a step asks
  * him to ride to counts from `ring` m outside its own edge while he rides (as the race gates are taken from 15 m).
  */
 export const SADDLE_REACH = {
@@ -437,7 +438,7 @@ export class Director {
   private offered(it: Interactable): boolean {
     const P = this.player;
     if (it.room !== P.room) return false;
-    if (it.foot && P.mounted && !(ARCADE.on && !SADDLE_REACH.foot.has(it.kind))) return false;
+    if (it.foot && P.mounted && !(ARCADE.on && (!SADDLE_REACH.foot.has(it.kind) || this.host.getDown))) return false;
     switch (it.kind) {
       case 'pickup': return this.pickupById.get(it.id)?.shown ?? false;
       case 'pole': {
@@ -544,6 +545,8 @@ export class Director {
     const it = this.byId.get(this.prompt.id);
     if (!it) return false;
     this.prompt = null;
+    // (arcade: a door into the ground, pressed from the saddle: the game gets him down at it)
+    if (it.foot && this.player.mounted && SADDLE_REACH.foot.has(it.kind)) this.host.getDown?.();
     switch (it.kind) {
       case 'npc':
         this.talkTo(it.ref);
