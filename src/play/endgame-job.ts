@@ -38,6 +38,8 @@ export interface EndgameHost {
   cast(): Cast;
   /** the particles and the grass, for what is seen at a mound when its gold goes back (order 8.5) */
   land?: Pick<FortyWorld, 'fx' | 'push' | 'press'>;
+  /** set the rider on his feet (arcade: at the gold's door, where the fight is on foot, the game gets him down) */
+  getDown?(): void;
 }
 
 export interface EndgameRider { x: number; z: number; speed: number; mounted: boolean }
@@ -168,6 +170,8 @@ export class EndgameJob {
       this.sound.job('gold', e);
       const s = GOLD_SAID[e];
       if (s) host.hud.banner(s[0], '', s[1], e === 'ride' || e === 'done:lights');
+      // (arcade: the door's fight is on foot, so the game gets him down there itself)
+      if (e === 'getdown' && ARCADE.on) host.getDown?.();
       if (e === 'carry' && host.sky.hour > 5 && host.sky.hour < 18.5) {
         // the parley went on until the sun was low
         host.sky.hour = 19.05;
