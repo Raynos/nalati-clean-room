@@ -4,6 +4,7 @@
 // thin lines of the wind going by the lens. All of it is the one effects pool's particles (gfx/particles.ts): no new
 // draw, no texture, a hundred or so alive at a gallop out of the pool's 1,536.
 import type { FootEvent } from '../actors/gait.ts';
+import { G } from '../gfx/globals.ts';
 import { P } from '../gfx/particles.ts';
 import type { Fx } from '../gfx/fx.ts';
 import type { SurfaceSample } from '../world/layout.ts';
@@ -40,6 +41,23 @@ const r01 = (): number => {
 };
 const rnd = (k: number): number => (r01() - 0.5) * 2 * k;
 
+/**
+ * What a puff off a hoof keeps of each channel under a low sun. The pool lights every puff with the sun and the sky
+ * (particles.ts: 0.42 of the one, 0.75 of the other) and knows no shade; at dusk the ground he rides is in the hills'
+ * long shade and the dust stood over it as a pink cloud lit like noon. From a sun 26 degrees up down to one 7 degrees
+ * up, the dust gives up the sun's share but a fifth, and is lit by the sky as the ground under it is.
+ */
+const low = [1, 1, 1];
+function lowSun(): number[] {
+  const s = G.uSunColor.value, a = G.uAmbSky.value;
+  const up = Math.min(1, Math.max(0, (G.uSunDir.value.y - 0.12) / (0.44 - 0.12)));
+  const keep = 0.2 + 0.8 * up * up * (3 - 2 * up);
+  low[0] = (0.42 * s.r * keep + 0.75 * a.r) / Math.max(1e-4, 0.42 * s.r + 0.75 * a.r);
+  low[1] = (0.42 * s.g * keep + 0.75 * a.g) / Math.max(1e-4, 0.42 * s.g + 0.75 * a.g);
+  low[2] = (0.42 * s.b * keep + 0.75 * a.b) / Math.max(1e-4, 0.42 * s.b + 0.75 * a.b);
+  return low;
+}
+
 export class GallopFx {
   private owed = 0;
   private readonly fx: Fx;
@@ -68,6 +86,7 @@ export class GallopFx {
     if (k <= 0) return;
     const p = this.fx.particles;
     const half = this.lite ? 0.5 : 1;
+    const lo = lowSun();
     const bx = -Math.sin(yaw), bz = -Math.cos(yaw);
     const deep = this.ground.water(e.x, e.z);
     if (deep > 0.04) {
@@ -77,7 +96,7 @@ export class GallopFx {
       for (let i = 0; i < n; i++) {
         p.emit(P.streak, e.x + rnd(0.2), y, e.z + rnd(0.2), bx * sp * 0.22 + rnd(1.8), 2.2 + r01() * 3.4 * (0.5 + k), bz * sp * 0.22 + rnd(1.8), 0.45 + r01() * 0.3, 0.05, 0.02, 0.78, 0.9, 1.0, 13, 0.6);
       }
-      p.emit(P.puff, e.x, y + 0.1, e.z, bx * 1.2, 0.9, bz * 1.2, 0.6, 0.2, 0.7 + k * 0.5, 0.82, 0.9, 0.96, 1.5, 1.2);
+      p.emit(P.puff, e.x, y + 0.1, e.z, bx * 1.2, 0.9, bz * 1.2, 0.6, 0.2, 0.7 + k * 0.5, 0.82 * lo[0], 0.9 * lo[1], 0.96 * lo[2], 1.5, 1.2);
       p.emit(P.ring, e.x, y + 0.03, e.z, 0, 0, 0, 0.8, 0.15, 0.7 + k * 0.7, 0.8, 0.95, 1.0);
       return;
     }
@@ -87,7 +106,7 @@ export class GallopFx {
     if (s.snow > 0.5) {
       const n = Math.max(1, Math.round((1 + 2 * k) * half));
       for (let i = 0; i < n; i++) {
-        p.emit(P.puff, e.x + rnd(0.2), y, e.z + rnd(0.2), w.x + bx * 1.4 + rnd(0.8), 0.7 + r01() * 1.1, w.z + bz * 1.4 + rnd(0.8), 0.7 + r01() * 0.5, 0.14, 0.6 + k * 0.5, F.snow[0], F.snow[1], F.snow[2], 0.4, 1.8);
+        p.emit(P.puff, e.x + rnd(0.2), y, e.z + rnd(0.2), w.x + bx * 1.4 + rnd(0.8), 0.7 + r01() * 1.1, w.z + bz * 1.4 + rnd(0.8), 0.7 + r01() * 0.5, 0.14, 0.6 + k * 0.5, F.snow[0] * lo[0], F.snow[1] * lo[1], F.snow[2] * lo[2], 0.4, 1.8);
       }
       return;
     }
@@ -101,7 +120,7 @@ export class GallopFx {
       for (let i = 0; i < n; i++) {
         const life = D.life[0] + r01() * (D.life[1] - D.life[0]) * k;
         const go = sp * D.carry * (0.8 + r01() * 0.4);
-        p.emit(P.puff, e.x + rnd(0.22), y + r01() * 0.12, e.z + rnd(0.22), w.x - bx * go + rnd(0.7), 0.5 + r01() * 1.0 * k, w.z - bz * go + rnd(0.7), life, D.size[0], D.size[1] * (0.55 + 0.45 * k) * (0.8 + r01() * 0.4), D.rgb[0] * grey, D.rgb[1] * grey, D.rgb[2], -0.15, 2.2);
+        p.emit(P.puff, e.x + rnd(0.22), y + r01() * 0.12, e.z + rnd(0.22), w.x - bx * go + rnd(0.7), 0.5 + r01() * 1.0 * k, w.z - bz * go + rnd(0.7), life, D.size[0], D.size[1] * (0.55 + 0.45 * k) * (0.8 + r01() * 0.4), D.rgb[0] * grey * lo[0], D.rgb[1] * grey * lo[1], D.rgb[2] * lo[2], -0.15, 2.2);
       }
       // and the grit off the hoof's toe
       const grit = Math.round(2 * k * half);
@@ -124,7 +143,7 @@ export class GallopFx {
     }
     if (k > 0.55 && !this.lite) {
       for (let i = 0; i < T.haze; i++) {
-        p.emit(P.puff, e.x + rnd(0.2), y + 0.1, e.z + rnd(0.2), w.x + bx * 1.2 + rnd(0.5), 0.4 + r01() * 0.5, w.z + bz * 1.2 + rnd(0.5), 0.45 + r01() * 0.3, 0.1, 0.3 + r01() * 0.14, T.hazeRgb[0], T.hazeRgb[1], T.hazeRgb[2], -0.1, 1.6);
+        p.emit(P.puff, e.x + rnd(0.2), y + 0.1, e.z + rnd(0.2), w.x + bx * 1.2 + rnd(0.5), 0.4 + r01() * 0.5, w.z + bz * 1.2 + rnd(0.5), 0.45 + r01() * 0.3, 0.1, 0.3 + r01() * 0.14, T.hazeRgb[0] * lo[0], T.hazeRgb[1] * lo[1], T.hazeRgb[2] * lo[2], -0.1, 1.6);
       }
     }
   }
