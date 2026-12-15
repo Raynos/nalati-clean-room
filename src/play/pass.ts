@@ -59,7 +59,7 @@ export const thrownBy = (unhorse: boolean, lanceInHand: boolean, speed: number):
  *  - a wolf he rides over at `bowl` m/s or more is bowled over (`bowlR` m);
  *  - moving (over `moving` m/s), no single blow throws him from the saddle.
  */
-export const SADDLE = { reach: 2.5, arc: (110 * Math.PI) / 180, hitArc: 1.6, cone: (25 * Math.PI) / 180, bowR: 60, bowl: 7, bowlR: 2.2, moving: 1 };
+export const SADDLE = { reach: 3.5, arc: (110 * Math.PI) / 180, hitArc: 1.6, cone: (25 * Math.PI) / 180, bowR: 60, bowl: 7, bowlR: 2.2, moving: 1 };
 /** The saddle's assist, or null when it is off. */
 export const saddle = (): typeof SADDLE | null => (ARCADE.on ? SADDLE : null);
 /** The foe a blow from the saddle turns to: the nearest within `range` m and `arc` of `yaw`, or null. */
