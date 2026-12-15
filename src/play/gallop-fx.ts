@@ -21,7 +21,9 @@ export const GALLOP_FX = {
   full: 13,
   /** dry ground: the share of road, gravel and rock under the hoof from which it is dust and not turf */
   dry: 0.4,
-  dust: { n: 3, life: [0.9, 1.7], size: [0.16, 1.25], rgb: [0.66, 0.57, 0.44] },
+  /** (`carry`: the share of his own pace the dust leaves the hoof with, forward: it rolls on behind his heels and is
+   *  spent before the lens, 5 m behind him, rides through it; left standing, it met the lens as a pale blot) */
+  dust: { n: 3, life: [0.5, 0.85], size: [0.16, 1.0], rgb: [0.66, 0.57, 0.44], carry: 0.55 },
   turf: { clods: 3, blades: 2, haze: 1, clod: [0.2, 0.14, 0.085], hazeRgb: [0.6, 0.56, 0.42] },
   snow: [0.92, 0.94, 0.98],
   /** the wind's lines at a burst: how many a second at its top, how far ahead and aside of the lens they start */
@@ -98,7 +100,8 @@ export class GallopFx {
       const grey = s.rock > 0.5 ? 0.9 : 1;
       for (let i = 0; i < n; i++) {
         const life = D.life[0] + r01() * (D.life[1] - D.life[0]) * k;
-        p.emit(P.puff, e.x + rnd(0.22), y + r01() * 0.12, e.z + rnd(0.22), w.x + bx * (0.8 + r01() * 1.6) + rnd(0.7), 0.5 + r01() * 1.0 * k, w.z + bz * (0.8 + r01() * 1.6) + rnd(0.7), life, D.size[0], D.size[1] * (0.55 + 0.45 * k) * (0.8 + r01() * 0.4), D.rgb[0] * grey, D.rgb[1] * grey, D.rgb[2], -0.15, 1.5);
+        const go = sp * D.carry * (0.8 + r01() * 0.4);
+        p.emit(P.puff, e.x + rnd(0.22), y + r01() * 0.12, e.z + rnd(0.22), w.x - bx * go + rnd(0.7), 0.5 + r01() * 1.0 * k, w.z - bz * go + rnd(0.7), life, D.size[0], D.size[1] * (0.55 + 0.45 * k) * (0.8 + r01() * 0.4), D.rgb[0] * grey, D.rgb[1] * grey, D.rgb[2], -0.15, 2.2);
       }
       // and the grit off the hoof's toe
       const grit = Math.round(2 * k * half);
