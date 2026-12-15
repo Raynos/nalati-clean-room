@@ -1920,3 +1920,12 @@ than 0.3 he goes at most at `GREEN.gait`, a trot (was a walk).
 Sloppy rider, green, slowest of six seeds: over the Künes off the
 ford 52.5 -> 33.3 s, the Snow Lotus mouth 40.5 -> 24.9 s, Poplar
 Shallows 36.0 -> 23.5 s (once learned: 20.5, 11.4, 17.0 s).
+
+### He leans onto the way (afc8e17)
+
+`WAY`: at a trot or faster, rider's line within 0.61 rad (35 deg)
+of the waymark, he leans 0.5 of the difference onto it; held through
+bends to 1.7 rad while the rider asks under 0.6 rad of turn. Panlong
+straight at the climb, steered at the place: 2/6 -> 4/6 arrive.
+Steered at the mark: 12.3-12.7 s -> 12.4-13.0 s. Steered 60 deg
+off: heading off his line 0.17-0.22 rad, as before.
