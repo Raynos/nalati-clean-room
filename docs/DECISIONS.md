@@ -7087,3 +7087,14 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
   and the ground's rock paint is off inside a mound's radius. The
   turf haze of a gallop is also halved (size 0.3 to 0.44 m, life
   0.45 to 0.75 s): from behind it read as grey blots.
+- 2026-12-15 · V2 finish, riding quests · The snatch from the
+  saddle is arcade: with ARCADE.on a lamb, ribbon, feather or thing
+  for the wall is taken at any pace from 3.5 m (it was under 12 m/s,
+  2 m). The game takes it as he rides over it with no press, so the
+  limits were the only thing a bad rider could miss: a galloper
+  never took one, and a line 2 m off went by. Now 18 of 18 bad
+  passes take it, against 6. The kokpar match's own grab is apart
+  and unchanged by this. Also removed: the race's "Missed a gate:
+  turn back" warning, which no run could raise (a later gate takes
+  the ones before it); the host's onMissed sound hook is as dead and
+  is left, as it runs through game.ts.
