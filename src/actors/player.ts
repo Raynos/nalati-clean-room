@@ -14,7 +14,7 @@ import { HumanAnimator, type Stance } from './animator.ts';
 import { FIGHT_BODY, playerReaction, react, staggerSecs } from '../game/fight-body.ts';
 import { gaitNumber } from './gait.ts';
 import { BURST, GAITS, type Steed } from './steed.ts';
-import { carriedPast } from '../play/pass.ts';
+import { carriedPast, joust } from '../play/pass.ts';
 import { type Band, FOOT_WATER, RIDE_WATER, SWIM, bandOf, canFightIn, wadeShare } from './swim.ts';
 
 export interface MeleeSwing {
@@ -726,9 +726,11 @@ export class Player {
       this.actT += dt;
       const u = this.actT / this.actDur;
       const sw = this.swingInfo;
-      if (sw?.couched && !this.struck && u >= COUCH.from) {
+      // (the joust's assist, pass.ts JOUST: held from the press to the end of a longer thrust)
+      const J = joust();
+      if (sw?.couched && !this.struck && u >= (J ? 0 : COUCH.from)) {
         // the couched lance is held on the line: it strikes the first frame it meets a foe (order 6.4b)
-        sw.final = u >= COUCH.to;
+        sw.final = u >= (J ? 0.98 : COUCH.to);
         this.onMelee?.(sw);
         if (sw.landed || sw.final) this.struck = true;
       } else if (!this.struck && u >= 0.46 && sw) {
@@ -875,7 +877,8 @@ export class Player {
     // a lance at the gallop is a single committed thrust
     const lance = this.mounted && cls === 'spear';
     const st = lance ? list[0] : step;
-    this.startAct(st.clip, st.dur * (this.mounted ? 0.92 : 1));
+    const J = lance && gallop > 0.6 ? joust() : null;
+    this.startAct(st.clip, J ? J.hold : st.dur * (this.mounted ? 0.92 : 1));
     this.swingInfo = { cls, step: (this.combo % list.length) + 1, power: st.power, range: st.range + (this.mounted ? 0.9 : 0), arc: this.mounted ? Math.max(st.arc, 2.6) : st.arc, mounted: this.mounted, gallop, couched: lance && gallop > 0.6 };
     this.lunge = st.lunge;
     this.combo++;

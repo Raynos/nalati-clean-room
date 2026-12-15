@@ -6,6 +6,8 @@
 //
 // Pure: no three.js. Combat asks it which side to strike, how hard the pass struck, and whether it threw him.
 
+import { ARCADE } from '../game/pressure.ts';
+
 /** A gallop, m/s (gait.ts GAIT_TABLE[3]): a pass's speed is measured against it. */
 export const GALLOP = 14.8;
 
@@ -31,6 +33,22 @@ export const THROW = 0.85;
  * rate. (Arcade, Jake's play 2026-12-15: it was 1.3 s at a quarter of his turn, a whiffed pass a long way round.)
  */
 export const MISS = { speed: 7, secs: 0.6, turn: 0.5 };
+
+/**
+ * The joust as an arcade game (Jake's play, 2026-12-15: the riding "needs to feel way easier, stickier, and
+ * arcadey"), on with ARCADE.on (pressure.ts). Without it the couched lance is held through COUCH of a 0.46 s thrust
+ * (player.ts), 7 to 15 m from a raider at a gallop, 0.37 s: pressed late, the rider is thrown. With it, for the
+ * player's lance only (raiders jousting each other are as they were):
+ *  - pressed at a gallop it is held couched from the press for `hold` s, striking the first foe it meets;
+ *  - it reaches `reach` m farther, and what it meets at a gallop is thrown (a near miss still strikes home);
+ *  - a raider's lance does not throw a rider who has his lance in hand at a gallop: he takes the blow, not the fall.
+ */
+export const JOUST = { hold: 1.1, reach: 2.5 };
+/** The joust's assist, or null when it is off. */
+export const joust = (): typeof JOUST | null => (ARCADE.on ? JOUST : null);
+/** A raider's lance throws this rider? (with the assist: not one with a lance in hand at a gallop) */
+export const thrownBy = (unhorse: boolean, lanceInHand: boolean, speed: number): boolean =>
+  unhorse && !(ARCADE.on && lanceInHand && Math.abs(speed) > 0.6 * GALLOP);
 
 /** Where the enemy lies off the horse's heading `yaw`: rad, 0 dead ahead, + to his right, - to his left. */
 export function bearing(yaw: number, dx: number, dz: number): number {

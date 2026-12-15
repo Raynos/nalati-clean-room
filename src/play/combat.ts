@@ -25,7 +25,7 @@ import { ShotViews } from './shotviews.ts';
 import { VOICE, hitLayer, hitSound, strikeSound } from './opening-sound.ts';
 import { cueSound } from './act-sound.ts';
 import { AIM_HOLD, REINS, Reins, STILL, aimSlow, looseShot, onStill, type Shot } from './bow.ts';
-import { MISS, bearing, javelinForce, passForce, passWeapon, strikeSide } from './pass.ts';
+import { MISS, THROW, bearing, javelinForce, joust, passForce, passWeapon, strikeSide, thrownBy } from './pass.ts';
 import { WALL, stoneAhead } from './stones.ts';
 import { FIGHT_BODY, HIT_STOP, hitStopFor } from '../game/fight-body.ts';
 import { Encounters } from './encounters.ts';
@@ -577,12 +577,14 @@ export class Combat implements EncounterHost {
     if (draw && !s.mounted && surf.tall > 0.3) fx.cuttings(sx, this.world.zone.heightAt(sx, sz) + 0.3, sz, heavy ? 16 : 9, fxd * 4, fzd * 4);
 
     const lance = s.mounted && s.cls === 'spear' && s.gallop > 0.6;
-    const force = pw ? clamp(passF + (s.power - 1) * 0.4, 0.3, 1) : clamp(0.32 + (s.power - 1) * 0.7 + s.gallop * 0.45, 0.3, 1);
+    // (the joust's assist, pass.ts JOUST: the couched lance reaches farther, and what it meets is thrown)
+    const J = lance && s.couched ? joust() : null;
+    const force = J ? Math.max(THROW + 0.01, clamp(passF + (s.power - 1) * 0.4, 0.3, 1)) : pw ? clamp(passF + (s.power - 1) * 0.4, 0.3, 1) : clamp(0.32 + (s.power - 1) * 0.7 + s.gallop * 0.45, 0.3, 1);
     // the stance's strikes (order 3.4): their reach, arc and count, heavy on its own kind and light on the rest
     const st = s.cls === p.meleeClass ? this.guards.active(p) : null;
     const k = st ? st.strike : null;
     const hits = this.enc.melee({
-      x: p.pos.x, y: p.pos.y, z: p.pos.z, yaw, range: s.range + (s.mounted ? 0.7 : 0) + (k ? k.reach : 0), arc: k ? k.arc : s.arc,
+      x: p.pos.x, y: p.pos.y, z: p.pos.z, yaw, range: s.range + (s.mounted ? 0.7 : 0) + (k ? k.reach : 0) + (J ? J.reach : 0), arc: k ? k.arc : s.arc,
       hit: { weaponClass: s.cls, power: s.power * this.powerMul, mounted: s.mounted, gallop: s.gallop }, force,
       max: k ? k.max : undefined, push: k ? k.push : undefined, stance: st,
     });
@@ -876,7 +878,8 @@ export class Combat implements EncounterHost {
       return false;
     }
     const before = p.hp;
-    const landed = p.hurt(hit.amount, hit.fromX, hit.fromZ, hit.knock, hit.unhorse);
+    // (the joust's assist: a raider's lance does not throw a rider with his lance in hand at a gallop)
+    const landed = p.hurt(hit.amount, hit.fromX, hit.fromZ, hit.knock, thrownBy(!!hit.unhorse, p.mounted && p.meleeClass === 'spear' && p.hand === 'melee', p.speed));
     if (!landed) return false;
     this.calm = 0;
     const cx = p.pos.x;
