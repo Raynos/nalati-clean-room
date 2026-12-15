@@ -6704,3 +6704,35 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
   evidence. The bars ship as short ("Ship them as short"): no more
   reviewer rounds; the ledger says which bars are short and why. How the
   build resumes after the machine move is Jake's to tell the next lead.
+- 2026-12-15 · Jake's play · The browser (af20acb). Jake played the
+  build of 14 December on a Mac in Chrome's full screen: "all the
+  browser stuff is fucked", "all the standard web shit we need to turn
+  off". Found and changed:
+  - The mouse's look died until a reload. One refused ask for the
+    pointer lock (the browser refuses for a second or so after the
+    player's own Escape) set Input.noLock for good, and no click
+    asked again. Now every click asks; noLock is only a browser that
+    has refused three times and never once given the mouse.
+  - The mouse taken by Escape or another window opens the pause (it
+    ran on with a dead mouse). A panel shut by a key leaves "Click to
+    look around" on the picture: no browser gives the lock on a key.
+  - src/core/page-guard.ts stops the page's zoom (a trackpad's pinch,
+    Command with + and -), Safari's gesture events, selecting,
+    dragging, and the right and middle buttons' own answers. Chrome's
+    two-finger double tap on a Mac's trackpad is not proven stopped:
+    it needs Jake's trackpad.
+  - Keys: a played key is stopped on repeats and keyup too; Command
+    with a key is the browser's; Command coming up lets all keys go.
+  - On a Mac the dodge begins on V and Option, not Control: the
+    Globe key beside Control opens the emoji picker and no page can
+    take it. My reading of "emoji keyboard keeps going up"; Jake did
+    not say which key he pressed. Other keyboards keep Control.
+  - Not changed: the dark strip at the top of a full screen. The game
+    asks for no full screen of its own, and macOS draws a strip beside
+    the camera's notch that a page cannot draw in. Not proven: the
+    screenshot was gone before its colour was read.
+  - Not done: a full screen of the game's own with the keyboard lock
+    (Escape to the game), a leave guard on Command and W.
+  The audit of the eight other clean rooms and the engine was an Opus
+  helper's; unadjustedMovement was left out (it changes the mouse's
+  feel).
