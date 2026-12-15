@@ -125,7 +125,7 @@ export class GallopFx {
       // and the grit off the hoof's toe
       const grit = Math.round(2 * k * half);
       for (let i = 0; i < grit; i++) {
-        p.emit(P.dot, e.x + rnd(0.1), y, e.z + rnd(0.1), bx * (1.5 + r01() * 3) + rnd(1.2), 1.4 + r01() * 2.6, bz * (1.5 + r01() * 3) + rnd(1.2), 0.5 + r01() * 0.3, 0.03 + r01() * 0.025, 0.02, 0.36, 0.31, 0.25, 14, 0.8);
+        p.emit(P.dot, e.x + rnd(0.1), y, e.z + rnd(0.1), bx * (1.5 + r01() * 3) + rnd(1.2), 1.4 + r01() * 2.6, bz * (1.5 + r01() * 3) + rnd(1.2), 0.5 + r01() * 0.3, 0.03 + r01() * 0.025, 0.02, 0.36 * lo[0], 0.31 * lo[1], 0.25 * lo[2], 14, 0.8);
       }
       return;
     }
@@ -134,12 +134,12 @@ export class GallopFx {
     const clods = Math.round(T.clods * k * half);
     for (let i = 0; i < clods; i++) {
       const c = 0.8 + r01() * 0.4;
-      p.emit(P.shard, e.x + rnd(0.12), y, e.z + rnd(0.12), bx * (1.6 + r01() * 3.4) * k + rnd(1.1), 1.8 + r01() * 3.2 * k, bz * (1.6 + r01() * 3.4) * k + rnd(1.1), 0.55 + r01() * 0.4, 0.045 + r01() * 0.05, 0.03, T.clod[0] * c, T.clod[1] * c, T.clod[2] * c, 13, 0.7);
+      p.emit(P.shard, e.x + rnd(0.12), y, e.z + rnd(0.12), bx * (1.6 + r01() * 3.4) * k + rnd(1.1), 1.8 + r01() * 3.2 * k, bz * (1.6 + r01() * 3.4) * k + rnd(1.1), 0.55 + r01() * 0.4, 0.045 + r01() * 0.05, 0.03, T.clod[0] * c * lo[0], T.clod[1] * c * lo[1], T.clod[2] * c * lo[2], 13, 0.7);
     }
     const blades = Math.round(T.blades * k * half * (0.5 + Math.min(1, s.tall + 0.5) * 0.5));
     for (let i = 0; i < blades; i++) {
       const c = 0.75 + r01() * 0.5;
-      p.emit(P.shard, e.x + rnd(0.3), y + 0.1 + r01() * 0.3, e.z + rnd(0.3), bx * (0.8 + r01() * 2.4) + rnd(1.6), 1.4 + r01() * 2.6, bz * (0.8 + r01() * 2.4) + rnd(1.6), 0.7 + r01() * 0.5, 0.035 + r01() * 0.03, 0.03, 0.3 * c, 0.5 * c, 0.12 * c, 8, 1.4);
+      p.emit(P.shard, e.x + rnd(0.3), y + 0.1 + r01() * 0.3, e.z + rnd(0.3), bx * (0.8 + r01() * 2.4) + rnd(1.6), 1.4 + r01() * 2.6, bz * (0.8 + r01() * 2.4) + rnd(1.6), 0.7 + r01() * 0.5, 0.035 + r01() * 0.03, 0.03, 0.3 * c * lo[0], 0.5 * c * lo[1], 0.12 * c * lo[2], 8, 1.4);
     }
     if (k > 0.55 && !this.lite) {
       for (let i = 0; i < T.haze; i++) {
