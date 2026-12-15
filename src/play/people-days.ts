@@ -249,6 +249,20 @@ const wayOf = (pts: P[]): Way => {
   return { pts, len };
 };
 
+/**
+ * A walk being laid a little at a time (layWalks): where its A* stood when a ground test ran out of time (its costs,
+ * links, closed cells and heap), and whether it had found the way, so the next call goes on and does not begin again.
+ */
+export interface Plan {
+  g?: Float32Array;
+  from?: Int32Array;
+  closed?: Uint8Array;
+  hf: Float64Array;
+  hc: Int32Array;
+  hn: number;
+  found: boolean;
+}
+
 /** planWalk's heap, kept between ways */
 let HEAP_F = new Float64Array(4096);
 let HEAP_C = new Int32Array(4096);
@@ -258,7 +272,7 @@ let HEAP_C = new Int32Array(4096);
  * grid with half a metre's room each side, then pulled straight where the ground allows. `memo` keeps each cell's
  * answer between ways. Falls back to the straight line if no way is found within the box.
  */
-export function planWalk(a: P, b: P, open: OpenFn, memo: Map<number, boolean> = new Map()): Way {
+export function planWalk(a: P, b: P, open: OpenFn, memo: Map<number, boolean> = new Map(), plan?: Plan): Way {
   const key = (i: number, j: number): number => (i + 4096) * 8192 + (j + 4096);
   const isOpenCell = (i: number, j: number): boolean => {
     const k = key(i, j);
@@ -275,9 +289,12 @@ export function planWalk(a: P, b: P, open: OpenFn, memo: Map<number, boolean> = 
   const pad = Math.round(20 / CELL);
   const i0 = Math.min(si, ei) - pad, i1 = Math.max(si, ei) + pad, j0 = Math.min(sj, ej) - pad, j1 = Math.max(sj, ej) + pad;
   const W = i1 - i0 + 1, H = j1 - j0 + 1;
-  const g = new Float32Array(W * H).fill(Infinity);
-  const from = new Int32Array(W * H).fill(-1);
-  const closed = new Uint8Array(W * H);
+  // (a plan left part way by an earlier call goes on from where it stood: its costs, its links, its closed cells, its
+  // heap; see layWalks)
+  const goOn = !!plan?.g;
+  const g = plan?.g ?? new Float32Array(W * H).fill(Infinity);
+  const from = plan?.from ?? new Int32Array(W * H).fill(-1);
+  const closed = plan?.closed ?? new Uint8Array(W * H);
   const idx = (i: number, j: number): number => (i - i0) + (j - j0) * W;
   const hEst = (i: number, j: number): number => Math.hypot(i - ei, j - ej);
   // a small binary heap of (f, cell), in two typed arrays kept between ways (no garbage per step: the walks are laid
@@ -331,11 +348,18 @@ export function planWalk(a: P, b: P, open: OpenFn, memo: Map<number, boolean> = 
     return top;
   };
   const s = idx(si, sj), e = idx(ei, ej);
-  g[s] = 0;
-  push(hEst(si, sj), s);
-  let found = false;
-  while (hn) {
-    const c = pop();
+  let found = !!plan?.found;
+  if (goOn && plan) {
+    for (let k = 0; k < plan.hn; k++) push(plan.hf[k], plan.hc[k]);
+  } else {
+    g[s] = 0;
+    push(hEst(si, sj), s);
+  }
+  // the cell being opened out when a ground test ran out of time: it is put back to be opened again
+  let at = -1;
+  try {
+    while (hn && !found) {
+    const c = (at = pop());
     if (closed[c]) continue;
     closed[c] = 1;
     if (c === e) {
@@ -362,7 +386,23 @@ export function planWalk(a: P, b: P, open: OpenFn, memo: Map<number, boolean> = 
         }
       }
     }
+    at = -1;
+    }
+  } catch (err) {
+    if (!plan) throw err;
+    if (at >= 0) {
+      closed[at] = 0;
+      push(g[at] + hEst((at % W) + i0, Math.floor(at / W) + j0), at);
+    }
+    plan.g = g;
+    plan.from = from;
+    plan.closed = closed;
+    plan.hf = HEAP_F.slice(0, hn);
+    plan.hc = HEAP_C.slice(0, hn);
+    plan.hn = hn;
+    throw err;
   }
+  if (plan) Object.assign(plan, { found, g, from, closed });
   if (!found) return wayOf([{ x: a.x, z: a.z }, { x: b.x, z: b.z }]);
   const cells: P[] = [];
   for (let c = e; c !== -1; c = from[c]) cells.push({ x: ((c % W) + i0) * CELL, z: (Math.floor(c / W) + j0) * CELL });
@@ -415,6 +455,20 @@ const memo = new Map<number, boolean>();
  */
 export function layWalks(open: OpenFn, ms = Infinity): boolean {
   const t0 = performance.now();
+  // (the ground tests are what a way costs, and one way is hundreds of them: a test asked past the budget ends this
+  // call, and the next call goes on from the cells already tested (memo). One way laid whole in a frame held that frame
+  // 30 to 130 ms, ten frames in a row 20 s into play, and the screen stuttered as he ran, Jake 2026-12-15)
+  // (each answer kept to the centimetre, so the straightening's tests between the cells go on from where they were too)
+  const timed: OpenFn = Number.isFinite(ms) ? (x, z) => {
+    const k = Math.round(x * 100) * 1e7 + Math.round(z * 100);
+    let v = TESTED.get(k);
+    if (v === undefined) {
+      if (performance.now() - t0 > ms) throw OUT_OF_TIME;
+      v = open(x, z);
+      TESTED.set(k, v);
+    }
+    return v;
+  } : open;
   for (const id of Object.keys(PEOPLE_DAYS)) {
     const legs = PEOPLE_DAYS[id].legs;
     for (let i = 0; i < legs.length; i++) {
@@ -422,11 +476,28 @@ export function layWalks(open: OpenFn, ms = Infinity): boolean {
       if (WAYS.has(k)) continue;
       if (performance.now() - t0 > ms) return false;
       const a = legs[(i - 1 + legs.length) % legs.length].at, b = legs[i].at;
-      WAYS.set(k, Math.hypot(a.x - b.x, a.z - b.z) < 0.01 ? wayOf([a, b]) : planWalk(a, b, open, memo));
+      // (the walk part laid by the last call goes on from where it stood)
+      if (LAYING.key !== k) {
+        LAYING.key = k;
+        LAYING.plan = { hf: new Float64Array(0), hc: new Int32Array(0), hn: 0, found: false };
+      }
+      try {
+        WAYS.set(k, Math.hypot(a.x - b.x, a.z - b.z) < 0.01 ? wayOf([a, b]) : planWalk(a, b, timed, memo, Number.isFinite(ms) ? LAYING.plan : undefined));
+      } catch (e) {
+        if (e === OUT_OF_TIME) return false;
+        throw e;
+      }
     }
   }
+  TESTED.clear();
   return true;
 }
+/** thrown by a ground test asked past layWalks' budget (caught there) */
+const OUT_OF_TIME = new Error('layWalks: out of time this frame');
+/** layWalks' ground tests by place (to the centimetre), kept between its calls; let go once every walk is laid */
+const TESTED = new Map<number, boolean>();
+/** the walk layWalks is part way through, and how far its A* has gone */
+const LAYING: { key: string; plan: Plan } = { key: '', plan: { hf: new Float64Array(0), hc: new Int32Array(0), hn: 0, found: false } };
 
 /** The way of one leg's walk: laid, or the straight line until it is. */
 export function wayTo(id: string, i: number): Way {
