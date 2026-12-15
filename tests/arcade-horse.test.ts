@@ -368,6 +368,54 @@ test('whistled from 40 to 120 m off, round the Leopard Crags or on the open vall
   else for (const t of now) assert.ok(t <= 8, `came in ${t.toFixed(1)} s: ${fig(now)}`);
 });
 
+// A foe on his line (second list, item 2): a wolf (0.45 m, a metre high) or a raider on foot (0.35 m, 1.8 m) stood
+// square in his way on the open valley, ridden at at a canter and at a gallop, the rider holding straight at it:
+// he is never stood, and keeps most of his pace past it (the hit is combat.ts's; here only the body)
+const foeFig: string[] = [];
+let foeWorst = 99, foeStood = 0;
+for (const [kind, r, h] of [['wolf', 0.45, 1], ['raider', 0.35, 1.8]] as const) {
+  for (const pace of ['canter', 'gallop'] as const) {
+    for (const s of SEEDS) {
+      const me = sloppy(s);
+      const x0 = -120, z0 = 70 + s * 3;
+      put(x0, z0, 0);
+      const foe = W.physics.addActor(r, h);
+      foe.setPosition(x0 + me.wobble(1) * 0.5, W.ground(x0, z0 + 30), z0 + 30);
+      input.down.clear();
+      if (pace === 'gallop') input.down.add('sprint');
+      input.moveX = 0;
+      input.moveY = -1;
+      let t = 0, least = 99, stood = 0, stoodT = 0;
+      while (t < 6) {
+        input.moveX = Math.sin(me.wobble(t) * 0.5);
+        input.moveY = -Math.cos(me.wobble(t) * 0.5);
+        const bx = player.pos.x, bz = player.pos.z;
+        frame();
+        t += DT;
+        const moved = Math.hypot(player.pos.x - bx, player.pos.z - bz) / DT;
+        const near = Math.abs(player.pos.z - (z0 + 30)) < 3;
+        if (near) least = Math.min(least, moved);
+        if (t > 1.5 && moved < 1) stoodT += DT;
+        else stoodT = 0;
+        stood = Math.max(stood, stoodT);
+      }
+      foe.remove();
+      foeFig.push(`${kind} ${pace} seed ${s}: least ${least.toFixed(1)} m/s by it, stood ${stood.toFixed(2)} s, ${player.pos.z > z0 + 33 ? 'past' : 'NOT past'}`);
+      if (player.pos.z <= z0 + 33) foeWorst = -1;
+      else foeWorst = Math.min(foeWorst, least);
+      foeStood = Math.max(foeStood, stood);
+    }
+  }
+}
+if (MEASURE) console.log(`# a foe on his line:\n#   ${foeFig.join('\n#   ')}`);
+test(`a wolf or a raider on foot square on his line at a canter or a gallop never stands him: always past, least pace ${foeWorst.toFixed(1)} m/s by it, stood ${foeStood.toFixed(2)} s`, () => {
+  if (MEASURE) return;
+  // (no change was needed: the turn along what holds him, ALONG, slides him past a foe's body as past a post. At a
+  // canter a wolf square ahead takes him down to 4.2 m/s for a stride, at a gallop to 11.6; a raider 5.4 and 8.7)
+  assert.ok(foeWorst > 3, foeFig.join('; '));
+  assert.ok(foeStood <= 0.5, foeFig.join('; '));
+});
+
 if (MEASURE) console.log(`# touches, six seeds: ${TOUCHES.map(([n, k]) => `${n} ${k}`).join('; ')}`);
 if (MEASURE) console.log(`# slowest run of each line: ${TIMES.map(([n, s]) => `${n} ${s.toFixed(1)} s`).join('; ')}`);
 done();
