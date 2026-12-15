@@ -31,7 +31,17 @@ const _sphere = new THREE.Sphere();
 
 export class InstanceCull {
   private byAttr = new Map<THREE.InstancedBufferAttribute, Entry>();
+  // (the swaps of a pass, kept and reused: no object per mesh per pass)
   private swapped: Array<{ im: THREE.InstancedMesh; own: THREE.InstancedBufferAttribute; count: number }> = [];
+  private swapN = 0;
+
+  private swap(im: THREE.InstancedMesh): void {
+    const s = this.swapped[this.swapN] ?? (this.swapped[this.swapN] = { im, own: im.instanceMatrix, count: 0 });
+    s.im = im;
+    s.own = im.instanceMatrix;
+    s.count = im.count;
+    this.swapN++;
+  }
 
   /** Draw `im` for its instances in view only. */
   add(im: THREE.InstancedMesh): void {
@@ -72,7 +82,9 @@ export class InstanceCull {
     const P = _planes.planes;
     for (const e of this.byAttr.values()) {
       const m0 = e.meshes[0];
-      if (!e.meshes.some((m) => m.instanceMatrix === e.own && visible(m))) continue;
+      let shown = false;
+      for (let k = 0; k < e.meshes.length && !shown; k++) shown = e.meshes[k].instanceMatrix === e.own && visible(e.meshes[k]);
+      if (!shown) continue;
       // (a mesh the renderer culls whole is left to it)
       if (m0.frustumCulled) {
         if (!m0.boundingSphere) m0.computeBoundingSphere();
@@ -101,7 +113,7 @@ export class InstanceCull {
       }
       upload(e.draw, n);
       for (const m of e.meshes) {
-        this.swapped.push({ im: m, own: m.instanceMatrix, count: m.count });
+        this.swap(m);
         m.instanceMatrix = e.draw;
         m.count = Math.min(m.count, n);
       }
@@ -110,12 +122,12 @@ export class InstanceCull {
 
   /** After a pass: every mesh back on its owner's instances. */
   end(): void {
-    for (let i = this.swapped.length - 1; i >= 0; i--) {
+    for (let i = this.swapN - 1; i >= 0; i--) {
       const s = this.swapped[i];
       s.im.instanceMatrix = s.own;
       s.im.count = s.count;
     }
-    this.swapped.length = 0;
+    this.swapN = 0;
   }
 
   /**
@@ -160,7 +172,7 @@ export class InstanceCull {
         }
         done.set(e, n);
       }
-      this.swapped.push({ im: px, own: px.instanceMatrix, count: px.count });
+      this.swap(px);
       px.instanceMatrix = e.shade!;
       px.count = Math.min(px.count, n);
     }

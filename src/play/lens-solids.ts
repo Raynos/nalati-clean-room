@@ -136,7 +136,8 @@ export class LensSolids {
       this.scan(px, pz);
     }
     for (const s of this.sources.values()) {
-      const d = Math.hypot(s.x - px, s.z - pz) - s.half;
+      // (no Math.hypot and no iterator over the squares each frame: some 5 MB a second of garbage at a ride)
+      const d = Math.sqrt((s.x - px) * (s.x - px) + (s.z - pz) * (s.z - pz)) - s.half;
       if (!s.squares) {
         if (d < NEAR && !s.cutting && s.on && s.still > 0) {
           s.cutting = true;
@@ -144,10 +145,11 @@ export class LensSolids {
         }
         continue;
       }
-      for (const q of s.squares) {
+      for (let k = 0; k < s.squares.length; k++) {
+        const q = s.squares[k];
         // (from the far reach of its triangles, not its square: a cliff's face is a few triangles tens of metres long,
         // and one counted from a square far off was not built where it stood over him: the storm-walker's bank)
-        const dq = Math.hypot(q.x - px, q.z - pz) - q.r;
+        const dq = Math.sqrt((q.x - px) * (q.x - px) + (q.z - pz) * (q.z - pz)) - q.r;
         if (q.handle && dq > FAR) {
           q.handle.remove();
           q.handle = null;
