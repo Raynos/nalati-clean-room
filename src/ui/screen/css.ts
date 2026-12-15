@@ -334,6 +334,16 @@ export const QUIET_CSS = `
 .qh[data-layout="desktop"] .q-target .q-tn { font-size: 17px; }
 .qh[data-layout="desktop"] .q-target .q-thp { height: 4px; }
 .qh[data-layout="desktop"] .q-menu { right: 26px; top: 20px; }
+/* the open ride has two readouts, the way and the gait (V2-FINISH 9, B21: six were counted): the wind's line is put
+   away while he has all his wind and comes up as it is spent, and the menu's mark, which a locked mouse cannot reach,
+   is a ghost until the ride ends or the mouse is on it */
+.qh[data-layout="desktop"] .q-horse .q-windbar { transition: opacity 0.5s; }
+.qh[data-layout="desktop"] .q-horse[data-wind="rest"] .q-windbar { opacity: 0; transition: opacity 1.2s 0.6s; }
+.qh[data-layout="desktop"] .q-menu { transition: opacity 0.5s; }
+.qh[data-layout="desktop"][data-quiet="1"] .q-menu:not(.new):not(:hover) { opacity: 0.22; }
+/* and what the world asks stands under his horse's feet, not on them: on the open ride the bar and his plate are
+   away, and the lens at a gallop stands him lower and larger in the picture */
+.qh[data-layout="desktop"][data-quiet="1"] .q-prompt { bottom: 64px; }
 .qh[data-layout="desktop"] .q-pop { right: 30px; top: 70px; }
 .qh[data-layout="desktop"] .q-eagle { right: 78px; top: 20px; }
 .qh[data-layout="desktop"] .q-map { left: 30px; bottom: 44px; }
