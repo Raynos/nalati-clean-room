@@ -7069,3 +7069,11 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
   pressed five times (the burst at a gallop) opens Sticky Keys; that
   is off on a Mac unless set in Accessibility, on by default on
   Windows.
+- 2026-12-15 · V2 finish, the horse itself · Whistled from anywhere
+  he is put down nearer (f39190c): further than 20 m off, he is placed
+  34 m from the rider behind the camera on open ground with a
+  straight way in, and gallops in; with no such place, a few metres
+  off behind the camera; with no way found at all, near. This lifts
+  the old "never put down" rule for the arcade push. The mount is
+  offered at 4.5 m (3.2) and 6.5 m as he comes (5). To be mounted:
+  4.7-79.5 s before, 1.1-4.0 s now, over 45 places.
