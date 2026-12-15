@@ -73,6 +73,8 @@ const CAP_SPEED = [0, GAITS.walk, GAITS.trot, GAITS.canter];
 const RIDE = { r: 0.62, h: 2.5 };
 /** How far ahead (m) the horse looks for a brink. */
 const BRINK = [2.5, 4, 6];
+/** On a deck, how far (m) ahead he looks for its side: a drop of more than a metre there is a brink. */
+const DECK_EDGE = [1.2, 2.2];
 /**
  * The slide down ground too steep to stand on (V2-BUILD 7.17): along the slope it gathers at `gain` m/s2 to
  * `top` m/s, and is lost at `lose` m/s2 once the feet are on footing again.
@@ -341,6 +343,8 @@ export class Player {
   onBalk: (() => boolean) | null = null;
   /** Terrain height (set by the game): the horse's sense of a brink. */
   groundAt: ((x: number, z: number) => number) | null = null;
+  /** What he stands on: terrain, or a deck over it (set by the game): a deck's side is a brink to him. */
+  topAt: ((x: number, z: number) => number) | null = null;
   /** Water he cannot swim (set by the game: the plunge under the fall): refused as a brink is. */
   noSwimAt: ((x: number, z: number) => boolean) | null = null;
   /** The horse checked at a cliff's edge from speed. */
@@ -1697,6 +1701,19 @@ export class Player {
   private brinkAhead(fx: number, fz: number): boolean {
     if (!this.groundAt) return false;
     const here = this.groundAt(this.pos.x, this.pos.z);
+    // on a deck (a bridge), its side is a brink: off it is a drop into the river under it, which the terrain alone
+    // does not see (arcade, V2-FINISH 6: a wobble off the Künes bridge put him in the river under its deck, stood)
+    // and a deck over the ground ahead and over his head is a brink too: he never goes in under a bridge
+    if (this.topAt) {
+      const y = this.pos.y;
+      const onDeck = this.topAt(this.pos.x, this.pos.z) > here + 0.3;
+      for (const far of DECK_EDGE) {
+        const ax = this.pos.x + fx * far, az = this.pos.z + fz * far;
+        const t = this.topAt(ax, az);
+        if (onDeck && y - t > 0.5) return true;
+        if (t > this.groundAt(ax, az) + 0.3 && t > y + 0.6) return true;
+      }
+    }
     for (const far of BRINK) {
       const ax = this.pos.x + fx * far, az = this.pos.z + fz * far;
       // (terrain against terrain, so a bridge deck over a river is not a brink)

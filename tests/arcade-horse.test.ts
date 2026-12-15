@@ -36,6 +36,7 @@ const steed = new Steed(engine, (x, z) => W.ground(x, z));
 player.steed = steed;
 // as game.ts wires them
 player.groundAt = (x, z) => W.zone.heightAt(x, z);
+player.topAt = (x, z) => W.ground(x, z);
 player.rideAt = (x, z) => rideSpot(W.surface, x, z);
 
 /** Mounted at rest at (x, z), facing (dx, dz). */
@@ -84,9 +85,9 @@ const LINES: Line[] = [
   { name: 'the camp to the kokpar field', pts: [at('campfire'), at('kokpar_field')] },
   { name: 'across the spruce under the Lotus trail', pts: [{ x: -55, z: -112 }, { x: -80, z: -140 }, { x: -92, z: -168 }], wood: true },
   { name: 'across the spruce west of the pass road', pts: [{ x: -12, z: -148 }, { x: -30, z: -180 }, { x: -42, z: -208 }], wood: true },
-  // (a known trap, kept to be read: a wobble off the south end of the bridge takes him down under its deck, and
-  // there he is stood. Its figure is printed; it is not held to the asserts)
-  { name: 'the road in over the bridge to the camp', pts: [at('start'), at('bridge'), at('campfire')], trap: true },
+  // (a wobble off the side of the bridge's south end took him down the bank in under its deck, where he stood for
+  // good, 2 seeds of 6; the deck's side and the ground under it are a brink now: player.ts brinkAhead, topAt)
+  { name: 'the road in over the bridge to the camp', pts: [at('start'), at('bridge'), at('campfire')] },
   { name: 'the camp to the corral and its pens', pts: [at('smith'), at('healer_yurt'), at('corral')] },
   { name: 'the crossroads to the Snow Lotus mouth', pts: [at('crossroads'), at('lotus_mouth'), at('eagle_hut')] },
   { name: 'the crossroads over the Field of Kings', pts: [at('crossroads'), at('barrow_door'), at('great_mound')] },

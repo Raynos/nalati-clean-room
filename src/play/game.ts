@@ -2166,6 +2166,8 @@ export class Game {
     // the burst: the lens opens with the surge
     p.onBurst = () => this.rig.punchFov(4);
     p.groundAt = (x, z) => this.world.zone.heightAt(x, z);
+    // (and what he stands on, a deck too: a bridge's side is a brink to him)
+    p.topAt = (x, z) => this.world.ground(x, z);
     // (and in chapter 8's Captain step the Circle of the Watchers is for a man on foot: stones.ts)
     p.noSwimAt = (x, z) => (this.horseSense.mind.ground.noSwim?.(x, z) ?? false) || circleShut(this.logic, x, z, p.pos.x, p.pos.z);
     p.onBrink = () => a.play('horse_rear', { vol: 0.8 });
