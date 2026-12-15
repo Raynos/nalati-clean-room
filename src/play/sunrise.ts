@@ -22,7 +22,7 @@ import { RIDERS } from '../game/data/riders.ts';
 import { hornRiders } from '../game/home.ts';
 import type { Logic } from '../game/logic.ts';
 import type { NoticeWorld } from '../game/notice.ts';
-import { ANIMALS, type Animal, Field, type Source } from '../game/pressure.ts';
+import { ANIMALS, ARCADE, type Animal, Field, type Source } from '../game/pressure.ts';
 
 export const KHAN_QUEST = 'mq_khan';
 /** mq_khan's step of the last ride (break him at the gallop as the sun rises). */
@@ -85,6 +85,8 @@ export class Sunrise {
   private flankers: Source[] = [];
   private you: Source | null = null;
   private t = 0;
+  /** he has been up with the herd: with the assist (ARCADE.on) it goes on to the ford with the riders after that */
+  private taken = false;
 
   constructor(logic: Logic, world: NoticeWorld, seed = 16) {
     this.logic = logic;
@@ -216,8 +218,10 @@ export class Sunrise {
     const dx = KHAN_FORD.x - mx, dz = KHAN_FORD.z - mz, d = Math.hypot(dx, dz) || 1;
     const fx = dx / d, fz = dz / d;
     // with you (you are up with the herd) they close behind it in a crescent and drive it with you; without you they
-    // only hold its flanks, and it stands
-    const withYou = Math.hypot(r.x - mx, r.z - mz) <= SUNRISE_TUNE.withYou;
+    // only hold its flanks, and it stands. (The assist, 2026-12-15: once he has been up with it, it goes on to the ford
+    // with the riders behind it, wherever he rides: a herd moved keeps going.)
+    if (Math.hypot(r.x - mx, r.z - mz) <= SUNRISE_TUNE.withYou) this.taken = true;
+    const withYou = Math.hypot(r.x - mx, r.z - mz) <= SUNRISE_TUNE.withYou || (ARCADE.on && this.taken);
     const n = this.flankers.length;
     this.flankers.forEach((s, i) => {
       const side = i % 2 ? 1 : -1;
