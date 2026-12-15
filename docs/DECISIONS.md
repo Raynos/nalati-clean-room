@@ -6924,3 +6924,23 @@ the per-lane budget are in docs/FEEL.md, "The load budget".
   Sitting still loses each; riding in the procession's eyes is seen;
   waiting at the yurt brings 2 or 3 foals in. Changed test:
   calls.test runs the calls' rules with ARCADE off.
+- 2026-12-15 · V2 finish, feel · The game's own full screen, and the
+  leave and back guards (534c5cc). Jake could not keep the mouse: in the
+  browser's full screen one Escape drops the mouse and the full
+  screen together.
+  - Y (F is the eagle's; bindable as "Full screen") or the pause's
+    button takes the page full screen in the key's or click's own
+    event and asks navigator.keyboard.lock(['Escape']); Escape is
+    then the pause's in Chrome and Edge, held 2 s it leaves. Let go
+    on every fullscreenchange that ends it. Safari and Firefox have
+    no keyboard lock: their full screen and Escape are as before.
+  - Leave guard (as the sibling engine's): a cancelled beforeunload
+    in play only, once a key was pressed in the page, never with the
+    pointer out of the page or within 1.5 s of his reload key.
+  - Back guard: one same-page history entry; a back in play pushes
+    it again and opens the pause; out of play the back goes on.
+  - html and body clip their overflow.
+  - Seen in headless Chrome: Y full screen, keyboard.lock present,
+    the button reads "Leave full screen (Y)". Not seen: that Escape
+    keeps the pointer lock (needs real hands; Chrome's documented
+    behaviour with Escape locked in full screen).
