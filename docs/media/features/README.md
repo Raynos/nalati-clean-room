@@ -14,6 +14,8 @@ Re-shoot: `node tools/media/shoot.mjs features/` (see `../README.md`). Captions 
 - [Kokpar](#kokpar)
 - [The courier ride](#the-courier-ride)
 - [Rain on the camp](#rain-on-the-camp)
+- [Lightning in a storm](#lightning-in-a-storm)
+- [A happening: Wolves at the Flock](#a-happening-wolves-at-the-flock)
 - [Dawn](#dawn)
 - [Midday](#midday)
 - [Dusk](#dusk)
@@ -34,9 +36,9 @@ Re-shoot: `node tools/media/shoot.mjs features/` (see `../README.md`). Captions 
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** The rider at full gallop on the sky meadow among the wild herd, dozens of horses running the same way, the snow range behind.
+- **What:** The rider at full gallop on the sky meadow in among the wild herd, bays, duns, greys and blacks running round him, the Horse-Master's fire and yurt and the snow range behind.
 - **Where:** The Running Ground on the Sky Grasslands, from (176, -112) south-west.
-- **Why:** Hundreds of horses running free (ZONE-DESCRIPTION.md); the herd flees, flocks and runs with a rider (Herd in src/play/riding.ts; herd size per quality tier).
+- **Why:** Hundreds of horses running free (ZONE-DESCRIPTION.md); the herd flees, flocks and runs with a rider (Herd in src/game/ai/herd.ts; its size per quality tier).
 
 ## Breaking the stallion
 
@@ -44,8 +46,8 @@ Re-shoot: `node tools/media/shoot.mjs features/` (see `../README.md`). Captions 
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** On the back of the wild stallion as he bucks: no saddle, the rider leaning to hold on, the balance bar and grip meter on the HUD.
-- **Where:** The Running Ground (195, -135), the main quest "A Horse Is the Wind", step 3.
+- **What:** On the back of the wild stallion as he bucks among the herd: the "Hold on!" bar with the balance mark and the trust bar under it, "Stallion broken" in the tale's way.
+- **Where:** The Running Ground, the main quest "A Horse Is the Wind". Staged: the leap onto him made by script.
 - **Why:** Break a wild stallion (ZONE-DESCRIPTION.md): lean against each buck until he calms (Taming in src/play/riding.ts).
 
 ## Whistling for the horse
@@ -54,9 +56,9 @@ Re-shoot: `node tools/media/shoot.mjs features/` (see `../README.md`). Captions 
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** The rider with fingers to mouth, Aqboz cantering in across the meadow toward the whistle.
-- **Where:** The valley floor north of the camp, (-10, 40).
-- **Why:** Whistle and he comes (ZONE-DESCRIPTION.md, In the zone; the whistle in src/play/game.ts). Weak: rider and horse are both small and far apart.
+- **What:** The rider in the long grass north of the camp, the "Whistle for Aqboz" prompt beside him, the yurts and pennants far behind.
+- **Where:** The valley floor north of the camp.
+- **Why:** Whistle and he comes (ZONE-DESCRIPTION.md, In the zone; the whistle in src/play/game.ts). Weak: the horse is not yet in frame; the clip shows him come.
 
 ## Race: the Coiling Dragon Run
 
@@ -84,9 +86,9 @@ Re-shoot: `node tools/media/shoot.mjs features/` (see `../README.md`). Captions 
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** A kokpar match: riders crowding the goat carcass on the field, the score and clock at the top, the goal marker.
-- **Where:** Kokpar Field (-74, 108), west of the camp.
-- **Why:** Kokpar, the steppe game of the goat, is a required feature (ZONE-DESCRIPTION.md, Features; KokparMatch in src/play/riding.ts).
+- **What:** A kokpar match: the rider at the gallop on the field among the other riders, the score and clock at the top, the "Discovered: Kokpar Field" banner.
+- **Where:** The Kokpar Field (-74, 108). Staged: the match started by script.
+- **Why:** Kokpar, the steppe game of the goat, is a required feature (ZONE-DESCRIPTION.md, Features; KokparMatch in src/play/riding.ts). Weak: the goat is not in frame.
 
 ## The courier ride
 
@@ -107,6 +109,26 @@ Re-shoot: `node tools/media/shoot.mjs features/` (see `../README.md`). Captions 
 - **What:** Rain over Aq Bulaq: the yurts dark with wet, puddled ground round the fire, the rider in the rain.
 - **Where:** Aq Bulaq, (44, 110).
 - **Why:** Weather is placed cells of rain and storm drifting over the zone (Weather in src/play/skylife.ts).
+
+## Lightning in a storm
+
+<a href="lightning-p.jpg"><img src="lightning-p.jpg" height="180" alt="Lightning in a storm, portrait 402x874"></a> <a href="lightning-l.jpg"><img src="lightning-l.jpg" height="180" alt="Lightning in a storm, landscape 874x402"></a> <a href="lightning-d.jpg"><img src="lightning-d.jpg" height="180" alt="Lightning in a storm, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
+
+- **What:** The rider on horseback under a storm on the valley floor, rain slanting through the elms, a bolt of lightning coming down beyond the trees.
+- **Where:** The valley floor (-18, 42), looking west toward Wolf Meadows. Staged: a storm cell forced over (-60, 40) and one bolt thrown by script.
+- **Why:** Storms build in plain sight and roll in with lightning (ZONE-DESCRIPTION.md, In the zone); a bolt is the weather's own (addBolt in src/play/skylife.ts). Weak: the trees stand between the lens and the strike.
+
+## A happening: Wolves at the Flock
+
+<a href="happening-wolves-p.jpg"><img src="happening-wolves-p.jpg" height="180" alt="A happening: Wolves at the Flock, portrait 402x874"></a> <a href="happening-wolves-l.jpg"><img src="happening-wolves-l.jpg" height="180" alt="A happening: Wolves at the Flock, landscape 874x402"></a> <a href="happening-wolves-d.jpg"><img src="happening-wolves-d.jpg" height="180" alt="A happening: Wolves at the Flock, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
+
+- **What:** Steppe Wolves in among the corral's sheep, their plates up, herders by the fence, the "Wolves at the Flock" banner across the top.
+- **Where:** The Corral (70, 108) in Aq Bulaq; the rider at (58, 118). Staged: the happening started by script.
+- **Why:** Happenings (ZONE-DESCRIPTION.md, Quests) are calls now: each puts up a sign seen from 300 m and asks its own thing; here, stay between the wolves and the sheep (src/play/calls.ts; hap_wolf_raid in src/game/data/quests-side.ts). Shot again at V2: at V1 a scripted start did not stage within the shot.
 
 ## Dawn
 
@@ -184,8 +206,8 @@ Re-shoot: `node tools/media/shoot.mjs features/` (see `../README.md`). Captions 
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** A snow lotus glowing white among the spruce above the glacier lake, the rider on the path below.
-- **Where:** The cirque of the Lake of the Sleeping Sky (-133, -165).
+- **What:** A snow lotus glowing white on the shore of the glacier lake, the rider and his horse beside it, spruce across the water.
+- **Where:** The glacier lake shore (-142, -168).
 - **Why:** The flower the valley is named for (sq_lotus; PICKUPS in src/play/placements.ts).
 
 ## A raider hoard
@@ -204,9 +226,9 @@ Re-shoot: `node tools/media/shoot.mjs features/` (see `../README.md`). Captions 
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** Aq Bulaq at 08:30 from among the yurts: the camp people at their places, the ribbon pole and its streamers, smoke from the cook fire, the rider walking in.
-- **Where:** The middle of Aq Bulaq, (48, 110) looking north-west to the ribbon pole.
-- **Why:** The hub: a nomad camp with its people, each at a fixed place with a job (NPC_SPOTS in src/play/placements.ts; npcs in src/game/data/npcs.ts).
+- **What:** Aq Bulaq at 08:30 from the road: the camp people at their places, the ribbon pole and its streamers, the yurts, the rider and his horse walking in.
+- **Where:** Aq Bulaq, the rider at (46, 99) looking north-west.
+- **Why:** The camp is full of people, each at a fixed place with a job (NPC_SPOTS in src/play/placements.ts; src/game/data/npcs.ts).
 
 ## A vista found: the Rim of the Sky
 
@@ -214,9 +236,9 @@ Re-shoot: `node tools/media/shoot.mjs features/` (see `../README.md`). Captions 
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** The "Discovered" banner for the Rim of the Sky and the "Look out" prompt, the lens looking down past two spruce to the roads and the camp far below.
-- **Where:** The Rim of the Sky (109, -81), one of five vistas. Staged: the discover event raised by script.
-- **Why:** Vistas all over (ZONE-DESCRIPTION.md); finding them is the side quest sq_vistas (VISTAS in src/play/placements.ts). Weak: the prompt covers the rider and the spruce block the view.
+- **What:** The "Discovered" line for the Rim of the Sky and the "Look out" prompt, the rider and his horse on the slope, the lens looking past two spruce to the roads and the camp far below.
+- **Where:** Rim of the Sky (112, -84), at the top of the Coiling Dragon Climb.
+- **Why:** Five vistas, each worth XP and part of sq_vistas (VISTAS in src/play/placements.ts).
 
 ## A vista found: Eagle Rock
 
