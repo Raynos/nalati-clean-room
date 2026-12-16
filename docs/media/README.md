@@ -37,9 +37,9 @@ caption says so and starts "Weak:".
 | [clips/](clips/README.md)       | Gameplay videos, 10 s or less         |
 | [trailer/](trailer/README.md)   | Two trailers, landscape and portrait  |
 
-In all: 128 stills, each shot in portrait, landscape and desktop, so
-384 takes (zone 44, golden 17, HUD 21, combat 25, features 21), 15
-clips with their posters and 4 trailers, about 99 MB.
+In all: 132 stills, each shot in portrait, landscape and desktop, so
+396 takes (zone 45, golden 17, HUD 21, combat 26, features 23), 15
+clips with their posters and 4 trailers, about 116 MB.
 
 ## What is not here yet
 
@@ -47,21 +47,17 @@ clips with their posters and 4 trailers, about 99 MB.
   distance the rider's camera can hold, and a lens aimed at it from
   the ground showed only sky. Two features stills and the combat
   still of the strike were dropped; the strike clip is kept but marked
-  Weak.
-- Lightning: the bolts fall on their own clock and none landed in
-  frame within 30 s of game time, so the lightning still was dropped.
-  Storms and rain are here (zone, golden, clips).
-- Happenings (wolf raids, stampedes, ambushes): starting one by script
-  did not stage it within the shot, so it was dropped.
-- Four combat stills were dropped because the foe was hidden in tall
-  grass or out of frame: Falcon's Riposte, the eagle strike, the Grey
-  Mother and Kokzhal. The Grey Mother and Kokzhal are only reachable
-  in Wolf Meadows' tall grass, which hides them by design.
-- The zone's Lotus Ledge: a rock filled the frame from every lens
-  tried.
+  Weak (shot again at V2 on the Kings Road, where the grass still hid
+  the wolf).
+- The caravan happening: started by script, no camels came into frame
+  within the shot, so it was dropped. "Wolves at the Flock" is here
+  (features/happening-wolves).
+- Two combat stills are still dropped because the foe was hidden in
+  tall grass: the Grey Mother and Kokzhal. Both are only reachable in
+  Wolf Meadows' tall grass, which hides them by design.
 - A clip of the Guardian of the Vault: his vault is small and the
-  camera is pulled in against its walls, so twice the frame was only
-  his legs. The still is in combat/.
+  camera is pulled in against its walls, so the frame was only his
+  legs. Not tried again at V2. The still is in combat/.
 - Sound in the clips: clips are silent by spec. The trailers carry the
   game's own score and effects, rendered offline.
 
@@ -80,21 +76,30 @@ page-side, in `tools/media/adapter.js`. `?dev` was never used.
 
 ## How it was shot
 
-The portrait stills were shot from the production build of commit
-`62b9bfe`, served locally, on 2026-12-01. Its game code is that of
-`d3f733e`, which the clips and trailers were shot from on 2026-11-30.
+The whole library was shot again on 2026-12-15 from the production
+build of commit `ea626aa` (V2): every still in all three layouts, all
+15 clips and both trailers in both aspects, with the same lists, and
+every caption checked against its new frames and rewritten where the
+frame had changed. V2 changed the game's look (the remaster), its HUD
+(the quiet brass HUD in `src/ui/screen/`) and much of its story, so
+the takes from `d3f733e` and `56de194` are all gone. Landscape and
+desktop are not stretched (V1's bug, fixed in order 2.1a).
 
-**Shot again at ship 1 (2026-12-13), from the build of `56de194`.**
-V1 stretched the frame on every screen that was not a phone's
-(fixed in order 2.1a), so every landscape and desktop still (256
-takes), all 15 clips and the four trailers were shot again from that
-build with the same lists, `--view l,d` for the stills, and the
-portrait stills were kept. A portrait still is therefore of `62b9bfe`
-and the rest of `56de194`. The game's look has not changed beyond
-what stage 1 and the stage-2 fixes on main changed (the gait model's
-horses, the one wind, the talk camera, the slide on steep ground).
-The captions were written for V1's frames and were not rewritten: a
-caption that names a pixel or a pose may be a little off.
+New at V2: zone/lotus-ledge, combat/falcons-riposte,
+features/happening-wolves and features/lightning, all of them on the
+old list of what was missing. The adapter gained `drawRanged` (the
+swap button now opens a weapon wheel), `horse` (stands the steed at a
+point), and clears the chat lines and the story's lines said on the
+move from every take; the steed is set 3 m aside and 3 m ahead of a
+rider on foot, so it stands beside him and no mount prompt shows.
+
+Weak at V2 (each caption says why, after "Weak:"): corral,
+lake-of-the-sleeping-sky, leopard-crags, ridge-of-riders-night (zone);
+coiling-dragon-from-above (golden); bow-shot, horse-archer,
+parthian-fan, crag-leopards, stone-warriors, barrow-wights,
+rare-kaban-ata, elite-ak-bars (combat); whistle, kokpar, lightning,
+hiding-in-the-grass (features); eagle-strike, horse-archer, kokpar,
+barrow-wights (clips).
 
 - **Stills** are shot three times, once per layout, each with that
   layout's own HUD: 402x874 portrait and 874x402 landscape (both
@@ -108,12 +113,14 @@ caption that names a pixel or a pose may be a little off.
 - **Clips** are frame-stepped: the page runs on a fixed 60 Hz clock
   (`tools/media/init.js`), the shooter freezes the game every two
   simulation frames, takes a screenshot and thaws it, and ffmpeg
-  assembles the frames at 30 fps (libx264, CRF 28, `+faststart`, no
-  audio). CSS animations are paused with the game between frames.
+  assembles the frames at 30 fps (libx264, CRF 28, or 30 to 32 for the
+  four busiest clips to stay under 3.5 MB, `+faststart`, no audio).
+  CSS animations are paused with the game between frames.
 - **Trailers** are recorded the same way at 1920x1080 and 1080x1920
   with the HUD off, cut to the beat of the game's own score, and
   scored offline from the game's audio code
-  (`tools/media/trailer/audio.ts`).
+  (`tools/media/trailer/audio.ts`). The first frame is the cover: no
+  fade from black.
 - Every shot starts from a fresh save with `?media&shots` and the
   phone quality tier (`q=medium`; trailers `q=high`), a seeded RNG,
   natural spawns off. Most stage the scene directly: the story is
@@ -135,6 +142,7 @@ ln -s "$PWD/node_modules" "$TMPDIR/media-build/node_modules"
 (cd "$TMPDIR/media-build" && npx vite build)
 node tools/media/serve.mjs --dir "$TMPDIR/media-build/dist" \
   --out "$TMPDIR/media-frames" --port 5211 &
+export MEDIA_URL=http://127.0.0.1:5211
 
 # 2. shoot (one agent-browser session, closed at the end)
 node tools/media/shoot.mjs list            # every id
