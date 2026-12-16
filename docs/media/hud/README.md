@@ -34,9 +34,9 @@ Re-shoot: `node tools/media/shoot.mjs hud/` (see `../README.md`). Captions live 
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** The rider on foot at Aq Bulaq: level badge, health and stamina bars top left, the main quest tracker under them, the round minimap with the clock top right and the menu column below it; NPC name plates over the camp. On a phone, the floating stick bottom left and the action pad bottom right; on a desktop, a hotbar of keys at the bottom instead.
-- **Where:** Aq Bulaq, the rider at (30, 120); mid-story (level 6, "When the Stones Wake").
-- **Why:** One DOM tree, three layouts chosen from the window and (pointer: coarse) (Hud.relayout in src/ui/hud.ts); landscape follows Genshin Impact, desktop the big PC MMOs (README.md, Platforms).
+- **What:** The rider on foot at Aq Bulaq in the quiet brass HUD: the tale's way at the top (the quest, the distance and the step), the minimap with the clock, and five actions under the right thumb, each with its word (strike, whirlwind, guard, dodge, jump); quest-givers marked over the camp. On a desktop the actions are a hotbar along the bottom with their keys, and the minimap sits bottom left.
+- **Where:** Aq Bulaq, the rider at (30, 120); mid-story (level 10, "When the Stones Wake").
+- **Why:** The HUD shows what is needed and goes when it is not; five things sit under the right thumb and each has its word (src/ui/screen/quiet.ts, fed by src/ui/hud.ts; the brass look in src/ui/screen/css.ts).
 
 ## At a gallop
 
@@ -44,9 +44,9 @@ Re-shoot: `node tools/media/shoot.mjs hud/` (see `../README.md`). Captions live 
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** The rider at full gallop on the Wolf Road: the horse's stamina bar (blue) joins the rider's under the health bar, the horse's name beside it, a wider field of view and a radial speed blur at the edges; the pad swaps to mounted actions.
+- **What:** At full gallop on the Wolf Road: the HUD down to the way at the top and the horse's pace bottom right (GALLOP and its marks), the minimap gone, the thumb's actions turned to burst, ease and whistle; the lens widens and the edges streak.
 - **Where:** The Wolf Road west of the crossroads, from (-30, -2) heading west.
-- **Why:** A land lived on horseback: the gallop widens the lens and streaks the edges (tpFov in src/core/camera.ts; fx.speed in src/play/game.ts); the horse bar is in src/ui/hud.ts.
+- **Why:** In the saddle on open ground the quiet HUD shows two readouts, the way and the horse (src/ui/screen/quiet.ts); the gallop widens the lens (tpFov in src/core/camera.ts).
 
 ## The bow drawn, first person
 
@@ -54,9 +54,9 @@ Re-shoot: `node tools/media/shoot.mjs hud/` (see `../README.md`). Captions live 
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** First person with the recurve drawn at the camp's straw butts: the bow and the drawing hand in the foreground, the crosshair ring closing as the draw fills, the HUD stripped back to bars, minimap and the fire and aim buttons.
+- **What:** First person with the recurve drawn at the camp's straw butts: the bow and the drawing hand in the foreground, the crosshair on the middle butt, the thumb's actions turned to loose, steady, the volley, jump and dodge.
 - **Where:** The shooting line at Aq Bulaq (22, 96), aiming at the middle butt (8.8, 90.6).
-- **Why:** With a ranged weapon in hand the game goes first person, like PUBG Mobile (README.md, Camera); the switch is one eased move (CameraRig.fp in src/core/camera.ts), the view model is src/actors/viewmodel.ts.
+- **Why:** With a ranged weapon in hand the game goes first person (README.md, Camera); the switch is one eased move (src/core/camera.ts), the view model is src/actors/viewmodel.ts.
 
 ## In a fight
 
@@ -64,9 +64,9 @@ Re-shoot: `node tools/media/shoot.mjs hud/` (see `../README.md`). Captions live 
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** Three Steppe Wolves round the rider mid-swing: red name plates with level and health over each wolf, damage numbers, the attack and skill buttons lit.
+- **What:** Steppe Wolves round the rider in the meadow grass: the wolf's name, level and bar across the top, a plate over each wolf, the rider's own health under his name at the left.
 - **Where:** Wolf Meadows, the rider at (-130, 70). Staged: three level 2 wolves spawned; the rider cannot be hurt.
-- **Why:** Enemy plates keep out from under the minimap and the menu column (floaters.safeTop in src/play/game.ts; src/ui/floaters.ts).
+- **Why:** In a fight the HUD shows who it is with (src/ui/screen/quiet.ts; the plates in src/ui/floaters.ts).
 
 ## A boss fight
 
@@ -94,9 +94,9 @@ Re-shoot: `node tools/media/shoot.mjs hud/` (see `../README.md`). Captions live 
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** The bag: gear slots for weapons, clothes and tack, the stacked inventory with rarity colours, and the selected item's card.
-- **Where:** The bag button in the menu column, or I/B on a keyboard.
-- **Why:** Gear, tack and consumables, sorted by kind and rarity (Logic.list in src/game/logic.ts; the panel in src/ui/menus.ts).
+- **What:** The saddlebags: the purse at the top, gear slots for weapons, clothes and tack, the rider's level, health, stamina, attack, armour and crit, then what he carries with counts; "Choose something to look at it" at the bottom.
+- **Where:** The bag button at the top of the screen, or B on a keyboard.
+- **Why:** Gear, tack and consumables, sorted by kind and rarity (src/game/logic.ts; the panel in src/ui/menus.ts).
 
 ## The quest log
 
@@ -104,9 +104,9 @@ Re-shoot: `node tools/media/shoot.mjs hud/` (see `../README.md`). Captions live 
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** The quest log: the main quest and side quests with their steps, the tracked one marked.
-- **Where:** The scroll button in the menu column, or J/L on a keyboard.
-- **Why:** An epic quest line in many steps plus side quests, bounties and happenings (ZONE-DESCRIPTION.md, Quests; src/game/data/quests-main.ts).
+- **What:** The journal: Tales, Song and Lessons; the main quest (level 10, "When the Stones Wake") with its step, rewards and the Tracking button, then the beats heard on the way, each with its chapter.
+- **Where:** The journal, from the pause panel, or J on a keyboard.
+- **Why:** An epic quest line in many chapters plus side quests, bounties and calls (ZONE-DESCRIPTION.md, Quests; src/game/data/quests-main.ts).
 
 ## The map
 
@@ -114,8 +114,8 @@ Re-shoot: `node tools/media/shoot.mjs hud/` (see `../README.md`). Captions live 
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** The zone map: the painted terrain with roads, rivers and lakes, discovered places named, the rider's arrow and the quest marker.
-- **Where:** The map button in the menu column, or M on a keyboard.
+- **What:** The zone map: the painted valley with roads, river and lakes, the places found named, the rider's arrow, "Tap the map to set a pin", and the zone's completion beside it: story, side quests, places, vistas, hoards, petroglyphs and medals.
+- **Where:** The minimap, tapped, or M on a keyboard.
 - **Why:** The whole 500 x 500 m zone on one page (paintMap in src/ui/mappaint.ts).
 
 ## The pause panel
@@ -124,9 +124,9 @@ Re-shoot: `node tools/media/shoot.mjs hud/` (see `../README.md`). Captions live 
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** The pause panel: volume, look sensitivity, invert, the Graphics tier and the new-game button.
-- **Where:** The cog in the menu column, or Esc/P on a keyboard.
-- **Why:** Settings sized for a thumb; the Graphics tier picks sharpness, shadows and glow (QUALITIES in src/core/engine.ts).
+- **What:** Rest a moment: Ride On, Save Now, Unstuck and Photo Mode, then the settings: look speeds for touch, mouse and pad, invert, music, sound, voices and the world, and the Graphics choice (Auto, Light, Smooth, Balanced, Rich). On a desktop the rider's title, his tale and his horse stand in a column on the left.
+- **Where:** The button at the top of the screen, or Esc on a keyboard.
+- **Why:** Settings sized for a thumb; the Graphics choice picks sharpness, shadows and glow (QUALITIES in src/core/engine.ts).
 
 ## Trading with the smith
 
@@ -134,9 +134,9 @@ Re-shoot: `node tools/media/shoot.mjs hud/` (see `../README.md`). Captions live 
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** Temirkhan's shop: Buy and Sell tabs, his stock with prices in tenge, the purse at the top.
+- **What:** Temirkhan's shop: Buy and Sell, his blades, spears, bows, javelins and clothes with their damage or armour and level, prices in tenge, the purse at the top.
 - **Where:** Tack & Blades (26, 112) in Aq Bulaq: talk to the smith and pick Trade.
-- **Why:** Tenge from fights and quests buys gear and tack (Logic.buy in src/game/logic.ts; npcs.ts vendor lists).
+- **Why:** Tenge from fights and quests buys gear and tack (src/game/logic.ts; the vendor lists in src/game/data/npcs.ts).
 
 ## The bounty board
 
@@ -144,9 +144,9 @@ Re-shoot: `node tools/media/shoot.mjs hud/` (see `../README.md`). Captions live 
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** The bounty board: three bounties posted with their targets, levels and rewards, and Accept buttons.
+- **What:** The bounty board: three bounties, each with its level, a line about the quarry, the XP and tenge it pays and a Take It button.
 - **Where:** The Bounty Board (20, 90) at the west edge of Aq Bulaq.
-- **Why:** A bounty board (ZONE-DESCRIPTION.md, Quests); three at a time, active ones stay (Logic.bountyBoard in src/game/logic.ts).
+- **Why:** A bounty board (ZONE-DESCRIPTION.md, Quests); three at a time, the taken ones stay (src/game/logic.ts).
 
 ## The title card
 
@@ -154,9 +154,9 @@ Re-shoot: `node tools/media/shoot.mjs hud/` (see `../README.md`). Captions live 
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** The title card: "Nalati Grasslands" over the rider and the valley in a slow drift, the line "A herder, a horse and an eagle. A king who sleeps in gold under the hill.", the Ride Out button. Weak: in landscape and desktop the camp poplars hide most of the rider.
+- **What:** The title card: "Nalati Grasslands, a tale of the high steppe", the line "A herder, a horse and an eagle. A king who sleeps in gold under the hill.", Ride Out, a sound hint and Credits, over the rider and his horse at the edge of the camp.
 - **Where:** The first screen of every session.
-- **Why:** The card lifts and the camera settles behind the rider with no cut (Front.showTitle in src/ui/front.ts; the title camera in src/play/game.ts).
+- **Why:** The card lifts and the camera settles behind the rider with no cut (src/ui/screen/title.ts; the title camera in src/play/game.ts).
 
 ## Naming the stallion
 
@@ -164,7 +164,7 @@ Re-shoot: `node tools/media/shoot.mjs hud/` (see `../README.md`). Captions live 
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** The naming panel: "Name your stallion", a line about what a name means, the name field and three suggestions.
+- **What:** The naming panel over a blurred meadow: "Name your stallion", a line about what a name means, the name field and three suggestions, "This is his name".
 - **Where:** After breaking the stallion on the Running Ground, back at the Horse-Master's Yurt (the quest "A Horse Is the Wind", step 4).
 - **Why:** Break a wild stallion and name him; whistle and he comes (ZONE-DESCRIPTION.md, In the zone; Menus.askName in src/ui/menus.ts).
 
@@ -174,9 +174,9 @@ Re-shoot: `node tools/media/shoot.mjs hud/` (see `../README.md`). Captions live 
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** The fall: the screen drained to grey and darkened over the fallen rider, wolves standing over him, the death card.
+- **What:** The fall: the screen drained to dark grey over the fallen rider in the grass, "The steppe takes: You have fallen" and its line.
 - **Where:** Any fight lost; here Wolf Meadows.
-- **Why:** Falling in battle is a breath of grey, then you wake by the camp fire (deadT in src/play/game.ts; Front.death in src/ui/front.ts).
+- **Why:** Falling in battle is a breath of grey, then you wake by the camp fire (deadT in src/play/game.ts; src/ui/front.ts).
 
 ## Low health
 
@@ -184,9 +184,9 @@ Re-shoot: `node tools/media/shoot.mjs hud/` (see `../README.md`). Captions live 
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** Under a fifth of health: the health bar short and pulsing red, a Grey Hunter closing on the right, and the "Discovered: Wolf Meadows" banner from riding into the meadows.
-- **Where:** Wolf Meadows (-130, 70). Staged: health set to a fifth, two Grey Hunters spawned (one is hidden in the grass).
-- **Why:** Low health is felt as well as read: a pulsing bar, a red edge and a heartbeat loop (hp.low in src/ui/style.ts; heartbeat_low in src/play/game.ts).
+- **What:** Under a fifth of health: the rider's bar short and red at the left, a Grey Hunter's name and bar across the top and two wolves closing, the "Discovered: Wolf Meadows" banner fading.
+- **Where:** Wolf Meadows (-130, 70). Staged: health set to a fifth, two Grey Hunters spawned.
+- **Why:** The rider's health comes up when he is hurt and goes when he is not (src/ui/screen/quiet.ts); heartbeat_low in src/play/game.ts.
 
 ## A place discovered
 
@@ -194,7 +194,7 @@ Re-shoot: `node tools/media/shoot.mjs hud/` (see `../README.md`). Captions live 
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** The "Discovered" banner across the middle: "The Wishing Elm" over the tree.
+- **What:** The "Discovered" line over the tree: "The Wishing Elm", the rider and his horse below it.
 - **Where:** Riding into a place not yet found; here the Wishing Elm (-128, 44). Staged: the discover event raised by script.
 - **Why:** Secrets, vistas and places all over, each announced once (ZONE-DESCRIPTION.md; the discover handler in src/play/game.ts).
 
@@ -204,9 +204,9 @@ Re-shoot: `node tools/media/shoot.mjs hud/` (see `../README.md`). Captions live 
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** Level 7 reached: the badge turns to 7, +2000 XP rises over the rider and lands in the feed, and the level's new bow skill is announced across the middle: "New skill: Eagle's Eye" with its one-line how-to.
+- **What:** Level 10 reached: "The steppe remembers: Level 10" with the new health and stamina across the middle, +3200 XP rising over the rider and the experience line at the top left.
 - **Where:** Any time XP crosses a level; here at Aq Bulaq. Staged: XP added by script.
-- **Why:** Levels 1 to 15, levelled by fighting (ZONE-DESCRIPTION.md); each new skill is told the moment it unlocks (unlockLevel in src/game/data/skills.ts).
+- **Why:** Levels 1 to 15, levelled by fighting (ZONE-DESCRIPTION.md); each level is told the moment it comes (src/game/logic.ts).
 
 ## In the barrow
 
@@ -214,7 +214,7 @@ Re-shoot: `node tools/media/shoot.mjs hud/` (see `../README.md`). Captions live 
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** In the Hall of the Forty with a Barrow Wight and a Wight Archer closing: torchlit stone, their plates, the HUD unchanged.
+- **What:** In the Hall of the Forty with a Barrow Wight and a Wight Archer closing: torchlit stone and red columns, the archer's shot a red line on the floor, their plates, the tale's way reading "The Barrow of the Forty".
 - **Where:** Hall of the Forty, in the barrow (133, 44). Staged: two wights spawned.
 - **Why:** Under the mounds the steppe falls silent and the light is torch only (src/play/game.ts); the barrow is levels 12 to 14 (src/game/data/spawns.ts).
 
@@ -224,9 +224,9 @@ Re-shoot: `node tools/media/shoot.mjs hud/` (see `../README.md`). Captions live 
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** The Valley Sprint under way: the race timer and checkpoint count, the next ring ahead on the course, rival riders.
+- **What:** The Valley Sprint under way: the race clock and gate count with the medal times at the top, the next gate a ring of light ahead on the road, rivals alongside.
 - **Where:** The Valley Sprint, from the post at (-9, 62).
-- **Why:** Horse racing is a required feature (ZONE-DESCRIPTION.md, Features); the race HUD is in src/play/ridingviews.ts.
+- **Why:** Horse racing is a required feature (ZONE-DESCRIPTION.md, Features); the race in src/play/riding.ts.
 
 ## The ending card
 
@@ -234,6 +234,6 @@ Re-shoot: `node tools/media/shoot.mjs hud/` (see `../README.md`). Captions live 
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** The last card after the final quest: the tale's end with a tally of level, tales told, places found and keepsakes.
-- **Where:** After the elder's last words once Altyn Khan has fallen.
-- **Why:** Done when you can play from level 1 to beating the final boss (README.md); Front.showEnd in src/ui/front.ts.
+- **What:** The ending card over the dimmed camp: "The Sleeper is broken: The steppe is quiet", a line about the herder and his horse, the tally (level, tales told, places found, keepsakes, his name and riders at the horn) and Keep Riding.
+- **Where:** After the final boss and every quest; here at Aq Bulaq. Staged: the whole story finished by script.
+- **Why:** The game ends and the steppe stays open (ZONE-DESCRIPTION.md, Main quest; src/ui/front.ts).
