@@ -8,6 +8,7 @@ Re-shoot: `node tools/media/shoot.mjs combat/` (see `../README.md`). Captions li
 
 - [The sabre: a three-cut string](#the-sabre-a-three-cut-string)
 - [Skill: Steppe Whirlwind](#skill-steppe-whirlwind)
+- [Skill: Falcon's Riposte](#skill-falcons-riposte)
 - [The spear becomes a lance at the gallop](#the-spear-becomes-a-lance-at-the-gallop)
 - [Skill: Impale](#skill-impale)
 - [Skill: Mound-Breaker with the axe](#skill-mound-breaker-with-the-axe)
@@ -40,7 +41,7 @@ Re-shoot: `node tools/media/shoot.mjs combat/` (see `../README.md`). Captions li
 
 - **What:** The rider mid-string with the iron kylysh among two Steppe Wolves, a white slash arc, hit sparks and damage numbers.
 - **Where:** Wolf Meadows (-130, 70). Staged: wolves spawned, the rider cannot be hurt, the camera held.
-- **Why:** Every swing has weight: a three-step string with hit-stop on contact (SWINGS in src/actors/player.ts; hitStop in src/play/game.ts).
+- **Why:** Every swing has weight: a three-step string with hit-stop on contact (COMBO in src/actors/player.ts; hitStop in src/play/game.ts).
 
 ## Skill: Steppe Whirlwind
 
@@ -52,15 +53,25 @@ Re-shoot: `node tools/media/shoot.mjs combat/` (see `../README.md`). Captions li
 - **Where:** Wolf Meadows. Skill slot 1 with a sabre, from level 2.
 - **Why:** Two skills per weapon class beside the attack button (src/game/data/skills.ts; the moves in src/play/skills.ts).
 
+## Skill: Falcon's Riposte
+
+<a href="falcons-riposte-p.jpg"><img src="falcons-riposte-p.jpg" height="180" alt="Skill: Falcon's Riposte, portrait 402x874"></a> <a href="falcons-riposte-l.jpg"><img src="falcons-riposte-l.jpg" height="180" alt="Skill: Falcon's Riposte, landscape 874x402"></a> <a href="falcons-riposte-d.jpg"><img src="falcons-riposte-d.jpg" height="180" alt="Skill: Falcon's Riposte, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
+
+- **What:** Falcon's Riposte: the rider dashed through a Horse Thief on the Kings Road, the sabre's cut trailing, a big damage number over the thief.
+- **Where:** The Kings Road (142, 8). Skill slot 2 with a sabre, from level 7. Staged: the thief spawned.
+- **Why:** The sabre's second skill: dash through and cut as you pass, a strike from behind counts as a backstab (sk_riposte in src/game/data/skills.ts). Shot again at V2: at V1 the foe was hidden in tall grass.
+
 ## The spear becomes a lance at the gallop
 
 <a href="lance-at-the-gallop-p.jpg"><img src="lance-at-the-gallop-p.jpg" height="180" alt="The spear becomes a lance at the gallop, portrait 402x874"></a> <a href="lance-at-the-gallop-l.jpg"><img src="lance-at-the-gallop-l.jpg" height="180" alt="The spear becomes a lance at the gallop, landscape 874x402"></a> <a href="lance-at-the-gallop-d.jpg"><img src="lance-at-the-gallop-d.jpg" height="180" alt="The spear becomes a lance at the gallop, desktop 1440x900"></a>
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** The Courier's Naiza levelled from the saddle at full gallop into raiders at the mouth of Snow Lotus Valley.
+- **What:** The Courier's Naiza levelled from the saddle at full gallop: one Horse Thief and his horse down in the grass with 230 over them, the second riding ahead, his name and bar across the top.
 - **Where:** Below Snow Lotus Valley (-20, -62), where the courier ride's raiders wait. Staged: raiders spawned.
-- **Why:** A spear that becomes a lance at the gallop (ZONE-DESCRIPTION.md, Weapons): mounted hits scale with speed (HitInfo.gallop in src/play/encounter-types.ts). Weak: the horse has not reached the gallop or the thieves yet.
+- **Why:** A spear that becomes a lance at the gallop (ZONE-DESCRIPTION.md, Weapons): mounted hits scale with speed (HitInfo.gallop in src/play/encounter-types.ts).
 
 ## Skill: Impale
 
@@ -98,9 +109,9 @@ Re-shoot: `node tools/media/shoot.mjs combat/` (see `../README.md`). Captions li
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** First person from the saddle at a gallop, the bow at full draw on a mounted raider ahead, the horse's ears and mane below and the speed blur at the edges.
+- **What:** From behind the rider at a gallop on the Wolf Road, the bow drawn on a mounted raider far ahead, the horse's pace bottom right.
 - **Where:** The Wolf Road (-40, -2), riding west.
-- **Why:** Every weapon works from the saddle: turn and shoot like the old horse archers (ZONE-DESCRIPTION.md, Weapons). Weak: the raider ahead is small and far.
+- **Why:** Every weapon works from the saddle: turn and shoot like the old horse archers (ZONE-DESCRIPTION.md, Weapons). Weak: the raider ahead is small and far, and from the saddle the bow stays third person.
 
 ## Skill: Parthian Fan
 
@@ -118,7 +129,7 @@ Re-shoot: `node tools/media/shoot.mjs combat/` (see `../README.md`). Captions li
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** First person mid-throw with Iron-Tipped Javelins: the arm forward, the javelin leaving the hand toward a Reed Boar in the shallows.
+- **What:** First person a moment after the throw with Iron-Tipped Javelins: the javelin in flight over the shallows toward a Reed Boar on the far gravel, the crosshair on it.
 - **Where:** Poplar Shallows (-150, 210). Iron-Tipped Javelins equipped.
 - **Why:** Throwing javelins, a committed overhand throw (the javelin branch of Player.ranged in src/actors/player.ts).
 
@@ -218,9 +229,9 @@ Re-shoot: `node tools/media/shoot.mjs combat/` (see `../README.md`). Captions li
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** Karabas in his wolfskin, the raiders' bek, with an outrider at the west gate.
-- **Where:** The Wolf Road gate (-244, 0), by day.
-- **Why:** The raiders' elite (karabas_camp in src/game/data/spawns.ts).
+- **What:** Karabas in his wolfskin, the raiders' bek, on foot at the red camp by night.
+- **Where:** The red camp (180, -12), chapter 7 "Riders in Red".
+- **Why:** The raiders' elite, met in chapter 7 (mares_karabas in src/game/data/spawns.ts).
 
 ## Elite: Ak Bars, the White Leopard
 
@@ -228,9 +239,9 @@ Re-shoot: `node tools/media/shoot.mjs combat/` (see `../README.md`). Captions li
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** Ak Bars, the white snow leopard, crouched to spring on Lotus Ledge.
+- **What:** Ak Bars, the white snow leopard, on Lotus Ledge among the rocks, his name and bar across the top, the rider in the foreground.
 - **Where:** Lotus Ledge (-212, -150), high in the west crags; the side quest "The White Leopard".
-- **Why:** The leopards' elite (ledge_ak_bars in src/game/data/spawns.ts; sq_ak_bars).
+- **Why:** The leopards' elite (ledge_ak_bars in src/game/data/spawns.ts; sq_ak_bars). Weak: the leopard is small behind the rider, pale against pale rock.
 
 ## Elite: the Captain of the Watchers
 
