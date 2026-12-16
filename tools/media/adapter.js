@@ -207,17 +207,25 @@ window.MEDIA_ADAPTER = {
     p.yaw = yaw;
     p.vel.set(0, 0, 0);
     g.rig.yaw = yaw + Math.PI;
-    // the horse grazes a few strides off to the side and behind (out of mount range, so no prompt);
-    // under the mounds he waits outside the barrow door, as he does in play
+    // the horse stands a few strides off to the side and ahead: beside the rider in a wide frame, not half a
+    // horse against the lens behind him; 4.2 m is past the mount prompt (3.6 m) and inside the mount reach
+    // (so no whistle prompt either); under the mounds he waits outside the barrow door, as he does in play
     if (room) { s.x = 112; s.z = 70; }
     else {
-      s.x = x + Math.cos(yaw) * 4.2 - Math.sin(yaw) * 2.5;
-      s.z = z - Math.sin(yaw) * 4.2 - Math.cos(yaw) * 2.5;
+      s.x = x + Math.cos(yaw) * 3 + Math.sin(yaw) * 3;
+      s.z = z - Math.sin(yaw) * 3 + Math.cos(yaw) * 3;
     }
     s.y = g.world.ground(s.x, s.z);
     s.yaw = yaw;
     s.speed = 0;
     if (this._weather === 'storm' || this._weather === 'rain') this.weather(this._weather);
+  },
+
+  /** the horse stood at (x, z) facing yaw, where a shot wants him out of its way */
+  horse(x, z, yaw = 0) {
+    const g = this.g, s = g.steed;
+    if (g.player.mounted) return;
+    s.x = x; s.z = z; s.y = g.world.ground(x, z); s.yaw = yaw; s.speed = 0;
   },
 
   /** the rider in one of the barrow's rooms (src/play/dungeon-plan.ts), on its floor */
@@ -269,6 +277,21 @@ window.MEDIA_ADAPTER = {
     h.bannerT = 0;
     if (h.el.banner) h.el.banner.className = 'h-banner';
     if (h.el.feed) h.el.feed.innerHTML = '';
+    this.clearChat();
+  },
+  /** the chat lines (the valley's calls and the story lines the script's steps queued): off every still, kept or not */
+  clearChat() {
+    const h = this.g.hud;
+    if (h.el.chat) {
+      if (h.chatLines) h.chatLines.length = 0;
+      if (h.held) h.held.length = 0;
+      h.chatT = 0;
+      h.el.chat.classList.remove('on');
+      h.el.chat.innerHTML = '';
+    }
+    // and the story's lines said on the move (a gallop or a fight turns a step's words into a line over the road)
+    const st = this.g.staging;
+    if (st?.asides) { st.asides.length = 0; st.asideT = 0; }
   },
 
   // ----------------------------------------------------------- the thumbs
@@ -286,6 +309,20 @@ window.MEDIA_ADAPTER = {
     inp.press(btn);
     await M.frames(frames);
     inp.release(btn);
+  },
+  /**
+   * the ranged weapon in hand (first person), as the player's own swap does it (Player.update, "weapon swap"). A tap
+   * of the swap button now opens the weapon wheel when he carries more than one weapon, and the wheel lands on
+   * whichever is next, so the media takes the swap's own three lines instead.
+   */
+  drawRanged(on = true) {
+    const p = this.g.player;
+    if (!p.canRanged) return false;
+    p.hand = on ? 'ranged' : 'none';
+    p.human.hold(p.hand);
+    p.draw = 0;
+    p.onSwap?.(on);
+    return true;
   },
   /** turn the rider (and the camera behind) toward (tx, tz) */
   face(tx, tz) {
@@ -327,6 +364,7 @@ window.MEDIA_ADAPTER = {
 
   async afterSetup(item, view, M) {
     if (!item.keep) this.hideClutter();
+    else this.clearChat();
     // golden frames and pure looks: the canvas only
     if (item.hud === false) this.trailer.hud(false);
   },

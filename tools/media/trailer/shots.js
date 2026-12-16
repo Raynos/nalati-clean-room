@@ -64,7 +64,7 @@
       foes(A, [['raider_rider', -100, -6], ['raider_rider', -96, -2]]);
       M.cam({ yaw: Math.PI / 2, pitch: 0, zoom: 1 });
       await M.frames(10);
-      await A.tap('swap', M);
+      A.drawRanged();
       A.stick({ moveY: 1, hold: ['sprint'] });
       await M.secs(1.2);
     }, async action(M, A) { for (let i = 0; i < 2; i++) { A.stick({ moveY: 1, hold: ['sprint', 'fire'] }); await M.secs(1); A.stick({ moveY: 1, hold: ['sprint'] }); await M.secs(0.8); } } },
