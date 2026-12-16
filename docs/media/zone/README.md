@@ -44,6 +44,7 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 - [Veil of the Snow Maiden, the waterfall](#veil-of-the-snow-maiden-the-waterfall)
 - [Lake of the Sleeping Sky](#lake-of-the-sleeping-sky)
 - [Leopard Crags](#leopard-crags)
+- [Lotus Ledge, high in the west crags](#lotus-ledge-high-in-the-west-crags)
 - [Ridge of Riders at night](#ridge-of-riders-at-night)
 - [The Kings Road, the east road out](#the-kings-road-the-east-road-out)
 - [The barrow: Antechamber of the Forty](#the-barrow-antechamber-of-the-forty)
@@ -57,7 +58,7 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** The rider at level 1 on the River Road, the Künes ford and its plank bridge ahead, poplars along the bank and the snow range beyond; the tracker reads "The Summer Road: Reach Aq Bulaq Camp".
+- **What:** The rider at level 1 on the River Road under big elms, the road running on past the ford to the yurts of Aq Bulaq, a horse waiting on the road and a quest-giver marked "?" beyond, the snow range behind; the tracker reads "The Summer Road: Speak with Marat".
 - **Where:** The Ford (1.5, 226), the south road entrance; every new game starts here.
 - **Why:** The road comes in from the lowlands across the river so the first view is up the valley to the peaks (ZONE-DESCRIPTION.md, Shape: four road entrances; the opening quest mq_arrival in src/game/data/quests-main.ts).
 
@@ -67,7 +68,7 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** The rider standing in the shallows of the braided Künes under the timber bridge, bunting strung along its rail, poplars on the far bank.
+- **What:** The rider and his horse standing in the shallows of the braided Künes, the timber bridge across it hung with bunting, gravel bars and elms on the far bank.
 - **Where:** Künes Bridge (0, 176), on the River Road between the ford and the camp; the rider stands at (-22, 168).
 - **Why:** The braided river is the south edge of the steppe and the first water heard: its sound is mixed by distance to the braid (src/play/game.ts, the water loops; braidDist in src/world/layout.ts).
 
@@ -77,9 +78,9 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** Tall poplars on a gravel island in the braided river, water running in sheets over the shingle, the rider at the edge.
+- **What:** Elms on the gravel banks of the braided river, water running white over the shingle round an island, the rider and his horse at the edge.
 - **Where:** Poplar Shallows (-150, 204), the river flats in the south-west; boars root here by day.
-- **Why:** A biome of its own: river gravel, poplar and boar (spawn groups poplar_boars and poplar_kaban in src/game/data/spawns.ts).
+- **Why:** A biome of its own: river gravel, trees and boar (spawn groups poplar_boars and poplar_kaban in src/game/data/spawns.ts).
 
 ## Heron Marsh
 
@@ -87,7 +88,7 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** Reeds and cattails in still water, a heron pool below the bank, poplars and hills behind.
+- **What:** Tall reeds round a still pool, the rider and his horse in the grass at its edge, round-headed trees on the green hills behind.
 - **Where:** Heron Marsh (150, 208), the south-east river flats; the rider at (128, 214).
 - **Why:** Herons flush from the reeds as the rider comes close (src/play/herons.ts); boars and the tusker live here by day (marsh_boars, marsh_tuskers in src/game/data/spawns.ts).
 
@@ -97,8 +98,8 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** Aq Bulaq from the grass south-west of it: the ribbon pole and its streamers, the cook shelter with its fire, white yurts, a quest-giver marked "!" and the snow peak behind; the rider and the golden eagle on the arm in the foreground.
-- **Where:** Aq Bulaq Camp (36, 96), seen from (14, 132) off the River Road.
+- **What:** Aq Bulaq from the grass south-west of it: white yurts with coloured bands, the ribbon pole, a quest-giver marked "?", the corral fence, the striped peak and the snow range behind; the rider, the eagle on his arm and his horse in the foreground.
+- **Where:** Aq Bulaq Camp (36, 96), seen from (18, 126) off the River Road.
 - **Why:** The herders' summer camp is the hub: white felt yurts, a corral and a ribbon pole (ZONE-DESCRIPTION.md, In the zone; the camp's props in src/world/props.ts).
 
 ## The Ribbon Pole at the heart of the camp
@@ -107,7 +108,7 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** The ribbon pole with its fan of coloured streamers and bunting lines, camp people around it, Erbol the hunter marked with a "?" beside a yurt, the snow range behind.
+- **What:** The ribbon pole with its fan of coloured streamers and bunting lines, the cook fire under its tripod, camp people about, yurts behind and the snow peak beyond; the rider and his horse in the foreground.
 - **Where:** The Ribbon Pole (34, 92), the middle of Aq Bulaq.
 - **Why:** The camp's heart and a quest target: the side quest "Ribbons on the Wind" ends by tying found ribbons to it (sq_ribbons in src/game/data/quests-side.ts).
 
@@ -117,7 +118,7 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** Grandfather Sarybai standing outside his yurt with his name plate, a blue banner on a pole beside the door, the waterfall valley and the cliffs behind.
+- **What:** Grandfather Sarybai by his yurt with its red door and blue banner, his name plate over him, the waterfall stream coming down the valley and the cliffs behind.
 - **Where:** The Elder's Yurt (46, 80) at the north side of Aq Bulaq.
 - **Why:** The elder gives most of the main quest, so his yurt sits where the camp path and the north road meet (src/game/data/npcs.ts; quests-main.ts).
 
@@ -127,9 +128,9 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** A yurt and the timber corral with sheep and goats inside, the grassy slope above and the cliffs behind.
-- **Where:** The Corral (70, 108), east end of the camp; Marat the shepherd keeps it.
-- **Why:** The flock the wolves raid: the happening "Wolves at the Flock" spawns a pack here (hap_wolf_raid in src/game/data/quests-side.ts and spawns.ts).
+- **What:** A yurt with a green band close on the left, the timber corral fence curving away through tall grass to the right, the green slope above.
+- **Where:** The Corral (70, 108), east end of the camp; Marat the shepherd keeps it. Weak: the flock is out of frame.
+- **Why:** The flock the wolves raid: the happening "Wolves at the Flock" spawns a pack here (hap_wolf_raid in src/game/data/quests-side.ts and spawns.ts; see features/happening-wolves).
 
 ## The camp fire at dusk
 
@@ -137,8 +138,8 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** The camp fire under its iron tripod at dusk, Saule the akyn sitting by it with her name plate, the ribbon pole and yurts behind under an orange and violet sky.
-- **Where:** The Camp Fire (38, 100) in Aq Bulaq, 19:30.
+- **What:** The camp at 19:36: the cook fire lit under its tripod, camp people round it and their name plates, the ribbon pole, a wish-ribbon glowing pink beside the rider, the sky violet over the cliffs.
+- **Where:** The Camp Fire (38, 100) in Aq Bulaq; the rider at (46, 108).
 - **Why:** Shadows go blue and violet at dusk, never grey (ZONE-DESCRIPTION.md, Look); the fire lights what stands round it (the fire slots in src/play/game.ts). Resting here passes the hours.
 
 ## Aq Bulaq at night
@@ -147,7 +148,7 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** Aq Bulaq at 22:30: lamplit yurts, the fire glowing at the foot of the ribbon pole, a dark blue sky over the cliffs.
+- **What:** Aq Bulaq at 22:30: the yurts dark blue, the fire and lamps glowing in the middle of the camp, two wish-ribbons glowing pink on the grass, a quest-giver's "?" over a yurt.
 - **Where:** Aq Bulaq Camp from the south-east, (50, 128).
 - **Why:** At night the torches come on and the four nearest flames light their surroundings (src/play/game.ts, firelight); the camp plays its own score (setMusic 'camp').
 
@@ -157,7 +158,7 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** The kokpar field: a red goal flag on a tall pole in long grass, the far goal flag and a rider at the far end, hills and spruce behind.
+- **What:** The kokpar field in long grass: a red goal pennant on a tall pole beside the rider, the field's far markers and a rider at the far end, hills and spruce behind.
 - **Where:** The Kokpar Field (-74, 108), west of camp; Batyr Nurlan runs it.
 - **Why:** Kokpar, the mounted goat-grab game, is one of the zone's horse activities (ZONE-DESCRIPTION.md, In the zone; the kokpar activity in src/game/data/activities.ts, played in src/play/riding.ts).
 
@@ -167,7 +168,7 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** The Valley Sprint start: two posts with bunting across the trail, the race steward Zhanibek standing between them, the valley and the snow peaks beyond.
+- **What:** The Valley Sprint start: a pair of posts with bunting over the trail, the race steward standing by them, the course running north between pennant posts toward the peaks.
 - **Where:** The Valley Sprint post (-9, 62), on the River Road north of camp.
 - **Why:** The first of three horse races (race_valley in src/game/data/activities.ts); race medals win new tack (ZONE-DESCRIPTION.md, Quests).
 
@@ -177,7 +178,7 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** The stone cairn with prayer flags where the four roads meet, a wooden signpost on the left, spruce slopes and snow peaks to the north.
+- **What:** The stone cairn with its prayer-flag poles where the four roads meet, a signpost and red pennants by the road, spruce slopes and the stream coming down from the north.
 - **Where:** Crossroads Cairn (0, 0), the exact middle of the zone.
 - **Why:** Every road starts here: the River Road south, the Panlong Road north, the Kings Road east and the Wolf Road west (ROADS in src/world/layout.ts; ZONE-DESCRIPTION.md, Shape).
 
@@ -187,7 +188,7 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** The rider waist-deep in golden grass that runs to the hills.
+- **What:** The rider and his horse waist-deep in golden grass that runs to the hills; a map pin labelled "Kokpar" floats in the grass.
 - **Where:** Wolf Meadows (-120, 70), the wide meadow west of camp; the rider at (-96, 84).
 - **Why:** "Tall grass hides you from wolves" (ZONE-DESCRIPTION.md): crouched in it, wolves lose sight beyond a few metres (AiPlayer.concealed in src/game/ai/types.ts). The first main quest after arrival hunts here.
 
@@ -197,7 +198,7 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** A lone broad elm in golden grass with ribbons tied below it, the hills behind in late afternoon light.
+- **What:** A lone broad elm on a grassy rise in late afternoon light, a band of golden grass below it, the rider and his horse on the path.
 - **Where:** The Wishing Elm (-128, 44), a landmark in Wolf Meadows.
 - **Why:** A single tree on open steppe reads from far away and gives the meadow a place to ride to (POIS in src/world/layout.ts).
 
@@ -207,7 +208,7 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** A low rock den mouth among boulders in tall pale grass, a spruce copse on the green hill behind.
+- **What:** A low rock den mouth among grey boulders in tall pale grass, the horse beside it, a spruce clump on the green hill behind.
 - **Where:** Den of the Grey Mother (-200, 104), the far west of Wolf Meadows.
 - **Why:** The wolf elite's lair: the Grey Mother waits here for her side quest and returns as a rare once avenged (den_mother in src/game/data/spawns.ts).
 
@@ -217,7 +218,7 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** A tall grassy burial mound crowned with standing stones, smaller stones in the grass at its foot, clouds over it.
+- **What:** A tall grassy burial mound crowned with standing stones, smaller stones in the grass at its foot, a hoard's glow on the slope to the right.
 - **Where:** The Field of Kings (150, 70), the mound plain east of the Mound Path; the rider at (118, 30).
 - **Why:** "Burial mounds of riders older than any song" (POIS desc in src/world/layout.ts): the kurgans are the zone's other set of heights, and the barrow and the final boss lie under them (ZONE-DESCRIPTION.md, Shape).
 
@@ -227,7 +228,7 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** At 19:20 under an orange sky, four stone warriors with clubs walk on the path at the mound's foot; the tracker reads "Balbals broken 0/5".
+- **What:** At 19:24 under a pink and violet sky, stone warriors stand on the path at the mound's foot, the mound's crown of standing stones above them.
 - **Where:** The Field of Kings, below the mound at (130, 60); the rider at (120, 44). Any evening.
 - **Why:** "At dusk the stone warriors wake" (ZONE-DESCRIPTION.md): the balbal groups spawn only at dusk and night (field_stones in src/game/data/spawns.ts).
 
@@ -237,7 +238,7 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** A ring of standing stones with a lintel and a fallen slab on a grassy rise, the open valley and poplars below.
+- **What:** A ring of standing stones and lintels on a grassy rise above the river, the rider and his horse inside it, a broad tree on the right and the open valley beyond.
 - **Where:** Circle of the Watchers (190, 138), the arena east of the Golden Mound.
 - **Why:** The arena of the main quest "When the Stones Wake": the Captain of the Watchers wakes here at dusk when the story calls him (ring_captain in src/game/data/spawns.ts).
 
@@ -247,7 +248,7 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** A stone doorway set into a grassy mound, its slab carved with a gold sun disc, two stone bowls beside it, the snow range behind.
+- **What:** A stone doorway set into a grassy mound, its door carved with a gold sun disc, stone bowls beside it and a hoard glowing on the slope, a rider on the mound above.
 - **Where:** The Barrow of the Forty door (112, 64), on the small Dungeon Mound in the Field of Kings.
 - **Why:** The mini dungeon sits physically inside the zone's cube, under the mounds (ZONE-DESCRIPTION.md, Shape; src/play/dungeon-plan.ts). The door opens only when the elder sends you with the seal.
 
@@ -257,7 +258,7 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** The broad green flank of the Golden Mound rising to standing stones on its crown, a few small stones in the grass at its foot.
+- **What:** The broad green dome of the Golden Mound, a ring of small stones at its foot, the striped peak and the snow range behind; the rider and his horse on the near rise.
 - **Where:** The Golden Mound (168, 88), the greatest kurgan; the rider at (122, 134) south-west of it.
 - **Why:** "The final boss sleeps in gold under the greatest burial mound" (ZONE-DESCRIPTION.md, Main quest): the gold chamber lies directly under its crown (src/play/dungeon-plan.ts).
 
@@ -267,7 +268,7 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** Grey standing stones on the crown at 17:30, golden grass, the valley and the snow peak to the north-west.
+- **What:** Pale standing stones on the crown at 17:30, red flowers in the grass, the rider and his horse among them, the valley and its cliffs to the north.
 - **Where:** Crown of the Mound (168, 88), a vista on top of the Golden Mound.
 - **Why:** A vista: standing on it and pressing the prompt discovers it for XP (DISCOVER_XP in src/game/logic.ts; onVista in src/play/game.ts).
 
@@ -277,7 +278,7 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** A green valley floor between spruce slopes, the Panlong Road along its edge, the snow range filling the head of the valley.
+- **What:** A green valley floor between spruce slopes, the Panlong Road along its edge, a pickup's glow in the grass and a rider far up the road.
 - **Where:** Panlong Valley (-4, -100), on the Panlong Road north of the crossroads.
 - **Why:** One of the four real places the zone must evoke (ZONE-DESCRIPTION.md: the Nalati Grasslands, the Sky Grasslands, Snow Lotus Valley and Panlong Valley).
 
@@ -287,9 +288,9 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** The rider on horseback on the dirt road between spruce, seen from above where the Coiling Dragon road turns; a dithered spruce in the foreground.
+- **What:** The rider on horseback on the dirt road between spruce where the Coiling Dragon road turns, a waymark's glow by a rock on the bend ahead; the "Get down" prompt.
 - **Where:** The Coiling Dragon Climb, the switchback road from (21, -140) up to the Sky Grasslands; the rider at (98, -86).
-- **Why:** The hairpin road up to the sky meadow is how the rider first climbs to the herd, on foot (mq_horse in quests-main.ts; road 'sky' in src/world/layout.ts). Weak: the near tree is dithered by the lens.
+- **Why:** The hairpin road up to the sky meadow is how the rider first climbs to the herd, on foot (mq_horse in quests-main.ts; road 'sky' in src/world/layout.ts).
 
 ## Rim of the Sky: the whole valley below
 
@@ -297,7 +298,7 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** The whole lower valley from the rim: Aq Bulaq's white yurts on the plain, the river and its poplars, the road winding out, a spruce on the right; the rider at the bottom edge.
+- **What:** The lower valley from the rim: Aq Bulaq's yurts small on the plain, the roads winding out, two spruce on the right; the rider at the right edge on the slope.
 - **Where:** Rim of the Sky (112, -84), a vista at the top of the Coiling Dragon Climb.
 - **Why:** The view the climb is for: "The whole valley below, the camp a scatter of white stones" (mq_horse, quests-main.ts).
 
@@ -307,7 +308,7 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** The wild herd grazing on the track among bunting poles, bays, greys and duns, under a striped rock peak.
+- **What:** The wild herd grazing round the Horse-Master's fire under a striped rock peak, a yurt and blue banners, bunting poles across the track; the rider and his horse on the track.
 - **Where:** The Sky Grasslands (172, -150), the high meadow; the rider at (140, -118).
 - **Why:** "The wild herd: hundreds of horses running free" (ZONE-DESCRIPTION.md); the herd lives on the sky meadow (src/game/ai/herd.ts) and its size follows the quality tier.
 
@@ -317,7 +318,7 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** A white yurt with a red door under a tall striped cliff, Kozhakhmet the horse-master in front, horses tethered to the right.
+- **What:** A white yurt with a red door under a striped cliff, a tethering rail and banners round it, horses grazing to the right.
 - **Where:** The Horse-Master's Yurt (150, -150) on the Sky Grasslands.
 - **Why:** Where the rider is sent to break a stallion and name him (mq_horse in quests-main.ts).
 
@@ -327,7 +328,7 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** A dozen wild horses grazing close by on the open slope, more on the hill, the cliff and spruce behind.
+- **What:** Dozens of wild horses close by on the open slope, bays, duns, greys and blacks, a herder riding among them, the cliff and spruce behind.
 - **Where:** The Running Ground (186, -128), where the herd runs; the rider at (164, -108).
 - **Why:** Ride into the stampede, pick one, tame it (ZONE-DESCRIPTION.md, In the zone; taming in src/play/riding.ts).
 
@@ -337,7 +338,7 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** Rain slanting across the plateau, the herd standing in it, a torch-lit post and the cliff behind gone grey.
+- **What:** Rain slanting across the plateau, black and chestnut horses standing in it, a fire's glow beside the rider and the cliff behind gone grey; the "Whistle for Aqboz" prompt.
 - **Where:** Tengri's Table (190, -184), the storm ground on the plateau; the rider at (172, -146). Staged: a storm cell forced over the table.
 - **Why:** The storm on the table is where the Storm Walker is fought (mq_storm; QUEST_STORMS in src/play/skylife.ts). Storms here are placed cells with rain and lightning, not global weather.
 
@@ -347,7 +348,7 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** The whole east side from the rock at 16:00: green hills, a lone tree, the river winding through the valley; the "Look out from Eagle Rock" prompt above the rider.
+- **What:** The whole east side from the rock at 16:00: the green valley floor, a burial mound and the stones round it, the river and its trees, hills fading into haze; the "Look out from Eagle Rock" prompt.
 - **Where:** Eagle Rock (230, -78), a vista on the east rim.
 - **Why:** A vista (DISCOVER_XP in src/game/logic.ts); the prompt is the game's own (src/play/director.ts).
 
@@ -357,7 +358,7 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** A small blue lake in a grassy hollow ringed by spruce, the rider on a boulder at its edge.
+- **What:** A small turquoise lake in a grassy hollow ringed by spruce, the rider on the grass at its edge, his horse at the left edge; the "Mount Aqboz" prompt.
 - **Where:** Mirror Tarn (118, -196) on the plateau; the rider at (110, -183).
 - **Why:** The Sky Circuit race turns for home past the tarn through the wood south of it (TARN and the ride cut in src/world/layout.ts).
 
@@ -367,7 +368,7 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** A stone cairn shrine with prayer flags strung between posts beside the road, spruce on both sides, green slopes beyond.
+- **What:** A stone cairn shrine with prayer flags strung between posts beside the road, a spruce trunk close on the left, green slopes beyond.
 - **Where:** Shrine of the Pass (6, -172), on the Panlong Road before the north pass.
 - **Why:** A landmark on the way out north; wolves hunt the pass (pass_wolves in src/game/data/spawns.ts).
 
@@ -377,7 +378,7 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** The road out north between bunting posts, a cairn beside it, the valley narrowing to the snow peak.
+- **What:** The road out north between bunting posts, the green valley narrowing between round hills toward the snow.
 - **Where:** The Pass of Winds (0, -244), the north road entrance; the rider at (0, -206).
 - **Why:** One of the four road entrances at the middle of each edge (ZONE-DESCRIPTION.md, Shape); past the edge a banner turns the rider back (src/play/game.ts).
 
@@ -387,7 +388,7 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** A clear stream beside the Snow Lotus Trail climbing between cliffs and spruce.
+- **What:** A clear stream beside the Snow Lotus Trail, the rider and his horse standing in it, the trail climbing between spruce and long grass.
 - **Where:** Snow Lotus Valley (-62, -54), the trail from the Wolf Road north-west to the glacier lake.
 - **Why:** One of the four real places (ZONE-DESCRIPTION.md); the courier ride runs up it to the eagle hunter (courier_lotus in src/game/data/activities.ts).
 
@@ -397,7 +398,7 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** A low stone hut with a turf roof among spruce, Old Bakyt the eagle hunter in front with a "!" over his name plate.
+- **What:** A low stone hut with a turf roof among spruce, Old Bakyt the eagle hunter in front with a "!" over his name plate, the trail and stream beside it and a waterfall far up the valley.
 - **Where:** The Eagle Hunter's Hut (-84, -108), up Snow Lotus Valley.
 - **Why:** The berkutchi gives the eagle quest (mq_eagle in quests-main.ts); the eagle is the zone's third companion after the horse and the bow.
 
@@ -407,7 +408,7 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** A tall waterfall pouring down a pale cliff into a stream, a boulder at its foot, spruce on the left.
+- **What:** A white waterfall pouring down a pale striped cliff into a stream, boulders at its foot, spruce on the right; the rider and his horse in the stream below.
 - **Where:** Veil of the Snow Maiden (-138, -150); a secret, Behind the Veil, sits at (-140, -152).
 - **Why:** The fall is heard before it is seen: its loop rises with distance (src/play/game.ts, waterfall). Secrets and vistas all over (ZONE-DESCRIPTION.md).
 
@@ -417,9 +418,9 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** A turquoise glacier lake below spruce slopes under a mackerel sky, the rider on its shore, the vista prompt showing.
+- **What:** A turquoise glacier lake below a wall of spruce, a snow lotus glowing white on the near shore and the vista prompt; the rider at the bottom left corner.
 - **Where:** Lake of the Sleeping Sky (-152, -176), a vista at the head of the Snow Lotus Trail.
-- **Why:** The top of the west valley and a vista; the snow lotus for the healer's quest grows around it (sq_lotus; the pickups in src/play/placements.ts). Weak: in landscape and desktop the vista prompt and the bars sit over the rider.
+- **Why:** The top of the west valley and a vista; the snow lotus for the healer's quest grows around it (sq_lotus; the pickups in src/play/placements.ts). Weak: in landscape and desktop the minimap covers the rider.
 
 ## Leopard Crags
 
@@ -427,9 +428,19 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** The crag shelf from above: a grassy slope between boulders and spruce, the eagle's eyrie on the rocks top left, the rider small in the middle.
+- **What:** The crag shelf from above: a grassy slope between boulders and spruce, a stone cairn at the top, the rider and his horse small in the middle.
 - **Where:** Leopard Crags (-104, -196), above the glacier lake; the rider at (-121, -190). Staged with the leopards cleared.
 - **Why:** Leopards on the crags (ZONE-DESCRIPTION.md, Enemies); the eyrie the eagle quest defends is here (mq_eagle). Weak: from this height the crags read as a slope.
+
+## Lotus Ledge, high in the west crags
+
+<a href="lotus-ledge-p.jpg"><img src="lotus-ledge-p.jpg" height="180" alt="Lotus Ledge, high in the west crags, portrait 402x874"></a> <a href="lotus-ledge-l.jpg"><img src="lotus-ledge-l.jpg" height="180" alt="Lotus Ledge, high in the west crags, landscape 874x402"></a> <a href="lotus-ledge-d.jpg"><img src="lotus-ledge-d.jpg" height="180" alt="Lotus Ledge, high in the west crags, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
+
+- **What:** The rider on the grass of the ledge with his horse, a rock wall on the left, spruce below and the green valley falling away east to the far hills.
+- **Where:** Lotus Ledge (-212, -150), a secret high in the west crags, reached by the goat track up the bluff's south face.
+- **Why:** A secret and the White Leopard's ground (POIS lotus_ledge and the goat track in src/world/layout.ts; ledge_ak_bars in src/game/data/spawns.ts). Shot again at V2: at V1 a rock filled the frame from every lens tried.
 
 ## Ridge of Riders at night
 
@@ -437,8 +448,8 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** At 22:00 a pale ghost rider passes close on the right with his name plate, another rides further up the dark ridge.
-- **Where:** Ridge of Riders (-150, -62), the west ridge; the rider at (-140, -50), at night.
+- **What:** At 22:00 a pale Rider of the Host comes down the dark slope at the rider, his plate and the boss-style bar with his name at the top; another ghost and the horse at the left edge.
+- **Where:** Ridge of Riders (-150, -62), the west ridge; the rider at (-140, -50), at night. Staged: two of the Host spawned.
 - **Why:** "At night ghost riders ride the ridges" (ZONE-DESCRIPTION.md); the host spawns only at night (ridge_host in src/game/data/spawns.ts). Weak: dark, as the night is.
 
 ## The Kings Road, the east road out
@@ -447,7 +458,7 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** The Kings Road leaving east between two posts hung with bunting, a spruce valley ahead.
+- **What:** The Kings Road leaving east between two posts hung with bunting, a rider and a fire's glow by the road ahead, spruce on the far slope.
 - **Where:** The Kings Road (244, 0), the east road entrance; the rider at (214, 4).
 - **Why:** One of the four road entrances (ZONE-DESCRIPTION.md, Shape); raiders hold the road by day (kings_raiders, gate_shora in src/game/data/spawns.ts).
 
@@ -457,7 +468,7 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** Inside the barrow: brick walls with a red band, two torches, a gilded beam overhead and a flagstone floor, the rider at level 12.
+- **What:** Inside the barrow: brick walls with a red band, two torches, red timber posts and a flagstone floor, the rider in the middle; the tracker reads "The Barrow of the Forty: Seal set in the door".
 - **Where:** Antechamber of the Forty (112, 46) at y -6, the first room through the barrow door.
 - **Why:** Under the mounds there is no sky, torch light on every body and a low drone (src/play/game.ts, "under the mounds"); the rooms are pure data in src/play/dungeon-plan.ts.
 
@@ -467,7 +478,7 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** The Hall of the Forty: red timber columns, torches, a dark doorway at the far end.
+- **What:** The Hall of the Forty: red columns banded in gold, round shields on the walls, torches, a barred doorway at the far end.
 - **Where:** Hall of the Forty (133, 44) at y -7.
 - **Why:** The biggest room, held by wights and wight archers (b_hall, b_hall_bows in src/game/data/spawns.ts).
 
@@ -477,7 +488,7 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** A stone span across the dark chasm, a gilded beam ahead, walls falling away on both sides.
+- **What:** The Chasm from its west ledge: a dark drop of black water between stone walls, a narrow span across it, torches on the far wall.
 - **Where:** The Chasm (163, 44) at y -9; the rider on the west ledge at (151, 44).
 - **Why:** The archers hold the far ledge so the span is crossed under fire (the chasm anchor in src/play/dungeon-plan.ts; b_chasm in spawns.ts).
 
@@ -487,6 +498,6 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** The Chamber of the Sleeper: two gold columns, a blazing gold sun disc on the far wall, a red and gold rug, fire bowls; the tracker reads "The Sleeper in Gold: Gold door opened".
+- **What:** The Chamber of the Sleeper: gold columns, a blazing gold sun disc on the far wall, heaps of gold, a red and gold rug; the tracker reads "The Sleeper in Gold: Gold door opened".
 - **Where:** Chamber of the Sleeper (168, 88) at y -10, under the crown of the Golden Mound.
 - **Why:** The final boss "sleeps in gold under the greatest burial mound" (ZONE-DESCRIPTION.md, Main quest); this is where Altyn Khan wakes (b_khan in spawns.ts).
