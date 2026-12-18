@@ -321,24 +321,39 @@
       await M.secs(0.1);
     } }),
     S({ name: 't30-lance', hour: 10, dur: 3.5, async setup(M, A) {
-      // the spear a lance at the gallop: the rider runs down a Horse Thief; the lens flanks, low
+      // the spear a lance at the gallop: the rider runs a Grave Robber on foot through as he passes him, inside the spear's reach;
+      // the lens flanks on the thief's side, so the tip meets the body between the lens and the rider
       A.progress('mq_stones'); level(A, 8); equip(A, 'spear_courier');
       const yaw = ang(-26, -38, -20, -62);
-      const f = fight(A, -26, -38, -20, -62, [['raider', 15, 0.6], ['raider', 18, 2.5]], { ride: true });
+      const f = fight(A, -26, -38, -20, -62, [['raider_robber', 12, -1.3]], { ride: true });
+      const rob = f.foes[0];
+      // he stands his ground on the near side of the rider's line (held there), so the lance meets him in the open
+      if (rob) { rob.mounted = false; const X = rob.x, Z = rob.z; every(() => { if (rob.alive && !rob.__hit) { rob.x = X; rob.z = Z; } }); }
       tough(f.foes, 3);
+      A._lanceFoe = f.foes[0];
       run(A, yaw); await M.secs(0.3);
-      heroCam(M, A, { follow: true, yaw, az: [1.35, 1.2], d: 7, h: 1.3, ahead: 3, lookUp: 1.8, secs: 3.6, fov: 52, k: 0.5 });
+      heroCam(M, A, { follow: true, yaw, az: [1.45, 1.3], d: 7, h: 1.4, ahead: 1.5, lookUp: 1.6, secs: 3.6, fov: 50, k: 0.5 });
       await M.secs(0.1);
-    }, async action(M, A) { await M.secs(0.4); await swing(M, A, 4, 14); },
+    }, async action(M, A) {
+      // the thrust only when the thief is inside the lance's own length, so the tip is seen to meet him
+      const e = A._lanceFoe, P = A.g.player.pos;
+      for (let i = 0; i < 150 && e; i++) {
+        const dx = e.x - P.x, dz = e.z - P.z, yaw = A.g.player.yaw;
+        const along = dx * Math.sin(yaw) + dz * Math.cos(yaw);
+        if ((Math.hypot(dx, dz) < 3.2 && along > 0.5) || along < 0.3) { e.__hit = true; await A.tap('attack', M, 3); break; }
+        await M.frames(1);
+      }
+    },
     async after(M, A) { A.stick(null); } }),
     S({ name: 't30-stones', hour: 19.6, dur: 3.5, async setup(M, A) {
-      // Mound-Breaker at dusk: the axe splitting a Balbal Warrior; the lens at his right front, the stones beyond on the left
+      // Mound-Breaker at dusk: the axe biting into a Balbal Warrior at arm's length while a second swings at the rider;
+      // the lens at his right front, the stones close on the left
       A.progress('mq_stones'); level(A, 9); equip(A, 'axe_bronze');
-      const f = fight(A, 124, 48, 130, 54, [['stone', 2.4, -1.2], ['stone_spear', 3.4, 0.2], ['stone', 4, -2.6]]);
+      const f = fight(A, 124, 48, 130, 54, [['stone', 1.25, -0.2], ['stone_spear', 1.8, -1.3]]);
       tough(f.foes);
-      heroCam(M, A, { yaw: f.yaw, follow: true, k: 0.06, az: [1.05, 0.9], d: [5.2, 4.6], h: 1.2, ahead: 1.6, side: -0.8, lookUp: 1.2, secs: 3.6, fov: 52 });
-      await M.secs(0.6); await swing(M, A, 1);
-    }, async action(M, A) { await swing(M, A, 1); await A.tap('skill1', M); await M.secs(1.2); await swing(M, A, 2); } }),
+      heroCam(M, A, { yaw: f.yaw, follow: true, k: 0.06, az: [1.0, 0.85], d: [4.6, 4.1], h: 1.2, ahead: 1.0, side: -0.6, lookUp: 1.2, secs: 3.6, fov: 52 });
+      await M.secs(0.4);
+    }, async action(M, A) { await swing(M, A, 2, 15); await A.tap('skill1', M); await M.secs(0.5); await swing(M, A, 3, 15); } }),
     // ------------------------------------------------------------- act 3: the spectacle
     S({ name: 't30-walker-storm', hour: 15, dur: 3.5, async setup(M, A) {
       // the Storm Walker striding over Tengri's Table inside his own storm, rain and a bolt down, the rider galloping across his feet
@@ -379,7 +394,7 @@
       // the Golden Mound bursts at sunrise: earth and gold thrown at the sky as Altyn Khan tears out onto the steppe
       A.progress('mq_khan'); A.clear(); A.god(true); level(A, 15);
       A.place(140, 64, ang(140, 64, 161.6, 83.2));
-      move(M, A, [146, 7, 64], [148, 8, 67], [161.6, 4, 83.2], [161.6, 6, 83.2], 4, 55, true);
+      move(M, A, [150, 6, 70], [151.5, 6.5, 72], [161.6, 3, 83.2], [161.6, 5, 83.2], 4, 42, true);
       await M.secs(0.3);
     }, async action(M, A) {
       await M.secs(0.3);
@@ -389,18 +404,21 @@
       const k = A.spawn('altyn_khan', 161.6, 83.2);
       if (k) { k.room = ''; k.yaw = Math.atan2(-16, -12); k.phase = 2; k.mounted = true; k.invulnerable = false; k.mem.awake = 1; }
     } }),
-    ...[['a', 0.6]].map(([v, az]) => S({ name: 't30-duel-' + v, hour: 6.6, dur: 3.5, async setup(M, A) {
-      // the last ride: Altyn Khan in gold at the gallop down the west of the Field of Kings, the rider level with him
+    ...[['a', { both: true, az: [0.3, 0.2], d: 6.5, h: 1.6, lookUp: 1.8, fov: 50 }], ['b', { both: false, az: [-0.55, -0.45], d: 4.6, h: 1.5, side: 0.6, lookUp: 2.0, fov: 50 }]].map(([v, c]) => S({ name: 't30-duel-' + v, hour: 6.6, dur: 3.5, async setup(M, A) {
+      // the last ride: Altyn Khan in gold at the gallop down the west of the Field of Kings, the rider level with him.
+      // a: led from in front, the two riders side by side at one size; b: the rider close at his front quarter, the khan beside
       A.progress('mq_khan'); A.god(true); A.clear(); level(A, 15);
       const k = A.spawn('altyn_khan', 63, 34);
       k.room = ''; k.phase = 2; k.mounted = true; k.invulnerable = false; k.mem.awake = 1; k.hp = k.maxHp * 0.27;
       A.ride(58, 30, 0);
-      every(() => { const p = A.g.player.pos, tx = k.x + Math.sin(k.yaw) * 1.5 - Math.cos(k.yaw) * 3.5, tz = k.z + Math.cos(k.yaw) * 1.5 + Math.sin(k.yaw) * 3.5; const cy = Math.atan2(-(tx - p.x), -(tz - p.z)); A.g.rig.yaw = cy; A.g.rig.moveYaw = cy; });
+      every(() => { const p = A.g.player.pos, tx = k.x + Math.sin(k.yaw) * 1.5 - Math.cos(k.yaw) * 3.2, tz = k.z + Math.cos(k.yaw) * 1.5 + Math.sin(k.yaw) * 3.2; const cy = Math.atan2(-(tx - p.x), -(tz - p.z)); A.g.rig.yaw = cy; A.g.rig.moveYaw = cy; });
       A.stick({ moveY: 1, hold: ['sprint'] });
       await M.secs(1.5);
-      heroCam(M, A, { follow: true, followYaw: true, ofYaw: () => A.g.steed.yaw, ky: 0.06, az: [az, az * 0.8], d: 9, h: 1.6, ahead: 0, lookUp: 1.8, secs: 3.6, fov: 55, k: 0.35 });
+      const P = A.g.player.pos;
+      const of = c.both ? () => ({ x: (P.x + k.x) / 2, y: (P.y + k.y) / 2, z: (P.z + k.z) / 2 }) : undefined;
+      heroCam(M, A, { follow: true, of, followYaw: true, ofYaw: () => A.g.steed.yaw, ky: 0.06, az: c.az, d: c.d, h: c.h, side: c.side ?? 0, ahead: 0, lookUp: c.lookUp, secs: 3.6, fov: c.fov, k: 0.35 });
       await M.secs(0.1);
-    }, async action(M, A) { await M.secs(0.5); await swing(M, A, 3, 18); },
+    }, async action(M, A) { await M.secs(0.5); await swing(M, A, 4, 15); },
     async after(M, A) { A.stick(null); } })),
   );
 })();

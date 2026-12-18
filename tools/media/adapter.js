@@ -109,6 +109,13 @@ window.MEDIA_ADAPTER = {
         const cap = r > 3 * gg ? 0.15 : 0.45, m = Math.max(r, gg, b), k = m > cap ? cap / m : 1;
         return set(r * k, gg * k, b * k);
       };
+      // a body struck flashes white from head to foot and the frame splits red from blue (the chromatic punch):
+      // at trailer size both read as a glitch, so in clean mode the struck body keeps a short rim of it and the punch is off
+      const vs = g.combat.views, hit = vs.hit.bind(vs);
+      vs.hit = (a, s) => { hit(a, s); const v = this._clean && vs.views.get(a.id); if (v) v.flash = 0.1; };
+      const efx = g.engine.fx;
+      let punch = efx.punch;
+      Object.defineProperty(efx, 'punch', { get: () => (this._clean ? 0 : punch), set: (v) => { punch = v; }, configurable: true });
     }
     this._clean = false;
     if (!item.titleCard) {
