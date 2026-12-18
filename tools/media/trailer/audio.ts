@@ -20,14 +20,17 @@ const SR = 48000;
 const LEAD = 0.06;
 
 interface Cue { at: number; sfx: string; gain?: number; pm?: number }
-interface Edit { beats: number; music: { at: number; state: string }[]; cues: Cue[] }
+/** a score state from beat `at`; `i` its intensity (default 0.85), `stride` the horse's strides a second (the gallop's
+ * tempo is 60 x stride), `theme` the act whose score plays (music.ts THEMES) */
+interface Music { at: number; state: string; i?: number; stride?: number; theme?: string }
+interface Edit { beats: number; bpm?: number; music: Music[]; cues: Cue[] }
 
 /** what the game's audio code must offer the renderer */
 interface Sound {
   /** play effect `name` at `when` seconds on the context clock; false when it does not exist */
   cue(name: string, when: number, opts: { gain: number; pm: number }): boolean;
   /** switch the score to `state` now, and render it ahead until `until` seconds */
-  music(state: string, until: number): void;
+  music(m: Music, until: number): void;
 }
 
 /**
@@ -103,9 +106,11 @@ function buildSound(ctx: OfflineAudioContext): Sound {
       src.start(when);
       return true;
     },
-    music(state, until) {
+    music(m, until) {
       t = ctx.currentTime;
-      dir.setState(state as MusicState, 0.85);
+      if (m.theme) dir.setTheme(m.theme as Parameters<typeof dir.setTheme>[0]);
+      dir.setStride(m.stride ?? 0);
+      dir.setState(m.state as MusicState, m.i ?? 0.85);
       const step = 0.05;
       for (; t < until; t += step) dir.update(step);
     },
@@ -114,7 +119,7 @@ function buildSound(ctx: OfflineAudioContext): Sound {
 
 async function renderEdit(id: string, post: string): Promise<string> {
   const cuts = await (await fetch('./cuts.json')).json();
-  const e: Edit = cuts.edits[id], beat = 60 / cuts.bpm, len = e.beats * beat;
+  const e: Edit = cuts.edits[id], beat = 60 / (e.bpm ?? cuts.bpm), len = e.beats * beat;
   const ctx = new OfflineAudioContext(2, Math.ceil(SR * len), SR);
   const snd = buildSound(ctx);
   const missing: string[] = [];
@@ -123,7 +128,7 @@ async function renderEdit(id: string, post: string): Promise<string> {
   const music = [...e.music].sort((a, b) => a.at - b.at);
   for (let i = 0; i < music.length; i++) {
     const m = music[i], at = Math.max(0, m.at * beat - LEAD), until = i + 1 < music.length ? music[i + 1].at * beat - LEAD : len;
-    const go = (): void => snd.music(m.state, Math.max(until, at + 0.01));
+    const go = (): void => snd.music(m, Math.max(until, at + 0.01));
     if (at <= 0) go();
     else void ctx.suspend((Math.round((at * SR) / 128) * 128) / SR).then(() => { go(); void ctx.resume(); });
   }

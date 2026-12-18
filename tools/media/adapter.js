@@ -93,6 +93,24 @@ window.MEDIA_ADAPTER = {
       // a cleared scene stays clear: camps and spawn groups only refill when an item asks for them
       enc.scan = () => { if (this._natural) enc.__mediaScan(); };
     }
+    // a clean world (A.clean, the polished trailer only): the world-space HUD the game draws into the canvas is
+    // drawn but never seen. The ground warnings (lance lanes, the archers' lines, the bosses' rings: combat's
+    // fx.telegraphs) are given an empty list, the beacons over what can be taken are hidden, the storm's own
+    // bolts are held off (A.bolt throws one on purpose), and a full-frame flash (a strike, the mound bursting,
+    // a level) is kept to the edge glow a small one makes. Play is unchanged: only what is drawn.
+    if (!g.__mediaClean) {
+      g.__mediaClean = true;
+      const fx = g.combat.fx, tel = fx.telegraphs.bind(fx);
+      fx.telegraphs = (list, y) => tel(this._clean ? [] : list, y);
+      const fl = g.engine.fx.flash, set = fl.setRGB.bind(fl);
+      fl.setRGB = (r, gg, b) => {
+        if (!this._clean) return set(r, gg, b);
+        // (the red edge of a blow taken, under god mode, is kept to a breath: a whole frame tinted red reads as a glitch)
+        const cap = r > 3 * gg ? 0.15 : 0.45, m = Math.max(r, gg, b), k = m > cap ? cap / m : 1;
+        return set(r * k, gg * k, b * k);
+      };
+    }
+    this._clean = false;
     if (!item.titleCard) {
       g.menus.close();
       this.quiet();
@@ -192,6 +210,24 @@ window.MEDIA_ADAPTER = {
     if (!g) return;
     if (!this._shake) { g.rig.trauma = 0; }
     if (this._god) { g.player.hp = Math.max(g.player.hp, 1); }
+    if (this._clean) {
+      if (g.worldViews.beams) g.worldViews.beams.visible = false;
+      // the storm's next bolt never comes; a bolt already falling (A.bolt) runs out
+      g.weather.nextBolt = Math.max(g.weather.nextBolt, 30);
+    }
+  },
+
+  _clean: false,
+  /** the world without its HUD (ground warnings, beacons, stray bolts, full-frame flashes) for the trailer; off for stills */
+  clean(on = true) {
+    this._clean = on;
+    const g = this.g;
+    if (!on && g.worldViews.beams) g.worldViews.beams.visible = true;
+  },
+  /** one bolt of the storm's own, a strike at (x, z) (the weather's addBolt), for a shot built round it */
+  bolt(x, z) {
+    const g = this.g, p = g.player.pos;
+    g.weather.addBolt(x, z, 'strike', 0.4, false, { x: p.x, y: p.y, z: p.z, room: p.room || '', mounted: g.player.mounted, alive: true, speed: 0, yaw: 0, vx: 0, vz: 0 });
   },
 
   god(on = true) { this._god = on; },
@@ -382,6 +418,39 @@ window.MEDIA_ADAPTER = {
       if (g) { g.rig.cine = null; g.input.script = null; }
     },
     card: { title: 'NALATI', sub: 'Grasslands', end: 'A steppe lived on horseback' },
+    // card variants (trailer/card.js; recorded as `card-<name>`): `t30`, the polished cut's, is set in the game's own
+    // title type (src/ui/screen/title.ts: Optima caps, cream and brass, the rule with its diamond), centred, with no
+    // white flash, its tag line on a dark band so it reads over grass and sky
+    cards: {
+      t30: {
+        hour: 17.6,
+        html: '<div class="n-card"><div class="kick">A tale of the high steppe</div><h1>Nalati</h1><h2>Grasslands</h2>'
+          + '<div class="tag">A herder, a horse and an eagle. A king who sleeps in gold under the hill.</div></div>',
+        css: ' .tcard{font-family:Optima,"Avenir Next","Gill Sans",system-ui,sans-serif;color:#f8f1df;'
+          + 'background:radial-gradient(ellipse 62% 54% at 50% 50%,rgba(10,14,30,.72),rgba(10,14,30,.4) 55%,rgba(10,14,30,0) 88%)}'
+          + ' .tcard .n-card{display:flex;flex-direction:column;align-items:center;animation:tc-in .9s cubic-bezier(.2,1.1,.3,1) both}'
+          + ' .tcard h1{font:500 min(9.6vw,17vh)/1 Optima,"Avenir Next",serif;letter-spacing:.3em;text-indent:.3em;text-transform:uppercase;margin:0;'
+          + 'text-shadow:0 3px 18px rgba(0,0,0,.55)}'
+          + ' .tcard h2{position:relative;font:600 min(2vw,3.6vh)/1 Optima,"Avenir Next",serif;letter-spacing:.56em;text-indent:.56em;text-transform:uppercase;'
+          + 'margin:3.2vh 0 0;padding-top:3.2vh;border-top:2px solid #e6c780;width:min(46vw,82vh);text-align:center;text-shadow:0 2px 8px rgba(0,0,0,.7);animation:tc-fade .8s .3s both}'
+          + ' .tcard h2::before{content:"";position:absolute;left:50%;top:-1.1vh;width:1.8vh;height:1.8vh;margin-left:-.9vh;transform:rotate(45deg);background:#e6c780}'
+          + ' .tcard .kick{order:3;margin-top:2.6vh;color:#f3d998;font-weight:700;font-size:min(1.6vw,2.9vh);letter-spacing:.42em;text-indent:.42em;text-transform:uppercase;'
+          + 'text-shadow:0 1px 3px #000,0 0 12px rgba(0,0,0,.8);animation:tc-fade .8s .5s both}'
+          + ' .tcard .tag{order:4;margin-top:2.2vh;padding:.55em 1.4em;border-radius:6px;background:rgba(10,14,30,.6);font:italic 400 min(1.7vw,3vh)/1.4 Optima,serif;'
+          + 'text-shadow:0 1px 3px rgba(0,0,0,.9);animation:tc-fade .8s .7s both}',
+        async scene(M, A) {
+          // the sky meadow at golden hour: the wild herd grazing under the striped peak, the lens drifting along them
+          A.progress('mq_stones');
+          A.weather('clear');
+          A.fastWeather();
+          A.clear();
+          A.place(150, -104, Math.atan2(45, -31));
+          const t0 = window.__media.frame, gy = A.g.world.ground(150, -100);
+          M.cam({ pos: (f) => { const t = (f - t0) / 60; return [146 + t * 1.1, gy + 7 + t * 0.15, -96 + t * 0.5]; }, at: [196, gy + 6, -138], fov: 50 });
+          await M.secs(1);
+        },
+      },
+    },
     async cardScene(M, A) {
       A.hour(18.6);
       A.weather('clear');
