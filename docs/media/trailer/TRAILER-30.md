@@ -84,12 +84,14 @@ seconds on the trailer's clock. "Hero" says which way he faces.
 9. 12.5, beats 25-28, **t30-archer**. Loosing at a raider at the
    gallop. Camera: wide flank. Hero rides screen right. Sound: bow,
    arrow by.
-10. 14.0, beats 28-32, **t30-stones**. Two stone warriors swing at
-    him on the dusk hill. Camera: his front quarter, foes to the
-    side. Hero faces them. Sound: stone wake, slam (on beat 29).
-11. 16.0, beats 32-34, **t30-lance**. The lance at the gallop through
-    a raider. Camera: flank, low. Hero rides screen right. Sound:
-    spear, lance impact.
+10. 14.0, beats 28-32, **t30-stones**. The axe bites a stone warrior
+    at arm's length while a second swings a spear at him. Camera: his
+    front quarter, foes to the side. Hero faces them. Sound: stone
+    wake, slam on the axe's contact (beat 29).
+11. 16.0, beats 32-34, **t30-lance**. At the gallop the lance meets a
+    Grave Robber standing his ground beside the rider's line. Camera:
+    flank, low. Hero rides screen right. Sound: spear, the impact on
+    the contact frame (beat 33).
 12. 17.0, beats 34-36, **t30-kokpar**. The rider bursts out of the
     kokpar scrum. Camera: low, fixed, drifting. Hero rides at us.
     Sound: grab, cheer.
@@ -106,15 +108,16 @@ seconds on the trailer's clock. "Hero" says which way he faces.
 15. 21.5, beats 43-45, **t30-khan**. Altyn Khan's sabre against the
     hero in the gold chamber. Camera: side-on to both. Hero faces the
     khan. Sound: khan laugh, parry.
-16. 22.5, beats 45-48, **t30-burst**. The mound erupts: a gold ring,
-    a column, earth flung up. Camera: low under the crest, rising.
-    Sound: mound burst on beat 46.
-17. 24.0, beats 48-50, **t30-duel-a**. Both at the gallop, sabres
-    crossing. Camera: wide, pushing. Hero faces the khan. Sound: khan
-    roar, parry.
-18. 25.0, beats 50-52, **t30-duel-b**. The reverse: the khan's blow
-    lands. Camera: the other side. Hero faces the khan. Sound: heavy
-    swing, the hit.
+16. 22.5, beats 45-48, **t30-burst**. Altyn Khan rises on the crest
+    and the mound erupts round him: a gold ring, a column, earth flung
+    up. Camera: low under the crest, close. Sound: mound burst on beat
+    46.
+17. 24.0, beats 48-50, **t30-duel-b**. The heroic close-up: the rider
+    at the gallop, sabre up, coming at the lens, the khan riding in.
+    Camera: his front quarter, close. Sound: khan roar, parry.
+18. 25.0, beats 50-52, **t30-duel-a**. Both at the gallop side by side
+    at one size, sabres crossing. Camera: leads them from in front.
+    Hero faces the khan. Sound: heavy swing, the hit.
 
 ### 26-30 s, the card (score: victory)
 
@@ -173,3 +176,10 @@ then frame by frame at the start, middle and end of every cut.
   (see the list above); they are the room's missing pride.
 - Lightning: the game's flash is scaled down in clean mode, so a bolt
   reads as light, not as a white frame the review takes for a cut.
+- Hits: in clean mode a struck body keeps a short glow instead of
+  going white head to foot, and the chromatic punch is off; both read
+  as a glitch at trailer size (an outside review caught the khan and
+  his horse blown white with red and blue fringes).
+- The lance: its reach is long, so a thrust at the first chance lands
+  with the foe still metres off. The shot holds the foe beside the line
+  and thrusts only inside the lance's own length.
