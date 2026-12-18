@@ -35,11 +35,18 @@ caption says so and starts "Weak:".
 | [combat/](combat/README.md)     | Weapons, skills, enemies, elites      |
 | [features/](features/README.md) | One showcase per system               |
 | [clips/](clips/README.md)       | Gameplay videos, 10 s or less         |
-| [trailer/](trailer/README.md)   | Two trailers, landscape and portrait  |
+| [trailer/](trailer/README.md)   | Trailers, and the polished 30 s cut   |
 
 In all: 132 stills, each shot in portrait, landscape and desktop, so
 396 takes (zone 45, golden 17, HUD 21, combat 26, features 23), 15
 clips with their posters and 4 trailers, about 116 MB.
+
+The polished 30 s trailer (`trailer/nalati-trailer-30s.mp4`, see
+[trailer/TRAILER-30.md](trailer/TRAILER-30.md)) runs at about 11 Mbps
+so grass, rain and dust never block, which makes it 43 MB. The other
+trailers stay under the 15 MB floor; this one file has its own 45 MB
+cap in `tools/media/floors.json` (`trailers.maxMBFor`), which
+`tools/media/check.mjs` reads. With it the library is about 160 MB.
 
 ## What is not here yet
 

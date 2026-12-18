@@ -83,7 +83,7 @@
         { "shot": "t30-falls", "in": 30, "beats": 4 },
         { "shot": "t30-kings", "in": 0, "beats": 3 },
         { "shot": "t30-camp", "in": 0, "beats": 3 },
-        { "shot": "t30-herd", "in": 10, "beats": 2 },
+        { "shot": "t30-herd", "in": 12, "beats": 2 },
         { "shot": "t30-race", "in": 21, "beats": 5 },
         { "shot": "t30-tame", "in": 66, "beats": 2 },
         { "shot": "t30-sabre", "in": 0, "beats": 2 },
