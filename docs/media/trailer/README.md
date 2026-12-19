@@ -29,8 +29,8 @@ are kept as they were.
 The valley in morning light, the waterfall, the kings' mound at
 evening, the camp fire at dusk and the wild herd; then the Valley
 Sprint, the stallion breaking, the sabre's whirlwind in a wolf pack,
-the bow and the lance at the gallop, the stone warriors, kokpar and the
-wights of the Hall of the Forty; then the Storm Walker inside his
+the bow and the lance at the gallop, kokpar and the wights of the Hall
+of the Forty; then the Storm Walker inside his
 storm, Altyn Khan in his gold chamber, the mound bursting and the duel
 in the saddle; then the title over the herd. The hero faces the lens
 or is flanked at the gallop, every blow lands on a foe in frame, and
@@ -92,7 +92,8 @@ node tools/media/trailer/polish.mjs \
   --design tools/media/trailer/design-30.json \
   --out docs/media/trailer/nalati-trailer-30s.mp4
 node tools/media/trailer/review.mjs \
-  docs/media/trailer/nalati-trailer-30s.mp4 --out "$TMPDIR/review" --card 26
+  docs/media/trailer/nalati-trailer-30s.mp4 --out "$TMPDIR/review" --card 26 \
+  --cuts 2,4,5.5,7,8,11,13,14,15.5,17,18,20,21.5,22.5,24,25,26
 ```
 
 For the older cuts:

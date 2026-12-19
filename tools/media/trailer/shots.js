@@ -218,6 +218,49 @@
     const out = foes.map(([kind, ahead, side]) => A.spawn(kind, x + dx * ahead - dz * side, z + dz * ahead + dx * side, { room: o.room || '' }));
     return { yaw, foes: out };
   };
+  /** the weapon in his hand: the fist and the point (the vertex farthest from the fist), in the world */
+  const blade = (A) => {
+    const m = A.g.player.human.meleeMesh;
+    if (!m) return null;
+    if (!m.__tip) {
+      const q = m.geometry.attributes.position; let best = -1, k = 0;
+      for (let i = 0; i < q.count; i++) { const d = q.getX(i) ** 2 + q.getY(i) ** 2 + q.getZ(i) ** 2; if (d > best) { best = d; k = i; } }
+      m.__tip = [q.getX(k), q.getY(k), q.getZ(k)];
+    }
+    m.updateWorldMatrix(true, false);
+    const e = m.matrixWorld.elements, [x, y, z] = m.__tip;
+    return { fist: [e[12], e[13], e[14]], tip: [e[0] * x + e[4] * y + e[8] * z + e[12], e[1] * x + e[5] * y + e[9] * z + e[13], e[2] * x + e[6] * y + e[10] * z + e[14]] };
+  };
+  /**
+   * The blow lands when the weapon does: the game strikes at a fixed point of the swing and from metres away, so the
+   * strike is held back until the blade itself is within `r` of foe e's body (lo to hi metres up), and the flash, the
+   * flinch and the sound all fall on the frame the two meet. A swing that never meets him strikes nothing. `stop`: frames the
+   * weapon then rests where it bit.
+   */
+  const contact = (A, e, { r = 0.35, lo = 0.6, hi = 1.7, stop = 0 } = {}) => {
+    const P = A.g.player; let t = 9, hit = false, rest = 0;
+    every(() => {
+      if (!P.act || !P.swingInfo) { t = 9; return; }
+      if (rest > 0) { rest--; P.actT = t; return; }
+      if (P.actT < t) hit = false;
+      t = P.actT;
+      if (hit) return;
+      const b = blade(A); let near = 9;
+      for (let i = 0; b && i <= 6; i++) {
+        const q = lerp3(b.fist, b.tip, i / 6), up = q[1] - e.y;
+        near = Math.min(near, Math.hypot(q[0] - e.x, q[2] - e.z, up < lo ? lo - up : up > hi ? up - hi : 0));
+      }
+      if (near < r) { hit = true; rest = stop; P.struck = false; } else P.struck = true;
+    });
+  };
+  /** nobody's blow lands on him: a staged exchange shows the one hit it was staged for */
+  const untouched = (A) => { const P = A.g.player; every(() => { P.iframes = 0.2; }); };
+  /** the flash of a hit on foe e drawn at his body, not at the wider ring he is fought by */
+  const skin = (A, e, d) => { const enc = A.g.combat.enc, body = enc.body.bind(enc); enc.body = (a) => { const b = body(a); if (a === e) b.radius = d; return b; }; };
+  /** no swing arcs: seen edge on from in front they are a bar of light across the frame */
+  const noArcs = (A) => { A.g.combat.fx.arc = () => {}; };
+  /** the eagle kept out of a shot it would crowd */
+  const noEagle = (A) => { for (const m of A.g.skyViews.bird.meshes) m.visible = false; };
   /** every t30 shot: the world's HUD off first */
   const S = (o) => ({ ...o, async setup(M, A, T2, c) { A.clean(true); await o.setup(M, A, T2, c); A.hideClutter(); } });
 
@@ -266,7 +309,7 @@
       heroCam(M, A, { follow: true, yaw, az: [1.2, 1.05], d: 8, h: 1.5, lookUp: 1.4, secs: 3.6, fov: 55, k: 0.4 });
       await M.secs(0.1);
     }, async after(M, A) { A.stick(null); } }),
-    S({ name: 't30-tame', hour: 15.5, dur: 3.5, async setup(M, A) {
+    S({ name: 't30-tame', hour: 15.5, dur: 4.8, async setup(M, A) {
       // breaking the stallion: on his back as he bucks in the herd, the rider leaning against each buck
       A.progress('mq_horse', 2); await M.secs(0.5);
       const r = A.g.riding, t = r.taming;
@@ -289,17 +332,17 @@
       // horse archery: at the gallop on the Wolf Road, loosing at a raider riding at him; a wide flank holds both
       A.progress('mq_stones'); level(A, 8);
       const yaw = -Math.PI / 2;
-      const f = fight(A, -50, -2, -100, -2, [['raider_rider', 34, -1.5]], { ride: true });
+      const f = fight(A, -50, -2, -100, -2, [['raider_rider', 34, 1.5]], { ride: true });
       tough(f.foes, 4);
-      await M.frames(10); A.drawRanged();
+      noEagle(A); await M.frames(10); A.drawRanged();
       run(A, yaw, { moveY: 1, hold: ['sprint'] }); await M.secs(0.5);
-      heroCam(M, A, { follow: true, yaw, az: [1.45, 1.35], d: 11, h: 2, ahead: 6, lookUp: 1.6, secs: 3.6, fov: 50, k: 0.5 });
+      heroCam(M, A, { follow: true, yaw, az: [1.3, 1.2], d: 8.5, h: 1.8, ahead: 4, lookUp: 1.6, secs: 3.6, fov: 50, k: 0.5 });
       await M.secs(0.1);
     }, async action(M, A) { for (let i = 0; i < 3; i++) { A.stick({ moveY: 1, hold: ['sprint', 'fire'] }); await M.secs(0.8); A.stick({ moveY: 1, hold: ['sprint'] }); await M.secs(0.3); } },
     async after(M, A) { A.stick(null); } }),
-    S({ name: 't30-kokpar', hour: 12.5, dur: 3.5, async setup(M, A) {
+    S({ name: 't30-kokpar', hour: 12.5, dur: 5.5, async setup(M, A) {
       // kokpar: the riders crowd the goat on the field; the lens low by the melee, drifting with it
-      A.progress('mq_storm'); A.clear();
+      A.progress('mq_storm'); A.clear(); noEagle(A);
       const r = A.g.riding, st = A.g.steed;
       r.start('kokpar'); await M.secs(4.5);
       every(() => {
@@ -320,40 +363,28 @@
       M.cam({ pos: () => { const q = mid(), e = glide(k01(f0, 4)); return [q[0] + 9 - e * 2, q[1] + 2.2, q[2] + 9 - e]; }, at: () => { const q = b || mid(); return [q[0], q[1] + 1.4, q[2]]; }, fov: 55 });
       await M.secs(0.1);
     } }),
-    S({ name: 't30-lance', hour: 10, dur: 3.5, async setup(M, A) {
-      // the spear a lance at the gallop: the rider runs a Grave Robber on foot through as he passes him, inside the spear's reach;
-      // the lens flanks on the thief's side, so the tip meets the body between the lens and the rider
+    S({ name: 't30-lance', hour: 10, dur: 3.2, async setup(M, A) {
+      // the spear a lance: couched from the first frame and held level at the canter, a Grave Robber on the lens's side of the
+      // line squaring up to it; he is struck and thrown on the frame the point meets his chest
       A.progress('mq_stones'); level(A, 8); equip(A, 'spear_courier');
-      const yaw = ang(-26, -38, -20, -62);
-      const f = fight(A, -26, -38, -20, -62, [['raider_robber', 12, -1.3]], { ride: true });
-      const rob = f.foes[0];
-      // he stands his ground on the near side of the rider's line (held there), so the lance meets him in the open
-      if (rob) { rob.mounted = false; const X = rob.x, Z = rob.z; every(() => { if (rob.alive && !rob.__hit) { rob.x = X; rob.z = Z; } }); }
-      tough(f.foes, 3);
-      A._lanceFoe = f.foes[0];
-      run(A, yaw); await M.secs(0.3);
-      heroCam(M, A, { follow: true, yaw, az: [1.45, 1.3], d: 7, h: 1.4, ahead: 1.5, lookUp: 1.6, secs: 3.6, fov: 50, k: 0.5 });
+      const yaw = ang(-26, -38, -20, -62), P = A.g.player;
+      const f = fight(A, -26, -38, -20, -62, [['raider_robber', 22, 0.6]], { ride: true });
+      const e = f.foes[0], X = e.x, Z = e.z;
+      e.mounted = false; e.hp = 1;
+      P.human.hold('melee'); P.hand = 'melee'; untouched(A);
+      let hit = false;
+      every(() => {
+        if (hit) return;
+        e.x = X; e.z = Z; e.yaw = yaw + Math.PI;
+        const q = blade(A).tip;
+        if (Math.hypot(q[0] - X, q[2] - Z) > 0.5) return;
+        hit = true;
+        P.onMelee({ cls: 'spear', step: 1, power: 3, range: 3.4, arc: 0.9, mounted: true, gallop: 1, couched: true, final: true });
+      });
+      run(A, yaw, { moveY: 1 }); await M.secs(0.8);
+      heroCam(M, A, { follow: true, yaw, az: [1.2, 1.45], d: 6.5, h: 1.4, ahead: 1.5, lookUp: 1.4, secs: 3.4, fov: 50, k: 0.5 });
       await M.secs(0.1);
-    }, async action(M, A) {
-      // the thrust only when the thief is inside the lance's own length, so the tip is seen to meet him
-      const e = A._lanceFoe, P = A.g.player.pos;
-      for (let i = 0; i < 150 && e; i++) {
-        const dx = e.x - P.x, dz = e.z - P.z, yaw = A.g.player.yaw;
-        const along = dx * Math.sin(yaw) + dz * Math.cos(yaw);
-        if ((Math.hypot(dx, dz) < 3.2 && along > 0.5) || along < 0.3) { e.__hit = true; await A.tap('attack', M, 3); break; }
-        await M.frames(1);
-      }
-    },
-    async after(M, A) { A.stick(null); } }),
-    S({ name: 't30-stones', hour: 19.6, dur: 3.5, async setup(M, A) {
-      // Mound-Breaker at dusk: the axe biting into a Balbal Warrior at arm's length while a second swings at the rider;
-      // the lens at his right front, the stones close on the left
-      A.progress('mq_stones'); level(A, 9); equip(A, 'axe_bronze');
-      const f = fight(A, 124, 48, 130, 54, [['stone', 1.25, -0.2], ['stone_spear', 1.8, -1.3]]);
-      tough(f.foes);
-      heroCam(M, A, { yaw: f.yaw, follow: true, k: 0.06, az: [1.0, 0.85], d: [4.6, 4.1], h: 1.2, ahead: 1.0, side: -0.6, lookUp: 1.2, secs: 3.6, fov: 52 });
-      await M.secs(0.4);
-    }, async action(M, A) { await swing(M, A, 2, 15); await A.tap('skill1', M); await M.secs(0.5); await swing(M, A, 3, 15); } }),
+    }, async after(M, A) { A.stick(null); } }),
     // ------------------------------------------------------------- act 3: the spectacle
     S({ name: 't30-walker-storm', hour: 15, dur: 3.5, async setup(M, A) {
       // the Storm Walker striding over Tengri's Table inside his own storm, rain and a bolt down, the rider galloping across his feet
@@ -390,35 +421,36 @@
       move(M, A, [173.5, -9.2, 84], [172.6, -9, 85.4], [167.2, -7.2, 88], [167.4, -7, 88.4], 4, 55);
       await swing(M, A, 1);
     }, async action(M, A) { await swing(M, A, 4); } }),
-    S({ name: 't30-burst', hour: 6.05, dur: 3.5, async setup(M, A) {
+    S({ name: 't30-burst', hour: 6.05, dur: 3.5, async setup(M, A, T2, c) {
       // the Golden Mound bursts at sunrise: earth and gold thrown at the sky as Altyn Khan tears out onto the steppe
       A.progress('mq_khan'); A.clear(); A.god(true); level(A, 15);
       A.place(140, 64, ang(140, 64, 161.6, 83.2));
       move(M, A, [150, 6, 70], [151.5, 6.5, 72], [161.6, 3, 83.2], [161.6, 5, 83.2], 4, 42, true);
+      // in the saddle and settled before the shot, unseen until the light is over him
+      const k = c.khan = A.spawn('altyn_khan', 161.6, 83.2), yaw = Math.atan2(-16, -12);
+      if (k) { k.room = ''; k.yaw = yaw; k.phase = 2; k.mounted = true; k.invulnerable = false; k.mem.awake = 1; every(() => { k.x = 161.6; k.z = 83.2; k.yaw = yaw; }); await M.secs(0.7); k.hidden = true; }
       await M.secs(0.3);
-    }, async action(M, A) {
+    }, async action(M, A, T2, c) {
       await M.secs(0.3);
       const g = A.g;
       g.director.host.onKhanBurst({ x: 161.6, y: g.world.ground(161.6, 83.2), z: 83.2, yaw: Math.atan2(-16, -12), room: null });
-      await M.secs(0.6);
-      const k = A.spawn('altyn_khan', 161.6, 83.2);
-      if (k) { k.room = ''; k.yaw = Math.atan2(-16, -12); k.phase = 2; k.mounted = true; k.invulnerable = false; k.mem.awake = 1; }
+      await M.secs(0.85); if (c.khan) c.khan.hidden = false;
     } }),
-    ...[['a', { both: true, az: [0.3, 0.2], d: 6.5, h: 1.6, lookUp: 1.8, fov: 50 }], ['b', { both: false, az: [-0.55, -0.45], d: 4.6, h: 1.5, side: 0.6, lookUp: 2.0, fov: 50 }]].map(([v, c]) => S({ name: 't30-duel-' + v, hour: 6.6, dur: 3.5, async setup(M, A) {
-      // the last ride: Altyn Khan in gold at the gallop down the west of the Field of Kings, the rider level with him.
-      // a: led from in front, the two riders side by side at one size; b: the rider close at his front quarter, the khan beside
-      A.progress('mq_khan'); A.god(true); A.clear(); level(A, 15);
+    ...[['a', { az: [0.05, 0.2], d: [6.4, 5.6], h: 1.9, lookUp: 1.7, fov: 48 }], ['b', { az: [-0.95, -0.75], d: [7.5, 7], h: 1.5, lookUp: 1.7, fov: 50 }]].map(([v, c]) => S({ name: 't30-duel-' + v, hour: 6.6, dur: 3, async setup(M, A) {
+      // the last ride: Altyn Khan in gold knee to knee with the rider down the west of the Field of Kings, held at his right
+      // hand. b: the two of them at the gallop, both whole in the frame; a: from in front, the sabre coming round through him
+      A.progress('mq_khan'); A.god(true); A.clear(); level(A, 15); noEagle(A); noArcs(A); untouched(A);
       const k = A.spawn('altyn_khan', 63, 34);
-      k.room = ''; k.phase = 2; k.mounted = true; k.invulnerable = false; k.mem.awake = 1; k.hp = k.maxHp * 0.27;
-      A.ride(58, 30, 0);
-      every(() => { const p = A.g.player.pos, tx = k.x + Math.sin(k.yaw) * 1.5 - Math.cos(k.yaw) * 3.2, tz = k.z + Math.cos(k.yaw) * 1.5 + Math.sin(k.yaw) * 3.2; const cy = Math.atan2(-(tx - p.x), -(tz - p.z)); A.g.rig.yaw = cy; A.g.rig.moveYaw = cy; });
-      A.stick({ moveY: 1, hold: ['sprint'] });
+      k.room = ''; k.phase = 2; k.mounted = true; k.invulnerable = false; k.mem.awake = 1; k.maxHp *= 4; k.hp = k.maxHp * 0.27;
+      A.ride(58, 30, 0); run(A, 0);
+      const P = A.g.player.pos, st = A.g.steed, lead = v === 'a' ? -0.15 : 0.7;
+      every(() => { const fx = Math.sin(st.yaw), fz = Math.cos(st.yaw); k.x = P.x - fz * 1.5 + fx * lead; k.z = P.z + fx * 1.5 + fz * lead; k.yaw = st.yaw; });
+      skin(A, k, 0.5);
+      contact(A, k, { r: 0.6, lo: 1.4, hi: 2.5, stop: 4 });
       await M.secs(1.5);
-      const P = A.g.player.pos;
-      const of = c.both ? () => ({ x: (P.x + k.x) / 2, y: (P.y + k.y) / 2, z: (P.z + k.z) / 2 }) : undefined;
-      heroCam(M, A, { follow: true, of, followYaw: true, ofYaw: () => A.g.steed.yaw, ky: 0.06, az: c.az, d: c.d, h: c.h, side: c.side ?? 0, ahead: 0, lookUp: c.lookUp, secs: 3.6, fov: c.fov, k: 0.35 });
+      heroCam(M, A, { follow: true, of: () => ({ x: (P.x + k.x) / 2, y: P.y, z: (P.z + k.z) / 2 }), followYaw: true, ofYaw: () => st.yaw, ky: 0.06, az: c.az, d: c.d, h: c.h, lookUp: c.lookUp, secs: 3, fov: c.fov, k: 0.35 });
       await M.secs(0.1);
-    }, async action(M, A) { await M.secs(0.5); await swing(M, A, 4, 15); },
+    }, async action(M, A) { if (v === 'b') return; await M.secs(0.4); A.g.player.combo = 0; await swing(M, A, 2, 21); },
     async after(M, A) { A.stick(null); } })),
   );
 })();
