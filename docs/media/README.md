@@ -154,7 +154,12 @@ node tools/media/shoot.mjs all             # everything
 # 3. captions: edit shots.js / clips.js after looking, then
 node tools/media/readme.mjs
 
-# 4. the trailer: see trailer/README.md, "Remaking it"
+# 4. the trailer, all of it: records its 17 shots and the card, then the
+#    score, the cut, the sound design, the review, the web copy and loop
+AUDIO_PORT=5232 node tools/media/shoot.mjs --url http://127.0.0.1:5211 \
+  --workers 2 trailer
+#    again from the same frames, after a change to the edit or the sound
+node tools/media/trailer/make.mjs --from "$TMPDIR/media-frames"
 
 # 5. check, then clean up
 node tools/media/check.mjs
@@ -165,6 +170,10 @@ kill %1; rm -rf "$TMPDIR/media-build" "$TMPDIR/media-frames"
 `node_modules/`; run it from the scratch copy (with `node_modules`
 holding links to the repo's packages) to keep the repo's own
 `node_modules` untouched.
+
+The trailer's files change only when its review passes; its strips are
+in `tmp/trailer-make/review`. Add `--out tmp/try` to step 4 to try it
+away from this folder.
 
 Judge every picture before committing it: reject a black or loading
 frame, a clipped hero, debug overlays, or a frame that does not show

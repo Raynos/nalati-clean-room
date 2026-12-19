@@ -1,73 +1,9 @@
 {
-  "about": "The trailer edits as data, read by trailer/cut.mjs and trailer/audio.ts. bpm is the soundtrack's tempo; every length is in beats (0.4 s at 150 bpm, 12 frames). A shot takes `beats` beats of frames from recorded shot `shot` starting at frame `in`. `card: true` is the title card. `music` lists score states by the beat they start on; `cues` are the game's own sound effects by beat. An edit may set its own `bpm`, `file`, `crf`/`maxrate`/`bufsize`, `poster` and `grid` (see cut.mjs), and a music state its own `i`, `stride` and `theme` (see audio.ts).",
+  "about": "The trailer's edit as data, read by trailer/edit.mjs (shoot.mjs, make.mjs), cut.mjs and audio.ts. bpm is the cut grid's tempo (the edit sets its own: 120, a beat is 0.5 s, 15 frames); every length is in beats. A shot takes `beats` beats of frames from recorded shot `shot` starting at frame `in`; `rest` fills the edit. `card` is the title card, one of the adapter's trailer.cards. `music` lists score states by the beat they start on, each with its own `i`, `stride` and `theme` if it needs them (see audio.ts); `cues` are the game's own sound effects by beat.",
   "fps": 30,
   "bpm": 150,
   "name": "nalati",
   "edits": {
-    "30": {
-      "beats": 75,
-      "shots": [
-        { "shot": "valley", "in": 12, "beats": 8 },
-        { "shot": "gallop", "in": 6, "beats": 6 },
-        { "shot": "herd", "in": 6, "beats": 6 },
-        { "shot": "kokpar", "in": 6, "beats": 5 },
-        { "shot": "wolves", "in": 0, "beats": 6 },
-        { "shot": "archer", "in": 6, "beats": 5 },
-        { "shot": "stones", "in": 0, "beats": 6 },
-        { "shot": "ghosts", "in": 24, "beats": 5 },
-        { "shot": "walker", "in": 6, "beats": 7 },
-        { "shot": "barrow", "in": 0, "beats": 5 },
-        { "shot": "khan", "in": 0, "beats": 6 },
-        { "card": true, "beats": 10 }
-      ],
-      "music": [
-        { "at": 0, "state": "title", "i": 1 },
-        { "at": 8, "state": "gallop" },
-        { "at": 25, "state": "combat" },
-        { "at": 47, "state": "boss" },
-        { "at": 65, "state": "victory" }
-      ],
-      "cues": [
-        { "at": 1, "sfx": "eagle_cry", "gain": 0.7 },
-        { "at": 8, "sfx": "neigh", "gain": 0.8 },
-        { "at": 14, "sfx": "whinny_far", "gain": 0.6 },
-        { "at": 25, "sfx": "wolf_growl", "gain": 0.8 },
-        { "at": 36, "sfx": "stone_wake", "gain": 0.9 },
-        { "at": 42, "sfx": "ghost_wail", "gain": 0.7 },
-        { "at": 47, "sfx": "giant_roar", "gain": 0.9 },
-        { "at": 54, "sfx": "wight_moan", "gain": 0.7 },
-        { "at": 59, "sfx": "khan_roar", "gain": 0.9 },
-        { "at": 65, "sfx": "eagle_cry", "gain": 0.6 }
-      ]
-    },
-    "15": {
-      "beats": 37.5,
-      "shots": [
-        { "shot": "valley", "in": 12, "beats": 4 },
-        { "shot": "gallop", "in": 6, "beats": 4 },
-        { "shot": "herd", "in": 6, "beats": 3.5 },
-        { "shot": "wolves", "in": 0, "beats": 4 },
-        { "shot": "ghosts", "in": 24, "beats": 4 },
-        { "shot": "walker", "in": 6, "beats": 4 },
-        { "shot": "khan", "in": 0, "beats": 4 },
-        { "card": true, "beats": 10 }
-      ],
-      "music": [
-        { "at": 0, "state": "title", "i": 1 },
-        { "at": 4, "state": "gallop" },
-        { "at": 11.5, "state": "combat" },
-        { "at": 19.5, "state": "boss" },
-        { "at": 27.5, "state": "victory" }
-      ],
-      "cues": [
-        { "at": 0.5, "sfx": "eagle_cry", "gain": 0.7 },
-        { "at": 4, "sfx": "neigh", "gain": 0.8 },
-        { "at": 11.5, "sfx": "wolf_growl", "gain": 0.8 },
-        { "at": 19.5, "sfx": "giant_roar", "gain": 0.9 },
-        { "at": 23.5, "sfx": "khan_roar", "gain": 0.9 },
-        { "at": 27.5, "sfx": "eagle_cry", "gain": 0.6 }
-      ]
-    },
     "trailer-30": {
       "file": "nalati-trailer-30s",
       "about": "The polished 30 s landscape trailer (2026-12-18): the world (0-8 s), the play (8-20 s), the bosses (20-26 s), the card. On a 120 bpm grid (one beat 0.5 s), whole beats only; the score is pinned to it (title at 60, gallop with stride 2.0, boss at intensity 0.8). Storyboard and the bar in docs/media/trailer/TRAILER-30.md; shots t30-* in shots.js; the sound design over it in design-30.json (polish.mjs).",

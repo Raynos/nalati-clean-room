@@ -424,8 +424,7 @@ window.MEDIA_ADAPTER = {
       const g = window.__game;
       if (g) { g.rig.cine = null; g.input.script = null; }
     },
-    card: { title: 'NALATI', sub: 'Grasslands', end: 'A steppe lived on horseback' },
-    // card variants (trailer/card.js; recorded as `card-<name>`): `t30`, the polished cut's, is set in the game's own
+    // the title card (trailer/card.js; recorded as `card-<name>`): `t30` is set in the game's own
     // title type (src/ui/screen/title.ts: Optima caps, cream and brass, the rule with its diamond), centred, with no
     // white flash, its tag line on a dark band so it reads over grass and sky
     cards: {
@@ -457,16 +456,6 @@ window.MEDIA_ADAPTER = {
           await M.secs(1);
         },
       },
-    },
-    async cardScene(M, A) {
-      A.hour(18.6);
-      A.weather('clear');
-      A.fastWeather();
-      A.clear();
-      A.ride(30, 150, Math.PI);
-      const t0 = window.__media.frame;
-      M.cam({ pos: (f) => { const t = (f - t0) / 60; return [34 - t * 0.6, 7 + t * 0.15, 158 + t * 0.4]; }, at: [20, 14, 60], fov: 44 });
-      await M.secs(0.5);
     },
   },
 };

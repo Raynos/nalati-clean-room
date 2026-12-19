@@ -27,8 +27,10 @@ tall screen.
 
 The loop stops one frame short of 26 s, at 779 frames. This master holds
 899 frames, not 900, and its card comes up on frame 779, one frame
-early. A loop of 780 frames would flash the card at its end, so do not
-cut it again from this master at 26 s.
+early. So do not make the loop again from this master with `make.mjs
+--copies`: it counts 780 frames, and the card would flash at the end. A
+whole remake does not have this, as `cut.mjs` now keeps all 900 frames
+with the card on frame 780.
 
 - What: 17 shots and a card in three acts: the world (the valley, the
   waterfall, the kings' mound, the camp at dusk, the herd), the play
@@ -50,17 +52,15 @@ cut it again from this master at 26 s.
 
 ## Remaking it
 
+One command, with `serve.mjs` running on a build ("Re-shooting it" in
+`../README.md`):
+
 ```sh
-node tools/media/trailer/shoot.mjs l t30-valley ... card-t30
-node tools/media/trailer/render.mjs trailer-30
-node tools/media/trailer/cut.mjs "$TMPDIR/media-frames" "$TMPDIR/cut" \
-  trailer-30 --aspect l
-node tools/media/trailer/polish.mjs \
-  --video "$TMPDIR/cut/nalati-trailer-30s.mp4" \
-  --score "$TMPDIR/media-frames/trailer-trailer-30.wav" \
-  --design tools/media/trailer/design-30.json \
-  --out docs/media/trailer/nalati-trailer-30s.mp4
-node tools/media/trailer/review.mjs \
-  docs/media/trailer/nalati-trailer-30s.mp4 --out "$TMPDIR/review" --card 26 \
-  --cuts 2,4,5.5,7,8,11,13,14,15.5,17,18,20,21.5,22.5,24,25,26
+node tools/media/shoot.mjs trailer
 ```
+
+It records the shots and the card, renders the score, cuts, masters and
+reviews, and replaces the four files here only when the review passes.
+After a change to the edit or the sound alone, `trailer/make.mjs --from
+<frames>` does the same from frames already recorded, in under two
+minutes.
