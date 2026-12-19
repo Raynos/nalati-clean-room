@@ -171,7 +171,8 @@ then frame by frame at the start, middle and end of every cut.
 - The race shot: a waymark crosses the lens at frame 98; the cut ends
   before it.
 - The eagle, the ghost riders, the leopards and the stone warriors
-  were each tried and cut (see the list above); they are the room's missing pride.
+  were each tried and cut (see the list above); they are
+  the room's missing pride.
 - Lightning: the game's flash is scaled down in clean mode, so a bolt
   reads as light, not as a white frame the review takes for a cut.
 - Hits: in clean mode a struck body keeps a short glow instead of
