@@ -1,85 +1,54 @@
-# Trailers
+# The trailer
 
-A polished 30 s cut (landscape, below), and two older cuts, 30 s and
-15 s, each in landscape (1920x1080) and portrait
-(1080x1920), H.264 at 30 fps with sound. Every shot is the game itself
-with the HUD off, recorded frame by frame on the fixed clock; the edit
-is cut to the beat of the game's own score at 150 bpm, and the sound
-is the game's own music and effects rendered offline
-(`tools/media/trailer/audio.ts`). The last four seconds are the title
-card. Staging is the same as the stills: the story is stepped to the
-right quest, foes are spawned, the hero cannot die, cameras are held.
+![Poster: the valley in morning light](nalati-trailer-30s-poster.jpg)
 
-| File                                                   | Length | Size      |
-|--------------------------------------------------------|--------|-----------|
-| [nalati-30s.mp4](nalati-30s.mp4)                       | 30 s   | 1920x1080 |
-| [nalati-30s-portrait.mp4](nalati-30s-portrait.mp4)     | 30 s   | 1080x1920 |
-| [nalati-15s.mp4](nalati-15s.mp4)                       | 15 s   | 1920x1080 |
-| [nalati-15s-portrait.mp4](nalati-15s-portrait.mp4)     | 15 s   | 1080x1920 |
-| [nalati-trailer-30s.mp4](nalati-trailer-30s.mp4)       | 30 s   | 1920x1080 |
+## Nalati Grasslands in 30 s
 
-## The polished 30 s cut (new)
+A high green valley opens under the snow peaks, and you cross it on
+horseback. Race the herders, break a wild stallion, fight with bow,
+lance and sabre at the gallop, stand up to a giant inside his own storm,
+and follow a king in gold out of his burial mound to a duel in the
+saddle. Every shot is the game itself, cut to its own score.
 
-[nalati-trailer-30s.mp4](nalati-trailer-30s.mp4): 1920x1080, 30 s,
-about 11 Mbps, 43 MB, with sound. The newest cut; the four cuts below
-are kept as they were.
+## The files
 
-![Poster, polished 30 s](nalati-trailer-30s-poster.jpg)
+| File                            | What it is               | Size    |
+|---------------------------------|--------------------------|---------|
+| `nalati-trailer-30s.mp4`        | The master, 1080p, sound | 43.3 MB |
+| `nalati-trailer-30s-web.mp4`    | The same, for a website  | 23.3 MB |
+| `nalati-trailer-30s-loop.mp4`   | 720p, silent, no card    | 7.8 MB  |
+| `nalati-trailer-30s-poster.jpg` | Frame 0 of the master    | 0.4 MB  |
 
-The valley in morning light, the waterfall, the kings' mound at
-evening, the camp fire at dusk and the wild herd; then the Valley
-Sprint, the stallion breaking, the sabre's whirlwind in a wolf pack,
-the bow and the lance at the gallop, kokpar and the wights of the Hall
-of the Forty; then the Storm Walker inside his
-storm, Altyn Khan in his gold chamber, the mound bursting and the duel
-in the saddle; then the title over the herd. The hero faces the lens
-or is flanked at the gallop, every blow lands on a foe in frame, and
-no marker, ring or number shows in the world.
+Watch [the master](nalati-trailer-30s.mp4), [the web
+copy](nalati-trailer-30s-web.mp4) or [the
+loop](nalati-trailer-30s-loop.mp4). All are H.264 High at 30 fps. The
+loop is the shots before the title card only, so it crops cleanly on a
+tall screen.
 
-- What: everything the zone is proud of in thirty seconds, cut to a
-  120 bpm grid with the game's own score pinned to it, and a
-  sound-design layer over it.
-- Where: the storyboard, the pride list and the thirty-point bar it
-  was held to are in [TRAILER-30.md](TRAILER-30.md); the edit is
-  `trailer-30` in `tools/media/trailer/cuts.json`, the shots are the
-  `t30-*` scenes in `tools/media/trailer/shots.js`.
-- Why: the earlier cuts were shot from behind the rider and held some
-  shots too long; this one shows the rider's face, cuts on the beat
-  and shows the breadth of the zone (ZONE-DESCRIPTION.md).
+The loop stops one frame short of 26 s, at 779 frames. This master holds
+899 frames, not 900, and its card comes up on frame 779, one frame
+early. A loop of 780 frames would flash the card at its end, so do not
+cut it again from this master at 26 s.
 
-## The 30 s cut
+- What: 17 shots and a card in three acts: the world (the valley, the
+  waterfall, the kings' mound, the camp at dusk, the herd), the play
+  (the Valley Sprint, the stallion, the sabre, the bow, the lance,
+  kokpar, the wights), and the bosses (the Storm Walker, then Altyn Khan
+  in his chamber, out of the mound and in the saddle).
+- Where: every shot is a scene in `tools/media/trailer/shots.js`; the
+  edit is `trailer-30` in `cuts.json`, the sound design
+  `design-30.json`, the card `trailer.cards.t30` in
+  `tools/media/adapter.js`. The storyboard and the checks are in
+  [TRAILER-30.md](TRAILER-30.md).
+- Why: a land lived on horseback, storms, the herd and a king under the
+  hill (ZONE-DESCRIPTION.md; README.md "The bar").
+- How: the HUD is off and every frame is recorded on a fixed clock. The
+  edit is cut on a 120 bpm grid. The sound is the game's own score and
+  effects, rendered offline, over a layer of booms, risers and hits.
+  Staging is the same as the stills: the story is stepped to the right
+  quest, foes are spawned, the hero cannot die, cameras are held.
 
-![Poster, 30 s](nalati-30s-poster.jpg)
-
-Dawn over the valley from above the River Road, a sunset gallop down
-the Wolf Road, the wild herd on the sky meadow, kokpar, the sabre in a
-wolf pack, horse archery at the gallop, the stone warriors at dusk,
-the ghost riders at night, the Storm Walker on Tengri's Table, the
-wights of the barrow, and Altyn Khan in his gold chamber; then the
-card. The score moves title, gallop, combat, boss, victory.
-
-- What: the zone's arc in the order a player meets it, from the camp
-  valley to the final boss.
-- Where: every shot is a scene from `tools/media/trailer/shots.js`
-  with its place and hour; the edit is `tools/media/trailer/cuts.json`.
-- Why: a land lived on horseback, storms, the herd, the eagle and a
-  king under the hill (ZONE-DESCRIPTION.md; README.md "The bar").
-
-![Poster, 30 s portrait](nalati-30s-portrait-poster.jpg)
-
-## The 15 s cut
-
-![Poster, 15 s](nalati-15s-poster.jpg)
-
-The valley, the gallop, the herd, the wolves, the ghost riders, the
-Storm Walker and Altyn Khan, then the card.
-
-![Poster, 15 s portrait](nalati-15s-portrait-poster.jpg)
-
-## Re-cutting
-
-The polished cut has its own steps (landscape only, then the sound
-layer over the cut, then the outside check):
+## Remaking it
 
 ```sh
 node tools/media/trailer/shoot.mjs l t30-valley ... card-t30
@@ -95,9 +64,3 @@ node tools/media/trailer/review.mjs \
   docs/media/trailer/nalati-trailer-30s.mp4 --out "$TMPDIR/review" --card 26 \
   --cuts 2,4,5.5,7,8,11,13,14,15.5,17,18,20,21.5,22.5,24,25,26
 ```
-
-For the older cuts:
-
-See "Re-shooting it" in `../README.md`, step 4. The shots are
-recorded once per aspect; `cuts.json` takes frames from each by beat,
-so a re-cut needs no new recording.

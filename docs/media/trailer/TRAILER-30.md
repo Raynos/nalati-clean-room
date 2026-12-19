@@ -1,5 +1,7 @@
 # The polished 30 s trailer
 
+What ships beside it, and how to remake it, is in [README.md](README.md).
+
 `nalati-trailer-30s.mp4`: 1920x1080, 30 fps, about 11 Mbps, 43 MB,
 -13 LUFS. Made 2026-12-18 and held to thirty points (B1-B30) a polished
 room trailer must meet. The edit is `trailer-30` in

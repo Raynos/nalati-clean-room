@@ -35,18 +35,12 @@ caption says so and starts "Weak:".
 | [combat/](combat/README.md)     | Weapons, skills, enemies, elites      |
 | [features/](features/README.md) | One showcase per system               |
 | [clips/](clips/README.md)       | Gameplay videos, 10 s or less         |
-| [trailer/](trailer/README.md)   | Trailers, and the polished 30 s cut   |
+| [trailer/](trailer/README.md)   | The 30 s trailer, with sound          |
 
 In all: 132 stills, each shot in portrait, landscape and desktop, so
 396 takes (zone 45, golden 17, HUD 21, combat 26, features 23), 15
-clips with their posters and 4 trailers, about 116 MB.
-
-The polished 30 s trailer (`trailer/nalati-trailer-30s.mp4`, see
-[trailer/TRAILER-30.md](trailer/TRAILER-30.md)) runs at about 11 Mbps
-so grass, rain and dust never block, which makes it 43 MB. The other
-trailers stay under the 15 MB floor; this one file has its own 45 MB
-cap in `tools/media/floors.json` (`trailers.maxMBFor`), which
-`tools/media/check.mjs` reads. With it the library is about 160 MB.
+clips with their posters, and one trailer in three files (the master, a
+web copy and a silent loop); about 151 MB.
 
 ## What is not here yet
 
@@ -65,7 +59,7 @@ cap in `tools/media/floors.json` (`trailers.maxMBFor`), which
 - A clip of the Guardian of the Vault: his vault is small and the
   camera is pulled in against its walls, so the frame was only his
   legs. Not tried again at V2. The still is in combat/.
-- Sound in the clips: clips are silent by spec. The trailers carry the
+- Sound in the clips: clips are silent by spec. The trailer carries the
   game's own score and effects, rendered offline.
 
 ## Below the floor
@@ -83,11 +77,11 @@ page-side, in `tools/media/adapter.js`. `?dev` was never used.
 
 ## How it was shot
 
-The whole library was shot again on 2026-12-15 from the production
-build of commit `ea626aa` (V2): every still in all three layouts, all
-15 clips and both trailers in both aspects, with the same lists, and
-every caption checked against its new frames and rewritten where the
-frame had changed. V2 changed the game's look (the remaster), its HUD
+Every still, in all three layouts, and all 15 clips were shot again on
+2026-12-15 from the production build of commit `ea626aa` (V2), with the
+same lists, and every caption checked against its new frames and
+rewritten where the frame had changed. The trailer was shot from commit
+`3e6cf22` on 2026-12-18. V2 changed the game's look (the remaster), its HUD
 (the quiet brass HUD in `src/ui/screen/`) and much of its story, so
 the takes from `d3f733e` and `56de194` are all gone. Landscape and
 desktop are not stretched (V1's bug, fixed in order 2.1a).
@@ -123,13 +117,13 @@ barrow-wights (clips).
   assembles the frames at 30 fps (libx264, CRF 28, or 30 to 32 for the
   four busiest clips to stay under 3.5 MB, `+faststart`, no audio).
   CSS animations are paused with the game between frames.
-- **Trailers** are recorded the same way at 1920x1080 and 1080x1920
-  with the HUD off, cut to the beat of the game's own score, and
-  scored offline from the game's audio code
-  (`tools/media/trailer/audio.ts`). The first frame is the cover: no
-  fade from black.
+- **The trailer** is recorded the same way at 1920x1080 with the HUD
+  off, cut on a 120 bpm grid, scored offline from the game's own audio
+  code (`tools/media/trailer/audio.ts`), and mastered over a layer of
+  booms, risers and hits (`tools/media/trailer/design-30.json`). The
+  first frame is the cover: no fade from black.
 - Every shot starts from a fresh save with `?media&shots` and the
-  phone quality tier (`q=medium`; trailers `q=high`), a seeded RNG,
+  phone quality tier (`q=medium`; the trailer `q=high`), a seeded RNG,
   natural spawns off. Most stage the scene directly: the story is
   stepped to the right quest, the hero is teleported, the hour and
   weather are set, enemies are spawned, the hero cannot die and the
@@ -160,13 +154,7 @@ node tools/media/shoot.mjs all             # everything
 # 3. captions: edit shots.js / clips.js after looking, then
 node tools/media/readme.mjs
 
-# 4. trailers: record both aspects, the card, the sound, then cut
-node tools/media/trailer/shoot.mjs l all
-node tools/media/trailer/shoot.mjs p all
-node tools/media/trailer/shoot.mjs l --frames "$TMPDIR/media-frames" card
-node tools/media/trailer/shoot.mjs p --frames "$TMPDIR/media-frames" card
-node tools/media/trailer/render.mjs
-node tools/media/trailer/cut.mjs "$TMPDIR/media-frames" docs/media/trailer
+# 4. the trailer: see trailer/README.md, "Remaking it"
 
 # 5. check, then clean up
 node tools/media/check.mjs
@@ -182,7 +170,9 @@ Judge every picture before committing it: reject a black or loading
 frame, a clipped hero, debug overlays, or a frame that does not show
 what its caption says.
 
-Sizes: this folder is in git, so keep stills at their layout's CSS size (JPEG
-q80), clips under about 3 MB each, trailers under 15 MB, and the whole
-folder under 120 MB. Shoot in runs of under 40 stills: a long run
-stalls.
+Sizes: this folder is in git, so keep stills at their layout's CSS size
+(JPEG q80), clips under about 3 MB each, and the whole folder under
+170 MB. The trailer runs at about 11 Mbps so grass, rain and dust never
+block. `tools/media/floors.json` (`trailers.files`) caps the master at
+45 MB, the web copy at 24 MB and the loop at 8 MB. Shoot in runs of
+under 40 stills: a long run stalls.
